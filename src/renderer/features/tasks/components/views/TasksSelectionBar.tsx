@@ -73,8 +73,8 @@ export function TasksSelectionBar({
   picker,
   onPickerChange,
 }: TasksSelectionBarProps) {
-  const favoriteKeys = useCommandShortcut('row.favorite');
-  const trashKeys = useCommandShortcut('row.trash');
+  const favoriteKeys = useCommandShortcut('row.favorite', { as: 'menu' });
+  const trashKeys = useCommandShortcut('row.trash', { as: 'menu' });
   const done = (run: () => unknown) => () => {
     run();
   };

@@ -37,8 +37,8 @@ export function ProjectsContextMenu({
   children: ReactNode;
 }) {
   const openEntity = useOpenEntity();
-  const favoriteKeys = useCommandShortcut('row.favorite');
-  const trashKeys = useCommandShortcut('row.trash');
+  const favoriteKeys = useCommandShortcut('row.favorite', { as: 'menu' });
+  const trashKeys = useCommandShortcut('row.trash', { as: 'menu' });
   // the project whose row or card was right-clicked: the menu is drawn for it
   const [menuProject, setMenuProject] = useState<ProjectListItem | null>(null);
   return (

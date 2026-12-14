@@ -74,7 +74,7 @@ export function ProjectsSelectionBar({
   onPickerChange,
 }: ProjectsSelectionBarProps) {
   const favoriteKeys = useCommandShortcut('row.favorite');
-  const trashKeys = useCommandShortcut('row.trash');
+  const trashKeys = useCommandShortcut('row.trash', { as: 'menu' });
   const allFavorites = projects.every((project) => project.favoritedAt);
   // the status every selected project shares, ticked in the menu
   const shared = projects.every((project) => project.status === projects[0]?.status)

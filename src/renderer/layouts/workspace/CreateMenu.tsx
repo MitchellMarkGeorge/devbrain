@@ -13,6 +13,7 @@ import {
   useFormat,
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
+import { useCommandShortcut } from '@renderer/keyboard';
 import { useCreateNote } from '@renderer/features/notes/hooks/use-create-note';
 import { useCreateProject } from '@renderer/features/projects/hooks/use-create-project';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
@@ -49,14 +50,16 @@ export function CreateMenu() {
       [navigate, workspaceId],
     ),
   );
+  const taskKeys = useCommandShortcut('task.new', { as: 'menu' });
+  const noteKeys = useCommandShortcut('note.new', { as: 'menu' });
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<IconButton tone="muted" icon={Add} label="New" />} />
       <DropdownMenuContent align="start" aria-label="New">
-        <DropdownMenuItem icon={Tasks} shortcut="c" onClick={() => createTask()}>
+        <DropdownMenuItem icon={Tasks} shortcut={taskKeys} onClick={() => createTask()}>
           New task
         </DropdownMenuItem>
-        <DropdownMenuItem icon={Notes} shortcut="n" onClick={() => createNote()}>
+        <DropdownMenuItem icon={Notes} shortcut={noteKeys} onClick={() => createNote()}>
           New note
         </DropdownMenuItem>
         <DropdownMenuItem icon={Projects} onClick={() => createProject()}>

@@ -264,8 +264,8 @@ export interface TaskMenuItemsProps {
 export function TaskMenuItems({ task, actions, onOpen, subtasks }: TaskMenuItemsProps) {
   const openEntity = useOpenEntity();
   const setLink = useSetTaskLink(task);
-  const favoriteKeys = useCommandShortcut('row.favorite');
-  const trashKeys = useCommandShortcut('row.trash');
+  const favoriteKeys = useCommandShortcut('row.favorite', { as: 'menu' });
+  const trashKeys = useCommandShortcut('row.trash', { as: 'menu' });
   const synced = isSynced(task);
   const tasks = [task];
   return (

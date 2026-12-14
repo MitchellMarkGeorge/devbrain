@@ -192,7 +192,7 @@ const CHECKS: Check[] = [
     surfaces: ['panel', 'card', 'dialog', 'hover'],
     min: TEXT,
   },
-  // today in a date picker: a white number on the red chip
+  // today in a date picker: a white number on the red chip, inside a range's band too
   { group: 'colour', foreground: 'white', surfaces: ['now-indicator'], min: TEXT },
   // focus and control state
   {
