@@ -6,6 +6,7 @@ import {
   Button,
   CreateDialogBody,
   CreateDialogContent,
+  CreateDialogDescription,
   CreateDialogFooter,
   CreateDialogProperties,
   CreateDialogTitleInput,
@@ -19,7 +20,6 @@ import { ipc } from '@renderer/ipc';
 import { KeyScope } from '@renderer/keyboard';
 import type { ModalProps } from '@renderer/app/modals';
 import type { RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
-import { WorkspaceRichTextEditor } from '@renderer/shared/components/WorkspaceRichTextEditor';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { SWATCH_HEX } from '@renderer/shared/lib/workspace/colors';
 import { DatePill } from '@renderer/features/tasks/components/menus/pickers';
@@ -31,6 +31,7 @@ import {
 import { ProjectTile } from '../colour';
 import { ProjectStatusPill } from '../ProjectStatusPill';
 import styles from './CreateProjectDialog.module.css';
+import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
 export interface CreateProjectDialogProps extends ModalProps {
   /** the project was created: the caller opens it */
@@ -126,11 +127,10 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
               />
               <DatePill value={dueDate} onChange={setDueDate} prefix="Due" />
             </CreateDialogProperties>
-            <WorkspaceRichTextEditor
+            <CreateDialogDescription
+              entityPill={WorkspaceEntityPill}
               className={styles.description}
               fill
-              label="Description"
-              initialValue=""
               placeholder="Write a description, a project brief, or collect ideas…"
               ref={descriptionRef}
             />

@@ -142,13 +142,14 @@ describe('instanceSummary', () => {
       seriesId: null,
       originalStartAt: null,
       color: null,
+      calendar: { id: 'cal_work', name: 'Work', color: '#22c55e' },
       ...extra,
     }) as unknown as Event;
 
   it("keeps a series' start, and a one-off's drops", () => {
     expect(
       instanceSummary({ event: event(), start: JUN_9, end: JUN_9, cancelled: false }, JUN_9),
-    ).toMatchObject({ originalStart: JUN_9 });
+    ).toMatchObject({ originalStart: JUN_9, color: '#22c55e' });
     expect(
       instanceSummary(
         { event: event({ recurrenceRule: null }), start: START, end: START, cancelled: false },
@@ -279,8 +280,12 @@ describe('summarizeSync', () => {
       state: 'rate-limited',
       retryAt: new Date(2026, 6, 1, 9, 15),
     });
-    expect(
-      summarizeSync([source({ status: IntegrationStatus.NEEDS_REAUTH })], true, NOW)?.state,
-    ).toBe('error');
+    const signedOut = source({ status: IntegrationStatus.NEEDS_REAUTH });
+    expect(summarizeSync([signedOut], true, NOW)).toMatchObject({
+      state: 'signed-out',
+      provider: signedOut.provider,
+    });
+    // a failure is worse than an account to sign in to again
+    expect(summarizeSync([signedOut, failed], true, NOW)?.state).toBe('error');
   });
 });

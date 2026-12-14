@@ -3,7 +3,7 @@ import { PluginKey } from '@tiptap/pm/state';
 import { ReactRenderer } from '@tiptap/react';
 import Suggestion, { exitSuggestion, type SuggestionProps } from '@tiptap/suggestion';
 import { forwardRef, useCallback, useId, useMemo, type ReactElement, type Ref } from 'react';
-import { SuggestionPopup, type SuggestionMenuHandle } from '@renderer/components';
+import { SuggestionPopup, type SuggestionMenuHandle } from '@renderer/components/editor/SlashMenu';
 import { setMenuAria } from '../extensions/editor-host';
 
 /**

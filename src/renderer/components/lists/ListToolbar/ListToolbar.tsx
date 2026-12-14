@@ -45,6 +45,15 @@ interface ListFilterFieldBase {
    * field whose values are the user's own, and so may be many
    */
   search?: string;
+  /**
+   * the app answers the search row rather than the menu filtering `options` itself: for values
+   * the app loads a page of (projects), it searches for what is typed and passes what it found as
+   * `options`, the values filtered to among them so they keep their labels. With `onQueryChange`.
+   */
+  query?: string;
+  onQueryChange?: (query: string) => void;
+  /** a search the app is answering hasn't answered yet: the empty list says "Searching…" */
+  searching?: boolean;
 }
 
 /** A field that holds one value (Due): its values are a choice of one. */
@@ -182,15 +191,28 @@ function FieldValues({ field, any }: { field: ListFilterField; any?: boolean }) 
     <>
       <DropdownMenuSearch aria-label={field.search} placeholder={field.search} />
       <DropdownMenuList>{values}</DropdownMenuList>
-      <DropdownMenuEmpty>No matches</DropdownMenuEmpty>
+      <DropdownMenuEmpty>{field.searching ? 'Searching…' : 'No matches'}</DropdownMenuEmpty>
     </>
   );
 }
 
 /** Makes the menu or submenu inside it searchable, for a field with a search row. */
 function Searchable({ field, children }: { field: ListFilterField; children: ReactNode }) {
-  // typing in the search row filters this field's values only
   if (field.search === undefined) return children;
+  // the app answers what is typed: the menu shows its options as they are
+  if (field.onQueryChange !== undefined) {
+    return (
+      <DropdownMenuFilter
+        value={field.query ?? ''}
+        onValueChange={field.onQueryChange}
+        filter={null}
+        autoHighlight
+      >
+        {children}
+      </DropdownMenuFilter>
+    );
+  }
+  // typing in the search row filters this field's values only
   return <DropdownMenuFilter autoHighlight>{children}</DropdownMenuFilter>;
 }
 

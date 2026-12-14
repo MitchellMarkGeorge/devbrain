@@ -219,49 +219,42 @@ describe('the calendar page', () => {
   });
 
   it('says the calendar couldn’t be loaded when a read fails, and reads it again with Retry', async () => {
-    // fail at once, without React Query's retries
-    const defaults = queryClient.getDefaultOptions();
-    queryClient.setDefaultOptions({ ...defaults, queries: { ...defaults.queries, retry: false } });
-    try {
-      const calendar = store();
-      const main = mainWith(calendar);
-      let failing = true;
-      main.routes.set('events.listForCalendar', (args) => {
-        const { start, end, calendarIds } = args as {
-          start: Date;
-          end: Date;
-          calendarIds?: string[];
-        };
-        if (failing && calendarIds?.[0] === 'cal_work') {
-          throw FakeMain.error('internal', 'The database is locked');
-        }
-        return [calendar.listForCalendar(start, end, calendarIds), []];
-      });
-      startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-24` });
-      const error = () => document.querySelector<HTMLElement>('[data-testid="calendar-error"]');
-      await eventually(() =>
-        expect(error()?.textContent).toContain('The calendar couldn’t be loaded'),
-      );
-      expect(document.querySelector('[data-testid="calendar-loading"]')).toBeNull();
+    const calendar = store();
+    const main = mainWith(calendar);
+    let failing = true;
+    main.routes.set('events.listForCalendar', (args) => {
+      const { start, end, calendarIds } = args as {
+        start: Date;
+        end: Date;
+        calendarIds?: string[];
+      };
+      if (failing && calendarIds?.[0] === 'cal_work') {
+        throw FakeMain.error('internal', 'The database is locked');
+      }
+      return [calendar.listForCalendar(start, end, calendarIds), []];
+    });
+    startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-24` });
+    const error = () => document.querySelector<HTMLElement>('[data-testid="calendar-error"]');
+    await eventually(() =>
+      expect(error()?.textContent).toContain('The calendar couldn’t be loaded'),
+    );
+    expect(document.querySelector('[data-testid="calendar-loading"]')).toBeNull();
 
-      failing = false;
-      // the read again waits: the message stays, its button saying it is under way
-      const release = main.hold('events.listForCalendar');
-      click(byText(error()!, 'button', 'Retry'));
-      await eventually(() =>
-        expect(byText(error()!, 'button', 'Retrying…')).toHaveProperty('disabled', true),
-      );
-      // not the week before standing in under the loading bar
-      await new Promise((resolve) => setTimeout(resolve, 200));
-      expect(error()).not.toBeNull();
-      expect(document.querySelector('[data-testid="calendar-loading"]')).toBeNull();
-      release();
-      await eventually(() => expect(error()).toBeNull());
-      await eventually(() => expect(eventEl('Design Review')).toBeDefined());
-      expect(eventEl('Gym')).toBeDefined();
-    } finally {
-      queryClient.setDefaultOptions(defaults);
-    }
+    failing = false;
+    // the read again waits: the message stays, its button saying it is under way
+    const release = main.hold('events.listForCalendar');
+    click(byText(error()!, 'button', 'Retry'));
+    await eventually(() =>
+      expect(byText(error()!, 'button', 'Retrying…')).toHaveProperty('disabled', true),
+    );
+    // not the week before standing in under the loading bar
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(error()).not.toBeNull();
+    expect(document.querySelector('[data-testid="calendar-loading"]')).toBeNull();
+    release();
+    await eventually(() => expect(error()).toBeNull());
+    await eventually(() => expect(eventEl('Design Review')).toBeDefined());
+    expect(eventEl('Gym')).toBeDefined();
   });
 
   it('keeps what it drew while a range not read before loads, its series repeating into it', async () => {
@@ -333,7 +326,7 @@ describe('the calendar page', () => {
     await eventually(() => expect(search(app).get('sheet')).toBe('evt_review'));
     expect(search(app).get('originalStart')).toBeNull();
     await eventually(() =>
-      expect(sheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty(
+      expect(sheet()?.querySelector('textarea[aria-label="Title"]')).toHaveProperty(
         'value',
         'Design Review',
       ),
@@ -357,7 +350,7 @@ describe('the calendar page', () => {
         [fakeNote('nte_review', 'Design Review notes', { linkedEventId: 'evt_review' as never })],
       );
     const title = () =>
-      sheet()?.querySelector<HTMLInputElement>('input[aria-label="Title"]')?.value;
+      sheet()?.querySelector<HTMLTextAreaElement>('textarea[aria-label="Title"]')?.value;
     const noteCard = () => sheet()?.querySelector('[data-testid="event-note"]')?.textContent ?? '';
     // answers the event's note only after `ms`, or when released
     const slowNotes = (main: FakeMain, notes: FakeTasks, wait: Promise<unknown>) =>
@@ -668,7 +661,7 @@ describe('the calendar page', () => {
     openInSheet(eventEl('Gym')!);
     await eventually(() => expect(search(app).get('sheet')).toBe('evt_gym'));
     await eventually(() =>
-      expect(sheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty('value', 'Gym'),
+      expect(sheet()?.querySelector('textarea[aria-label="Title"]')).toHaveProperty('value', 'Gym'),
     );
     await eventMenu();
     expect(await menuItem('Delete event')).not.toBeNull();
@@ -686,7 +679,7 @@ describe('the calendar page', () => {
       sheet()?.querySelector<HTMLInputElement>('input[aria-label="Location"]');
     // none yet: its row is added from "+ Add", focused
     await eventually(() =>
-      expect(sheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty(
+      expect(sheet()?.querySelector('textarea[aria-label="Title"]')).toHaveProperty(
         'value',
         'Daily Standup',
       ),
@@ -836,7 +829,7 @@ describe('the calendar page', () => {
       url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_review`,
     });
     await eventually(() =>
-      expect(sheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty(
+      expect(sheet()?.querySelector('textarea[aria-label="Title"]')).toHaveProperty(
         'value',
         'Design Review',
       ),
@@ -877,7 +870,7 @@ describe('the calendar page', () => {
     // its calendar is a row; its values are words, with no title to edit
     expect(sheet()!.textContent).toContain('CalendarEngineering');
     expect(sheet()!.textContent).toContain('Going');
-    expect(sheet()!.querySelector('input[aria-label="Title"]')).toBeNull();
+    expect(sheet()!.querySelector('textarea[aria-label="Title"]')).toBeNull();
     // "…" has no Delete event: it is Google's
     await eventMenu();
     expect(byText(document.body, '[role="menuitem"]', 'Delete event')).toBeNull();
@@ -898,7 +891,7 @@ describe('the calendar page', () => {
     });
     const taskSheet = () => document.querySelector('[data-testid="task-sheet"]');
     await eventually(() =>
-      expect(taskSheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty(
+      expect(taskSheet()?.querySelector('textarea[aria-label="Title"]')).toHaveProperty(
         'value',
         'Write PKCE migration guide',
       ),
@@ -917,18 +910,22 @@ describe('the calendar page', () => {
     // the week's tasks only: Monday 22 up to Monday 29
     expect(eventEl('Ship auth overhaul')).toBeUndefined();
     expect(eventEl('Tidy the runbook')).toBeUndefined();
-    expect(
-      main.callsTo('tasks.list').map((call) => (call.input as { filter: unknown }).filter),
-    ).toContainEqual({
-      dueAfter: parseDateString('2026-06-21'),
-      dueBefore: parseDateString('2026-06-29'),
+    expect(main.callsTo('tasks.listDueBetween').map((call) => call.input)).toContainEqual({
+      start: parseDateString('2026-06-22'),
+      end: parseDateString('2026-06-29'),
     });
+    // one read, never tasks.list's pages
+    expect(
+      main
+        .callsTo('tasks.list')
+        .filter((call) => (call.input as { filter?: { dueAfter?: string } }).filter?.dueAfter),
+    ).toEqual([]);
 
     openInSheet(eventEl('Write PKCE migration guide')!);
     await eventually(() => expect(search(app).get('sheet')).toBe('tsk_guide'));
     await eventually(() =>
       expect(
-        document.querySelector('[data-testid="task-sheet"] input[aria-label="Title"]'),
+        document.querySelector('[data-testid="task-sheet"] textarea[aria-label="Title"]'),
       ).toHaveProperty('value', 'Write PKCE migration guide'),
     );
     app.router.history.back();
@@ -956,6 +953,7 @@ describe('the calendar page', () => {
         dueDate: due(-3),
         project: { id: 'prj_auth' as never, title: 'Auth overhaul', color: null },
         subtaskProgress: { completed: 1, total: 3 },
+        link: { type: 'note', id: 'nte_spec' as never, title: 'Token spec' } as never,
       }),
       fakeTask('tsk_soon', 'Audit OAuth scopes', { dueDate: due(2) }),
       fakeTask('tsk_wip', 'Integrate the database', { status: TaskStatus.IN_PROGRESS }),
@@ -997,6 +995,8 @@ describe('the calendar page', () => {
     const row = (title: string) => byText(list()!, 'li', title)!;
     expect(row('Refactor token refresh').textContent).toContain('Auth overhaul');
     expect(row('Refactor token refresh').textContent).toContain('1/3');
+    // two parts at most: its note, the third, is left off rather than every part cut short
+    expect(row('Refactor token refresh').textContent).not.toContain('Token spec');
     expect(row('Audit OAuth scopes').textContent).not.toContain('Auth overhaul');
 
     // grouped by project: its own group, the rest under No project, and the row no longer names it
@@ -1099,9 +1099,9 @@ describe('the calendar page', () => {
     const timeSheet = () => document.querySelector<HTMLElement>('[data-testid="timeBlock-sheet"]');
     const pill = () => timeSheet()?.querySelector<HTMLElement>('[data-testid="task-scheduled"]');
     await eventually(() => expect(pill()?.textContent).toContain('Tue, Jun 23, 10:00'));
-    expect(timeSheet()!.querySelector<HTMLInputElement>('input[aria-label="Title"]')!.value).toBe(
-      'Refresh token rotation',
-    );
+    expect(
+      timeSheet()!.querySelector<HTMLTextAreaElement>('textarea[aria-label="Title"]')!.value,
+    ).toBe('Refresh token rotation');
 
     // its pill opens the task's times, the one clicked marked. Unschedule there is
     // for good: the time leaves the grid and the sheet closes, the task untouched
@@ -1227,16 +1227,19 @@ describe('the calendar page', () => {
     await eventually(() => expect(strip()?.textContent).toContain('Design Review'));
     expect(strip()!.textContent).toContain('Room 4B');
     expect(byText(strip()!, 'button', 'Join')).not.toBeNull();
-    expect(noteSheet()!.querySelector('input[aria-label="Title"]')).toHaveProperty(
+    expect(noteSheet()!.querySelector('textarea[aria-label="Title"]')).toHaveProperty(
       'value',
       'Design Review notes',
     );
     // no footer: the note page has none either
     expect(noteSheet()!.textContent).not.toContain('Notes save as you type');
+    // the event once, in the meeting's card: no link pill for it under the card as well
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(noteSheet()!.textContent!.match(/Design Review(?! notes)/g)).toHaveLength(1);
     click(byText(noteSheet()!, 'button', 'Event'));
     await eventually(() => expect(search(app).get('sheet')).toBe('evt_review'));
     await eventually(() =>
-      expect(sheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty(
+      expect(sheet()?.querySelector('textarea[aria-label="Title"]')).toHaveProperty(
         'value',
         'Design Review',
       ),
@@ -1260,7 +1263,7 @@ describe('the calendar page', () => {
       url: `/app/${WORK}/calendar?date=2026-06-22&sheet=nte_review`,
     });
     await eventually(() =>
-      expect(noteSheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty(
+      expect(noteSheet()?.querySelector('textarea[aria-label="Title"]')).toHaveProperty(
         'value',
         'Design Review notes',
       ),
@@ -1280,7 +1283,7 @@ describe('the calendar page', () => {
     await eventually(() => expect(noteSheet()?.textContent).toContain('Trashed'));
     // shown as its page shows it, not as gone: read-only, Restore in the header
     expect(noteSheet()!.textContent).toContain('Old notes');
-    expect(noteSheet()!.querySelector('input[aria-label="Title"]')).toBeNull();
+    expect(noteSheet()!.querySelector('textarea[aria-label="Title"]')).toBeNull();
     click(byText(noteSheet()!, 'button', 'Restore'));
     await eventually(() =>
       expect(main.callsTo('archive.restoreNote').map((call) => call.input)).toEqual([
@@ -1787,7 +1790,7 @@ describe('the calendar page', () => {
       const locationInput = () =>
         sheet()?.querySelector<HTMLInputElement>('input[aria-label="Location"]');
       await eventually(() =>
-        expect(sheet()?.querySelector('input[aria-label="Title"]')).toBeTruthy(),
+        expect(sheet()?.querySelector('textarea[aria-label="Title"]')).toBeTruthy(),
       );
       await addEventField('Location');
       await eventually(() => expect(locationInput()).toBeTruthy());
@@ -1897,7 +1900,7 @@ describe('the calendar page', () => {
     await eventually(() => expect(search(app).get('sheet')).toMatch(/^nte_/));
     expect(app.path()).toContain('/calendar?');
     await eventually(() =>
-      expect(noteSheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty(
+      expect(noteSheet()?.querySelector('textarea[aria-label="Title"]')).toHaveProperty(
         'value',
         'Design Review notes',
       ),

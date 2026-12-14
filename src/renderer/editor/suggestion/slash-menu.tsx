@@ -1,15 +1,13 @@
 import type { Editor, Range } from '@tiptap/core';
+import { BLOCK_TYPES, type BlockType } from '@renderer/components/editor/TurnIntoMenu';
+import { DEFAULT_TABLE_SIZE, type TableSize } from '@renderer/components/editor/TableSizePicker';
 import {
-  BLOCK_TYPES,
-  DEFAULT_TABLE_SIZE,
   filterSlashGroups,
   SLASH_GROUPS,
   SlashMenu as SlashMenuView,
-  type BlockType,
   type SlashCommand,
   type SlashItem,
-  type TableSize,
-} from '@renderer/components';
+} from '@renderer/components/editor/SlashMenu';
 import { applyBlockType } from '../block-types';
 import { tableAround } from '../table-commands';
 import { inTextBlock, openNewTaskFromLine } from '../turn-into-task';

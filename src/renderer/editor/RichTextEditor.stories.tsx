@@ -1,34 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { TaskStatus } from '@common/types';
 import { useState } from 'react';
-import { EditorEntityPill } from './EntityPillView';
-import { RichTextEditor, type RichTextEditorProps } from './RichTextEditor';
-import type { EditorEntity, EntityLinkPillProps } from './types';
+import { EditorHostProvider } from './EditorHostProvider';
+import { RichTextEditor } from './RichTextEditor';
+import { storyEditorHost, StoryEntityPill } from './story-host';
+import type { EditorHost } from './types';
 
 /**
  * The working editor: type, press "/" for blocks and "@" to link, select text for the format
  * toolbar (⌘K for a link, Turn into task for a task). Beside it, the markdown it would save and what it asked the app to open.
- * The workspace is a stand-in: these entities, searched by title.
+ * The workspace is a stand-in (story-host.tsx): a few entities, searched by title, which every
+ * story's EditorHostProvider holds (.storybook/preview.tsx); this one adds a log of what was opened.
  */
-
-const ENTITIES: EditorEntity[] = [
-  {
-    type: 'task',
-    id: 'tsk_1',
-    title: 'Implement OAuth2 PKCE flow',
-    status: TaskStatus.IN_PROGRESS,
-  },
-  {
-    type: 'task',
-    id: 'tsk_2',
-    title: 'Write PKCE migration guide',
-    status: TaskStatus.NOT_STARTED,
-  },
-  { type: 'task', id: 'tsk_3', title: 'Rotate the signing keys', status: TaskStatus.COMPLETED },
-  { type: 'project', id: 'prj_1', title: 'Auth rewrite', color: '#3b82f6' },
-  { type: 'note', id: 'nte_1', title: 'Auth0 call notes' },
-  { type: 'event', id: 'evt_1', title: 'Security review', color: '#ec4899' },
-];
 
 const NOTE = `# OAuth2 with PKCE
 
@@ -78,34 +60,6 @@ Inline <span style="color:red">HTML</span> and <img src=x onerror=alert(1)> stay
 
 [A script link](javascript:alert(1)) draws as text, and [a web link](https://example.com) opens through the app.`;
 
-// a plain lookup in place of the app's React Query: an id it doesn't hold is gone
-function StoryEntityPill(props: EntityLinkPillProps) {
-  const entity = ENTITIES.find((entry) => entry.type === props.type && entry.id === props.id);
-  return <EditorEntityPill {...props} entity={entity ?? null} />;
-}
-
-const host: Pick<RichTextEditorProps, 'searchEntities' | 'createTask' | 'entityPill'> = {
-  async searchEntities(query, types) {
-    const q = query.toLowerCase();
-    return ENTITIES.filter(
-      (entity) =>
-        (types as string[]).includes(entity.type) && entity.title.toLowerCase().includes(q),
-    );
-  },
-  // Turn into task: a task held only by the story, so its pill finds it
-  async createTask(title) {
-    const task: EditorEntity = {
-      type: 'task',
-      id: `tsk_story${ENTITIES.length}`,
-      title,
-      status: TaskStatus.NOT_STARTED,
-    };
-    ENTITIES.push(task);
-    return task;
-  },
-  entityPill: StoryEntityPill,
-};
-
 const panel = {
   margin: 0,
   padding: 'var(--space-3) var(--space-4)',
@@ -135,7 +89,16 @@ function Playground({ initial, editable = true, label = 'Note' }: PlaygroundProp
   const [value, setValue] = useState(initial);
   const [saves, setSaves] = useState(0);
   const [opened, setOpened] = useState<string[]>([]);
-  const log = (entry: string) => setOpened((list) => [entry, ...list].slice(0, 5));
+  // the stand-in workspace's host, telling the panel what it was asked to open
+  const [host] = useState<EditorHost>(() => {
+    const log = (entry: string) => setOpened((list) => [entry, ...list].slice(0, 5));
+    return {
+      ...storyEditorHost,
+      onOpenEntity: (type, id) => log(`${type} ${id}`),
+      onOpenUrl: (url) => log(url),
+      openNewTask: (title) => log(`New task${title ? `: ${title}` : ''}`),
+    };
+  });
 
   return (
     <div
@@ -146,19 +109,18 @@ function Playground({ initial, editable = true, label = 'Note' }: PlaygroundProp
         alignItems: 'start',
       }}
     >
-      <RichTextEditor
-        {...host}
-        label={label}
-        initialValue={initial}
-        editable={editable}
-        onChange={(markdown) => {
-          setValue(markdown);
-          setSaves((count) => count + 1);
-        }}
-        onOpenEntity={(type, id) => log(`${type} ${id}`)}
-        onOpenUrl={(url) => log(url)}
-        openNewTask={(title) => log(`New task${title ? `: ${title}` : ''}`)}
-      />
+      <EditorHostProvider host={host}>
+        <RichTextEditor
+          entityPill={StoryEntityPill}
+          label={label}
+          initialValue={initial}
+          editable={editable}
+          onChange={(markdown) => {
+            setValue(markdown);
+            setSaves((count) => count + 1);
+          }}
+        />
+      </EditorHostProvider>
       <aside style={{ display: 'grid', gap: 'var(--space-4)' }}>
         <section>
           <h2 style={heading}>Saved markdown · {saves === 0 ? 'unchanged' : `${saves} edits`}</h2>

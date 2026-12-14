@@ -6,6 +6,11 @@ import { DialogContent, type DialogContentProps } from '../../ui/Dialog';
 import { IconButton } from '../../ui/IconButton';
 import { renderIcon, type IconSource } from '../../ui/Icon';
 import { Switch } from '../../ui/Switch';
+import {
+  RichTextEditor,
+  type RichTextEditorHandle,
+  type RichTextEditorProps,
+} from '@renderer/editor/RichTextEditor';
 import styles from './CreateDialog.module.css';
 
 export const createDialogVariants = cva(styles.content, {
@@ -58,15 +63,58 @@ export const CreateDialogTitleInput = forwardRef<
   return <input ref={ref} type="text" className={cn(styles.title, className)} {...props} />;
 });
 
-/**
- * Holds the description's editor, under the title or in a field (New event): the page puts its rich
- * text editor in it, as the item's page and sheet show the description (this component draws no
- * editor of its own: the editor needs the workspace). The editor is borderless, 14px and at least
- * 40px tall, growing with its text.
- */
-export function CreateDialogDescription({ className, ...props }: ComponentPropsWithoutRef<'div'>) {
-  return <div className={cn(styles.description, className)} {...props} />;
+export interface CreateDialogDescriptionProps extends Pick<
+  RichTextEditorProps,
+  | 'placeholder'
+  | 'compact'
+  | 'fill'
+  | 'autoFocus'
+  | 'onChange'
+  | 'ownerId'
+  | 'newTaskOptions'
+  | 'openNewTaskDialog'
+  | 'entityPill'
+> {
+  /** the editor's accessible name; "Description" by default */
+  label?: string;
+  /** the text it starts with, read once; empty by default */
+  initialValue?: string;
+  className?: string;
 }
+
+/**
+ * The new item's description in the rich text editor, under the title or in a field (New event),
+ * as the item's page and sheet show it: "@" mentions, pills, links and "/task" act in the
+ * workspace, through the editor's host (EditorHostProvider), and each pill is drawn by
+ * `entityPill` (the app's `WorkspaceEntityPill`). Borderless, 14px and at least 40px
+ * tall, growing with its text. Its `ref` is the editor's handle: read the text with
+ * `ref.current.markdown()` when the item is made; key it to start the next one empty.
+ */
+export const CreateDialogDescription = forwardRef<
+  RichTextEditorHandle,
+  CreateDialogDescriptionProps
+>(function CreateDialogDescription(
+  {
+    label = 'Description',
+    initialValue = '',
+    placeholder = 'Add description…',
+    className,
+    ...props
+  },
+  ref,
+) {
+  return (
+    <div className={cn(styles.description, className)}>
+      <RichTextEditor
+        ref={ref}
+        label={label}
+        initialValue={initialValue}
+        placeholder={placeholder}
+        {...props}
+      />
+    </div>
+  );
+});
 
 export interface CreateDialogExpandProps {
   expanded: boolean;
