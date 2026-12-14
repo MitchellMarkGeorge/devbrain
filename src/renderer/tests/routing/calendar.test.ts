@@ -577,6 +577,31 @@ describe('the calendar page', () => {
     await eventually(() => expect(search(app).get('sheet')).toBe('tsk_guide'));
   });
 
+  it('offers no Mark done on a synced task’s card, whose status is its provider’s', async () => {
+    const tasks = new FakeTasks([
+      fakeTask('tsk_linear', 'Fix the token refresh race', {
+        dueDate: day(1),
+        external: {
+          provider: Provider.LINEAR,
+          state: LinkState.SYNCED,
+          key: 'ENG-124',
+          url: 'https://linear.app/devbrain/issue/ENG-124',
+          statusLabel: 'Todo',
+          priorityLabel: null,
+          lastSyncedAt: new Date(),
+        },
+      }),
+    ]);
+    const main = mainWith(store(), tasks);
+    startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22` });
+    await eventually(() => expect(eventEl('Fix the token refresh race')).toBeDefined());
+    click(eventEl('Fix the token refresh race')!);
+    await eventually(() => expect(card()?.textContent).toContain('Fix the token refresh race'));
+    const labels = [...card()!.querySelectorAll('button')].map((button) => button.textContent);
+    expect(labels).not.toContain('Mark done');
+    expect(labels).toContain('Schedule');
+  });
+
   it('gives each item opened in the sheet a history entry, so Back returns to the one before', async () => {
     const app = startApp(mainWith(store()), { url: `/app/${WORK}/calendar?date=2026-06-22` });
     await eventually(() => expect(eventEl('Design Review')).toBeDefined());

@@ -17,6 +17,7 @@ import {
   ProviderLogo,
   StatusIcon,
   SwatchDot,
+  isSynced,
   TASK_STATUS_LABELS,
   dueTone,
   durationText,
@@ -292,7 +293,8 @@ const minutesOf = (block: { startAt: Date; endAt: Date }) =>
 
 /**
  * A task's card: its status and title; its status, due date and the time scheduled from now on;
- * its key, project, priority and the stretches blocked for it; Mark done, Schedule and Open.
+ * its key, project, priority and the stretches blocked for it; Mark done (not on a synced task),
+ * Schedule and Open.
  */
 function TaskCardContent({
   cardRef,
@@ -362,7 +364,8 @@ function TaskCardContent({
       }
       actions={
         <>
-          {!closed && (
+          {/* a synced task's status is its provider's: setting it here always fails */}
+          {!closed && !isSynced(task) && (
             <Button
               size="sm"
               icon={Check}
