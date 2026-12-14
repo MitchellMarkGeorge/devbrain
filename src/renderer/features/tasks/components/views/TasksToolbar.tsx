@@ -23,7 +23,6 @@ import {
   ListFilterButton,
   ListFilterRow,
   PageToolbar,
-  ProjectGlyph,
   PriorityIcon,
   StatusIcon,
   ToggleGroup,
@@ -34,7 +33,7 @@ import {
 } from '@renderer/components';
 import type { AppSettings } from '@common/types';
 import { trpc } from '@renderer/ipc';
-import { useProjectOptions } from '../../hooks/use-project-options';
+import { useProjectFilterField } from '../../hooks/use-project-options';
 import { useTasksSearch } from '../../hooks/use-tasks-search';
 import styles from './TasksView.module.css';
 import { listParam } from '@renderer/shared/lib/search-params';
@@ -165,7 +164,9 @@ function useTaskFilterFields(
   setSearch: SetSearch,
 ): { fields: ListFilterField[]; clear: () => void } {
   const { project: fixedProject } = useTasksSearch();
-  const projects = useProjectOptions();
+  const project = useProjectFilterField(resolved.project, (project) =>
+    setSearch({ project: listParam(project as ProjectFilter[]) }),
+  );
   const fields: ListFilterField[] = [];
   if (resolved.scope !== 'focus') {
     fields.push({
@@ -231,25 +232,7 @@ function useTaskFilterFields(
       onChange: (scheduled) => setSearch({ scheduled: scheduled as ScheduledFilter | undefined }),
     },
   );
-  if (!fixedProject) {
-    fields.push({
-      id: 'project',
-      label: 'Project',
-      icon: Projects,
-      search: 'Search projects…',
-      options: [
-        ...projects.map((project) => ({
-          value: project.id,
-          label: project.name,
-          icon: <ProjectGlyph color={project.color} />,
-        })),
-        { value: 'none', label: 'No project', icon: None },
-      ],
-      multiple: true,
-      value: resolved.project,
-      onChange: (project) => setSearch({ project: listParam(project as ProjectFilter[]) }),
-    });
-  }
+  if (!fixedProject) fields.push(project);
 
   // the view is not one of the filters: Clear keeps it
   return { fields, clear: () => setSearch(CLEAR_FILTERS) };

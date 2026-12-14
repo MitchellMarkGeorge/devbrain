@@ -1,10 +1,9 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { fromDateString, toDateString } from '@common/dates';
 import { TaskPriority, type DateString, type SettablePriority } from '@common/types';
 import { PriorityIcon, TaskComposer, TaskComposerTrigger, useFormat } from '@renderer/components';
-import type { RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
-import { WorkspaceRichTextEditor } from '@renderer/shared/components/WorkspaceRichTextEditor';
 import { DatePill, PriorityPill } from '../menus/pickers';
+import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
 /** A task typed into a `TaskDraftComposer`: added at once (a task page) or drafted (a dialog). */
 export interface TaskDraft {
@@ -45,9 +44,6 @@ export function TaskDraftComposer({
   const [open, setOpen] = useState(false);
   const [priority, setPriority] = useState<SettablePriority>(TaskPriority.LOW);
   const [dueDate, setDueDate] = useState<Date | null>(null);
-  // the description's editor, read when one is added; keyed by how many were, so the next starts empty
-  const descriptionRef = useRef<RichTextEditorHandle>(null);
-  const [added, setAdded] = useState(0);
 
   if (!open) {
     return (
@@ -64,20 +60,10 @@ export function TaskDraftComposer({
   }
   return (
     <TaskComposer
+      entityPill={WorkspaceEntityPill}
       placeholder={placeholder}
       submitLabel={label}
-      description={
-        description && (
-          <WorkspaceRichTextEditor
-            key={added}
-            ref={descriptionRef}
-            label="Description"
-            initialValue=""
-            compact
-            placeholder="Add a description…"
-          />
-        )
-      }
+      description={description}
       submitVariant={inDialog ? 'default' : 'primary'}
       pills={
         <>
@@ -85,14 +71,8 @@ export function TaskDraftComposer({
           <DatePill value={dueDate} onChange={setDueDate} />
         </>
       }
-      onSubmit={({ title }) => {
-        onAdd({
-          title,
-          description: descriptionRef.current?.markdown().trim() || undefined,
-          priority,
-          dueDate: dueDate ? toDateString(dueDate) : null,
-        });
-        setAdded((count) => count + 1);
+      onSubmit={({ title, description }) => {
+        onAdd({ title, description, priority, dueDate: dueDate ? toDateString(dueDate) : null });
       }}
       onCancel={() => setOpen(false)}
     />

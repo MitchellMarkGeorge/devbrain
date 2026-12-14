@@ -1,12 +1,19 @@
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import { toDateString } from '@common/dates';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { hexColorSchema } from '@common/color';
-import type { NoteId, ProjectId } from '@common/ids';
-import type { Event, MentionSourceId, SearchResult, OriginalStart } from '@common/types';
+import type { Event, SearchResult, OriginalStart } from '@common/types';
 import { ipc, trpc } from '@renderer/ipc';
-import type { EditorEntity, EditorHost, MentionType } from '@renderer/editor/types';
+import type {
+  EditorEntity,
+  EditorEntityType,
+  EditorHost,
+  EditorHostOptions,
+  MentionType,
+} from '@renderer/editor/types';
+import { useOpenEntity } from './use-open-entity';
+import { eventEntityRef } from '../lib/entities';
 import { linkEventsQuery } from '../api/events';
 import { linkRange, occurrencesToPick } from '../lib/calendar/link-occurrences';
 import { occurrenceToLink } from '@common/occurrences';
@@ -16,138 +23,146 @@ import { defaultDueDate } from '../lib/task-defaults';
 import { originalStartToDate } from '@common/original-starts';
 
 /**
- * Where a task made from an editor's text goes: the project of the page it was written on, and
- * the note it was written in (`tasks.linkedNoteId`, so the note lists it).
+ * The open workspace's editor hosts, for WorkspaceEditorHostProvider (../components): makes each
+ * editor's from its options. "@" searches the workspace, links open through `workspace.openUrl`,
+ * and a pill opens its entity where it lives (useOpenEntity; an event on its day, once its pill has
+ * loaded it). A task made from text (Turn into task, only in an item's own text: `ownerId`) takes
+ * the settings' default priority and due date, as the New task dialog does, and `newTaskOptions`'s
+ * project and note. "/task" opens the New task dialog through `openNewTaskDialog`, with the same
+ * project and note; without one there is no "/task". `ownerId` is the item whose text the editor
+ * holds: "@" never offers it, as an item can't mention itself (core ignores such a link too).
  */
-export interface NewTaskOptions {
-  projectId?: ProjectId | null;
-  linkedNoteId?: NoteId;
-}
-
-/**
- * Opens the New task dialog for an editor's "/task", filled in with the editor's project and note
- * and, when the line had text, that text as the title. A page passes the tasks feature's
- * `useCreateTask()`, which `shared` doesn't import.
- */
-export type OpenNewTaskDialog = (options: {
-  defaults: NewTaskOptions & { title?: string };
-}) => void;
-
-/**
- * The editor host's "@" search over the open workspace, opening links and Turn into task, for
- * WorkspaceRichTextEditor (../components), which adds onOpenEntity from the router. A task made
- * from text takes the settings' default priority and due date, as the New task dialog does, and
- * `newTaskOptions`'s project and note. "/task" opens the New task dialog through
- * `openNewTaskDialog`, with the same project and note; without one there is no "/task".
- * `ownerId` is the item whose text the editor holds: "@" never offers it, as an item can't mention
- * itself (core ignores such a link too).
- */
-export function useWorkspaceEditorHost({
-  ownerId,
-  newTaskOptions = {},
-  openNewTaskDialog,
-}: {
-  ownerId?: MentionSourceId;
-  newTaskOptions?: NewTaskOptions;
-  openNewTaskDialog?: OpenNewTaskDialog;
-}): Pick<EditorHost, 'searchEntities' | 'onOpenUrl' | 'createTask' | 'openNewTask'> {
+export function useWorkspaceEditorHost(): (options: EditorHostOptions) => EditorHost {
   const queryClient = useQueryClient();
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
   const showError = useMutationErrorToast('Couldn’t create the task');
-  const { projectId, linkedNoteId } = newTaskOptions;
   // the "@" menu's quiet text on the right, in the app's date format
   const { formatDate, formatRelative } = useFormat();
+  const openEntity = useOpenEntity();
 
-  return useMemo(
+  // the workspace's own actions, the same for every editor
+  const shared = useMemo(
     () => ({
-      async searchEntities(query: string, types: MentionType[]): Promise<EditorEntity[]> {
-        let results: SearchResult[];
-        try {
-          results = await queryClient.query(
-            trpc.search.search.queryOptions({ query, entityType: types, limit: 20 }),
-          );
-        } catch {
-          // a query search cannot read yet ("@(") finds nothing rather than failing the menu
-          return [];
-        }
-        const found = results.filter((result) => result.entity.id !== ownerId);
-        // a repeating event is offered as its meetings around now, as the link pickers list them
-        const repeating = found.some(
-          (result) => result.entityType === 'event' && result.entity.recurrenceRule,
-        );
-        const now = new Date();
-        const listed = repeating ? await linkEvents(queryClient, now) : [];
-        const dayOf = (at: Date) =>
-          DateTime.fromJSDate(at).year === DateTime.fromJSDate(now).year
-            ? DateTime.fromJSDate(at).toFormat('ccc, LLL d')
-            : formatDate(at);
-        return found.flatMap((result): EditorEntity[] => {
-          const entity = toEditorEntity(result);
-          switch (result.entityType) {
-            case 'event': {
-              const event = result.entity;
-              if (!event.recurrenceRule) return [{ ...entity, meta: dayOf(event.startAt) }];
-              return meetingsOf(listed, event, now).map((meeting) => ({
-                ...entity,
-                ...meeting,
-                meta: dayOf(meeting.startAt),
-              }));
-            }
-            case 'task':
-              return [
-                {
-                  ...entity,
-                  meta: result.entity.dueDate ? formatDate(result.entity.dueDate) : undefined,
-                },
-              ];
-            case 'note':
-              return [
-                {
-                  ...entity,
-                  meta: result.entity.updatedAt
-                    ? formatRelative(result.entity.updatedAt)
-                    : undefined,
-                },
-              ];
-            default:
-              return [entity];
-          }
-        });
-      },
       // core checks the URL again and opens only http and https
       onOpenUrl: (url: string) => openUrl({ url }),
-      async createTask(title: string): Promise<EditorEntity | null> {
-        try {
-          const settings = await queryClient.query(trpc.settings.get.queryOptions());
-          const due = defaultDueDate(settings.tasks.defaultDueDate, new Date());
-          const task = await ipc.tasks.create.mutate({
-            title,
-            priority: settings.tasks.defaultPriority,
-            dueDate: due && toDateString(due),
-            projectId: projectId ?? undefined,
-            linkedNoteId,
-          });
-          return { type: 'task', id: task.id, title: task.title, status: task.status };
-        } catch (error) {
-          showError(error);
-          return null;
+      // an occurrence as its pill loaded it (`events.getInstance`), or by its link's start until
+      // it has; an event as its pill loaded it (`events.get`): a series on the occurrence it
+      // opens on
+      onOpenEntity(
+        type: EditorEntityType,
+        id: string,
+        entity?: EditorEntity,
+        originalStart?: OriginalStart | null,
+      ) {
+        if (type === 'event' && originalStart) {
+          openEntity(
+            entity
+              ? {
+                  id: entity.id,
+                  startAt: entity.startAt,
+                  originalStart: entity.originalStart,
+                  cancelled: entity.cancelled,
+                }
+              : { id, startAt: originalStartToDate(originalStart), originalStart },
+          );
+          return;
         }
+        const event =
+          type === 'event'
+            ? queryClient.getQueryData<Event>(trpc.events.get.queryKey({ id: id as Event['id'] }))
+            : undefined;
+        openEntity(event ? eventEntityRef(event, new Date()) : { id, startAt: entity?.startAt });
       },
-      openNewTask: openNewTaskDialog
-        ? (title?: string) => openNewTaskDialog({ defaults: { title, projectId, linkedNoteId } })
-        : undefined,
     }),
-    [
-      queryClient,
-      openUrl,
-      showError,
-      ownerId,
-      projectId,
-      linkedNoteId,
-      openNewTaskDialog,
-      formatDate,
-      formatRelative,
-    ],
+    [openUrl, openEntity, queryClient],
+  );
+
+  return useCallback(
+    ({ ownerId, newTaskOptions = {}, openNewTaskDialog }: EditorHostOptions): EditorHost => {
+      const { projectId, linkedNoteId } = newTaskOptions;
+      return {
+        ...shared,
+        async searchEntities(query: string, types: MentionType[]): Promise<EditorEntity[]> {
+          let results: SearchResult[];
+          try {
+            results = await queryClient.query(
+              trpc.search.search.queryOptions({ query, entityType: types, limit: 20 }),
+            );
+          } catch {
+            // a query search cannot read yet ("@(") finds nothing rather than failing the menu
+            return [];
+          }
+          const found = results.filter((result) => result.entity.id !== ownerId);
+          // a repeating event is offered as its meetings around now, as the link pickers list them
+          const repeating = found.some(
+            (result) => result.entityType === 'event' && result.entity.recurrenceRule,
+          );
+          const now = new Date();
+          const listed = repeating ? await linkEvents(queryClient, now) : [];
+          const dayOf = (at: Date) =>
+            DateTime.fromJSDate(at).year === DateTime.fromJSDate(now).year
+              ? DateTime.fromJSDate(at).toFormat('ccc, LLL d')
+              : formatDate(at);
+          return found.flatMap((result): EditorEntity[] => {
+            const entity = toEditorEntity(result);
+            switch (result.entityType) {
+              case 'event': {
+                const event = result.entity;
+                if (!event.recurrenceRule) return [{ ...entity, meta: dayOf(event.startAt) }];
+                return meetingsOf(listed, event, now).map((meeting) => ({
+                  ...entity,
+                  ...meeting,
+                  meta: dayOf(meeting.startAt),
+                }));
+              }
+              case 'task':
+                return [
+                  {
+                    ...entity,
+                    meta: result.entity.dueDate ? formatDate(result.entity.dueDate) : undefined,
+                  },
+                ];
+              case 'note':
+                return [
+                  {
+                    ...entity,
+                    meta: result.entity.updatedAt
+                      ? formatRelative(result.entity.updatedAt)
+                      : undefined,
+                  },
+                ];
+              default:
+                return [entity];
+            }
+          });
+        },
+        // only in an item's own text: in a create dialog the task would be made at once, before
+        // the item it belongs in
+        createTask: ownerId
+          ? async (title: string): Promise<EditorEntity | null> => {
+              try {
+                const settings = await queryClient.query(trpc.settings.get.queryOptions());
+                const due = defaultDueDate(settings.tasks.defaultDueDate, new Date());
+                const task = await ipc.tasks.create.mutate({
+                  title,
+                  priority: settings.tasks.defaultPriority,
+                  dueDate: due && toDateString(due),
+                  projectId: projectId ?? undefined,
+                  linkedNoteId,
+                });
+                return { type: 'task', id: task.id, title: task.title, status: task.status };
+              } catch (error) {
+                showError(error);
+                return null;
+              }
+            }
+          : undefined,
+        openNewTask: openNewTaskDialog
+          ? (title?: string) => openNewTaskDialog({ defaults: { title, projectId, linkedNoteId } })
+          : undefined,
+      };
+    },
+    [shared, queryClient, showError, formatDate, formatRelative],
   );
 }
 

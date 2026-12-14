@@ -67,7 +67,7 @@ export function instanceSummary(
     id: event.id,
     title: event.title,
     startAt: instance.start,
-    color: event.color ?? event.calendarColor ?? null,
+    color: event.color ?? event.calendar.color,
     originalStart: meeting ? (instance.originalStart ?? originalStart) : null,
     cancelled: instance.cancelled,
     ...(instance.notInSeries && { notInSeries: true }),

@@ -748,8 +748,14 @@ describe('the task page', () => {
       .run();
     setValue.call(input, 'Third step');
     input!.dispatchEvent(new Event('input', { bubbles: true }));
-    input!.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    // ⌘↵ in the description adds it, as ↵ in the title does
+    (editorOf() as unknown as HTMLElement).dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        metaKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
     );
     await eventually(() =>
       expect(main.callsTo('tasks.createSubtask').at(-1)?.input).toMatchObject({
@@ -758,10 +764,66 @@ describe('the task page', () => {
       }),
     );
     await eventually(() => expect((editorOf() as unknown as HTMLElement).textContent).toBe(''));
-    // Esc closes it
-    input!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    // Esc in the description closes it
+    (editorOf() as unknown as HTMLElement).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
     await eventually(() =>
       expect(app.container.querySelector('input[aria-label="Subtask title"]')).toBeNull(),
+    );
+  });
+
+  it('acts in the workspace in New task’s description and the composer’s, as in the page’s', async () => {
+    const main = mainWith(store());
+    const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
+    await eventually(() => expect(app.text()).toContain('Mobile fallback'));
+    const editorIn = (scope: ParentNode) =>
+      (
+        scope.querySelector('[role="textbox"][aria-label="Description"]') as unknown as {
+          editor: Editor;
+        } | null
+      )?.editor;
+    // a link to a task, under a label it no longer has
+    const link = `See [Old title](devbrain://task/${subtask.id})`;
+
+    // New task, a dialog at the window's root
+    main.push('app.command', { command: 'task.new', workspaceId: WORK });
+    const dialog = () => document.querySelector('[role="dialog"][aria-label="New task"]')!;
+    await eventually(() => expect(editorIn(dialog())).toBeDefined());
+    const editor = editorIn(dialog())!;
+    editor.commands.setContent(link, { contentType: 'markdown' });
+    // its pill shows the task as the workspace holds it
+    await eventually(() =>
+      expect(dialog().querySelector('[data-entity-type="task"]')?.textContent).toBe(
+        'Mobile fallback',
+      ),
+    );
+    // "@" searches the workspace; no Turn into task, as the task isn't made yet, and no "/task"
+    const host = editor.storage.editorHost.host;
+    await host.searchEntities!('mobile', ['task']);
+    expect(main.callsTo('search.search').at(-1)?.input).toMatchObject({ query: 'mobile' });
+    expect(host.createTask).toBeUndefined();
+    expect(host.openNewTask).toBeUndefined();
+    // a click on the pill opens its task's page
+    click(dialog().querySelector('[data-entity-type="task"] button')!);
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks/${subtask.id}`));
+    dialog().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await eventually(() =>
+      expect(document.querySelector('[role="dialog"][aria-label="New task"]')).toBeNull(),
+    );
+
+    // the composer ending the subtasks
+    await eventually(() => expect(byText(app.container, 'button', 'Add subtask')).not.toBeNull());
+    click(byText(app.container, 'button', 'Add subtask'));
+    const composer = () =>
+      app.container.querySelector('input[aria-label="Subtask title"]')!.closest('div')!
+        .parentElement!;
+    await eventually(() => expect(editorIn(composer())).toBeDefined());
+    editorIn(composer())!.commands.setContent(link, { contentType: 'markdown' });
+    await eventually(() =>
+      expect(composer().querySelector('[data-entity-type="task"]')?.textContent).toBe(
+        'Mobile fallback',
+      ),
     );
   });
 

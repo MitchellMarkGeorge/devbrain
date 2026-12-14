@@ -8,8 +8,8 @@ import { PriorityIcon } from '../../entities/PriorityIcon';
 import { TaskList } from '../../lists/TaskList';
 import { sampleTask } from '../../lists/TaskRow/fixtures';
 import type { TaskRowData } from '../../lists/TaskRow';
-import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import { TaskComposer, TaskComposerTrigger } from './TaskComposer';
+import { StoryEntityPill } from '@renderer/editor/story-host';
 
 const pills = (
   <>
@@ -22,11 +22,6 @@ const pills = (
   </>
 );
 
-// the page's description editor, as the app passes it
-const description = (
-  <RichTextEditor label="Description" initialValue="" compact placeholder="Add a description…" />
-);
-
 const meta = {
   title: 'Detail/TaskComposer',
   component: TaskComposer,
@@ -34,7 +29,8 @@ const meta = {
     placeholder: 'Subtask title',
     submitLabel: 'Add subtask',
     pills,
-    description,
+    description: true,
+    entityPill: StoryEntityPill,
     onSubmit: () => {},
     onCancel: () => {},
     autoFocus: false,
@@ -59,7 +55,7 @@ export const Typing: Story = { args: { defaultTitle: 'Email the finance team' } 
 
 /** Without a description, as a create dialog's drafted tasks */
 export const TitleOnly: Story = {
-  args: { description: undefined, placeholder: 'Task title', submitLabel: 'Add task' },
+  args: { description: false, placeholder: 'Task title', submitLabel: 'Add task' },
 };
 
 /** In a list: "+ Add subtask" opens it; each one added joins the list above */

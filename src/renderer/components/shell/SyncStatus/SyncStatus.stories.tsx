@@ -26,14 +26,15 @@ type Story = StoryObj<typeof meta>;
 export const Synced: Story = { args: { state: 'synced' } };
 
 /**
- * The six states that need attention, in their short form; paused, offline, sync off and set up
- * sync say the rest in a tooltip.
+ * The seven states that need attention, in their short form; signed out, paused, offline, sync off
+ * and set up sync say the rest in a tooltip.
  */
 export const States: Story = {
   render: () => (
     <Stack gap="3">
       <SyncStatus state="syncing" />
       <SyncStatus state="error" onRetry={() => {}} />
+      <SyncStatus state="signed-out" />
       <SyncStatus state="rate-limited" retryAt="9:15 AM" />
       <SyncStatus state="offline" />
       <SyncStatus state="off" />
