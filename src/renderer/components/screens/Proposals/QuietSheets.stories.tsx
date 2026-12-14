@@ -39,14 +39,11 @@ import {
   Scheduled,
   Time,
   Trash,
-  Tasks as TaskGlyph,
-  Notes as NoteGlyph,
   CalendarDate,
   Add as AddIcon,
   Copy,
   CopyAsMarkdown,
   Favorite,
-  Close as CloseIcon,
 } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import {
@@ -65,12 +62,11 @@ import {
   Sheet,
   SheetBody,
   SheetCard,
-  SheetClose,
   SheetContent,
   SheetDivider,
   SheetItemHead,
   SheetItemTitle,
-  SheetTitle,
+  SheetHeader,
 } from '../../ui/Sheet';
 import { TooltipProvider } from '../../ui/Tooltip';
 import { Inert } from '../../layout/Inert';
@@ -119,28 +115,11 @@ type Story = StoryObj<typeof meta>;
 /* ---------- the frame every kind shares ---------- */
 
 /**
- * `SheetHeader` with the item's actions (Part B adds `actions` to it): the kind's glyph and name,
- * then the actions, then ×.
+ * `SheetHeader` as built: the panel's name, then the item's actions, then ×. No glyph before the
+ * name (the user, Part B).
  */
-function Header({
-  glyph,
-  name,
-  actions,
-}: {
-  glyph?: typeof TaskGlyph;
-  name: ReactNode;
-  actions?: ReactNode;
-}) {
-  return (
-    <div className={styles.header}>
-      <div className={styles.headerName}>
-        {glyph && <Icon icon={glyph} size={14} />}
-        <SheetTitle>{name}</SheetTitle>
-      </div>
-      {actions}
-      <SheetClose render={<IconButton tone="muted" icon={CloseIcon} label="Close" />} />
-    </div>
-  );
+function Header({ name, actions }: { name: ReactNode; actions?: ReactNode }) {
+  return <SheetHeader actions={actions}>{name}</SheetHeader>;
 }
 
 /**
@@ -181,10 +160,10 @@ function TaskMenuItems() {
 function PageActions({ menuOpen }: { menuOpen?: boolean }) {
   return (
     <>
-      <IconButton tone="muted" icon={Expand} label="Open in full" />
       <MoreMenu open={menuOpen}>
         <TaskMenuItems />
       </MoreMenu>
+      <IconButton tone="muted" icon={Expand} label="Open in full" />
     </>
   );
 }
@@ -393,7 +372,7 @@ function TaskSheetContent({
 }) {
   return (
     <>
-      <Header glyph={TaskGlyph} name="Task" actions={<PageActions menuOpen={menuOpen} />} />
+      <Header name="Task" actions={<PageActions menuOpen={menuOpen} />} />
       <SheetBody>
         <SheetItemTitle>Implement OAuth2 PKCE flow</SheetItemTitle>
         <TaskProperties synced={synced} />
@@ -409,7 +388,7 @@ function TaskSheetContent({
 function TrashedTaskSheetContent() {
   return (
     <>
-      <Header glyph={TaskGlyph} name="Task" actions={<TrashedActions />} />
+      <Header name="Task" actions={<TrashedActions />} />
       <SheetBody>
         <SheetItemHead>
           <SheetItemTitle>Rate limit by key, not by IP</SheetItemTitle>
@@ -499,7 +478,7 @@ const NOTE_TEXT = (
 function NoteSheetContent() {
   return (
     <>
-      <Header glyph={NoteGlyph} name="Note" actions={<PageActions />} />
+      <Header name="Note" actions={<PageActions />} />
       <SheetBody>
         <SheetItemHead>
           <SheetItemTitle>PKCE rollout</SheetItemTitle>
@@ -595,7 +574,6 @@ function EventSheetContent({ menuOpen = false }: { menuOpen?: boolean }) {
   return (
     <>
       <Header
-        glyph={CalendarDate}
         name="Event"
         actions={
           <MoreMenu open={menuOpen}>
@@ -693,7 +671,6 @@ function GoogleEventSheetContent() {
   return (
     <>
       <Header
-        glyph={CalendarDate}
         name="Event"
         actions={
           <>
