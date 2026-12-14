@@ -24,6 +24,10 @@
     cursor: default;
     transition: background-color var(--duration-fast);
   }
+  /* the row's one cell: no box of its own, so its parts are the row's grid items */
+  .cell {
+    display: contents;
+  }
   /* compact: no selection strip, the icon 8px in (a short list that doesn't select) */
   .compact {
     grid-template-columns: 0 auto minmax(0, 1fr) auto;

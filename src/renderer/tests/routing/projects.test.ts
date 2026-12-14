@@ -270,7 +270,8 @@ describe('a project’s page', () => {
     const { app } = open(`/projects/${auth.id}`);
     const section = (title: string) =>
       [...app.container.querySelectorAll('section')].find(
-        (each) => each.querySelector('h3')?.textContent === title,
+        // the Overview's sections are h2s, under the page's h1
+        (each) => each.querySelector('h2')?.textContent === title,
       );
     await eventually(() => expect(section('Up next')).toBeDefined());
     // the open tasks, in progress first, each without its project; not the completed one
@@ -293,7 +294,7 @@ describe('a project’s page', () => {
     const { app } = open(`/projects/${auth.id}`, tasks);
     const heading = () =>
       [...app.container.querySelectorAll('section')].find(
-        (each) => each.querySelector('h3')?.textContent === 'Up next',
+        (each) => each.querySelector('h2')?.textContent === 'Up next',
       );
     // the 2 open tasks of the store and the 25 added: 27, though the list read 20
     await eventually(() => expect(heading()?.textContent).toContain('27'));
@@ -303,7 +304,7 @@ describe('a project’s page', () => {
   it('leaves out a section with nothing in it', async () => {
     const { app } = open(`/projects/${empty.id}`);
     await eventually(() => expect(app.text()).toContain('ProgressNo tasks'));
-    const titles = [...app.container.querySelectorAll('section h3')].map((h) => h.textContent);
+    const titles = [...app.container.querySelectorAll('section h2')].map((h) => h.textContent);
     expect(titles).not.toContain('Up next');
     expect(titles).not.toContain('Notes');
   });
@@ -327,7 +328,10 @@ describe('a project’s page', () => {
   it('renames the project from its title, and leaves an emptied one as it was', async () => {
     const { app, main } = open(`/projects/${auth.id}`);
     await eventually(() => expect(app.text()).toContain('of 3 · 33%'));
-    const title = () => app.container.querySelector<HTMLElement>('h1[aria-label="Name"]')!;
+    // the heading holds the name's field, so the heading reads as the name
+    const title = () =>
+      app.container.querySelector<HTMLElement>('h1 [role="textbox"][aria-label="Name"]')!;
+    expect(title().closest('h1')!.textContent).toBe('Auth Overhaul');
     title().textContent = '   ';
     title().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     expect(title().textContent).toBe('Auth Overhaul');

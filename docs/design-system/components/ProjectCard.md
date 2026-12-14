@@ -9,3 +9,5 @@ A project in the Projects cards view. A card holds something, so it is a rectang
 - **Motion.** The edge on hover in `duration-fast`; nothing else moves. Story **Reduced motion**, on the Motion toolbar's `reduce`.
 
 **Base UI:** No Base UI part: `useRender`, so `render={<a href=… />}` makes the card a link.
+
+**Opening it.** `onOpen` makes the name the button that opens the project, stretched over the card (its `::after`), so a click anywhere on the card opens it and the name is the Tab stop (Enter or Space on it); the card then takes no focus of its own, and draws its focus ring while the name has keyboard focus. The foot's controls (an interactive `statusPill`, a menu's trigger on the Projects page) sit above the stretch, beside the name, never inside another control (a card with `role="link"` holding the pill's button read as one link). Story **Opens from its name**. Without `onOpen`, the card is the Tab stop; `render={<a href=… />}` makes it a link, for a card holding no control.

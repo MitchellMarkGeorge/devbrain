@@ -37,7 +37,7 @@ const ABOVE = { side: 'top', align: 'start', sideOffset: 8 } as const;
 const STATUS_OPTIONS: ValueMenuOption<ProjectStatus>[] = PROJECT_STATUSES.map((status, i) => ({
   value: status,
   label: PROJECT_STATUS_LABELS[status],
-  icon: <ProjectStatusIcon status={status} />,
+  icon: <ProjectStatusIcon status={status} decorative />,
   key: String(i + 1),
   shortcut: String(i + 1),
 }));
@@ -125,7 +125,7 @@ export function ProjectsSelectionBar({
               command="row.openDueMenu"
               kind="due"
               menu={
-                <DropdownMenuContent {...ABOVE} width="sm">
+                <DropdownMenuContent {...ABOVE} width="sm" aria-label="Due date">
                   <DateItems onPick={(date) => actions.setDueDateOf(projects, date)} />
                 </DropdownMenuContent>
               }

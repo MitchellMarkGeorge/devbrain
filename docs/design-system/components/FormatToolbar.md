@@ -11,3 +11,5 @@ An editor whose text has no colours or can't make tasks leaves those buttons out
 A pressed mark has the `item-hover` fill and a `foreground` icon; so does the button whose menu is open. Tooltips name each button with its shortcut (⌘B, ⌘I, ⌘U, ⌘⇧X, ⌘E, ⌘K).
 
 **Base UI:** `Toolbar` (`Root`, `Button`, `Separator`) with `Toggle` for the marks; `Menu` triggers for the two menus.
+
+**Names.** The block type button is named with what it shows, then what it does ("Heading 1, turn into"), so a voice command saying the shown words reaches it.

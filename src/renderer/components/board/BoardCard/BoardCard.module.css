@@ -30,6 +30,10 @@
       scale var(--duration-medium) var(--ease-move),
       rotate var(--duration-medium) var(--ease-move);
   }
+  /* the card's one cell: no box of its own, so its parts are the card's flex items */
+  .cell {
+    display: contents;
+  }
   .card:hover,
   .card[data-state='hover'] {
     background: var(--board-card-hover);

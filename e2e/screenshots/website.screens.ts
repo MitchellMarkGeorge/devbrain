@@ -90,9 +90,12 @@ const PAGES: {
     open: async (window) => {
       await goTo(window, 'Projects');
       await openByTitle(window, 'Billing v2');
-      await expect(window.getByRole('main').getByRole('heading', { name: 'Name' })).toHaveText(
-        'Billing v2',
-      );
+      await expect(
+        window
+          .getByRole('main')
+          .getByRole('heading', { level: 1 })
+          .getByRole('textbox', { name: 'Name' }),
+      ).toHaveText('Billing v2');
     },
   },
   {

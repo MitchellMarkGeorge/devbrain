@@ -95,7 +95,12 @@ function ScheduledTimes({
         {dayText(named.startAt)}, {formatTime(named.startAt)}
         {more > 0 && <span className={styles.more}>+{more}</span>}
       </PopoverTrigger>
-      <PopoverContent size="auto" initialFocus={false} data-testid="scheduled-times">
+      <PopoverContent
+        size="auto"
+        initialFocus={false}
+        aria-label="Scheduled times"
+        data-testid="scheduled-times"
+      >
         <div className={styles.list}>
           {blocks.map((block) => (
             <ScheduledRow

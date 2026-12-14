@@ -105,13 +105,13 @@ export function ProjectOverview({ project }: { project: Project }) {
 function ProjectTitle({ project }: { project: Project }) {
   const actions = useProjectActions();
   const synced = isSynced(project);
-  function save(event: FocusEvent<HTMLHeadingElement>) {
+  function save(event: FocusEvent<HTMLElement>) {
     const title = (event.currentTarget.textContent ?? '').trim();
     if (title === project.title) return;
     if (title === '') event.currentTarget.textContent = project.title;
     else actions.update(project, { title });
   }
-  function onKey(event: KeyboardEvent<HTMLHeadingElement>) {
+  function onKey(event: KeyboardEvent<HTMLElement>) {
     if (event.key === 'Enter') {
       event.preventDefault();
       event.currentTarget.blur();
@@ -178,7 +178,7 @@ function useProjectPills(project: Project) {
     actions.update(project, { [field]: date ? toDateString(date) : null });
 
   const status = synced ? (
-    <PropertyValue glyph={<ProjectStatusIcon status={project.status} size={12} />}>
+    <PropertyValue glyph={<ProjectStatusIcon status={project.status} size={12} decorative />}>
       {PROJECT_STATUS_LABELS[project.status]}
     </PropertyValue>
   ) : (
@@ -479,6 +479,8 @@ function ProjectSections({
           count={openCount}
           spacing="page"
           tone="quiet"
+          // under the page's title (its h1)
+          headingLevel={2}
           action={
             <TabLink onClick={() => navigate({ search: { tab: 'tasks' } })}>All tasks</TabLink>
           }
@@ -491,6 +493,8 @@ function ProjectSections({
           title="Notes"
           spacing="page"
           tone="quiet"
+          // under the page's title (its h1)
+          headingLevel={2}
           action={
             <TabLink onClick={() => navigate({ search: { tab: 'notes' } })}>All notes</TabLink>
           }
@@ -511,7 +515,7 @@ function ProjectSections({
           </div>
         </DetailSection>
       )}
-      <ItemMentionsSection targetId={project.id} page />
+      <ItemMentionsSection targetId={project.id} page headingLevel={2} />
     </>
   );
 }

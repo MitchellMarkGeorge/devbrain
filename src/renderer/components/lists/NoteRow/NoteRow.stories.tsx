@@ -8,7 +8,8 @@ const meta = {
   args: { note: PKCE_NOTE, onSelect: () => {} },
   decorators: [
     (Story) => (
-      <div style={{ maxWidth: 1152 }}>
+      // a row is a grid's: drawn alone, it is in one
+      <div role="grid" aria-label="Notes" style={{ maxWidth: 1152 }}>
         <Story />
       </div>
     ),

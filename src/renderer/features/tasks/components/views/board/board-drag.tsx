@@ -82,7 +82,7 @@ export const DraggableCard = forwardRef<HTMLDivElement, BoardCardProps>(function
   return (
     // the cards move over together when one arrives or leaves (a drop, a refetch): Motion's
     // layout move on each drawn card, in `duration-medium` on `ease-move` (none under reduced
-    // motion). The wrapper is no list item of its own: the card is
+    // motion). The wrapper is no row of its own: the card is
     // measured again only when the card's place in its column changes, so a scroll (which redraws
     // the virtualized cards) moves nothing
     <m.div
@@ -93,9 +93,11 @@ export const DraggableCard = forwardRef<HTMLDivElement, BoardCardProps>(function
     >
       <BoardCard
         {...attributes}
+        // a row has no pressed state: dnd-kit's live region announces the drag
+        aria-pressed={undefined}
         {...props}
-        // the column's list item, not dnd-kit's button; the instructions are dnd-kit's
-        role="listitem"
+        // a row of the column's grid, not dnd-kit's button; the instructions are dnd-kit's
+        role="row"
         task={task}
         ref={(el) => {
           setNodeRef(el);

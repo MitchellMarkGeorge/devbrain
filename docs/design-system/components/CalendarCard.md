@@ -32,3 +32,5 @@ closes it and puts focus back on the block it opened from (`CalendarItemCard`).
 it appears and goes at once.
 
 **Base UI:** No Base UI part of its own: the page's `Popover` holds it.
+
+**Names.** "Open ↵" is named "Open", with Enter as its `aria-keyshortcuts` (the ↵ is drawn only). `titleId` sets the title's `id`, so the popover holding the card can be named by it (`aria-labelledby`): the calendar's card is announced as the event's or task's title.

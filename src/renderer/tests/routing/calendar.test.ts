@@ -342,6 +342,14 @@ describe('the calendar page', () => {
       'value',
       'Room 4B',
     );
+    // its pills are named with what they show, as the time pills are ("Date: Mon, Jun 22")
+    const pillNames = [...sheet()!.querySelectorAll('[aria-label]')].map((el) =>
+      el.getAttribute('aria-label'),
+    );
+    expect(pillNames).toContain('Date: Mon, Jun 22');
+    expect(pillNames.some((name) => /^Repeat: \S/.test(name ?? ''))).toBe(true);
+    expect(pillNames.some((name) => /^Calendar: \S/.test(name ?? ''))).toBe(true);
+    expect(pillNames).not.toContain('Date');
     // a drag in it selects text rather than swiping it away
     expect(sheet()!.hasAttribute('data-base-ui-swipe-ignore')).toBe(true);
     app.router.history.back();
@@ -457,6 +465,9 @@ describe('the calendar page', () => {
     const href = app.router.state.location.href;
     click(eventEl('Design Review')!);
     await eventually(() => expect(card()?.textContent).toContain('Design Review'));
+    // the card's popup is named by the event's title
+    const labelledBy = card()!.getAttribute('aria-labelledby')!;
+    expect(document.getElementById(labelledBy)?.textContent).toBe('Design Review');
     // its calendar and place; Join for its link
     expect(card()!.textContent).toContain('Work');
     expect(card()!.textContent).toContain('Room 4B');

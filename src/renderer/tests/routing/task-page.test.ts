@@ -54,6 +54,11 @@ describe('the task page', () => {
     await eventually(() => expect(app.text()).toContain('Mobile fallback'));
     const page = app.container.querySelector('[data-testid="task-page"]')!;
     expect(page.textContent).toContain('Implement OAuth2 PKCE flow');
+    // the page's heading holds the title's field: the heading is named by the task's title
+    const heading = page.querySelector('h1')!;
+    expect(heading.querySelector('[role="textbox"][aria-label="Title"]')).not.toBeNull();
+    expect(heading.hasAttribute('aria-label')).toBe(false);
+    expect(heading.textContent).toBe('Implement OAuth2 PKCE flow');
     expect(page.textContent).toContain('In progress');
     expect(page.textContent).toContain('Subtasks');
     await eventually(() => expect(page.textContent).toContain('PKCE design notes'));
@@ -288,8 +293,11 @@ describe('the task page', () => {
       'Event or note',
       'Task note',
     ]);
-    const title = app.container.querySelector('[aria-label="Title"]')!;
+    // a synced task's title is shown only: the heading, named by its text, with no field in it
+    const title = app.container.querySelector('[data-testid="task-page"] h1')!;
     expect(title.getAttribute('contenteditable')).toBe('false');
+    expect(title.querySelector('[role="textbox"]')).toBeNull();
+    expect(title.hasAttribute('aria-label')).toBe(false);
   });
 
   it('shows a synced task with no priority as none, not as Low', async () => {

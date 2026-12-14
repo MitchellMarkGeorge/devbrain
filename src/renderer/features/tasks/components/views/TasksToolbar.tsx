@@ -175,7 +175,7 @@ function useTaskFilterFields(
       options: STATUS_FILTERS.map((status) => ({
         value: status,
         label: STATUS_FILTER_LABELS[status],
-        icon: <StatusIcon status={STATUS_OF[status]} />,
+        icon: <StatusIcon status={STATUS_OF[status]} decorative />,
       })),
       multiple: true,
       value: resolved.statuses,
@@ -190,7 +190,7 @@ function useTaskFilterFields(
       options: PRIORITY_FILTERS.map((priority) => ({
         value: priority,
         label: PRIORITY_FILTER_LABELS[priority],
-        icon: <PriorityIcon priority={PRIORITY_OF[priority]} />,
+        icon: <PriorityIcon priority={PRIORITY_OF[priority]} decorative />,
       })),
       multiple: true,
       value: resolved.priority,

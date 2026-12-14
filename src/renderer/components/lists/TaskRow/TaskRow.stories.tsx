@@ -22,7 +22,8 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div style={{ maxWidth: 880 }}>
+      // a row is a grid's: drawn alone, it is in one
+      <div role="grid" aria-label="Tasks" style={{ maxWidth: 880 }}>
         <Story />
       </div>
     ),

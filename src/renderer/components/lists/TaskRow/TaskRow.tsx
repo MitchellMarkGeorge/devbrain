@@ -3,6 +3,7 @@ import {
   forwardRef,
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
   type ComponentProps,
@@ -359,6 +360,8 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
   ref,
 ) {
   const shiftClick = useShiftClick();
+  const nameId = useId();
+  const dateId = useId();
   const rowRef = useRef<HTMLDivElement | null>(null);
   const setRowRef = useCallback(
     (node: HTMLDivElement | null) => {
@@ -488,6 +491,9 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
       ref={setRowRef}
       role="row"
       tabIndex={0}
+      // named by its title, not by every pill it holds; its due date describes it
+      aria-labelledby={nameId}
+      aria-describedby={task.dueDate ? dateId : undefined}
       aria-selected={selected}
       data-selected={selected ? '' : undefined}
       data-selecting={selecting ? '' : undefined}
@@ -513,157 +519,165 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
       }}
       {...props}
     >
-      {tree && <TreeGuides tree={tree} />}
-      {!compact && (
-        <Checkbox
-          className={styles.check}
-          checked={selected}
-          onPointerDown={shiftClick.onPointerDown}
-          onCheckedChange={(_, details) => onSelect?.(shiftClick.range(details.event))}
-          tabIndex={-1}
-          aria-label={`Select ${task.title}`}
-        />
-      )}
-      {taskStatus}
-      <div className={styles.content}>
-        <div className={styles.title} data-title="">
-          <span className={styles.name} data-name="">
-            {task.title}
-          </span>
-          <Pills>
-            {key && task.external && (
-              <PillHoverCard
-                target={{ type: 'source', title: task.title, external: task.external }}
-              >
-                <SourcePill
-                  size="sm"
-                  provider={providerOf(task.external)}
-                  detached={isDetached(task)}
-                  data-keep=""
+      {/* one cell holding the whole row, as a grid's row needs a cell: it takes no box, so the
+          row's grid lays out its parts */}
+      <div role="gridcell" className={styles.cell}>
+        {tree && <TreeGuides tree={tree} />}
+        {!compact && (
+          <Checkbox
+            className={styles.check}
+            checked={selected}
+            onPointerDown={shiftClick.onPointerDown}
+            onCheckedChange={(_, details) => onSelect?.(shiftClick.range(details.event))}
+            tabIndex={-1}
+            aria-label={`Select ${task.title}`}
+          />
+        )}
+        {taskStatus}
+        <div className={styles.content}>
+          <div className={styles.title} data-title="">
+            <span id={nameId} className={styles.name} data-name="">
+              {task.title}
+            </span>
+            <Pills>
+              {key && task.external && (
+                <PillHoverCard
+                  target={{ type: 'source', title: task.title, external: task.external }}
                 >
-                  {key}
-                </SourcePill>
-              </PillHoverCard>
-            )}
-            {parent && (
-              <PillHoverCard target={{ type: 'task', ...parent }}>
-                <EntityPill
-                  size="sm"
-                  tabIndex={-1}
-                  entity={{ type: 'parent', ...parent }}
-                  onClick={onOpenEntity && (() => onOpenEntity(parent))}
-                />
-              </PillHoverCard>
-            )}
-            {subtasks &&
-              (subtasksShown !== undefined && onSubtasksShownChange ? (
-                // the count as the show/hide button: no hover card, since the subtasks it would list
-                // are the rows under it, a click away
-                <Badge
-                  muted
-                  icon={
-                    <ProgressRing value={subtasks.completed} total={subtasks.total} size={12} />
-                  }
-                  tabIndex={-1}
-                  aria-expanded={subtasksShown}
-                  aria-label={`Subtasks, ${subtasks.completed} of ${subtasks.total} done`}
-                  data-subtasks-toggle=""
-                  data-keep=""
-                  onClick={() => onSubtasksShownChange(!subtasksShown)}
-                >
-                  <span className={styles.toggle}>
-                    {subtasks.completed}/{subtasks.total}
-                    {subtasksShown ? (
-                      <ChevronDown size={12} aria-hidden />
-                    ) : (
-                      <ChevronRight size={12} aria-hidden />
-                    )}
-                  </span>
-                </Badge>
-              ) : (
-                <PillHoverCard target={subtasksTarget(task.id, subtasks)}>
+                  <SourcePill
+                    size="sm"
+                    provider={providerOf(task.external)}
+                    detached={isDetached(task)}
+                    data-keep=""
+                  >
+                    {key}
+                  </SourcePill>
+                </PillHoverCard>
+              )}
+              {parent && (
+                <PillHoverCard target={{ type: 'task', ...parent }}>
+                  <EntityPill
+                    size="sm"
+                    tabIndex={-1}
+                    entity={{ type: 'parent', ...parent }}
+                    onClick={onOpenEntity && (() => onOpenEntity(parent))}
+                  />
+                </PillHoverCard>
+              )}
+              {subtasks &&
+                (subtasksShown !== undefined && onSubtasksShownChange ? (
+                  // the count as the show/hide button: no hover card, since the subtasks it would list
+                  // are the rows under it, a click away
                   <Badge
                     muted
-                    tabIndex={-1}
                     icon={
                       <ProgressRing value={subtasks.completed} total={subtasks.total} size={12} />
                     }
+                    tabIndex={-1}
+                    aria-expanded={subtasksShown}
+                    aria-label={`Subtasks, ${subtasks.completed} of ${subtasks.total} done`}
+                    data-subtasks-toggle=""
                     data-keep=""
+                    onClick={() => onSubtasksShownChange(!subtasksShown)}
                   >
-                    {subtasks.completed}/{subtasks.total}
+                    <span className={styles.toggle}>
+                      {subtasks.completed}/{subtasks.total}
+                      {subtasksShown ? (
+                        <ChevronDown size={12} aria-hidden />
+                      ) : (
+                        <ChevronRight size={12} aria-hidden />
+                      )}
+                    </span>
                   </Badge>
+                ) : (
+                  <PillHoverCard target={subtasksTarget(task.id, subtasks)}>
+                    <Badge
+                      muted
+                      tabIndex={-1}
+                      // named as the show/hide button is ("Subtasks, 1 of 2 done"), not "1 of 2 1/2"
+                      role="img"
+                      aria-label={`Subtasks, ${subtasks.completed} of ${subtasks.total} done`}
+                      icon={
+                        <ProgressRing value={subtasks.completed} total={subtasks.total} size={12} />
+                      }
+                      data-keep=""
+                    >
+                      {subtasks.completed}/{subtasks.total}
+                    </Badge>
+                  </PillHoverCard>
+                ))}
+            </Pills>
+          </div>
+          <div className={styles.side} data-side="">
+            <Pills>
+              {scheduled && (
+                <PillHoverCard target={scheduledTarget(task.id)}>
+                  <EntityPill
+                    size="sm"
+                    tabIndex={-1}
+                    glyph={Scheduled}
+                    aria-label={`Scheduled ${scheduledText(scheduled.startAt, now, formatListDate)}, ${formatTime(scheduled.startAt)}${scheduled.more > 0 ? `, and ${scheduled.more} more` : ''}`}
+                    data-scheduled=""
+                    // the calendar's week of that time, with the task beside it
+                    onClick={
+                      onOpenEntity &&
+                      (() => onOpenEntity({ id: scheduled.id, startAt: scheduled.startAt }))
+                    }
+                  >
+                    {scheduledText(scheduled.startAt, now, formatListDate)},{' '}
+                    {formatTime(scheduled.startAt)}
+                    {scheduled.more > 0 && <span className={styles.more}>+{scheduled.more}</span>}
+                  </EntityPill>
                 </PillHoverCard>
-              ))}
-          </Pills>
+              )}
+              {link && (
+                <PillHoverCard target={linkTarget(link)}>
+                  <EntityPill
+                    size="sm"
+                    tabIndex={-1}
+                    entity={link}
+                    onClick={onOpenEntity && (() => onOpenEntity(link))}
+                  />
+                </PillHoverCard>
+              )}
+              {project && (
+                <PillHoverCard target={{ type: 'project', ...project }}>
+                  <EntityPill
+                    size="sm"
+                    tabIndex={-1}
+                    entity={{ type: 'project', ...project }}
+                    onClick={onOpenEntity && (() => onOpenEntity(project))}
+                  />
+                </PillHoverCard>
+              )}
+            </Pills>
+          </div>
         </div>
-        <div className={styles.side} data-side="">
-          <Pills>
-            {scheduled && (
-              <PillHoverCard target={scheduledTarget(task.id)}>
-                <EntityPill
-                  size="sm"
-                  tabIndex={-1}
-                  glyph={Scheduled}
-                  aria-label={`Scheduled ${scheduledText(scheduled.startAt, now, formatListDate)}, ${formatTime(scheduled.startAt)}${scheduled.more > 0 ? `, and ${scheduled.more} more` : ''}`}
-                  data-scheduled=""
-                  // the calendar's week of that time, with the task beside it
-                  onClick={
-                    onOpenEntity &&
-                    (() => onOpenEntity({ id: scheduled.id, startAt: scheduled.startAt }))
-                  }
-                >
-                  {scheduledText(scheduled.startAt, now, formatListDate)},{' '}
-                  {formatTime(scheduled.startAt)}
-                  {scheduled.more > 0 && <span className={styles.more}>+{scheduled.more}</span>}
-                </EntityPill>
-              </PillHoverCard>
+        <span className={styles.meta}>
+          {taskPriority}
+          <span
+            id={dateId}
+            className={cn(
+              styles.date,
+              tone === 'today' && styles.today,
+              tone === 'overdue' && styles.overdue,
             )}
-            {link && (
-              <PillHoverCard target={linkTarget(link)}>
-                <EntityPill
-                  size="sm"
-                  tabIndex={-1}
-                  entity={link}
-                  onClick={onOpenEntity && (() => onOpenEntity(link))}
-                />
-              </PillHoverCard>
+          >
+            {task.dueDate ? (
+              formatListDate(task.dueDate)
+            ) : (
+              <>
+                <span className={styles.noDate}>{NO_DATE_LABEL}</span>
+                {onDueDateChange &&
+                  !isClosed(status) &&
+                  task.external?.state !== LinkState.SYNCED && (
+                    <SetDueDateButton className={styles.setDue} onDueDateChange={onDueDateChange} />
+                  )}
+              </>
             )}
-            {project && (
-              <PillHoverCard target={{ type: 'project', ...project }}>
-                <EntityPill
-                  size="sm"
-                  tabIndex={-1}
-                  entity={{ type: 'project', ...project }}
-                  onClick={onOpenEntity && (() => onOpenEntity(project))}
-                />
-              </PillHoverCard>
-            )}
-          </Pills>
-        </div>
-      </div>
-      <span className={styles.meta}>
-        {taskPriority}
-        <span
-          className={cn(
-            styles.date,
-            tone === 'today' && styles.today,
-            tone === 'overdue' && styles.overdue,
-          )}
-        >
-          {task.dueDate ? (
-            formatListDate(task.dueDate)
-          ) : (
-            <>
-              <span className={styles.noDate}>{NO_DATE_LABEL}</span>
-              {onDueDateChange &&
-                !isClosed(status) &&
-                task.external?.state !== LinkState.SYNCED && (
-                  <SetDueDateButton className={styles.setDue} onDueDateChange={onDueDateChange} />
-                )}
-            </>
-          )}
+          </span>
         </span>
-      </span>
+      </div>
     </div>
   );
 });

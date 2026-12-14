@@ -11,6 +11,7 @@ import { AnimatePresence, m, useIsPresent } from 'motion/react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { More, Close } from '../../ui/icons';
 import { cn } from '../../lib/cn';
+import { useAriaKeyShortcuts } from '../../lib/platform';
 import { renderIcon, type IconSource } from '../../ui/Icon';
 import { IconButton } from '../../ui/IconButton';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../../ui/DropdownMenu';
@@ -77,11 +78,23 @@ export interface SelectionBarActionProps extends Omit<ComponentProps<'button'>, 
  */
 export const SelectionBarAction = forwardRef<HTMLButtonElement, SelectionBarActionProps>(
   function SelectionBarAction({ icon, label, keys, className, ...props }, ref) {
+    const keyShortcuts = useAriaKeyShortcuts();
+    // the key is the button's `aria-keyshortcuts`, not part of its name ("Status", not "Status S")
     return (
-      <button ref={ref} type="button" className={cn(styles.action, className)} {...props}>
+      <button
+        ref={ref}
+        type="button"
+        aria-keyshortcuts={keyShortcuts(keys)}
+        className={cn(styles.action, className)}
+        {...props}
+      >
         {renderIcon(icon, 14)}
         {label}
-        {keys && <kbd className={styles.keys}>{keys}</kbd>}
+        {keys && (
+          <kbd className={styles.keys} aria-hidden>
+            {keys}
+          </kbd>
+        )}
       </button>
     );
   },

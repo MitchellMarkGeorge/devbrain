@@ -22,6 +22,11 @@ export interface DetailSectionProps extends Omit<ComponentPropsWithoutRef<'secti
    */
   tone?: 'default' | 'quiet';
   /**
+   * the heading's level: 3 (the default) under a sheet's item title (an h2); 2 directly under a
+   * page's title (its h1), so the outline doesn't jump a level
+   */
+  headingLevel?: 2 | 3;
+  /**
    * a chevron before the title folds the content away (a sheet's Mentioned in). Uncontrolled
    * through `defaultOpen` (open by default), or controlled with `open` and `onOpenChange`.
    */
@@ -43,6 +48,7 @@ export const DetailSection = forwardRef<HTMLElement, DetailSectionProps>(functio
     action,
     spacing = 'sheet',
     tone = 'default',
+    headingLevel = 3,
     collapsible,
     open,
     defaultOpen = true,
@@ -54,10 +60,11 @@ export const DetailSection = forwardRef<HTMLElement, DetailSectionProps>(functio
   ref,
 ) {
   const id = useId();
+  const Heading = headingLevel === 2 ? 'h2' : 'h3';
   const heading = (
-    <h3 id={id} className={styles.title}>
+    <Heading id={id} className={styles.title}>
       {title}
-    </h3>
+    </Heading>
   );
   const rest = (
     <>

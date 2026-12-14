@@ -70,7 +70,7 @@ function NotePageContent({ note }: { note: NoteListItem }) {
   const showError = useMutationErrorToast();
   const trashActions = useTrashActions();
   const { formatRelative } = useFormat('minute');
-  const title = useRef<HTMLHeadingElement>(null);
+  const title = useRef<HTMLElement>(null);
   // opened from Trash: shown as it is, read-only, until it's restored
   const trashed = note.archivedAt !== null;
 
@@ -85,12 +85,12 @@ function NotePageContent({ note }: { note: NoteListItem }) {
     if (isNew) title.current?.focus();
   }, [isNew]);
 
-  function saveTitle(event: FocusEvent<HTMLHeadingElement>) {
+  function saveTitle(event: FocusEvent<HTMLElement>) {
     const next = (event.currentTarget.textContent ?? '').trim();
     if (next !== note.title) actions.rename(note, next);
   }
 
-  function onTitleKey(event: KeyboardEvent<HTMLHeadingElement>) {
+  function onTitleKey(event: KeyboardEvent<HTMLElement>) {
     if (event.key === 'Enter') {
       // on to the body, as a document's title does
       event.preventDefault();

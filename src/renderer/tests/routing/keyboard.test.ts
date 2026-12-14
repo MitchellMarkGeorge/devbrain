@@ -46,7 +46,7 @@ describe('the app-wide keys', () => {
   it('leave what had focus when going to a page, so no focus ring is left behind', async () => {
     const app = await onWorkHome();
     // what stays mounted across pages: the title bar's search field, focused by a click on it
-    const search = app.container.querySelector<HTMLElement>('button[aria-label="Search"]')!;
+    const search = app.container.querySelector<HTMLElement>('[data-testid="title-bar-search"]')!;
     search.focus();
     expect(document.activeElement).toBe(search);
     key('g');

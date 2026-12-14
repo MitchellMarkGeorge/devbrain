@@ -330,7 +330,9 @@ describe('the board’s keys', () => {
     return event;
   };
   // a board's card: a list item, not the sheet's subtask rows
-  const focusedCard = () => document.activeElement?.closest('[role="listitem"][data-task-id]');
+  // a card: a row of a column's grid (the sheet's subtasks are rows too, of their own list)
+  const focusedCard = () =>
+    document.activeElement?.closest('[data-board-cards] [role="row"][data-task-id]');
   const sheet = () => document.querySelector<HTMLElement>('[data-testid="task-sheet"]');
   const subtask = (title: string) =>
     [...(sheet()?.querySelectorAll<HTMLElement>('[role="row"]') ?? [])].find((el) =>
@@ -549,7 +551,8 @@ describe('the board’s columns', () => {
     await eventually(() =>
       expect(app.container.querySelector('section[aria-label="Completed, folded"]')).not.toBeNull(),
     );
-    click(app.container.querySelector('[aria-label="Unfold Completed"]'));
+    // named with what it shows ("Completed, 1"), then what it does
+    click(app.container.querySelector('[aria-label="Completed, 1, unfold"]'));
     await eventually(() =>
       expect(main.callsTo('settings.set').at(-1)?.input).toMatchObject({ value: false }),
     );
@@ -562,6 +565,17 @@ describe('the board’s columns', () => {
     await eventually(() => expect(app.text()).toContain('1 selected'));
     expect(document.body.textContent).toContain('StatusS');
     const card = cardIn('Not started', 'Plan the launch')!;
+    // a card is a row of its column's grid, named by its title, with its selection as aria-selected
+    expect(card.getAttribute('role')).toBe('row');
+    expect(card.getAttribute('aria-selected')).toBe('true');
+    expect(cardIn('In progress', 'Build the page')?.getAttribute('aria-selected')).toBe('false');
+    expect(card.querySelector(':scope > [role="gridcell"]')).not.toBeNull();
+    expect(document.getElementById(card.getAttribute('aria-labelledby')!)?.textContent).toBe(
+      'Plan the launch',
+    );
+    const grid = card.closest('[role="grid"]')!;
+    expect(grid.getAttribute('aria-label')).toBe('Not started');
+    expect(grid.getAttribute('aria-multiselectable')).toBe('true');
     card.focus();
     press(card, 's');
     await eventually(() => expect(document.querySelector('[role="menu"]')).not.toBeNull());

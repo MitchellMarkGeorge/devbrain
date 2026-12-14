@@ -227,12 +227,15 @@ export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function Bo
         {/*
          * The whole column's height, so the scrollbar is the whole column's; the drawn cards flow
          * inside it, in order, after the space the cards above them would take (paddingBefore),
-         * CARD_GAP apart. Each card is a list item itself, measured as it draws, and counted for
-         * screen readers ("card 212 of 340").
+         * CARD_GAP apart. The column is a grid of one column, each card a row of it (selected or
+         * not, as a list's rows are), measured as it draws, and counted for screen readers
+         * ("row 212 of 340").
          */}
         <div
-          role="list"
+          role="grid"
           aria-label={name}
+          aria-multiselectable
+          aria-rowcount={rowCount ?? tasks.length}
           className={styles.list}
           style={{
             height: virtualizer.getTotalSize(),
@@ -256,9 +259,7 @@ export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function Bo
               ...({
                 'data-index': item.index,
                 'data-task-id': task.id,
-                role: 'listitem',
-                'aria-posinset': item.index + 1,
-                'aria-setsize': rowCount ?? tasks.length,
+                'aria-rowindex': item.index + 1,
               } as object),
             };
             return <Fragment key={item.key}>{renderCard(card, task)}</Fragment>;
@@ -288,7 +289,9 @@ export const BoardColumn = forwardRef<HTMLElement, BoardColumnProps>(function Bo
         <button
           type="button"
           className={styles.strip}
-          aria-label={`Unfold ${name}`}
+          // what it shows first, then what it does ("Completed, 12, unfold"), so a voice command
+          // saying the shown words reaches it
+          aria-label={count != null ? `${name}, ${count}, unfold` : `${name}, unfold`}
           aria-expanded={false}
           disabled={!onFoldedChange}
           onClick={() => onFoldedChange?.(false)}

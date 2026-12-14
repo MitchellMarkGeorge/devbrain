@@ -36,6 +36,10 @@
     cursor: default;
     transition: background-color var(--duration-fast);
   }
+  /* the row's one cell: no box of its own, so its parts are the row's grid items */
+  .cell {
+    display: contents;
+  }
   /*
    * A subtask drawn under its parent in the tasks pages' lists (TaskList's `nested`), joined to the
    * parent's status icon by guide lines. The checkbox stays in the strip, in line with every other

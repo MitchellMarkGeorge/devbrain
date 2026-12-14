@@ -1,4 +1,4 @@
-import { forwardRef, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react';
+import { forwardRef, useId, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { isFromNestedControl } from '../../lib/nested-control';
 import { Checkbox } from '../../ui/Checkbox';
@@ -92,6 +92,8 @@ export const ListRow = forwardRef<HTMLDivElement, ListRowProps>(function ListRow
   ref,
 ) {
   const shiftClick = useShiftClick();
+  const titleId = useId();
+  const metaId = useId();
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     onKeyDown?.(event);
     if (event.defaultPrevented || event.target !== event.currentTarget) return;
@@ -109,6 +111,10 @@ export const ListRow = forwardRef<HTMLDivElement, ListRowProps>(function ListRow
       ref={ref}
       role="row"
       tabIndex={0}
+      // named by its title, not everything it holds (its excerpt, its pills); the meta text
+      // ("2h ago") describes it
+      aria-labelledby={titleId}
+      aria-describedby={meta != null ? metaId : undefined}
       aria-selected={onSelect ? !!selected : undefined}
       data-selected={selected ? '' : undefined}
       data-selecting={selecting ? '' : undefined}
@@ -136,33 +142,39 @@ export const ListRow = forwardRef<HTMLDivElement, ListRowProps>(function ListRow
       }}
       {...props}
     >
-      {onSelect && (
-        <Checkbox
-          className={styles.check}
-          checked={!!selected}
-          onPointerDown={shiftClick.onPointerDown}
-          onCheckedChange={(_, details) => onSelect(shiftClick.range(details.event))}
-          tabIndex={-1}
-          aria-label={typeof title === 'string' ? `Select ${title}` : 'Select'}
-        />
-      )}
-      {icon != null && <span className={styles.icon}>{icon}</span>}
-      <div className={styles.main}>
-        <span className={styles.title}>{title}</span>
-        {titlePills}
-        {excerpt != null && <span className={styles.excerpt}>{excerpt}</span>}
-      </div>
-      {(children != null || meta != null || actions != null) && (
-        <div className={styles.side}>
-          {children}
-          {meta != null && (
-            <span className={styles.meta} style={{ minWidth: metaWidth }}>
-              {meta}
-            </span>
-          )}
-          {actions != null && <span className={styles.actions}>{actions}</span>}
+      {/* one cell holding the whole row, as a grid's row needs a cell: it takes no box, so the
+          row's grid lays out its parts */}
+      <div role="gridcell" className={styles.cell}>
+        {onSelect && (
+          <Checkbox
+            className={styles.check}
+            checked={!!selected}
+            onPointerDown={shiftClick.onPointerDown}
+            onCheckedChange={(_, details) => onSelect(shiftClick.range(details.event))}
+            tabIndex={-1}
+            aria-label={typeof title === 'string' ? `Select ${title}` : 'Select'}
+          />
+        )}
+        {icon != null && <span className={styles.icon}>{icon}</span>}
+        <div className={styles.main}>
+          <span id={titleId} className={styles.title}>
+            {title}
+          </span>
+          {titlePills}
+          {excerpt != null && <span className={styles.excerpt}>{excerpt}</span>}
         </div>
-      )}
+        {(children != null || meta != null || actions != null) && (
+          <div className={styles.side}>
+            {children}
+            {meta != null && (
+              <span id={metaId} className={styles.meta} style={{ minWidth: metaWidth }}>
+                {meta}
+              </span>
+            )}
+            {actions != null && <span className={styles.actions}>{actions}</span>}
+          </div>
+        )}
+      </div>
     </div>
   );
 });

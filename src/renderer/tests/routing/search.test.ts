@@ -131,7 +131,7 @@ describe('⌘K search', () => {
     const main = new FakeMain([workspace(WORK, 'Work')], WORK);
     const app = startApp(main, { url: `/app/${WORK}/home` });
     await eventually(() => expect(app.text()).toContain('Work recents.list'));
-    document.querySelector<HTMLElement>('button[aria-label="Search"]')?.click();
+    document.querySelector<HTMLElement>('[data-testid="title-bar-search"]')?.click();
     await eventually(() => expect(input()).not.toBeNull());
   });
 
