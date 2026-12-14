@@ -163,8 +163,9 @@ columns.
   while the call refetches what it changed, and so ask for the item just deleted: a read that can
   only fail, which the call waits for. Trash is then drawn before the delete has gone through,
   from a cached list that still has the item, so it leaves out the rows whose delete is under way
-  (`useDeletingIds`, from the delete's mutation through `useMutationState`): the row is never
-  drawn, rather than drawn and then taken away. A failed delete brings the row back, with its error
+  (`useDeletingIds`, through `useMutationState`). The delete's mutation starts as it is confirmed,
+  with leaving the page as its first step, so the row is never drawn, rather than drawn and then
+  taken away. A failed delete brings the row back, with its error
   toast. The content is inert; the project page's tabs still switch.
 - **Several at once.** Rows select as the other lists' do (a checkbox, X), and the selection bar
   restores them (Restore) or deletes them for good (Delete permanently, asking once when

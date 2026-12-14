@@ -49,10 +49,21 @@ async function deleteForever(item: TrashEntry): Promise<void> {
   else if (isId('note', id)) await ipc.notes.delete.mutate({ id });
 }
 
-// Deleting one item for good runs as this mutation, so Trash can leave out the rows still being
-// deleted (useDeletingIds): the item's page goes back to Trash before its delete is sent, and
-// Trash would otherwise draw the row, still in its cached list, until the delete's refetch lands.
+// Deleting one item for good runs as this mutation, from the moment it is confirmed, so Trash can
+// leave out the rows still being deleted (useDeletingIds). Leaving the item's page is its first
+// step: Trash is drawn before the delete is sent, and would otherwise draw the row, still in its
+// cached list, until the delete's refetch lands.
 const DELETE_FOREVER_KEY = ['trash', 'deleteForever'] as const;
+
+interface Deletion extends RemoveOptions {
+  item: TrashEntry;
+}
+
+// off the item's page first, if it is on one, then the delete
+async function runDeletion({ item, leave }: Deletion): Promise<void> {
+  await leave?.();
+  await deleteForever(item);
+}
 
 /**
  * The ids of the items whose delete for good (`remove`) is under way, from whichever page sent
@@ -62,7 +73,7 @@ const DELETE_FOREVER_KEY = ['trash', 'deleteForever'] as const;
 export function useDeletingIds(): ReadonlySet<string> {
   const ids = useMutationState({
     filters: { mutationKey: DELETE_FOREVER_KEY, status: 'pending' },
-    select: (mutation) => (mutation.state.variables as TrashEntry).id as string,
+    select: (mutation) => (mutation.state.variables as Deletion).item.id as string,
   });
   return useMemo(() => new Set(ids), [ids]);
 }
@@ -147,9 +158,9 @@ export function useTrashActions(): TrashActions {
 
   const open = useCallback((item: TrashEntry) => openEntity({ id: item.id }), [openEntity]);
   // runs on after the page that sent it has gone (an item's page leaves before deleting)
-  const { mutateAsync: deleteItem } = useMutation({
+  const { mutateAsync: runDelete } = useMutation({
     mutationKey: DELETE_FOREVER_KEY,
-    mutationFn: deleteForever,
+    mutationFn: runDeletion,
   });
 
   return useMemo(() => {
@@ -181,10 +192,10 @@ export function useTrashActions(): TrashActions {
           actionLabel: `Delete ${noun}`,
         });
         if (!ok) return false;
-        // off the item's page first; a failure is then told where the item still is, in Trash
-        await options.leave?.();
+        // off the item's page first, its row already left out of Trash; a failure is then told
+        // where the item still is, in Trash
         try {
-          await deleteItem(item);
+          await runDelete({ item, leave: options.leave });
         } catch (error) {
           showError(error, `Couldn’t delete “${item.title}”`);
           return false;
@@ -259,5 +270,5 @@ export function useTrashActions(): TrashActions {
       },
     };
     return actions;
-  }, [confirm, confirmRestore, showError, open, deleteItem]);
+  }, [confirm, confirmRestore, showError, open, runDelete]);
 }
