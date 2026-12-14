@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { TaskPriority, TaskStatus } from '@common/types';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CalendarDate, Time, Place, Add, Repeat, Meeting, More, Tasks } from '../../ui/icons';
+import { CalendarDate, Time, Place, Add, Repeat, Meeting, More } from '../../ui/icons';
 import { AddSlot } from '../../detail/AddSlot';
 import { Button } from '../../ui/Button';
 import { DetailRow, DetailRows, ReadOnlyRow } from '../../detail/DetailRow';
@@ -46,15 +46,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** The docked sheet alone: the 380px column on the right of a 1024px-tall window. */
-function SheetColumn({
-  name,
-  glyph,
-  children,
-}: {
-  name: string;
-  glyph?: typeof Tasks;
-  children: ReactNode;
-}) {
+function SheetColumn({ name, children }: { name: string; children: ReactNode }) {
   const column = useRef<HTMLDivElement>(null);
   return (
     <TooltipProvider>
@@ -63,7 +55,6 @@ function SheetColumn({
         <Sheet open>
           <SheetContent container={column}>
             <SheetHeader
-              glyph={glyph}
               actions={<IconButton tone="muted" icon={More} label="More actions" />}
               onOpenAsPage={() => undefined}
             >
@@ -150,7 +141,7 @@ function QuietSubtasks({ canAdd = true }: { canAdd?: boolean }) {
 export const TaskSheet: Story = {
   name: 'Tasks board – task sheet',
   render: () => (
-    <SheetColumn name="Task" glyph={Tasks}>
+    <SheetColumn name="Task">
       <SheetItemTitle>Implement OAuth2 PKCE flow</SheetItemTitle>
       <Stack gap="3">
         {PROPERTIES_LOCAL}
@@ -183,7 +174,7 @@ export const TaskSheet: Story = {
 export const TaskSheetLinear: Story = {
   name: 'Task sheet – synced from Linear',
   render: () => (
-    <SheetColumn name="Task" glyph={Tasks}>
+    <SheetColumn name="Task">
       <SheetItemTitle>Implement OAuth2 PKCE flow</SheetItemTitle>
       <Stack gap="3">
         <PropertyList>

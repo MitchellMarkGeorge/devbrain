@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { Editor } from '@tiptap/react';
-import { ChevronLeft, Notes } from '@renderer/components/ui/icons';
+import { ChevronLeft } from '@renderer/components/ui/icons';
 import type { NoteId } from '@common/ids';
 import type { Note, NoteListItem } from '@common/types';
 import { originalStartParam } from '@renderer/shared/lib/sheet';
@@ -68,8 +68,6 @@ export function NoteSheet({ noteId, created = false, sheet }: NoteSheetProps) {
   return (
     <>
       <SheetHeader
-        // "‹ Event" takes the name's place, and the glyph with it
-        glyph={backToEvent ? undefined : Notes}
         actions={note && <NoteSheetActions note={note} sheet={sheet} />}
         onOpenAsPage={query.data ? () => openEntity({ id: noteId }) : undefined}
       >
