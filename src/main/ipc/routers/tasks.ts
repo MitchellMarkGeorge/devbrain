@@ -90,6 +90,12 @@ export const tasksRouter = t.router({
       ctx.workspace.tasks.listTasks(filter, sort, page),
     ),
 
+  // every task due from `start` up to the day before `end`, by due date, unpaged: the calendar's
+  // visible range
+  listDueBetween: wsProcedure
+    .input(z.object({ start: dateStringSchema, end: dateStringSchema }))
+    .query(({ ctx, input }) => ctx.workspace.tasks.listDueBetween(input.start, input.end)),
+
   // how many tasks match the filter, as `list` would list them over all its pages (Home's counts)
   count: wsProcedure
     .input(z.object({ filter: taskFilterSchema.optional() }))

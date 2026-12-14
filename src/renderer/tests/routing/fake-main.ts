@@ -1,3 +1,4 @@
+import { addDaysToDateString } from '@common/dates';
 import type { AppEvents } from '@common/events';
 import type { ChangedEntity } from '@common/changes';
 import type { WorkspaceId } from '@common/ids';
@@ -452,6 +453,14 @@ export class FakeMain {
               !this.timeBlocks.some((b) => b.taskId === item.id && b.endAt > notScheduledFrom),
           );
         return [page(typeof args.limit === 'number' ? items.slice(0, args.limit) : items), []];
+      }
+      case 'tasks.listDueBetween': {
+        // as core: due from start up to the day before end, by due date, unpaged
+        const { start, end } = args as { start: string; end: string };
+        const due = store
+          .list({ dueAfter: addDaysToDateString(start as never, -1), dueBefore: end } as never)
+          .sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''));
+        return [due, []];
       }
       case 'tasks.count':
         // as core: every task the filter matches
