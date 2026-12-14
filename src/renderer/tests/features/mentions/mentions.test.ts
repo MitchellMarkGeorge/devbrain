@@ -219,7 +219,7 @@ describe('a task sheet', () => {
     app(`/app/${WORK}/notes/${NOTE}?sheet=${TASK}`);
     await eventually(() =>
       expect(
-        document.querySelector('[data-testid="task-sheet"] input[aria-label="Title"]'),
+        document.querySelector('[data-testid="task-sheet"] textarea[aria-label="Title"]'),
       ).not.toBeNull(),
     );
     expect(section()).toBeNull();

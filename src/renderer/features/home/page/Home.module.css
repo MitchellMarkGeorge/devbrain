@@ -26,6 +26,8 @@
   margin-top: var(--space-3);
   font-size: var(--text-md);
   line-height: var(--text-base-leading);
+  /* centred: when it takes two lines, two of a length, never one word left alone on the second */
+  text-wrap: balance;
 }
 
 /* the search key, and an integration that needs signing in again with Reconnect */
