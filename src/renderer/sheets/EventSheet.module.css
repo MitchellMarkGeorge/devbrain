@@ -1,18 +1,4 @@
 /* The event sheet's own bits (Figma 7175:30140) */
-/* edited in place like the task sheet's title: the caret alone shows it's being edited */
-.titleInput {
-  width: 100%;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  /* a long title ends in "…" at the sheet's width until it is focused, rather than being cut */
-  text-overflow: ellipsis;
-  outline: none;
-}
-
 .arrow,
 .zone {
   color: var(--muted-foreground);

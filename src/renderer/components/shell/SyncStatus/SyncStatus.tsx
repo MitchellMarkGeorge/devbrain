@@ -5,6 +5,7 @@ import {
   Time,
   Offline,
   Connect,
+  SignIn,
   Reload,
   NoConnection,
   type IconComponent,
@@ -25,6 +26,7 @@ export type SyncState =
   | 'synced'
   | 'syncing'
   | 'error'
+  | 'signed-out'
   | 'rate-limited'
   | 'offline'
   | 'off'
@@ -34,6 +36,7 @@ export type SyncState =
 const ICONS: Record<Exclude<SyncState, 'syncing'>, IconComponent> = {
   synced: Success,
   error: Alert,
+  'signed-out': SignIn,
   'rate-limited': Time,
   offline: NoConnection,
   off: Offline,
@@ -44,7 +47,7 @@ export interface SyncStatusProps extends Omit<ComponentPropsWithoutRef<'div'>, '
   state: SyncState;
   /**
    * The line's text; each state has its own default, short enough for the footer's row: "Syncing…",
-   * "Sync failed", "Paused" with "9:15 AM" a gap after it (pass `retryAt`), "Offline", "Sync off",
+   * "Sync failed", "Signed out", "Paused" with "9:15 AM" a gap after it (pass `retryAt`), "Offline", "Sync off",
    * "Set up sync". All but the first two say the rest in a tooltip. `synced` draws nothing
    */
   children?: ReactNode;
@@ -64,6 +67,8 @@ function defaultText(state: SyncState, retryAt?: string): ReactNode {
       return 'Syncing…';
     case 'error':
       return 'Sync failed';
+    case 'signed-out':
+      return 'Signed out';
     case 'rate-limited':
       // the time a step quieter after a gap, as short as the footer's row needs
       return retryAt ? (
@@ -85,6 +90,8 @@ function defaultText(state: SyncState, retryAt?: string): ReactNode {
 /** What the short line leaves out, in its tooltip. */
 function detail(state: SyncState, retryAt?: string): string | undefined {
   switch (state) {
+    case 'signed-out':
+      return 'An account needs you to sign in again. Reconnect it in Integrations';
     case 'rate-limited':
       return retryAt ? `Syncing resumes at ${retryAt}` : 'Syncing resumes shortly';
     case 'offline':
