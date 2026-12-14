@@ -1,10 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority } from '@common/types';
 import { TooltipProvider } from '../../ui/Tooltip';
-import { useState } from 'react';
-import { Projects as ProjectsIcon } from '../../ui/icons';
-import { ProjectGlyph } from '../../entities/ProjectPicker';
-import { ListFilterButton } from './ListToolbar';
 import { DemoHeader, type DemoHeaderProps } from './fixtures';
 
 /*
@@ -129,46 +125,4 @@ export const ReducedMotion: Story = {
   ...QuietFiltered,
   name: 'Reduced motion',
   globals: { motion: 'reduce' },
-};
-
-const SEARCHED = ['Auth Overhaul', 'API Gateway v2', 'Analytics', 'Admin Console'];
-
-/**
- * A field whose search the app answers (`query`, `onQueryChange`): the menu shows `options` as
- * given, here the projects whose names start with what is typed, the one filtered to kept first.
- * Typing "zz" finds nothing; `searching` would say "Searching…" until the app answers.
- */
-export const AppSearch: Story = {
-  render: function AppSearch() {
-    const [query, setQuery] = useState('');
-    const [value, setValue] = useState<string[]>(['Auth Overhaul']);
-    const found = SEARCHED.filter((name) => name.toLowerCase().startsWith(query.toLowerCase()));
-    const options = [...value, ...found.filter((name) => !value.includes(name))];
-    return (
-      <div style={{ minHeight: 420, padding: 16, display: 'flex', justifyContent: 'flex-end' }}>
-        <ListFilterButton
-          defaultOpen
-          onClear={() => setValue([])}
-          fields={[
-            {
-              id: 'project',
-              label: 'Project',
-              icon: ProjectsIcon,
-              search: 'Search projects…',
-              query,
-              onQueryChange: setQuery,
-              options: options.map((name) => ({
-                value: name,
-                label: name,
-                icon: <ProjectGlyph color="blue" />,
-              })),
-              multiple: true,
-              value,
-              onChange: setValue,
-            },
-          ]}
-        />
-      </div>
-    );
-  },
 };

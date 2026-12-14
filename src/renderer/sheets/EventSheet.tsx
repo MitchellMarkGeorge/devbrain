@@ -243,7 +243,7 @@ function EventSheetBody({
   const showEvent = (id: EventId, start?: OriginalStart) =>
     sheet.show(id, { originalStart: start && originalStartParam(start) });
   const { event } = target;
-  const { calendar } = event;
+  const calendar = calendars.find((c) => c.id === event.calendarId);
   const synced = event.external != null;
   const readOnly = synced || cancelled;
   const occurrence = seriesOccurrenceOf(target);
@@ -288,7 +288,8 @@ function EventSheetBody({
 
   // the event's own colour, or else its calendar's (the event is read with it), or else green, as
   // the grid, the agenda and the calendar's pill draw an event with neither
-  const barColor = resolveColor(event.color) ?? resolveColor(calendar.color, 'green');
+  const barColor =
+    resolveColor(event.color) ?? resolveColor(event.calendarColor ?? calendar?.color, 'green');
   const zone = zoneAbbreviation(shown.start);
   const format = useFormat('minute');
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
@@ -339,11 +340,13 @@ function EventSheetBody({
               <PropertyValue glyph={Repeat}>{repeatText(rule, ruleStart)}</PropertyValue>
             </PropertyField>
           )}
-          <PropertyField label="Calendar">
-            <PropertyValue glyph={<CalendarBar color={resolveColor(calendar.color, 'green')} />}>
-              {calendar.name}
-            </PropertyValue>
-          </PropertyField>
+          {calendar && (
+            <PropertyField label="Calendar">
+              <PropertyValue glyph={<CalendarBar color={resolveColor(calendar.color, 'green')} />}>
+                {calendar.name}
+              </PropertyValue>
+            </PropertyField>
+          )}
           {event.location && (
             <PropertyField label="Location">
               <PropertyValue glyph={Place}>{event.location}</PropertyValue>
@@ -409,7 +412,7 @@ function EventSheetBody({
             </PropertyField>
             <PropertyField label="Calendar">
               <CalendarPill
-                value={calendar}
+                value={event.calendarId}
                 calendars={calendars}
                 onChange={(calendarId) => edit({ calendarId })}
               />

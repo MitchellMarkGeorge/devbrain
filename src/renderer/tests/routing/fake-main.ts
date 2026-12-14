@@ -1,4 +1,3 @@
-import { addDaysToDateString } from '@common/dates';
 import type { AppEvents } from '@common/events';
 import type { ChangedEntity } from '@common/changes';
 import type { WorkspaceId } from '@common/ids';
@@ -12,7 +11,6 @@ import type {
 import {
   defaultWorkspaceSettings,
   LinkState,
-  ProjectStatus,
   type Mention,
   type AppSettings,
   type SearchCounts,
@@ -69,19 +67,6 @@ export function workspace(
     settings: defaultWorkspaceSettings(),
     ...extra,
   };
-}
-
-// as core's `withTasks`: whether a project has a task the task filter matches (none given: yes).
-// A filter's own projectId (the page's chosen projects) must hold the project too.
-function hasTasks(
-  store: FakeTasks,
-  projectId: string,
-  withTasks: Record<string, unknown> | undefined,
-): boolean {
-  if (!withTasks) return true;
-  const chosen = withTasks.projectId;
-  if (chosen !== undefined && !([] as unknown[]).concat(chosen).includes(projectId)) return false;
-  return store.list({ ...withTasks, projectId } as never).length > 0;
 }
 
 class RemoteError extends Error {
@@ -205,11 +190,7 @@ export class FakeMain {
     return {
       devBrainAvailable: true,
       current: this.info(this.open),
-      // the list's first page, as main's (50 to a page)
-      workspaces: {
-        items: this.workspaces.slice(0, 50).map(strip),
-        nextCursor: this.workspaces.length > 50 ? '50' : null,
-      },
+      workspaces: { items: this.workspaces.map(strip), nextCursor: null },
       settings: this.appSettings(),
     };
   }
@@ -396,28 +377,34 @@ export class FakeMain {
           ),
           [],
         ];
-      case 'events.get':
-        return [store.read(event()), []];
+      case 'events.get': {
+        // as core reads one event: with its calendar's colour
+        const found = event();
+        const calendar = store.calendars.find((c) => c.id === found.calendarId);
+        return [{ ...found, calendarColor: calendar?.color ?? null }, []];
+      }
       case 'events.getInstance': {
         // as core resolves a ref: a meeting's row, else the series at the meeting, or the event
         const found = store.find(args.eventId);
         if (!found) throw new RemoteError('not_found', `${String(args.eventId)} not found`);
         const instance = store.instance(found, args.originalStart as OriginalStart | undefined);
-        return [{ ...instance, event: store.read(instance.event) }, []];
+        const calendar = store.calendars.find((c) => c.id === instance.event.calendarId);
+        return [
+          { ...instance, event: { ...instance.event, calendarColor: calendar?.color ?? null } },
+          [],
+        ];
       }
       case 'events.create':
-        return [store.read(store.create(args as never)), ['event']];
+        return [store.create(args as never), ['event']];
       case 'events.update':
-        return [store.read(store.update(event().id, fields as never)), ['event']];
+        return [store.update(event().id, fields as never), ['event']];
       case 'events.updateOccurrence':
         return [
-          store.read(
-            store.updateOccurrence(
-              seriesId,
-              originalStartAt as OriginalStart,
-              scope as 'this' | 'following',
-              fields as never,
-            ),
+          store.updateOccurrence(
+            seriesId,
+            originalStartAt as OriginalStart,
+            scope as 'this' | 'following',
+            fields as never,
           ),
           ['event'],
         ];
@@ -453,14 +440,6 @@ export class FakeMain {
               !this.timeBlocks.some((b) => b.taskId === item.id && b.endAt > notScheduledFrom),
           );
         return [page(typeof args.limit === 'number' ? items.slice(0, args.limit) : items), []];
-      }
-      case 'tasks.listDueBetween': {
-        // as core: due from start up to the day before end, by due date, unpaged
-        const { start, end } = args as { start: string; end: string };
-        const due = store
-          .list({ dueAfter: addDaysToDateString(start as never, -1), dueBefore: end } as never)
-          .sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''));
-        return [due, []];
       }
       case 'tasks.count':
         // as core: every task the filter matches
@@ -570,19 +549,10 @@ export class FakeMain {
     };
     switch (path) {
       case 'projects.list': {
-        const filter = (args.filter ?? {}) as {
-          status?: number;
-          dueBefore?: string;
-          excludeCompleted?: boolean;
-          ids?: string[];
-          withTasks?: Record<string, unknown>;
-        };
+        const filter = (args.filter ?? {}) as { status?: number; dueBefore?: string };
         const items = store.projects
           .filter((p) => p.archivedAt === null)
-          .filter((p) => hasTasks(store, p.id, filter.withTasks))
           .filter((p) => filter.status === undefined || p.status === filter.status)
-          .filter((p) => !filter.excludeCompleted || p.status !== ProjectStatus.COMPLETED)
-          .filter((p) => !filter.ids || filter.ids.includes(p.id))
           .filter((p) => !filter.dueBefore || (p.dueDate !== null && p.dueDate < filter.dueBefore))
           .map((p) => ({ ...p, stats: store.statsOf(p.id) }));
         return [{ items, nextCursor: null }, []];
@@ -723,11 +693,6 @@ export class FakeMain {
         return [this.appSettings(), []];
       case 'workspaces.current':
         return [this.info(this.open), []];
-      case 'workspaces.get': {
-        const found = this.workspaces.find((each) => each.id === args.id);
-        if (!found) throw new RemoteError('not_found', 'No such workspace');
-        return [strip(found), []];
-      }
       case 'workspaces.list': {
         const limit = typeof args.limit === 'number' ? args.limit : 50;
         const start = typeof args.cursor === 'string' ? Number(args.cursor) : 0;
@@ -817,15 +782,9 @@ export class FakeMain {
     switch (path) {
       case 'projects.list': {
         if (!store || (!this.storeProjects && !store.projects.length)) return undefined;
-        const { dueBefore, ids, withTasks } =
-          (args.filter as
-            | { dueBefore?: string; ids?: string[]; withTasks?: Record<string, unknown> }
-            | undefined) ?? {};
+        const dueBefore = (args.filter as { dueBefore?: string } | undefined)?.dueBefore;
         const projects = store.projects.filter(
-          (p) =>
-            (!dueBefore || (p.dueDate !== null && p.dueDate < dueBefore)) &&
-            (!ids || ids.includes(p.id)) &&
-            hasTasks(store, p.id, withTasks),
+          (p) => !dueBefore || (p.dueDate !== null && p.dueDate < dueBefore),
         );
         return [page(projects), []];
       }
