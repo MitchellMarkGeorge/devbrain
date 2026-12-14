@@ -51,7 +51,7 @@ const fieldStyle = {
 export const CreateTask: Story = {
   render: (args) => (
     <Dialog {...args}>
-      <DialogTrigger render={<Button icon={Add} />}>New Task</DialogTrigger>
+      <DialogTrigger render={<Button icon={Add} />}>New task</DialogTrigger>
       <DialogContent size="form">
         <DialogHeader>
           <DialogTitle>New task</DialogTitle>
@@ -66,7 +66,7 @@ export const CreateTask: Story = {
         <DialogFooter>
           <DialogClose render={<Button />}>Cancel</DialogClose>
           <Button variant="primary" keys="⌘↵">
-            Create Task
+            Create task
           </Button>
         </DialogFooter>
       </DialogContent>

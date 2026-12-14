@@ -162,7 +162,7 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
           <CreateDialogFooter>
             <DialogClose render={<Button type="button" />}>Cancel</DialogClose>
             <Button type="submit" variant="primary" keys="⌘↵" disabled={!canCreate}>
-              Create Project
+              Create project
             </Button>
           </CreateDialogFooter>
         </KeyScope>

@@ -66,7 +66,7 @@ function nextHour(now: Date): ScheduledDraft {
 
 /** Where the dialog was opened from, filling in its properties. */
 export interface CreateTaskDefaults {
-  /** ⌘K's "New Task" with what was searched */
+  /** ⌘K's "New task" with what was searched */
   title?: string;
   status?: TaskStatus;
   priority?: SettablePriority;
@@ -377,7 +377,7 @@ export function CreateTaskDialog({
           <CreateDialogFooter createMore={createMore} onCreateMoreChange={setCreateMore}>
             <DialogClose render={<Button type="button" />}>Cancel</DialogClose>
             <Button type="submit" variant="primary" keys="⌘↵" disabled={!canCreate}>
-              {parent ? 'Create Subtask' : 'Create Task'}
+              {parent ? 'Create subtask' : 'Create task'}
             </Button>
           </CreateDialogFooter>
         </KeyScope>

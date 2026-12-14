@@ -13,7 +13,7 @@ import type { ImportFailure } from '@renderer/shared/lib/workspace/errors';
 
 /**
  * Why a folder couldn't be added (Figma 7423:37060–7423:37281): not a workspace, already in the
- * list (with Open It), needs a newer DevBrain, unreadable. Cancel, or the way forward. Shown with
+ * list (with Open it), needs a newer DevBrain, unreadable. Cancel, or the way forward. Shown with
  * `useModals`.
  */
 export function ImportErrorDialog({
@@ -35,27 +35,29 @@ export function ImportErrorDialog({
           <AlertDialogDescription>{failure.description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <Button variant="ghost" onClick={onClose}>
+          <Button onClick={onClose}>
             Cancel
           </Button>
           {failure.alreadyAdded !== null ? (
             <Button
+              variant="primary"
               onClick={() => {
                 onClose();
                 onOpen(failure.alreadyAdded!);
               }}
             >
-              Open It
+              Open it
             </Button>
           ) : (
             failure.chooseAnother && (
               <Button
+                variant="primary"
                 onClick={() => {
                   onClose();
                   onChooseAnother();
                 }}
               >
-                Choose Another Folder
+                Choose another folder
               </Button>
             )
           )}

@@ -195,7 +195,7 @@ function NewTask({ expand = false, description = '' }: { expand?: boolean; descr
             <EntityPill glyph={Add}>Link to event or note</EntityPill>
           </CreateDialogProperties>
         </CreateDialogBody>
-        <Footer action="Create Task" createMore />
+        <Footer action="Create task" createMore />
       </CreateDialogContent>
     </Dialog>
   );
@@ -296,7 +296,7 @@ export const CreateTaskScheduled: Story = {
               </CreateDialogField>
             </CreateDialogFieldList>
           </CreateDialogBody>
-          <Footer action="Create Task" createMore />
+          <Footer action="Create task" createMore />
         </CreateDialogContent>
       </Dialog>
     </ScreenFrame>
@@ -357,7 +357,7 @@ export const CreateTaskWithSubtasks: Story = {
                 ))}
               </DraftTaskList>
             </CreateDialogBody>
-            <Footer action="Create Task" createMore />
+            <Footer action="Create task" createMore />
           </CreateDialogContent>
         </Dialog>
       </ScreenFrame>
@@ -424,7 +424,7 @@ export const CreateProject: Story = {
               </CreateDialogBody>
               <CreateDialogFooter>
                 <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
-                <Button>Create Project</Button>
+                <Button>Create project</Button>
               </CreateDialogFooter>
             </KeyScope>
           </CreateDialogContent>
@@ -480,7 +480,7 @@ export const CreateEvent: Story = {
               />
             </CreateDialogDescription>
           </CreateDialogBody>
-          <Footer action="Create Event" />
+          <Footer action="Create event" />
         </CreateDialogContent>
       </Dialog>
     </ScreenFrame>

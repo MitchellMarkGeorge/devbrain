@@ -64,7 +64,7 @@ describe('the list view', () => {
     expect(app.text()).not.toContain('Ship it');
     expect(pressedView(app.container)).toBe('Open');
     // the title bar's New creates a task: the toolbar has no button for it
-    expect(byText(app.container, 'button', 'New Task')).toBeNull();
+    expect(byText(app.container, 'button', 'New task')).toBeNull();
   });
 
   it('shows the tasks a filter in the URL asks for', async () => {
@@ -384,7 +384,7 @@ describe('the list view', () => {
     key(document.activeElement!, 'Backspace', { metaKey: true });
     let confirm: HTMLElement | null = null;
     await eventually(() => {
-      confirm = byText(document.body, '[role="alertdialog"] button', 'Move to Trash');
+      confirm = byText(document.body, '[role="alertdialog"] button', 'Move to trash');
       expect(confirm).not.toBeNull();
     });
     click(confirm);
@@ -852,7 +852,7 @@ describe('Create task', () => {
     await eventually(() =>
       expect(document.querySelector('[role="dialog"] button[aria-label="Expand"]')).not.toBeNull(),
     );
-    click(byText(document.body, 'button', 'Create Task'));
+    click(byText(document.body, 'button', 'Create task'));
     await eventually(() => expect(main.callsTo('tasks.create')).toHaveLength(1));
     expect(main.callsTo('tasks.create')[0].input).toMatchObject({
       title: 'Write the docs',

@@ -321,7 +321,7 @@ describe('the note page', () => {
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
     setValue.call(title()!, 'Write the docs');
     title()!.dispatchEvent(new Event('input', { bubbles: true }));
-    click(byText(document.body, 'button', 'Create Task'));
+    click(byText(document.body, 'button', 'Create task'));
     await eventually(() => expect(main.callsTo('tasks.create')).toHaveLength(1));
     expect(main.callsTo('tasks.create')[0].input).toMatchObject({
       title: 'Write the docs',

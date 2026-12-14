@@ -95,11 +95,11 @@ export const DeleteWorkspace: Story = {
 /** Moving tasks to the trash lists what goes with them: their subtasks and linked notes. */
 export const MoveToTrash: Story = {
   args: {
-    trigger: <Button variant="destructive">Move to Trash</Button>,
+    trigger: <Button variant="destructive">Move to trash</Button>,
     title: 'Move 3 tasks to trash?',
     description: 'You can restore them from Trash.',
     irreversible: false,
-    actionLabel: 'Move to Trash',
+    actionLabel: 'Move to trash',
     children: (
       <ConfirmDialogItems
         label="Also moves 6 subtasks and 2 notes"

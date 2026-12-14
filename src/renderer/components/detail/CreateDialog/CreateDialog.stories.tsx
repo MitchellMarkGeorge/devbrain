@@ -41,7 +41,7 @@ type Story = StoryObj<typeof meta>;
 function NewTask({ open, subtask }: { open?: boolean; subtask?: boolean }) {
   return (
     <Dialog defaultOpen={open}>
-      <DialogTrigger render={<Button icon={Add} />}>New Task</DialogTrigger>
+      <DialogTrigger render={<Button icon={Add} />}>New task</DialogTrigger>
       <CreateDialogContent aria-label={subtask ? 'New subtask' : 'New task'}>
         <CreateDialogBody>
           {subtask && (
@@ -83,7 +83,7 @@ function NewTask({ open, subtask }: { open?: boolean; subtask?: boolean }) {
         <CreateDialogFooter createMore={false}>
           <DialogClose render={<Button />}>Cancel</DialogClose>
           <Button variant="primary" keys="⌘↵" disabled>
-            {subtask ? 'Create Subtask' : 'Create Task'}
+            {subtask ? 'Create subtask' : 'Create task'}
           </Button>
         </CreateDialogFooter>
       </CreateDialogContent>
@@ -135,7 +135,7 @@ export const Document: Story = {
         </CreateDialogBody>
         <CreateDialogFooter>
           <DialogClose render={<Button />}>Cancel</DialogClose>
-          <Button disabled>Create Project</Button>
+          <Button disabled>Create project</Button>
         </CreateDialogFooter>
       </CreateDialogContent>
     </Dialog>

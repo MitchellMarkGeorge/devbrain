@@ -30,7 +30,7 @@ export const TasksEmpty: Story = {
           description="Tasks you add, and Linear issues assigned to you, show up here."
           action={
             <Button size="sm" icon={Add}>
-              New Task
+              New task
             </Button>
           }
         />

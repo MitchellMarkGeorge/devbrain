@@ -131,7 +131,7 @@ export const Collapsible: Story = {
           Link Task
         </Button>
         <Button size="sm" icon={Add}>
-          New Task
+          New task
         </Button>
       </>
     ),

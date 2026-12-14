@@ -59,7 +59,7 @@ export function SignInDialog({ provider, title, subtitle, onCancel, ...modal }: 
           </p>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+          <Button onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
         </DialogFooter>

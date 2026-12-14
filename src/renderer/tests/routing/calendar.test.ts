@@ -519,7 +519,7 @@ describe('the calendar page', () => {
     click(trash('Delete event'));
     await eventually(() => expect(document.body.textContent).toContain('Delete Design Review?'));
     expect(main.callsTo('events.delete')).toHaveLength(0);
-    click(byText(document.body, 'button', 'Delete Event'));
+    click(byText(document.body, 'button', 'Delete event'));
     await eventually(() =>
       expect(main.callsTo('events.delete').map((call) => call.input)).toEqual([
         { id: 'evt_review' },
@@ -880,7 +880,7 @@ describe('the calendar page', () => {
     await eventMenu();
     click(await menuItem('Delete event'));
     await eventually(() => expect(document.body.textContent).toContain('Delete Design Review?'));
-    click(byText(document.body, 'button', 'Delete Event'));
+    click(byText(document.body, 'button', 'Delete event'));
     await eventually(() => expect(main.callsTo('events.delete')).toHaveLength(1));
     expect(main.callsTo('events.delete')[0].input).toEqual({ id: 'evt_review' });
     await eventually(() => expect(search(app).get('sheet')).toBeNull());
@@ -1970,7 +1970,7 @@ describe('the calendar page', () => {
     setInput(dialog()!.querySelector('input[aria-label="Title"]')!, 'PKCE rollout sync');
     // the description in the rich text editor, as the event's sheet shows it
     editorOf(dialog()!).chain().focus().insertContent('Check the flag on mobile').run();
-    click(byText(dialog()!, 'button', 'Create Event'));
+    click(byText(dialog()!, 'button', 'Create event'));
     await eventually(() => expect(main.callsTo('events.create')).toHaveLength(1));
     // Wednesday 9:00, for the setting's 30 minutes, on the first local calendar
     expect(main.callsTo('events.create')[0].input).toEqual({

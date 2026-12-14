@@ -303,7 +303,7 @@ export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventD
             <CreateDialogFooter>
               <DialogClose render={<Button type="button" />}>Cancel</DialogClose>
               <Button type="submit" variant="primary" keys="⌘↵" disabled={!canCreate}>
-                Create Event
+                Create event
               </Button>
             </CreateDialogFooter>
           </form>

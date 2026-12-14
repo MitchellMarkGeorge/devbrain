@@ -208,7 +208,7 @@ describe('the projects page', () => {
     );
     await eventually(() => expect(task()).toBeNull());
     expect(document.querySelector('[role="dialog"][aria-label="New project"]')).not.toBeNull();
-    click(byText(document.body, 'button', 'Create Project'));
+    click(byText(document.body, 'button', 'Create project'));
     await eventually(() => expect(main.callsTo('projects.create')).toHaveLength(1));
     expect(main.callsTo('projects.create')[0].input).toMatchObject({
       title: 'Passkey Support',
@@ -538,10 +538,10 @@ describe('a project’s page', () => {
     const { app } = open(`/projects/${auth.id}?tab=tasks`);
     await eventually(() => expect(app.text()).toContain('Audit token storage'));
     expect(app.text()).toContain('Draft ADR');
-    // the tab's row: the tabs, then Filter and Display; no New Task
+    // the tab's row: the tabs, then Filter and Display; no New task
     expect(byText(app.container, TAB, 'Tasks')?.getAttribute('aria-pressed')).toBe('true');
     expect(filterButton(app.container)).not.toBeNull();
-    expect(byText(app.container, 'button', 'New Task')).toBeNull();
+    expect(byText(app.container, 'button', 'New task')).toBeNull();
   });
 
   it('lists its notes as rows without the project, which select', async () => {
@@ -563,7 +563,7 @@ describe('a project’s page', () => {
     const title = () => document.querySelector<HTMLInputElement>('input[aria-label="Title"]');
     await eventually(() => expect(title()).not.toBeNull());
     typeInto(title()!, 'Rotate keys');
-    click(byText(document.body, 'button', 'Create Task'));
+    click(byText(document.body, 'button', 'Create task'));
     await eventually(() => expect(main.callsTo('tasks.create')).toHaveLength(1));
     expect(main.callsTo('tasks.create')[0].input).toMatchObject({
       title: 'Rotate keys',
