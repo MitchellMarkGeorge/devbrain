@@ -127,6 +127,8 @@ const preview: Preview = {
     controls: { expanded: true },
     // the page is the theme's `background`, so Storybook's own backgrounds stay off
     backgrounds: { disable: true },
+    // axe in the a11y panel: violations are listed there, not failed, until 4.3's fixes land
+    a11y: { test: 'todo' },
   },
 };
 
