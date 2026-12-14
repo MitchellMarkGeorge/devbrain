@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskStatus } from '@common/types';
-import { Tasks as TasksIcon, LinkTo, Add } from '../../ui/icons';
+import { Add } from '../../ui/icons';
+import { ProgressRing } from '../../ui/ProgressRing';
 import { Button } from '../../ui/Button';
 import { LinkedTaskRow } from '../../lists/LinkedTaskRow';
 import { storyDay } from '../../lib/story-dates';
@@ -22,22 +23,17 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A note's tasks, open: "Tasks" with Link and New, over its task rows */
+/** A note's tasks, open: the progress pill, then "Tasks" with New, over its task rows */
 export const Tasks: Story = {
   args: {
-    glyph: TasksIcon,
-    label: '2 tasks, 1 in progress',
+    glyph: <ProgressRing value={1} total={2} size={12} />,
+    label: '1/2',
     heading: 'Tasks',
     defaultOpen: true,
     action: (
-      <>
-        <Button size="sm" variant="ghost" icon={LinkTo}>
-          Link
-        </Button>
-        <Button size="sm" variant="ghost" icon={Add}>
-          New
-        </Button>
-      </>
+      <Button size="sm" variant="ghost" icon={Add}>
+        New
+      </Button>
     ),
     children: (
       <div>

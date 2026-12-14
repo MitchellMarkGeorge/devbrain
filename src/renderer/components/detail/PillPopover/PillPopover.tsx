@@ -14,7 +14,7 @@ export interface PillPopoverProps extends Omit<
   label: ReactNode;
   /** the list's heading in the popover: "Mentioned in", "Tasks" */
   heading: string;
-  /** the heading's actions on the right: xs ghost buttons ("Link", "New") */
+  /** the heading's actions on the right: xs ghost buttons ("New") */
   action?: ReactNode;
   /** uncontrolled through `defaultOpen` (closed by default), or controlled with both of these */
   open?: boolean;

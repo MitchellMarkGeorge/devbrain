@@ -8,6 +8,7 @@ import {
   projectsSearchSchema,
   projectTasksSearch,
   resolveProjectsSearch,
+  isGroupedProjects,
 } from '@renderer/features/projects/api/search';
 
 // The projects pages' search params: parsed per field, every bad value dropped on its own, and
@@ -48,7 +49,17 @@ describe('resolveProjectsSearch', () => {
       dir: 'asc',
       source: undefined,
       due: undefined,
+      groupBy: 'status',
     });
+  });
+
+  it('groups only All’s list, unless Group by is None', () => {
+    expect(isGroupedProjects(resolveProjectsSearch({ status: 'all' }))).toBe(true);
+    expect(isGroupedProjects(resolveProjectsSearch({ status: 'all', group_by: 'none' }))).toBe(
+      false,
+    );
+    expect(isGroupedProjects(resolveProjectsSearch({ status: 'all', view: 'card' }))).toBe(false);
+    expect(isGroupedProjects(resolveProjectsSearch({}))).toBe(false);
   });
 
   it('gives each sort its own natural order', () => {
@@ -56,9 +67,9 @@ describe('resolveProjectsSearch', () => {
     expect(resolveProjectsSearch({ sort: 'updated_at', dir: 'asc' }).dir).toBe('asc');
   });
 
-  it('counts only a status or source in the URL as a filter', () => {
+  it('counts only a source or due date in the URL as a filter, not the view', () => {
     expect(hasProjectFilters({ view: 'card', sort: 'status' })).toBe(false);
-    expect(hasProjectFilters({ status: 'all' })).toBe(true);
+    expect(hasProjectFilters({ status: 'all' })).toBe(false);
     expect(hasProjectFilters({ source: 'local' })).toBe(true);
     expect(hasProjectFilters({ due: 'overdue' })).toBe(true);
   });
@@ -110,9 +121,12 @@ describe('the project page’s params', () => {
   it('fixes the Tasks tab’s project, and groups by status instead of project', () => {
     expect(projectTasksSearch({ tab: 'tasks', view: 'group' }, id)).toEqual({
       view: 'group',
+      status: 'all',
       group_by: 'status',
       project: [id],
     });
+    // every task by default, as the tab has no views; the URL's status still holds
+    expect(projectTasksSearch({ status: 'open' }, id).status).toBe('open');
     expect(projectTasksSearch({ group_by: 'project' }, id).group_by).toBe('status');
     expect(projectTasksSearch({ group_by: 'priority' }, id).group_by).toBe('priority');
     // Focus has a page of its own: the tab doesn't group by it

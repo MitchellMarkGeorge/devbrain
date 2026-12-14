@@ -92,15 +92,20 @@ async function loadTimeSheet(context: RouterContext, id: TimeBlockId) {
   await loadTaskSheet(context, block.taskId);
 }
 
-// `NoteSheet`: the note and its markdown, the occurrence over it (its strip and "‹ Event") and
-// what mentions it
+// `NoteSheet`: the note and its markdown, the occurrence over it (its strip and "‹ Event"), and
+// its pills: the task it links to, the tasks made from it and what mentions it
 async function loadNoteSheet(context: RouterContext, id: NoteId) {
   const prime = primer(context);
   // alongside the note, as they don't depend on it
-  const sections = Promise.allSettled([prime(noteContentQuery(id)), prime(mentionsQuery(id))]);
+  const sections = Promise.allSettled([
+    prime(noteContentQuery(id)),
+    prime(mentionsQuery(id)),
+    context.queryClient.infiniteQuery({ ...noteTasksQuery(id), staleTime: 'static' }),
+  ]);
   const note = await prime(context.trpc.notes.get.queryOptions({ id }));
   await Promise.allSettled([
     sections,
+    note.linkedTaskId && prime(context.trpc.tasks.get.queryOptions({ id: note.linkedTaskId })),
     note.linkedEventId &&
       prime(
         eventInstanceQuery({
@@ -118,7 +123,7 @@ async function loadEventSheet(
   id: EventId,
   originalStart: string | undefined,
 ) {
-  const { queryClient, trpc } = context;
+  const { trpc } = context;
   const prime = primer(context);
   const now = new Date();
   const event = await prime(trpc.events.get.queryOptions({ id }));
@@ -130,11 +135,7 @@ async function loadEventSheet(
   const eventRef = eventRefOf(target);
   const occurrence = seriesOccurrenceOf(target);
   await Promise.allSettled([
-    prime(eventNoteQuery(eventRef)).then((notes) => {
-      const note = notes.items[0];
-      // its card's "2 tasks, 1 in progress"
-      return note && queryClient.infiniteQuery({ ...noteTasksQuery(note.id), staleTime: 'static' });
-    }),
+    prime(eventNoteQuery(eventRef)),
     prime(eventTasksQuery(eventRef)),
     prime(mentionsQuery(eventRef.eventId, eventRef.originalStart)),
     occurrence &&

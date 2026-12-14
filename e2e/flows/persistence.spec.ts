@@ -46,10 +46,15 @@ test('persistence: quit and relaunch reopens the last workspace on its last page
   await expect(window).toHaveURL(`${window.url().split('#')[0]}#${projectPage}`);
   const main = window.getByRole('main');
   await expect(main.getByRole('heading', { name: 'Name' })).toHaveText(PROJECT);
-  await main.getByRole('tab', { name: 'Tasks' }).click();
+  await main
+    .getByRole('group', { name: 'Project' })
+    .getByRole('button', { name: /^Tasks/ })
+    .click();
   await expect(main.getByText('Persist me')).toBeVisible();
 
   // and the rest of the workspace is there too
   await goTo(window, 'Notes');
-  await expect(main.getByRole('grid', { name: 'Notes' }).getByRole('row').first()).toBeVisible();
+  await expect(
+    main.getByRole('grid', { name: 'Notes' }).locator('[data-note-id]').first(),
+  ).toBeVisible();
 });

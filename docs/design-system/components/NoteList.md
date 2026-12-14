@@ -9,6 +9,13 @@ estimate is exact.
 where `notes` are core's `NoteListItem`s as they are (`NoteListRow`: a `NoteRow`'s fields and the `id`).
 `onOpenEntity` goes to every row, for its pills.
 
+- **Groups.** Pass `groups` in place of `notes` (each an `id`, a `heading`, its `notes`, and
+  optionally `collapsed` and a `footer` such as "Show more") and the headings and rows share the
+  one virtualized list, as in a grouped `TaskList`: each heading sticks to the top as its group
+  scrolls under it, and the next one covers it. The Notes page groups by when each note was last
+  edited, with `GroupHeading`s that have no glyph and no "+" (stories **Grouped**, **Grouped
+  selected**). Focus, ↑ ↓ and a Shift range move over the notes alone, across the groups; a
+  heading breaks a selected block.
 - **Paging.** `onEndReached` fires once the last drawn row comes within `endReachedThreshold` (20)
   of the end, once per length of the list: where a page calls `fetchNextPage()`.
 - **Focus.** The focused row is kept as a note id, so it survives scrolling away; the list is one

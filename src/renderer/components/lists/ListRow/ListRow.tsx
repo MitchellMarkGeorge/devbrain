@@ -42,6 +42,11 @@ export interface ListRowProps extends Omit<ComponentProps<'div'>, 'title' | 'onS
   /** dims the title and icon (a deleted item in Trash) */
   muted?: boolean;
   /**
+   * no selection strip: the icon 8px in, as `TaskRow`'s `compact`, for a short list that doesn't
+   * select (a project Overview's notes). Leave out `onSelect` with it.
+   */
+  compact?: boolean;
+  /**
    * toggles selection (the checkbox, or `x` on the focused row); `range` when Shift was held on the
    * checkbox. Without it there is no checkbox
    */
@@ -72,6 +77,7 @@ export const ListRow = forwardRef<HTMLDivElement, ListRowProps>(function ListRow
     joinNext,
     state,
     muted,
+    compact = false,
     leaving,
     onLeft,
     entering,
@@ -122,7 +128,7 @@ export const ListRow = forwardRef<HTMLDivElement, ListRowProps>(function ListRow
         )
           onLeft?.();
       }}
-      className={cn(styles.row, className)}
+      className={cn(styles.row, compact && styles.compact, className)}
       onKeyDown={handleKeyDown}
       onClick={(event) => {
         onClick?.(event);

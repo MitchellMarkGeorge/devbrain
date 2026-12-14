@@ -2,7 +2,6 @@ import {
   Calendar,
   Circle,
   Alert,
-  Status,
   None,
   Time,
   Synced,
@@ -14,18 +13,19 @@ import {
 import {
   ListDisplay,
   ListFilterButton,
-  ListFilters,
+  ListFilterRow,
   type ListFilterField,
-  ListStatusChip,
-  ProjectStatusIcon,
-  useWorkspaceShell,
+  PageToolbar,
+  ToggleGroup,
   type ListToolbarOption,
 } from '@renderer/components';
+import styles from './ProjectsView.module.css';
 import {
+  canGroupProjects,
   PROJECT_DUE_FILTERS,
   PROJECT_SORTS,
   type ProjectDueFilter,
-  PROJECT_STATUS_OF,
+  type ProjectGroupBy,
   type ProjectSortParam,
   type ProjectStatusFilter,
   type ProjectView,
@@ -68,23 +68,22 @@ const SORT_ICONS: Record<ProjectSortParam, IconComponent> = {
   created_at: Created,
 };
 
-// Active (the default) and All, then each other status alone
-const STATUS_SCOPES: ListToolbarOption<ProjectStatusFilter>[] = (['active', 'all'] as const).map(
+// the views, as plain words: Active (the default), each other status, then All
+const VIEW_OPTIONS = (['active', 'not_started', 'on_hold', 'completed', 'all'] as const).map(
   (status) => ({ value: status, label: PROJECT_STATUS_FILTER_LABELS[status] }),
 );
-const STATUS_OPTIONS: ListToolbarOption<ProjectStatusFilter>[] = (
-  ['not_started', 'on_hold', 'completed'] as const
-).map((status) => ({
-  value: status,
-  label: PROJECT_STATUS_FILTER_LABELS[status],
-  icon: <ProjectStatusIcon status={PROJECT_STATUS_OF[status]} />,
-}));
 
 const SORT_OPTIONS: ListToolbarOption<ProjectSortParam>[] = PROJECT_SORTS.map((sort) => ({
   value: sort,
   label: PROJECT_SORT_LABELS[sort],
   icon: SORT_ICONS[sort],
 }));
+
+// None first, as every list's Group by
+const GROUP_BY_OPTIONS: ListToolbarOption<ProjectGroupBy>[] = [
+  { value: 'none', label: 'None', icon: None },
+  { value: 'status', label: 'Status', icon: Circle },
+];
 
 const LAYOUTS: ListToolbarOption<ProjectView>[] = [
   { value: 'list', label: 'List', icon: List },
@@ -93,8 +92,7 @@ const LAYOUTS: ListToolbarOption<ProjectView>[] = [
 
 /**
  * The fields the projects can be filtered by, with what the URL filters them to: when a project is
- * due, and its source. The
- * chip (`ProjectsToolbarStart`) and the Filter button (`ProjectsToolbarEnd`) both draw it.
+ * due, and its source. The filters' row and the Filter button (`ProjectsHeader`) both draw them.
  */
 function useProjectFilterFields(
   resolved: ResolvedProjectsSearch,
@@ -128,63 +126,79 @@ function useProjectFilterFields(
   return { fields, clear: () => setSearch({ source: undefined, due: undefined }) };
 }
 
-/** Which projects are shown: the Status chip (Active by default), then the Source chip if it is set. */
-export function ProjectsToolbarStart({
+/**
+ * The projects page's header, as the tasks page's (`TasksHeader`): which projects are shown, as
+ * views in plain words (Active, Not started, On hold, Completed, All), then Filter and Display at
+ * the end; under them, only while any are set, the filters as chips (`ListFilterRow`). No title:
+ * the title bar names the page.
+ */
+export function ProjectsHeader({
   resolved,
   setSearch,
 }: {
   resolved: ResolvedProjectsSearch;
   setSearch: SetSearch;
 }) {
-  const compact = useWorkspaceShell().size === 'compact';
   const { fields, clear } = useProjectFilterFields(resolved, setSearch);
-  return (
-    <>
-      <ListStatusChip
-        icon={Status}
-        options={STATUS_SCOPES}
-        statuses={STATUS_OPTIONS}
-        value={resolved.status}
-        active={resolved.status !== 'active'}
-        compact={compact}
-        // Active is the default, so it leaves the URL
-        onChange={(status) => setSearch({ status: status === 'active' ? undefined : status })}
-      />
-      <ListFilters fields={fields} onClear={clear} />
-    </>
+  const filtered = fields.some((field) =>
+    field.multiple ? field.value.length > 0 : field.value !== undefined,
   );
-}
-
-/** The Filter button, then how the projects are drawn: Display (List or Cards, and the sort). */
-export function ProjectsToolbarEnd({
-  resolved,
-  setSearch,
-}: {
-  resolved: ResolvedProjectsSearch;
-  setSearch: SetSearch;
-}) {
-  const compact = useWorkspaceShell().size === 'compact';
-  const { fields, clear } = useProjectFilterFields(resolved, setSearch);
   return (
-    <>
-      <ListFilterButton fields={fields} onClear={clear} />
-      <ListDisplay
-        compact={compact}
-        layout={{
-          options: LAYOUTS,
-          value: resolved.view,
-          // the list is the default, so it leaves the URL
-          onChange: (view) => setSearch({ view: view === 'list' ? undefined : view }),
-        }}
-        sort={{
-          options: SORT_OPTIONS,
-          value: resolved.sort,
-          // a new sort takes its own natural order
-          onChange: (sort) => setSearch({ sort, dir: undefined }),
-          dir: resolved.dir,
-          onDirChange: (dir) => setSearch({ dir }),
-        }}
+    <div className={styles.header} data-filtered={filtered ? '' : undefined}>
+      <PageToolbar
+        className={styles.toolbar}
+        start={
+          <ToggleGroup
+            variant="views"
+            aria-label="View"
+            items={VIEW_OPTIONS}
+            value={resolved.status}
+            // Active is the default, so it leaves the URL
+            onValueChange={(status) =>
+              setSearch({
+                status: status === 'active' ? undefined : (status as ProjectStatusFilter),
+              })
+            }
+          />
+        }
+        end={
+          <>
+            <ListFilterButton fields={fields} onClear={clear} />
+            <ListDisplay
+              compact
+              layout={{
+                options: LAYOUTS,
+                value: resolved.view,
+                // the list is the default, so it leaves the URL
+                onChange: (view) => setSearch({ view: view === 'list' ? undefined : view }),
+              }}
+              sort={{
+                options: SORT_OPTIONS,
+                value: resolved.sort,
+                // a new sort takes its own natural order
+                onChange: (sort) => setSearch({ sort, dir: undefined }),
+                dir: resolved.dir,
+                onDirChange: (dir) => setSearch({ dir }),
+              }}
+              // only All's list has more than one status to group by
+              groupBy={
+                canGroupProjects(resolved)
+                  ? {
+                      options: GROUP_BY_OPTIONS,
+                      value: resolved.groupBy,
+                      // by status is the default, so it leaves the URL
+                      onChange: (groupBy) =>
+                        setSearch({ group_by: groupBy === 'status' ? undefined : groupBy }),
+                    }
+                  : undefined
+              }
+            />
+          </>
+        }
       />
-    </>
+      <div className={styles.filterRow}>
+        <ListFilterRow fields={fields} onClear={clear} />
+      </div>
+    </div>
   );
 }

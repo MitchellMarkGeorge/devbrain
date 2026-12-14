@@ -4,7 +4,7 @@ A task's note, under its subtasks in the task sheet (the task page draws a quiet
 
 - **Row.** The 16px `muted-foreground` file icon, the note title in 13px medium `foreground-strong` (cut with "…", the full title in its tooltip), then on the right pills for the note's `project` (`EntityPill entity={{ type: 'project', title, color }}`, in the project's colour through `resolveColor`) and `tasksSummary`, then the edit time (`updated`: "2h ago", "Jul 1") in 12px tabular `muted-foreground`. The summary is a plain `EntityPill` with the `circle-check` icon ("2 tasks, 1 in progress"), the same pill the note editor shows under its title. `pills` adds more after them; the pills wrap 6px apart.
 - **Opening.** The title is a button whose click area covers the whole card: clicking anywhere but the pills calls `onOpen`. The pills sit above it, so they stay clickable.
-- **Layout.** `row` keeps one line; `stacked` puts the pills on a second line under the title (4px below it), with the icon and time centred on both lines, for a narrow side sheet; `auto` (the default) stacks when the card is narrower than 440px.
+- **Layout.** `row` keeps one line; `stacked` puts the pills on a second line under the title (4px below it), with the icon and time centred on both lines, for a narrow side sheet; `auto` (the default) stacks when the card is narrower than 440px: a container query on the card (`@container task-note-card`), as it depends on the card's own width wherever it is placed, not the page's (README "Sizes").
 - **States.** Hover fills it with `item-hover` (`duration-fast`); keyboard focus on the title rings the whole card (`ring` border and 3px halo).
 
 Without a note, the sheet shows an `AddSlot` ("Add a task note") in its place.

@@ -328,46 +328,16 @@
   }
   /*
    * The figure at an item's end: the tasks in focus, the next meeting. Quiet and tabular, so it
-   * reads as a fact, not a badge; only a running clock (`live`) takes colour, the accent, with a dot
-   * that breathes (and is still under reduced motion)
+   * reads as a fact, not a badge
    */
   .itemMeta {
     flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1-5);
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     font-variant-numeric: tabular-nums;
   }
-  .itemMeta[data-tone='live'] {
-    color: var(--accent);
-    font-weight: var(--font-weight-medium);
-  }
-  .liveDot {
-    width: var(--space-1-5);
-    height: var(--space-1-5);
-    border-radius: var(--radius-full);
-    background: currentColor;
-    box-shadow: 0 0 0 3px color-mix(in oklab, currentColor 22%, transparent);
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .liveDot {
-      /* one breath every 2.4s: the one idle movement, as it says the clock is running */
-      animation: breathe 2.4s var(--ease-move) infinite;
-    }
-    /* Storybook's Motion: Reduce, which stands in for the system's setting */
-    :root[data-motion='reduce'] .liveDot {
-      animation: none;
-    }
-  }
-  @keyframes breathe {
-    50% {
-      box-shadow: 0 0 0 1px color-mix(in oklab, currentColor 10%, transparent);
-    }
-  }
 
-  /* ---------- footer: the meeting card, then the sync line and Trash, Settings, Help ---------- */
+  /* ---------- footer: the meeting card, then Trash, Settings, Help and the sync line ---------- */
   .footer {
     display: flex;
     flex: none;
@@ -381,24 +351,27 @@
     gap: var(--space-1);
     min-height: var(--control-md);
   }
-  /* the sync line takes the room the actions leave, shortening before they do */
-  .footerRow > :not(.footerActions) {
-    flex: 1;
-    min-width: 0;
-  }
+  /*
+   * the actions at the row's start, their 16px icons in line with the items' (a 24px action's icon
+   * is 4px in, an item's 10px), so the row reads whole with no sync line after them
+   */
   .footerActions {
     display: flex;
     flex: none;
     align-items: center;
     gap: var(--space-0-5);
-    /* at the end even with no sync line (nothing needs attention) */
-    margin-left: auto;
+    padding-left: var(--space-1-5);
+  }
+  /* the sync line, after them, takes the room they leave, shortening rather than wrapping */
+  .footerRow > :not(.footerActions) {
+    flex: 1;
+    min-width: 0;
   }
 
   /*
    * The meeting about to start: a raised card, drawn as the page's cards are (the control
    * surface's hover fill, its edge and drop) so it reads the same in both themes. It rises 6px as
-   * it appears (`duration-medium`, `ease-surface`; at once under reduced motion)
+   * it appears and sinks back as it goes (Motion, in SidebarUpNext; only a fade under reduced motion)
    */
   .upNext {
     display: flex;
@@ -410,13 +383,6 @@
     box-shadow:
       inset 0 0 0 1px var(--control-edge),
       var(--shadow-control);
-    animation: rise var(--duration-medium) var(--ease-surface);
-  }
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(var(--space-1-5));
-    }
   }
   .upNextBar {
     flex: none;
@@ -448,8 +414,9 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* amber, as a meeting's countdown is within the hour (Home's): the card only shows inside it */
   .upNextWhen {
-    color: var(--muted-foreground);
+    color: var(--date-today);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     font-variant-numeric: tabular-nums;
   }

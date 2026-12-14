@@ -208,7 +208,8 @@ describe('a task sheet’s subtasks', () => {
 
   it('are not ambient: ↓ from the sheet’s buttons leaves them be', async () => {
     await withSheet();
-    const button = sheet()!.querySelector<HTMLElement>('button')!;
+    // a plain button (× here): ↓ on the header's "…" opens its menu, as on any menu's button
+    const button = sheet()!.querySelector<HTMLElement>('button[aria-label="Close"]')!;
     button.focus();
     expect(key('ArrowDown', button).defaultPrevented).toBe(false);
     expect(focusedRow()).toBeFalsy();
@@ -375,6 +376,29 @@ describe('selecting rows', () => {
     await eventually(() => expect(selectedText(app)).toBe('2'));
     key('Escape');
     await eventually(() => expect(selectedText(app)).toBeUndefined());
+  });
+
+  it('opens the projects’ Due picker with d, and has no p or m', async () => {
+    const { app, main } = start('/projects');
+    await eventually(() => expect(pageRow('Billing Revamp')).toBeDefined());
+    pageRow('Auth Overhaul')!.focus();
+    // a project has no priority or project to pick: the keys select nothing
+    key('p');
+    key('m');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(selectedText(app)).toBeUndefined();
+    // d selects the focused row and opens the bar's Due picker
+    key('d');
+    await eventually(() => expect(selectedText(app)).toBe('1'));
+    await eventually(() =>
+      expect(byText(document.body, '[role="menuitem"]', 'No date')).not.toBeNull(),
+    );
+    click(byText(document.body, '[role="menuitem"]', 'No date'));
+    await eventually(() =>
+      expect(main.callsTo('projects.update').map((call) => call.input)).toEqual([
+        { id: PROJECT.id, dueDate: null },
+      ]),
+    );
   });
 
   it('selects once when x is held, rather than flickering', async () => {

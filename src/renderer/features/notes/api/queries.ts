@@ -1,6 +1,7 @@
+import { queryOptions } from '@tanstack/react-query';
 import type { NoteId } from '@common/ids';
-import { TaskStatus } from '@common/types';
-import { trpc } from '@renderer/ipc';
+import { TaskStatus, type NoteListItem, type Page } from '@common/types';
+import { ipc, trpc } from '@renderer/ipc';
 import type { NoteListInput } from './search';
 
 // The notes pages' reads (docs/renderer/implementation-plan.md, "How the infinite lists work").
@@ -9,6 +10,28 @@ import type { NoteListInput } from './search';
 export function noteListQuery(input: NoteListInput) {
   return trpc.notes.list.infiniteQueryOptions(input, {
     getNextPageParam: (page) => page.nextCursor,
+  });
+}
+
+/**
+ * A group of the grouped list (`notes.list` for its days): its first `pages` pages as one list, so
+ * the groups are one `useQueries` and "Show more" asks for one page more. Under `notes.list`'s key,
+ * so a change to notes refetches it.
+ */
+export function noteGroupQuery(input: NoteListInput, pages: number) {
+  return queryOptions({
+    queryKey: [...trpc.notes.list.queryKey(input), { pages }],
+    queryFn: async (): Promise<Page<NoteListItem>> => {
+      const items: NoteListItem[] = [];
+      let cursor: string | null = null;
+      for (let page = 0; page < pages; page++) {
+        const next = await ipc.notes.list.query({ ...input, cursor });
+        items.push(...next.items);
+        cursor = next.nextCursor;
+        if (cursor === null) break;
+      }
+      return { items, nextCursor: cursor };
+    },
   });
 }
 

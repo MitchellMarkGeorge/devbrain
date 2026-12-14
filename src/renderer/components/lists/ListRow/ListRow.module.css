@@ -24,6 +24,10 @@
     cursor: default;
     transition: background-color var(--duration-fast);
   }
+  /* compact: no selection strip, the icon 8px in (a short list that doesn't select) */
+  .compact {
+    grid-template-columns: 0 auto minmax(0, 1fr) auto;
+  }
   /* pointed at or focused: the hover fill; selected: the accent's tint */
   .row:hover,
   .row[data-state],
@@ -138,8 +142,14 @@
   .title {
     flex: 0 1 auto;
   }
+  /*
+   * The excerpt is a glance at the text, not the text: at most half the room after the icon, and
+   * the first to give way as the row narrows, so the title stays whole and the pills keep space
+   * between them and the grey
+   */
   .excerpt {
-    flex: 1 1 0;
+    flex: 0 100 auto;
+    max-width: 50%;
     color: var(--muted-foreground);
   }
   .row[data-muted] .title {

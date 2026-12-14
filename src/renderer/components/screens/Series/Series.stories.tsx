@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
+import { PropertyField, PropertyList, PropertyValue } from '../../detail/PropertyRow';
 import type { EventId, NoteId } from '@common/ids';
 import { TaskStatus, type Mention } from '@common/types';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -6,7 +7,6 @@ import { CalendarDate, Time, Add, Repeat, Meeting as MeetingIcon } from '../../u
 import { AddSlot } from '../../detail/AddSlot';
 import { CarriedTasksLine } from '../../detail/CarriedTasksLine';
 import { Button } from '../../ui/Button';
-import { DetailRow, DetailRows, ReadOnlyRow } from '../../detail/DetailRow';
 import { DetailSection } from '../../detail/DetailSection';
 import { EntityPill } from '../../entities/EntityPill';
 import { LinkedTaskRow, type LinkedTaskRowData } from '../../lists/LinkedTaskRow';
@@ -161,7 +161,7 @@ function Quiet({ children }: { children: ReactNode }) {
 
 function JoinRow() {
   return (
-    <DetailRow label="Meeting">
+    <PropertyField label="Meeting">
       <span
         style={{
           flex: 1,
@@ -178,7 +178,7 @@ function JoinRow() {
       <Button size="sm" icon={MeetingIcon}>
         Join
       </Button>
-    </DetailRow>
+    </PropertyField>
   );
 }
 
@@ -195,13 +195,13 @@ function Row({
   children: ReactNode;
 }) {
   return google ? (
-    <ReadOnlyRow label={label} glyph={glyph}>
-      {children}
-    </ReadOnlyRow>
+    <PropertyField label={label}>
+      <PropertyValue glyph={glyph}>{children}</PropertyValue>
+    </PropertyField>
   ) : (
-    <DetailRow label={label}>
+    <PropertyField label={label}>
       <EntityPill glyph={glyph}>{children}</EntityPill>
-    </DetailRow>
+    </PropertyField>
   );
 }
 
@@ -254,7 +254,7 @@ function MeetingSheet({ initial, google = false }: MeetingSheetProps) {
           </div>
         )}
       </SheetItemHead>
-      <DetailRows>
+      <PropertyList>
         <Row google={google} label="Date" glyph={CalendarDate}>
           {longDay.format(meeting.startAt)}
         </Row>
@@ -265,7 +265,7 @@ function MeetingSheet({ initial, google = false }: MeetingSheetProps) {
           Every week on Tuesday
         </Row>
         <JoinRow />
-      </DetailRows>
+      </PropertyList>
       <SheetDivider />
       {meeting.cancelled ? (
         <Quiet>This meeting was cancelled.</Quiet>

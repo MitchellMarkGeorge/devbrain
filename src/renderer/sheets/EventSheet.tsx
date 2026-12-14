@@ -10,6 +10,8 @@ import {
   Repeat,
   Delete,
   Meeting,
+  Favorite,
+  OpenIn,
 } from '@renderer/components/ui/icons';
 import type { EventId } from '@common/ids';
 import {
@@ -24,27 +26,31 @@ import { originalStartKey, originalStartOf } from '@common/original-starts';
 import { originalStartParam } from '@renderer/shared/lib/sheet';
 import {
   Button,
-  DetailRow,
-  DetailRows,
+  cn,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
   EntityPill,
   Icon,
-  PillHoverCard,
+  IconButton,
+  PageMenuButton,
+  PropertyAddMenu,
+  PropertyField,
+  PropertyList,
+  PropertyValue,
   PROVIDER_LABELS,
   providerOf,
-  ReadOnlyRow,
   resolveColor,
   SheetBody,
-  SheetFooter,
   SheetDivider,
   SheetHeader,
   SheetItemHead,
   SheetItemTitle,
   Skeleton,
   Stack,
-  SourcePill,
   Text,
   useFormat,
 } from '@renderer/components';
+import { eventCountdown } from '@renderer/components/event-text';
 import { trpc } from '@renderer/ipc';
 import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
@@ -123,12 +129,14 @@ export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
   const { now } = useFormat('minute');
   const occurrenceStart = occurrenceStartOf(query.data, originalStart, now);
 
-  // where the loaded event draws the sheet's footer (Delete event), under the body, which scrolls
-  const [footer, setFooter] = useState<HTMLElement | null>(null);
+  // where the loaded event draws its actions in the header ("…", Open in Google Calendar)
+  const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
 
   return (
     <>
-      <SheetHeader>Event</SheetHeader>
+      <SheetHeader actions={<span ref={setActionsSlot} className={styles.actions} />}>
+        Event
+      </SheetHeader>
       <SheetBody>
         {query.data ? (
           <EventSheetTarget
@@ -137,7 +145,7 @@ export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
             occurrenceStart={occurrenceStart}
             calendars={calendars}
             sheet={sheet}
-            footer={footer}
+            actionsSlot={actionsSlot}
           />
         ) : query.isError ? (
           <Text tone="muted">
@@ -149,7 +157,6 @@ export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
           <SheetSkeleton />
         )}
       </SheetBody>
-      <div ref={setFooter} />
     </>
   );
 }
@@ -178,13 +185,13 @@ function EventSheetTarget({
   occurrenceStart,
   calendars,
   sheet,
-  footer,
+  actionsSlot,
 }: {
   event: Event;
   occurrenceStart: OriginalStart | undefined;
   calendars: readonly Calendar[];
   sheet: SheetNavigation;
-  footer: HTMLElement | null;
+  actionsSlot: HTMLElement | null;
 }) {
   const asked = asksInstance(event, occurrenceStart);
   const instance = useQuery({
@@ -211,7 +218,7 @@ function EventSheetTarget({
       notInSeries={notInSeries}
       calendars={calendars}
       sheet={sheet}
-      footer={footer}
+      actionsSlot={actionsSlot}
     />
   );
 }
@@ -228,15 +235,22 @@ interface BodyProps {
   notInSeries: boolean;
   calendars: readonly Calendar[];
   sheet: SheetNavigation;
-  /** the sheet's footer slot, under the body: Delete event is drawn into it */
-  footer: HTMLElement | null;
+  /** the header's slot for the event's actions: its "…" menu (Delete event), Open in Google Calendar */
+  actionsSlot: HTMLElement | null;
 }
 
 /**
  * The sheet's body for a loaded event. A cancelled one is read-only, and says so in place of
  * adding a note or tasks; what was linked to it before is still listed.
  */
-function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, footer }: BodyProps) {
+function EventSheetBody({
+  target,
+  cancelled,
+  notInSeries,
+  calendars,
+  sheet,
+  actionsSlot,
+}: BodyProps) {
   // another event in the sheet: the row an edit of one occurrence made, a new series
   const showEvent = (id: EventId, start?: OriginalStart) =>
     sheet.show(id, { originalStart: start && originalStartParam(start) });
@@ -290,6 +304,20 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
   const barColor =
     resolveColor(event.color) ?? resolveColor(event.calendarColor ?? calendar?.color, 'green');
   const zone = zoneAbbreviation(shown.start);
+  const format = useFormat('minute');
+  const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
+  const countdown = eventCountdown(
+    { startAt: shown.start, endAt: shown.end, allDay: shown.allDay },
+    format,
+  );
+  // a location or meeting link being added from "+ Add": its field opens, focused, in its row
+  const [adding, setAdding] = useState<'location' | 'meeting' | null>(null);
+  const addItems = readOnly
+    ? []
+    : [
+        ...(event.location ? [] : [{ key: 'location', label: 'Location', icon: Place }]),
+        ...(event.meetingUrl ? [] : [{ key: 'meeting', label: 'Meeting link', icon: Meeting }]),
+      ];
 
   return (
     <>
@@ -300,63 +328,67 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
           barColor={barColor}
           onRename={(title) => edit({ title })}
         />
-        {synced && event.external && (
-          <div>
-            <PillHoverCard
-              target={{ type: 'source', title: event.title, external: event.external }}
-            >
-              <SourcePill provider={providerOf(event.external)}>
-                {event.external.key ||
-                  PROVIDER_LABELS[providerOf(event.external) ?? 'google-calendar']}
-              </SourcePill>
-            </PillHoverCard>
+        {/* how soon (amber within the hour), and Join: the sheet's main action, where it starts */}
+        {!cancelled && (
+          <div className={styles.line} data-testid="event-countdown">
+            <span className={cn(styles.countdown, countdown.tone === 'soon' && styles.soon)}>
+              {countdown.text}
+            </span>
+            {event.meetingUrl && <JoinButton url={event.meetingUrl} />}
           </div>
         )}
       </SheetItemHead>
-      <DetailRows>
-        {readOnly ? (
-          <>
-            <ReadOnlyRow label="Date" glyph={CalendarDate}>
-              {dayText(shown.start)}
-            </ReadOnlyRow>
-            <ReadOnlyRow label="Time" glyph={Time}>
+      {readOnly ? (
+        <PropertyList>
+          <PropertyField label="Date">
+            <PropertyValue glyph={CalendarDate}>{dayText(shown.start)}</PropertyValue>
+          </PropertyField>
+          <PropertyField label="Time">
+            <PropertyValue glyph={Time}>
               {shown.allDay ? 'All day' : `${timeRangeText(shown.start, shown.end)} (${zone})`}
-            </ReadOnlyRow>
-            {rule && (
-              <ReadOnlyRow label="Repeats" glyph={Repeat}>
-                {repeatText(rule, ruleStart)}
-              </ReadOnlyRow>
-            )}
-            {calendar && (
-              <ReadOnlyRow
-                label="Calendar"
-                glyph={<CalendarBar color={resolveColor(calendar.color, 'green')} />}
-              >
+            </PropertyValue>
+          </PropertyField>
+          {rule && (
+            <PropertyField label="Repeats">
+              <PropertyValue glyph={Repeat}>{repeatText(rule, ruleStart)}</PropertyValue>
+            </PropertyField>
+          )}
+          {calendar && (
+            <PropertyField label="Calendar">
+              <PropertyValue glyph={<CalendarBar color={resolveColor(calendar.color, 'green')} />}>
                 {calendar.name}
-              </ReadOnlyRow>
-            )}
-            {event.location && (
-              <ReadOnlyRow label="Location" glyph={Place}>
-                {event.location}
-              </ReadOnlyRow>
-            )}
-            <MeetingRow url={event.meetingUrl} />
-            {event.response && (
-              <ReadOnlyRow label="Response" glyph={Response}>
-                {RESPONSE_LABELS[event.response]}
-              </ReadOnlyRow>
-            )}
-          </>
-        ) : (
-          <>
-            <DetailRow label="Date">
+              </PropertyValue>
+            </PropertyField>
+          )}
+          {event.location && (
+            <PropertyField label="Location">
+              <PropertyValue glyph={Place}>{event.location}</PropertyValue>
+            </PropertyField>
+          )}
+          {event.meetingUrl && (
+            <PropertyField label="Meeting">
+              <PropertyValue glyph={Meeting}>
+                {event.meetingUrl.replace(/^https?:\/\//, '')}
+              </PropertyValue>
+            </PropertyField>
+          )}
+          {event.response && (
+            <PropertyField label="Response">
+              <PropertyValue glyph={Response}>{RESPONSE_LABELS[event.response]}</PropertyValue>
+            </PropertyField>
+          )}
+        </PropertyList>
+      ) : (
+        <div className={styles.properties}>
+          <PropertyList>
+            <PropertyField label="Date">
               <DayPill
                 withGlyph
                 value={shown.start}
                 onChange={(day) => edit(moveToDay(shown, day), dayText(day))}
               />
-            </DetailRow>
-            <DetailRow label="Time">
+            </PropertyField>
+            <PropertyField label="Time">
               {shown.allDay ? (
                 <EntityPill glyph={Time}>All day</EntityPill>
               ) : (
@@ -382,50 +414,65 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
                   <span className={styles.zone}>{zone}</span>
                 </>
               )}
-            </DetailRow>
-            <DetailRow label="Repeats">
+            </PropertyField>
+            <PropertyField label="Repeats">
               <RepeatPill
                 withGlyph
                 rule={rule}
                 start={ruleStart}
                 onChange={(recurrenceRule) => edit({ recurrenceRule })}
               />
-            </DetailRow>
-            <DetailRow label="Calendar">
+            </PropertyField>
+            <PropertyField label="Calendar">
               <CalendarPill
                 value={event.calendarId}
                 calendars={calendars}
                 onChange={(calendarId) => edit({ calendarId })}
               />
-            </DetailRow>
-            <DetailRow label="Location">
-              <InlineText
-                label="Location"
-                glyph={Place}
-                value={event.location ?? ''}
-                placeholder="Add location"
-                onSave={(location) => edit({ location })}
+            </PropertyField>
+            {(event.location || adding === 'location') && (
+              <PropertyField label="Location">
+                <InlineText
+                  label="Location"
+                  glyph={Place}
+                  value={event.location ?? ''}
+                  placeholder="Add location"
+                  autoFocus={adding === 'location'}
+                  onDone={() => setAdding(null)}
+                  onSave={(location) => edit({ location })}
+                />
+              </PropertyField>
+            )}
+            {(event.meetingUrl || adding === 'meeting') && (
+              <PropertyField label="Meeting">
+                <InlineText
+                  label="Meeting link"
+                  glyph={Meeting}
+                  value={(event.meetingUrl ?? '').replace(/^https:\/\//, '')}
+                  placeholder="Add meeting link"
+                  autoFocus={adding === 'meeting'}
+                  onDone={() => setAdding(null)}
+                  valid={(text) => meetingUrlOf(text) !== null}
+                  onSave={(text) => {
+                    // an empty field removes the link; `valid` has already refused anything else
+                    // that isn't one
+                    const url = meetingUrlOf(text);
+                    if (url !== null) edit({ meetingUrl: url ?? null });
+                  }}
+                />
+              </PropertyField>
+            )}
+          </PropertyList>
+          {addItems.length > 0 && (
+            <div>
+              <PropertyAddMenu
+                items={addItems}
+                onAdd={(key) => setAdding(key as 'location' | 'meeting')}
               />
-            </DetailRow>
-            <DetailRow label="Meeting">
-              <InlineText
-                label="Meeting link"
-                glyph={Meeting}
-                value={(event.meetingUrl ?? '').replace(/^https:\/\//, '')}
-                placeholder="Add meeting link"
-                valid={(text) => meetingUrlOf(text) !== null}
-                onSave={(text) => {
-                  // an empty field removes the link; `valid` has already refused anything else
-                  // that isn't one
-                  const url = meetingUrlOf(text);
-                  if (url !== null) edit({ meetingUrl: url ?? null });
-                }}
-              />
-              {event.meetingUrl && <JoinButton url={event.meetingUrl} />}
-            </DetailRow>
-          </>
-        )}
-      </DetailRows>
+            </div>
+          )}
+        </div>
+      )}
       <SheetDivider />
       <EventDescription
         event={event}
@@ -458,23 +505,47 @@ function EventSheetBody({ target, cancelled, notInSeries, calendars, sheet, foot
         onOpenTask={(id) => sheet.show(id)}
       />
       {/* an occurrence's: what mentions it and what mentions its series */}
-      <ItemMentionsSection targetId={eventRef.eventId} originalStart={eventRef.originalStart} />
-      {/* in the sheet's footer, in view however long the event's sheet is */}
-      {!readOnly &&
-        footer &&
+      <ItemMentionsSection
+        targetId={eventRef.eventId}
+        originalStart={eventRef.originalStart}
+        page
+      />
+      {/* in the header: "…" (Add to favorites; Delete event, for one that can be deleted) and,
+          for a synced event, Open in Google Calendar */}
+      {actionsSlot &&
         createPortal(
-          <SheetFooter>
-            <Button
-              size="sm"
-              variant="destructive-ghost"
-              icon={Delete}
-              // gone for good: its entry is replaced, so Back doesn't return to a deleted event
-              onClick={() => actions.remove(target, () => sheet.close({ replace: true }))}
-            >
-              Delete event
-            </Button>
-          </SheetFooter>,
-          footer,
+          <>
+            {synced && event.external && (
+              <IconButton
+                tone="muted"
+                icon={OpenIn}
+                label={`Open in ${PROVIDER_LABELS[providerOf(event.external) ?? 'google-calendar']}`}
+                onClick={() => openUrl({ url: event.external!.url })}
+              />
+            )}
+            <PageMenuButton>
+              <DropdownMenuItem
+                icon={Favorite}
+                onClick={() => actions.setFavorite(event, event.favoritedAt === null)}
+              >
+                {event.favoritedAt === null ? 'Add to favorites' : 'Remove from favorites'}
+              </DropdownMenuItem>
+              {!readOnly && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    icon={Delete}
+                    variant="destructive"
+                    // gone for good: its entry is replaced, so Back doesn't return to it
+                    onClick={() => actions.remove(target, () => sheet.close({ replace: true }))}
+                  >
+                    Delete event
+                  </DropdownMenuItem>
+                </>
+              )}
+            </PageMenuButton>
+          </>,
+          actionsSlot,
         )}
     </>
   );
@@ -526,6 +597,8 @@ function InlineText({
   value,
   placeholder,
   valid = () => true,
+  autoFocus = false,
+  onDone,
   onSave,
 }: {
   label: string;
@@ -533,6 +606,10 @@ function InlineText({
   value: string;
   placeholder: string;
   valid?: (text: string) => boolean;
+  /** just added from "+ Add": the caret goes in at once */
+  autoFocus?: boolean;
+  /** it was left: a row added from "+ Add" and left empty goes again */
+  onDone?: () => void;
   onSave: (text: string) => void;
 }) {
   const [text, setText] = useState(value);
@@ -546,6 +623,7 @@ function InlineText({
     const next = text.trim();
     if (next !== value && valid(next)) onSave(next);
     else setText(value);
+    onDone?.();
   };
   return (
     <label className={styles.inline}>
@@ -553,6 +631,7 @@ function InlineText({
       <input
         className={styles.inlineInput}
         aria-label={label}
+        autoFocus={autoFocus}
         value={text}
         placeholder={placeholder}
         onChange={(e) => setText(e.currentTarget.value)}
@@ -575,16 +654,6 @@ function JoinButton({ url }: { url: string }) {
     <Button size="sm" icon={Meeting} onClick={() => openUrl.mutate({ url })}>
       Join
     </Button>
-  );
-}
-
-function MeetingRow({ url }: { url: string | null }) {
-  if (!url) return null;
-  return (
-    <DetailRow label="Meeting">
-      <span className={styles.meeting}>{url.replace(/^https?:\/\//, '')}</span>
-      <JoinButton url={url} />
-    </DetailRow>
   );
 }
 

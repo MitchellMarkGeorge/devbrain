@@ -112,6 +112,12 @@ export interface TaskRowProps extends Omit<ComponentProps<'div'>, 'onSelect' | '
    */
   showLink?: boolean;
   /**
+   * shows a synced task's key ("ENG-124") as its source pill (the default). A task sheet's Subtasks
+   * pass `false`: at the sheet's width the keys leave the titles little room, and the task's own key
+   * is among its properties.
+   */
+  showKey?: boolean;
+  /**
    * shows when the task is next scheduled on the calendar (the default). The task sheet's narrow
    * Subtasks section passes `false`.
    */
@@ -299,6 +305,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
     showProject = true,
     showParent = true,
     showLink = true,
+    showKey = true,
     showScheduled = true,
     status: statusProp,
     onStatusChange,
@@ -333,7 +340,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
   useSpreadPills(rowRef);
   const { now, formatListDate, formatTime } = useFormat();
   const synced = isSynced(task);
-  const key = task.external?.key;
+  const key = showKey ? task.external?.key : undefined;
   const subtasks = task.subtaskProgress;
   // a subtask drawn under its parent leaves out the parent's pill: the guide points at the parent
   const parent = !showParent || (tree && tree.depth > 0) ? null : task.parentTask;

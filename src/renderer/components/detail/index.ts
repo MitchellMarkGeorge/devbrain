@@ -3,7 +3,6 @@ export * from './AddSlot';
 export * from './CarriedTasksLine';
 export * from './CreateDialog';
 export * from './DateRange';
-export * from './DetailRow';
 export * from './DetailSection';
 export * from './MentionsSection';
 export * from './PillPopover';

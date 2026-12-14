@@ -62,7 +62,8 @@ describe('a switch', () => {
       params: { workspaceId: HOME },
     });
     await eventually(() => expect(main.open).toBe(HOME));
-    await eventually(() => expect(main.callsTo('notes.list')).toHaveLength(1));
+    // the notes page's loader reads its groups (by when each note was last edited), all held
+    await eventually(() => expect(main.callsTo('notes.list').length).toBeGreaterThan(0));
     await tick();
     // Home is open and its page's loader waits: the splash is up, and all the window shows (Work's
     // page stays mounted, hidden, and doesn't refetch: checked below)
@@ -285,18 +286,15 @@ describe('preloads', () => {
     const main = main3();
     const app = await onWorkTasks(main);
     await app.router.preloadRoute({ to: '/app/$workspaceId/notes', params: { workspaceId: WORK } });
-    expect(main.callsTo('notes.list')).toEqual([
-      {
-        path: 'notes.list',
-        input: {
-          filter: {},
-          sort: { sortBy: 'updatedAt', direction: 'desc' },
-          limit: 100,
-          direction: 'forward',
-        },
+    // the page's four groups (Today, Yesterday, This week, Earlier), each read in Work
+    const calls = main.callsTo('notes.list');
+    expect(calls).toHaveLength(4);
+    for (const call of calls) {
+      expect(call).toMatchObject({
+        input: { sort: { sortBy: 'updatedAt', direction: 'desc' }, limit: 100 },
         open: WORK,
-      },
-    ]);
+      });
+    }
   });
 
   it('hovering a sidebar link preloads its page', async () => {

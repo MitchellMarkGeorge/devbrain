@@ -3,6 +3,7 @@ import {
   useContext,
   type ComponentProps,
   type CSSProperties,
+  type ReactNode,
   type RefObject,
 } from 'react';
 import { Drawer } from '@base-ui/react/drawer';
@@ -108,18 +109,31 @@ export function SheetContent({
 }
 
 export interface SheetHeaderProps extends Omit<ComponentProps<'div'>, 'title'> {
+  /**
+   * the item's own actions, between the name and "open as page": its "…" menu (a
+   * `DropdownMenu` on a muted `IconButton`), or a trashed item's Delete forever and Restore
+   */
+  actions?: ReactNode;
   /** shows the "open as page" button */
   onOpenAsPage?: () => void;
 }
 
 /**
- * The 44px bar at the top (`sheet-header-height`): the panel's name ("Task", "Event"), then
- * "open as page" and close, 28px icon buttons. It stays put while the body scrolls.
+ * The 44px bar at the top (`sheet-header-height`): the panel's name ("Task", "Event"), then the
+ * item's `actions`, "open as page" and close, 28px icon buttons. It stays put while the body
+ * scrolls.
  */
-export function SheetHeader({ onOpenAsPage, className, children, ...props }: SheetHeaderProps) {
+export function SheetHeader({
+  actions,
+  onOpenAsPage,
+  className,
+  children,
+  ...props
+}: SheetHeaderProps) {
   return (
     <div className={cn(styles.header, className)} {...props}>
       <SheetTitle>{children}</SheetTitle>
+      {actions}
       {onOpenAsPage && (
         <IconButton tone="muted" icon={Expand} label="Open as page" onClick={onOpenAsPage} />
       )}
@@ -153,14 +167,6 @@ export function SheetBody({ className, children, ...props }: SheetBodyProps) {
       {children}
     </ScrollArea>
   );
-}
-
-/**
- * A band under the body that stays put while the body scrolls: the one action that ends the item
- * shown (an event's Delete event), as a small `destructive-ghost` button.
- */
-export function SheetFooter({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn(styles.footer, className)} {...props} />;
 }
 
 export interface SheetItemTitleProps extends ComponentProps<'h2'> {

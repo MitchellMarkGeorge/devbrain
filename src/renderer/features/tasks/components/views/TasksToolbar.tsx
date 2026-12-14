@@ -13,13 +13,12 @@ import {
   Projects,
   Board,
   List,
-  Add,
   type IconComponent,
   Created,
 } from '@renderer/components/ui/icons';
 import { useSuspenseQuery } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import {
-  Button,
   ListDisplay,
   ListFilterButton,
   ListFilterRow,
@@ -35,7 +34,6 @@ import {
 } from '@renderer/components';
 import type { AppSettings } from '@common/types';
 import { trpc } from '@renderer/ipc';
-import { useCreateTask } from '../../hooks/use-create-task';
 import { useProjectOptions } from '../../hooks/use-project-options';
 import { useTasksSearch } from '../../hooks/use-tasks-search';
 import styles from './TasksView.module.css';
@@ -331,9 +329,12 @@ function StatusViews({
 export function TasksHeader({
   resolved,
   setSearch,
+  views,
 }: {
   resolved: ResolvedTasksSearch;
   setSearch: SetSearch;
+  /** in place of the views: a project's tabs, on its Tasks tab */
+  views?: ReactNode;
 }) {
   const { fields, clear } = useTaskFilterFields(resolved, setSearch);
   const filtered = fields.some((field) =>
@@ -344,11 +345,12 @@ export function TasksHeader({
       <PageToolbar
         className={styles.toolbar}
         start={
-          resolved.scope === 'focus' ? (
+          views ??
+          (resolved.scope === 'focus' ? (
             <FocusViews resolved={resolved} setSearch={setSearch} />
           ) : (
             <StatusViews resolved={resolved} setSearch={setSearch} />
-          )
+          ))
         }
         end={<TasksToolbarEnd resolved={resolved} setSearch={setSearch} quiet />}
       />
@@ -360,9 +362,9 @@ export function TasksHeader({
 }
 
 /**
- * The Filter button, which adds and changes the filters, then how the tasks are drawn: Display (List or Board; in the list, the grouping and the sort). On a
- * project's Tasks tab, New Task too, which files the task in the project; elsewhere the title
- * bar's New creates one.
+ * The Filter button, which adds and changes the filters, then how the tasks are drawn: Display
+ * (List or Board; in the list, the grouping and the sort). The title bar's New creates a task; on
+ * a project's Tasks tab, the project's "…" menu and the empty state file one in the project.
  */
 export function TasksToolbarEnd({
   resolved,
@@ -377,7 +379,6 @@ export function TasksToolbarEnd({
   const compact = useWorkspaceShell().size === 'compact' || quiet;
   const { search, project: fixedProject } = useTasksSearch();
   const focus = resolved.scope === 'focus';
-  const createTask = useCreateTask();
   const board = resolved.view === 'board';
   // within one project, grouping by project makes one group; Focus is the Focus page's grouping
   // alone, where it comes first and None last
@@ -439,11 +440,6 @@ export function TasksToolbarEnd({
         }
         note={board ? 'The board groups tasks by status.' : undefined}
       />
-      {fixedProject && (
-        <Button icon={Add} onClick={() => createTask({ defaults: { projectId: fixedProject } })}>
-          New Task
-        </Button>
-      )}
     </>
   );
 }
