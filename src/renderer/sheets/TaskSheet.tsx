@@ -9,6 +9,7 @@ import {
   SheetHeader,
   SheetItemHead,
   SheetItemTitle,
+  SheetItemTitleInput,
   Skeleton,
   Stack,
   Text,
@@ -230,13 +231,12 @@ function SheetTitle({ task }: { task: Task }) {
   };
   return (
     <SheetItemTitle>
-      <input
-        className={styles.titleInput}
+      <SheetItemTitleInput
         aria-label="Title"
         value={title}
         onChange={(event) => setTitle(event.currentTarget.value)}
         onBlur={save}
-        onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
+        onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
           if (event.key === 'Enter') event.currentTarget.blur();
           if (event.key === 'Escape' && title !== task.title) {
             event.stopPropagation();

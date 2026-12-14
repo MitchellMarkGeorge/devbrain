@@ -45,6 +45,7 @@ import {
   SheetHeader,
   SheetItemHead,
   SheetItemTitle,
+  SheetItemTitleInput,
   Skeleton,
   Stack,
   Text,
@@ -572,13 +573,12 @@ function SheetTitle({
   };
   return (
     <SheetItemTitle barColor={barColor}>
-      <input
-        className={styles.titleInput}
+      <SheetItemTitleInput
         aria-label="Title"
         value={title}
         onChange={(e) => setTitle(e.currentTarget.value)}
         onBlur={save}
-        onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+        onKeyDown={(e: KeyboardEvent<HTMLTextAreaElement>) => {
           if (e.key === 'Enter') e.currentTarget.blur();
           if (e.key === 'Escape' && title !== event.title) {
             e.stopPropagation();

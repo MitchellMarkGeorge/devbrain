@@ -17,6 +17,8 @@ export function TaskDescription({ task, className }: { task: Task; className?: s
   const showError = useMutationErrorToast();
   const createTask = useCreateTask();
   const synced = isSynced(task);
+  // a task in the trash is read-only until it is restored: shown, never edited
+  const trashed = task.archivedAt !== null;
   const queryClient = useQueryClient();
   const { initialValue, editor, onChange } = useEditorAutosave(
     task.description ?? '',
@@ -32,14 +34,15 @@ export function TaskDescription({ task, className }: { task: Task; className?: s
         .catch((error: unknown) => showError(error, 'Couldn’t save the description'));
     },
   );
-  if (synced && !task.description) return null;
+  // nothing to read and nothing to write: no "Add a description…" on a read-only task
+  if ((synced || trashed) && !task.description) return null;
   return (
     <WorkspaceRichTextEditor
       className={className}
       label="Description"
       initialValue={initialValue}
       ref={editor}
-      editable={!synced}
+      editable={!synced && !trashed}
       placeholder="Add a description…"
       onChange={onChange}
       ownerId={task.id}
