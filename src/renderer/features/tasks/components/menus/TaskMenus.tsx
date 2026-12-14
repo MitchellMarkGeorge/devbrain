@@ -22,6 +22,7 @@ import type {
 } from '@common/types';
 import {
   defaultQuickPicks,
+  DropdownMenuFilter,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuSub,
@@ -34,10 +35,9 @@ import {
   useFormat,
 } from '@renderer/components';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
-import { toPickerProject, useProjectChoices } from '../../hooks/use-project-options';
+import { useProjectOptions } from '../../hooks/use-project-options';
 import { isSynced } from '../../api/queries';
 import type { TaskActions } from '../../hooks/use-task-actions';
-import { PickerSearchFilter } from '@renderer/features/search/components/picker-search';
 
 // The tasks pages' menus (Figma 7175:24999), built from DropdownMenu parts: the row's right-click
 // menu, and the submenus the selection bar shares with it. They work in a DropdownMenu and a
@@ -129,10 +129,7 @@ export function DateSubmenu({
   );
 }
 
-/**
- * The project picker's items (a search, the projects, "No project"), for a menu or submenu in a
- * `PickerSearchFilter`: the first page of open projects, and what search finds as the user types.
- */
+/** The project picker's items (a search, the projects, "No project"), for a menu or submenu. */
 export function ProjectItems({
   projectId,
   onPick,
@@ -140,11 +137,10 @@ export function ProjectItems({
   projectId: ProjectId | null | undefined;
   onPick: (projectId: ProjectId | null) => void;
 }) {
-  const { projects, searching } = useProjectChoices();
+  const projects = useProjectOptions();
   return (
     <ProjectPickerItems
-      projects={projects.map(toPickerProject)}
-      searching={searching}
+      projects={projects}
       value={projectId === undefined ? undefined : (projectId ?? NO_PROJECT)}
       onValueChange={(value) => onPick(value === NO_PROJECT ? null : (value as ProjectId))}
     />
@@ -164,7 +160,7 @@ export function ProjectSubmenu({
   onPick: (projectId: ProjectId | null) => void;
 }) {
   return (
-    <PickerSearchFilter>
+    <DropdownMenuFilter autoHighlight>
       <DropdownMenuSub>
         <DropdownMenuSubTrigger icon={Projects} disabled={disabled}>
           {label}
@@ -173,7 +169,7 @@ export function ProjectSubmenu({
           <ProjectItems projectId={projectId} onPick={onPick} />
         </DropdownMenuSubContent>
       </DropdownMenuSub>
-    </PickerSearchFilter>
+    </DropdownMenuFilter>
   );
 }
 
