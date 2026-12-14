@@ -332,6 +332,34 @@ describe('the trash page', () => {
     expect(asksAfterDelete(main, 'notes', 'nte_retro')).toEqual([]);
   });
 
+  // Trash is drawn before the delete has gone through, its cached list still holding the item:
+  // the row is left out while the delete is under way, not drawn and then taken away
+  it('comes back to Trash without the row while the delete is still under way', async () => {
+    const { app, main } = trashPage();
+    main.taskStores.set(
+      WORK,
+      new FakeTasks([], [], [fakeNote('nte_retro', 'Sprint 14 retro', { archivedAt: TRASHED })]),
+    );
+    await eventually(() => expect(row('Sprint 14 retro')).toBeDefined());
+    click(row('Sprint 14 retro')!);
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_retro`));
+    await eventually(() => expect(trashedStatus(app.container)).toMatch(/^Trashed /));
+    const release = main.hold('notes.delete');
+    click(byText(app.container, 'button', 'Delete forever'));
+    await eventually(() => expect(alert()?.textContent).toContain('Delete note forever?'));
+    click(byText(alert()!, 'button', 'Delete note'));
+    await eventually(() => expect(main.callsTo('notes.delete')).toHaveLength(1));
+    // back in Trash, drawn with the other rows, while main has not yet answered
+    expect(app.path()).toBe(`/app/${WORK}/trash`);
+    await eventually(() => expect(row('AI Action Items')).toBeDefined());
+    expect(row('Sprint 14 retro')).toBeUndefined();
+    release();
+    await eventually(() =>
+      expect(document.body.textContent).toContain('Deleted “Sprint 14 retro”'),
+    );
+    expect(row('Sprint 14 retro')).toBeUndefined();
+  });
+
   it('leaves a trashed project’s page for Projects before deleting it', async () => {
     const { app, main } = trashPage();
     main.taskStores.set(

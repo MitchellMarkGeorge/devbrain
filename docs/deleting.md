@@ -161,8 +161,11 @@ columns.
   page (back where it was opened from; Projects for a project), and only once the page left for
   is drawn deletes the item (`remove`'s `leave`). Deleting first would leave the page on screen
   while the call refetches what it changed, and so ask for the item just deleted: a read that can
-  only fail, which the call waits for. A failed delete is then told in Trash, where the item still
-  is. The content is inert; the project page's tabs still switch.
+  only fail, which the call waits for. Trash is then drawn before the delete has gone through,
+  from a cached list that still has the item, so it leaves out the rows whose delete is under way
+  (`useDeletingIds`, from the delete's mutation through `useMutationState`): the row is never
+  drawn, rather than drawn and then taken away. A failed delete brings the row back, with its error
+  toast. The content is inert; the project page's tabs still switch.
 - **Several at once.** Rows select as the other lists' do (a checkbox, X), and the selection bar
   restores them (Restore) or deletes them for good (Delete permanently, asking once when
   `confirmBeforeDeleting` is on). Switching tab clears the selection. Each is one call, below.

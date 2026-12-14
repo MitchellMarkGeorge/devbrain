@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react';
+import { useMutation, useMutationState } from '@tanstack/react-query';
 import type { ArchivedEntity, EmptyTrashResult, ExternalRef, TrashSelection } from '@common/types';
 import { isId } from '@common/ids';
 import { toast } from '@renderer/components';
@@ -41,11 +42,29 @@ async function restore(item: TrashEntry): Promise<void> {
   else if (isId('note', id)) await ipc.archive.restoreNote.mutate({ id });
 }
 
-async function remove(item: TrashEntry): Promise<void> {
+async function deleteForever(item: TrashEntry): Promise<void> {
   const { id } = item;
   if (isId('task', id)) await ipc.tasks.delete.mutate({ id });
   else if (isId('project', id)) await ipc.projects.delete.mutate({ id });
   else if (isId('note', id)) await ipc.notes.delete.mutate({ id });
+}
+
+// Deleting one item for good runs as this mutation, so Trash can leave out the rows still being
+// deleted (useDeletingIds): the item's page goes back to Trash before its delete is sent, and
+// Trash would otherwise draw the row, still in its cached list, until the delete's refetch lands.
+const DELETE_FOREVER_KEY = ['trash', 'deleteForever'] as const;
+
+/**
+ * The ids of the items whose delete for good (`remove`) is under way, from whichever page sent
+ * it. Their rows are left out of Trash until it settles: gone once the list refetches, back if it
+ * failed.
+ */
+export function useDeletingIds(): ReadonlySet<string> {
+  const ids = useMutationState({
+    filters: { mutationKey: DELETE_FOREVER_KEY, status: 'pending' },
+    select: (mutation) => (mutation.state.variables as TrashEntry).id as string,
+  });
+  return useMemo(() => new Set(ids), [ids]);
 }
 
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
@@ -127,6 +146,11 @@ export function useTrashActions(): TrashActions {
   const openEntity = useOpenEntity();
 
   const open = useCallback((item: TrashEntry) => openEntity({ id: item.id }), [openEntity]);
+  // runs on after the page that sent it has gone (an item's page leaves before deleting)
+  const { mutateAsync: deleteItem } = useMutation({
+    mutationKey: DELETE_FOREVER_KEY,
+    mutationFn: deleteForever,
+  });
 
   return useMemo(() => {
     const actions: TrashActions = {
@@ -160,7 +184,7 @@ export function useTrashActions(): TrashActions {
         // off the item's page first; a failure is then told where the item still is, in Trash
         await options.leave?.();
         try {
-          await remove(item);
+          await deleteItem(item);
         } catch (error) {
           showError(error, `Couldn’t delete “${item.title}”`);
           return false;
@@ -235,5 +259,5 @@ export function useTrashActions(): TrashActions {
       },
     };
     return actions;
-  }, [confirm, confirmRestore, showError, open]);
+  }, [confirm, confirmRestore, showError, open, deleteItem]);
 }

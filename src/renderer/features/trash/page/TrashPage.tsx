@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
+import type { ArchivedEntity } from '@common/types';
 import { Failed, Delete } from '@renderer/components/ui/icons';
 import {
   Button,
@@ -16,7 +17,7 @@ import { trashListQuery } from '../api/queries';
 import { TRASH_TABS, trashEntityType, type TrashTab } from '../api/search';
 import { TrashList, type TrashListHandle } from '../components/TrashList';
 import { TrashSelectionBar } from '../components/TrashSelectionBar';
-import { useTrashActions } from '../hooks/use-trash-actions';
+import { useDeletingIds, useTrashActions } from '../hooks/use-trash-actions';
 import styles from '../components/TrashPage.module.css';
 
 const trashRoute = getRouteApi('/app/$workspaceId/trash');
@@ -50,7 +51,12 @@ export function TrashPage() {
   const tab = search.tab ?? 'all';
   const actions = useTrashActions();
   const list = useInfiniteQuery(trashListQuery(trashEntityType(search.tab)));
-  const items = list.data?.pages.flatMap((page) => page.items) ?? [];
+  // less the rows being deleted for good: an item's page comes back here before its delete is
+  // sent, and the list still has it until the delete's refetch lands
+  const deleting = useDeletingIds();
+  const listed = (page: { items: readonly ArchivedEntity[] }) =>
+    page.items.filter((item) => !deleting.has(item.id));
+  const items = list.data?.pages.flatMap(listed) ?? [];
   // the selected rows, by id: those still listed count (a restored or deleted one leaves the list)
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const selectedItems = items.filter((item) => selected.has(item.id));
@@ -60,7 +66,7 @@ export function TrashPage() {
   // button draws in its state from the first frame)
   const anything = useInfiniteQuery({ ...trashListQuery('all'), enabled: tab !== 'all' });
   const trashHasItems =
-    items.length > 0 || (anything.data?.pages.some((page) => page.items.length > 0) ?? false);
+    items.length > 0 || (anything.data?.pages.some((page) => listed(page).length > 0) ?? false);
   // the list keys (↑ ↓ Home End, ↵ to open, `x` and Esc to select), the list's own. Its scope is
   // ambient, so they work on arriving at the page, wherever focus was left outside another region
   const listRef = useRef<TrashListHandle>(null);
