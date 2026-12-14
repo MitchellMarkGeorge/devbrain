@@ -2,7 +2,7 @@ import { noop } from '@tanstack/react-query';
 import { notFound } from '@tanstack/react-router';
 import { isId, type NoteId } from '@common/ids';
 import type { RouterContext } from '@renderer/app/router';
-import { primeLinks, primeMentions } from '@renderer/shared/api/loaders';
+import { primeLinks, primeMentions, primeWithin } from '@renderer/shared/api/loaders';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { noteContentQuery, noteGroupQuery, noteListQuery, noteTasksQuery } from './queries';
 import {
@@ -21,9 +21,14 @@ import type { SheetId } from '@renderer/shared/lib/sheet';
 
 /**
  * The list page: the first page of notes, for the view's filters and sort; grouped, each group's
- * first page.
+ * first page. For `PAGE_LOAD_WAIT_MS` at most: a slower read draws the page's header at once and
+ * the list's loading state under it (`primeWithin`).
  */
-export async function loadNotes({ queryClient }: RouterContext, search: NotesSearch) {
+export function loadNotes(context: RouterContext, search: NotesSearch) {
+  return primeWithin(primeNotes(context, search));
+}
+
+async function primeNotes({ queryClient }: RouterContext, search: NotesSearch) {
   const resolved = resolveNotesSearch(search);
   const day = today();
   if (isGrouped(resolved)) {

@@ -55,6 +55,26 @@ function key(target: Element, key: string, options: KeyboardEventInit = {}) {
 }
 
 describe('the list view', () => {
+  it('keeps its header through a slow change of view, the list drawing its skeleton under it', async () => {
+    const { main, app } = tasksPage();
+    await eventually(() => expect(app.text()).toContain('Plan the launch'));
+    const release = main.hold('tasks.tree');
+    await app.router.navigate({
+      to: '/app/$workspaceId/tasks',
+      params: { workspaceId: WORK },
+      search: { status: 'all' },
+    });
+    await eventually(() =>
+      expect(app.container.querySelector('[data-testid="tasks-loading"]')).not.toBeNull(),
+    );
+    // the views and the toolbar stay; no pending page takes the page's place
+    expect(app.container.querySelector('[aria-label="View"]')).not.toBeNull();
+    expect(app.container.querySelector('[data-testid="page-pending"]')).toBeNull();
+    release();
+    await eventually(() => expect(app.text()).toContain('Ship it'));
+    expect(app.container.querySelector('[data-testid="tasks-loading"]')).toBeNull();
+  });
+
   it('lists the open tasks, by the settings’ defaults', async () => {
     const { app } = tasksPage();
     await eventually(() => expect(app.text()).toContain('Plan the launch'));

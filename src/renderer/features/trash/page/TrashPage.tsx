@@ -15,6 +15,7 @@ import { KeyScope, useListCommands } from '@renderer/keyboard';
 import { trashListQuery } from '../api/queries';
 import { TRASH_TABS, trashEntityType, type TrashTab } from '../api/search';
 import { TrashList, type TrashListHandle } from '../components/TrashList';
+import { TrashLoading } from '../components/TrashLoading';
 import { TrashSelectionBar } from '../components/TrashSelectionBar';
 import { useTrashActions } from '../hooks/use-trash-actions';
 import styles from '../components/TrashPage.module.css';
@@ -107,6 +108,9 @@ export function TrashPage() {
               </Button>
             }
           />
+        ) : list.isPending ? (
+          // read for a moment by the loader; slower, the rows' skeleton under the header
+          <TrashLoading />
         ) : list.data && items.length === 0 ? (
           <EmptyState illustration={<EmptyIllustration name="bin" />} {...EMPTY[tab]} />
         ) : (

@@ -48,6 +48,24 @@ function firstFrameHas(container: HTMLElement, testId: string, text: string) {
 }
 
 describe('the task page', () => {
+  it('shows its own skeleton while it is slow to load, never the generic pending page', async () => {
+    const main = mainWith(store());
+    const app = startApp(main, { url: `/app/${WORK}/tasks` });
+    await eventually(() => expect(app.text()).toContain('Implement OAuth2 PKCE flow'));
+    const release = main.hold('tasks.get');
+    const navigation = app.router.navigate({
+      to: '/app/$workspaceId/tasks/$taskId',
+      params: { workspaceId: WORK, taskId: parent.id },
+    });
+    const pending = () => app.container.querySelector('[data-testid="task-pending"]');
+    await eventually(() => expect(pending()).not.toBeNull());
+    expect(app.container.querySelector('[data-testid="page-pending"]')).toBeNull();
+    release();
+    await navigation;
+    await eventually(() => expect(pending()).toBeNull());
+    expect(app.container.querySelector('[data-testid="task-page"]')).not.toBeNull();
+  });
+
   it('shows the task, its properties, its subtasks and its note, and records the view', async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
