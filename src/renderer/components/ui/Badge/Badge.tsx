@@ -42,6 +42,11 @@ export interface BadgeProps
   barColor?: Swatch | string;
   /** quiet words that lead the pill, before its glyph: "Due", "Linked to" */
   prefix?: ReactNode;
+  /**
+   * a quiet count that ends the pill, after its label: "+2" more times. Kept whole when a narrow
+   * column cuts the label, which ends in "…" before it
+   */
+  suffix?: ReactNode;
   /** the label in `muted-foreground`: unset "+ Add …" pills */
   muted?: boolean;
   /**
@@ -63,6 +68,7 @@ export const Badge = forwardRef<HTMLElement, BadgeProps>(function Badge(
     iconColor,
     barColor,
     prefix,
+    suffix,
     muted,
     interactive,
     render,
@@ -96,6 +102,7 @@ export const Badge = forwardRef<HTMLElement, BadgeProps>(function Badge(
             {barColor && <ColourBar color={barColor} />}
             {renderIcon(icon, 12)}
             <span className={cn(styles.text, muted && styles.muted)}>{children}</span>
+            {suffix != null && <span className={styles.suffix}>{suffix}</span>}
           </>
         ),
       } as useRender.ElementProps<'span'>,
