@@ -13,6 +13,8 @@ import {
 import { wsProcedure } from '../procedures';
 import { t } from '../trpc';
 import { zId, zPageFields } from '../zod';
+import { MAX_PAGE_LIMIT } from '@main/core/shared/pagination';
+import { taskFilterSchema } from './tasks';
 
 // The workspace's active projects; list returns each with its task counts (`stats`). A synced project is read-only: its writes fail with
 // external_read_only.
@@ -35,6 +37,10 @@ export const projectsRouter = t.router({
             status: status.optional(),
             excludeCompleted: z.boolean().optional(),
             origin: z.enum(['local', 'external']).optional(),
+            // these projects only: a filter's chosen ones, to name them
+            ids: z.array(zId('project')).max(MAX_PAGE_LIMIT).optional(),
+            // the projects with a task matching this filter: the task view's project groups
+            withTasks: taskFilterSchema.optional(),
           })
           .optional(),
         sort: z

@@ -25,8 +25,8 @@ const priorityFilter = z.enum(TaskPriority);
 const priority = settablePrioritySchema;
 const status = z.enum(TaskStatus);
 
-// core's TaskFilterOptions
-const filter = z.object({
+// core's TaskFilterOptions (also the projects list's `withTasks`)
+export const taskFilterSchema = z.object({
   status: zOneOrMany(status).optional(),
   // null: the tasks without one; a list: the tasks in any of them
   projectId: zOneOrMany(zId('project').nullable()).optional(),
@@ -85,27 +85,29 @@ const links = {
 export const tasksRouter = t.router({
   // a page of tasks; pass the previous page's nextCursor for the next
   list: wsProcedure
-    .input(z.object({ filter: filter.optional(), sort: sort.optional(), ...zPageFields }))
+    .input(z.object({ filter: taskFilterSchema.optional(), sort: sort.optional(), ...zPageFields }))
     .query(({ ctx, input: { filter, sort, ...page } }) =>
       ctx.workspace.tasks.listTasks(filter, sort, page),
     ),
 
   // how many tasks match the filter, as `list` would list them over all its pages (Home's counts)
   count: wsProcedure
-    .input(z.object({ filter: filter.optional() }))
+    .input(z.object({ filter: taskFilterSchema.optional() }))
     .query(({ ctx, input }) => ctx.workspace.tasks.countTasks(input.filter)),
 
   // a page of the task list as a tree (the tasks pages' list and grouped views): `limit` roots, each
   // with its matching subtasks in tree order; a root with too many comes alone, with subtreeSize
   tree: wsProcedure
-    .input(z.object({ filter: filter.optional(), sort: sort.optional(), ...zPageFields }))
+    .input(z.object({ filter: taskFilterSchema.optional(), sort: sort.optional(), ...zPageFields }))
     .query(({ ctx, input: { filter, sort, ...page } }) =>
       ctx.workspace.tasks.listTaskTree(filter, sort, page),
     ),
 
   // the matching subtasks of a root `tree` sent alone, under the same filter and sort
   subtree: wsProcedure
-    .input(z.object({ id: zId('task'), filter: filter.optional(), sort: sort.optional() }))
+    .input(
+      z.object({ id: zId('task'), filter: taskFilterSchema.optional(), sort: sort.optional() }),
+    )
     .query(({ ctx, input: { id, filter, sort } }) =>
       ctx.workspace.tasks.listSubtree(id, filter, sort),
     ),

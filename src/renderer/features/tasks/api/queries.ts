@@ -18,13 +18,20 @@ import { taskListInput, type ResolvedTasksSearch, type TaskListInput } from './s
  * every paged list here: `maxPages` would drop the first pages with no way to load them again, and
  * the list stopped loading at that many (docs/renderer/implementation-plan.md).
  */
+/** How many project groups the group view asks core for at a time. */
+export const PROJECT_GROUPS_PAGE_SIZE = 20;
+
 /**
- * Every project, a page at a time, as the group view's project groups read them: all of them
- * (`useEveryPage`), so a task's project always has its group, however many projects there are.
+ * The group view's project groups, a page at a time: the projects with a task the page lists
+ * (`withTasks`, the page's own filter), so none of them is empty, in the projects list's order.
+ * The view asks for the next page when the last group's heading comes into view.
  */
-export function allProjectsQuery() {
+export function projectGroupsQuery(resolved: ResolvedTasksSearch, today: Date) {
   return trpc.projects.list.infiniteQueryOptions(
-    { limit: 200 },
+    {
+      filter: { withTasks: taskListInput(resolved, today).filter },
+      limit: PROJECT_GROUPS_PAGE_SIZE,
+    },
     { getNextPageParam: (page) => page.nextCursor },
   );
 }
