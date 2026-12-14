@@ -3,6 +3,7 @@ import type { TaskListItem, TaskStatus } from '@common/types';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuFilter,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -15,7 +16,6 @@ import { DueDateAction, ProjectItems } from '../menus/TaskMenus';
 import { useCommandShortcut, type ListPicker } from '@renderer/keyboard';
 import type { TaskActions } from '../../hooks/use-task-actions';
 import styles from './TasksView.module.css';
-import { PickerSearchFilter } from '@renderer/features/search/components/picker-search';
 
 export interface TasksSelectionBarProps {
   /** the selected tasks, loaded */
@@ -117,7 +117,7 @@ export function TasksSelectionBar({
               }
             />
             <DueDateAction {...shared} onPick={(date) => actions.setDueDate(tasks, date)} />
-            <PickerSearchFilter>
+            <DropdownMenuFilter autoHighlight>
               <MenuAction
                 {...shared}
                 icon={Projects}
@@ -133,7 +133,7 @@ export function TasksSelectionBar({
                   </DropdownMenuContent>
                 }
               />
-            </PickerSearchFilter>
+            </DropdownMenuFilter>
           </>
         }
         more={

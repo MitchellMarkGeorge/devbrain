@@ -1,6 +1,6 @@
 import type { CalendarId, EventId } from '../ids';
 import type { ExternalRef } from './integrations';
-import type { CalendarSummary, DateString, Model } from './shared';
+import type { DateString, Model } from './shared';
 
 // string values, as they are stored in the events table's text columns
 
@@ -70,10 +70,10 @@ interface EventFields extends Model<EventId> {
   meetingUrl: string | null;
   // the event's own colour; null means its calendar's
   color: string | null;
-  // its calendar, on every read: what draws an event shows its calendar's name and colour from
-  // here, never by finding the calendar in `calendars.list`. `color` stays the event's own, so the
-  // two can be told apart.
-  calendar: CalendarSummary;
+  // on an event read by its id to be drawn (`events.get`): its calendar's colour, so what draws one event
+  // away from the calendar (a note's strip) needs no calendar read. Null for a calendar with
+  // none. `color` stays the event's own, so the two can be told apart.
+  calendarColor?: string | null;
   // set on every read
   // on a series: the original starts of the occurrences it no longer has, cancelled or replaced by
   // their own row (days, for an all-day series); empty for anything else

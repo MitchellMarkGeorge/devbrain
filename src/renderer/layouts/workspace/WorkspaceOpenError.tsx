@@ -24,19 +24,13 @@ export function WorkspaceOpenError({ error }: ErrorComponentProps) {
   // Back to the workspace still open, which is another workspace than the one the URL names
   const { canGoBack } = useHistoryPosition({ acrossWorkspaces: true });
   const { workspaceId } = useParams({ strict: false });
+  const list = useQuery(trpc.workspaces.list.queryOptions());
   const showLogFile = useMutation(trpc.app.showLogFile.mutationOptions());
-  // the workspace the URL names, read as its open started; none when no such workspace is listed
-  const name =
-    useQuery({
-      ...trpc.workspaces.get.queryOptions({ id: workspaceId! }),
-      enabled: workspaceId !== undefined,
-      retry: false,
-    }).data?.name ?? null;
+  const name = list.data?.items.find((workspace) => workspace.id === workspaceId)?.name ?? null;
   const copy = openFailure(error, name);
   const code = ipcErrorCode(error);
-  const open = useQuery(trpc.workspaces.current.queryOptions()).data ?? null;
-  const openId = open?.id ?? null;
-  const openName = open?.name;
+  const openId = useQuery(trpc.workspaces.current.queryOptions()).data?.id ?? null;
+  const openName = list.data?.items.find((workspace) => workspace.id === openId)?.name;
 
   const goBack = () => {
     if (canGoBack) router.history.back();

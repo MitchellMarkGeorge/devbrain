@@ -50,12 +50,9 @@ export function fakeEvent(
   startAt: Date,
   extra: EventFields = {},
 ): Event {
-  const calendarId = extra.calendarId ?? ('cal_work' as CalendarId);
   return {
     id: id as EventId,
-    calendarId,
-    // its calendar's id; the store reads its name and colour as core does (FakeCalendar.read)
-    calendar: { id: calendarId, name: '', color: null },
+    calendarId: 'cal_work' as CalendarId,
     title,
     description: null,
     startAt,
@@ -88,13 +85,6 @@ export class FakeCalendar {
     public calendars: Calendar[] = [],
     public events: Event[] = [],
   ) {}
-
-  /** An event as core reads it: with its calendar's name and colour as they are now. */
-  read(event: Event): Event {
-    const calendar = this.calendars.find((c) => c.id === event.calendarId);
-    if (!calendar) return event;
-    return { ...event, calendar: { id: calendar.id, name: calendar.name, color: calendar.color } };
-  }
 
   find(id: unknown): Event | undefined {
     return this.events.find((event) => event.id === id);
@@ -161,15 +151,13 @@ export class FakeCalendar {
   /** core's listForCalendar: the visible calendars' events that may occur in the range */
   listForCalendar(start: Date, end: Date, calendarIds?: string[]): Event[] {
     const visible = new Set(this.calendars.filter((c) => c.visible).map((c) => c.id));
-    return this.events
-      .filter(
-        (event) =>
-          visible.has(event.calendarId) &&
-          (!calendarIds || calendarIds.includes(event.calendarId)) &&
-          event.startAt < end &&
-          (event.recurrenceRule !== null || event.endAt > start),
-      )
-      .map((event) => this.read(event));
+    return this.events.filter(
+      (event) =>
+        visible.has(event.calendarId) &&
+        (!calendarIds || calendarIds.includes(event.calendarId)) &&
+        event.startAt < end &&
+        (event.recurrenceRule !== null || event.endAt > start),
+    );
   }
 
   setVisible(id: unknown, visible: boolean): Calendar {
