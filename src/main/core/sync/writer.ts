@@ -41,6 +41,7 @@ import { alias } from 'drizzle-orm/sqlite-core';
 import { SearchService } from '../search/service';
 import {
   AllDayDates,
+  Event,
   EventResponse,
   OriginalStart,
   LinkState,
@@ -86,7 +87,7 @@ import {
   noLinkChanges,
   shiftRefs,
 } from '../events/refs';
-import { withAllDayDates, type EventColumns } from '../events/model';
+import { withAllDayDates } from '../events/model';
 import { movedStarts, slotOf } from '../events/service';
 import { originalStartToDate, originalStartOf } from '@common/original-starts';
 import { onlyEndChanged, seriesHasStart, startsAfterEnd } from '../events/recurrence';
@@ -953,7 +954,7 @@ class PageWrite {
 
     // 3. a multi-row insert checks its foreign keys at the end, so an occurrence may come in the
     // same statement as its series
-    const inserted: EventColumns[] = [];
+    const inserted: Event[] = [];
     for (const chunk of chunks(newEvents)) {
       inserted.push(...this.tx.insert(events).values(chunk).returning().all().map(withAllDayDates));
     }
@@ -962,8 +963,8 @@ class PageWrite {
 
     // 4. provider-owned fields are written, then the link is marked synced again, which shows the
     // event on the calendar again. An instance keeps the original start it is named by (instanceStart)
-    const updated: EventColumns[] = [];
-    const cut: EventColumns[] = [];
+    const updated: Event[] = [];
+    const cut: Event[] = [];
     const moved: [EventId, EventId][] = [];
     for (const { eventId, linkId, fields, link } of changes) {
       const was = stored.get(eventId)!;
@@ -1034,7 +1035,7 @@ class PageWrite {
    * 3. The links to its other occurrences stay on it, naming their starts, which it no longer has:
    *    they show as no longer in the series (instanceOf).
    */
-  private followRuleDropped(series: EventColumns, event: EventColumns) {
+  private followRuleDropped(series: Event, event: Event) {
     // 1.
     this.tx.delete(eventExceptions).where(eq(eventExceptions.seriesId, series.id)).run();
     // 2.
@@ -1069,7 +1070,7 @@ class PageWrite {
    * series was cut short (only its end changed), so followSplits can look for a series that
    * continues it.
    */
-  private followSeriesChange(was: StoredEvent, series: EventColumns): boolean {
+  private followSeriesChange(was: StoredEvent, series: Event): boolean {
     const hasNow = (at: OriginalStart) => seriesHasStart(series, at);
     const hadBefore = (at: OriginalStart) => seriesHasStart(was, at);
     // 1.
@@ -1118,7 +1119,7 @@ class PageWrite {
    * to the row itself while that series isn't mirrored yet (as an override applied before its
    * series is named; adoptSeries moves them on when it arrives).
    */
-  private followMovedOverride(was: StoredEvent, override: EventColumns): void {
+  private followMovedOverride(was: StoredEvent, override: Event): void {
     this.linksMoved(
       moveRefs(
         this.tx,
@@ -1155,17 +1156,10 @@ class PageWrite {
    * the split moved the occurrence (movedStarts), as a split in DevBrain moves them. Links that
    * no split is found for stay on `old`, where they show as no longer in the series.
    */
-  private followSplits(
-    added: EventColumns[],
-    cut: EventColumns[],
-    moved: [EventId, EventId][],
-  ): void {
+  private followSplits(added: Event[], cut: Event[], moved: [EventId, EventId][]): void {
     // every pair either side finds, once
-    const found = new Map<
-      string,
-      { old: EventColumns; series: EventColumns; split: Date; moved: boolean }
-    >();
-    const consider = (old: EventColumns, series: EventColumns, isMoved = false) => {
+    const found = new Map<string, { old: Event; series: Event; split: Date; moved: boolean }>();
+    const consider = (old: Event, series: Event, isMoved = false) => {
       const key = `${old.id} ${series.id}`;
       if (found.get(key)?.moved) return;
       const split = splitStart(old, series);
@@ -1212,7 +1206,7 @@ class PageWrite {
 
   // the other synced series of this one's calendar whose provider updatedAt is within
   // SPLIT_WINDOW_MS of its own
-  private seriesChangedNear(series: EventColumns): EventColumns[] {
+  private seriesChangedNear(series: Event): Event[] {
     const own = this.tx
       .select({ at: externalLinks.externalUpdatedAt })
       .from(externalLinks)
@@ -2115,7 +2109,7 @@ function syncedTasksWhere(inProject: SQL) {
  * series on Tuesday Dec 22, at another time on Dec 23, or on Thursday Dec 24, but not on Dec 16 or
  * before, nor on Dec 30 or after. Null otherwise, and when either rule can't be read.
  */
-function splitStart(old: EventColumns, series: EventColumns): Date | null {
+function splitStart(old: Event, series: Event): Date | null {
   const after = startsAfterEnd(old.recurrenceRule!, old);
   if (!after) return null;
   // where the new series' first occurrence is, as the old one's are given

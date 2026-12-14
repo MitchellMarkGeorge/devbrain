@@ -4,6 +4,7 @@ import {
   Tasks,
   None,
   Time,
+  Projects,
   Cards,
   Checklist,
   Edited,
@@ -23,9 +24,10 @@ import {
   ListFilterRow,
   PageToolbar,
   type ListFilterField,
+  ProjectGlyph,
   type ListToolbarOption,
 } from '@renderer/components';
-import { useProjectFilterField } from '@renderer/features/tasks/hooks/use-project-options';
+import { useProjectOptions } from '@renderer/features/tasks/hooks/use-project-options';
 import {
   CLEAR_FILTERS,
   EDITED_FILTERS,
@@ -100,9 +102,7 @@ function useNoteFilterFields(
   resolved: ResolvedNotesSearch,
   setSearch: SetSearch,
 ): { fields: ListFilterField[]; clear: () => void } {
-  const project = useProjectFilterField(resolved.project, (project) =>
-    setSearch({ project: listParam(project as (ProjectId | 'none')[]) }),
-  );
+  const projects = useProjectOptions();
   const fields: ListFilterField[] = [
     {
       id: 'type',
@@ -140,7 +140,23 @@ function useNoteFilterFields(
       value: resolved.tasks,
       onChange: (tasks) => setSearch({ tasks: tasks as TasksFilter | undefined }),
     },
-    project,
+    {
+      id: 'project',
+      label: 'Project',
+      icon: Projects,
+      search: 'Search projects…',
+      options: [
+        ...projects.map((project) => ({
+          value: project.id,
+          label: project.name,
+          icon: <ProjectGlyph color={project.color} />,
+        })),
+        { value: 'none', label: 'No project', icon: None },
+      ],
+      multiple: true,
+      value: resolved.project,
+      onChange: (project) => setSearch({ project: listParam(project as (ProjectId | 'none')[]) }),
+    },
   ];
   return { fields, clear: () => setSearch(CLEAR_FILTERS) };
 }

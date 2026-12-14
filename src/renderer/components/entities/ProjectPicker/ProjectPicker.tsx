@@ -38,11 +38,6 @@ interface ProjectPickerItemsBase {
   placeholder?: string;
   /** "No project" under the list; on by default */
   showNone?: boolean;
-  /**
-   * the app searches for what is typed and hasn't answered yet: the empty list says "Searching…"
-   * rather than that nothing matches
-   */
-  searching?: boolean;
 }
 
 export type ProjectPickerItemsProps = ProjectPickerItemsBase &
@@ -65,12 +60,10 @@ export type ProjectPickerItemsProps = ProjectPickerItemsBase &
  * Figma's `ProjectPicker` inside any menu popup (a `DropdownMenuContent`, or a
  * `DropdownMenuSubContent` for Filter › Project): a search, the projects with their coloured
  * folders, the current ones ticked, then "No project". The search filters the list, so wrap the
- * menu (`DropdownMenu` or `DropdownMenuSub`) in a `DropdownMenuFilter`; or the app searches for
- * what is typed and passes what it found as `projects` (a `DropdownMenuFilter` with `filter={null}`
- * then, and `searching` until it answers).
+ * menu (`DropdownMenu` or `DropdownMenuSub`) in a `DropdownMenuFilter`.
  */
 export function ProjectPickerItems(props: ProjectPickerItemsProps) {
-  const { projects, placeholder = 'Search projects…', showNone = true, searching = false } = props;
+  const { projects, placeholder = 'Search projects…', showNone = true } = props;
 
   const items = props.multiple ? (
     <>
@@ -135,7 +128,7 @@ export function ProjectPickerItems(props: ProjectPickerItemsProps) {
     <>
       <DropdownMenuSearch aria-label="Search projects" placeholder={placeholder} />
       <DropdownMenuList>{items}</DropdownMenuList>
-      <DropdownMenuEmpty>{searching ? 'Searching…' : 'No projects match'}</DropdownMenuEmpty>
+      <DropdownMenuEmpty>No projects match</DropdownMenuEmpty>
     </>
   );
 }

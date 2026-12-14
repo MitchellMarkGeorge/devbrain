@@ -19,14 +19,7 @@ import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import type { Db } from '../shared/db';
 import { ExternalReadOnlyError, InvalidInputError, NotFoundError } from '../shared/errors';
-import {
-  CalendarSummary,
-  DateString,
-  Event,
-  EventInstance,
-  OriginalStart,
-  LinkState,
-} from '@common/types';
+import { DateString, Event, EventInstance, OriginalStart, LinkState } from '@common/types';
 import {
   compareOriginalStarts,
   formatOriginalStart,
@@ -38,7 +31,6 @@ import { CreateEventOptions, OccurrenceRef, OccurrenceScope, UpdateEventOptions 
 import {
   allDayTimes,
   withAllDayDates,
-  type EventColumns,
   type EventRecord,
   type StoredTiming,
   type Timing,
@@ -134,13 +126,32 @@ export class EventService {
   }
 
   /**
+   * One event to draw on its own (`events.get`): the event with its calendar's colour beside its
+   * own, as one event is shown in places that hold no calendars (a note's strip). The other reads
+   * leave it out: a list is drawn with its calendars, and a change event carries the row.
+   */
+  getWithCalendarColor(id: EventId): Event {
+    return this.withCalendarColor(this.getById(id));
+  }
+
+  /**
    * The instance a ref names, to show it (`events.getInstance`): an override when it has one,
-   * else the series at the occurrence's slot, or a one-off as it is now, and whether it is
-   * cancelled (`instanceOf`). A series without a start is the series at its own start. Throws
-   * NotFoundError for no such event.
+   * else the series at the occurrence's slot, or a one-off as it is now, with its calendar's colour
+   * as `getWithCalendarColor` reads it, and whether it is cancelled (`instanceOf`). A series
+   * without a start is the series at its own start. Throws NotFoundError for no such event.
    */
   getInstance(ref: EventRefInput): EventInstance {
-    return instanceOf(this.db, ref);
+    const instance = instanceOf(this.db, ref);
+    return { ...instance, event: this.withCalendarColor(instance.event) };
+  }
+
+  private withCalendarColor(event: Event): Event {
+    const calendar = this.db
+      .select({ color: calendars.color })
+      .from(calendars)
+      .where(eq(calendars.id, event.calendarId))
+      .get();
+    return { ...event, calendarColor: calendar?.color ?? null };
   }
 
   getByIds(ids: EventId[]): Event[] {
@@ -179,7 +190,7 @@ export class EventService {
     };
 
     const insertedEvent = this.db.insert(events).values(newEvent).returning().get();
-    const [event] = this.withDetails([insertedEvent]);
+    const event: Event = { ...withAllDayDates(insertedEvent), exdates: [], external: null };
     this.changes.emit({ type: 'created', event });
     return event;
   }
@@ -480,7 +491,7 @@ export class EventService {
       originalStartAt: at,
     };
     const inserted = this.db.insert(events).values(values).returning().get();
-    const [event] = this.withDetails([inserted]);
+    const event: Event = { ...withAllDayDates(inserted), exdates: [], external: null };
     this.changes.emit({ type: 'created', event });
     // the occurrence's start is now among its exdates
     this.changes.emit({ type: 'updated', event: this.getById(series.id) });
@@ -550,7 +561,7 @@ export class EventService {
     const oneOffStart = rule === null ? at : null;
 
     const { startingId, createdId, movedIds, removed } = this.db.transaction((tx) => {
-      let starting: EventColumns;
+      let starting: Event;
       let createdId: EventId | null = null;
       if (atFirst) {
         starting = withAllDayDates(
@@ -798,8 +809,8 @@ export class EventService {
   }
 }
 
-// An event row as the read model (withAllDayDates): its `calendar`, `external`, `exdates` and
-// `overrideStarts`, each in one batched lookup.
+// An event row as the read model (withAllDayDates): `external`, `exdates` and `overrideStarts`, each in one
+// batched lookup.
 // Shared with services that write an event column of their own, such as FavoritesService.
 // Synchronous, so it also runs inside a transaction (`db` can be one).
 export function withEventDetails(db: Db, rows: EventRecord[]): Event[] {
@@ -807,25 +818,12 @@ export function withEventDetails(db: Db, rows: EventRecord[]): Event[] {
     db,
     rows.filter((row) => row.recurrenceRule !== null).map((row) => row.id),
   );
-  const calendarsById = calendarSummaries(db, [...new Set(rows.map((row) => row.calendarId))]);
   const withExternal = withExternalRefs(db, rows.map(withAllDayDates));
   return withExternal.map((row) => ({
     ...row,
-    calendar: calendarsById.get(row.calendarId)!,
     exdates: exdates.get(row.id) ?? [],
     overrideStarts: overrideStarts.get(row.id) ?? [],
   }));
-}
-
-// the calendars events belong to, as their events show them; every event has one (a foreign key)
-function calendarSummaries(db: Db, ids: CalendarId[]): Map<CalendarId, CalendarSummary> {
-  if (ids.length === 0) return new Map();
-  const rows = db
-    .select({ id: calendars.id, name: calendars.name, color: calendars.color })
-    .from(calendars)
-    .where(inArray(calendars.id, ids))
-    .all();
-  return new Map(rows.map((row) => [row.id, row]));
 }
 
 /**
@@ -1091,11 +1089,11 @@ function cancelledStarts(tx: Db, seriesId: EventId): OriginalStart[] {
 function followSeries(
   tx: Db,
   from: Pick<Event, 'id'>,
-  series: EventColumns,
+  series: Event,
   exceptions: {
-    overrides: EventColumns[];
+    overrides: Event[];
     cancelled: OriginalStart[];
-    fields: Partial<EventColumns>;
+    fields: Partial<Event>;
     retimed: boolean;
   },
 ): { keptIds: EventId[]; removed: RemovedOccurrences } {
@@ -1167,7 +1165,7 @@ function lengthFrom(row: Timing, series: Timing): Partial<Timing> {
  * collision-safe order) when the moved start is one it has and didn't have before, so a note on
  * Dec 15 at 10:30 is on Dec 15 at 11:00; the others stay, no longer in the series (instanceOf).
  */
-function followLinks(tx: Db, before: EventColumns, after: EventColumns): LinkChanges {
+function followLinks(tx: Db, before: Event, after: Event): LinkChanges {
   const shift = movedStarts(before, after);
   if (!shift) return noLinkChanges();
   const starts = linkedStarts(
