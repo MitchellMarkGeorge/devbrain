@@ -15,8 +15,12 @@ import { ipcLink } from './link';
 // No refetch on window focus: main says what changed (./query-invalidator.ts), so focusing the
 // window never makes data stale, and the window's focus also starts a sync in main, whose writes
 // arrive as changes.
+// No retries: React Query's are for a flaky network, and a read here is a call to main on this
+// machine, answered from the database or the notes folder. Its errors (not found, not open, a bad
+// input) give the same answer when asked again, only seconds later, and a mutation waits for the
+// refetches it causes. A page that offers to read again does so itself (a Retry button).
 export const queryClient = new QueryClient({
-  defaultOptions: { queries: { refetchOnWindowFocus: false } },
+  defaultOptions: { queries: { refetchOnWindowFocus: false, retry: false } },
 });
 export const events = createEventClient<AppEvents>();
 
