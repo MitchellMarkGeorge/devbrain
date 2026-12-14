@@ -319,10 +319,14 @@ function ToScheduleItem({
   );
 }
 
+// how many parts the second line shows
+const META_PARTS = 2;
+
 /**
- * What tells a task apart, on its row's second line: its project (unless grouped by it), a high
- * priority (unless grouped by it), its parent, its subtasks done, the meeting or note it's for, and
- * time already scheduled for it. Null when it has none of them.
+ * What tells a task apart, on its row's second line: the first two it has of its project (unless
+ * grouped by it), a high priority (unless grouped by it), its parent, its subtasks done, the
+ * meeting or note it's for, and time already scheduled for it. Two at most, so the line cuts one
+ * part at the card's end rather than squeezing every part to "…". Null when it has none of them.
  */
 function metaOf(
   task: TaskListItem,
@@ -372,6 +376,8 @@ function metaOf(
         {task.scheduled.more > 0 && ` +${task.scheduled.more}`}
       </span>
     ),
-  ].filter(Boolean);
+  ]
+    .filter(Boolean)
+    .slice(0, META_PARTS);
   return parts.length > 0 ? <>{parts}</> : null;
 }

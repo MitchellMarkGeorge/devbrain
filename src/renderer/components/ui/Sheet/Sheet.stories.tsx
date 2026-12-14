@@ -13,7 +13,15 @@ import {
 } from '../DropdownMenu';
 import { IconButton } from '../IconButton';
 import { Icon } from '../Icon';
-import { Sheet, SheetBody, SheetContent, SheetHeader, SheetItemTitle, SheetTrigger } from './Sheet';
+import {
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetHeader,
+  SheetItemTitle,
+  SheetItemTitleInput,
+  SheetTrigger,
+} from './Sheet';
 
 const meta = {
   title: 'UI/Sheet',
@@ -115,6 +123,35 @@ function HeaderExample({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
+
+/**
+ * The title edited in place (`SheetItemTitleInput`): a long one wraps onto more lines at the
+ * sheet's width, as the page's title does, rather than ending in "…".
+ */
+export const LongTitle: Story = {
+  name: 'Body – a long title, edited in place',
+  render: () => {
+    const column = useRef<HTMLDivElement>(null);
+    return (
+      <div style={{ display: 'flex', justifyContent: 'flex-end', height: 280 }}>
+        <div ref={column} style={{ position: 'relative', width: 'var(--sheet-width)' }} />
+        <Sheet open>
+          <SheetContent container={column}>
+            <SheetHeader>Task</SheetHeader>
+            <SheetBody>
+              <SheetItemTitle>
+                <SheetItemTitleInput
+                  aria-label="Title"
+                  defaultValue="Ship proration for mid-cycle plan changes, with the invoice preview"
+                />
+              </SheetItemTitle>
+            </SheetBody>
+          </SheetContent>
+        </Sheet>
+      </div>
+    );
+  },
+};
 
 /**
  * The header's `actions`: the item's "…" menu between its name and "open as page", the page's own
