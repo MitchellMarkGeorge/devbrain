@@ -3,7 +3,6 @@ import { AppLayout } from '@renderer/layouts/workspace/AppLayout';
 import { NotFoundPage } from '@renderer/shared/components/NotFoundPage';
 import { Splash, SPLASH_DELAY_MS } from '@renderer/app/Splash';
 import { WorkspaceOpenError } from '@renderer/layouts/workspace/WorkspaceOpenError';
-import { workspacePagesOptions } from '@renderer/features/workspaces/api/queries';
 import { openWorkspaceOf, parseWorkspaceParams } from '@renderer/app/workspace-route';
 
 // Every page in a workspace: /app/<its id>/…. The route opens the workspace its URL names when
@@ -15,8 +14,7 @@ export const Route = createFileRoute('/app/$workspaceId')({
   loader: ({ context: { queryClient, trpc } }) =>
     Promise.all([
       queryClient.query({ ...trpc.workspaces.current.queryOptions(), staleTime: 'static' }),
-      // the workspace menu's first page
-      queryClient.infiniteQuery({ ...workspacePagesOptions(), staleTime: 'static' }),
+      queryClient.query({ ...trpc.workspaces.list.queryOptions(), staleTime: 'static' }),
     ]),
   component: AppLayout,
   // shows once a load takes SPLASH_DELAY_MS, which only an open does; the open itself holds it for

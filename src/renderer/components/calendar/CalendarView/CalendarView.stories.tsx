@@ -169,7 +169,6 @@ type EventFields = Partial<Omit<Event, keyof AllDayDates>> &
 const event = (fields: EventFields & Pick<Event, 'id' | 'title' | 'startAt' | 'endAt'>) =>
   ({
     calendarId: WORK.id,
-    calendar: { id: WORK.id, name: WORK.name, color: WORK.color },
     description: null,
     allDay: false,
     startDate: null,
