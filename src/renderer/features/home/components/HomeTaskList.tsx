@@ -76,7 +76,9 @@ export function HomeTaskList({
             commands={keys}
             role="grid"
             aria-label={label}
-            className={styles.rows}
+            // its own element, the rows' column: without it the scope is `display: contents`, and
+            // the rows take the gap of whatever holds them (a page section's 8px)
+            render={<div className={styles.rows} />}
           />
         }
         onContextMenu={(event) => {
