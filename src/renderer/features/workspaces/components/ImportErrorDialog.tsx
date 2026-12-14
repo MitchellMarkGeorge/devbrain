@@ -35,9 +35,7 @@ export function ImportErrorDialog({
           <AlertDialogDescription>{failure.description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <Button onClick={onClose}>
-            Cancel
-          </Button>
+          <Button onClick={onClose}>Cancel</Button>
           {failure.alreadyAdded !== null ? (
             <Button
               variant="primary"

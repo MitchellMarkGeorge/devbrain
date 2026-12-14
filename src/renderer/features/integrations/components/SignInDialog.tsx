@@ -59,9 +59,7 @@ export function SignInDialog({ provider, title, subtitle, onCancel, ...modal }: 
           </p>
         </div>
         <DialogFooter>
-          <Button onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
+          <Button onClick={() => onOpenChange(false)}>Cancel</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
