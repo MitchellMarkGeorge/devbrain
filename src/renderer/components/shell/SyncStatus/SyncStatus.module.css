@@ -62,6 +62,8 @@
   }
 
   .status[data-state='error'] .main {
+    /* Retry follows at once, with its own padding: 4px is room enough on this side */
+    padding-right: var(--space-1);
     color: var(--danger);
   }
   /* nothing syncs: sources turned off, or an invitation to set up; quieter than the states that
