@@ -114,7 +114,11 @@ const PAGES: {
         .getByText('Onboarding usability test', { exact: true })
         .first()
         .dblclick();
-      await expect(window.getByText('Event note')).toBeVisible();
+      await expect(
+        window
+          .locator('[data-testid="event-sheet"]')
+          .getByRole('heading', { name: 'Note', exact: true }),
+      ).toBeVisible();
     },
     close: (window) => window.getByRole('button', { name: 'Close' }).click(),
   },
