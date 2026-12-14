@@ -956,6 +956,7 @@ describe('the calendar page', () => {
         dueDate: due(-3),
         project: { id: 'prj_auth' as never, title: 'Auth overhaul', color: null },
         subtaskProgress: { completed: 1, total: 3 },
+        link: { type: 'note', id: 'nte_spec' as never, title: 'Token spec' } as never,
       }),
       fakeTask('tsk_soon', 'Audit OAuth scopes', { dueDate: due(2) }),
       fakeTask('tsk_wip', 'Integrate the database', { status: TaskStatus.IN_PROGRESS }),
@@ -994,6 +995,8 @@ describe('the calendar page', () => {
     const row = (title: string) => byText(list()!, 'li', title)!;
     expect(row('Refactor token refresh').textContent).toContain('Auth overhaul');
     expect(row('Refactor token refresh').textContent).toContain('1/3');
+    // two parts at most: its note, the third, is left off rather than every part cut short
+    expect(row('Refactor token refresh').textContent).not.toContain('Token spec');
     expect(row('Audit OAuth scopes').textContent).not.toContain('Auth overhaul');
 
     // grouped by project: its own group, the rest under No project, and the row no longer names it
