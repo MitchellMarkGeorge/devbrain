@@ -11,6 +11,7 @@ import {
   ProgressRing,
   TaskList,
   TaskRowSkeleton,
+  Text,
   type TaskListHandle,
 } from '@renderer/components';
 import { KeyScope, useListCommands } from '@renderer/keyboard';
@@ -85,7 +86,9 @@ export function TaskSubtasksSection({
   });
 
   const done = subtasks.filter((s) => s.status === TaskStatus.COMPLETED).length;
-  if (query.isSuccess && subtasks.length === 0 && !canAdd) return null;
+  const trashed = task.archivedAt !== null;
+  // with none: a trashed task says so, keeping its page's shape; a synced one leaves it out
+  if (query.isSuccess && subtasks.length === 0 && !canAdd && !trashed) return null;
 
   return (
     <DetailSection
@@ -162,6 +165,11 @@ export function TaskSubtasksSection({
             </ContextMenuContent>
           </ContextMenu>
         )
+      )}
+      {trashed && query.isSuccess && subtasks.length === 0 && (
+        <Text size="sm" tone="muted">
+          No subtasks
+        </Text>
       )}
       {quiet && canAdd && (
         // a new subtask starts at core's low priority and its parent's due date, both pickable
