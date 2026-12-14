@@ -11,8 +11,9 @@ anatomy at a list's size, so adding one task inline and creating one in the dial
 - **Keys.** ↵ in the title, or ⌘↵ in the description, adds the task (`onSubmit({ title })`); the title clears and keeps focus for the next one. ↵ in the description starts a new line, as in any description. Esc closes it (`onCancel`). Both stay inside it: ↵ never submits a form around it and Esc never closes the dialog it is in.
 
 **`TaskComposerTrigger`** is where it opens: a quiet row ending the list, 36px, a 14px "+" in the
-status icons' slot and its label ("Add subtask") in `placeholder-foreground`; pointed at, the
-`hover` fill and `muted-foreground`.
+status icons' slot and its label ("Add subtask") in `muted-foreground` (a button's label, so the text tier, not the
+placeholder grey, which is for placeholders inside fields); pointed at, the `hover` fill and
+`foreground`.
 
 - Stories: `Empty`, `Typing`, `TitleOnly`, `InAList`.
 
