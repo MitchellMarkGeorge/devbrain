@@ -1,7 +1,6 @@
 import type { EventId } from '@common/ids';
 import { trpc } from '@renderer/ipc';
 import { linkRange } from '../lib/calendar/link-occurrences';
-import { ipcErrorCode } from '../lib/workspace/errors';
 import type { OriginalStart } from '@common/types';
 
 /** A note's or task's event link: its event and, for a meeting of a series, the meeting's start. */
@@ -12,18 +11,13 @@ export interface EventLinkRef {
 
 /**
  * What a note's or task's event link names, as it is now (`events.getInstance`): the meeting's row
- * or the series at that meeting, or the one-off, and whether it is cancelled. An event that is gone
- * isn't asked for again.
+ * or the series at that meeting, or the one-off, and whether it is cancelled.
  */
 export function eventInstanceQuery(ref: EventLinkRef) {
-  return {
-    ...trpc.events.getInstance.queryOptions({
-      eventId: ref.eventId,
-      originalStart: ref.originalStart ?? undefined,
-    }),
-    retry: (failures: number, error: unknown) =>
-      ipcErrorCode(error) !== 'not_found' && failures < 3,
-  };
+  return trpc.events.getInstance.queryOptions({
+    eventId: ref.eventId,
+    originalStart: ref.originalStart ?? undefined,
+  });
 }
 
 /**

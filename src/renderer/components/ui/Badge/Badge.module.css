@@ -130,6 +130,16 @@
     flex: none;
     color: var(--muted-foreground);
   }
+  /* "Tue, Dec 15, 12:30 PM +1": the count ends the pill, kept whole when the label is cut */
+  .suffix {
+    flex: none;
+    margin-left: var(--space-1-5);
+    color: var(--muted-foreground);
+  }
+  .outline:is(button, a, [role='button']):hover .suffix,
+  .outline[data-popup-open] .suffix {
+    color: var(--muted-foreground);
+  }
   /* a prefixed pill gets 80px more, so its prefix doesn't cost the name its room */
   .badge:has(> .prefix) {
     max-width: 320px;

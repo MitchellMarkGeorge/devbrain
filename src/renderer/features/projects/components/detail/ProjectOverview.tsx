@@ -170,7 +170,6 @@ function useProjectPills(project: Project) {
   const stats = useQuery({
     ...trpc.projects.stats.queryOptions({ id: project.id }),
     enabled: !trashed,
-    retry: false,
   }).data;
   const day = (date: DateString | null) => (date ? fromDateString(date) : null);
   const tone = dueToneOf(project, now);

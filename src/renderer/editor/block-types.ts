@@ -1,5 +1,5 @@
 import type { Editor } from '@tiptap/core';
-import type { BlockType } from '@renderer/components';
+import type { BlockType } from '@renderer/components/editor/TurnIntoMenu';
 
 /**
  * The block types of the design system's TurnIntoMenu and SlashMenu (`BLOCK_TYPES`), in the editor:

@@ -166,6 +166,24 @@
     font: var(--font-weight-semibold) var(--text-xl) / var(--text-xl-leading) var(--font-sans);
     letter-spacing: -0.01em;
   }
+  /* the title edited in place: reads as the title, and wraps, growing with its text */
+  .itemTitleInput {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    resize: none;
+    overflow: hidden;
+    field-sizing: content;
+    outline: none;
+  }
+  .itemTitleInput::placeholder {
+    color: var(--placeholder-foreground);
+  }
   .itemBar {
     flex: none;
     align-self: stretch;

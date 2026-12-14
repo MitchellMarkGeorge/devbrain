@@ -133,6 +133,14 @@ describe('workspaces', () => {
     const list = await call<{ items: WorkspaceInfo[] }>('workspaces.list', {});
     expect(list.ok && list.data.items.map(({ name }) => name)).toEqual(['Work', 'Home']);
     expect(await call('workspaces.current')).toMatchObject({ ok: true, data: null });
+    // any workspace by its id, open or not
+    expect(await call('workspaces.get', { id: home })).toMatchObject({
+      ok: true,
+      data: { id: home, name: 'Home' },
+    });
+    expect(code(await call('workspaces.get', { id: 'wsp_missing' as WorkspaceId }))).toBe(
+      'not_found',
+    );
 
     expect(await call('workspaces.open', { id: work }, 'mutation')).toMatchObject({
       ok: true,

@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react';
+import { useMutation, useMutationState } from '@tanstack/react-query';
 import type { ArchivedEntity, EmptyTrashResult, ExternalRef, TrashSelection } from '@common/types';
 import { isId } from '@common/ids';
 import { toast } from '@renderer/components';
@@ -41,11 +42,40 @@ async function restore(item: TrashEntry): Promise<void> {
   else if (isId('note', id)) await ipc.archive.restoreNote.mutate({ id });
 }
 
-async function remove(item: TrashEntry): Promise<void> {
+async function deleteForever(item: TrashEntry): Promise<void> {
   const { id } = item;
   if (isId('task', id)) await ipc.tasks.delete.mutate({ id });
   else if (isId('project', id)) await ipc.projects.delete.mutate({ id });
   else if (isId('note', id)) await ipc.notes.delete.mutate({ id });
+}
+
+// Deleting one item for good runs as this mutation, from the moment it is confirmed, so Trash can
+// leave out the rows still being deleted (useDeletingIds). Leaving the item's page is its first
+// step: Trash is drawn before the delete is sent, and would otherwise draw the row, still in its
+// cached list, until the delete's refetch lands.
+const DELETE_FOREVER_KEY = ['trash', 'deleteForever'] as const;
+
+interface Deletion extends RemoveOptions {
+  item: TrashEntry;
+}
+
+// off the item's page first, if it is on one, then the delete
+async function runDeletion({ item, leave }: Deletion): Promise<void> {
+  await leave?.();
+  await deleteForever(item);
+}
+
+/**
+ * The ids of the items whose delete for good (`remove`) is under way, from whichever page sent
+ * it. Their rows are left out of Trash until it settles: gone once the list refetches, back if it
+ * failed.
+ */
+export function useDeletingIds(): ReadonlySet<string> {
+  const ids = useMutationState({
+    filters: { mutationKey: DELETE_FOREVER_KEY, status: 'pending' },
+    select: (mutation) => (mutation.state.variables as Deletion).item.id as string,
+  });
+  return useMemo(() => new Set(ids), [ids]);
 }
 
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
@@ -92,14 +122,24 @@ export function emptyTrashSummary(result: EmptyTrashResult): {
   };
 }
 
+export interface RemoveOptions {
+  /** leaves the item's page; resolves once the page left for is drawn */
+  leave?: () => Promise<void>;
+}
+
 export interface TrashActions {
   /**
    * restores it, then offers to open it; resolves to whether it is back. One sync moved to the
    * trash comes back detached, after asking (`useConfirmRestore`)
    */
   restore(item: TrashEntry): Promise<boolean>;
-  /** deletes it for good, after asking; resolves to whether it went */
-  remove(item: TrashEntry): Promise<boolean>;
+  /**
+   * deletes it for good, after asking; resolves to whether it went. The item's own page passes
+   * `leave`, which runs once the delete is confirmed and before it is sent, and resolves once the
+   * page left for is drawn: the page is gone before the item is, so nothing on screen asks main
+   * for the deleted item again (a refetch that could only fail, and that the call waits for)
+   */
+  remove(item: TrashEntry, options?: RemoveOptions): Promise<boolean>;
   /** restores the selected rows, all or none, asking first as `restore` does; resolves to whether they are back */
   restoreAll(items: readonly TrashEntry[]): Promise<boolean>;
   /** deletes the selected rows for good, after asking once; resolves to whether the call went */
@@ -117,6 +157,11 @@ export function useTrashActions(): TrashActions {
   const openEntity = useOpenEntity();
 
   const open = useCallback((item: TrashEntry) => openEntity({ id: item.id }), [openEntity]);
+  // runs on after the page that sent it has gone (an item's page leaves before deleting)
+  const { mutateAsync: runDelete } = useMutation({
+    mutationKey: DELETE_FOREVER_KEY,
+    mutationFn: runDeletion,
+  });
 
   return useMemo(() => {
     const actions: TrashActions = {
@@ -137,7 +182,7 @@ export function useTrashActions(): TrashActions {
         });
         return true;
       },
-      async remove(item) {
+      async remove(item, options = {}) {
         const noun = NOUN[item.entityType];
         const ok = await confirm({
           kind: 'delete',
@@ -147,8 +192,10 @@ export function useTrashActions(): TrashActions {
           actionLabel: `Delete ${noun}`,
         });
         if (!ok) return false;
+        // off the item's page first, its row already left out of Trash; a failure is then told
+        // where the item still is, in Trash
         try {
-          await remove(item);
+          await runDelete({ item, leave: options.leave });
         } catch (error) {
           showError(error, `Couldn’t delete “${item.title}”`);
           return false;
@@ -223,5 +270,5 @@ export function useTrashActions(): TrashActions {
       },
     };
     return actions;
-  }, [confirm, confirmRestore, showError, open]);
+  }, [confirm, confirmRestore, showError, open, runDelete]);
 }

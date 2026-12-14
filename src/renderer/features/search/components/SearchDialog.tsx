@@ -155,10 +155,6 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
     ...trpc.search.counts.queryOptions({ query: searched }),
     enabled: searched !== '',
   });
-  // an event with no colour of its own is drawn in its calendar's
-  const calendars = useQuery(trpc.calendars.list.queryOptions()).data;
-  const calendarColor = (id: string) =>
-    calendars?.find((calendar) => calendar.id === id)?.color ?? null;
   const recents = useQuery({
     ...trpc.recents.list.queryOptions({ limit: RECENT_LIMIT }),
     enabled: query.trim() === '',
@@ -398,14 +394,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
                 count={group.count}
               >
                 <CommandCollection>
-                  {(row: Row) => (
-                    <SearchRow
-                      key={row.key}
-                      row={row}
-                      calendarColor={calendarColor}
-                      onOpen={open}
-                    />
-                  )}
+                  {(row: Row) => <SearchRow key={row.key} row={row} onOpen={open} />}
                 </CommandCollection>
               </CommandGroup>
             )}
@@ -465,16 +454,7 @@ function OccurrenceMeta({ title, day, color }: ResultOccurrence) {
   );
 }
 
-function SearchRow({
-  row,
-  calendarColor,
-  onOpen,
-}: {
-  row: Row;
-  /** a calendar's colour, for an event with none of its own */
-  calendarColor: (calendarId: string) => string | null;
-  onOpen: (row: Row) => void;
-}) {
+function SearchRow({ row, onOpen }: { row: Row; onOpen: (row: Row) => void }) {
   const { formatDate } = useFormat();
   const shared = { value: row, onClick: () => onOpen(row) };
   switch (row.kind) {
@@ -492,7 +472,7 @@ function SearchRow({
             result.entityType === 'project'
               ? result.entity.color
               : result.entityType === 'event'
-                ? (result.entity.color ?? calendarColor(result.entity.calendarId))
+                ? (result.entity.color ?? result.entity.calendar.color)
                 : null,
           )}
           trailing={'external' in entity ? sourcePill(entity.external, result.key) : undefined}
@@ -511,7 +491,7 @@ function SearchRow({
         item.entityType === 'projects'
           ? item.entity.color
           : item.entityType === 'events'
-            ? (item.entity.color ?? calendarColor(item.entity.calendarId))
+            ? (item.entity.color ?? item.entity.calendar.color)
             : null;
       return (
         <CommandItem

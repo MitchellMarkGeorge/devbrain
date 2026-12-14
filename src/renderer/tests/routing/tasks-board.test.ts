@@ -131,7 +131,7 @@ describe('the board', () => {
     await eventually(() => expect(app.path()).toContain('sheet=tsk_plan'));
     const sheet = () => document.querySelector('[data-testid="task-sheet"]');
     await eventually(() =>
-      expect(sheet()?.querySelector('input[aria-label="Title"]')).toHaveProperty(
+      expect(sheet()?.querySelector('textarea[aria-label="Title"]')).toHaveProperty(
         'value',
         'Plan the launch',
       ),
@@ -165,7 +165,7 @@ describe('the board', () => {
   it('closes the sheet with × or Esc after another card, as an entry of its own', async () => {
     const sheet = () => document.querySelector<HTMLElement>('[data-testid="task-sheet"]');
     const title = () =>
-      sheet()?.querySelector<HTMLInputElement>('input[aria-label="Title"]')?.value;
+      sheet()?.querySelector<HTMLTextAreaElement>('textarea[aria-label="Title"]')?.value;
     for (const how of ['button', 'key'] as const) {
       const { app } = board();
       await eventually(() => expect(card('Plan the launch')).toBeDefined());
@@ -426,9 +426,9 @@ describe('the board’s keys', () => {
   it('take no keys while typing in the sheet’s title', async () => {
     const { main } = keysBoard(`/app/${WORK}/tasks?view=board&sheet=tsk_build`);
     await eventually(() =>
-      expect(sheet()?.querySelector('input[aria-label="Title"]')).toBeTruthy(),
+      expect(sheet()?.querySelector('textarea[aria-label="Title"]')).toBeTruthy(),
     );
-    const title = sheet()!.querySelector<HTMLInputElement>('input[aria-label="Title"]')!;
+    const title = sheet()!.querySelector<HTMLTextAreaElement>('textarea[aria-label="Title"]')!;
     title.focus();
     for (const name of ['ArrowDown', 'ArrowRight', 'Home', '2', 'f']) key(name, title);
     await new Promise((resolve) => setTimeout(resolve, 20));
@@ -541,7 +541,8 @@ describe('the board’s columns', () => {
 
 describe('the board’s task sheet', () => {
   const sheet = () => document.querySelector<HTMLElement>('[data-testid="task-sheet"]');
-  const title = () => sheet()?.querySelector<HTMLInputElement>('input[aria-label="Title"]')?.value;
+  const title = () =>
+    sheet()?.querySelector<HTMLTextAreaElement>('textarea[aria-label="Title"]')?.value;
   const more = () => click(sheet()!.querySelector('button[aria-label="More actions"]'));
 
   function withTasks(...tasks: ReturnType<typeof fakeTask>[]) {
@@ -595,7 +596,7 @@ describe('the board’s task sheet', () => {
     await eventually(() => expect(app.path()).toContain('sheet=tsk_plan'));
     // shown as its page shows it: when it went, read-only, Restore in the header
     await eventually(() => expect(sheet()?.textContent).toContain('Trashed'));
-    expect(sheet()!.querySelector('input[aria-label="Title"]')).toBeNull();
+    expect(sheet()!.querySelector('textarea[aria-label="Title"]')).toBeNull();
     expect(byText(sheet()!, 'button', 'Restore')).not.toBeNull();
   });
 
