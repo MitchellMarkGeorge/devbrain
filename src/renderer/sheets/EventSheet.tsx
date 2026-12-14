@@ -52,7 +52,7 @@ import {
 } from '@renderer/components';
 import { eventCountdown } from '@renderer/components/event-text';
 import { trpc } from '@renderer/ipc';
-import { WorkspaceRichTextEditor } from '@renderer/shared/components/WorkspaceRichTextEditor';
+import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { writeSaveToCache, useEditorAutosave } from '@renderer/shared/hooks/use-autosave';
 import { dayText, useEventActions } from '@renderer/features/calendar/hooks/use-event-actions';
@@ -88,6 +88,7 @@ import {
   zoneAbbreviation,
 } from '@renderer/features/calendar/lib/timing';
 import styles from './EventSheet.module.css';
+import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
 export const RESPONSE_LABELS: Record<EventResponse, string> = {
   [EventResponse.ACCEPTED]: 'Going',
@@ -117,12 +118,10 @@ export interface EventSheetProps {
  */
 export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
   const queryClient = useQueryClient();
-  // a deleted event is gone for good: no retries, so a delete's refetch settles at once. Drawn at
-  // once from the grid's own row while the event itself loads, so moving from one event to
-  // another never flashes the skeleton
+  // drawn at once from the grid's own row while the event itself loads, so moving from one event
+  // to another never flashes the skeleton
   const query = useQuery({
     ...trpc.events.get.queryOptions({ id: eventId }),
-    retry: retryUnlessGone,
     placeholderData: () => listedEvent(queryClient, eventId),
   });
   const calendars = useQuery(trpc.calendars.list.queryOptions()).data ?? [];
@@ -223,10 +222,6 @@ function EventSheetTarget({
   );
 }
 
-function retryUnlessGone(failures: number, error: unknown): boolean {
-  return ipcErrorCode(error) !== 'not_found' && failures < 3;
-}
-
 interface BodyProps {
   target: EventTarget;
   /** no longer on the calendar: removed by sync, or an occurrence its series cancelled */
@@ -264,7 +259,6 @@ function EventSheetBody({
   const series = useQuery({
     ...trpc.events.get.queryOptions({ id: occurrence?.seriesId ?? event.id }),
     enabled: occurrence !== null && occurrence.seriesId !== event.id,
-    retry: retryUnlessGone,
   }).data;
   // the series: the event itself, or an override's series once loaded
   const seriesEvent = event.recurrenceRule ? event : event.seriesId ? series : undefined;
@@ -705,7 +699,8 @@ function EventDescription({
   };
   return (
     <div onBlur={series ? onBlur : undefined}>
-      <WorkspaceRichTextEditor
+      <RichTextEditor
+        entityPill={WorkspaceEntityPill}
         className={styles.description}
         label="Description"
         initialValue={initialValue}
