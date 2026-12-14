@@ -316,8 +316,9 @@ describe('changes that come from no navigation', () => {
     await (await import('@renderer/ipc')).ipc.workspaces.delete.mutate({ id: WORK });
     await eventually(() => expect(app.text()).toContain('Welcome back'));
     expect(app.path()).toBe('/onboarding');
-    // Work has gone from the list (its tile's letter, then its name)
-    expect(app.text()).not.toContain('WWork');
+    // Work has gone from the list (its tile's letter, then its name) once the list's refetch
+    // has answered, which can come after onboarding first draws
+    await eventually(() => expect(app.text()).not.toContain('WWork'));
   });
 
   it('a workspace opened elsewhere (another window, the menu) brings the window to it', async () => {
