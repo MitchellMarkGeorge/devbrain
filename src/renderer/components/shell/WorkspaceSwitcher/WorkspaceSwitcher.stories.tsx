@@ -36,9 +36,3 @@ export const Open: Story = {
     </div>
   ),
 };
-
-/** More workspaces than a page: "Show more…" after them loads the next page. */
-export const MoreToShow: Story = {
-  args: { hasMore: true },
-  render: Open.render,
-};
