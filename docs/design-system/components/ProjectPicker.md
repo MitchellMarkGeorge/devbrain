@@ -4,7 +4,7 @@ A 260px picker (`picker-width`) that opens with its search as the first row ("Se
 
 - **Single** (`value: string`): the task's Project property and a note's "Change project ›"; picking closes the menu. `NO_PROJECT` is the "No project" value.
 - **Multiple** (`multiple`, `value: string[]`): Filter › Project; each ticked project is kept.
-- Typing filters the list by name; ↑ ↓ and Enter still drive the menu. The app may search instead (its pickers do, as it loads a page of projects, not every one): it turns the menu's own filtering off (`DropdownMenuFilter filter={null}`) and passes what search found as `projects`, with `searching` while a search hasn't answered, when the empty list says "Searching…" in place of "No projects match".
+- Typing filters the list by name; ↑ ↓ and Enter still drive the menu.
 
 `ProjectPicker` takes a `trigger` and opens the menu; inside another menu use `ProjectPickerItems` in a `DropdownMenuSubContent width="lg"`, with the `DropdownMenuSub` wrapped in a `DropdownMenuFilter`.
 

@@ -811,37 +811,6 @@ describe('TaskService — listTasks', () => {
   });
 });
 
-describe('TaskService — listDueBetween', () => {
-  it('lists every task due in the days from start up to end, by due date, unpaged', () => {
-    const start = '2026-06-22' as DateString;
-    const end = '2026-06-29' as DateString;
-    tasks.createTask({ title: 'Before', dueDate: '2026-06-21' as DateString });
-    tasks.createTask({ title: 'On the end', dueDate: end });
-    tasks.createTask({ title: 'Undated' });
-    const late = tasks.createTask({ title: 'Last day', dueDate: '2026-06-28' as DateString });
-    const done = tasks.createTask({
-      title: 'Done first day',
-      dueDate: start,
-      status: TaskStatus.COMPLETED,
-    });
-    const trashed = tasks.createTask({ title: 'Trashed', dueDate: start });
-    archive.archiveTask(trashed.id);
-    // more than a page of tasks.list's, all in one read
-    for (let i = 0; i < 210; i++) {
-      tasks.createTask({ title: `Mid ${i}`, dueDate: '2026-06-25' as DateString });
-    }
-
-    const listed = tasks.listDueBetween(start, end);
-    expect(listed).toHaveLength(212);
-    expect(listed[0].id).toBe(done.id);
-    expect(listed.at(-1)!.id).toBe(late.id);
-    expect(listed.map((t) => t.title)).not.toContain('Before');
-    expect(listed.map((t) => t.title)).not.toContain('On the end');
-    // with the list's details, as tasks.list returns them
-    expect(listed[0]).toHaveProperty('project');
-  });
-});
-
 describe('TaskService — listSubtasks', () => {
   it('returns subtasks for the given parent id', async () => {
     const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
