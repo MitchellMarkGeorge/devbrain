@@ -15,8 +15,9 @@ export const Route = createFileRoute('/app/$workspaceId')({
   loader: ({ context: { queryClient, trpc } }) =>
     Promise.all([
       queryClient.query({ ...trpc.workspaces.current.queryOptions(), staleTime: 'static' }),
-      // the workspace menu's first page
-      queryClient.infiniteQuery({ ...workspacePagesOptions(), staleTime: 'static' }),
+      // the workspace menu's first page; Infinity, not 'static', so a list marked out of date (a
+      // workspace created or deleted) is read again
+      queryClient.infiniteQuery({ ...workspacePagesOptions(), staleTime: Infinity }),
     ]),
   component: AppLayout,
   // shows once a load takes SPLASH_DELAY_MS, which only an open does; the open itself holds it for
