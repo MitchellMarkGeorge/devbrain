@@ -196,6 +196,105 @@ docked tray. The design above combines them: the full-width week, cards for even
 | ------------------------------- | ------------------------------- | ----------------------------- |
 | ![Narrow](task-page-narrow.png) | ![Status](task-page-status.png) | ![Dates](task-page-dates.png) |
 
+### Next steps (Phase 4, proposal)
+
+A synced task with nothing of DevBrain's on it ends after its description. The quiet sections hide
+while they are empty, and a Linear task has no local subtasks, so the page offers no next step.
+Linking a task to your notes, your time and what it came out of is what DevBrain is for, and a
+synced task is where you'd most want to. Stories: **Proposals/Quiet/Task page, next steps**, built
+from the real components.
+
+**Today**, from the built app over the showcase workspace, as the 4.1 review took it (one task made
+a Linear one in the seeded database; nothing syncs):
+
+| A synced task, wide (dark)                           | The same, light                                              | A narrow window                                      |
+| ---------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------- |
+| ![Today, synced](task-page-4-before-synced-dark.png) | ![Today, synced, light](task-page-4-before-synced-light.png) | ![Today, narrow](task-page-4-before-narrow-dark.png) |
+| **Its sheet, beside the board (light)**              | **A local task with its sections empty (light)**             |                                                      |
+| ![Today, sheet](task-page-4-before-sheet-light.png)  | ![Today, local](task-page-4-before-local-light.png)          |                                                      |
+
+What's wrong, besides the empty column:
+
+- **Priority is missing for a synced task whose issue has none.** `useTaskPills` draws a synced
+  task's priority only when it isn't `TaskPriority.NONE`, which only sync sets (Linear's "No
+  priority"). A local task always has one, so this is synced tasks only (and a detached copy of
+  one, where "+ Add" offers Priority instead).
+- **The pill rows drop a synced task's start date.** On a narrow page a synced task's dates are its
+  due date alone (`dates = due`); the rail and the sheet show Start.
+- **"+ Add" ends the rail, under the Linear group,** though what it adds are the task's properties
+  and links.
+- **The rail's values start at three x's.** A pill's glyph is 8px into its cell and its words 26px;
+  a read-only value (`PropertyValue`: a synced status, priority, date) has them at 4px and 22px;
+  "2d ago", which has no glyph, starts at 10px; the key's `SourcePill` at 6px and 24px.
+
+**Proposed:**
+
+| A synced task, nothing added                                | The same, light (the first line pointed at)          |
+| ----------------------------------------------------------- | ---------------------------------------------------- |
+| ![Synced](task-page-4-synced-empty-dark.png)                | ![Synced, light](task-page-4-synced-empty-light.png) |
+| **After writing a task note and scheduling time**           | **A narrow window**                                  |
+| ![A note and time added](task-page-4-synced-added-dark.png) | ![Narrow](task-page-4-synced-narrow-dark.png)        |
+| **A local task, its sections empty (light)**                | **The sheet**                                        |
+| ![Local](task-page-4-local-empty-light.png)                 | ![Sheet](task-page-4-sheet-synced-dark.png)          |
+
+- **Next steps under the description:** one quiet line for each thing the task can still have,
+  in this order:
+  1. **Write a task note…** (creates the task's note and opens it, as "+ Add" → Task note does
+     today). First: writing is the main thing you do with a task in DevBrain, and the note lands
+     right there, in the column.
+  2. **Link a note or event…** (opens the link picker, `TaskLinkPicker`, on the line). Then: tie it
+     to what exists.
+  3. **Schedule time…** (opens the Schedule time dialog). Last: find it time once you know what it
+     is.
+- **How they look:** each a row of the list it follows, drawn as "+ Add subtask" is
+  (`TaskComposerTrigger`'s metrics: 36px, the glyph in a 24px slot 8px in, the words 40px in), with
+  its own glyph (Notes, LinkTo, Scheduled; the "+" stays the sign of adding a row to a list). The
+  words are in `muted-foreground`, as an action that's a button (decided); the glyph in the
+  placeholder grey. Pointed at, the row takes the hover fill and the words lift. The block sits a
+  section's 32px under what's above it, with no heading: they invite, they aren't a section.
+- **Once done, a line goes, and its result shows where it always has:** the task note as the Task
+  note section, in the line's place (its `TaskNoteRow`); the link as the rail's Linked group (the
+  pills when narrow); the time as the rail's Scheduled row, whose pill schedules more. The lines
+  left keep their order. With all three done, there are none.
+- **Which tasks have which:** a synced task, all three (they're DevBrain's, not Linear's). A local
+  task, all three too, after its Subtasks, so the two pages read alike. A local subtask has no "Link
+  a note or event…", as core gives it its parent's links (`canLinkTask`). A task in the trash has
+  none, as its "+ Add" has nothing (its description's placeholder is left as it is: B6).
+- **"+ Add" ends Properties,** under its rows (in the sheet, under the list, as now), and offers only
+  what the rail draws and the lines don't: Due date, Start date, Project, Parent task, Pull request.
+  Priority goes (it always shows), as do Schedule time, Event or note and Task note (the lines offer
+  them). A synced task has none of these, so it has no "+ Add". The page's "…" menu keeps every
+  item, as the complete list.
+- **Priority always shows:** a synced task with none reads "No priority" (Linear's word), a
+  `PropertyValue` with the empty priority glyph, in the rail, the pills and the sheet.
+- **Every value starts on one line:** a `PropertyValue` sits where a pill's contents do (8px in), a
+  value with no glyph starts where the others' words do (26px), and a key's `SourcePill` takes the
+  pills' 8px. **The rail, today and proposed** draws a line at the glyphs and one at the words.
+
+| The rail, today, proposed, and the Linear option (dark) | Light                                      |
+| ------------------------------------------------------- | ------------------------------------------ |
+| ![Rail](task-page-4-rail-dark.png)                      | ![Rail, light](task-page-4-rail-light.png) |
+
+**The Linear group (optional, for a decision):** core syncs the issue's key and URL, its status and
+priority in Linear's words, and when it last synced (`ExternalRef`); nothing else reaches the
+renderer. The status in Linear's words is already the Status row ("In Progress"), so repeating it
+in the group would say it twice. What's left to add is an **"Open in Linear"** action ending the
+group (the third column above). The key's pill already opens the issue, and the "…" menu has Open
+in Linear, so I'd leave the group as it is: a third way to the same place is filler.
+
+**In the sheet:** the same lines, after the description and before the sections, as the sheet is
+the page in one column. Its "+ Add" follows the rail's.
+
+**Building it (Part B), stacked:**
+
+1. **The rail:** priority always (rail, pills, sheet), a synced task's start date in the pills, "+
+   Add" at the end of Properties, the values on one line. Changes `PropertyRow` (`PropertyValue`,
+   `PropertyGroup`) and `SourcePill`, with their stories and guides.
+2. **Next steps:** a `NextStep` row in `components/detail` (story, guide), a `TaskNextSteps` section
+   in `features/tasks` used by `TaskPage` and `TaskSheet`, "+ Add" offering what's left; routing
+   tests that each line opens its picker or makes the note, on the page and in the sheet.
+3. **The Linear group,** only if wanted.
+
 ## Home
 
 | Today (Screens/Home/Home) | Proposed, dark    | Proposed, light                |

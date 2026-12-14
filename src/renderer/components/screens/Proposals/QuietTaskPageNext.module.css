@@ -1,0 +1,208 @@
+/*
+ * Proposals/Quiet/Task page, next steps: what the stories need that the components don't draw yet.
+ * Each rule names where it would move (docs/design-system/proposals/quiet/pages.md, "Task page",
+ * "Next steps"). Nothing in the app imports it.
+ */
+@layer components {
+  /* the task page's frame (TaskPage.module.css): the column and the rail, 48px apart */
+  .page {
+    height: 100%;
+    overflow: auto;
+    padding: var(--space-12) var(--space-6) var(--space-16);
+  }
+  .layout {
+    display: flex;
+    gap: var(--space-12);
+    align-items: baseline;
+    justify-content: center;
+  }
+  .content {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--space-8);
+    min-width: 0;
+    max-width: var(--detail-content-max-width);
+  }
+  .narrow .content {
+    max-width: var(--content-max-width);
+  }
+  .titleBlock {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .rail {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--space-6);
+    width: var(--detail-rail-width);
+  }
+
+  /* the description as the editor draws it on the page (14px on 22px) */
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    color: var(--foreground);
+    font: var(--font-weight-normal) var(--text-sm) / 22px var(--font-sans);
+  }
+  .text p {
+    margin: 0;
+  }
+  .text strong {
+    color: var(--foreground-strong);
+    font-weight: var(--font-weight-semibold);
+  }
+  .sheetText {
+    composes: text;
+    line-height: var(--text-sm-leading);
+  }
+
+  /*
+   * NEXT STEPS (a new `NextStep` in components/detail, Part B): one quiet line each, a 24px glyph
+   * slot where the rows' status icons are, its words in the secondary grey (an action that is a
+   * button: `muted-foreground`, as "+ Add subtask" is since #439), the hover fill of a row. Their
+   * metrics are `TaskComposerTrigger`'s, so they line up with "+ Add subtask" above them (the
+   * glyphs 8px in, the words 40px in, as the app draws that row).
+   */
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .step {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    min-height: var(--row-height);
+    padding: 0 var(--space-3) 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: none;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast),
+      color var(--duration-fast);
+  }
+  .step:hover,
+  .stepHover {
+    background: var(--hover);
+    color: var(--foreground);
+  }
+  .step:focus-visible {
+    outline: none;
+    background: var(--hover);
+    box-shadow: inset 0 0 0 1px var(--focus-ring);
+  }
+  .stepGlyph {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-6);
+    color: var(--placeholder-foreground);
+  }
+  .step:hover .stepGlyph,
+  .stepHover .stepGlyph {
+    color: var(--muted-foreground);
+  }
+
+  /*
+   * THE RAIL'S VALUES ON ONE LINE (PropertyRow.module.css, Part B): a read-only value sits where a
+   * pill's contents do (8px in: its glyph at 8px, its words at 26px), and a value with no glyph
+   * starts where the glyphs' words do (12px glyph, 6px gap), so "2d ago" lines up with "In
+   * Progress". Today they sit at 4px and 22px, and "2d ago" at 10px. A key's `SourcePill` (6px)
+   * takes the pills' 8px too
+   */
+  .aligned [data-slot='property-value'] {
+    padding-left: var(--space-2);
+  }
+  .aligned [data-slot='property-value'][data-bare] {
+    padding-left: calc(var(--space-2) + 12px + var(--space-1-5));
+  }
+  .aligned [data-slot='property-value'][data-bare] > span:first-child:empty {
+    display: none;
+  }
+  .aligned .key {
+    padding-left: var(--space-2);
+  }
+
+  /* the Linear group, option B: "Open in Linear" as a quiet action ending it */
+  .groupAction {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    width: fit-content;
+    height: var(--control-sm);
+    margin-left: calc(-1 * var(--space-2));
+    padding: 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    cursor: pointer;
+  }
+  .groupAction:hover {
+    background: var(--hover);
+    color: var(--foreground);
+  }
+
+  /* a sheet alone, docked at the right of a window-tall strip of the page's canvas */
+  .sheetFrame {
+    display: flex;
+    justify-content: flex-end;
+    height: 760px;
+    padding: var(--space-2);
+    background: var(--background);
+  }
+  .sheetColumn {
+    position: relative;
+    width: var(--sheet-width);
+  }
+
+  /* side by side: today's rail beside the proposal's */
+  .compare {
+    display: flex;
+    gap: var(--space-16);
+    padding: var(--space-12);
+    background: var(--panel);
+    color: var(--foreground);
+  }
+  .compareColumn {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    width: var(--detail-rail-width);
+  }
+  .caption {
+    color: var(--muted-foreground);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  /* a hairline at the values' first glyph and first word, to show what lines up */
+  .guides {
+    position: relative;
+  }
+  .guides::before,
+  .guides::after {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: color-mix(in oklab, var(--accent) 60%, transparent);
+    content: '';
+    pointer-events: none;
+  }
+  .guides::before {
+    left: calc(var(--property-label-width) + var(--space-2));
+  }
+  .guides::after {
+    left: calc(var(--property-label-width) + var(--space-2) + 12px + var(--space-1-5));
+  }
+}
