@@ -14,6 +14,7 @@ import { ipc, trpc } from '@renderer/ipc';
 import { NotFoundPage } from '@renderer/shared/components/NotFoundPage';
 import { SectionPage } from '@renderer/shared/components/SectionPage';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
+import { goBack } from '@renderer/shared/lib/go-back';
 import { useHistoryPosition } from '@renderer/shared/hooks/use-history-position';
 import { useRecordView } from '@renderer/shared/hooks/use-record-view';
 import { useConfirmRestore } from '@renderer/shared/hooks/use-confirm-restore';
@@ -106,14 +107,15 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
 
   const properties = { task, parent, actions, adding, onAddingChange: setAdding };
 
-  // the task is gone (to the trash, or for good): back where it was opened from, or to Tasks
-  function leave() {
-    if (canGoBack) router.history.back();
-    else navigate({ to: '/app/$workspaceId/tasks', params: { workspaceId }, replace: true });
+  // the task is going (to the trash, or for good): back where it was opened from, or to Tasks;
+  // resolves once that page is drawn
+  function leave(): Promise<void> {
+    if (canGoBack) return goBack(router);
+    return navigate({ to: '/app/$workspaceId/tasks', params: { workspaceId }, replace: true });
   }
 
   async function trash() {
-    if (await actions.trash([task])) leave();
+    if (await actions.trash([task])) await leave();
   }
 
   // one sync moved to the trash comes back detached, after asking
@@ -124,8 +126,9 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
       .catch((error: unknown) => showError(error, 'Couldn’t restore the task'));
   }
 
-  async function deleteForever() {
-    if (await trashActions.remove({ ...task, entityType: 'tasks' })) leave();
+  // leaves once confirmed, then deletes: nothing on screen asks for the task once it is gone
+  function deleteForever() {
+    return trashActions.remove({ ...task, entityType: 'tasks' }, { leave });
   }
 
   return (

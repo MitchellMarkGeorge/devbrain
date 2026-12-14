@@ -92,14 +92,24 @@ export function emptyTrashSummary(result: EmptyTrashResult): {
   };
 }
 
+export interface RemoveOptions {
+  /** leaves the item's page; resolves once the page left for is drawn */
+  leave?: () => Promise<void>;
+}
+
 export interface TrashActions {
   /**
    * restores it, then offers to open it; resolves to whether it is back. One sync moved to the
    * trash comes back detached, after asking (`useConfirmRestore`)
    */
   restore(item: TrashEntry): Promise<boolean>;
-  /** deletes it for good, after asking; resolves to whether it went */
-  remove(item: TrashEntry): Promise<boolean>;
+  /**
+   * deletes it for good, after asking; resolves to whether it went. The item's own page passes
+   * `leave`, which runs once the delete is confirmed and before it is sent, and resolves once the
+   * page left for is drawn: the page is gone before the item is, so nothing on screen asks main
+   * for the deleted item again (a refetch that could only fail, and that the call waits for)
+   */
+  remove(item: TrashEntry, options?: RemoveOptions): Promise<boolean>;
   /** restores the selected rows, all or none, asking first as `restore` does; resolves to whether they are back */
   restoreAll(items: readonly TrashEntry[]): Promise<boolean>;
   /** deletes the selected rows for good, after asking once; resolves to whether the call went */
@@ -137,7 +147,7 @@ export function useTrashActions(): TrashActions {
         });
         return true;
       },
-      async remove(item) {
+      async remove(item, options = {}) {
         const noun = NOUN[item.entityType];
         const ok = await confirm({
           kind: 'delete',
@@ -147,6 +157,8 @@ export function useTrashActions(): TrashActions {
           actionLabel: `Delete ${noun}`,
         });
         if (!ok) return false;
+        // off the item's page first; a failure is then told where the item still is, in Trash
+        await options.leave?.();
         try {
           await remove(item);
         } catch (error) {

@@ -158,7 +158,11 @@ columns.
   (`TrashedStatus`): under a task's title, in place of a note's "Edited …", and at the end of a
   project's tabs, so it shows on every tab. The title bar's star and "…" menu give way to Delete
   forever and Restore (`TrashedActions`); Delete forever asks as Trash's does, then leaves the
-  page. The content is inert; the project page's tabs still switch.
+  page (back where it was opened from; Projects for a project), and only once the page left for
+  is drawn deletes the item (`remove`'s `leave`). Deleting first would leave the page on screen
+  while the call refetches what it changed, and so ask for the item just deleted: a read that can
+  only fail, which the call waits for. A failed delete is then told in Trash, where the item still
+  is. The content is inert; the project page's tabs still switch.
 - **Several at once.** Rows select as the other lists' do (a checkbox, X), and the selection bar
   restores them (Restore) or deletes them for good (Delete permanently, asking once when
   `confirmBeforeDeleting` is on). Switching tab clears the selection. Each is one call, below.

@@ -75,10 +75,17 @@ function trashPage(search = '', items = SAMPLE, confirm = true) {
       return [undefined, [kind.toLowerCase() as 'task']];
     });
   }
-  for (const kind of ['tasks', 'projects', 'notes']) {
+  // gone from the trash, and from its own store, so its page's `get` is not found, as core's
+  for (const kind of ['tasks', 'projects', 'notes'] as const) {
     main.routes.set(`${kind}.delete`, (args) => {
       inTrash(args.id, 'not_found');
       drop(args.id);
+      const store = main.taskStores.get(WORK);
+      const rows: { id: string }[] | undefined = store?.[kind];
+      rows?.splice(
+        rows.findIndex((item) => item.id === args.id),
+        1,
+      );
       return [{}, [kind.slice(0, -1) as 'task']];
     });
   }
@@ -154,6 +161,14 @@ const row = (title: string) =>
   [...document.querySelectorAll<HTMLElement>('[data-trash-id]')].find((el) =>
     el.textContent?.includes(title),
   );
+
+// the reads of a deleted item's own `get` made after its delete was sent: none, as its page had gone
+function asksAfterDelete(main: FakeMain, kind: 'tasks' | 'projects' | 'notes', id: string) {
+  const sent = main.calls.findIndex((call) => call.path === `${kind}.delete`);
+  return main.calls
+    .slice(sent + 1)
+    .filter((call) => call.path === `${kind}.get` && (call.input as { id?: unknown }).id === id);
+}
 
 describe('the trash page', () => {
   it('lists every kind, and one kind in ?tab', async () => {
@@ -287,6 +302,78 @@ describe('the trash page', () => {
       ]),
     );
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/trash`));
+    await eventually(() => expect(document.body.textContent).toContain('Deleted “Summarise'));
+    expect(asksAfterDelete(main, 'tasks', 'tsk_summary')).toEqual([]);
+  });
+
+  // The page goes before the item does: were it still drawn, the delete's refetch of what changed
+  // would ask for the item gone, a call that can only fail and that the delete waits on (its
+  // retries kept "Delete forever" on the page for seconds)
+  it('leaves a trashed note’s page before deleting it, so nothing asks for it again', async () => {
+    const { app, main } = trashPage();
+    main.taskStores.set(
+      WORK,
+      new FakeTasks([], [], [fakeNote('nte_retro', 'Sprint 14 retro', { archivedAt: TRASHED })]),
+    );
+    await eventually(() => expect(row('Sprint 14 retro')).toBeDefined());
+    click(row('Sprint 14 retro')!);
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_retro`));
+    await eventually(() => expect(trashedStatus(app.container)).toMatch(/^Trashed /));
+    click(byText(app.container, 'button', 'Delete forever'));
+    await eventually(() => expect(alert()?.textContent).toContain('Delete note forever?'));
+    click(byText(alert()!, 'button', 'Delete note'));
+    await eventually(() => expect(main.callsTo('notes.delete')).toHaveLength(1));
+    // back in Trash when it was sent
+    expect(app.path()).toBe(`/app/${WORK}/trash`);
+    await eventually(() =>
+      expect(document.body.textContent).toContain('Deleted “Sprint 14 retro”'),
+    );
+    await eventually(() => expect(row('Sprint 14 retro')).toBeUndefined());
+    expect(asksAfterDelete(main, 'notes', 'nte_retro')).toEqual([]);
+  });
+
+  it('leaves a trashed project’s page for Projects before deleting it', async () => {
+    const { app, main } = trashPage();
+    main.taskStores.set(
+      WORK,
+      new FakeTasks([], [fakeProject('prj_ai', 'AI Action Items', { archivedAt: TRASHED })]),
+    );
+    await eventually(() => expect(row('AI Action Items')).toBeDefined());
+    click(row('AI Action Items')!);
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/prj_ai`));
+    await eventually(() => expect(trashedStatus(app.container)).toMatch(/^Trashed /));
+    click(byText(app.container, 'button', 'Delete forever'));
+    await eventually(() => expect(alert()?.textContent).toContain('Delete project forever?'));
+    click(byText(alert()!, 'button', 'Delete project'));
+    await eventually(() => expect(main.callsTo('projects.delete')).toHaveLength(1));
+    expect(app.path()).toBe(`/app/${WORK}/projects`);
+    await eventually(() =>
+      expect(document.body.textContent).toContain('Deleted “AI Action Items”'),
+    );
+    expect(asksAfterDelete(main, 'projects', 'prj_ai')).toEqual([]);
+  });
+
+  it('says so in Trash, where the item still is, when deleting from its page fails', async () => {
+    const { app, main } = trashPage();
+    main.taskStores.set(
+      WORK,
+      new FakeTasks([], [], [fakeNote('nte_retro', 'Sprint 14 retro', { archivedAt: TRASHED })]),
+    );
+    main.routes.set('notes.delete', () => {
+      throw FakeMain.error('internal', 'disk full');
+    });
+    await eventually(() => expect(row('Sprint 14 retro')).toBeDefined());
+    click(row('Sprint 14 retro')!);
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_retro`));
+    await eventually(() => expect(trashedStatus(app.container)).toMatch(/^Trashed /));
+    click(byText(app.container, 'button', 'Delete forever'));
+    await eventually(() => expect(alert()?.textContent).toContain('Delete note forever?'));
+    click(byText(alert()!, 'button', 'Delete note'));
+    await eventually(() =>
+      expect(document.body.textContent).toContain('Couldn’t delete “Sprint 14 retro”'),
+    );
+    expect(app.path()).toBe(`/app/${WORK}/trash`);
+    expect(row('Sprint 14 retro')).toBeDefined();
   });
 
   it('draws each row’s own fields and pills from the list', async () => {

@@ -79,10 +79,16 @@ function ProjectPageContent({ project }: { project: Project }) {
       .catch((error: unknown) => showError(error, 'Couldn’t restore the project'));
   }
 
-  // gone for good: to the projects list, in this entry's place, as after moving it to the trash
-  async function deleteForever() {
-    if (!(await trashActions.remove({ ...project, entityType: 'projects' }))) return;
-    appNavigate({ to: '/app/$workspaceId/projects', params: { workspaceId }, replace: true });
+  // gone for good: to the projects list, in this entry's place, as after moving it to the trash.
+  // It leaves once confirmed, then deletes: nothing on screen asks for the project once it is gone
+  function deleteForever() {
+    return trashActions.remove(
+      { ...project, entityType: 'projects' },
+      {
+        leave: () =>
+          appNavigate({ to: '/app/$workspaceId/projects', params: { workspaceId }, replace: true }),
+      },
+    );
   }
 
   const tabs = <ProjectTabs tab={tab} onTabChange={setTab} />;
