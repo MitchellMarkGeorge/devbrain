@@ -424,7 +424,7 @@ page** you're on (the board you're sorting, the week you're planning, the note y
   only the page's: the page's "…" menu is the sheet's "…", and the star is its first item, "Add to
   favorites".
 - **How the three kinds stay alike:**
-  - **Header:** the kind's glyph and name ("Task", "Note", "Event"; an event's note keeps
+  - **Header:** the kind's name ("Task", "Note", "Event", with no glyph: the user, Part B; an event's note keeps
     "‹ Event"), then the item's actions, then ×. An item with a page has ⤢ and "…"; an event has
     "…" (and, synced, Open in Google Calendar where ⤢ would be). A trashed item has Delete forever
     and Restore there, as its page's title bar does.
@@ -520,6 +520,7 @@ The page never jumps: a sheet docks beside it in the shell's column, and the pag
 4. **Delete event is in "…"**, and the sheet has no footer.
 5. **A synced task's key is a property row** ("Linear ENG-124"); a sheet's subtask rows leave
    their keys out.
+6. **No glyph in the header** (the user, on Part B): the panel's name alone, for every kind.
 
 | The task's "…" menu                | The event's "…" menu (light)               |
 | ---------------------------------- | ------------------------------------------ |

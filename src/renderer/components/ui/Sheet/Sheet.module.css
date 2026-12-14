@@ -125,13 +125,6 @@
     /* the panel's own surface */
     background: inherit;
   }
-  /* the kind's glyph before its name, 6px from it (the gap and its own 2px) */
-  .glyph {
-    display: inline-flex;
-    flex: none;
-    margin-right: var(--space-0-5);
-    color: var(--muted-foreground);
-  }
   /* the panel's name ("Task", "Event"): the item's own title is SheetItemTitle */
   .title {
     flex: 1;
