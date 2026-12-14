@@ -2,7 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { Projects } from '@renderer/components/ui/icons';
 import { toDateString } from '@common/dates';
-import type { Calendar, Project } from '@common/types';
+import type { Project } from '@common/types';
 import {
   Button,
   HomeCards,
@@ -68,10 +68,8 @@ function useGoTo() {
 function MeetingsSection({ section }: { section: Section<'meetings'> }) {
   const goTo = useGoTo();
   const openEntity = useOpenEntity();
-  const calendars = useQuery(trpc.calendars.list.queryOptions()).data;
   // through main, which checks the link (docs/security/untrusted-content.md)
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
-  const colorOf = (id: string) => calendars?.find((c: Calendar) => c.id === id)?.color;
   // time scheduled for tasks is on the day beside the meetings: the section is then the schedule
   const mixed = section.rows.some(({ meeting }) => 'block' in meeting);
   return (
@@ -110,7 +108,7 @@ function MeetingsSection({ section }: { section: Section<'meetings'> }) {
           <HomeMeetingRow
             key={meeting.key}
             event={{ ...meeting.event, startAt: meeting.start, endAt: meeting.end }}
-            calendarColor={colorOf(meeting.event.calendarId)}
+            calendarColor={meeting.event.calendar.color}
             current={current}
             muted={muted}
             onJoin={

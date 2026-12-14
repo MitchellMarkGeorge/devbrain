@@ -19,8 +19,11 @@ export interface StoredTiming {
   endDate: DateString | null;
 }
 
-/** An event as a row stores it (StoredTiming). */
-export type EventRecord = Omit<Event, keyof StoredTiming> & StoredTiming;
+/** An event as a row stores it (StoredTiming): its columns, without what a read adds (`calendar`). */
+export type EventRecord = Omit<Event, keyof StoredTiming | 'calendar'> & StoredTiming;
+
+/** An event's columns with its timing read (`withAllDayDates`): an `Event` without its `calendar`. */
+export type EventColumns = Omit<Event, 'calendar'> & AllDayDates;
 
 /**
  * An event's timing as it is read: a timed event's instants, or an all-day event's dates with the

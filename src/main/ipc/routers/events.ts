@@ -55,7 +55,7 @@ export const eventsRouter = t.router({
 
   get: wsProcedure
     .input(byId)
-    .query(({ ctx, input }): Event => ctx.workspace.events.getWithCalendarColor(input.id)),
+    .query(({ ctx, input }): Event => ctx.workspace.events.getById(input.id)),
 
   // what a note's or task's event link names (an EventRef), as it is now: an override, or the
   // series at that occurrence, or a one-off; and whether it is cancelled. `originalStart` may be left
