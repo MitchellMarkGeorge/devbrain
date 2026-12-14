@@ -475,6 +475,13 @@ page** you're on (the board you're sorting, the week you're planning, the note y
 | ------------------------------------ | ---------------------------------- |
 | ![Event note](sheets-event-note.png) | ![Google](sheets-google-light.png) |
 
+**As built (Part B):** the note sheet in the app, an event's note opened from the calendar (the
+built app over the showcase workspace, as the website's captures are taken).
+
+| Dark                                          | Light                                           | Its "…" menu (light)                        |
+| --------------------------------------------- | ----------------------------------------------- | ------------------------------------------- |
+| ![Note sheet, dark](sheets-note-app-dark.png) | ![Note sheet, light](sheets-note-app-light.png) | ![Its menu](sheets-note-app-menu-light.png) |
+
 ### Beside the page
 
 The page never jumps: a sheet docks beside it in the shell's column, and the page narrows.
