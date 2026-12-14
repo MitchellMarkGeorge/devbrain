@@ -101,12 +101,13 @@ export function subtasksQuery(id: TaskId) {
 }
 
 /**
- * The task as a loaded list already holds it (a board column, the list, a group or an
- * expanded subtree), for a sheet to draw at once while `tasks.get` loads the task itself.
+ * The task as a loaded list already holds it (a board column, the list, a group, an
+ * expanded subtree or the calendar's range), for a sheet to draw at once while `tasks.get` loads the task itself.
  */
 export function listedTask(queryClient: QueryClient, id: TaskId): TaskListItem | undefined {
   for (const pathKey of [
     trpc.tasks.list.pathKey(),
+    trpc.tasks.listDueBetween.pathKey(),
     trpc.tasks.tree.pathKey(),
     trpc.tasks.subtree.pathKey(),
   ]) {
