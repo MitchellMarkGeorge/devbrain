@@ -11,7 +11,6 @@ import {
   ProgressRing,
   TaskList,
   TaskRowSkeleton,
-  Text,
   type TaskListHandle,
 } from '@renderer/components';
 import { KeyScope, useListCommands } from '@renderer/keyboard';
@@ -27,7 +26,7 @@ import { TaskDraftComposer } from '../create/TaskDraftComposer';
 
 export interface TaskSubtasksSectionProps {
   /** the parent task, as `tasks.get` returns it */
-  task: Pick<Task, 'id' | 'title' | 'status' | 'external' | 'dueDate' | 'archivedAt'>;
+  task: Pick<Task, 'id' | 'title' | 'status' | 'external' | 'dueDate'>;
   /** the board's task sheet: the sheet's spacing, and the rows flush with the sheet */
   compact?: boolean;
   /**
@@ -48,7 +47,7 @@ export interface TaskSubtasksSectionProps {
  * A task's Subtasks: the done/total over a `TaskList` of its direct subtasks (`tasks.subtasks`,
  * paged), each changing status at once, opening on click, with the row menu on right-click and
  * the list keys; "+ Add" opens Create subtask (on the task page, `quiet`: "+ Add subtask" ending
- * the list, opening a composer). A synced task's subtasks come from its provider, so it has no way to add one, nor has a task in the trash.
+ * the list, opening a composer). A synced task's subtasks come from its provider, so it has no way to add one.
  * With no subtasks and nothing to add, the section is left out.
  */
 export function TaskSubtasksSection({
@@ -71,8 +70,7 @@ export function TaskSubtasksSection({
   const showError = useMutationErrorToast();
   const list = useRef<TaskListHandle>(null);
   const [menuTask, setMenuTask] = useState<SubtaskListItem | null>(null);
-  // a synced task's subtasks are its provider's; a trashed one is read-only until it is restored
-  const canAdd = !isSynced(task) && task.archivedAt === null;
+  const canAdd = !isSynced(task);
 
   // the list keys, bound to its scope, which is not ambient: they work while focus is in the
   // subtasks, and a page's list behind the sheet keeps its own
@@ -86,9 +84,7 @@ export function TaskSubtasksSection({
   });
 
   const done = subtasks.filter((s) => s.status === TaskStatus.COMPLETED).length;
-  const trashed = task.archivedAt !== null;
-  // with none: a trashed task says so, keeping its page's shape; a synced one leaves it out
-  if (query.isSuccess && subtasks.length === 0 && !canAdd && !trashed) return null;
+  if (query.isSuccess && subtasks.length === 0 && !canAdd) return null;
 
   return (
     <DetailSection
@@ -165,11 +161,6 @@ export function TaskSubtasksSection({
             </ContextMenuContent>
           </ContextMenu>
         )
-      )}
-      {trashed && query.isSuccess && subtasks.length === 0 && (
-        <Text size="sm" tone="muted">
-          No subtasks
-        </Text>
       )}
       {quiet && canAdd && (
         // a new subtask starts at core's low priority and its parent's due date, both pickable
