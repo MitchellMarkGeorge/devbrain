@@ -51,7 +51,7 @@
   /*
    * A SplitPill: the group is the capsule (the control surface, drawn once), its two buttons sit on
    * it with no surface of their own and step up when pointed at, parted by a hairline of the
-   * control's edge, as ButtonGroup's are
+   * control's edge
    */
   .split {
     display: inline-flex;
