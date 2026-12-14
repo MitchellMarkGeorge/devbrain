@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Reload, Log } from '@renderer/components/ui/icons';
 import { Button, FormatProvider, Logomark, AppShell, ToastProvider } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
+import { WorkspaceEditorHostProvider } from '@renderer/shared/components/WorkspaceEditorHostProvider';
 import { ModalProvider } from './modals';
 import { PageSearchesProvider } from './page-searches';
 import { useUndoStack } from '@renderer/keyboard';
@@ -21,9 +22,10 @@ const RouterDevtools = import.meta.env.DEV
   : () => null;
 
 /**
- * The window: toasts, the date formats (`FormatProvider`, in the settings' time format), dialogs
- * (`useModals`), each page's last search (`usePageSearches`) and the page. The formats are here rather than in the workspace layout as dialogs
- * render here, outside the page. Dialogs and the undo stack belong to the workspace open, so
+ * The window: toasts, the date formats (`FormatProvider`, in the settings' time format), every
+ * rich text editor's host (`WorkspaceEditorHostProvider`), dialogs (`useModals`), each page's last
+ * search (`usePageSearches`) and the page. The formats and the editor's host are here rather than
+ * in the workspace layout as dialogs render here, outside the page. Dialogs and the undo stack belong to the workspace open, so
  * they're dropped as soon as a switch to another starts (`useSwitchingWorkspace`); the splash is
  * `/app/$workspaceId`'s pending component. The keyboard layer is around all of it (`AppWindow`),
  * as the shortcuts dialog reads it, dialogs register commands and this clears its undo stack.
@@ -42,11 +44,13 @@ export function RootLayout() {
   return (
     <ToastProvider>
       <FormatProvider timeFormat={timeFormat}>
-        <ModalProvider closed={switching}>
-          <PageSearchesProvider>
-            <Outlet />
-          </PageSearchesProvider>
-        </ModalProvider>
+        <WorkspaceEditorHostProvider>
+          <ModalProvider closed={switching}>
+            <PageSearchesProvider>
+              <Outlet />
+            </PageSearchesProvider>
+          </ModalProvider>
+        </WorkspaceEditorHostProvider>
       </FormatProvider>
       {import.meta.env.DEV && import.meta.env.MODE !== 'test' && (
         <Suspense>

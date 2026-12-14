@@ -10,7 +10,7 @@ import { ipcErrorCode } from '../lib/workspace/errors';
 import type { OriginalStart } from '@common/types';
 
 /**
- * An entity link in a page's editor (WorkspaceRichTextEditor's `entityPill`): the entity as the
+ * An entity link in a page's editor (WorkspaceEditorHostProvider's `entityPill`): the entity as the
  * open workspace holds it now, from React Query, drawn again when core reports it changed. A link
  * whose id is no id of its type names no entity, so it is drawn as missing without a query. An
  * event link naming one occurrence of a series is that occurrence (`events.getInstance`), named by

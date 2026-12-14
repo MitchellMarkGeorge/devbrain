@@ -22,6 +22,32 @@ the same name, and builds only on the groups listed before it:
 
 ESLint enforces steps 2 and 3 (`eslint.config.js`); stories may import anything.
 
+**Components never reach the app themselves.** No component imports IPC (`@renderer/ipc`), the
+router, React Query or the app's code (`features`, `shared`, `sheets`, `app`, `layouts`), and
+neither does `src/renderer/editor`. They are still DevBrain's components, not a
+neutral kit: what needs the workspace reaches them through a context the app provides once, at
+the window's root, and the component reads it like any other:
+
+- the date formats and the time format: `FormatProvider` (`lib/format.tsx`), `useFormat()`;
+- an entity pill's hover card: `PillHoverCardsProvider` (`entities/EntityHoverCard`), filled by
+  the app's `PillCardsProvider`;
+- the rich text editor's host ("@" search, opening links and items, Turn into task):
+  `EditorHostProvider` (`src/renderer/editor`), filled by the app's
+  `WorkspaceEditorHostProvider`. A component that shows a description renders `RichTextEditor`
+  itself (`CreateDialogDescription`, `TaskComposer`'s description) and takes the editor's few
+  props of its own (`ownerId`, `newTaskOptions`, `openNewTaskDialog`, `placeholder`, `compact`,
+  `fill`) as ordinary props, with `entityPill`, which draws its pills (the app passes
+  `WorkspaceEntityPill`, stories `StoryEntityPill`); it never takes the editor as a slot. The editor imports components
+  from their folders, not this barrel, which would import it back.
+
+Each has a default outside its provider, so a component never crashes without one; Storybook's
+preview provides each (`.storybook/preview.tsx`; the editor's over a stand-in workspace,
+`editor/story-host.tsx`). A slot stays a slot where callers genuinely put different things in it
+(a `Page`'s `actions`). What a click does stays a prop, even
+where every page passes the same thing: a row's or card's `onOpen` (a page, a sheet or a link) and
+its pills' `onOpenEntity` (the app's `useOpenEntity()`), a "Mentioned in" row's `onOpen`. Context
+is for what the editor and every date need, not for callbacks a page can pass.
+
 | Folder          | Storybook    | Components                                                                                                                                                                                                                                                           |
 | --------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `layout/`       | Layout       | Text, Heading, Flex, Stack, Grid, Box, VisuallyHidden, Inert                                                                                                                                                                                                         |

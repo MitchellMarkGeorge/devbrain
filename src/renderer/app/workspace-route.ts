@@ -1,3 +1,4 @@
+import { isCancelledError } from '@tanstack/react-query';
 import { notFound } from '@tanstack/react-router';
 import { isId, type WorkspaceId } from '@common/ids';
 import { SPLASH_MINIMUM_MS, type RouterContext } from './router';
@@ -21,9 +22,19 @@ export class PreloadSkipped extends Error {
   }
 }
 
-/** The workspace main has open, from the cache unless an event has made it stale since. */
-export function openWorkspaceInfo({ queryClient, trpc }: RouterContext) {
-  return queryClient.query({ ...trpc.workspaces.current.queryOptions(), staleTime: Infinity });
+/**
+ * The workspace main has open, from the cache unless an event has made it stale since. A change
+ * that comes while it is read (deleting the open workspace sends two) refetches it, as a part draws
+ * it (the workspace menu), which cancels this read: it then waits for that refetch instead.
+ */
+export async function openWorkspaceInfo({ queryClient, trpc }: RouterContext) {
+  const options = { ...trpc.workspaces.current.queryOptions(), staleTime: Infinity };
+  try {
+    return await queryClient.query(options);
+  } catch (error) {
+    if (!isCancelledError(error)) throw error;
+    return queryClient.query(options);
+  }
 }
 
 /**
@@ -49,6 +60,9 @@ export async function openWorkspaceOf({
   if (open?.id === id) return;
   if (preload) throw new PreloadSkipped();
   const { queryClient, trpc } = context;
+  // the workspace's name, for the splash and the error page; read while the open starts, so it is
+  // there before the splash shows
+  void queryClient.prefetchQuery(trpc.workspaces.get.queryOptions({ id }));
   try {
     const [info] = await Promise.all([
       context.ipc.workspaces.open.mutate({ id }),

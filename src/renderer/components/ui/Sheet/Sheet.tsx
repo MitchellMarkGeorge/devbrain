@@ -3,6 +3,7 @@ import {
   useContext,
   type ComponentProps,
   type CSSProperties,
+  type KeyboardEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
@@ -209,6 +210,39 @@ export function SheetItemTitle({
       {barColor && <span className={styles.itemBar} aria-hidden />}
       {children}
     </h2>
+  );
+}
+
+export type SheetItemTitleInputProps = Omit<ComponentProps<'textarea'>, 'rows'>;
+
+/**
+ * The title edited in place, inside a `SheetItemTitle`: a field that reads as the title (no box,
+ * no ring: the caret alone shows it's being edited) and wraps a long title onto more lines, as the
+ * page's title does, rather than cutting it at the sheet's width. It grows with its text
+ * (`field-sizing: content`). One line of text: Enter doesn't break the line (the `onKeyDown` given
+ * still runs, to save), and a pasted line break becomes a space.
+ */
+export function SheetItemTitleInput({
+  className,
+  onKeyDown,
+  onChange,
+  ...props
+}: SheetItemTitleInputProps) {
+  return (
+    <textarea
+      rows={1}
+      className={cn(styles.itemTitleInput, className)}
+      onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
+        if (event.key === 'Enter') event.preventDefault();
+        onKeyDown?.(event);
+      }}
+      onChange={(event) => {
+        const field = event.currentTarget;
+        if (/[\r\n]/.test(field.value)) field.value = field.value.replace(/[\r\n]+/g, ' ');
+        onChange?.(event);
+      }}
+      {...props}
+    />
   );
 }
 

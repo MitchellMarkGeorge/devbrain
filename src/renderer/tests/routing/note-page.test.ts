@@ -523,7 +523,7 @@ describe('the note page', () => {
     await eventually(() =>
       expect(
         document.querySelector<HTMLInputElement>(
-          '[data-testid="task-sheet"] input[aria-label="Title"]',
+          '[data-testid="task-sheet"] textarea[aria-label="Title"]',
         )?.value,
       ).toBe('Implement PKCE flow'),
     );

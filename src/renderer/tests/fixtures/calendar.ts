@@ -25,8 +25,14 @@ export type EventFields = Partial<Omit<Event, keyof AllDayDates>> &
 
 /** An event as core returns it, with the given fields over a timed one-off's defaults */
 export function event(fields: EventFields & Pick<Event, 'id' | 'startAt' | 'endAt'>): Event {
+  const calendarId = fields.calendarId ?? WORK.id;
   return {
-    calendarId: WORK.id,
+    calendarId,
+    // its calendar as core reads it: Work's, or a plain one for another id
+    calendar:
+      calendarId === WORK.id
+        ? { id: WORK.id, name: WORK.name, color: WORK.color }
+        : { id: calendarId, name: 'Calendar', color: null },
     title: 'Standup',
     description: null,
     allDay: false,

@@ -33,8 +33,8 @@ export const ENTITIES_READ_BY_ROUTE: Readonly<
   // a task row shows its project, its linked event (in its calendar's colour) or note
   // `timeBlock`: the list's `notScheduledFrom` filter reads the time scheduled for each task
   tasks: ['task', 'project', 'note', 'event', 'calendar', 'timeBlock'],
-  // stats count tasks
-  projects: ['project', 'task'],
+  // stats count tasks; `withTasks` filters by them as tasks.list does (Focus reads time blocks)
+  projects: ['project', 'task', 'timeBlock'],
   // a note row shows its project, its linked task or event (in its calendar's colour)
   notes: ['note', 'task', 'project', 'event', 'calendar'],
   // a note's markdown, from its file: refetched by no change. The note's editor is the only thing

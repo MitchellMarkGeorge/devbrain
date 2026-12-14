@@ -222,7 +222,7 @@ describe('the calendar’s keys', () => {
     await eventually(() =>
       expect(sheet()?.querySelector('[role="textbox"][aria-label="Description"]')).toBeTruthy(),
     );
-    const title = sheet()!.querySelector<HTMLInputElement>('input[aria-label="Title"]')!;
+    const title = sheet()!.querySelector<HTMLTextAreaElement>('textarea[aria-label="Title"]')!;
     const description = sheet()!.querySelector<HTMLElement>(
       '[role="textbox"][aria-label="Description"]',
     )!;

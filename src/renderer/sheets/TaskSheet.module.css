@@ -1,18 +1,4 @@
-/* The task sheet's own bits: the title as an input that reads as the sheet's title */
-/* edited in place like the task page's title: the caret alone shows it's being edited, no ring */
-.titleInput {
-  width: 100%;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  /* a long title ends in "…" at the sheet's width until it is focused, rather than being cut */
-  text-overflow: ellipsis;
-  outline: none;
-}
-
+/* The task sheet's own bits (its title is `SheetItemTitleInput`, from ui/Sheet) */
 .description {
   font-size: var(--text-sm);
 }

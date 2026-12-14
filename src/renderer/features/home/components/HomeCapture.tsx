@@ -1,15 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
-import type { CalendarId, ProjectId } from '@common/ids';
+import type { CalendarId } from '@common/ids';
 import { toDateString } from '@common/dates';
-import { type SettablePriority, TaskPriority } from '@common/types';
+import { type ProjectSummary, type SettablePriority, TaskPriority } from '@common/types';
 import { CaptureBox, toast, useFormat, type CaptureKind } from '@renderer/components';
 import { ipc, trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { defaultDueDate } from '@renderer/shared/lib/task-defaults';
-import { useProjectOptions } from '@renderer/features/tasks/hooks/use-project-options';
 import { eventMinutes, eventStart, parseCapture } from '../lib/capture';
 import {
   CaptureCalendarPicker,
@@ -22,7 +21,7 @@ import {
 
 /** What was picked in the pickers; each wins over what the text says. Cleared after each add. */
 interface Picked {
-  projectId?: ProjectId | null;
+  project?: ProjectSummary | null;
   date?: Date | null;
   priority?: SettablePriority;
   calendarId?: CalendarId;
@@ -49,7 +48,6 @@ export function HomeCapture({ firstRun }: { firstRun: boolean }) {
   const minute = useFormat('minute').now;
   const settings = useQuery(trpc.settings.get.queryOptions()).data;
   const calendars = useQuery(trpc.calendars.list.queryOptions()).data;
-  const projects = useProjectOptions();
   const openEntity = useOpenEntity();
   const showError = useMutationErrorToast();
   const [kind, setKind] = useState<CaptureKind>('task');
@@ -66,7 +64,7 @@ export function HomeCapture({ firstRun }: { firstRun: boolean }) {
     [text, now, kind],
   );
 
-  const projectId = picked.projectId ?? null;
+  const projectId = picked.project?.id ?? null;
   const dueDate =
     picked.date !== undefined
       ? picked.date
@@ -139,9 +137,8 @@ export function HomeCapture({ firstRun }: { firstRun: boolean }) {
     ) : (
       <>
         <CaptureProjectPicker
-          projects={projects}
-          value={projectId}
-          onChange={(id) => pick({ projectId: id })}
+          value={picked.project ?? null}
+          onChange={(project) => pick({ project })}
         />
         {kind === 'task' && (
           <>

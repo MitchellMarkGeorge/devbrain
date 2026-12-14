@@ -9,6 +9,7 @@ import {
   SheetHeader,
   SheetItemHead,
   SheetItemTitle,
+  SheetItemTitleInput,
   Skeleton,
   Stack,
   Text,
@@ -168,8 +169,6 @@ export function ScheduledTimeSheet({ blockId, sheet }: ScheduledTimeSheetProps) 
   const query = useQuery({
     ...trpc.timeBlocks.get.queryOptions({ id: blockId }),
     enabled: !removing,
-    // a removed time is gone for good
-    retry: (failures, error) => ipcErrorCode(error) !== 'not_found' && failures < 3,
   });
   // Removing it is for good, as deleting an event is. The task is untouched; the sheet closes, its
   // entry replaced so Back doesn't return to it.
@@ -230,13 +229,12 @@ function SheetTitle({ task }: { task: Task }) {
   };
   return (
     <SheetItemTitle>
-      <input
-        className={styles.titleInput}
+      <SheetItemTitleInput
         aria-label="Title"
         value={title}
         onChange={(event) => setTitle(event.currentTarget.value)}
         onBlur={save}
-        onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
+        onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
           if (event.key === 'Enter') event.currentTarget.blur();
           if (event.key === 'Escape' && title !== task.title) {
             event.stopPropagation();

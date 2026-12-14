@@ -90,10 +90,17 @@ function ScheduledTimes({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        render={<EntityPill interactive glyph={Scheduled} data-testid="task-scheduled" />}
+        render={
+          <EntityPill
+            interactive
+            glyph={Scheduled}
+            // kept whole when the rail's narrow column cuts the time
+            suffix={more > 0 ? `+${more}` : undefined}
+            data-testid="task-scheduled"
+          />
+        }
       >
         {dayText(named.startAt)}, {formatTime(named.startAt)}
-        {more > 0 && <span className={styles.more}>+{more}</span>}
       </PopoverTrigger>
       <PopoverContent
         size="auto"

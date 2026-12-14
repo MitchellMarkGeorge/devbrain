@@ -573,6 +573,57 @@ describe('the group view', () => {
   });
 });
 
+describe('the group view by project', () => {
+  const bands = (app: { container: HTMLElement }) =>
+    [...app.container.querySelectorAll('[role="row"]:not([data-task-id])')].map(
+      (heading) => heading.textContent ?? '',
+    );
+
+  it('asks core for the projects with tasks to show, a page at a time, then No project', async () => {
+    const main = new FakeMain([workspace(WORK, 'Work')], WORK);
+    main.taskStores.set(
+      WORK,
+      new FakeTasks(
+        [
+          fakeTask('tsk_auth', 'Fix the login', { projectId: 'prj_auth' as never }),
+          fakeTask('tsk_bill', 'Send the invoices', { projectId: 'prj_bill' as never }),
+          fakeTask('tsk_loose', 'Water the plants'),
+        ],
+        [fakeProject('prj_auth', 'Auth'), fakeProject('prj_bill', 'Billing')],
+      ),
+    );
+    // core's pages: Auth, then Billing
+    main.routes.set('projects.list', (args) => [
+      args.cursor === 'page2'
+        ? { items: [fakeProject('prj_bill', 'Billing')], nextCursor: null }
+        : { items: [fakeProject('prj_auth', 'Auth')], nextCursor: 'page2' },
+      [],
+    ]);
+    const app = startApp(main, { url: `/app/${WORK}/tasks?view=group&group_by=project` });
+    // the last group's heading in view asks for the next page; No project follows the last
+    await eventually(() =>
+      expect(bands(app).map((text) => text.split(/\d/)[0].trim())).toEqual([
+        'Auth',
+        'Billing',
+        'No project',
+      ]),
+    );
+    expect(row('Fix the login')).toBeDefined();
+    expect(row('Send the invoices')).toBeDefined();
+    expect(row('Water the plants')).toBeDefined();
+    // the group view's asks (the toolbar's Project filter lists projects of its own)
+    const asked = main
+      .callsTo('projects.list')
+      .map(({ input }) => input as { filter?: { withTasks?: unknown }; cursor?: string })
+      .filter((input) => input.filter?.withTasks);
+    // the first page (primed by the loader, then read again on mounting), and the second once
+    expect(asked[0].cursor).toBeUndefined();
+    expect(asked.filter((input) => input.cursor === 'page2')).toHaveLength(1);
+    // the page's own filter: the open tasks
+    expect(asked[0]).toMatchObject({ filter: { withTasks: { excludeClosed: true } }, limit: 20 });
+  });
+});
+
 describe('the Focus page', () => {
   const focusPage = (search = '', tasks = SAMPLE) => {
     const main = new FakeMain([workspace(WORK, 'Work')], WORK);

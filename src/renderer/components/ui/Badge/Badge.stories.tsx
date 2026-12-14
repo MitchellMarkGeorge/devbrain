@@ -43,7 +43,10 @@ export const Variants: Story = {
   ),
 };
 
-/** The property pills: an icon node, a prefix, muted "+ Add" pills and an event bar */
+/**
+ * The property pills: an icon node, a prefix, muted "+ Add" pills, an event bar, and a suffix kept
+ * whole when the label is cut
+ */
 export const Properties: Story = {
   render: () => (
     <Stack gap="3">
@@ -66,6 +69,12 @@ export const Properties: Story = {
           Add start date
         </Badge>
       </Flex>
+      {/* a suffix is kept when a narrow column cuts the label */}
+      <div style={{ width: 150 }}>
+        <Badge icon={CalendarDate} suffix="+1" interactive>
+          Tue, Dec 15, 12:30 PM
+        </Badge>
+      </div>
     </Stack>
   ),
 };

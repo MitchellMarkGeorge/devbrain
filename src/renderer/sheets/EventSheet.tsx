@@ -46,6 +46,7 @@ import {
   SheetHeader,
   SheetItemHead,
   SheetItemTitle,
+  SheetItemTitleInput,
   Skeleton,
   Stack,
   Text,
@@ -53,7 +54,7 @@ import {
 } from '@renderer/components';
 import { eventCountdown } from '@renderer/components/event-text';
 import { trpc } from '@renderer/ipc';
-import { WorkspaceRichTextEditor } from '@renderer/shared/components/WorkspaceRichTextEditor';
+import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { writeSaveToCache, useEditorAutosave } from '@renderer/shared/hooks/use-autosave';
 import { dayText, useEventActions } from '@renderer/features/calendar/hooks/use-event-actions';
@@ -89,6 +90,7 @@ import {
   zoneAbbreviation,
 } from '@renderer/features/calendar/lib/timing';
 import styles from './EventSheet.module.css';
+import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
 export const RESPONSE_LABELS: Record<EventResponse, string> = {
   [EventResponse.ACCEPTED]: 'Going',
@@ -118,12 +120,10 @@ export interface EventSheetProps {
  */
 export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
   const queryClient = useQueryClient();
-  // a deleted event is gone for good: no retries, so a delete's refetch settles at once. Drawn at
-  // once from the grid's own row while the event itself loads, so moving from one event to
-  // another never flashes the skeleton
+  // drawn at once from the grid's own row while the event itself loads, so moving from one event
+  // to another never flashes the skeleton
   const query = useQuery({
     ...trpc.events.get.queryOptions({ id: eventId }),
-    retry: retryUnlessGone,
     placeholderData: () => listedEvent(queryClient, eventId),
   });
   const calendars = useQuery(trpc.calendars.list.queryOptions()).data ?? [];
@@ -224,10 +224,6 @@ function EventSheetTarget({
   );
 }
 
-function retryUnlessGone(failures: number, error: unknown): boolean {
-  return ipcErrorCode(error) !== 'not_found' && failures < 3;
-}
-
 interface BodyProps {
   target: EventTarget;
   /** no longer on the calendar: removed by sync, or an occurrence its series cancelled */
@@ -256,7 +252,7 @@ function EventSheetBody({
   const showEvent = (id: EventId, start?: OriginalStart) =>
     sheet.show(id, { originalStart: start && originalStartParam(start) });
   const { event } = target;
-  const calendar = calendars.find((c) => c.id === event.calendarId);
+  const { calendar } = event;
   const synced = event.external != null;
   const readOnly = synced || cancelled;
   const occurrence = seriesOccurrenceOf(target);
@@ -265,7 +261,6 @@ function EventSheetBody({
   const series = useQuery({
     ...trpc.events.get.queryOptions({ id: occurrence?.seriesId ?? event.id }),
     enabled: occurrence !== null && occurrence.seriesId !== event.id,
-    retry: retryUnlessGone,
   }).data;
   // the series: the event itself, or an override's series once loaded
   const seriesEvent = event.recurrenceRule ? event : event.seriesId ? series : undefined;
@@ -302,8 +297,7 @@ function EventSheetBody({
 
   // the event's own colour, or else its calendar's (the event is read with it), or else green, as
   // the grid, the agenda and the calendar's pill draw an event with neither
-  const barColor =
-    resolveColor(event.color) ?? resolveColor(event.calendarColor ?? calendar?.color, 'green');
+  const barColor = resolveColor(event.color) ?? resolveColor(calendar.color, 'green');
   const zone = zoneAbbreviation(shown.start);
   const format = useFormat('minute');
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
@@ -354,13 +348,11 @@ function EventSheetBody({
               <PropertyValue glyph={Repeat}>{repeatText(rule, ruleStart)}</PropertyValue>
             </PropertyField>
           )}
-          {calendar && (
-            <PropertyField label="Calendar">
-              <PropertyValue glyph={<CalendarBar color={resolveColor(calendar.color, 'green')} />}>
-                {calendar.name}
-              </PropertyValue>
-            </PropertyField>
-          )}
+          <PropertyField label="Calendar">
+            <PropertyValue glyph={<CalendarBar color={resolveColor(calendar.color, 'green')} />}>
+              {calendar.name}
+            </PropertyValue>
+          </PropertyField>
           {event.location && (
             <PropertyField label="Location">
               <PropertyValue glyph={Place}>{event.location}</PropertyValue>
@@ -426,7 +418,7 @@ function EventSheetBody({
             </PropertyField>
             <PropertyField label="Calendar">
               <CalendarPill
-                value={event.calendarId}
+                value={calendar}
                 calendars={calendars}
                 onChange={(calendarId) => edit({ calendarId })}
               />
@@ -573,13 +565,12 @@ function SheetTitle({
   };
   return (
     <SheetItemTitle barColor={barColor}>
-      <input
-        className={styles.titleInput}
+      <SheetItemTitleInput
         aria-label="Title"
         value={title}
         onChange={(e) => setTitle(e.currentTarget.value)}
         onBlur={save}
-        onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+        onKeyDown={(e: KeyboardEvent<HTMLTextAreaElement>) => {
           if (e.key === 'Enter') e.currentTarget.blur();
           if (e.key === 'Escape' && title !== event.title) {
             e.stopPropagation();
@@ -707,7 +698,8 @@ function EventDescription({
   };
   return (
     <div onBlur={series ? onBlur : undefined}>
-      <WorkspaceRichTextEditor
+      <RichTextEditor
+        entityPill={WorkspaceEntityPill}
         className={styles.description}
         label="Description"
         initialValue={initialValue}

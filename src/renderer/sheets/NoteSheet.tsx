@@ -13,6 +13,7 @@ import {
   SheetHeader,
   SheetItemHead,
   SheetItemTitle,
+  SheetItemTitleInput,
   Skeleton,
   Stack,
   Text,
@@ -162,14 +163,13 @@ function SheetTitle({ note }: { note: Note }) {
   };
   return (
     <SheetItemTitle>
-      <input
-        className={styles.titleInput}
+      <SheetItemTitleInput
         aria-label="Title"
         placeholder="Untitled"
         value={title}
         onChange={(event) => setTitle(event.currentTarget.value)}
         onBlur={save}
-        onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
+        onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
           if (event.key === 'Enter') event.currentTarget.blur();
           if (event.key === 'Escape' && title !== note.title) {
             event.stopPropagation();
@@ -238,6 +238,8 @@ function NoteSheetBody({
             onNewTask={() => createTask({ defaults: { linkedNoteId: note.id } })}
             onLinkTask={linkTask}
             onOpenTask={openTask}
+            // the meeting's card above already shows the event the note is for
+            eventShown={note.linkedEventId !== null}
           />
         </div>
         <SheetDivider />

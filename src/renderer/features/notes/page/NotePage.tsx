@@ -17,6 +17,7 @@ import { ipc, trpc } from '@renderer/ipc';
 import { NotFoundPage } from '@renderer/shared/components/NotFoundPage';
 import { SectionPage } from '@renderer/shared/components/SectionPage';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
+import { goBack } from '@renderer/shared/lib/go-back';
 import { useHistoryPosition } from '@renderer/shared/hooks/use-history-position';
 import { useRecordView } from '@renderer/shared/hooks/use-record-view';
 import { TrashedActions, TrashedStatus } from '@renderer/shared/components/Trashed';
@@ -102,14 +103,15 @@ function NotePageContent({ note }: { note: NoteListItem }) {
     }
   }
 
-  // the note is gone (to the trash, or for good): back where it was opened from, or to Notes
-  function leave() {
-    if (canGoBack) router.history.back();
-    else navigate({ to: '/app/$workspaceId/notes', params: { workspaceId }, replace: true });
+  // the note is going (to the trash, or for good): back where it was opened from, or to Notes;
+  // resolves once that page is drawn
+  function leave(): Promise<void> {
+    if (canGoBack) return goBack(router);
+    return navigate({ to: '/app/$workspaceId/notes', params: { workspaceId }, replace: true });
   }
 
   async function trash() {
-    if (await actions.trash([note])) leave();
+    if (await actions.trash([note])) await leave();
   }
 
   function restore() {
@@ -118,8 +120,9 @@ function NotePageContent({ note }: { note: NoteListItem }) {
       .catch((error: unknown) => showError(error, 'Couldn’t restore the note'));
   }
 
-  async function deleteForever() {
-    if (await trashActions.remove({ ...note, entityType: 'notes' })) leave();
+  // leaves once confirmed, then deletes: nothing on screen asks for the note once it is gone
+  function deleteForever() {
+    return trashActions.remove({ ...note, entityType: 'notes' }, { leave });
   }
 
   const newTask = () => createTask({ defaults: { linkedNoteId: note.id } });
