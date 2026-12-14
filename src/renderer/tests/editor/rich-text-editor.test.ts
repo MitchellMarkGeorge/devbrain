@@ -547,11 +547,15 @@ describe('RichTextEditor when the markdown layer fails', () => {
     expect(editor.storage.documentMarkdown.problem).toBe('unreadable');
     expect(handle.current!.markdown()).toBe(STORED);
     expect(onChange).not.toHaveBeenCalled();
+    // said above the text for as long as it is shown, not in a toast
+    const notice = () => container.querySelector('[data-testid="editor-unreadable"]');
+    expect(notice()?.textContent).toContain('can’t be shown as rich text');
 
-    // a text it can read, loaded over it, is editable again
+    // a text it can read, loaded over it, is editable again, and the notice goes
     reading.mockRestore();
     act(() => handle.current!.load('Readable'));
     expect(editor.storage.documentMarkdown.problem).toBeNull();
+    expect(notice()).toBeNull();
     expect(editor.isEditable).toBe(true);
     // and one it can't, loaded through the handle, is read-only too
     vi.spyOn(MarkdownParser.prototype, 'read').mockImplementation(() => {

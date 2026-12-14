@@ -186,10 +186,11 @@ export function useTrashActions(): TrashActions {
           showError(error, `Couldn’t restore “${item.title}”`);
           return false;
         }
+        // one line of title; the name in the description (Toast.md)
         toast({
           tone: 'success',
-          title: `Restored “${item.title}”`,
-          description: `It’s back in ${PLACE[item.entityType]}.`,
+          title: 'Restored',
+          description: `“${item.title}” is back in ${PLACE[item.entityType]}.`,
           action: { label: 'Open', onClick: () => open(item) },
         });
         return true;
@@ -213,7 +214,7 @@ export function useTrashActions(): TrashActions {
           showError(error, `Couldn’t delete “${item.title}”`);
           return false;
         }
-        toast({ title: `Deleted “${item.title}”` });
+        toast({ tone: 'success', title: 'Deleted forever', description: item.title });
         return true;
       },
       async restoreAll(items) {
@@ -252,7 +253,7 @@ export function useTrashActions(): TrashActions {
         // what went, and what stayed and why (a task with live subtasks, a file left behind)
         toast({
           tone:
-            result.keptTaskIds.length + result.filesNotRemoved.length > 0 ? 'warning' : undefined,
+            result.keptTaskIds.length + result.filesNotRemoved.length > 0 ? 'warning' : 'success',
           ...emptyTrashSummary(result),
         });
         return true;

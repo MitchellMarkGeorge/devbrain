@@ -219,7 +219,9 @@ The overlay as a 40px capsule, like the selection bar, at the window's bottom ri
 toasts stack upwards 8px apart, so they never meet the selection bar at the bottom centre. Each
 is an icon in its state's colour (done in `status-completed`, failed in `danger`, working in the
 secondary grey), what happened, one small default button with its keys ("Undo ⌘Z", "Retry") and
-a ghost close.
+a ghost close. One line of title; a wrapped one takes 12px corners as one with a description does.
+Toasts with an action, and errors, stay 8s; the rest 5s. When to toast, and how one reads:
+`Toast.md`.
 
 ## Sheets (`ui/Sheet`, `sheets/TaskSheet`, `NoteSheet`, `EventSheet`)
 

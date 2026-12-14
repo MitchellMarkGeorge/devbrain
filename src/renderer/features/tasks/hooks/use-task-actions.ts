@@ -1,12 +1,22 @@
-import { useMemo } from 'react';
+import { useContext, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { EventId, ProjectId, TaskId } from '@common/ids';
 import { toDateString } from '@common/dates';
-import type { ExternalRef, SettablePriority, TaskStatus, OriginalStart } from '@common/types';
+import {
+  TaskStatus,
+  type DateString,
+  type ExternalRef,
+  type OriginalStart,
+  type SettablePriority,
+  type TaskPriority,
+} from '@common/types';
 import { toast } from '@renderer/components';
 import { ipc } from '@renderer/ipc';
 import { mutationErrorCopy, useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useMoveToTrash } from '@renderer/shared/hooks/use-move-to-trash';
+import { useCommandShortcut, useUndoStack, type Undoable } from '@renderer/keyboard';
+import { leavesView } from '../lib/leaves-view';
+import { TasksSearchContextOrNull } from './use-tasks-search';
 import { isSynced, patchTaskInCaches, type TaskPatch } from '../api/queries';
 
 /** What an action needs of a task: core's row, or any read that has these. */
@@ -15,6 +25,12 @@ export interface TaskRef {
   title: string;
   external?: Pick<ExternalRef, 'state'> | null;
   favoritedAt?: Date | null;
+  // what a change replaces, so ⌘Z can put it back: a listed row has them all; a read without one
+  // (a pill's summary) makes that change one ⌘Z can't take back
+  status?: TaskStatus;
+  priority?: TaskPriority;
+  dueDate?: DateString | null;
+  projectId?: ProjectId | null;
 }
 
 /**
@@ -50,10 +66,40 @@ export interface TaskActions {
 const noun = (tasks: readonly TaskRef[]) =>
   tasks.length === 1 ? 'the task' : `${tasks.length} tasks`;
 
+/** How a change is taken back: its toast's words and the writes that put the old values back. */
+interface UndoPlan {
+  label: string;
+  restore: () => Promise<unknown>;
+}
+
+/**
+ * The writes that put `field` back on each task as it was, or null when a task doesn't carry it
+ * (then the change can't be undone).
+ */
+function restoreOf<Field extends 'status' | 'priority' | 'dueDate' | 'projectId'>(
+  tasks: readonly TaskRef[],
+  field: Field,
+  write: (id: TaskId, value: NonNullable<TaskRef[Field]> | null) => Promise<unknown>,
+): (() => Promise<unknown>) | null {
+  if (!tasks.every((task) => task[field] !== undefined)) return null;
+  const before = tasks.map((task) => [task.id, task[field] ?? null] as const);
+  return () => Promise.all(before.map(([id, value]) => write(id, value as never)));
+}
+
+const STATUS_DONE: Partial<Record<TaskStatus, string>> = {
+  [TaskStatus.COMPLETED]: 'Completed',
+  [TaskStatus.CANCELLED]: 'Cancelled',
+};
+
 export function useTaskActions(): TaskActions {
   const queryClient = useQueryClient();
   const showError = useMutationErrorToast();
   const moveToTrash = useMoveToTrash();
+  const undoStack = useUndoStack();
+  const undoKeys = useCommandShortcut('app.undo');
+  // the tasks view the action was taken in, if any (the tasks page, Focus, a project's Tasks tab):
+  // whether a change takes the row out of it
+  const view = useContext(TasksSearchContextOrNull);
 
   return useMemo(() => {
     // refuses a write to a synced task's mirrored fields before it is tried
@@ -72,6 +118,7 @@ export function useTaskActions(): TaskActions {
       action: string,
       call: () => Promise<unknown>,
       optimistic = true,
+      undo: UndoPlan | null = null,
     ) {
       if (tasks.length === 0) return;
       const ids = tasks.map((task) => task.id);
@@ -81,8 +128,38 @@ export function useTaskActions(): TaskActions {
       } catch (error) {
         rollback();
         showError(error, action);
+        return;
+      }
+      if (!undo) return;
+      // ⌘Z takes it back wherever it was made
+      const entry: Undoable = {
+        label: undo.label,
+        undo: () =>
+          undo.restore().then(
+            () => undefined,
+            (error: unknown) => showError(error, 'Couldn’t undo the change'),
+          ),
+      };
+      undoStack.push(entry);
+      // the row left the view it was changed in: say so, with Undo; one that stays shows it itself
+      if (view && leavesView(view.resolved, patch, view.project)) {
+        toast({
+          tone: 'success',
+          title: undo.label,
+          description: tasks.length === 1 ? tasks[0].title : `${tasks.length} tasks`,
+          action: {
+            label: 'Undo',
+            keys: undoKeys,
+            onClick: () => {
+              undoStack.take(entry).catch(() => {});
+            },
+          },
+        });
       }
     }
+
+    const plan = (label: string, restore: (() => Promise<unknown>) | null) =>
+      restore ? { label, restore } : null;
 
     const ids = (tasks: readonly TaskRef[]) => tasks.map((task) => task.id);
 
@@ -97,27 +174,60 @@ export function useTaskActions(): TaskActions {
     return {
       setStatus(tasks, status) {
         if (!editable(tasks)) return;
-        write(tasks, { status }, `Couldn’t change the status of ${noun(tasks)}`, () =>
-          tasks.length === 1
-            ? ipc.tasks.updateStatus.mutate({ id: tasks[0].id, status })
-            : ipc.tasks.updateMany.mutate({ ids: ids(tasks), patch: { status } }),
+        write(
+          tasks,
+          { status },
+          `Couldn’t change the status of ${noun(tasks)}`,
+          () =>
+            tasks.length === 1
+              ? ipc.tasks.updateStatus.mutate({ id: tasks[0].id, status })
+              : ipc.tasks.updateMany.mutate({ ids: ids(tasks), patch: { status } }),
+          true,
+          plan(
+            STATUS_DONE[status] ?? 'Status changed',
+            restoreOf(tasks, 'status', (id, value) =>
+              ipc.tasks.updateStatus.mutate({ id, status: value as TaskStatus }),
+            ),
+          ),
         );
       },
       setPriority(tasks, priority) {
         if (!editable(tasks)) return;
-        write(tasks, { priority }, `Couldn’t change the priority of ${noun(tasks)}`, () =>
-          tasks.length === 1
-            ? ipc.tasks.update.mutate({ id: tasks[0].id, priority })
-            : ipc.tasks.updateMany.mutate({ ids: ids(tasks), patch: { priority } }),
+        write(
+          tasks,
+          { priority },
+          `Couldn’t change the priority of ${noun(tasks)}`,
+          () =>
+            tasks.length === 1
+              ? ipc.tasks.update.mutate({ id: tasks[0].id, priority })
+              : ipc.tasks.updateMany.mutate({ ids: ids(tasks), patch: { priority } }),
+          true,
+          plan(
+            'Priority changed',
+            restoreOf(tasks, 'priority', (id, value) =>
+              ipc.tasks.update.mutate({ id, priority: value as SettablePriority }),
+            ),
+          ),
         );
       },
       setDueDate(tasks, date) {
         if (!editable(tasks)) return;
         const dueDate = date && toDateString(date);
-        write(tasks, { dueDate }, `Couldn’t change the due date of ${noun(tasks)}`, () =>
-          tasks.length === 1
-            ? ipc.tasks.update.mutate({ id: tasks[0].id, dueDate })
-            : ipc.tasks.updateMany.mutate({ ids: ids(tasks), patch: { dueDate } }),
+        write(
+          tasks,
+          { dueDate },
+          `Couldn’t change the due date of ${noun(tasks)}`,
+          () =>
+            tasks.length === 1
+              ? ipc.tasks.update.mutate({ id: tasks[0].id, dueDate })
+              : ipc.tasks.updateMany.mutate({ ids: ids(tasks), patch: { dueDate } }),
+          true,
+          plan(
+            dueDate ? 'Due date changed' : 'Due date cleared',
+            restoreOf(tasks, 'dueDate', (id, value) =>
+              ipc.tasks.update.mutate({ id, dueDate: value as DateString | null }),
+            ),
+          ),
         );
       },
       setStartDate(task, date) {
@@ -132,13 +242,19 @@ export function useTaskActions(): TaskActions {
         // not optimistic: the row's project pill needs the project's name and colour
         write(
           tasks,
-          {},
+          { projectId },
           `Couldn’t move ${noun(tasks)}`,
           () =>
             tasks.length === 1
               ? ipc.tasks.updateProject.mutate({ id: tasks[0].id, projectId })
               : ipc.tasks.updateMany.mutate({ ids: ids(tasks), patch: { projectId } }),
           false,
+          plan(
+            projectId ? 'Moved to another project' : 'Removed from its project',
+            restoreOf(tasks, 'projectId', (id, value) =>
+              ipc.tasks.updateProject.mutate({ id, projectId: value as ProjectId | null }),
+            ),
+          ),
         );
       },
       setEventLink(tasks, link) {
@@ -165,5 +281,5 @@ export function useTaskActions(): TaskActions {
         return moveToTrash(tasks.map(({ id, title }) => ({ id, title })));
       },
     };
-  }, [queryClient, showError, moveToTrash]);
+  }, [queryClient, showError, moveToTrash, undoStack, undoKeys, view]);
 }

@@ -3,6 +3,7 @@ import { useInfiniteQuery, useMutation, useSuspenseQuery } from '@tanstack/react
 import { WorkspaceButton, WorkspaceSwitcher } from '@renderer/components';
 import type { WorkspaceId } from '@common/ids';
 import { trpc } from '@renderer/ipc';
+import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { swatchOf } from '@renderer/shared/lib/workspace/colors';
 import { useOpenFolder } from '@renderer/features/workspaces/hooks/use-open-folder';
 import { workspacePagesOptions } from '@renderer/features/workspaces/api/queries';
@@ -24,7 +25,10 @@ export function WorkspaceMenu() {
   const open = useSuspenseQuery(trpc.workspaces.current.queryOptions()).data;
   const list = useInfiniteQuery(workspacePagesOptions());
   const workspaces = list.data?.pages.flatMap((page) => page.items) ?? [];
-  const showInFolder = useMutation(trpc.workspace.showInFolder.mutationOptions());
+  const showInFolder = useMutation({
+    ...trpc.workspace.showInFolder.mutationOptions(),
+    onError: useMutationErrorToast('Couldn’t show the workspace’s folder'),
+  });
   const openFolder = useOpenFolder();
   return (
     <WorkspaceButton name={open?.name ?? ''} color={swatchOf(open?.color)}>

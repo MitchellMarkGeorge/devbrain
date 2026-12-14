@@ -201,7 +201,7 @@ describe('the trash page', () => {
     click(byText(row('Summarise sprint feedback')!, 'button', 'Restore'));
     await eventually(() => expect(main.callsTo('archive.restoreTask')).toHaveLength(1));
     await eventually(() =>
-      expect(document.body.textContent).toContain('Restored “Summarise sprint feedback”'),
+      expect(document.body.textContent).toContain('“Summarise sprint feedback” is back in'),
     );
     await eventually(() => expect(row('Summarise sprint feedback')).toBeUndefined());
     click(byText(document.body, 'button', 'Open'));
@@ -302,7 +302,7 @@ describe('the trash page', () => {
       ]),
     );
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/trash`));
-    await eventually(() => expect(document.body.textContent).toContain('Deleted “Summarise'));
+    await eventually(() => expect(document.body.textContent).toContain('Deleted foreverSummarise'));
     expect(asksAfterDelete(main, 'tasks', 'tsk_summary')).toEqual([]);
   });
 
@@ -326,7 +326,7 @@ describe('the trash page', () => {
     // back in Trash when it was sent
     expect(app.path()).toBe(`/app/${WORK}/trash`);
     await eventually(() =>
-      expect(document.body.textContent).toContain('Deleted “Sprint 14 retro”'),
+      expect(document.body.textContent).toContain('Deleted foreverSprint 14 retro'),
     );
     await eventually(() => expect(row('Sprint 14 retro')).toBeUndefined());
     expect(asksAfterDelete(main, 'notes', 'nte_retro')).toEqual([]);
@@ -361,7 +361,7 @@ describe('the trash page', () => {
       await eventually(() => expect(row('AI Action Items')).toBeDefined());
       release();
       await eventually(() =>
-        expect(document.body.textContent).toContain('Deleted “Sprint 14 retro”'),
+        expect(document.body.textContent).toContain('Deleted foreverSprint 14 retro'),
       );
     } finally {
       watch.disconnect();
@@ -385,7 +385,7 @@ describe('the trash page', () => {
     await eventually(() => expect(main.callsTo('projects.delete')).toHaveLength(1));
     expect(app.path()).toBe(`/app/${WORK}/projects`);
     await eventually(() =>
-      expect(document.body.textContent).toContain('Deleted “AI Action Items”'),
+      expect(document.body.textContent).toContain('Deleted foreverAI Action Items'),
     );
     expect(asksAfterDelete(main, 'projects', 'prj_ai')).toEqual([]);
   });
