@@ -101,8 +101,14 @@ A design change lands in all three in the same change: the component, its storie
 ## Rich text
 
 Every place the user writes or reads markdown uses `RichTextEditor` (`src/renderer/editor`), TipTap
-with markdown in and out; a page renders it as `WorkspaceRichTextEditor`
-(`src/renderer/shared/components`), which gives it the app's actions. `docs/editor.md` says what it reads and writes, what a save changes, and
+with markdown in and out. Pages and design-system components render it directly: the app's actions
+("@" search, opening links and items, Turn into task) reach every editor through
+`EditorHostProvider`, which the root layout fills from the open workspace
+(`WorkspaceEditorHostProvider`, `src/renderer/shared/components`); an editor's own props say what
+is its own (`ownerId`, `newTaskOptions`, the "/task" opener `openNewTaskDialog`) and draw its pills
+(`entityPill`: pages pass `WorkspaceEntityPill`, and a component that draws an editor takes it as
+a prop). Storybook
+and the editor's tests provide a fake host. `docs/editor.md` says what it reads and writes, what a save changes, and
 how to add an element. A new element needs a round trip case in
 `src/renderer/tests/editor/markdown.test.ts`. Before changing how markdown is read or written
 (`src/renderer/editor/markdown`), read `docs/editor/markdown-layer-maintenance.md`: what the layer
@@ -294,7 +300,12 @@ The renderer routes with TanStack Router: file routes in `src/renderer/routes`, 
   accounts) and under **All workspaces** when the settings file does, so it is clear which one it
   changes.
 - Route files stay thin (`params`, `validateSearch`, `beforeLoad`, `loader`, a page component).
-  `src/renderer/components` stays the design system: no router, no IPC.
+  `src/renderer/components` stays the design system: its components never import IPC, the router,
+  React Query or app code themselves, nor does the editor. Behaviour that needs
+  the workspace reaches them through a context the app provides at its root, as the date formats
+  (`FormatProvider`), the pills' hover cards (`PillHoverCardsProvider`) and the editor's host
+  (`EditorHostProvider`) do, so a component renders the editor itself rather than taking it as a
+  slot.
 - When a TanStack upgrade fails `src/renderer/tests/routing/tanstack-behaviour.test.ts`, the
   routing note says which part of the design relied on it.
 

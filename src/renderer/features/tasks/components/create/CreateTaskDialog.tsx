@@ -40,7 +40,6 @@ import { ipc, trpc } from '@renderer/ipc';
 import { KeyScope } from '@renderer/keyboard';
 import type { ModalProps } from '@renderer/app/modals';
 import type { RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
-import { WorkspaceRichTextEditor } from '@renderer/shared/components/WorkspaceRichTextEditor';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { defaultDueDate } from '@renderer/shared/lib/task-defaults';
 import { toDateString } from '@common/dates';
@@ -48,6 +47,7 @@ import { DayPill, TimePill } from '@renderer/features/calendar/components/picker
 import { onDay } from '@renderer/features/calendar/lib/planning';
 import { DatePill, PriorityPill, ProjectPill, StatusPill } from '../menus/pickers';
 import { TaskDraftComposer, TaskDraftMeta, type TaskDraft } from './TaskDraftComposer';
+import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
 /** Time scheduled for the task being made: a stretch of the calendar to work on it in. */
 export interface ScheduledDraft {
@@ -249,20 +249,16 @@ export function CreateTaskDialog({
                 value={title}
                 onChange={(event) => setTitle(event.currentTarget.value)}
               />
-              <CreateDialogDescription>
-                {/* keyed by the tasks made: "Create more" starts the next with an empty one */}
-                <WorkspaceRichTextEditor
-                  key={made}
-                  label="Description"
-                  initialValue=""
-                  // collapsed, a table's controls fit the dialog's narrow margins
-                  compact={!expanded}
-                  // expanded, it fills the page under the properties
-                  fill={expanded}
-                  placeholder="Add description…"
-                  ref={descriptionRef}
-                />
-              </CreateDialogDescription>
+              {/* keyed by the tasks made: "Create more" starts the next with an empty one */}
+              <CreateDialogDescription
+                entityPill={WorkspaceEntityPill}
+                key={made}
+                // collapsed, a table's controls fit the dialog's narrow margins
+                compact={!expanded}
+                // expanded, it fills the page under the properties
+                fill={expanded}
+                ref={descriptionRef}
+              />
             </CreateDialogFields>
             <CreateDialogProperties
               more={

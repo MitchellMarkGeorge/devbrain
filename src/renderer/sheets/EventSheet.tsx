@@ -52,7 +52,7 @@ import {
 } from '@renderer/components';
 import { eventCountdown } from '@renderer/components/event-text';
 import { trpc } from '@renderer/ipc';
-import { WorkspaceRichTextEditor } from '@renderer/shared/components/WorkspaceRichTextEditor';
+import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { writeSaveToCache, useEditorAutosave } from '@renderer/shared/hooks/use-autosave';
 import { dayText, useEventActions } from '@renderer/features/calendar/hooks/use-event-actions';
@@ -88,6 +88,7 @@ import {
   zoneAbbreviation,
 } from '@renderer/features/calendar/lib/timing';
 import styles from './EventSheet.module.css';
+import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
 export const RESPONSE_LABELS: Record<EventResponse, string> = {
   [EventResponse.ACCEPTED]: 'Going',
@@ -708,7 +709,8 @@ function EventDescription({
   };
   return (
     <div onBlur={series ? onBlur : undefined}>
-      <WorkspaceRichTextEditor
+      <RichTextEditor
+        entityPill={WorkspaceEntityPill}
         className={styles.description}
         label="Description"
         initialValue={initialValue}
