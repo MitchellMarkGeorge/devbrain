@@ -3,6 +3,7 @@ import type { NoteListItem } from '@common/types';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuFilter,
   DropdownMenuTrigger,
   SelectionBar,
   SelectionBarAction,
@@ -11,7 +12,6 @@ import { useCommandShortcut, type ListPicker } from '@renderer/keyboard';
 import { ProjectItems } from '@renderer/features/tasks/components/menus/TaskMenus';
 import type { NoteActions } from '../../hooks/use-note-actions';
 import styles from './NotesView.module.css';
-import { PickerSearchFilter } from '@renderer/features/search/components/picker-search';
 
 export interface NotesSelectionBarProps {
   /** the selected notes, loaded */
@@ -53,7 +53,7 @@ export function NotesSelectionBar({
         showMore={false}
         actions={
           <>
-            <PickerSearchFilter>
+            <DropdownMenuFilter autoHighlight>
               <DropdownMenu
                 open={picker === 'project'}
                 onOpenChange={(open) =>
@@ -70,7 +70,7 @@ export function NotesSelectionBar({
                   />
                 </DropdownMenuContent>
               </DropdownMenu>
-            </PickerSearchFilter>
+            </DropdownMenuFilter>
             <SelectionBarAction
               icon={Favorite}
               keys={favoriteKeys}
