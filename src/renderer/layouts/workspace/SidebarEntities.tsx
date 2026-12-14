@@ -135,7 +135,7 @@ function subscribeOnline(listener: () => void) {
  * says "Sync off" if an integration is connected (its sources turned off) and invites to "Set up
  * sync" if none is; it shows nothing until `sync.status` first answers, nor while a sync went well. Kept fresh by the
  * invalidator (`sources.changed`, `sync.progress`). Its line opens Integrations; Retry runs
- * `sync.now`.
+ * `sync.now`. Signed out opens the provider's own page, where Reconnect is.
  */
 export function SidebarSync() {
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
@@ -153,11 +153,20 @@ export function SidebarSync() {
     const state = hasConnectedIntegration(status.data) ? 'off' : 'none';
     return <SyncStatus state={state} onOpen={openIntegrations} />;
   }
+  const { provider } = summary;
   return (
     <SyncStatus
       state={summary.state}
       retryAt={summary.retryAt ? format.formatTime(summary.retryAt) : undefined}
-      onOpen={openIntegrations}
+      onOpen={
+        provider
+          ? () =>
+              navigate({
+                to: '/app/$workspaceId/settings/integrations/$provider',
+                params: { workspaceId, provider },
+              })
+          : openIntegrations
+      }
       onRetry={() => syncNow.mutate(undefined)}
     />
   );

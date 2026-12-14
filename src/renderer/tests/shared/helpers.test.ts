@@ -279,8 +279,12 @@ describe('summarizeSync', () => {
       state: 'rate-limited',
       retryAt: new Date(2026, 6, 1, 9, 15),
     });
-    expect(
-      summarizeSync([source({ status: IntegrationStatus.NEEDS_REAUTH })], true, NOW)?.state,
-    ).toBe('error');
+    const signedOut = source({ status: IntegrationStatus.NEEDS_REAUTH });
+    expect(summarizeSync([signedOut], true, NOW)).toMatchObject({
+      state: 'signed-out',
+      provider: signedOut.provider,
+    });
+    // a failure is worse than an account to sign in to again
+    expect(summarizeSync([signedOut, failed], true, NOW)?.state).toBe('error');
   });
 });

@@ -13,9 +13,11 @@
   .main {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-1-5);
     min-width: 0;
-    padding: var(--space-1-5) var(--space-2-5);
+    /* 8px in, not the items' 10px: the footer's row leaves the line about 134px, and "Sync failed"
+       must fit beside its Retry */
+    padding: var(--space-1-5) var(--space-2);
     border: 0;
     /* a capsule, as every control in the sidebar is */
     border-radius: var(--radius-full);
@@ -67,6 +69,10 @@
   .status[data-state='off'],
   .status[data-state='none'] {
     color: var(--muted-foreground);
+  }
+  /* an account to sign in to again: amber, what needs you, as Integrations draws "Signed out" */
+  .status[data-state='signed-out'] .main {
+    color: var(--date-today);
   }
   .status[data-state='rate-limited'] .icon {
     color: var(--date-today);
