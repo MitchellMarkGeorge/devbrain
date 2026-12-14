@@ -321,8 +321,10 @@ logs the error and answers `null`, so the page never waits forever.
 known to be open at once, so nothing reopens it, onboarding lists the workspaces without a call,
 and the index route reads the landing page setting without one. The `workspaces` router's queries
 and `settings.get` get `staleTime: Infinity`: main reports every change to them (`workspace` and
-`settings` entities, and `workspace.changed`), so they need no refetch on mount. With no initial load context, they fetch as
-usual.
+`settings` entities, and `workspace.changed`), so they need no refetch on mount. They also get
+`gcTime: Infinity`: they are small and drawn app-wide, and a part that draws them again after
+nothing has for a while (the sidebar's workspace menu, back from Settings) must have them on its
+first frame, never a placeholder name. With no initial load context, they fetch as usual.
 
 `initialLoadContext` is the bridge's one route-specific member, and fixed for the page load: it
 seeds the first render, and later changes arrive as events. Keep it to what the first render needs,

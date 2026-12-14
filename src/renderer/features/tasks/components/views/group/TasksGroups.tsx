@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import { Calendar, Alert, None, Projects } from '@renderer/components/ui/icons';
 import type { ProjectId } from '@common/ids';
 import { TaskPriority, TaskStatus, type TaskTreeItem } from '@common/types';
@@ -15,7 +15,8 @@ import {
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { groupDefs, PRIMED_GROUPS, type TaskGroupDef } from '../../../lib/groups';
-import { groupTasksQuery } from '../../../api/queries';
+import { allProjectsQuery, groupTasksQuery } from '../../../api/queries';
+import { useEveryPage } from '@renderer/shared/hooks/use-every-page';
 import {
   hasFilters,
   onlyProjectOf,
@@ -191,14 +192,12 @@ export function TasksGroups({
   const { now } = useFormat();
   const createTask = useCreateTask();
   const queryClient = useQueryClient();
-  const projects = useQuery({
-    ...trpc.projects.list.queryOptions({ limit: 200 }),
+  const projectsQuery = useInfiniteQuery({
+    ...allProjectsQuery(),
     enabled: resolved.groupBy === 'project',
   });
-  const defs = useMemo(
-    () => groupDefs(resolved, now, projects.data?.items ?? []),
-    [resolved, now, projects.data],
-  );
+  const projects = useEveryPage(projectsQuery);
+  const defs = useMemo(() => groupDefs(resolved, now, projects), [resolved, now, projects]);
   const primed = new Set(defs.slice(0, PRIMED_GROUPS).map((def) => def.id));
 
   const [seenOnScreen, setSeen] = useState<ReadonlySet<string>>(() => new Set());
@@ -310,7 +309,7 @@ export function TasksGroups({
     };
   });
 
-  if (resolved.groupBy === 'project' && projects.isPending) return <TasksLoading grouped />;
+  if (resolved.groupBy === 'project' && projectsQuery.isPending) return <TasksLoading grouped />;
   // until the first groups have loaded
   const priming = defs.some(
     (def) => primed.has(def.id) && (!states[def.id] || states[def.id]!.pending),
@@ -318,8 +317,8 @@ export function TasksGroups({
   if (priming) {
     return <TasksLoading grouped />;
   }
-  if (resolved.groupBy === 'project' && projects.isError) {
-    return <TasksErrorState onRetry={() => projects.refetch()} />;
+  if (resolved.groupBy === 'project' && projectsQuery.isError) {
+    return <TasksErrorState onRetry={() => projectsQuery.refetch()} />;
   }
   const everyLoadedEmpty =
     defs.length > 0 &&
