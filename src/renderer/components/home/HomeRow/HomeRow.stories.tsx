@@ -6,6 +6,7 @@ import { Icon } from '../../ui/Icon';
 import { Progress } from '../../ui/Progress';
 import { storyDate } from '../../lib/story-dates';
 import { HomeMeetingRow, HomeRow, HomeRowNote, type HomeMeetingData } from './HomeRow';
+import { HomeRowSkeleton } from './HomeRowSkeleton';
 
 function meeting(title: string, startAt: Date, color: string, link = false): HomeMeetingData {
   return {
@@ -101,6 +102,17 @@ export const NextLater: Story = {
     <div>
       <HomeMeetingRow current event={meeting('Design Review', storyDate(0, 13), 'blue')} />
       <HomeMeetingRow event={meeting('Retrospective', storyDate(0, 16), 'green')} />
+    </div>
+  ),
+};
+
+/** `HomeRowSkeleton`: Home's rows while it loads, above a loaded row, the parts lined up. */
+export const Loading: Story = {
+  render: (args) => (
+    <div>
+      <HomeRowSkeleton titleWidth={200} />
+      <HomeRowSkeleton titleWidth={260} />
+      <HomeRow {...args} />
     </div>
   ),
 };

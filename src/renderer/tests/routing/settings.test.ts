@@ -88,6 +88,29 @@ describe('the settings', () => {
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/settings/integrations`));
   });
 
+  it('draw their sidebar at once beside a section still loading, which shows its own pending page', async () => {
+    const { main, app } = settingsPage('/tasks');
+    await eventually(() => expect(document.querySelector('nav[aria-label="Main"]')).not.toBeNull());
+    const release = main.hold('integrations.list');
+    const navigation = app.router.navigate({
+      to: '/app/$workspaceId/settings/integrations',
+      params: { workspaceId: WORK },
+    });
+    await eventually(() =>
+      expect(app.container.querySelector('[data-testid="integrations-pending"]')).not.toBeNull(),
+    );
+    // the settings' sidebar, not the app's with the last page still marked
+    expect(settingsNav()).not.toBeNull();
+    expect(document.querySelector('nav[aria-label="Main"]')).toBeNull();
+    // the section's own frame: its title and every integration's name, before anything is read
+    expect(app.text()).toContain('Linear');
+    release();
+    await navigation;
+    await eventually(() =>
+      expect(app.container.querySelector('[data-testid="integrations-pending"]')).toBeNull(),
+    );
+  });
+
   it('go Back to app, to the page they were opened from', async () => {
     const { app } = settingsPage('/tasks');
     // the sidebar footer's Settings icon, named by its label

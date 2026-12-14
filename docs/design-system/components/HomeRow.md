@@ -23,4 +23,6 @@ The page leaves finished meetings out. Tomorrow's first meeting is `muted` (its 
 
 **Motion:** the hover fill fades in `duration-fast`.
 
+**Loading.** `HomeRowSkeleton`, on the row's own classes: the 16px glyph's square, the title's bar and a bar in the meta's 72px column. Home draws three under its section's heading while its reads are slow (story **Loading**).
+
 **Base UI:** none. It is plain markup around the `Button`.

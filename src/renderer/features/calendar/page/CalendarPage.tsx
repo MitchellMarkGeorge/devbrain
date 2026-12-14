@@ -1,5 +1,14 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { useParams } from '@tanstack/react-router';
 import { Failed } from '@renderer/components/ui/icons';
 import { DateTime } from 'luxon';
 import { isId, type EventId, type TaskId } from '@common/ids';
@@ -40,6 +49,7 @@ import {
 import { ToSchedule } from '../components/schedule/ToSchedule';
 import { CalendarItemCard, type CardTarget } from '../components/cards/CalendarItemCard';
 import { neighbouringRanges, rangeOptionsOf, stepDate, visibleRange } from '../lib/range';
+import { allDayRows, rememberAllDayRows, rememberedAllDayRows } from '../lib/all-day';
 import {
   CALENDAR_SHEET_KINDS,
   openEventSearch,
@@ -54,6 +64,21 @@ import { useMoveTask } from '../hooks/use-move-task';
 import { useSelectedOccurrence } from '../hooks/use-selected-occurrence';
 import { useCalendarItems, usePrefetchRanges } from '../hooks/use-calendar-items';
 import styles from './CalendarPage.module.css';
+
+// events in a month day, or in the all-day row's day, before "+N more"
+const CALENDAR_MAX_EVENTS = 3;
+
+/** The days a range covers, each its midnight. */
+function daysOf(range: { start: Date; end: Date }): Date[] {
+  const days: Date[] = [];
+  for (
+    let day = DateTime.fromJSDate(range.start);
+    day.toJSDate() < range.end;
+    day = day.plus({ days: 1 })
+  )
+    days.push(day.toJSDate());
+  return days;
+}
 
 /**
  * The calendar (`/app/$workspaceId/calendar`, Proposals/Quiet/Calendar): the header (the month,
@@ -174,6 +199,19 @@ export function CalendarPage() {
     void (isId('event', change.event.id) ? moveEvent(change) : moveTask(change));
   // an item let go whose save the rows don't show yet stays where it was let go
   const drawn = useMemo(() => withPendingMoves(events, pending), [events, pending]);
+
+  // the all-day row's lines: kept as drawn, and held at the last ones while the first read runs,
+  // so the hours don't move down when the week's all-day items arrive
+  const { workspaceId } = useParams({ from: '/app/$workspaceId' });
+  const firstRead = reading && events.length === 0;
+  const heldRows = useMemo(() => rememberedAllDayRows(workspaceId), [workspaceId]);
+  const rows =
+    resolved.view === 'month' || firstRead
+      ? null
+      : allDayRows(drawn, daysOf(shown), CALENDAR_MAX_EVENTS);
+  useEffect(() => {
+    if (rows !== null) rememberAllDayRows(workspaceId, rows);
+  }, [rows, workspaceId]);
 
   // what the header's buttons do, and the calendar's keys with them (T, ← →, D W M, E)
   const today = () => setSearch({ date: undefined }, { push: search.date !== undefined });
@@ -317,6 +355,8 @@ export function CalendarPage() {
                 events={drawn}
                 firstDay={options.firstDay}
                 hideWeekends={options.hideWeekends}
+                maxEvents={CALENDAR_MAX_EVENTS}
+                allDayRows={firstRead ? (heldRows ?? undefined) : undefined}
                 timeFormat={settings.general.timeFormat}
                 selectedEventId={ringed.id}
                 selectedStart={ringed.start}

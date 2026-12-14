@@ -65,15 +65,15 @@ themes.
 
 ### Surfaces
 
-| Token      | Job                                                                 | Dark                 | Light          |
-| ---------- | ------------------------------------------------------------------- | -------------------- | -------------- |
-| `canvas`   | The window: under the sidebar and the title bar                     | `black`              | `neutral-100`  |
-| `panel`    | The page, a step lighter than the canvas                            | `neutral-950`        | `white`        |
-| `card`     | Cards and board cards                                               | `neutral-900`        | `neutral-50`   |
-| `muted`    | Bands and quiet fills on the page: the all-day row, code, skeletons | `neutral-900`        | `neutral-100`  |
-| `overlay`  | The one glass: menus, popovers, tooltips, hover cards, toasts       | `neutral-900` at 88% | `white` at 78% |
-| `dialog`   | Dialogs and the command palette (opaque: too large for glass)       | `neutral-900`        | `white`        |
-| `backdrop` | Behind dialogs, the palette and the drawer                          | black 55%            | black 25%      |
+| Token      | Job                                                           | Dark                 | Light          |
+| ---------- | ------------------------------------------------------------- | -------------------- | -------------- |
+| `canvas`   | The window: under the sidebar and the title bar               | `black`              | `neutral-100`  |
+| `panel`    | The page, a step lighter than the canvas                      | `neutral-950`        | `white`        |
+| `card`     | Cards and board cards                                         | `neutral-900`        | `neutral-50`   |
+| `muted`    | Bands and quiet fills on the page: the all-day row, code      | `neutral-900`        | `neutral-100`  |
+| `overlay`  | The one glass: menus, popovers, tooltips, hover cards, toasts | `neutral-900` at 88% | `white` at 78% |
+| `dialog`   | Dialogs and the command palette (opaque: too large for glass) | `neutral-900`        | `white`        |
+| `backdrop` | Behind dialogs, the palette and the drawer                    | black 55%            | black 25%      |
 
 Settings groups (`SettingsGroup`) are not on `card`: they sit on `field-fill` with the
 `control-edge` ring, as fields do, so a group reads as the rows it holds rather than a raised card.
@@ -112,6 +112,8 @@ and on a hovered row alike. Lines are the last resort (principle 2).
   `item-hover` (white 6% / black 5%) on a highlighted menu item, picker choice or command result,
   on glass; `row-selected` for a
   selected row (neighbours join into one block).
+- **Loading:** `skeleton` (white 6% / black 8%) fills a placeholder's bars, a step firmer than a
+  hover in light so they show on the white panel.
 - **The accent** (`accent`: `blue-500` / `blue-600`) marks what is chosen or current, never
   decoration: the selection (`accent-tint` under it), a switch that's on, and focus (`focus-ring`,
   the accent at full strength outside a 2px gap of the surface's colour: `shadow-focus`). `ring`
@@ -286,8 +288,11 @@ A page's loading state is the page with its data left out, so nothing moves when
 - **Its own count:** a section holds as many rows as it knows it will show (a task's subtasks),
   and none for an empty one.
 - **One for every page:** a list page's list shows its loading state under its header; a detail
-  page has its own pending page (`TaskPagePending`, `NotePagePending`, `ProjectPending`). The
-  generic `PagePending` is only the fallback.
+  page has its own pending page (`TaskPagePending`, `NotePagePending`, `ProjectPending`), and so
+  do Integrations and a provider's page; Home draws its logomark and composer and holds its
+  greeting and section (`HomeRowSkeleton`). The generic `PagePending` is only the fallback.
+- **What the layout depends on is held:** the calendar's all-day row keeps the lines it last had
+  while its items are read (`CalendarView`'s `allDayRows`), so the hours don't move.
 - **After a moment:** a skeleton shows once a read has run 150ms, so a quick one never flickers.
 
 ### Home

@@ -85,3 +85,14 @@
     justify-content: flex-end;
   }
 }
+
+/* HomeRowSkeleton: the row's frame with placeholders in its parts; nothing in it to point at */
+@layer components {
+  .placeholder {
+    pointer-events: none;
+  }
+  .placeholderMeta {
+    display: flex;
+    justify-content: flex-end;
+  }
+}

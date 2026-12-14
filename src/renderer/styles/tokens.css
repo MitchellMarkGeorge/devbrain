@@ -303,6 +303,7 @@
   --muted-foreground: var(--neutral-400);
   --placeholder-foreground: var(--neutral-500); /* DevBrain addition */
   --item-hover: color-mix(in srgb, var(--white) 6%, transparent);
+  --skeleton: color-mix(in srgb, var(--white) 6%, transparent);
   --pill-fill: var(--control-fill);
   --pill-fill-hover: var(--control-fill-hover);
   --border: color-mix(in srgb, var(--foreground) 8%, transparent);
@@ -432,6 +433,7 @@
     --muted-foreground: var(--neutral-600);
     --placeholder-foreground: var(--neutral-500);
     --item-hover: color-mix(in srgb, black 5%, transparent);
+    --skeleton: color-mix(in srgb, black 8%, transparent);
     --pill-fill: var(--control-fill);
     --pill-fill-hover: var(--control-fill-hover);
     --border: var(--neutral-200);
@@ -555,6 +557,7 @@
   --muted-foreground: var(--neutral-600);
   --placeholder-foreground: var(--neutral-500);
   --item-hover: color-mix(in srgb, black 5%, transparent);
+  --skeleton: color-mix(in srgb, black 8%, transparent);
   --pill-fill: var(--control-fill);
   --pill-fill-hover: var(--control-fill-hover);
   --border: var(--neutral-200);

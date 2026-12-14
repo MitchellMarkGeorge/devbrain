@@ -48,3 +48,23 @@
   font-size: inherit;
   line-height: inherit;
 }
+
+/*
+ * While Home's reads are slow: the greeting's and the summary's bars, each in a box of its line's
+ * height, so the words land where their bars were
+ */
+.pendingHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.pendingGreeting {
+  display: flex;
+  align-items: center;
+  height: var(--text-title-greeting-leading);
+}
+.pendingSummary {
+  display: flex;
+  align-items: center;
+  height: var(--text-base-leading);
+}
