@@ -84,20 +84,27 @@ off the canvas, `shadow-overlay` and `shadow-dialog` float what's above it. (`sh
 
 ### Text
 
-| Token                    | Job                                                                                              | Dark          | Light         |
-| ------------------------ | ------------------------------------------------------------------------------------------------ | ------------- | ------------- |
-| `foreground-strong`      | Titles and the names in rows                                                                     | `neutral-200` | `neutral-900` |
-| `foreground`             | Body: descriptions, labels, a note's text                                                        | `neutral-300` | `neutral-800` |
-| `muted-foreground`       | Secondary: metadata, menu icons, the sidebar                                                     | `neutral-400` | `neutral-600` |
-| `placeholder-foreground` | Placeholders: an empty field's hint, "Untitled", "Start writing…" (a step quieter, 3:1 at least) | `neutral-500` | `neutral-500` |
-| `on-primary`             | On `primary`                                                                                     | `neutral-950` | `white`       |
+| Token                    | Job                                                                                                                                         | Dark          | Light         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------- |
+| `foreground-strong`      | Titles and the names in rows                                                                                                                | `neutral-200` | `neutral-900` |
+| `foreground`             | Body: descriptions, labels, a note's text                                                                                                   | `neutral-300` | `neutral-800` |
+| `muted-foreground`       | Secondary: metadata, menu icons, the sidebar                                                                                                | `neutral-400` | `neutral-600` |
+| `placeholder-foreground` | Placeholders only, never labels: an empty field's hint, "Untitled", "Start writing…" (a step quieter, 3:1 at least: a deliberate exception) | `neutral-500` | `neutral-500` |
+| `on-primary`             | On `primary`                                                                                                                                | `neutral-950` | `white`       |
 
 Three tiers, each passing AA on every surface; below the muted tier, hierarchy comes from size and
 weight. Light's muted tier is `neutral-600` (`neutral-500` is 4.3:1 on the `neutral-100` canvas),
 and its body is `neutral-800`, so long text (notes, task descriptions) sits clearly above it. A
 placeholder is not a tier of written text: it stands for what isn't there yet, so it sits a step
-under the muted tier (`neutral-500` in both themes: 4.2:1 on the dark panel, 4.7:1 on white),
-checked at 3:1 by `npm run contrast`.
+under the muted tier (`neutral-500` in both themes: 4.2:1 on the dark panel, 3.8:1 on a dark card
+or dialog, 4.7:1 on white), checked at 3:1 by `npm run contrast`.
+
+That is a **deliberate exception** to WCAG 1.4.3, which counts placeholder text as text (4.5:1),
+decided in phase 4's review (C4): at 4.5:1 an empty field would read as filled, and dark's
+placeholder would sit almost on the muted tier. It covers placeholder text only: the hint in an
+empty field, an empty title, the editor's empty line. Anything the user reads to know what a value
+is (a property's label, a section's name, a group label) is text, and takes `muted-foreground` or
+stronger, never the placeholder grey.
 
 ### Lines
 
@@ -130,7 +137,9 @@ and on a hovered row alike. Lines are the last resort (principle 2).
 - **Selection controls:** a checkbox or radio rests on `check-edge` (about 2.5:1) and comes up to
   `check-edge-hover` (over 3:1) on hover and focus; checked is the accent, with its mark in
   `on-accent`. A switch is
-  `switch-off` with a `switch-thumb`, and the accent when on.
+  `switch-off` with a `switch-thumb` inside a 1px inset edge in `check-edge-hover` (the track alone
+  is about 1.4:1, too faint to be its boundary), the edge stepping up to `muted-foreground` on
+  hover; on, it is the accent with no edge.
 - **The sidebar's current page** is a chip: `nav-current` with `shadow-nav-current`.
   `sidebar-accent` is its hover.
 - **A group heading's band** is `group-band`, the group's colour only on its glyph.
@@ -143,7 +152,8 @@ and on a hovered row alike. Lines are the last resort (principle 2).
 
 - One meaning each, each with its own icon shape: `status-*`, `priority-*`, `health-*`,
   `date-today`, `date-overdue`, `warning`. Light uses deeper steps so they read on white and on a
-  hovered row; in dark, the in-progress and completed glyphs are a step deeper too (`amber-500`,
+  hovered row (amber text, `date-today` and `warning`, is `amber-800`, so it holds 4.5:1 on a
+  selected row's `accent-tint` too; amber glyphs stay `amber-700`); in dark, the in-progress and completed glyphs are a step deeper too (`amber-500`,
   `green-600`), so they mark rather than glow on near-black.
 - **One red.** In dark everything red is `red-400`. In light, red text (`danger`, `date-overdue`) is
   `red-700` and red glyphs (`status-overdue`, `priority-high`, `health-off-track`) `red-600`, which

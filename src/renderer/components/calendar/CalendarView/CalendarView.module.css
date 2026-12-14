@@ -367,9 +367,7 @@
   .event:focus-visible .block.block,
   .event:focus-visible .chip.chip,
   .event:focus-visible .line {
-    box-shadow:
-      0 0 0 2px var(--panel),
-      0 0 0 4px var(--focus-ring);
+    box-shadow: var(--shadow-focus);
   }
   /* a selected item's ×, where the view removes items (`onEventRemove`): in its corner, on hover or
      focus */
@@ -399,7 +397,7 @@
   }
   .remove:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--shadow-focus);
   }
   /* you declined */
   .declined {
