@@ -131,8 +131,9 @@ holds a copy of the data that lags the cache by a render, and draws a frame with
   A list is paged, so the item may be on a page not loaded, and the list may not be loaded yet,
   which draws a placeholder ("Workspace", the default colour) for a frame. The open workspace is
   `workspaces.current`, any other `workspaces.get`. What an item shows of a related one comes with
-  it, as a task carries its `project`. Finding a row in the list you draw (a picker's options, a
-  row's menu) is fine; a part that needs every item of a list loads every page (`useEveryPage`).
+  it, as a task carries its `project` and an event its `calendar`. Finding a row in the list you
+  draw (a picker's options, a row's menu) is fine; a part that needs every item of a list loads
+  every page (`useEveryPage`).
 - A loader's priming is gone once nothing has drawn the query for `gcTime` (5 minutes), and a
   route already shown reruns its loader in the background, without waiting. Small queries drawn
   app-wide that a part draws again on mounting (the workspaces, the settings) are kept for good:

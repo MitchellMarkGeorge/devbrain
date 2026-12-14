@@ -381,34 +381,28 @@ export class FakeMain {
           ),
           [],
         ];
-      case 'events.get': {
-        // as core reads one event: with its calendar's colour
-        const found = event();
-        const calendar = store.calendars.find((c) => c.id === found.calendarId);
-        return [{ ...found, calendarColor: calendar?.color ?? null }, []];
-      }
+      case 'events.get':
+        return [store.read(event()), []];
       case 'events.getInstance': {
         // as core resolves a ref: a meeting's row, else the series at the meeting, or the event
         const found = store.find(args.eventId);
         if (!found) throw new RemoteError('not_found', `${String(args.eventId)} not found`);
         const instance = store.instance(found, args.originalStart as OriginalStart | undefined);
-        const calendar = store.calendars.find((c) => c.id === instance.event.calendarId);
-        return [
-          { ...instance, event: { ...instance.event, calendarColor: calendar?.color ?? null } },
-          [],
-        ];
+        return [{ ...instance, event: store.read(instance.event) }, []];
       }
       case 'events.create':
-        return [store.create(args as never), ['event']];
+        return [store.read(store.create(args as never)), ['event']];
       case 'events.update':
-        return [store.update(event().id, fields as never), ['event']];
+        return [store.read(store.update(event().id, fields as never)), ['event']];
       case 'events.updateOccurrence':
         return [
-          store.updateOccurrence(
-            seriesId,
-            originalStartAt as OriginalStart,
-            scope as 'this' | 'following',
-            fields as never,
+          store.read(
+            store.updateOccurrence(
+              seriesId,
+              originalStartAt as OriginalStart,
+              scope as 'this' | 'following',
+              fields as never,
+            ),
           ),
           ['event'],
         ];

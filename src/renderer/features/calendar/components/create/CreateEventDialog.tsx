@@ -143,7 +143,9 @@ export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventD
   const descriptionRef = useRef<RichTextEditorHandle>(null);
   const [saving, setSaving] = useState(false);
 
-  const calendar = calendarId ?? defaultCalendar(calendars)?.id;
+  // the one picked from the options, or the default
+  const calendar =
+    calendars.find((option) => option.id === calendarId) ?? defaultCalendar(calendars);
   const meetingUrl = meetingUrlOf(meeting);
   const validTimes = allDay || end.getTime() > start.getTime();
   const canCreate = title.trim().length > 0 && !saving && meetingUrl !== null && validTimes;
@@ -191,7 +193,7 @@ export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventD
         title: title.trim(),
         ...timing,
         ...(rule && { recurrenceRule: rule }),
-        ...(calendar && { calendarId: calendar }),
+        ...(calendar && { calendarId: calendar.id }),
         ...(location.trim() && { location: location.trim() }),
         ...(meetingUrl && { meetingUrl }),
         ...(description && { description }),
