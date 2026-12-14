@@ -366,7 +366,7 @@
   }
   /* on a filled row (pointed at, selected, a menu open) a pill steps up, so it never sinks into it */
   .row:is(:hover, :focus-visible, [data-state], [data-selected], [data-menu-open]) {
-    --control-fill: color-mix(in srgb, var(--control-fill-hover) 70%, transparent);
+    --control-fill: color-mix(in oklab, var(--control-fill-hover) 70%, transparent);
   }
   /* the last pill of a group is on top: it gives way after the stack, by shortening its label */
   .slot:last-child {

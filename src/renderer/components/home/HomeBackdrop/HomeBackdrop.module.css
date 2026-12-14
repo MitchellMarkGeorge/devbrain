@@ -52,7 +52,7 @@
     left: calc(var(--sun-x) - var(--sun-width));
     width: calc(var(--sun-width) * 2);
     --light: color-mix(
-      in srgb,
+      in oklab,
       color-mix(in oklch, var(--sun-to) var(--day-mix), var(--sun-from))
         calc(var(--sun-strength) * var(--gain) * 1.15),
       transparent
@@ -66,7 +66,7 @@
     left: -40%;
     width: 180%;
     --light: color-mix(
-      in srgb,
+      in oklab,
       color-mix(in oklch, var(--sky-to) var(--day-mix), var(--sky-from))
         calc(var(--sky-strength) * var(--gain) * 1.15),
       transparent

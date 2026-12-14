@@ -33,6 +33,15 @@ export default defineConfig({
         },
       },
       {
+        // the build scripts' own code (the token generator's colour maths): in Node
+        extends: true,
+        test: {
+          name: 'scripts',
+          environment: 'node',
+          include: ['scripts/**/*.test.mts'],
+        },
+      },
+      {
         // the renderer's: in a DOM (happy-dom, in Node), as it always runs with a window
         extends: true,
         test: {

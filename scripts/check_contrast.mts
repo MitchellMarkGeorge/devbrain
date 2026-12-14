@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { blend, converter, formatHex, wcagContrast, type Rgb } from 'culori';
+import { clip, resolveColour } from './lib/colour.mts';
 
 const toRgb = converter('rgb');
 
@@ -13,8 +14,10 @@ const toRgb = converter('rgb');
  * - non-text (3:1, WCAG 1.4.11): what marks a control's state or focus (`ring`, `primary`) and the
  *   small glyphs that carry a status (`status-*`, `priority-high`, `health-*`).
  *
- * `var()` and `color-mix(in srgb, X N%, transparent)` are resolved as the generator writes them;
- * culori parses, blends and measures the colours (its `wcagContrast` is WCAG 2's ratio). A
+ * `var()`, `oklch()` and `color-mix(in oklab, …)` are resolved as the generator writes them
+ * (scripts/lib/colour.mts), and each colour is measured clipped to sRGB: what an sRGB screen shows,
+ * and the conservative case for a wide-gamut one, which shows the palette's few out-of-sRGB steps
+ * with more chroma. culori blends and measures the colours (its `wcagContrast` is WCAG 2's ratio). A
  * translucent surface (the hovered row) is drawn over the page, a translucent foreground over its
  * surface. Pairs that fail and have a planned fix are listed in KNOWN_FAILURES, each with the step
  * that fixes it: they are reported but don't fail the run, so it fails only on a new pair. A known
@@ -135,27 +138,8 @@ function themes(css: string): Record<Theme, Map<string, string>> {
   };
 }
 
-/**
- * A token's colour: `var()` is followed to its value, `color-mix(in srgb, X N%, transparent)` is X
- * at N% of its alpha (as the generator writes `{token} / N%`), and anything else is parsed by culori.
- */
-function resolve(value: string, vars: Map<string, string>): Rgb {
-  const v = value.replace(/\/\*.*?\*\//g, '').trim();
-  const ref = /^var\(--([\w-]+)\)$/.exec(v);
-  if (ref) {
-    const next = vars.get(ref[1]);
-    if (next === undefined) throw new Error(`--${ref[1]} is not defined`);
-    return resolve(next, vars);
-  }
-  const mix = /^color-mix\(in srgb, (.+) (\d+(?:\.\d+)?)%, transparent\)$/.exec(v);
-  if (mix) {
-    const colour = resolve(mix[1], vars);
-    return { ...colour, alpha: ((colour.alpha ?? 1) * Number(mix[2])) / 100 };
-  }
-  const colour = toRgb(v);
-  if (!colour) throw new Error(`can't resolve ${v}`);
-  return colour;
-}
+/** A token's colour as an sRGB screen shows it: resolved, then clipped to sRGB. */
+const resolve = (value: string, vars: Map<string, string>): Rgb => clip(resolveColour(value, vars));
 
 const opaque = (colour: Rgb) => (colour.alpha ?? 1) === 1;
 

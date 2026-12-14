@@ -63,6 +63,20 @@ as a recipe (`{foreground} / 4%`) so a derived colour says what it derives from.
 checks each text tier on each surface (4.5:1) and each glyph and control edge (3:1), in both
 themes.
 
+**Colours are OKLCH, and mix in oklab.** The palette is Tailwind v4's, stored as Tailwind defines
+it (`oklch(63.7% 0.237 25.331)` for `red-500`), not as hex: a few steps (the saturated reds,
+blues, violets, greens and ambers) lie outside sRGB, and a wide-gamut (P3) screen shows them in full
+where hex would clip them. Black and white stay `#000000` and `#ffffff`. Every `color-mix()`, in
+`tokens.css` and in the components' and the website's CSS, is `in oklab`, as Tailwind's are: a
+tint or a hover mixed in oklab keeps its hue and changes evenly in lightness. A token at an
+opacity (`{foreground} / 4%`) is written `color-mix(in oklab, var(--foreground) 4%, transparent)`,
+which only scales its alpha. Hex is written only where a native API takes nothing else: the
+window's colours main hands Electron (`WINDOW_BACKGROUND`, `WINDOW_FOREGROUND`,
+`TITLE_BAR_BACKGROUND`) and the OAuth pages' colours, generated into `src/common/theme.ts` as each
+colour clipped to sRGB, which is the hex Tailwind publishes for each step. `npm run contrast`
+measures the clipped colour too: what an sRGB screen shows, and the conservative case on a P3 one.
+A colour the user picks (a project's, a calendar's) is still stored as `#rrggbb`.
+
 ### Surfaces
 
 | Token      | Job                                                                 | Dark                 | Light          |

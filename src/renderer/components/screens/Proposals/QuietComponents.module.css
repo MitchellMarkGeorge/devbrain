@@ -62,9 +62,9 @@
   .primary {
     background: var(--primary);
     box-shadow:
-      inset 0 1px 0 color-mix(in srgb, var(--white) 16%, transparent),
-      inset 0 0 0 1px color-mix(in srgb, black 12%, transparent),
-      0 1px 2px color-mix(in srgb, black 20%, transparent),
+      inset 0 1px 0 color-mix(in oklab, var(--white) 16%, transparent),
+      inset 0 0 0 1px color-mix(in oklab, black 12%, transparent),
+      0 1px 2px color-mix(in oklab, black 20%, transparent),
       var(--q-ring, 0 0 transparent);
     color: var(--on-primary);
   }
@@ -74,7 +74,7 @@
     color: var(--on-primary);
   }
   .primary .keys {
-    color: color-mix(in srgb, var(--on-primary) 70%, transparent);
+    color: color-mix(in oklab, var(--on-primary) 70%, transparent);
   }
 
   /* ghost: no surface until pointed at; toolbars, menus' neighbours, dense rows of actions */
@@ -346,7 +346,7 @@
     background: var(--q-item-hover);
   }
   .dayOutside {
-    color: color-mix(in srgb, var(--muted-foreground) 55%, transparent);
+    color: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
   }
   /* today: the calendar's red chip with a white number (now-indicator, 4.8:1), in every picker */
   .dayToday,
@@ -465,7 +465,7 @@
     height: 12px;
     border-radius: var(--radius-full);
     background: var(--switch-thumb);
-    box-shadow: 0 1px 2px color-mix(in srgb, black 30%, transparent);
+    box-shadow: 0 1px 2px color-mix(in oklab, black 30%, transparent);
     transition: transform var(--duration-normal) var(--ease-out);
   }
   .switch[aria-checked='true'] {

@@ -6,7 +6,7 @@
     width: var(--spinner-size);
     height: var(--spinner-size);
     box-sizing: border-box;
-    border: 2px solid color-mix(in srgb, currentColor 20%, transparent);
+    border: 2px solid color-mix(in oklab, currentColor 20%, transparent);
     border-top-color: currentColor;
     border-radius: 50%;
     animation: turn var(--duration-spin) linear infinite;

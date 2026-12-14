@@ -66,7 +66,7 @@
     width: 300px;
     padding: var(--space-6) var(--space-5);
     border-left: 1px solid var(--border);
-    background: color-mix(in srgb, var(--foreground) 2%, var(--panel));
+    background: color-mix(in oklab, var(--foreground) 2%, var(--panel));
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     overflow: auto;
   }

@@ -7,8 +7,8 @@
     gap: var(--space-3);
     padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
     border-radius: var(--radius-xl);
-    background: color-mix(in srgb, var(--notice-tone) 9%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--notice-tone) 22%, transparent);
+    background: color-mix(in oklab, var(--notice-tone) 9%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--notice-tone) 22%, transparent);
     color: var(--foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }

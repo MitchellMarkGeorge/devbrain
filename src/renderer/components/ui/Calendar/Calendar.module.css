@@ -137,7 +137,7 @@
   /* day states (on the cell) */
   /* the days of the months around it: the secondary grey at 55% */
   .outside {
-    color: color-mix(in srgb, var(--muted-foreground) 55%, transparent);
+    color: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
   }
   .disabled {
     opacity: 0.5;
