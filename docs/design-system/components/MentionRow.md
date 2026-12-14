@@ -6,7 +6,7 @@ One item that mentions another, in "Mentioned in": a note, or a task's, project'
 - **Title** in 13px `foreground`, cut to one line ("Untitled" when the source has none).
 - **When the source changed**, right-aligned in 12px `muted-foreground`: `formatRelative` within a week ("2h ago", "Yesterday"), then `formatDate` ("Jun 18").
 - **No preview text**: the row names the source, it doesn't quote it.
-- Hover and keyboard focus fill it with `row-selected`; keyboard focus is the hover fill outlined in `focus-ring` (an inset 1px ring), as a list's rows (`TaskRow`, `ListRow`); a click or Enter opens the source (`onOpen`). `state` draws hover or focus for pictures.
+- Hover and keyboard focus fill it with `hover` (`item-hover` in a `PillPopover`, through its `--row-hover`), at 8px corners (`radius-lg`); keyboard focus is the hover fill outlined in `focus-ring` (an inset 1px ring), as a list's rows (`TaskRow`, `ListRow`); a click or Enter opens the source (`onOpen`). `state` draws hover or focus for pictures.
 
 `mention`: core's `Mention` as `mentions.list` returns it (`source`, `updatedAt`). The row carries `data-source-id`.
 

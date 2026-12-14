@@ -105,8 +105,6 @@
   --text-2xl-leading: 32px;
   --text-3xl: 30px;
   --text-3xl-leading: 36px;
-  --text-title-section: 24px;
-  --text-title-section-leading: 32px;
   --text-title-page: 28px;
   --text-title-page-leading: 36px;
   --text-title-greeting: 36px;
@@ -117,7 +115,6 @@
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --tracking-tight: -0.025em;
-  --tracking-widest: 0.1em;
 
   /* Spacing */
   --space-0-5: 2px;
@@ -144,7 +141,6 @@
   --radius-full: 9999px;
 
   /* Shadows */
-  --shadow-pinned: 0 8px 12px -8px var(--pinned-shadow);
   --shadow-segment: inset 0 0 0 1px var(--control-edge), var(--shadow-control);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
   --shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
@@ -169,7 +165,6 @@
   --control-lg: 32px;
   --selection-bar-action: 30px;
   --row-height: 36px;
-  --row-height-comfortable: 40px;
   --group-height: 32px;
   --group-gap: 8px;
   --board-card-gap: 6px;
@@ -238,13 +233,11 @@
   --swatch-blue-tile: var(--blue-900);
   --swatch-indigo-tile: var(--indigo-900);
   --swatch-pink-tile: var(--pink-900);
-  --swatch-red-tint: color-mix(in srgb, var(--swatch-red) 15%, transparent);
   --swatch-amber-tint: color-mix(in srgb, var(--swatch-amber) 15%, transparent);
   --swatch-green-tint: color-mix(in srgb, var(--swatch-green) 15%, transparent);
   --swatch-blue-tint: color-mix(in srgb, var(--swatch-blue) 15%, transparent);
   --swatch-indigo-tint: color-mix(in srgb, var(--swatch-indigo) 15%, transparent);
   --swatch-pink-tint: color-mix(in srgb, var(--swatch-pink) 15%, transparent);
-  --platform-github: var(--neutral-200);
 }
 
 /* 2. Theme: dark, the default */
@@ -275,6 +268,7 @@
   --check-edge: var(--neutral-600); /* DevBrain addition */
   --check-edge-hover: var(--neutral-500); /* DevBrain addition */
   --switch-off: color-mix(in srgb, var(--white) 14%, transparent); /* DevBrain addition */
+  --progress-track: color-mix(in srgb, var(--foreground) 12%, transparent); /* DevBrain addition */
   --switch-thumb: var(--neutral-200); /* DevBrain addition */
   --nav-current: color-mix(in srgb, var(--white) 9%, transparent); /* DevBrain addition */
   --board-lane: color-mix(in srgb, var(--white) 2.5%, transparent); /* DevBrain addition */
@@ -306,21 +300,15 @@
   --placeholder-foreground: var(--neutral-500); /* DevBrain addition */
   --item-hover: color-mix(in srgb, var(--white) 6%, transparent);
   --pill-fill: var(--control-fill);
-  --pill-fill-hover: var(--control-fill-hover);
   --border: color-mix(in srgb, var(--foreground) 8%, transparent);
   --border-strong: color-mix(in srgb, var(--foreground) 12%, transparent); /* DevBrain addition */
   --edge: color-mix(in srgb, var(--foreground) 8%, transparent);
-  --row-selected: color-mix(in srgb, var(--foreground) 5%, transparent);
-  --row-selected-foreground: var(--white);
   --input: color-mix(in srgb, var(--foreground) 12%, transparent);
   --input-fill: color-mix(in srgb, var(--foreground) 4%, transparent);
   --ring: var(--neutral-500);
-  --sidebar-primary: var(--neutral-200);
-  --sidebar-primary-foreground: var(--neutral-900);
   --sidebar-accent: color-mix(in srgb, var(--white) 6%, transparent);
   --sidebar-border: color-mix(in srgb, var(--foreground) 6%, transparent);
   --platform-linear-mark: #f4f5f8; /* DevBrain addition */
-  --pinned-shadow: color-mix(in srgb, black 50%, transparent); /* DevBrain addition */
   --warning: var(--amber-500); /* DevBrain addition */
   --grid-line: color-mix(in srgb, var(--foreground) 5%, transparent); /* DevBrain addition */
   --grid-weekend: color-mix(in srgb, var(--foreground) 2%, transparent); /* DevBrain addition */
@@ -347,9 +335,6 @@
   --syntax-type: var(--amber-300);
   --syntax-property: var(--sky-300);
   --syntax-tag: var(--pink-400);
-  --status-in-progress-tint: color-mix(in srgb, var(--status-in-progress) 15%, transparent);
-  --status-completed-tint: color-mix(in srgb, var(--status-completed) 15%, transparent);
-  --status-overdue-tint: color-mix(in srgb, var(--status-overdue) 15%, transparent);
 
   --shadow-control: 0 1px 2px color-mix(in srgb, black 30%, transparent);
   --shadow-panel:
@@ -409,6 +394,7 @@
     --check-edge: var(--neutral-400);
     --check-edge-hover: var(--neutral-500);
     --switch-off: color-mix(in srgb, black 14%, transparent);
+    --progress-track: var(--neutral-200);
     --switch-thumb: var(--neutral-500);
     --nav-current: var(--white);
     --board-lane: color-mix(in srgb, var(--neutral-900) 3.5%, transparent);
@@ -436,21 +422,15 @@
     --placeholder-foreground: var(--neutral-500);
     --item-hover: color-mix(in srgb, black 5%, transparent);
     --pill-fill: var(--control-fill);
-    --pill-fill-hover: var(--control-fill-hover);
     --border: var(--neutral-200);
     --border-strong: var(--neutral-200);
     --edge: color-mix(in srgb, var(--neutral-950) 10%, transparent);
-    --row-selected: color-mix(in srgb, var(--neutral-950) 5%, transparent);
-    --row-selected-foreground: var(--neutral-950);
     --input: var(--neutral-200);
     --input-fill: transparent;
     --ring: var(--neutral-500);
-    --sidebar-primary: var(--neutral-900);
-    --sidebar-primary-foreground: var(--neutral-50);
     --sidebar-accent: color-mix(in srgb, black 3.5%, transparent);
     --sidebar-border: var(--neutral-200);
     --platform-linear-mark: #222326;
-    --pinned-shadow: color-mix(in srgb, black 8%, transparent);
     --warning: var(--amber-800);
     --grid-line: color-mix(in srgb, var(--foreground) 10%, transparent);
     --grid-weekend: color-mix(in srgb, var(--foreground) 2%, transparent);
@@ -477,9 +457,6 @@
     --syntax-type: var(--amber-700);
     --syntax-property: var(--sky-700);
     --syntax-tag: var(--pink-700);
-    --status-in-progress-tint: color-mix(in srgb, var(--status-in-progress) 15%, transparent);
-    --status-completed-tint: color-mix(in srgb, var(--status-completed) 15%, transparent);
-    --status-overdue-tint: color-mix(in srgb, var(--status-overdue) 15%, transparent);
 
     --shadow-control: 0 1px 2px color-mix(in srgb, black 5%, transparent);
     --shadow-panel:
@@ -533,6 +510,7 @@
   --check-edge: var(--neutral-400);
   --check-edge-hover: var(--neutral-500);
   --switch-off: color-mix(in srgb, black 14%, transparent);
+  --progress-track: var(--neutral-200);
   --switch-thumb: var(--neutral-500);
   --nav-current: var(--white);
   --board-lane: color-mix(in srgb, var(--neutral-900) 3.5%, transparent);
@@ -560,21 +538,15 @@
   --placeholder-foreground: var(--neutral-500);
   --item-hover: color-mix(in srgb, black 5%, transparent);
   --pill-fill: var(--control-fill);
-  --pill-fill-hover: var(--control-fill-hover);
   --border: var(--neutral-200);
   --border-strong: var(--neutral-200);
   --edge: color-mix(in srgb, var(--neutral-950) 10%, transparent);
-  --row-selected: color-mix(in srgb, var(--neutral-950) 5%, transparent);
-  --row-selected-foreground: var(--neutral-950);
   --input: var(--neutral-200);
   --input-fill: transparent;
   --ring: var(--neutral-500);
-  --sidebar-primary: var(--neutral-900);
-  --sidebar-primary-foreground: var(--neutral-50);
   --sidebar-accent: color-mix(in srgb, black 3.5%, transparent);
   --sidebar-border: var(--neutral-200);
   --platform-linear-mark: #222326;
-  --pinned-shadow: color-mix(in srgb, black 8%, transparent);
   --warning: var(--amber-800);
   --grid-line: color-mix(in srgb, var(--foreground) 10%, transparent);
   --grid-weekend: color-mix(in srgb, var(--foreground) 2%, transparent);
@@ -601,9 +573,6 @@
   --syntax-type: var(--amber-700);
   --syntax-property: var(--sky-700);
   --syntax-tag: var(--pink-700);
-  --status-in-progress-tint: color-mix(in srgb, var(--status-in-progress) 15%, transparent);
-  --status-completed-tint: color-mix(in srgb, var(--status-completed) 15%, transparent);
-  --status-overdue-tint: color-mix(in srgb, var(--status-overdue) 15%, transparent);
 
   --shadow-control: 0 1px 2px color-mix(in srgb, black 5%, transparent);
   --shadow-panel:

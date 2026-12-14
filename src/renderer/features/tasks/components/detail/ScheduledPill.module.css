@@ -18,7 +18,7 @@
   align-items: center;
   min-height: var(--control-md);
   padding: 0 var(--space-1) 0 var(--space-2);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
 }
 /* the time the task's sheet was opened at, on the calendar */
 .row[aria-current] {

@@ -5,15 +5,17 @@
     flex-direction: column;
     gap: var(--space-0-5);
     padding: var(--space-1-5);
-    border: 1px solid var(--edge);
     border-radius: var(--radius-xl);
-    background: var(--card);
+    background: var(--board-card);
+    box-shadow:
+      inset 0 0 0 1px var(--board-card-edge),
+      var(--shadow-board-card);
   }
   /* plain: no card, the items on the panel */
   .list[data-variant='plain'] {
     padding: 0;
-    border: 0;
     background: transparent;
+    box-shadow: none;
   }
   .label {
     display: flex;
@@ -41,12 +43,12 @@
   }
   .item:hover,
   .item[data-highlighted] {
-    background: var(--row-selected);
+    background: var(--hover);
   }
   /* keyboard focus: the hover fill, outlined in `focus-ring`, as a list's rows */
   .item:focus-visible {
     outline: none;
-    background: var(--row-selected);
+    background: var(--hover);
     box-shadow: inset 0 0 0 1px var(--focus-ring);
   }
   .text {

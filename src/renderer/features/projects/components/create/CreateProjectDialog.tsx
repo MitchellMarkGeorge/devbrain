@@ -28,7 +28,7 @@ import {
   TaskDraftMeta,
   type TaskDraft,
 } from '@renderer/features/tasks/components/create/TaskDraftComposer';
-import { ProjectTile } from '../colour';
+import { ProjectColourTile } from '../colour';
 import { ProjectStatusPill } from '../ProjectStatusPill';
 import styles from './CreateProjectDialog.module.css';
 
@@ -107,7 +107,7 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
         <KeyScope name="dialog" render={<form onSubmit={onSubmit} />}>
           <CreateDialogBody className={styles.body}>
             <div className={styles.tile}>
-              <ProjectTile color={color} onChange={setColor} />
+              <ProjectColourTile color={color} onChange={setColor} />
             </div>
             <CreateDialogTitleInput
               ref={titleRef}

@@ -279,7 +279,7 @@
     cursor: pointer;
   }
   .highlight {
-    background: color-mix(in oklab, var(--ring) 15%, transparent);
+    background: var(--accent-tint);
   }
   .hidden {
     display: none;
@@ -287,10 +287,12 @@
   /* the "+N more" popover, when nothing opens the day */
   .popover {
     padding: var(--space-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--dialog);
-    box-shadow: var(--shadow-md);
+    /* an overlay, as Popover is: glass and its shadow, no edge */
+    border: none;
+    border-radius: var(--radius-xl);
+    background: var(--overlay);
+    backdrop-filter: blur(24px) saturate(1.5);
+    box-shadow: var(--shadow-overlay);
   }
 
   /* ---------------------------------------------------------------- the content */

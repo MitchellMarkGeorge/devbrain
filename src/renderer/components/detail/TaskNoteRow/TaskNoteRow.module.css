@@ -12,7 +12,7 @@
     height: var(--control-lg);
     padding: 0 var(--space-2);
     border: 0;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     background: none;
     text-align: left;
     cursor: pointer;
@@ -20,11 +20,11 @@
     transition: background-color var(--duration-fast);
   }
   .row:hover {
-    background: var(--row-selected);
+    background: var(--hover);
   }
   /* keyboard focus: the hover fill, outlined in `focus-ring`, as a list's rows */
   .row:focus-visible {
-    background: var(--row-selected);
+    background: var(--hover);
     box-shadow: inset 0 0 0 1px var(--focus-ring);
   }
   .glyph {

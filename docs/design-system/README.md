@@ -79,8 +79,8 @@ Settings groups (`SettingsGroup`) are not on `card`: they sit on `field-fill` wi
 `control-edge` ring, as fields do, so a group reads as the rows it holds rather than a raised card.
 
 Shadows go with them: `shadow-panel` lifts the page (and a docked sheet, a page beside the page)
-off the canvas, `shadow-overlay` and `shadow-dialog` float what's above it. (`shadow-md` and
-`shadow-2xl` remain for the few floating layers phase 2 hasn't reached.)
+off the canvas, `shadow-overlay` and `shadow-dialog` float what's above it, and
+`shadow-board-card` seats a card. (`shadow-md` and `shadow-2xl` remain for the website only.)
 
 ### Text
 
@@ -108,8 +108,8 @@ stronger, never the placeholder grey.
 
 ### Lines
 
-`border` between settings rows and around pills; `input` around fields; `edge` around anything
-raised; `border-strong` inside popovers; `grid-line` (`foreground` at 5% in dark, 10% in light, where 5% vanished on white) for the calendar's hour
+`border` between settings rows and around pills; `control-edge` around fields (inset, on
+`field-fill`); `edge` around anything raised; `border-strong` inside popovers; `grid-line` (`foreground` at 5% in dark, 10% in light, where 5% vanished on white) for the calendar's hour
 and day lines, fainter so the events lead, with `grid-weekend` (2%) shading its weekends. Translucent in dark, so they show on the page, on a card
 and on a hovered row alike. Lines are the last resort (principle 2).
 
@@ -117,12 +117,15 @@ and on a hovered row alike. Lines are the last resort (principle 2).
 
 - **Hover:** `hover` on a pointed-at row or item on the panel or canvas (white 4% / black 4%);
   `item-hover` (white 6% / black 5%) on a highlighted menu item, picker choice or command result,
-  on glass; `row-selected` for a
-  selected row (neighbours join into one block).
+  on glass. One hover per surface: every row on the panel (task, list, home, property and the
+  compact rows) hovers with `hover`; a list inside a popover hovers with `item-hover`
+  (`PillPopover` sets `--row-hover`). A selected row takes `accent-tint` (neighbours join into one
+  block).
 - **The accent** (`accent`: `blue-500` / `blue-600`) marks what is chosen or current, never
   decoration: the selection (`accent-tint` under it), a switch that's on, and focus (`focus-ring`,
-  the accent at full strength outside a 2px gap of the surface's colour: `shadow-focus`). `ring`
-  is the neutral focus outline of the components not yet moved to `shadow-focus`.
+  the accent at full strength outside a 2px gap of the surface's colour: `shadow-focus`; a row's
+  focus is an inset 1px `focus-ring` on its hover fill). `ring`, the old neutral outline, is left
+  for the website only.
 - **The control surface,** one recipe for everything a click acts on that isn't a row (buttons,
   pills, the current view, filter chips, the title bar's search): `control-fill` a step above what
   it sits on, a `control-edge` hairline drawn as an inset ring, `shadow-control` to seat it; each
@@ -181,8 +184,7 @@ and on a hovered row alike. Lines are the last resort (principle 2).
   Geist Mono for code. Bundled (`src/renderer/styles/fonts.css`), so nothing is fetched.
 - **Sizes by job:** `text-sm` (13/20) for UI text (rows, menus, controls, the sidebar);
   `text-body` (14/20) for running text in the editor; `text-xs` (12/16) for metadata, badges,
-  shortcuts and menu labels; `text-title-section` (24/32), `text-title-page` (28/36) for a page or
-  a detail, `text-title-greeting` (36/44) for Home's greeting. The Tailwind scale (`text-base` to
+  shortcuts and menu labels; `text-title-page` (28/36) for a page or a detail, `text-title-greeting` (36/44) for Home's greeting. The Tailwind scale (`text-base` to
   `text-3xl`) stays for what hasn't moved yet.
 - **Weights:** 400 running text and rows, 500 controls, labels and small titles, 600 titles.
 - Figures that line up (dates, times, counts, keys) are `tabular-nums`.
@@ -199,19 +201,18 @@ and on a hovered row alike. Lines are the last resort (principle 2).
   buttons; `pill-sm` (22px) a pill in a list row or a card; `check-size` (16px) a checkbox, a
   radio and a switch's height; `swatch-size` (18px) a colour swatch. Icons are `icon-sm` (12px) in pills
   and small buttons, `icon-button` (14px) in other buttons, `icon-md` (16px) in rows and menus. The selection bar's actions are `selection-bar-action` (30px).
-- **Lists:** `row-height` (36px; `row-height-comfortable`, 40px, for a density setting),
+- **Lists:** `row-height` (36px),
   `group-height` (32px) bands, `group-gap` (8px) above them; on the board `board-card-gap` (6px)
   between cards and around them, lanes from `board-column-min-width` (272px) to
   `board-column-max-width` (340px), `board-column-folded` (44px) for a folded one.
 - **Frame:** `title-bar-height` (44px), `sidebar-width` (240px), `sheet-width`, `menu-width`,
-  `picker-width` (260px), `hover-card-width` (340px), `pill-popover-width` (380px), `dialog-width`, `toast-width`, `content-max-width` (720px) and `home-max-width` (800px), and the
+  `picker-width` (260px), `hover-card-width` (340px), `pill-popover-width` (380px), `dialog-width`, `toast-width`, `content-max-width` (720px) and `home-max-width` (720px), and the
   window's minimum and breakpoints (`window-min-*`, `breakpoint-*`).
 - **Corners nest:** `radius-check` (4px) a checkbox, `radius-md` (6px) inside a control, `radius-lg` (8px) rows, fields and items,
   `radius-xl` (12px) the panel, cards, menus and the sheet, `radius-2xl` (16px) dialogs,
   `radius-full` the control surface; `radius-xs` (2px) for thin bars.
 - **Shadows** as above, plus `shadow-segment` under a segmented control's thumb (the control's
-  edge and drop), `shadow-focus` for the focus ring and `shadow-pinned` under the sidebar's pinned
-  header.
+  edge and drop) and `shadow-focus` for the focus ring.
 
 ### Motion
 
@@ -271,13 +272,13 @@ How the pages use the foundations. Sizes are given as their tokens; until a comp
 
 ### Lists
 
-- **Strokeless rows.** No line between rows. A row is a `row-height` (36px) block with `radius-lg` corners that take `row-selected` on hover and when selected (the same tint; selected also brightens the title). A `muted` band, tinted with the group's colour (5% in dark, 8% in light), heads each group, with `group-gap` (12px) above it. List density is these tokens: 36px rows, or 40px (`row-height-comfortable`) as the comfortable option.
+- **Strokeless rows.** No line between rows. A row is a `row-height` (36px) block with `radius-lg` corners that take `hover` when pointed at and `accent-tint` when selected. A `muted` band, tinted with the group's colour (5% in dark, 8% in light), heads each group, with `group-gap` (8px) above it.
 - **One grid.** Every row is a CSS grid of named areas, its parts 8px apart, laid out as `TaskRow`'s: a 16px checkbox strip 8px from the edge, the status icon (or a row's glyph) in a 24px slot 32px in, the title from 64px, then the right side, its date right-aligned in a 60px column. `ListRow` (notes, projects, Trash) and `TaskRowSkeleton` keep that geometry, so whatever shares a list lines up; the compact `LinkedTaskRow` and `DraftTaskRow` use the same kind of grid at their own sizes.
 - **Title first.** The task name leads, then pills: a synced task's `SourcePill` (provider logo and key), a subtask's parent pill, and the subtask count (`ProgressRing` and "3/4"). Entity pills, priority and date stay on the right, as in Nova.
 - **The status icon is a button.** Clicking it, or pressing `S` on a focused row, opens the `StatusMenu`; `1`, `2`, `3` pick. A synced task's status is its provider's, so its icon is not a button and opens no menu. An overdue task (open, due before today) keeps its icon; its date shows it, in `date-overdue`.
 - **Leading control.** The selection checkbox lives in a strip left of the status icon. It appears on hover and keyboard focus, and on every row once anything is selected. `X` toggles the focused row.
 - **Keys are the app's, not the row's.** ↑/↓, Home/End, ↵, `X`, `S`, `1`–`3`, `F` and ⌘⌫ are the default keymap's list commands (`src/renderer/keyboard`), so a Vim keymap can rebind them. `TaskRow` and `TaskList` bind no keys: the list exposes what the keys do (move focus, select, open the status menu) through its ref, and the page supplies open, status, favorite and trash.
-- **Row states.** Rest, hover (`row-selected`, the selected tint), selected (`row-selected` with `row-selected-foreground` titles; neighbouring selected rows join into one block), keyboard focus (the hover tint with a 1px `ring` outline around the whole row, no halo: an inset shadow, so a row has no border and its paddings measure from its edge), completed (the title in `muted-foreground`, not struck through), overdue (the date in `date-overdue`), a subtask under its parent in the tasks pages' lists (indented, joined to it by guide lines: `TaskRow`'s tree).
+- **Row states.** Rest, hover (`hover`), selected (`accent-tint`; neighbouring selected rows join into one block), keyboard focus (the hover fill with a 1px `focus-ring` line around the whole row, no halo: an inset shadow, so a row has no border and its paddings measure from its edge), completed (the title in `muted-foreground`, not struck through), overdue (the date in `date-overdue`), a subtask under its parent in the tasks pages' lists (indented, joined to it by guide lines: `TaskRow`'s tree).
 - **Selection bar.** While rows are selected, a `SelectionBar` floats over the bottom of the list: the count, then Status, Priority, Due date (the `DatePicker`), Move (Change project), more, and clear.
 - **Grouped list.** `GroupHeading` is a `group-height` (32px) band in one line, `muted` with the group's colour mixed in (5% in dark, 8% in light): the group's 14px icon in its colour, the title and the count ("Auth Overhaul 12"; an event adds its time, "Mitchell / Jesse 1:1 Today, 10:00 AM 1"), and a "+" on hover. In a grouped `TaskList` it sticks to the top of the list while its group scrolls.
 - **Board.** Open `BoardColumn`s (no panel, 24px apart) hold borderless filled `BoardCard`s (`card`): the title, then the task's relations as the same pills a task row uses (source, subtasks, event or note, project), wrapping as needed, then priority (a pill with its gauge and name, as on the task page) and the date. Hover lightens the card, with no outline; completed cards go darker; each open column ends with a dashed "Add task" slot.
@@ -422,7 +423,7 @@ come from `tokens.json` through `npm run tokens` (`BROWSER_PAGE_COLOURS` and `BR
 
 Two kinds of page, one rule each:
 
-- **Document pages centre a capped column**, like Notion: a note and a task at `content-max-width` (720px), Settings and Integrations too. Home centres its own column at `home-max-width` (800px), and down the page as well while it fits (see Home). The header (breadcrumb, star, "…" menu) still spans the page; on a wide window the margins grow and the column keeps its width. Menus anchored to the content (the slash menu, pickers under the property pills) move with it.
+- **Document pages centre a capped column**, like Notion: a note and a task at `content-max-width` (720px), Settings and Integrations too. Home centres its own column at `home-max-width` (720px), and down the page as well while it fits (see Home). The header (breadcrumb, star, "…" menu) still spans the page; on a wide window the margins grow and the column keeps its width. Menus anchored to the content (the slash menu, pickers under the property pills) move with it.
 - **Workspace pages use the full width**: lists, the board, the calendar, and a project's page (its 1056px column of task groups and tabs nearly fills the window already).
 
 ### Scrollbars

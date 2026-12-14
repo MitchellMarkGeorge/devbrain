@@ -5,14 +5,16 @@
     display: grid;
     place-items: center;
     padding: 0;
-    border: 1px solid var(--edge);
-    background: var(--dialog);
+    /* overlays on the table, drawn as a menu's glass: no edge of their own */
+    border: none;
+    background: var(--overlay);
+    backdrop-filter: blur(24px) saturate(1.5);
     color: var(--muted-foreground);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-overlay);
     cursor: pointer;
     transition:
       background-color var(--duration-fast),
-      border-color var(--duration-fast),
+      box-shadow var(--duration-fast),
       color var(--duration-fast);
   }
   .handle {
@@ -28,13 +30,16 @@
     width: 14px;
     height: var(--control-sm);
   }
+  /* the hover fill over its glass, as a menu item's */
   .handle:hover {
-    background: var(--item-hover);
+    background: linear-gradient(var(--item-hover) 0 0), var(--overlay);
     color: var(--foreground);
   }
-  /* its menu is open, or it is being dragged: the selection's blue */
+  /* its menu is open, or it is being dragged: the selection's blue, edged in it */
   .handle[data-active] {
-    border-color: var(--accent);
+    box-shadow:
+      inset 0 0 0 1px var(--accent),
+      var(--shadow-overlay);
     background: color-mix(in oklab, var(--accent) 20%, var(--dialog));
     color: var(--accent);
   }
@@ -48,7 +53,9 @@
     border-radius: var(--radius-full);
   }
   .insert:hover {
-    border-color: var(--accent);
+    box-shadow:
+      inset 0 0 0 1px var(--accent),
+      var(--shadow-overlay);
     background: color-mix(in oklab, var(--accent) 20%, var(--dialog));
     color: var(--accent);
   }

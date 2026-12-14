@@ -54,7 +54,7 @@
     cursor: pointer;
   }
   .trigger:hover {
-    background: var(--row-selected);
+    background: var(--hover);
   }
   .trigger:focus-visible {
     outline: none;

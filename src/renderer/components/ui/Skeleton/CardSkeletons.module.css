@@ -4,9 +4,11 @@
   .card {
     display: flex;
     min-width: 0;
-    border: 1px solid var(--edge);
     border-radius: var(--radius-xl);
-    background: var(--card);
+    background: var(--board-card);
+    box-shadow:
+      inset 0 0 0 1px var(--board-card-edge),
+      var(--shadow-board-card);
   }
   .note {
     flex-direction: column;

@@ -4,7 +4,7 @@ import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import { KeyScope } from '@renderer/keyboard';
 // the app's own New project styles and tile
 import project from '@renderer/features/projects/components/create/CreateProjectDialog.module.css';
-import { ProjectTile } from '@renderer/features/projects/components/colour';
+import { ProjectColourTile } from '@renderer/features/projects/components/colour';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ArrowRight, Calendar, Time, Place, Add, Repeat, Meeting, Close } from '../../ui/icons';
 import { Button } from '../../ui/Button';
@@ -382,7 +382,7 @@ export const CreateProject: Story = {
             <KeyScope name="dialog" render={<form onSubmit={(event) => event.preventDefault()} />}>
               <CreateDialogBody className={project.body}>
                 <div className={project.tile}>
-                  <ProjectTile color="#2b7fff" onChange={() => undefined} />
+                  <ProjectColourTile color="#2b7fff" onChange={() => undefined} />
                 </div>
                 <CreateDialogTitleInput defaultValue="Passkey Support" aria-label="Name" />
                 <CreateDialogProperties className={project.properties}>

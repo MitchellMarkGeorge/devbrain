@@ -5,11 +5,13 @@
     align-items: center;
     gap: var(--space-0-5);
     padding: var(--space-1);
-    border: 1px solid var(--edge);
-    border-radius: var(--radius-lg);
-    background: var(--dialog);
+    /* an overlay, as a menu is: glass, 12px corners round 8px buttons 4px in */
+    border: none;
+    border-radius: var(--radius-xl);
+    background: var(--overlay);
+    backdrop-filter: blur(24px) saturate(1.5);
     color: var(--foreground);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-overlay);
   }
   .separator {
     flex: none;
@@ -29,7 +31,7 @@
     height: var(--control-sm);
     padding: 0;
     border: 0;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     background: transparent;
     color: var(--muted-foreground);
     cursor: pointer;
@@ -62,7 +64,7 @@
   .block {
     padding: 0 10px;
     color: var(--foreground);
-    font: var(--font-weight-medium) 13px / var(--text-sm-leading) var(--font-sans);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
   .chevron {
     color: var(--muted-foreground);
@@ -71,7 +73,7 @@
   .letter {
     margin-top: -3px;
     color: var(--foreground);
-    font: var(--font-weight-medium) 15px / 1 var(--font-sans);
+    font: var(--font-weight-medium) var(--text-md) / 1 var(--font-sans);
   }
   .colourBar {
     position: absolute;

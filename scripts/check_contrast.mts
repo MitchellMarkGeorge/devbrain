@@ -30,7 +30,7 @@ const NON_TEXT = 3;
 
 // the window's surfaces (`canvas` under the sidebar, `panel` the page, `overlay` the glass, drawn
 // here over the page, and `dialog`), then the page's: `hover` is a pointed-at row, `accent-tint` a
-// selected one, `row-selected` the older tint some lists still draw
+// selected one, `board-card` a card's
 const SURFACES = [
   'canvas',
   'panel',
@@ -42,10 +42,10 @@ const SURFACES = [
   'item-hover',
   'hover',
   'accent-tint',
-  'row-selected',
+  'board-card',
 ];
 // the glyphs and controls sit on the page, on cards and on a hovered or selected row
-const GLYPH_SURFACES = ['panel', 'card', 'hover', 'accent-tint', 'row-selected'];
+const GLYPH_SURFACES = ['panel', 'card', 'board-card', 'hover', 'accent-tint'];
 
 // the control surface (buttons, pills, fields, the segmented control's thumb), on the page and in
 // a dialog: `a@b` is `a` drawn over `b`
@@ -155,7 +155,6 @@ const CHECKS: Check[] = [
     surfaces: ['panel', 'muted', 'card', 'segment-track'],
     min: TEXT,
   },
-  { group: 'text', foreground: 'row-selected-foreground', surfaces: ['row-selected'], min: TEXT },
   // the sidebar's labels on its hovered and current item
   { group: 'text', foreground: 'muted-foreground', surfaces: ['sidebar-accent'], min: TEXT },
   { group: 'text', foreground: 'foreground-strong', surfaces: ['sidebar-accent'], min: TEXT },
@@ -196,7 +195,6 @@ const CHECKS: Check[] = [
   // today in a date picker: a white number on the red chip
   { group: 'colour', foreground: 'white', surfaces: ['now-indicator'], min: TEXT },
   // focus and control state
-  { group: 'controls', foreground: 'ring', surfaces: ['panel', 'card', 'dialog'], min: NON_TEXT },
   {
     group: 'controls',
     foreground: 'focus-ring',
@@ -208,14 +206,14 @@ const CHECKS: Check[] = [
   {
     group: 'controls',
     foreground: 'focus-ring',
-    surfaces: ['hover', 'row-selected', 'row-selected@dialog', 'item-hover@overlay'],
+    surfaces: ['hover', 'hover@dialog', 'item-hover@overlay'],
     min: NON_TEXT,
   },
   // a checkbox's edge when it is there to be found (hover, focus): its rest is subdued on purpose
   {
     group: 'controls',
     foreground: 'check-edge-hover',
-    surfaces: ['panel', 'card', 'dialog', 'overlay', 'hover', 'accent-tint', 'row-selected'],
+    surfaces: ['panel', 'card', 'dialog', 'overlay', 'hover', 'accent-tint'],
     min: NON_TEXT,
   },
   {
@@ -229,7 +227,7 @@ const CHECKS: Check[] = [
   {
     group: 'controls',
     foreground: 'accent',
-    surfaces: ['panel', 'card', 'dialog', 'hover', 'accent-tint', 'row-selected'],
+    surfaces: ['panel', 'card', 'dialog', 'hover', 'accent-tint'],
     min: NON_TEXT,
   },
   { group: 'controls', foreground: 'on-accent', surfaces: ['accent'], min: NON_TEXT },
@@ -327,7 +325,6 @@ const BOUNDARIES: Check[] = [
     surfaces: ['panel', 'card', 'dialog'],
     min: NON_TEXT,
   },
-  { group: 'boundaries', foreground: 'input', surfaces: ['panel', 'dialog'], min: NON_TEXT },
   {
     group: 'boundaries',
     foreground: 'check-edge',

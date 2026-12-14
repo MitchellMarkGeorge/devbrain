@@ -65,7 +65,7 @@ export const OnCard: Story = {
         padding: 12,
         borderRadius: 'var(--radius-lg)',
         background: 'var(--dialog)',
-        boxShadow: '0 0 0 1px var(--edge), var(--shadow-md)',
+        boxShadow: 'var(--shadow-dialog)',
       }}
     >
       <Calendar today={TODAY} defaultMonth={TODAY} mode="single" selected={new Date(2026, 5, 24)} />
