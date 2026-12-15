@@ -38,7 +38,7 @@ import { CreateEventOptions, OccurrenceRef, OccurrenceScope, UpdateEventOptions 
 import {
   allDayTimes,
   withAllDayDates,
-  type EventColumns,
+  type EventRow,
   type EventRecord,
   type StoredTiming,
   type Timing,
@@ -550,7 +550,7 @@ export class EventService {
     const oneOffStart = rule === null ? at : null;
 
     const { startingId, createdId, movedIds, removed } = this.db.transaction((tx) => {
-      let starting: EventColumns;
+      let starting: EventRow;
       let createdId: EventId | null = null;
       if (atFirst) {
         starting = withAllDayDates(
@@ -1091,11 +1091,11 @@ function cancelledStarts(tx: Db, seriesId: EventId): OriginalStart[] {
 function followSeries(
   tx: Db,
   from: Pick<Event, 'id'>,
-  series: EventColumns,
+  series: EventRow,
   exceptions: {
-    overrides: EventColumns[];
+    overrides: EventRow[];
     cancelled: OriginalStart[];
-    fields: Partial<EventColumns>;
+    fields: Partial<EventRow>;
     retimed: boolean;
   },
 ): { keptIds: EventId[]; removed: RemovedOccurrences } {
@@ -1167,7 +1167,7 @@ function lengthFrom(row: Timing, series: Timing): Partial<Timing> {
  * collision-safe order) when the moved start is one it has and didn't have before, so a note on
  * Dec 15 at 10:30 is on Dec 15 at 11:00; the others stay, no longer in the series (instanceOf).
  */
-function followLinks(tx: Db, before: EventColumns, after: EventColumns): LinkChanges {
+function followLinks(tx: Db, before: EventRow, after: EventRow): LinkChanges {
   const shift = movedStarts(before, after);
   if (!shift) return noLinkChanges();
   const starts = linkedStarts(

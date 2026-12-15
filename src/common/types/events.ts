@@ -35,7 +35,7 @@ export enum EventResponse {
  *   rrule input is a DTSTART in timeZone followed by the rule, and its exdate input is exdates.
  * - A moved or edited occurrence of a series is its own row, with seriesId and originalStartAt.
  */
-export type Event = EventFields & AllDayDates;
+export type Event = EventFields & EventDetails & AllDayDates;
 
 /**
  * An all-day event's dates, or none for a timed one: `startDate` and `endDate` are set exactly when
@@ -70,20 +70,26 @@ interface EventFields extends Model<EventId> {
   meetingUrl: string | null;
   // the event's own colour; null means its calendar's
   color: string | null;
-  // its calendar, on every read: what draws an event shows its calendar's name and colour from
-  // here, never by finding the calendar in `calendars.list`. `color` stays the event's own, so the
-  // two can be told apart.
+}
+
+/**
+ * What every read of an event adds to its row (core's `withEventDetails`): it is never stored on
+ * the event itself.
+ */
+export interface EventDetails {
+  // its calendar: what draws an event shows its calendar's name and colour from here, never by
+  // finding the calendar in `calendars.list`. `color` stays the event's own, so the two can be told
+  // apart.
   calendar: CalendarSummary;
-  // set on every read
   // on a series: the original starts of the occurrences it no longer has, cancelled or replaced by
   // their own row (days, for an all-day series); empty for anything else
-  exdates?: OriginalStart[];
+  exdates: OriginalStart[];
   // on a series: the original starts of its overrides (occurrences moved or edited, with a row of
   // their own) still on the calendar: occurrences it still has though `exdates` lists them (see
-  // docs/calendar/glossary.md). Empty for anything else. Set on every read, as `exdates` is
-  overrideStarts?: OriginalStart[];
+  // docs/calendar/glossary.md). Empty for anything else
+  overrideStarts: OriginalStart[];
   // the link to the provider item it mirrors, or null for a local event
-  external?: ExternalRef | null;
+  external: ExternalRef | null;
 }
 
 /**

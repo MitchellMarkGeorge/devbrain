@@ -68,6 +68,7 @@ export function fakeEvent(
     recurrenceRule: null,
     seriesId: null,
     originalStartAt: null,
+    overrideStarts: [],
     status: EventStatus.CONFIRMED,
     response: null,
     kind: EventKind.DEFAULT,
