@@ -116,8 +116,8 @@ function occurrenceNear(
  * (`overrideStarts`), which it still has.
  */
 export function cancelledStarts(series: Event): OriginalStart[] {
-  const overrides = new Set((series.overrideStarts ?? []).map(originalStartKey));
-  return (series.exdates ?? [])
+  const overrides = new Set(series.overrideStarts.map(originalStartKey));
+  return series.exdates
     .filter((start) => !overrides.has(originalStartKey(start)))
     .sort(compareOriginalStarts);
 }
