@@ -187,7 +187,6 @@ function EventCardContent({
     ...trpc.events.get.queryOptions({ id: target.id }),
     placeholderData: () => listedEvent(queryClient, target.id),
   }).data;
-  const calendars = useQuery(trpc.calendars.list.queryOptions()).data ?? [];
   // the task and the note of the instance clicked, as its sheet reads them
   const instance = { eventId: target.id, originalStart: target.originalStart };
   const task = useQuery(
@@ -209,8 +208,8 @@ function EventCardContent({
   const actions = useEventActions();
   if (!event) return null;
 
-  const calendar = calendars.find((c) => c.id === event.calendarId);
-  const color = resolveColor(event.color) ?? resolveColor(calendar?.color, 'green');
+  const { calendar } = event;
+  const color = resolveColor(event.color) ?? resolveColor(calendar.color, 'green');
   const occurrence = { startAt: target.start, endAt: target.end, allDay: target.allDay };
   const countdown = eventCountdown(occurrence, format);
   const repeats = repeatLabel(event.recurrenceRule, 'long');
@@ -258,11 +257,9 @@ function EventCardContent({
       }
       deleteLabel="Delete event"
     >
-      {calendar && (
-        <CalendarCardRow icon={<SwatchDot color={calendar.color ?? 'green'} />}>
-          {calendar.name}
-        </CalendarCardRow>
-      )}
+      <CalendarCardRow icon={<SwatchDot color={calendar.color ?? 'green'} />}>
+        {calendar.name}
+      </CalendarCardRow>
       {event.location && <CalendarCardRow icon={Place}>{event.location}</CalendarCardRow>}
       {task?.[0] && (
         <CalendarCardRow icon={<StatusIcon status={task[0].status} size={14} />}>

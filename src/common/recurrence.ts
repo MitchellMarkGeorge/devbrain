@@ -314,7 +314,7 @@ export function occurrencesBetween(event: Event, start: Date, end: Date): Listed
       : [];
   if (!event.recurrenceRule) return single();
 
-  const rule = seriesRule(event, event.recurrenceRule, event.exdates ?? []);
+  const rule = seriesRule(event, event.recurrenceRule, event.exdates);
   const days = event.allDay ? Math.max(1, daysBetween(event.startDate, event.endDate)) : 0;
   const length = event.endAt.getTime() - event.startAt.getTime();
   // an occurrence starting before the range can still overlap it

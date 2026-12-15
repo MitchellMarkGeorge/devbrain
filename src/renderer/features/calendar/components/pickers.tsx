@@ -2,7 +2,7 @@ import { useId, useState, type CSSProperties } from 'react';
 import { DateTime } from 'luxon';
 import { CalendarDate, Repeat } from '@renderer/components/ui/icons';
 import type { CalendarId } from '@common/ids';
-import type { Calendar } from '@common/types';
+import type { Calendar, CalendarSummary } from '@common/types';
 import {
   DatePicker,
   DropdownMenu,
@@ -247,30 +247,29 @@ export function RepeatPill({
   );
 }
 
-/** The calendar as a pill (its colour bar and name), opening the calendars it can move to. */
+/**
+ * The calendar as a pill (its colour bar and name), opening the calendars it can move to. It draws
+ * `value`, as the event carries it, so it shows the calendar before the list of them has loaded.
+ */
 export function CalendarPill({
   value,
   calendars,
   onChange,
   disabled,
 }: {
-  value: CalendarId;
+  value: CalendarSummary;
+  /** the calendars it can move to, of which the local ones are offered */
   calendars: readonly Calendar[];
   onChange: (id: CalendarId) => void;
   disabled?: boolean;
 }) {
-  const calendar = calendars.find((c) => c.id === value);
   // events are written to local calendars only: a synced one's come from its provider
   const options = calendars.filter((c) => c.sourceId === null);
   const pill = (
     <EntityPill
       interactive={!disabled}
-      aria-label={`Calendar: ${calendar?.name ?? 'Calendar'}`}
-      entity={{
-        type: 'event',
-        title: calendar?.name ?? 'Calendar',
-        color: calendar?.color ?? null,
-      }}
+      aria-label={`Calendar: ${value.name}`}
+      entity={{ type: 'event', title: value.name, color: value.color }}
     />
   );
   if (disabled || options.length < 2) return pill;
@@ -279,7 +278,7 @@ export function CalendarPill({
       <DropdownMenuTrigger render={pill} />
       <DropdownMenuContent align="start" width="sm">
         <DropdownMenuRadioGroup
-          value={value}
+          value={value.id}
           onValueChange={(next) => onChange(next as CalendarId)}
         >
           {options.map((option) => (

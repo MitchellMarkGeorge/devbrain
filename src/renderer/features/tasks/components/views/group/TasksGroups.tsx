@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { Calendar, Alert, None, Projects } from '@renderer/components/ui/icons';
 import type { ProjectId } from '@common/ids';
 import { TaskPriority, TaskStatus } from '@common/types';
@@ -14,8 +14,8 @@ import {
   TaskRowSkeleton,
   useFormat,
 } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
 import { groupDefs, type TaskGroupDef } from '../../../lib/groups';
+import { projectGroupsQuery } from '../../../api/queries';
 import {
   hasFilters,
   onlyProjectOf,
@@ -139,7 +139,8 @@ function groupColor(def: TaskGroupDef): string | undefined {
 
 /**
  * A group's band. Drawn once it scrolls into the virtualized list's range, it marks its group seen,
- * which starts the group's query.
+ * which starts the group's query; the last project group's also asks for the next groups
+ * (`onReached`).
  */
 function Heading({
   def,
@@ -148,6 +149,7 @@ function Heading({
   onCollapsedChange,
   onAddTask,
   onSeen,
+  onReached,
 }: {
   def: TaskGroupDef;
   state: GroupState | undefined;
@@ -155,8 +157,10 @@ function Heading({
   onCollapsedChange: (collapsed: boolean) => void;
   onAddTask?: () => void;
   onSeen: (id: string) => void;
+  onReached?: () => void;
 }) {
   useEffect(() => onSeen(def.id), [def.id, onSeen]);
+  useEffect(() => onReached?.(), [onReached]);
   // the count once every page has loaded; none while more are to come
   const count = state && !state.pending && !state.hasNextPage ? state.items.length : undefined;
   return (
@@ -179,8 +183,10 @@ function Heading({
  * infinite query per group: the first groups at once, each further one once its heading has been
  * on screen, collapsed or not, so its heading has its count; "Show more" loads one page more).
  * Collapsed groups are remembered per grouping; "Add task" in a heading opens Create task with the
- * group's project, status, priority or date. A group with no tasks for these filters is left out
- * once it has loaded.
+ * group's project, status, priority or date. Grouped by project, the groups are the projects with
+ * tasks for these filters, paged by core (`projectGroupsQuery`): the last one's heading coming
+ * into view loads the next page, and "No project" follows the last page. A group with no tasks for
+ * these filters is left out once it has loaded.
  */
 export function TasksGroups({
   resolved,
@@ -190,14 +196,22 @@ export function TasksGroups({
 }: TasksGroupsProps) {
   const { now } = useFormat();
   const createTask = useCreateTask();
-  const projects = useQuery({
-    ...trpc.projects.list.queryOptions({ limit: 200 }),
+  const projects = useInfiniteQuery({
+    ...projectGroupsQuery(resolved, now),
     enabled: resolved.groupBy === 'project',
   });
-  const defs = useMemo(
-    () => groupDefs(resolved, now, projects.data?.items ?? []),
-    [resolved, now, projects.data],
+  const { data: projectPages, hasNextPage: moreProjects, fetchNextPage } = projects;
+  const projectItems = useMemo(
+    () => projectPages?.pages.flatMap((page) => page.items) ?? [],
+    [projectPages],
   );
+  const defs = useMemo(
+    () => groupDefs(resolved, now, projectItems, moreProjects),
+    [resolved, now, projectItems, moreProjects],
+  );
+  // the last project group's heading in view: the next page of groups, unless it is loading
+  const loadMoreGroups = useCallback(() => void fetchNextPage(), [fetchNextPage]);
+  const reachable = moreProjects && !projects.isFetchingNextPage;
   const grouped = useGroupedTasks(resolved, now, defs);
   const { onSeen, showMore } = grouped;
   // the grouping's collapsed groups, read again when the grouping changes
@@ -243,6 +257,7 @@ export function TasksGroups({
               : () => createTask({ defaults: { ...projectDefault(resolved), ...def.defaults } })
           }
           onSeen={onSeen}
+          onReached={reachable && def === defs.at(-1) ? loadMoreGroups : undefined}
         />
       ),
       tasks: state.items,
@@ -273,8 +288,9 @@ export function TasksGroups({
   if (resolved.groupBy === 'project' && projects.isError) {
     return <TasksErrorState onRetry={() => projects.refetch()} />;
   }
+  // no groups at all is empty too: grouped by project, core found no project with a task for
+  // these filters (filtered to projects, "No project" is left out unless chosen)
   const everyLoadedEmpty =
-    defs.length > 0 &&
     defs.every((def) => grouped.groups[def.id].seen && !grouped.groups[def.id].pending) &&
     shown.length === 0;
   if (everyLoadedEmpty) {
