@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useParams, useRouterState } from '@tanstack/react-router';
 import { DateTime } from 'luxon';
 import { AnimatePresence } from 'motion/react';
@@ -21,6 +21,7 @@ import {
 import { trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
+import { useSettings } from '@renderer/shared/hooks/use-settings';
 
 // The figures at the end of the sidebar's pages (docs/design-system/proposals/quiet/sidebar.md):
 // each page that carries one is an item of its own, which reads its figure itself, so a figure that
@@ -52,7 +53,7 @@ function useFocusCount(searchOf: SearchOf): number | undefined {
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   // the day it counts on: it moves at midnight, and the period with it
   const { now } = useFormat('day');
-  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
+  const settings = useSettings();
   const path = `/app/${workspaceId}/focus`;
   // the page's own search while it is shown, so the figure follows a filter as it is set; on
   // another page, the one it was left with. Before it has been shown, the Focus period setting's

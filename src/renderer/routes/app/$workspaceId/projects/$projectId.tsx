@@ -1,6 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { ProjectPage } from '@renderer/features/projects/page/ProjectPage';
-import { ProjectPending } from '@renderer/features/projects/components/detail/ProjectPending';
 import {
   loadProject,
   parseProjectParams,
@@ -16,5 +15,4 @@ export const Route = createFileRoute('/app/$workspaceId/projects/$projectId')({
   loaderDeps: projectLoaderDeps,
   loader: ({ context, params, deps }) => loadProject(context, params.projectId, deps),
   component: ProjectPage,
-  pendingComponent: ProjectPending,
 });

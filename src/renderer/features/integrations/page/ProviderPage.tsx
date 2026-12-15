@@ -1,6 +1,6 @@
-import { useQueries, useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { PROVIDER_INFO, Provider, SourceType } from '@common/types';
+import { PROVIDER_INFO, Provider, SourceType, type Integration } from '@common/types';
 import {
   Button,
   Heading,
@@ -64,8 +64,18 @@ function ProviderHeader({ provider }: { provider: Provider }) {
  * `sync.progress`; nothing polls.
  */
 export function ProviderPage() {
+  // read by the loader for a moment at most: until the accounts and how each provider connects
+  // have arrived, the page with its rows held
+  const list = useQuery(trpc.integrations.list.queryOptions());
+  const providers = useQuery(trpc.integrations.providers.queryOptions());
+  if (list.isError) throw list.error;
+  if (providers.isError) throw providers.error;
+  if (list.isPending || providers.isPending) return <ProviderLoading />;
+  return <ProviderAccounts integrations={list.data} />;
+}
+
+function ProviderAccounts({ integrations }: { integrations: Integration[] }) {
   const { provider } = route.useParams();
-  const integrations = useSuspenseQuery(trpc.integrations.list.queryOptions()).data;
   const accounts = integrations.filter((integration) => integration.provider === provider);
   const statuses = useQuery(trpc.sync.status.queryOptions()).data ?? [];
   const google = provider === Provider.GOOGLE_CALENDAR;
@@ -106,11 +116,11 @@ export function ProviderPage() {
 }
 
 /**
- * A provider's page while its reads are slow (the route's pending page): its header (back to the
+ * A provider's page while its accounts are read (`ProviderPage`'s loading state): its header (back to the
  * index, the tile, the name and what it brings, which need nothing read), then its Accounts
  * section with an account's row held as a placeholder.
  */
-export function ProviderPending() {
+export function ProviderLoading() {
   const { provider } = route.useParams();
   return (
     <SettingsSectionPage
@@ -118,7 +128,7 @@ export function ProviderPending() {
       header={<ProviderHeader provider={provider} />}
     >
       <SettingsSection title="Accounts">
-        <SettingsGroup aria-busy data-testid="provider-pending">
+        <SettingsGroup aria-busy data-testid="provider-loading">
           <div className={styles.pendingAccount} aria-hidden>
             <Skeleton shape="circle" width={28} height={28} />
             <div className={styles.pendingAccountText}>

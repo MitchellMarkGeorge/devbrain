@@ -123,8 +123,9 @@ holds a copy of the data that lags the cache by a render, and draws a frame with
 - Load data with hooks in the component that draws it: `useQuery`, `useInfiniteQuery`, or a
   custom hook wrapping them.
 - For a list of queries whose length varies (one per group, per column), use `useQueries` in the
-  parent. It has no infinite form: page by giving each query the number of pages to load (as
-  the tasks page's `groupTasksQuery` does), not by mounting a component per query.
+  parent. It has no infinite form: page by giving each query the number of pages to load, not by
+  mounting a component per query. A grouped list does this through `useGroupedPages`
+  (`shared/hooks`), as the tasks, notes and projects group views do.
 - An effect tied to something drawn (a heading coming into view) goes in the component that draws
   it, not in a wrapper around it.
 
@@ -162,10 +163,11 @@ and the hook does the rest. `docs/renderer/routing.md` ("Sheets") is the design 
   prop (`show`, `close`, `accepts`), passed down as a prop, not through a context. `EntitySheet`
   picks the content by the id's prefix: a new kind of sheet is added there.
 - The page's loader reads the sheet's item: `sheet` is in the route's `loaderDeps`, and the
-  loader ends with `loadSheet` (`sheets/load-sheet.ts`), which primes what the item's sheet draws
-  from. The router keeps the page as it was until then, so a sheet draws whole on its first frame,
-  with no skeleton and no section arriving late. A query a sheet's section adds is added to
-  `loadSheet` too; the content still reads its own data, with the same queries.
+  loader gives `loadPage` `primeSheet` (`sheets/load-sheet.ts`) beside its own reads, which primes
+  what the item's sheet draws from. The router keeps the page as it was until then (100ms at
+  most), so a sheet usually draws whole on its first frame, with no skeleton and no section
+  arriving late; slower, it opens on its own loading state. A query a sheet's section adds is added
+  to `primeSheet` too; the content still reads its own data, with the same queries.
 - A change to how sheets behave is covered in `src/renderer/tests/routing` (×, Esc, Back after a
   close, another item, a link-opened sheet).
 
@@ -269,6 +271,14 @@ The renderer routes with TanStack Router: file routes in `src/renderer/routes`, 
   (`queryClient.query({ ...options, staleTime: 'static' })`; `ensureQueryData` and `fetchQuery`
   are deprecated) and runs after the workspace is open; it never opens one, and needs no check
   of its own: a preload into another workspace is stopped before it runs.
+- **One loading rule for every page.** Its loader is `loadPage` (`shared/api/loaders.ts`): it
+  starts the page's reads (and its sheet's, `primeSheet`) and waits for them `PAGE_LOAD_WAIT_MS`
+  (100ms) at most, never failing. Then the page draws itself: its frame at once, and whatever
+  hasn't arrived in its own loading state, from its components' skeletons. No route has a pending
+  page but the workspace's splash. A page suspends only on what is always there, through the hooks
+  that say so: `useSettings` and `useOpenWorkspace` (`shared/hooks`). Anything else it reads with a plain query, and a detail page
+  shows its own not-found. `tests/routing/pending.test.ts` holds
+  every page to it; `docs/renderer/routing.md` ("Loading") is the design note.
 - **One router**, made once in `main.tsx` (`createAppRouter`), never made again or unmounted. Tests
   make one per test over memory history and the fake main (`src/renderer/tests/routing`).
 - **One splash**: `/app/$workspaceId`'s pending component, shown while it opens a workspace

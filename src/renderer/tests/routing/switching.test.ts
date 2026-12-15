@@ -237,7 +237,7 @@ describe('a switch', () => {
     expect(splashOf(app.container)).toBeNull();
   });
 
-  it('within a workspace draws a slow list page with its own loading state, never a pending page or the splash', async () => {
+  it('within a workspace draws a slow list page with its own loading state, never the splash', async () => {
     const main = main3();
     const app = await onWorkTasks(main);
     const release = main.hold('notes.list');
@@ -250,7 +250,8 @@ describe('a switch', () => {
     await eventually(() =>
       expect(app.container.querySelector('[data-testid="notes-loading"]')).not.toBeNull(),
     );
-    expect(app.container.querySelector('[data-testid="page-pending"]')).toBeNull();
+    // the page itself, its header working
+    expect(byText(app.container, 'button', 'New note')?.closest('[inert]')).toBeNull();
     expect(splashOf(app.container)).toBeNull();
     release();
     await eventually(() => expect(app.text()).toContain('Work notes.list'));

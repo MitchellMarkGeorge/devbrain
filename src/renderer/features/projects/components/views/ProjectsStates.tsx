@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { Failed, Add } from '@renderer/components/ui/icons';
 import {
   Button,
@@ -82,22 +81,15 @@ export function ProjectsErrorState({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-// how long a load runs before its skeleton shows: a local read is usually done well within it
-const SKELETON_DELAY_MS = 150;
-
 // the rows' title widths, so the placeholders read as a list, not one row repeated
 const SKELETON_ROWS = [200, 260, 180, 240, 160, 220] as const;
 
 /**
- * The first page is loading: a few rows' skeleton, once the load has run for a moment, laid out as
- * the list will be. `grouped`: two groups' headings over their rows, as the All view draws them.
+ * The first page is loading: a few rows' skeleton (the loader has waited for it already, so at
+ * once), laid out as the list will be. `grouped`: two groups' headings over their rows, as the All
+ * view draws them.
  */
 export function ProjectsLoading({ grouped = false }: { grouped?: boolean }) {
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setShown(true), SKELETON_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, []);
   const rows = (from: number, to: number) =>
     SKELETON_ROWS.slice(from, to).map((width, i) => (
       // the All view's groups are by status, so its rows don't repeat it
@@ -105,17 +97,16 @@ export function ProjectsLoading({ grouped = false }: { grouped?: boolean }) {
     ));
   return (
     <Stack gap="0" aria-busy data-testid="projects-loading">
-      {shown &&
-        (grouped ? (
-          <>
-            <GroupHeadingSkeleton labelWidth={56} />
-            {rows(0, 4)}
-            <GroupHeadingSkeleton labelWidth={80} />
-            {rows(4, 6)}
-          </>
-        ) : (
-          rows(0, 6)
-        ))}
+      {grouped ? (
+        <>
+          <GroupHeadingSkeleton labelWidth={56} />
+          {rows(0, 4)}
+          <GroupHeadingSkeleton labelWidth={80} />
+          {rows(4, 6)}
+        </>
+      ) : (
+        rows(0, 6)
+      )}
     </Stack>
   );
 }

@@ -8,13 +8,13 @@ import { ProjectOverviewSkeleton } from './ProjectOverviewSkeleton';
 import { ProjectTabs, ProjectTabsBar } from './ProjectTabs';
 
 /**
- * A project's page while its loader is slow (the route's pending page: the project itself is
- * being read), in the shape of what loads, so nothing moves when it arrives. The tabs are the real
+ * A project's page while its project loads (`ProjectPage`'s loading state), in the shape of what
+ * loads, so nothing moves when it arrives. The tabs are the real
  * ones (they need nothing read, and switch as they do on the page), with the tab's actions at the
  * row's end, held (inert, keeping their look) until the project is there; then the tab in the URL: the Overview's
  * two columns, or the Tasks or Notes tab's own loading rows, as their lists draw them.
  */
-export function ProjectPending() {
+export function ProjectLoading() {
   const tab = projectRoute.useSearch().tab ?? 'overview';
   const navigate = projectRoute.useNavigate();
   const setTab = (next: ProjectTab) => {
@@ -22,7 +22,7 @@ export function ProjectPending() {
   };
   const tabs = <ProjectTabs tab={tab} onTabChange={setTab} />;
   return (
-    <Page aria-busy title="Projects" data-testid="project-pending">
+    <Page aria-busy title="Projects" data-testid="project-loading">
       {tab === 'overview' && (
         <>
           <ProjectTabsBar tabs={tabs} />

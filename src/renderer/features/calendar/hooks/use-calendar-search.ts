@@ -1,6 +1,4 @@
 import { useCallback } from 'react';
-import { useSuspenseQuery } from '@tanstack/react-query';
-import { trpc } from '@renderer/ipc';
 import { useFormat } from '@renderer/components';
 import { calendarRoute } from '../api/route-api';
 import {
@@ -8,6 +6,7 @@ import {
   type CalendarSearch,
   type ResolvedCalendarSearch,
 } from '../api/search';
+import { useSettings } from '@renderer/shared/hooks/use-settings';
 
 /**
  * The calendar page's state from its URL, every missing param filled in, and the function that
@@ -27,7 +26,7 @@ export function useCalendarSearch(): {
 } {
   const search = calendarRoute.useSearch();
   const navigate = calendarRoute.useNavigate();
-  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
+  const settings = useSettings();
   const { now } = useFormat();
   const setSearch = useCallback(
     (patch: Partial<CalendarSearch>, options: SetSearchOptions = {}) =>

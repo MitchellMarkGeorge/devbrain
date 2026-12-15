@@ -91,11 +91,11 @@
   min-width: 0;
 }
 
-/* IntegrationsPending: its groups stay the section page's own children, spaced as on the page */
+/* IntegrationsLoading: its groups stay the section page's own children, spaced as on the page */
 .pending {
   display: contents;
 }
-/* ProviderPending: an account's row while it loads, at an account row's height */
+/* ProviderLoading: an account's row while it loads, at an account row's height */
 .pendingAccount {
   display: flex;
   align-items: center;

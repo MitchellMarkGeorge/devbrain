@@ -33,7 +33,7 @@ export function AppLayout() {
   const settingsPath = `/app/${workspaceId}/settings`;
   const inSettings = shown.pathname.startsWith(settingsPath);
   // the sidebar follows where the window is going, so the settings' sidebar is there while a
-  // section's page is still loading (its own pending page beside it), and the app's is back as
+  // section's page is still loading (its own loading state beside it), and the app's is back as
   // soon as Back to app is chosen
   const goingTo = useRouterState({ select: (state) => state.location.pathname });
   const settingsSidebar = goingTo.startsWith(settingsPath);

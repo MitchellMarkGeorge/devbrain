@@ -304,10 +304,13 @@ A page's loading state is the page with its data left out, so nothing moves when
   `SheetBodySkeleton` (the title, the property rows with their names, the description's line).
 - **Its own count:** a section holds as many rows as it knows it will show (a task's subtasks),
   and none for an empty one.
-- **One for every page:** a list page's list shows its loading state under its header; a detail
-  page has its own pending page (`TaskPagePending`, `NotePagePending`, `ProjectPending`), and so
-  do Integrations and a provider's page; Home draws its logomark and composer and holds its
-  greeting and section (`HomeRowSkeleton`). The generic `PagePending` is only the fallback.
+- **One rule for every page, and no generic loading page:** a page waits for its data 100ms at
+  most, then draws its own frame, and each part shows its own loading state at once: a list page
+  its rows' skeleton under its header; a detail page its frame with placeholders for its values
+  (`TaskPageLoading`, `NotePageLoading`, `ProjectLoading`), and so do Integrations and a
+  provider's page; Home its logomark and composer, holding its greeting and section
+  (`HomeRowSkeleton`); the calendar its grid under its loading bar (docs/renderer/routing.md,
+  "Loading").
 - **What the layout depends on is held:** the calendar's all-day row keeps the lines it last had
   while its items are read (`CalendarView`'s `allDayRows`), so the hours don't move.
 - **After a moment:** a skeleton shows once a read has run 150ms, so a quick one never flickers.

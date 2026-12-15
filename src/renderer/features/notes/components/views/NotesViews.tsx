@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type MouseEvent } from 'react';
-import { useInfiniteQuery, useQueries, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import type { NoteListItem } from '@common/types';
 import {
   Button,
@@ -15,7 +15,7 @@ import {
   type NoteListHandle,
 } from '@renderer/components';
 import { KeyScope, useListCommands, type ListPicker } from '@renderer/keyboard';
-import { trpc } from '@renderer/ipc';
+import { useGroupedPages } from '@renderer/shared/hooks/use-grouped-pages';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { NoteMenuItems } from '../menus/NoteMenus';
 import { noteGroupQuery, noteListQuery } from '../../api/queries';
@@ -147,38 +147,28 @@ function NotesList({ resolved, search, onClearFilters, onNewNote }: NotesViewPro
 
 /**
  * The notes grouped by when each was last edited (Today, Yesterday, This week, Earlier; `noteGroups`),
- * each group its own query (`noteGroupQuery`, all four in one `useQueries`, which the route's
- * loader primes), sorted by the page's sort within it. A group with more notes than a page shows
+ * each group its own infinite query (`noteGroupQuery`, all four at once through `useGroupedPages`,
+ * which the route's loader primes), sorted by the page's sort within it. A group with more notes than a page shows
  * "Show more"; one with none for these filters is left out. A date group has no glyph and no "+".
  */
 function NotesGroups({ resolved, search, onClearFilters, onNewNote }: NotesViewProps) {
-  const queryClient = useQueryClient();
   const day = today();
   const defs = noteGroups(resolved, day);
-  // how many pages each group shows; "Show more" adds one
-  const [pages, setPages] = useState<Readonly<Record<string, number>>>({});
   const [collapsed, setCollapsed] = useState<readonly string[]>([]);
-  const results = useQueries({
-    queries: defs.map((def) => {
-      const input = noteListInput(resolved, day, def.edited);
-      const shown = pages[def.id] ?? 1;
-      return {
-        ...noteGroupQuery(input, shown),
-        // while "Show more" loads the next page, the notes shown so far stay on screen
-        placeholderData: () =>
-          shown > 1
-            ? queryClient.getQueryData(noteGroupQuery(input, shown - 1).queryKey)
-            : undefined,
-      };
-    }),
-  });
+  // every group at once: there are four
+  const grouped = useGroupedPages(
+    defs.map((def) => ({
+      id: def.id,
+      query: (pages: number) => noteGroupQuery(noteListInput(resolved, day, def.edited), pages),
+    })),
+  );
 
-  const groups: NoteListGroup<NoteListItem>[] = defs.flatMap((def, i) => {
-    const result = results[i];
-    const notes = result.data?.items ?? [];
-    if (result.isPending || result.isError || notes.length === 0) return [];
+  const groups: NoteListGroup<NoteListItem>[] = defs.flatMap((def) => {
+    const state = grouped.groups[def.id];
+    const notes = state.items;
+    if (state.pending || state.error || notes.length === 0) return [];
     const isCollapsed = collapsed.includes(def.id);
-    const hasMore = result.data.nextCursor !== null;
+    const hasMore = state.hasNextPage;
     return [
       {
         id: def.id,
@@ -198,34 +188,27 @@ function NotesGroups({ resolved, search, onClearFilters, onNewNote }: NotesViewP
           />
         ),
         notes,
-        footer:
-          result.isFetching && result.isPlaceholderData ? (
-            <NoteRowSkeleton />
-          ) : hasMore ? (
-            <div className={styles.more}>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={result.isFetching}
-                onClick={() =>
-                  setPages((current) => ({ ...current, [def.id]: (current[def.id] ?? 1) + 1 }))
-                }
-              >
-                Show more
-              </Button>
-            </div>
-          ) : undefined,
+        footer: state.loadingMore ? (
+          <NoteRowSkeleton />
+        ) : hasMore ? (
+          <div className={styles.more}>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={state.fetching}
+              onClick={() => grouped.showMore(def.id)}
+            >
+              Show more
+            </Button>
+          </div>
+        ) : undefined,
       },
     ];
   });
 
-  if (results.some((result) => result.isPending)) return <NotesLoading view="list" grouped />;
-  if (results.length > 0 && results.every((result) => result.isError)) {
-    return (
-      <NotesErrorState
-        onRetry={() => queryClient.refetchQueries({ queryKey: trpc.notes.list.pathKey() })}
-      />
-    );
+  if (grouped.priming) return <NotesLoading view="list" grouped />;
+  if (defs.length > 0 && defs.every((def) => grouped.groups[def.id].error)) {
+    return <NotesErrorState onRetry={grouped.retry} />;
   }
   if (groups.length === 0)
     return (

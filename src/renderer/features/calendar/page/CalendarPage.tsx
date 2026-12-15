@@ -7,7 +7,7 @@ import {
   useState,
   type RefObject,
 } from 'react';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
 import { Failed } from '@renderer/components/ui/icons';
 import { DateTime } from 'luxon';
@@ -64,9 +64,14 @@ import { useMoveTask } from '../hooks/use-move-task';
 import { useSelectedOccurrence } from '../hooks/use-selected-occurrence';
 import { useCalendarItems, usePrefetchRanges } from '../hooks/use-calendar-items';
 import styles from './CalendarPage.module.css';
+import { useSettings } from '@renderer/shared/hooks/use-settings';
+import { useOpenWorkspace } from '@renderer/shared/hooks/use-open-workspace';
 
 // events in a month day, or in the all-day row's day, before "+N more"
 const CALENDAR_MAX_EVENTS = 3;
+
+/** the calendars while their read is on its way: none, so the grid draws empty */
+const NO_CALENDARS: readonly never[] = [];
 
 /** The days a range covers, each its midnight. */
 function daysOf(range: { start: Date; end: Date }): Date[] {
@@ -92,8 +97,11 @@ function daysOf(range: { start: Date; end: Date }): Date[] {
  */
 export function CalendarPage() {
   const { search, resolved, setSearch } = useCalendarSearch();
-  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
-  const calendars = useSuspenseQuery(trpc.calendars.list.queryOptions()).data;
+  const settings = useSettings();
+  // the calendars, read by the loader for a moment at most: until they arrive the grid is drawn
+  // empty, under the loading bar
+  const calendarList = useQuery(trpc.calendars.list.queryOptions());
+  const calendars = calendarList.data ?? NO_CALENDARS;
   const { now } = useFormat('minute');
   // the toolbar steps down as it narrows (beside the sidebar and the sheet)
   const toolbar = useRef<HTMLDivElement>(null);
@@ -101,7 +109,7 @@ export function CalendarPage() {
 
   const options = rangeOptionsOf(settings, resolved.view);
   // the workspace's own settings (the Filter's "Tasks" and "Only scheduled")
-  const workspace = useSuspenseQuery(trpc.workspaces.current.queryOptions()).data;
+  const workspace = useOpenWorkspace();
   const showTasks = workspace?.settings.calendar.showTasks ?? true;
   const onlyScheduledTasks = workspace?.settings.calendar.onlyScheduledTasks ?? false;
   const { due: showDue, scheduled: showScheduled } = tasksShown(
@@ -109,12 +117,15 @@ export function CalendarPage() {
     resolved.view,
   );
   const shown = visibleRange(resolved.view, resolved.date, options);
-  const { events, reading, loading, failed, retrying, retry } = useCalendarItems(
-    calendars,
-    shown,
-    showDue,
-    showScheduled,
-  );
+  const items = useCalendarItems(calendars, shown, showDue, showScheduled);
+  const { events, retrying } = items;
+  const reading = items.reading || calendarList.isPending;
+  const loading = items.loading || calendarList.isPending;
+  const failed = items.failed || calendarList.isError;
+  const retry = () => {
+    if (calendarList.isError) void calendarList.refetch();
+    items.retry();
+  };
   usePrefetchRanges(
     calendars,
     neighbouringRanges(resolved.view, resolved.date, options),

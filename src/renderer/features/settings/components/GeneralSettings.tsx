@@ -1,5 +1,5 @@
 import { useState, type FocusEvent, type KeyboardEvent } from 'react';
-import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { AppSettings, WorkspaceInfo } from '@common/types';
 import {
@@ -24,6 +24,8 @@ import { OpenFolder } from '@renderer/components/ui/icons';
 import { SettingSelect, SettingSwitch, SettingToggle, type Option } from './controls';
 import { useSetSetting } from '../hooks/use-set-setting';
 import styles from './SettingsPage.module.css';
+import { useSettings } from '@renderer/shared/hooks/use-settings';
+import { useOpenWorkspace } from '@renderer/shared/hooks/use-open-workspace';
 
 type General = AppSettings['general'];
 
@@ -182,7 +184,7 @@ function DangerZone({ workspace }: { workspace: WorkspaceInfo }) {
  * deleting it (Proposals/Quiet/Settings, General).
  */
 export function WorkspaceSettings() {
-  const workspace = useSuspenseQuery(trpc.workspaces.current.queryOptions()).data;
+  const workspace = useOpenWorkspace();
   if (!workspace) return null;
   return (
     <>
@@ -197,7 +199,7 @@ export function WorkspaceSettings() {
  * and the confirmations (Proposals/Quiet/Settings, Preferences).
  */
 export function PreferencesSettings() {
-  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
+  const settings = useSettings();
   const set = useSetSetting();
   const { general } = settings;
   // Electron keeps login items on macOS and Windows only (src/main/runtime/login-item.ts)

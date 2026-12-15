@@ -58,7 +58,7 @@
 }
 
 /*
- * TaskPagePending: the page while it loads. The title's bar sits in a box of the title's line
+ * TaskPageLoading: the page while it loads. The title's bar sits in a box of the title's line
  * height, and the narrow page's pills in a row of the pill rows' spacing, so nothing moves when
  * the task arrives.
  */

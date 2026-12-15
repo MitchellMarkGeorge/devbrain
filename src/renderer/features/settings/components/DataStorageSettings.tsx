@@ -1,4 +1,3 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
 import {
   Button,
   DropdownMenu,
@@ -12,14 +11,15 @@ import {
 } from '@renderer/components';
 import { OpenFolder } from '@renderer/components/ui/icons';
 import { usePlatformWords } from '@renderer/components/lib/platform';
-import { ipc, trpc } from '@renderer/ipc';
+import { ipc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useTransfers } from '../hooks/use-transfers';
 import styles from './SettingsPage.module.css';
+import { useSettings } from '@renderer/shared/hooks/use-settings';
 
 /** Settings › Data & storage, for every workspace: where DevBrain keeps them, its path in the row. */
 export function DataStorageSettings() {
-  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
+  const settings = useSettings();
   const showError = useMutationErrorToast();
   const { fileManager } = usePlatformWords();
   return (
