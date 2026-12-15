@@ -235,11 +235,6 @@ interface ScheduleTimeProps {
   frame?: { width: number; height: number };
   /** Monday to Friday only: a dialog under 1,000px wide (see `Narrow`) */
   workWeek?: boolean;
-  /**
-   * which of the task's times take the sidebar's current chip: those on the grid this week
-   * (default), or every one (`all`, for comparison)
-   */
-  chips?: 'week' | 'all';
 }
 
 /**
@@ -257,7 +252,6 @@ function ScheduleTime({
   hoverRow,
   frame,
   workWeek = false,
-  chips = 'week',
 }: ScheduleTimeProps) {
   const [times, setTimes] = useState(initial);
   const [shown, setShown] = useState(() => weekOf(initialDate ?? initial[0]?.start ?? NOW));
@@ -366,16 +360,10 @@ function ScheduleTime({
             {sorted.map((time) => (
               <div
                 key={time.id}
-                className={styles.row}
+                className={`${styles.row} ${styles.chip}`}
                 aria-current={time.id === current ? 'true' : undefined}
                 data-past={time.end < NOW ? '' : undefined}
                 data-hover={time.id === hoverRow ? '' : undefined}
-                // on the grid this week: the sidebar's current chip, as it's lifted there
-                data-shown={
-                  chips === 'all' || weekOf(time.start).getTime() === shown.getTime()
-                    ? ''
-                    : undefined
-                }
                 data-testid="scheduled-time"
               >
                 {/* the row shows its week, the time lifted; it is moved and resized on the grid */}
@@ -811,16 +799,6 @@ export const Several: Story = {
 export const SeveralLight: Story = {
   ...Several,
   name: 'Several times, one in another week (light)',
-  globals: { theme: 'light' },
-};
-
-/**
- * Every time as a chip, wherever its week: compare with "Several times", where only this week's
- * (the ones lifted on the grid) are.
- */
-export const EveryTimeAChip: Story = {
-  name: 'Several times, every one a chip (compare)',
-  render: () => <ScheduleTime times={SEVERAL} chips="all" />,
   globals: { theme: 'light' },
 };
 

@@ -146,26 +146,26 @@
     align-items: center;
     border-radius: var(--radius-lg);
   }
-  /* pointed at: the sidebar's hover, a step under its current chip */
-  .row:hover,
-  .row[data-hover] {
-    background: var(--sidebar-accent);
-  }
-  /* a time on the grid this week: the sidebar's current page chip (a step lighter than the
-     canvas, a hairline, a slight drop), as the same time is lifted on the week */
-  .row[data-shown] {
+  /* each of the task's times: the sidebar's current page chip (a step lighter than the canvas, a
+     hairline, a slight drop), as its blocks are lifted on the week; the chips stand apart, as the
+     sidebar's items do */
+  .chip {
     background: var(--nav-current);
     box-shadow: var(--shadow-nav-current);
   }
-  .row[data-shown] .rowDay {
+  .chip .rowDay {
     color: var(--foreground-strong);
   }
-  .row[data-shown] .rowTime {
+  .chip .rowTime {
     color: var(--foreground);
   }
-  /* the chips stand apart, as the sidebar's items do */
-  .section:has(.row[data-shown]) {
+  .section:has(.chip) {
     gap: var(--space-0-5);
+  }
+  /* free time and "Pick a time…" pointed at: the sidebar's hover */
+  .row:not(.chip):hover,
+  .row:not(.chip)[data-hover] {
+    background: var(--sidebar-accent);
   }
   .row[data-past] {
     opacity: 0.6;
