@@ -223,6 +223,102 @@ describe('the task page', () => {
     expect(chip()!.getAttribute('aria-current')).toBe('true');
   });
 
+  it('schedules a free hour from the dialog, a picked time, and unschedules with ⌫', async () => {
+    const main = mainWith(store());
+    const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
+    await eventually(() => expect(app.text()).toContain('Mobile fallback'));
+    click(document.querySelector('button[aria-label="More actions"]'));
+    click(await menuItem('Schedule time…'));
+    const dialog = () => document.querySelector<HTMLElement>('[data-testid="schedule-time"]');
+    // tomorrow always has one (today's may be over): an hour, from 9 AM on
+    const free = () => [
+      ...dialog()!.querySelectorAll<HTMLElement>('[data-testid="schedule-time-free"]'),
+    ];
+    await eventually(() => expect(free().length).toBeGreaterThan(0));
+    const tomorrow = free().at(-1)!;
+    expect(tomorrow.textContent).toContain('Tomorrow');
+    click(tomorrow);
+    await eventually(() => expect(main.callsTo('timeBlocks.create')).toHaveLength(1));
+    const [{ input }] = main.callsTo('timeBlocks.create') as {
+      input: { startAt: Date; endAt: Date };
+    }[];
+    expect(input.endAt.getTime() - input.startAt.getTime()).toBe(3_600_000);
+    expect(input.startAt.getHours()).toBeGreaterThanOrEqual(9);
+    expect(input.startAt.getDate()).toBe(new Date(Date.now() + 86_400_000).getDate());
+
+    // Pick a time…: the day, the start and the end, then Add
+    click(byText(dialog()!, 'button', 'Pick a time…'));
+    const pick = () => dialog()!.querySelector<HTMLElement>('[data-testid="schedule-time-pick"]');
+    await eventually(() => expect(pick()).not.toBeNull());
+    expect(pick()!.querySelector('[aria-label^="Start time"]')).not.toBeNull();
+    click(byText(pick()!, 'button', 'Add'));
+    await eventually(() => expect(main.callsTo('timeBlocks.create')).toHaveLength(2));
+    await eventually(() => expect(pick()).toBeNull());
+
+    // ⌫ on a time's chip unschedules it, as its × does
+    const chip = () =>
+      dialog()!.querySelector<HTMLElement>('[data-testid="schedule-time-block"] button');
+    await eventually(() => expect(chip()).not.toBeNull());
+    chip()!.focus();
+    chip()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true }));
+    await eventually(() => expect(main.callsTo('timeBlocks.delete')).toHaveLength(1));
+  });
+
+  it('steps the dialog’s week with → and comes back with T, as the calendar’s keys do', async () => {
+    const main = mainWith(store());
+    const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
+    await eventually(() => expect(app.text()).toContain('Mobile fallback'));
+    click(document.querySelector('button[aria-label="More actions"]'));
+    click(await menuItem('Schedule time…'));
+    const dialog = () => document.querySelector<HTMLElement>('[data-testid="schedule-time"]');
+    const firstDay = () =>
+      dialog()?.querySelector('[data-view="week"] [data-date]')?.getAttribute('data-date');
+    await eventually(() => expect(firstDay()).toBeTruthy());
+    const thisWeek = firstDay()!;
+    // focus is in the dialog (its heading, opened with a pointer)
+    const press = (key: string) =>
+      (document.activeElement ?? document.body).dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+      );
+    await eventually(() => expect(dialog()!.contains(document.activeElement)).toBe(true));
+    press('ArrowRight');
+    await eventually(() => expect(firstDay()).not.toBe(thisWeek));
+    press('t');
+    await eventually(() => expect(firstDay()).toBe(thisWeek));
+  });
+
+  it('offers the free hours in the pill’s list, and Pick on the week… opens the dialog', async () => {
+    const main = mainWith(store());
+    const soon = new Date(Date.now() + 3 * 86_400_000);
+    soon.setHours(10, 0, 0, 0);
+    main.timeBlocks.push({
+      id: 'tbk_soon' as never,
+      taskId: parent.id,
+      startAt: soon,
+      endAt: new Date(soon.getTime() + 3_600_000),
+      task: { id: parent.id, title: '', status: TaskStatus.IN_PROGRESS },
+      createdAt: soon,
+      updatedAt: soon,
+    });
+    const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
+    const pill = () => app.container.querySelector<HTMLElement>('[data-testid="task-scheduled"]');
+    await eventually(() => expect(pill()?.textContent).toContain('10:00 AM'));
+    click(pill());
+    const times = () => document.querySelector<HTMLElement>('[data-testid="scheduled-times"]');
+    const free = () => [
+      ...(times()?.querySelectorAll<HTMLElement>('[data-testid="scheduled-free"]') ?? []),
+    ];
+    await eventually(() => expect(free().length).toBeGreaterThan(0));
+    click(free().at(-1)!);
+    await eventually(() => expect(main.callsTo('timeBlocks.create')).toHaveLength(1));
+    // the list stays open, for more
+    expect(times()).not.toBeNull();
+    click(byText(times()!, 'button', 'Pick on the week…'));
+    await eventually(() =>
+      expect(document.querySelector('[data-testid="schedule-time"]')).not.toBeNull(),
+    );
+  });
+
   it('names the next time scheduled on the pill, which lists them all', async () => {
     const main = mainWith(store());
     const soon = new Date(Date.now() + 3 * 86_400_000);

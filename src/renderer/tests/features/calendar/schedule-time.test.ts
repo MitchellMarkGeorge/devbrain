@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { TaskId } from '@common/ids';
 import { TaskStatus } from '@common/types';
-import { scheduleItems, shortDay } from '@renderer/features/calendar/lib/schedule-time';
+import {
+  busyStretches,
+  freeHour,
+  scheduleItems,
+  shortDay,
+} from '@renderer/features/calendar/lib/schedule-time';
 
 // What Schedule time draws on its week: only the task's own times move, other tasks' time is
 // dimmed, and the task's due day is its chip in the all-day row.
@@ -65,5 +70,54 @@ describe('shortDay', () => {
     expect(shortDay(new Date(2026, 11, 22, 9), now)).toBe('Tue 22');
     expect(shortDay(new Date(2027, 0, 4, 9), now)).toBe('Jan 4');
     expect(shortDay(new Date(2026, 11, 14, 9), now)).toBe('Mon 14');
+  });
+});
+
+describe('freeHour', () => {
+  const day = new Date(2026, 11, 15);
+  const at = (hour: number, minute = 0) => new Date(2026, 11, 15, hour, minute);
+  const stretch = (from: [number, number], to: [number, number]) => ({
+    start: at(...from),
+    end: at(...to),
+  });
+
+  it('is 9 AM on a day with nothing in it, looked for before it starts', () => {
+    expect(freeHour(day, at(7), [])).toEqual({ start: at(9), end: at(10) });
+  });
+
+  it('starts on the next quarter hour after now', () => {
+    expect(freeHour(day, at(9, 48), [])).toEqual({ start: at(10), end: at(11) });
+    expect(freeHour(day, at(10, 0), [])).toEqual({ start: at(10), end: at(11) });
+  });
+
+  it('skips what’s in the way, an hour that only half fits included', () => {
+    const busy = [stretch([9, 30], [9, 45]), stretch([10, 30], [11, 0])];
+    expect(freeHour(day, at(9), busy)).toEqual({ start: at(11), end: at(12) });
+  });
+
+  it('rounds past an item that ends off the quarter hour', () => {
+    expect(freeHour(day, at(9), [stretch([9, 0], [10, 5])])).toEqual({
+      start: at(10, 15),
+      end: at(11, 15),
+    });
+  });
+
+  it('is null once no hour is left before 6 PM', () => {
+    expect(freeHour(day, at(17, 1), [])).toBeNull();
+    expect(freeHour(day, at(9), [stretch([9, 0], [17, 30])])).toBeNull();
+  });
+});
+
+describe('busyStretches', () => {
+  it('takes timed items, leaving out all-day ones and declined events', () => {
+    const start = new Date(2026, 11, 15, 9);
+    const end = new Date(2026, 11, 15, 10);
+    expect(
+      busyStretches([
+        { start, end },
+        { start: '2026-12-15', allDay: true },
+        { start, end, extendedProps: { declined: true } },
+      ]),
+    ).toEqual([{ start, end }]);
   });
 });

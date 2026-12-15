@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Scheduled, Add, Close } from '@renderer/components/ui/icons';
+import { ArrowRight, Scheduled, Add, CalendarDate, Close } from '@renderer/components/ui/icons';
 import type { TaskId, TimeBlockId } from '@common/ids';
 import type { Task, TimeBlock } from '@common/types';
 import {
@@ -16,6 +16,7 @@ import {
 import { ipc, trpc } from '@renderer/ipc';
 import { TimePill } from '@renderer/features/calendar/components/pickers';
 import { dayText } from '@renderer/features/calendar/hooks/use-event-actions';
+import { useFreeTime } from '@renderer/features/calendar/hooks/use-free-time';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useScheduleTime } from '../../hooks/use-schedule-time';
@@ -118,17 +119,18 @@ function ScheduledTimes({
             />
           ))}
         </div>
+        <FreeHours taskId={taskId} />
         <div className={styles.footer}>
           <Button
             size="sm"
             variant="ghost"
-            icon={Add}
+            icon={CalendarDate}
             onClick={() => {
               setOpen(false);
               scheduleTime(taskId, named.startAt);
             }}
           >
-            Schedule time…
+            Pick on the week…
           </Button>
           {/* on the calendar already, there is nowhere to go */}
           {!selected && (
@@ -143,6 +145,40 @@ function ScheduledTimes({
         </div>
       </PopoverContent>
     </Popover>
+  );
+}
+
+/**
+ * The free hours Schedule time offers (the next one today, the first tomorrow), under the task's
+ * times: one click schedules it, and the list stays open with it added.
+ */
+function FreeHours({ taskId }: { taskId: TaskId }) {
+  const { formatTime } = useFormat('minute');
+  const free = useFreeTime();
+  const showError = useMutationErrorToast('Couldn’t schedule the time');
+  if (free.length === 0) return null;
+  return (
+    <div className={styles.free}>
+      {free.map((hour) => (
+        <button
+          key={hour.day}
+          type="button"
+          className={styles.freeRow}
+          onClick={() =>
+            void ipc.timeBlocks.create
+              .mutate({ taskId, startAt: hour.start, endAt: hour.end })
+              .catch(showError)
+          }
+          data-testid="scheduled-free"
+        >
+          <Icon icon={Add} size={12} className={styles.arrow} />
+          <span className={styles.dayName}>{hour.day === 'today' ? 'Today' : 'Tomorrow'}</span>
+          <span className={styles.freeHours}>
+            {formatTime(hour.start)} – {formatTime(hour.end)}
+          </span>
+        </button>
+      ))}
+    </div>
   );
 }
 

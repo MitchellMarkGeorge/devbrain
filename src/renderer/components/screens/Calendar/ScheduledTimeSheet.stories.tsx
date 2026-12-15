@@ -119,6 +119,40 @@ function ScheduledTimes() {
             </div>
           ))}
         </div>
+        {/* the free hours Schedule time offers: one click schedules one */}
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            padding: '0 var(--space-1) var(--space-1)',
+          }}
+        >
+          {[
+            ['Today', '11:00 AM – 12:00 PM'],
+            ['Tomorrow', '12:00 – 1:00 PM'],
+          ].map(([day, hours]) => (
+            <button
+              key={day}
+              type="button"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 'var(--space-2)',
+                minHeight: 'var(--control-md)',
+                padding: '0 var(--space-2)',
+                border: 'none',
+                borderRadius: 'var(--radius-lg)',
+                background: 'none',
+                color: 'var(--foreground)',
+                font: 'var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans)',
+              }}
+            >
+              <Icon icon={Add} size={12} style={{ color: 'var(--muted-foreground)' }} />
+              <span style={{ fontWeight: 'var(--font-weight-medium)' }}>{day}</span>
+              <span style={{ color: 'var(--muted-foreground)' }}>{hours}</span>
+            </button>
+          ))}
+        </div>
         <div
           style={{
             display: 'flex',
@@ -126,8 +160,8 @@ function ScheduledTimes() {
             borderTop: '1px solid var(--border)',
           }}
         >
-          <Button size="sm" variant="ghost" icon={Add}>
-            Schedule time…
+          <Button size="sm" variant="ghost" icon={CalendarDate}>
+            Pick on the week…
           </Button>
         </div>
       </PopoverContent>
