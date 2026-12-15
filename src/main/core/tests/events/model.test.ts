@@ -377,7 +377,7 @@ describe('EventService — series and exdates', () => {
     expect(eventsService.getById(weekly.id).overrideStarts).toEqual([week2]);
   });
 
-  it('reads one event with its calendar’s colour, apart from its own', async () => {
+  it('reads every event with its calendar, its colour apart from the event’s own', async () => {
     db.update(calendars)
       .set({ color: '#f59e0b' })
       .where(eq(calendars.id, DEFAULT_CALENDAR_ID))
@@ -393,20 +393,23 @@ describe('EventService — series and exdates', () => {
       endAt: hoursAfter(MONDAY, 1),
       color: '#ef4444',
     });
-    expect(eventsService.getWithCalendarColor(plain.id)).toMatchObject({
-      color: null,
-      calendarColor: '#f59e0b',
-    });
+    const calendar = { id: DEFAULT_CALENDAR_ID, color: '#f59e0b' };
+    expect(plain.calendar).toMatchObject(calendar);
+    expect(eventsService.getById(plain.id)).toMatchObject({ color: null, calendar });
     // the event's own colour is still its own
-    expect(eventsService.getWithCalendarColor(coloured.id)).toMatchObject({
-      color: '#ef4444',
-      calendarColor: '#f59e0b',
+    expect(eventsService.getById(coloured.id)).toMatchObject({ color: '#ef4444', calendar });
+    // every read carries it: a range, as the grid reads one
+    const listed = await eventsService.listForCalendar(MONDAY, hoursAfter(MONDAY, 1));
+    expect(listed.map((event) => event.calendar.color)).toEqual(['#f59e0b', '#f59e0b']);
+    db.update(calendars)
+      .set({ color: null, name: 'Renamed' })
+      .where(eq(calendars.id, DEFAULT_CALENDAR_ID))
+      .run();
+    expect(eventsService.getById(plain.id).calendar).toEqual({
+      id: DEFAULT_CALENDAR_ID,
+      name: 'Renamed',
+      color: null,
     });
-    db.update(calendars).set({ color: null }).where(eq(calendars.id, DEFAULT_CALENDAR_ID)).run();
-    expect(eventsService.getWithCalendarColor(plain.id).calendarColor).toBeNull();
-    // the other reads leave it out
-    expect(eventsService.getById(plain.id)).not.toHaveProperty('calendarColor');
-    expect(() => eventsService.getWithCalendarColor('evt_missing' as never)).toThrow(NotFoundError);
   });
 
   it('gives an event that is not a series no exdates', async () => {
