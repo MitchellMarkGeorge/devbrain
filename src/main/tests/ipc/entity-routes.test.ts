@@ -358,12 +358,12 @@ describe('events', () => {
     });
     const { id } = (created as { data: Event }).data;
 
-    // read by its id, an event comes with its calendar's colour beside its own
+    // an event comes with its calendar, its colour beside the event's own
     const calendar = workspace().calendars.list()[0];
     expect(await data<Event>('events.get', { id })).toMatchObject({
       id,
       color: null,
-      calendarColor: calendar.color,
+      calendar: { id: calendar.id, name: calendar.name, color: calendar.color },
     });
 
     const inRange = await data<Event[]>('events.listForCalendar', { start: NINE, end: TEN });

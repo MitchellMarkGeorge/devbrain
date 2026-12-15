@@ -128,6 +128,20 @@ holds a copy of the data that lags the cache by a render, and draws a frame with
   (`shared/hooks`), as the tasks, notes and projects group views do.
 - An effect tied to something drawn (a heading coming into view) goes in the component that draws
   it, not in a wrapper around it.
+- Draw an item from a read of that item, never by finding it in a list read for something else.
+  A list is paged, so the item may be on a page not loaded, and the list may not be loaded yet,
+  which draws a placeholder ("Workspace", the default colour) for a frame. The open workspace is
+  `workspaces.current`, any other `workspaces.get`. What an item shows of a related one comes with
+  it, as a task carries its `project` and an event its `calendar`. Finding a row in the list you
+  draw (a picker's options, a row's menu) is fine.
+- Never load every page of a list. A part shows the pages it has and loads the next as it is
+  reached; what it needs beyond them it reads by id (a filter's chosen projects, `projects.get`), asks core to
+  search (a picker's `search.search`), or asks core to filter (the group view's project groups,
+  `withTasks`).
+- A loader's priming is gone once nothing has drawn the query for `gcTime` (5 minutes), and a
+  route already shown reruns its loader in the background, without waiting. Small queries drawn
+  app-wide that a part draws again on mounting (the workspaces, the settings) are kept for good:
+  `seedQueryCache` gives them `gcTime: Infinity`.
 
 ## Dialogs
 
@@ -268,9 +282,14 @@ The renderer routes with TanStack Router: file routes in `src/renderer/routes`, 
   calls `workspaces.open`: to switch, navigate to the workspace's link (`/app/<id>`). The renderer
   never chooses a workspace on its own; main picks the window's first URL (`initialRoute`).
 - **Loaders read the open workspace.** A page's loader only primes React Query
-  (`queryClient.query({ ...options, staleTime: 'static' })`; `ensureQueryData` and `fetchQuery`
-  are deprecated) and runs after the workspace is open; it never opens one, and needs no check
-  of its own: a preload into another workspace is stopped before it runs.
+  (`queryClient.query({ ...options, staleTime: 'static' })`) and runs after the workspace is open;
+  it never opens one, and needs no check of its own: a preload into another workspace is stopped
+  before it runs.
+  - `ensureQueryData`, `fetchQuery` and `prefetchQuery` are deprecated. To start a read without
+    waiting, use `query(…).catch(noop)`.
+  - A query that changes with no navigation and can be off screen when it does (the workspace
+    lists) is primed with `staleTime: Infinity`: `'static'` would draw it as it was after it was
+    marked out of date.
 - **One loading rule for every page.** Its loader is `loadPage` (`shared/api/loaders.ts`): it
   starts the page's reads (and its sheet's, `primeSheet`) and waits for them `PAGE_LOAD_WAIT_MS`
   (100ms) at most, never failing. Then the page draws itself: its frame at once, and whatever
