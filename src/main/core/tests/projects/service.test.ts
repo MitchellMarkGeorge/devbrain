@@ -313,6 +313,28 @@ describe('ProjectService — listProjects', () => {
     expect(result[0].id).toBe(active.id);
   });
 
+  it('filter.withTasks returns only projects with a task matching that task filter', () => {
+    const open = projects.createProject({ title: 'Open work', dueDate: TOMORROW_DAY });
+    const done = projects.createProject({ title: 'Done work', dueDate: TOMORROW_DAY });
+    projects.createProject({ title: 'Empty', dueDate: TOMORROW_DAY });
+    tasks.createTask({ title: 'Open', projectId: open.id, status: TaskStatus.IN_PROGRESS });
+    tasks.createTask({ title: 'Done', projectId: done.id, status: TaskStatus.COMPLETED });
+    const trashed = tasks.createTask({ title: 'Trashed', projectId: done.id });
+    archive.archiveTask(trashed.id);
+    tasks.createTask({ title: 'No project' });
+
+    const titles = (withTasks: Parameters<TaskService['listTasks']>[0]) =>
+      projects
+        .listProjects({ withTasks })
+        .items.map((p) => p.title)
+        .sort();
+    expect(titles({})).toEqual(['Done work', 'Open work']);
+    expect(titles({ excludeClosed: true })).toEqual(['Open work']);
+    expect(titles({ status: TaskStatus.COMPLETED })).toEqual(['Done work']);
+    expect(titles({ projectId: [open.id] })).toEqual(['Open work']);
+    expect(titles({ projectId: open.id })).toEqual(['Open work']);
+  });
+
   it('filter.dueBefore returns projects due strictly before the date', async () => {
     const early = projects.createProject({ title: 'Early', dueDate: YESTERDAY_DAY });
     projects.createProject({ title: 'Late', dueDate: NEXT_WEEK_DAY });

@@ -26,6 +26,8 @@ describe('the occurrence a series opens on, and the one a picker links', () => {
       timeZone: 'UTC',
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
       exdates: [],
+      overrideStarts: [],
+      external: null,
       ...extra,
     }) as Event;
   const at = (iso: string) => new Date(iso);
