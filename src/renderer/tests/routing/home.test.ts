@@ -193,7 +193,7 @@ describe('Home', () => {
     await eventually(() =>
       expect(document.querySelector('input[aria-label="Name"]')).not.toBeNull(),
     );
-    expect(byText(document.body, 'button', 'Create Project')).not.toBeNull();
+    expect(byText(document.body, 'button', 'Create project')).not.toBeNull();
   });
 
   const paused = (id: string, provider: Provider) => ({

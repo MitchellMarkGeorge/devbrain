@@ -28,7 +28,7 @@ const TASK_ACTIONS = (
 
 const MORE = (
   <>
-    <DropdownMenuItem icon={Projects}>Move to project</DropdownMenuItem>
+    <DropdownMenuItem icon={Projects}>Change project</DropdownMenuItem>
     <DropdownMenuItem icon={Copy} shortcut="⌘D">
       Duplicate
     </DropdownMenuItem>

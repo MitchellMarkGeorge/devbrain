@@ -41,7 +41,7 @@ test('new project: write its description with the editor’s menus, then create 
   const title = dialog.getByRole('button', { name: 'Note callout: change kind' });
   expect((await title.boundingBox())!.height).toBeLessThan(32);
 
-  await dialog.getByRole('button', { name: 'Create Project' }).click();
+  await dialog.getByRole('button', { name: 'Create project' }).click();
   await expect(dialog).toBeHidden();
   const main = window.getByRole('main');
   await expect(main.getByRole('heading', { name: 'Why' })).toBeVisible();
@@ -66,7 +66,7 @@ test('a project’s rail sits beside the work on a wide page, and is pill rows u
   await chooseNew(window, 'New project');
   const dialog = window.getByRole('dialog', { name: 'New project' });
   await dialog.getByRole('textbox', { name: 'Name' }).fill('Passkey Support');
-  await dialog.getByRole('button', { name: 'Create Project' }).click();
+  await dialog.getByRole('button', { name: 'Create project' }).click();
   await expect(dialog).toBeHidden();
 
   const main = window.getByRole('main');

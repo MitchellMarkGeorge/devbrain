@@ -289,8 +289,9 @@ the direction:
   create, and those synced from Linear, show up here."); **one action**, a default button with its
   keys ("New task C", "Clear filters").
 - **Filters that match nothing** keep their chips in the header, so the reason is in view.
-- **An empty group** is one quiet line in place of its rows, in line with the titles: "No tasks in
-  ML Platform" and a ghost "+ Add task".
+- **An empty group** is left out of a grouped list (decided in the 4.4 review: no list drew the
+  proposed "No tasks in ML Platform" row, so it was removed); a board's empty column says so in
+  one quiet line.
 - **⌘K with nothing found** shows the `search` drawing at 64 × 52 and says so ("No results for
   “rotate keys”"), then still offers what can be done with the query, the first highlighted.
 

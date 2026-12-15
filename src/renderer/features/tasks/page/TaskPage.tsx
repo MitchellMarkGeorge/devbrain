@@ -181,9 +181,10 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
                 {/* too narrow for the rail: its properties as pill rows under the title */}
                 {!wide && <TaskProperties {...properties} />}
                 <TaskDescription task={task} className={styles.description} />
-                <TaskSubtasksSection task={task} quiet />
-                <TaskNoteSection task={task} />
-                <ItemMentionsSection targetId={task.id} page />
+                {/* directly under the title (the h1), so their headings are h2 */}
+                <TaskSubtasksSection task={task} quiet headingLevel={2} />
+                <TaskNoteSection task={task} headingLevel={2} />
+                <ItemMentionsSection targetId={task.id} page headingLevel={2} />
               </Inert>
             </div>
             {wide && (

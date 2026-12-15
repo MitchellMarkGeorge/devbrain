@@ -259,7 +259,7 @@ export function LinkPill({
           {kind === 'event' ? 'Open event' : 'Open note'}
         </DropdownMenuItem>
         <DropdownMenuItem icon={Repeat} onClick={() => setChanging(true)}>
-          {kind === 'event' ? 'Change linked event…' : 'Change linked note…'}
+          Change link…
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem icon={Close} onClick={() => setLink(null)}>

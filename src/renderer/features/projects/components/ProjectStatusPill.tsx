@@ -11,14 +11,19 @@ import {
   type ValueMenuOption,
 } from '@renderer/components';
 
-// the project status menu (Figma `7424:39896`): the four statuses with their keys, 1 to 4
-const OPTIONS: ValueMenuOption<ProjectStatus>[] = PROJECT_STATUSES.map((status, index) => ({
-  value: status,
-  label: PROJECT_STATUS_LABELS[status],
-  icon: <ProjectStatusIcon status={status} decorative />,
-  key: String(index + 1),
-  shortcut: String(index + 1),
-}));
+/**
+ * The project status menu's options (Figma `7424:39896`): the four statuses with their keys, 1 to
+ * 4. The pill, the row menu's Status › and the selection bar's Status share them.
+ */
+export const PROJECT_STATUS_OPTIONS: ValueMenuOption<ProjectStatus>[] = PROJECT_STATUSES.map(
+  (status, index) => ({
+    value: status,
+    label: PROJECT_STATUS_LABELS[status],
+    icon: <ProjectStatusIcon status={status} decorative />,
+    key: String(index + 1),
+    shortcut: String(index + 1),
+  }),
+);
 
 /**
  * A project's status as a pill that opens the status menu (Figma `7424:39896`): the header's and a
@@ -49,7 +54,7 @@ export function ProjectStatusPill({
       <DropdownMenuTrigger render={pill} />
       <ValueMenuContent
         label="Status"
-        options={OPTIONS}
+        options={PROJECT_STATUS_OPTIONS}
         value={status}
         align="start"
         onPick={(picked) => {

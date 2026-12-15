@@ -12,7 +12,6 @@ import {
   Open,
   Delete,
   Unlink,
-  Folder,
   Close,
   Edit,
   Notes,
@@ -197,11 +196,11 @@ export function TaskDetailMenu({
         </DropdownMenuItem>
       )}
       {/* what the page's pills open on a click, changed here */}
-      <DropdownMenuItem icon={Folder} disabled={synced} onClick={() => onAdd('project')}>
-        {task.projectId ? 'Change project…' : 'Add to project…'}
+      <DropdownMenuItem icon={Projects} disabled={synced} onClick={() => onAdd('project')}>
+        Change project…
       </DropdownMenuItem>
       <DropdownMenuItem icon={LinkTo} disabled={!canLinkTask(task)} onClick={() => onAdd('event')}>
-        {linked ? 'Change linked event or note…' : 'Link to event or note…'}
+        {linked ? 'Change link…' : 'Link to…'}
       </DropdownMenuItem>
       {linked && canLinkTask(task) && (
         <DropdownMenuItem icon={Close} onClick={() => void setLink(null)}>

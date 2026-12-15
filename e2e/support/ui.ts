@@ -67,7 +67,7 @@ export async function createProject(window: Page, name: string): Promise<void> {
   await chooseNew(window, 'New project');
   const dialog = window.getByRole('dialog', { name: 'New project' });
   await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
-  await dialog.getByRole('button', { name: 'Create Project' }).click();
+  await dialog.getByRole('button', { name: 'Create project' }).click();
   await expect(
     window
       .getByRole('main')
@@ -99,7 +99,7 @@ export async function createTask(window: Page, task: NewTask): Promise<void> {
     await window.getByRole('menuitemradio', { name: task.project, exact: true }).click();
     await expect(dialog.getByRole('button', { name: task.project, exact: true })).toBeVisible();
   }
-  await dialog.getByRole('button', { name: 'Create Task' }).click();
+  await dialog.getByRole('button', { name: 'Create task' }).click();
   await expect(dialog).toBeHidden();
 }
 

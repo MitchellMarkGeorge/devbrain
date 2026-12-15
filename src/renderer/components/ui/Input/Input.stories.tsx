@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Search } from '../icons';
+import { Place, Search } from '../icons';
 import { userEvent } from 'storybook/test';
 import { Stack } from '../../layout/Flex';
 import { Input } from './Input';
@@ -61,6 +61,28 @@ export const Bare: Story = {
       <Input {...args} />
     </div>
   ),
+};
+
+/**
+ * A value edited in place among a sheet's properties (`variant="inline"`, an event's location): no
+ * box until pointed at or focused, then the panel's `hover` fill; focus adds the accent edge
+ */
+export const Inline: Story = {
+  args: { variant: 'inline', icon: Place, placeholder: 'Add location', defaultValue: 'Room 4B' },
+  render: (args) => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: 280 }}>
+      <Input {...args} aria-label="Location" />
+      <Input {...args} aria-label="Meeting link" defaultValue="" placeholder="Add meeting link" />
+    </div>
+  ),
+};
+
+/** The inline field focused */
+export const InlineFocus: Story = {
+  ...Inline,
+  play: async () => {
+    await userEvent.tab();
+  },
 };
 
 /** Focused: the edge turns to the accent at 80%, with a 3px ring of the accent at 22% */

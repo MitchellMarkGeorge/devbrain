@@ -147,7 +147,8 @@ export const WindowControls = forwardRef<HTMLDivElement, WindowControlsProps>(
           data-sidebar-toggle=""
           tooltip={
             <>
-              {label} <span className={styles.key}>{formatKeys('⌘\\')}</span>
+              {label}{' '}
+              <span className={styles.key}>{shell.toggleSidebarKeys || formatKeys('⌘\\')}</span>
             </>
           }
           onClick={onToggleSidebar ?? shell.toggleSidebar}

@@ -8,30 +8,6 @@
   padding-right: var(--space-4);
   padding-left: var(--space-4);
 }
-/* the header's tile: the folder in the project's colour on a 14% tint of it */
-.tile {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: color-mix(in oklab, var(--tile) 14%, transparent);
-  color: var(--tile);
-}
-button.tile {
-  cursor: pointer;
-  transition: background-color var(--duration-fast);
-}
-button.tile:hover,
-button.tile[data-popup-open] {
-  background: color-mix(in oklab, var(--tile) 22%, transparent);
-}
-button.tile:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
 /*
  * The Overview, laid out as a task's page (TaskPage.module.css): the document in a centred column
  * (at most `detail-content-max-width`) and a `detail-rail-width` rail beside it, 48px apart, the

@@ -43,7 +43,7 @@ import { isSynced } from '@renderer/features/tasks/api/queries';
 import { DatePill } from '@renderer/features/tasks/components/menus/pickers';
 import { overviewNotesQuery, upNextCountQuery, upNextQuery } from '../../api/queries';
 import { projectRoute } from '../../api/route-api';
-import { ProjectTile } from '../colour';
+import { ProjectColourTile } from '../colour';
 import { ProjectStatusPill } from '../ProjectStatusPill';
 import { useProjectActions } from '../../hooks/use-project-actions';
 import { ProjectDescription } from './ProjectDescription';
@@ -73,7 +73,7 @@ export function ProjectOverview({ project }: { project: Project }) {
         <div className={styles.main}>
           <div className={styles.titleBlock}>
             <div className={styles.titleRow}>
-              <ProjectTile
+              <ProjectColourTile
                 color={project.color}
                 disabled={pills.synced}
                 onChange={(color) => pills.actions.update(project, { color })}

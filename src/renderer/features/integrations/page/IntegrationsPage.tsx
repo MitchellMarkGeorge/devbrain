@@ -77,6 +77,9 @@ export function IntegrationsPage() {
       (view === 'all' || connected.includes(entry)) && entry.name.toLowerCase().includes(needle),
   );
 
+  // one primary on the page: the first row that needs you (in the order drawn) has it, the rest
+  // are default buttons
+  let primaryTaken = false;
   const row = (entry: Entry) => {
     if (entry.type === 'planned') {
       return (
@@ -130,6 +133,8 @@ export function IntegrationsPage() {
       time: format.formatTime,
     });
     const needs = health.needs;
+    const primary = needs != null && !primaryTaken;
+    if (needs) primaryTaken = true;
     return (
       <IntegrationRow
         key={provider}
@@ -141,7 +146,7 @@ export function IntegrationsPage() {
         action={
           needs && (
             <Button
-              variant="primary"
+              variant={primary ? 'primary' : 'default'}
               size="sm"
               icon={needs.authType === AuthType.API_KEY ? undefined : Restore}
               disabled={connecting}

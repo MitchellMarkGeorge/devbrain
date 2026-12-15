@@ -46,6 +46,22 @@ export const RangeAcrossWeeks: Story = {
   },
 };
 
+/**
+ * Today inside a range: it keeps its red chip with the white number on the band (a red number on
+ * the band's fill was under 4.5:1)
+ */
+export const TodayInRange: Story = {
+  render: (args) => {
+    const [range, setRange] = useState<DateRange | undefined>({
+      from: new Date(2026, 5, 19),
+      to: new Date(2026, 5, 25),
+    });
+    return <Calendar {...args} mode="range" selected={range} onSelect={setRange} />;
+  },
+};
+
+export const TodayInRangeLight: Story = { ...TodayInRange, globals: { theme: 'light' } };
+
 /** A range that starts and ends on the same day */
 export const OneDayRange: Story = {
   render: (args) => {
@@ -65,7 +81,7 @@ export const OnCard: Story = {
         padding: 12,
         borderRadius: 'var(--radius-lg)',
         background: 'var(--dialog)',
-        boxShadow: '0 0 0 1px var(--edge), var(--shadow-md)',
+        boxShadow: 'var(--shadow-dialog)',
       }}
     >
       <Calendar today={TODAY} defaultMonth={TODAY} mode="single" selected={new Date(2026, 5, 24)} />

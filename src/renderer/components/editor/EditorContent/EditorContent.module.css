@@ -301,7 +301,7 @@
   /* a selected block (a divider, a section), and the caret between two blocks */
   .content :global(.ProseMirror-selectednode):not(span) {
     border-radius: var(--radius-md);
-    outline: 2px solid color-mix(in oklab, var(--ring) 50%, transparent);
+    outline: 2px solid var(--focus-ring);
   }
   .content :global(.ProseMirror-gapcursor)::after {
     border-top-color: var(--foreground);

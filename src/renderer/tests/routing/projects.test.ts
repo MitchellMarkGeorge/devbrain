@@ -3,7 +3,16 @@ import type { WorkspaceId } from '@common/ids';
 import { LinkState, ProjectStatus, Provider, TaskPriority, TaskStatus } from '@common/types';
 import { FakeMain, workspace } from './fake-main';
 import { fakeNote, fakeProject, fakeTask, FakeTasks } from './fake-tasks';
-import { byText, click, eventually, filterButton, menuItem, startApp, stopApps } from './harness';
+import {
+  byText,
+  click,
+  eventually,
+  filterButton,
+  menuItem,
+  rightClick,
+  startApp,
+  stopApps,
+} from './harness';
 import { addDaysToDateString, todayString } from '@common/dates';
 
 // The projects page (/app/$workspaceId/projects) and a project's page, over a fake main's projects.
@@ -199,7 +208,7 @@ describe('the projects page', () => {
     );
     await eventually(() => expect(task()).toBeNull());
     expect(document.querySelector('[role="dialog"][aria-label="New project"]')).not.toBeNull();
-    click(byText(document.body, 'button', 'Create Project'));
+    click(byText(document.body, 'button', 'Create project'));
     await eventually(() => expect(main.callsTo('projects.create')).toHaveLength(1));
     expect(main.callsTo('projects.create')[0].input).toMatchObject({
       title: 'Passkey Support',
@@ -214,6 +223,38 @@ describe('the projects page', () => {
     expect(main.callsTo('tasks.create')).toEqual([]);
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/prj_new4`));
     await eventually(() => expect(app.text()).toContain('0 of 2 · 0%'));
+  });
+});
+
+describe('a project row’s menu', () => {
+  it('changes the status and the due date from Status › and Due date ›', async () => {
+    const { app, main } = open('/projects');
+    await eventually(() => expect(app.text()).toContain('Auth Overhaul'));
+    const row = () => app.container.querySelector('[data-project-id="prj_auth"]')!;
+    rightClick(row());
+    // Open, then the status and date, as the bar's S and D change them
+    expect((await menuItem('Open')).querySelector('svg')).not.toBeNull();
+    click(await menuItem('Due date'));
+    click(await menuItem('Today'));
+    await eventually(() =>
+      expect(main.callsTo('projects.update').map((call) => call.input)).toEqual([
+        { id: auth.id, dueDate: todayString() },
+      ]),
+    );
+    await eventually(() => expect(document.querySelector('[role="menu"]')).toBeNull());
+    rightClick(row());
+    click(await menuItem('Status'));
+    let onHold: HTMLElement | null = null;
+    await eventually(() => {
+      onHold = byText(document.body, '[role="menuitemradio"]', 'On hold');
+      expect(onHold).not.toBeNull();
+    });
+    click(onHold);
+    await eventually(() =>
+      expect(main.callsTo('projects.updateStatus').map((call) => call.input)).toEqual([
+        { id: auth.id, status: ProjectStatus.ON_HOLD },
+      ]),
+    );
   });
 });
 
@@ -497,10 +538,10 @@ describe('a project’s page', () => {
     const { app } = open(`/projects/${auth.id}?tab=tasks`);
     await eventually(() => expect(app.text()).toContain('Audit token storage'));
     expect(app.text()).toContain('Draft ADR');
-    // the tab's row: the tabs, then Filter and Display; no New Task
+    // the tab's row: the tabs, then Filter and Display; no New task
     expect(byText(app.container, TAB, 'Tasks')?.getAttribute('aria-pressed')).toBe('true');
     expect(filterButton(app.container)).not.toBeNull();
-    expect(byText(app.container, 'button', 'New Task')).toBeNull();
+    expect(byText(app.container, 'button', 'New task')).toBeNull();
   });
 
   it('lists its notes as rows without the project, which select', async () => {
@@ -522,7 +563,7 @@ describe('a project’s page', () => {
     const title = () => document.querySelector<HTMLInputElement>('input[aria-label="Title"]');
     await eventually(() => expect(title()).not.toBeNull());
     typeInto(title()!, 'Rotate keys');
-    click(byText(document.body, 'button', 'Create Task'));
+    click(byText(document.body, 'button', 'Create task'));
     await eventually(() => expect(main.callsTo('tasks.create')).toHaveLength(1));
     expect(main.callsTo('tasks.create')[0].input).toMatchObject({
       title: 'Rotate keys',

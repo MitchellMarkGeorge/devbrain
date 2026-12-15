@@ -512,7 +512,7 @@ describe('the calendar page', () => {
     click(trash('Delete event'));
     await eventually(() => expect(document.body.textContent).toContain('Delete Design Review?'));
     expect(main.callsTo('events.delete')).toHaveLength(0);
-    click(byText(document.body, 'button', 'Delete Event'));
+    click(byText(document.body, 'button', 'Delete event'));
     await eventually(() =>
       expect(main.callsTo('events.delete').map((call) => call.input)).toEqual([
         { id: 'evt_review' },
@@ -568,6 +568,31 @@ describe('the calendar page', () => {
     await eventually(() => expect(card()).not.toBeNull());
     click(byText(card()!, 'button', 'Open'));
     await eventually(() => expect(search(app).get('sheet')).toBe('tsk_guide'));
+  });
+
+  it('offers no Mark done on a synced task’s card, whose status is its provider’s', async () => {
+    const tasks = new FakeTasks([
+      fakeTask('tsk_linear', 'Fix the token refresh race', {
+        dueDate: day(1),
+        external: {
+          provider: Provider.LINEAR,
+          state: LinkState.SYNCED,
+          key: 'ENG-124',
+          url: 'https://linear.app/devbrain/issue/ENG-124',
+          statusLabel: 'Todo',
+          priorityLabel: null,
+          lastSyncedAt: new Date(),
+        },
+      }),
+    ]);
+    const main = mainWith(store(), tasks);
+    startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22` });
+    await eventually(() => expect(eventEl('Fix the token refresh race')).toBeDefined());
+    click(eventEl('Fix the token refresh race')!);
+    await eventually(() => expect(card()?.textContent).toContain('Fix the token refresh race'));
+    const labels = [...card()!.querySelectorAll('button')].map((button) => button.textContent);
+    expect(labels).not.toContain('Mark done');
+    expect(labels).toContain('Schedule');
   });
 
   it('gives each item opened in the sheet a history entry, so Back returns to the one before', async () => {
@@ -848,7 +873,7 @@ describe('the calendar page', () => {
     await eventMenu();
     click(await menuItem('Delete event'));
     await eventually(() => expect(document.body.textContent).toContain('Delete Design Review?'));
-    click(byText(document.body, 'button', 'Delete Event'));
+    click(byText(document.body, 'button', 'Delete event'));
     await eventually(() => expect(main.callsTo('events.delete')).toHaveLength(1));
     expect(main.callsTo('events.delete')[0].input).toEqual({ id: 'evt_review' });
     await eventually(() => expect(search(app).get('sheet')).toBeNull());
@@ -1944,7 +1969,7 @@ describe('the calendar page', () => {
     setInput(dialog()!.querySelector('input[aria-label="Title"]')!, 'PKCE rollout sync');
     // the description in the rich text editor, as the event's sheet shows it
     editorOf(dialog()!).chain().focus().insertContent('Check the flag on mobile').run();
-    click(byText(dialog()!, 'button', 'Create Event'));
+    click(byText(dialog()!, 'button', 'Create event'));
     await eventually(() => expect(main.callsTo('events.create')).toHaveLength(1));
     // Wednesday 9:00, for the setting's 30 minutes, on the first local calendar
     expect(main.callsTo('events.create')[0].input).toEqual({

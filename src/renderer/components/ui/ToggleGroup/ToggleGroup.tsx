@@ -81,7 +81,7 @@ const SLIDE = {
 /**
  * An immediate choice from a short set: list/board, 12/24 hour, a calendar range, a page's views.
  * One item is always chosen, and its thumb slides to the item chosen next. Name the group with
- * `aria-label`. For page sections use `Tabs`.
+ * `aria-label`.
  */
 export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(function ToggleGroup(
   { variant, size, value, defaultValue, onValueChange, items, className, children, ...props },

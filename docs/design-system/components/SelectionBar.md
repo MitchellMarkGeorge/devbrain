@@ -9,11 +9,12 @@ Floats over the bottom of a list while rows are selected: a capsule of glass (`o
   ghost capsule (`selection-bar-action`, 30px) with its 14px icon in `muted-foreground`, its label in `foreground` and its
   key after it in 12px `muted-foreground` ("Status S"). Pointed at or with its menu open it takes
   the `item-hover` fill; pressed it scales to 97% (`press-scale`). An action that opens a picker is a menu's
-  trigger: `<DropdownMenuTrigger render={<SelectionBarAction icon={Status} label="Status" keys="S" />} />`.
-  The proposal's sets: tasks Status, Priority, Due, Move (S, P, D, M); projects Status, Due,
+  trigger: `<DropdownMenuTrigger render={<SelectionBarAction icon={Status} label="Status" keys="S" />} />`;
+  Due date's is a `PopoverTrigger`, as it opens the `DatePicker`.
+  The sets: tasks Status, Priority, Due date, Move (S, P, D, M); projects Status, Due date,
   Favorite (S, D, F); notes Move, Favorite and Move to trash (M, F, ⌘⌫). A key is shown only
   where the list's keymap binds it. `more` fills the "more" menu; a bar whose actions are all
-  shown leaves it out with `showMore={false}` (Trash: Restore and Delete permanently).
+  shown leaves it out with `showMore={false}` (Trash: Restore and Delete forever).
 - **Keys.** It is Base UI's `Toolbar` (`Toolbar.Root`, drawn as Motion's `m.div`), so it is one
   Tab stop: ← → move between its buttons, wrapping (Base UI's toolbar has no Home and End, which
   the ARIA toolbar pattern leaves optional), and the one focused last keeps

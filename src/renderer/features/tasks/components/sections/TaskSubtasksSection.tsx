@@ -41,6 +41,8 @@ export interface TaskSubtasksSectionProps {
   sheet?: boolean;
   /** opens a subtask: the sheet's own, with `sheet`; left out, its page */
   onOpenTask?: (id: TaskId) => void;
+  /** its heading's level: 2 on the task page, under its title (an h1); 3 in a sheet */
+  headingLevel?: 2 | 3;
 }
 
 /**
@@ -56,6 +58,7 @@ export function TaskSubtasksSection({
   quiet = false,
   sheet = false,
   onOpenTask,
+  headingLevel,
 }: TaskSubtasksSectionProps) {
   const query = useInfiniteQuery(subtasksQuery(task.id));
   const subtasks = useMemo(
@@ -90,6 +93,7 @@ export function TaskSubtasksSection({
     <DetailSection
       spacing={compact && !quiet ? 'sheet' : 'page'}
       tone={quiet ? 'quiet' : 'default'}
+      headingLevel={headingLevel}
       title="Subtasks"
       glyph={
         subtasks.length > 0 ? (
