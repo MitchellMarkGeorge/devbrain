@@ -4,7 +4,7 @@ import { Button } from '../../ui/Button';
 import { CardGrid } from '../../shell/CardGrid';
 import { EmptyIllustration, EmptyState } from '../../ui/EmptyState';
 import { PageContent } from '../../shell/Page';
-import { NoteCardSkeleton } from '../../ui/Skeleton';
+import { NoteCardSkeleton } from '../../notes/NoteCard';
 import { NotesHeader } from '../Notes/notesScreen';
 import { TaskRow } from '../../lists/TaskRow';
 import { ScreenFrame } from '../Shell/AppFrame';

@@ -47,11 +47,10 @@ import {
   SheetItemHead,
   SheetItemTitle,
   SheetItemTitleInput,
-  Skeleton,
-  Stack,
   Text,
   useFormat,
 } from '@renderer/components';
+import { SheetBodySkeleton } from './SheetBodySkeleton';
 import { eventCountdown } from '@renderer/components/event-text';
 import { trpc } from '@renderer/ipc';
 import { RichTextEditor } from '@renderer/editor/RichTextEditor';
@@ -155,22 +154,15 @@ export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
               : 'This event couldn’t be loaded.'}
           </Text>
         ) : (
-          <SheetSkeleton />
+          <SheetBodySkeleton properties={EVENT_PROPERTIES} />
         )}
       </SheetBody>
     </>
   );
 }
 
-function SheetSkeleton() {
-  return (
-    <Stack gap="3" aria-busy>
-      <Skeleton height={20} width="70%" />
-      <Skeleton height={16} width="50%" />
-      <Skeleton height={16} width="60%" />
-    </Stack>
-  );
-}
+// what an event's sheet lists first, as its skeleton names them
+const EVENT_PROPERTIES = ['Date', 'Time', 'Repeats', 'Calendar'] as const;
 
 /**
  * The sheet's body for the instance shown: the event, or one occurrence of a series. An occurrence the
@@ -203,7 +195,7 @@ function EventSheetTarget({
     return instance.isError ? (
       <Text tone="muted">This event couldn’t be loaded.</Text>
     ) : (
-      <SheetSkeleton />
+      <SheetBodySkeleton properties={EVENT_PROPERTIES} />
     );
   }
   const row = instance.data && instance.data.event.id !== event.id ? instance.data.event : null;

@@ -1,55 +1,68 @@
-import {
-  GroupHeadingSkeleton,
-  Page,
-  PageContent,
-  PageToolbar,
-  Skeleton,
-  Stack,
-  TaskRowSkeleton,
-} from '@renderer/components';
+import { Add, Display, Filter } from '@renderer/components/ui/icons';
+import { Button, Page, PageContent } from '@renderer/components';
+import { NotesLoading } from '@renderer/features/notes/components/views/NotesStates';
+import { TasksLoading } from '@renderer/features/tasks/components/views/TasksStates';
 import { projectRoute } from '../../api/route-api';
+import type { ProjectTab } from '../../api/search';
 import { ProjectOverviewSkeleton } from './ProjectOverviewSkeleton';
-import styles from './ProjectPage.module.css';
+import { ProjectTabs, ProjectTabsBar } from './ProjectTabs';
 
 /**
- * A project's page while its loader is slow (the route's pending page), in the shape of what
- * loads, so nothing moves when it arrives: the tabs' row, then the tab in the URL: the Overview's
- * two columns, the Tasks tab's groups, or the Notes tab's rows.
+ * A project's page while its loader is slow (the route's pending page: the project itself is
+ * being read), in the shape of what loads, so nothing moves when it arrives. The tabs are the real
+ * ones (they need nothing read, and switch as they do on the page), with the tab's actions at the
+ * row's end, held disabled until the project is there; then the tab in the URL: the Overview's
+ * two columns, or the Tasks or Notes tab's own loading rows, as their lists draw them.
  */
 export function ProjectPending() {
   const tab = projectRoute.useSearch().tab ?? 'overview';
+  const navigate = projectRoute.useNavigate();
+  const setTab = (next: ProjectTab) => {
+    navigate({ search: { tab: next === 'overview' ? undefined : next } });
+  };
+  const tabs = <ProjectTabs tab={tab} onTabChange={setTab} />;
   return (
     <Page aria-busy title="Projects" data-testid="project-pending">
-      <PageToolbar
-        className={styles.tabsBar}
-        aria-hidden
-        start={
-          <div className={styles.pendingTabs}>
-            {[72, 64, 64].map((width, index) => (
-              <Skeleton key={index} width={width} height={28} />
-            ))}
-          </div>
-        }
-      />
-      {tab === 'overview' && <ProjectOverviewSkeleton />}
+      {tab === 'overview' && (
+        <>
+          <ProjectTabsBar tabs={tabs} />
+          <ProjectOverviewSkeleton />
+        </>
+      )}
       {tab === 'tasks' && (
-        <PageContent layout="list">
-          <Stack gap="0">
-            <GroupHeadingSkeleton labelWidth={80} />
-            {Array.from({ length: 6 }, (_, i) => (
-              <TaskRowSkeleton key={i} pill={false} />
-            ))}
-          </Stack>
-        </PageContent>
+        <>
+          <ProjectTabsBar
+            tabs={tabs}
+            end={
+              <>
+                <Button icon={Filter} disabled>
+                  Filter
+                </Button>
+                <Button icon={Display} disabled>
+                  Display
+                </Button>
+              </>
+            }
+          />
+          <PageContent layout="list">
+            <TasksLoading />
+          </PageContent>
+        </>
       )}
       {tab === 'notes' && (
-        <PageContent layout="list">
-          <Stack gap="0">
-            {Array.from({ length: 6 }, (_, i) => (
-              <TaskRowSkeleton key={i} sourceKey={false} />
-            ))}
-          </Stack>
-        </PageContent>
+        <>
+          <ProjectTabsBar
+            tabs={tabs}
+            end={
+              <Button icon={Add} disabled>
+                New note
+              </Button>
+            }
+          />
+          <PageContent layout="list">
+            <NotesLoading view="list" />
+          </PageContent>
+        </>
       )}
     </Page>
   );

@@ -7,3 +7,4 @@ A project in the Projects list, on the shared 36px `ListRow`: its 14px folder in
 - **Pills** (its source and status) are the control surface at `size="sm"` (22px), stepping up a little on a filled row.
 - **States:** `ListRow`'s: the `hover` fill, the `accent-tint` when selected (neighbours join), the accent focus line, the checkbox strip.
 - **Motion.** `ListRow`'s: the fill and the checkbox in `duration-fast`; nothing else moves. Story **Reduced motion**, on the Motion toolbar's `reduce`.
+- **Loading.** `ProjectRowSkeleton`: `ListRowSkeleton` with the folder, the name, the status's pill (`showStatus`, off in the All view's status groups), the progress's 72px column and the date's (story **Loading**).

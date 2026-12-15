@@ -192,3 +192,14 @@
     display: flex;
   }
 }
+
+/* ListRowSkeleton: the row's grid with placeholders in its parts; nothing in it to point at */
+@layer components {
+  .placeholder {
+    pointer-events: none;
+  }
+  .placeholderMeta {
+    display: flex;
+    justify-content: flex-end;
+  }
+}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Stack, TaskRowSkeleton } from '@renderer/components';
+import { Stack, TrashRowSkeleton } from '@renderer/components';
 
 // how long a load runs before its skeleton shows: a local read is usually done well within it,
 // and a skeleton drawn for a frame or two only flickers
@@ -30,7 +30,7 @@ export function TrashLoading() {
     <Stack gap="0" aria-busy data-testid="trash-loading">
       {shown &&
         SKELETON_ROWS.map(([width, pill], i) => (
-          <TaskRowSkeleton key={i} titleWidth={width} pill={pill} sourceKey={false} />
+          <TrashRowSkeleton key={i} titleWidth={width} pills={pill ? [88] : []} />
         ))}
     </Stack>
   );
