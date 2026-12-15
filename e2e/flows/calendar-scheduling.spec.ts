@@ -164,7 +164,7 @@ test('tasks: schedule time for a task in the dialog, and unschedule it there', a
   // its time on the grid (the all-day row's chip with its name is its due day, which stays put)
   const time = dialog.locator('[data-view="week"]').getByText('Write release notes').last();
   await expect(time).toBeVisible();
-  // its own time moves: dragged down an hour, its chip in the column names the new hours
+  // its own time moves: dragged down an hour, its row in the column names the new hours
   const chip = dialog.getByTestId('schedule-time-block');
   const before = await chip.textContent();
   const box = (await time.boundingBox())!;
@@ -247,7 +247,7 @@ test('tasks: schedule time from the calendar card, then a free hour from the key
   await expect(dialog.getByTestId('schedule-time-free').first()).toBeFocused();
   await window.keyboard.press('Enter');
   await expect(dialog.getByTestId('schedule-time-block')).toHaveCount(2);
-  // ⌫ on a time's chip unschedules it
+  // ⌫ on a time's row unschedules it
   await dialog.getByTestId('schedule-time-block').first().getByRole('button').first().focus();
   await window.keyboard.press('Backspace');
   await expect(dialog.getByTestId('schedule-time-block')).toHaveCount(1);

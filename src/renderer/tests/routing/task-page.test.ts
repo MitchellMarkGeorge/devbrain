@@ -171,7 +171,7 @@ describe('the task page', () => {
     click(document.querySelector('button[aria-label="More actions"]'));
     click(await menuItem('Schedule time…'));
     const dialog = () => document.querySelector<HTMLElement>('[data-testid="schedule-time"]');
-    // the column lists the time as a chip, its total in the label
+    // the column lists the time as a row, its total in the label
     const times = () => dialog()?.querySelectorAll('[data-testid="schedule-time-block"]').length;
     const count = () => dialog()?.querySelector('[data-testid="schedule-time-count"]')?.textContent;
     await eventually(() => expect(times()).toBe(1));
@@ -191,7 +191,7 @@ describe('the task page', () => {
     expect(dialog()).not.toBeNull();
   });
 
-  it('lists every time in the dialog’s column, and a time’s chip shows its week', async () => {
+  it('lists every time in the dialog’s column, and a time’s row shows its week', async () => {
     const main = mainWith(store());
     // three weeks on: not on the week the dialog opens on
     const later = new Date(Date.now() + 21 * 86_400_000);
@@ -255,7 +255,7 @@ describe('the task page', () => {
     await eventually(() => expect(main.callsTo('timeBlocks.create')).toHaveLength(2));
     await eventually(() => expect(pick()).toBeNull());
 
-    // ⌫ on a time's chip unschedules it, as its × does
+    // ⌫ on a time's row unschedules it, as its × does
     const chip = () =>
       dialog()!.querySelector<HTMLElement>('[data-testid="schedule-time-block"] button');
     await eventually(() => expect(chip()).not.toBeNull());

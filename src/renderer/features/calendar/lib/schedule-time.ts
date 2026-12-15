@@ -54,7 +54,7 @@ export const FREE_TIME = { from: 9, to: 18, minutes: 60, step: 15 } as const;
 
 /**
  * The first free hour on `day` from `after` (rounded up to the quarter hour), between 9 AM and
- * 6 PM, clear of everything in `busy`; null when the day has none left. What "Free time" offers.
+ * 6 PM, clear of everything in `busy`; null when the day has none left. What "Add time" offers.
  */
 export function freeHour(day: Date, after: Date, busy: readonly Stretch[]): Stretch | null {
   const open = DateTime.fromJSDate(day).startOf('day').set({ hour: FREE_TIME.from });

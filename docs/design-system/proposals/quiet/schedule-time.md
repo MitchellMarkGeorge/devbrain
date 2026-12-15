@@ -69,13 +69,14 @@ unschedules it.
   - **The task's column** (308px: a picker's width and 48px, so a time fits on one line): a muted
     "Schedule time", then the task as the title (its status and title, 15px semibold,
     `DialogTitle`) and a quiet line under it: a synced task's key and when it's due.
-    Then two groups under labels like the sidebar's (**Scheduled 5h**, **Free time**), and
-    **Done** at the foot.
-  - **Every row is one line on one grid** (revised: the first draft mixed two-line rows of
-    different shapes): a glyph, the day ("Tomorrow", "Wed 24", "Tue 30"), then the hours in the
-    secondary grey, with tabular numbers. Your times have the Scheduled glyph and a × on hover or
-    focus; free time has "+"; "Pick a time…" has the clock. So the column reads as two short
-    tables, scanned down the day and then the hours.
+    Then two sections, each under a hairline and a small label (**Scheduled**, its total at the
+    label's end; **Add time**), and **Done** at the foot.
+  - **Every row is plain text, one line on one grid** (revised twice: the first draft mixed
+    two-line rows of different shapes, the second drew each time as the sidebar's chip with a
+    glyph on every row): the day ("Tomorrow", "Wed 24", "Tue 30"), the hours with tabular
+    numbers, then what the row does at its end: × on a time (on hover or focus), "+" on a free
+    hour, ⌄ on "Pick a time…". So the column reads as two short tables, scanned down the day and
+    then the hours.
   - **The week**, under the calendar page's own header in its order: the month as a button ⌄ (its
     popover is the month, the week on a band), then ‹ Today ›, then "Click or drag to add time"
     in the secondary grey. The dialog's × at the top right.
@@ -85,13 +86,13 @@ unschedules it.
   - **other tasks' time is dimmed** (50%, as a declined event): taken, but not this task's;
   - **the day it's due is in the all-day row,** as its pill, so you plan before it (today's dialog
     leaves every due date off).
-- **Scheduled** lists every time the task has, in any week, soonest first, **each drawn as the
-  sidebar's current page is** (`nav-current`, `shadow-nav-current`: a chip a step lighter than the
-  canvas, a hairline, a slight drop), as its blocks are lifted on the grid (decided by the user:
-  every time, not only the week shown's). Free time and "Pick a time…" stay plain rows, with the
-  sidebar's hover (`sidebar-accent`). A row shows its week; its × unschedules it. A past time is
+- **Scheduled** lists every time the task has, in any week, soonest first, as plain
+  rows: the day in the strong text colour, medium, then the hours. A free hour is a step quieter
+  (regular weight, its hours in the secondary grey), as it isn't the task's yet. Every row has a
+  list row's hover (`item-hover`). A time's row shows its week and keeps the hover while that
+  week is shown; its × unschedules it. A past time is
   dimmed. The label totals the time ("5h", "3h 30m"), not the blocks. With none: "Nothing yet".
-- **Free time** offers, from the week's free time (9 AM to 6 PM, clear of events and every task's
+- **Add time** offers, from the week's free time (9 AM to 6 PM, clear of events and every task's
   time, on the quarter hour):
   - **the next free hour today** ("Today 11:00 AM – 12:00 PM"), which takes ↵;
   - **the first free hour tomorrow;**
@@ -171,7 +172,7 @@ You can schedule without the mouse:
 ## What it reuses, and what Part B adds
 
 Nothing new in tokens or icons: `picker-width` and `space-12` for the column, `canvas`, `panel`,
-`shadow-panel` and `radius-xl` for the frame, `sidebar-label-height` for the labels, `shadow-lift` and `item-hover` as
+`shadow-panel` and `radius-xl` for the frame, `border` for the sections' hairlines, `shadow-lift` and `item-hover` as
 the calendar and lists use them, and the icons `Scheduled`, `Time`, `Calendar`, `ChevronDown`,
 `ChevronLeft`, `ChevronRight`, `Close`, `Add` from `ui/icons.ts`.
 
@@ -205,8 +206,23 @@ Approved, with the proposed answers but for the first:
 4. Monday to Friday under 1,000px.
 5. Other tasks' time dimmed.
 
-Also decided: every scheduled time in the column is a chip (whatever its week), and only the task's
-own times move on the grid.
+Also decided: only the task's own times move on the grid.
+
+The user then found the column's chips "a bit gimmicky" (each time drawn as the sidebar's current
+page, a glyph on every row). The column was redrawn after looking at how other tools lay out the
+panel beside a schedule:
+
+- Cal.com's and Zoom's booking pages: the panel is a plain summary of what is being scheduled (a
+  small line, the title, quiet facts under it), with hairlines between its parts and no chrome
+  borrowed from elsewhere.
+- Motion's agenda and Discord's "Events in series": scheduled items are plain rows of text (the
+  day, the time), with a row's action at its end.
+- Fresha's and Time2book's side panels: sections under a small label and a hairline, a total at
+  the section's end.
+
+So the chips, the per-row glyphs and the sidebar's label style went. The rows are text on one
+grid, the sections sit under hairlines, the total is at the Scheduled label's end, and each row's
+action (×, +) is at its end. "Free time" became "Add time", as "Pick a time…" is under it too.
 
 ## Questions for the user
 

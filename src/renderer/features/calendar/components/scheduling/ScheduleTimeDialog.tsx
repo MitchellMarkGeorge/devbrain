@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Add, ArrowRight, Close, Scheduled, Time } from '@renderer/components/ui/icons';
+import { Add, ArrowRight, ChevronDown, Close } from '@renderer/components/ui/icons';
 import type { TaskId, TimeBlockId } from '@common/ids';
 import type { Task, TimeBlock } from '@common/types';
 import {
@@ -46,8 +46,8 @@ export interface ScheduleTimeDialogProps extends ModalProps {
 /**
  * Schedule time for one task, over whatever page asked (a task's Scheduled pill, its menu's
  * Schedule time…, the calendar card's Schedule): the app's frame in small. On the canvas, the
- * task's column: the task, every time scheduled for it (in any week) as the sidebar's current chip,
- * and Done. On a lifted panel, the week under the calendar's own header, with the events and other
+ * task's column: the task, every time scheduled for it (in any week) as a plain row, free time to
+ * take, and Done. On a lifted panel, the week under the calendar's own header, with the events and other
  * tasks' time (dimmed) to plan around and the day the task is due in the all-day row. A click on
  * empty grid schedules an hour and a drag what was dragged; the task's own times are lifted, move
  * and resize, and have a × that unschedules them. Nothing else on the week moves. Done, × and Esc
@@ -258,9 +258,9 @@ function TaskHead({
 }
 
 /**
- * Every time scheduled for the task, soonest first, whatever its week: each the sidebar's current
- * chip (its day, then its hours), as it's lifted on the week. Choosing one shows its week; its ×
- * unschedules it. The label totals the time.
+ * Every time scheduled for the task, soonest first, whatever its week: each a plain row (its day,
+ * then its hours). Choosing one shows its week and keeps the row's hover; its × unschedules it.
+ * The total is at the label's end.
  */
 function ScheduledTimes({
   blocks,
@@ -307,14 +307,14 @@ function ScheduledTimes({
       {sorted.map((block) => (
         <div
           key={block.id}
-          className={styles.chip}
+          className={styles.time}
           aria-current={block.id === current ? 'true' : undefined}
           data-past={block.endAt < format.now ? '' : undefined}
           data-testid="schedule-time-block"
         >
           <button
             type="button"
-            className={styles.chipButton}
+            className={styles.rowButton}
             onClick={() => onShow(block)}
             // ⌫ on a focused time unschedules it, as its × does
             onKeyDown={(event) => {
@@ -324,7 +324,6 @@ function ScheduledTimes({
             }}
             aria-keyshortcuts="Backspace"
           >
-            <Icon icon={Scheduled} size={14} className={styles.glyph} />
             <span className={styles.day}>{shortDay(block.startAt, format.now)}</span>
             <span className={styles.hours}>
               {format.formatTime(block.startAt)} – {format.formatTime(block.endAt)}
@@ -345,7 +344,7 @@ function ScheduledTimes({
 }
 
 /**
- * Free time to take: the next free hour today (it takes ↵: focus starts there when the dialog was
+ * Time to add: the next free hour today (it takes ↵: focus starts there when the dialog was
  * opened from the keyboard) and the first tomorrow, each one click; then "Pick a time…", which
  * opens the day, the start and the end as pills and Add. A day with no hour left offers none.
  */
@@ -362,7 +361,7 @@ function FreeTime({
   return (
     <section className={styles.section} aria-labelledby="schedule-time-free">
       <h3 className={styles.label} id="schedule-time-free">
-        Free time
+        Add time
       </h3>
       {free.map((hour, index) => (
         <div key={hour.day} className={styles.row}>
@@ -374,11 +373,11 @@ function FreeTime({
             aria-label={`Schedule ${hour.day}, ${format.formatTime(hour.start)} to ${format.formatTime(hour.end)}`}
             data-testid="schedule-time-free"
           >
-            <Icon icon={Add} size={14} className={styles.glyph} />
-            <span className={styles.day}>{hour.day === 'today' ? 'Today' : 'Tomorrow'}</span>
+            <span className={styles.freeDay}>{hour.day === 'today' ? 'Today' : 'Tomorrow'}</span>
             <span className={styles.hoursMuted}>
               {format.formatTime(hour.start)} – {format.formatTime(hour.end)}
             </span>
+            <Icon icon={Add} size={14} className={styles.glyph} />
           </button>
         </div>
       ))}
@@ -389,8 +388,13 @@ function FreeTime({
           aria-expanded={picking}
           onClick={() => setPicking((open) => !open)}
         >
-          <Icon icon={Time} size={14} className={styles.glyph} />
           <span className={styles.rowText}>Pick a time…</span>
+          <Icon
+            icon={ChevronDown}
+            size={14}
+            className={styles.glyph}
+            data-open={picking ? '' : undefined}
+          />
         </button>
       </div>
       {picking && (

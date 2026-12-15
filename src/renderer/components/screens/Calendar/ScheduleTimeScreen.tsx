@@ -16,8 +16,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Close,
-  Scheduled,
-  Time,
 } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { Calendar } from '../../ui/Calendar';
@@ -199,7 +197,7 @@ export interface ScheduleTimeProps {
   frame?: { width: number; height: number };
   /** Monday to Friday only: a dialog under 1,000px wide (see `Narrow`) */
   workWeek?: boolean;
-  /** the Free time group (the next free hours, Pick a time…); on by default */
+  /** the Add time group (the next free hours, Pick a time…); on by default */
   freeTime?: boolean;
 }
 
@@ -336,7 +334,7 @@ export function ScheduleTime({
             {sorted.map((time) => (
               <div
                 key={time.id}
-                className={`${styles.row} ${styles.chip}`}
+                className={`${styles.row} ${styles.time}`}
                 aria-current={time.id === current ? 'true' : undefined}
                 data-past={time.end < NOW ? '' : undefined}
                 data-hover={time.id === hoverRow ? '' : undefined}
@@ -344,7 +342,6 @@ export function ScheduleTime({
               >
                 {/* the row shows its week, the time lifted; it is moved and resized on the grid */}
                 <button type="button" className={styles.rowButton} onClick={() => show(time)}>
-                  <Icon icon={Scheduled} size={14} className={styles.glyph} />
                   <span className={styles.rowDay}>{shortDay(time.start)}</span>
                   <span className={styles.rowTime}>{rangeText(time.start, time.end)}</span>
                 </button>
@@ -363,7 +360,7 @@ export function ScheduleTime({
           {freeTime && (
             <section className={styles.section} aria-labelledby="add-head">
               <h3 className={styles.label} id="add-head">
-                Free time
+                Add time
               </h3>
               {[today, tomorrow].map(
                 (free, index) =>
@@ -375,10 +372,9 @@ export function ScheduleTime({
                         className={styles.rowButton}
                         onClick={() => add(free.start, free.end)}
                       >
-                        <Icon icon={Add} size={14} className={styles.glyph} />
                         <span className={styles.rowDay}>{shortDay(free.start)}</span>
                         <span className={styles.rowTime}>{rangeText(free.start, free.end)}</span>
-                        {index === 0 && <span className={styles.rowKeys}>↵</span>}
+                        <Icon icon={Add} size={14} className={styles.glyph} />
                       </button>
                     </div>
                   ),
@@ -390,8 +386,13 @@ export function ScheduleTime({
                   aria-expanded={picking}
                   onClick={() => setPicking((open) => !open)}
                 >
-                  <Icon icon={Time} size={14} className={styles.glyph} />
                   <span className={styles.rowMuted}>Pick a time…</span>
+                  <Icon
+                    icon={ChevronDown}
+                    size={14}
+                    className={styles.glyph}
+                    data-open={picking ? '' : undefined}
+                  />
                 </button>
               </div>
               {picking && (
