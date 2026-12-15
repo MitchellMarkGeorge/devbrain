@@ -405,11 +405,11 @@ describe('the list view', () => {
     );
     button('Status').focus();
     key(button('Status'), 'ArrowRight');
-    expect(document.activeElement).toBe(button('Priority'));
-    expect(button('Priority').tabIndex).toBe(0);
+    await eventually(() => expect(document.activeElement).toBe(button('Priority')));
+    await eventually(() => expect(button('Priority').tabIndex).toBe(0));
     expect(button('Status').tabIndex).toBe(-1);
     key(button('Priority'), 'ArrowLeft');
-    expect(document.activeElement).toBe(button('Status'));
+    await eventually(() => expect(document.activeElement).toBe(button('Status')));
     key(button('Status'), 'Escape');
     await eventually(() => expect(app.text()).not.toContain('1 selected'));
     await eventually(() => expect(document.activeElement).toBe(row('Plan the launch')));
