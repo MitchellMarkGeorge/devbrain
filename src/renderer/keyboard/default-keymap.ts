@@ -265,6 +265,23 @@ const boardEntries: Keymap['entries'] = [
     label: 'Not started / in progress / completed',
   })),
   { scope: 'board', keys: 'x', command: 'board.toggleSelect', group: BOARD, label: 'Select' },
+  // as the list's: Shift+↓ ↑ and Shift+j k select as they move down the column; held, they go on
+  ...(
+    [
+      ['shift+arrowdown', 'board.extendDown'],
+      ['shift+arrowup', 'board.extendUp'],
+      ['shift+j', 'board.extendDown'],
+      ['shift+k', 'board.extendUp'],
+    ] as const
+  ).map(([keys, command]) => ({
+    scope: 'board' as const,
+    keys,
+    command,
+    group: BOARD,
+    label: 'Select down / up',
+    repeat: true,
+  })),
+  { scope: 'board', keys: 'mod+a', command: 'board.selectAll', group: BOARD, label: 'Select all' },
   {
     scope: 'board',
     keys: 'escape',
@@ -426,6 +443,8 @@ export const defaultKeymap: Keymap = {
     { scope: 'global', keys: 'mod+z', command: 'app.undo', group: EVERYWHERE },
     // registered by a detail page whose menu has Duplicate (the task page; the note page's too)
     { scope: 'global', keys: 'mod+d', command: 'page.duplicate', group: EVERYWHERE },
+    // the same pages' Move to trash; a list's or board's ⌘⌫ (their scopes) trashes their rows
+    { scope: 'global', keys: 'mod+backspace', command: 'page.trash', group: EVERYWHERE },
     ...listEntries,
     ...boardEntries,
     ...calendarEntries,

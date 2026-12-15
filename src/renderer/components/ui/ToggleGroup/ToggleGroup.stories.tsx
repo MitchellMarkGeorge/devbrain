@@ -179,3 +179,25 @@ export const ReducedMotion: Story = {
     </Stack>
   ),
 };
+
+/**
+ * Views short of room (a page's toolbar at 200% zoom): they scroll sideways, with no scrollbar,
+ * rather than run under what follows them, and the chosen one is scrolled into view.
+ */
+export const ViewsNarrow: Story = {
+  render: () => (
+    <div style={{ display: 'flex', width: 160, minWidth: 0 }}>
+      <ToggleGroup
+        aria-label="View"
+        variant="views"
+        defaultValue="all"
+        items={[
+          { value: 'open', label: 'Open' },
+          { value: 'upcoming', label: 'Upcoming' },
+          { value: 'completed', label: 'Completed' },
+          { value: 'all', label: 'All' },
+        ]}
+      />
+    </div>
+  ),
+};

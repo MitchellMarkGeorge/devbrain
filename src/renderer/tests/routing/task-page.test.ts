@@ -1098,6 +1098,38 @@ describe('the task page', () => {
       ]);
     });
 
+    it('moves the task to the trash with ⌘⌫, the key its Move to trash shows', async () => {
+      const main = mainWith(store());
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
+      await eventually(() => expect(app.text()).toContain('Implement OAuth2 PKCE flow'));
+      (document.querySelector('[aria-label="More actions"]') as HTMLElement).click();
+      await eventually(() =>
+        expect(
+          [...document.querySelectorAll('[role="menuitem"]')].find((item) =>
+            item.textContent?.startsWith('Move to trash'),
+          )?.textContent,
+        ).toBe('Move to trash⌘⌫'),
+      );
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+      await eventually(() => expect(document.querySelector('[role="menu"]')).toBeNull());
+      const event = new KeyboardEvent('keydown', {
+        key: 'Backspace',
+        metaKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      document.body.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+      await eventually(() =>
+        expect([
+          ...main.callsTo('archive.archiveTask'),
+          ...main.callsTo('archive.archiveTasks'),
+        ]).toHaveLength(1),
+      );
+    });
+
     it('copies the task as Markdown and says so', async () => {
       const writeText = vi.fn<(text: string) => Promise<void>>(() => Promise.resolve());
       Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });

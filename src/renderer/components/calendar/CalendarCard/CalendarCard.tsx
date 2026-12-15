@@ -4,6 +4,7 @@ import { cn } from '../../lib/cn';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
 import { Kbd } from '../../ui/Kbd';
+import { PopoverClose } from '../../ui/Popover';
 import { renderIcon, type IconSource } from '../../ui/Icon';
 import styles from './CalendarCard.module.css';
 
@@ -25,6 +26,12 @@ export interface CalendarCardProps extends Omit<ComponentPropsWithoutRef<'div'>,
   onOpen?: () => void;
   /** closes the card: the × in the header (Esc and a click elsewhere close it too, as a popover) */
   onClose?: () => void;
+  /**
+   * drawn in a `Popover` (as the calendar draws it): the × is the popover's `PopoverClose`, which
+   * closes it through its `onOpenChange`, rather than calling `onClose`. Base UI traps focus in a
+   * popover (`modal="trap-focus"`) only when it holds a Close part.
+   */
+  inPopover?: boolean;
   /**
    * the destructive trash before ×, named by `deleteLabel`: deletes an event, unschedules a task's
    * time. Left out where there's nothing to remove (a synced event, a task on its due day)
@@ -48,6 +55,7 @@ export const CalendarCard = forwardRef<HTMLDivElement, CalendarCardProps>(functi
     actions,
     onOpen,
     onClose,
+    inPopover = false,
     onDelete,
     deleteLabel = 'Delete',
     className,
@@ -79,7 +87,12 @@ export const CalendarCard = forwardRef<HTMLDivElement, CalendarCardProps>(functi
             onClick={onDelete}
           />
         )}
-        {onClose && <IconButton icon={Close} label="Close" size="sm" onClick={onClose} />}
+        {onClose &&
+          (inPopover ? (
+            <PopoverClose render={<IconButton icon={Close} label="Close" size="sm" />} />
+          ) : (
+            <IconButton icon={Close} label="Close" size="sm" onClick={onClose} />
+          ))}
       </div>
       {when != null && <div className={styles.when}>{when}</div>}
       {children != null && <div className={styles.rows}>{children}</div>}

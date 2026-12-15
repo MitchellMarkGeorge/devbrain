@@ -4,8 +4,10 @@ import {
   useLayoutEffect,
   useRef,
   type ComponentProps,
+  type KeyboardEvent,
   type ReactNode,
 } from 'react';
+import { Toolbar } from '@base-ui/react/toolbar';
 import { AnimatePresence, m, useIsPresent } from 'motion/react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { More, Close } from '../../ui/icons';
@@ -50,7 +52,10 @@ export interface SelectionBarProps
    * projects: Status, Due, Favorite; notes: Move, Favorite, Trash), alone or as a menu's trigger
    */
   actions?: ReactNode;
-  /** clears the selection (the × button) */
+  /**
+   * clears the selection (the × button, and Esc with focus on the bar); the page puts focus back
+   * on its list, as the bar is going
+   */
   onClear?: () => void;
   /** the "more" menu's items (`DropdownMenuItem`s); without them the button calls `onMore` */
   more?: ReactNode;
@@ -69,16 +74,17 @@ export interface SelectionBarActionProps extends Omit<ComponentProps<'button'>, 
 /**
  * One of a selection bar's actions: a ghost capsule with its icon, its label and its key. Pass it
  * as a menu's trigger (`<DropdownMenuTrigger render={<SelectionBarAction … />} />`) for an action
- * that opens a picker.
+ * that opens a picker. It is a button of the bar's toolbar (Base UI's `Toolbar.Button`), so it
+ * only works inside a `SelectionBar`.
  */
 export const SelectionBarAction = forwardRef<HTMLButtonElement, SelectionBarActionProps>(
   function SelectionBarAction({ icon, label, keys, className, ...props }, ref) {
     return (
-      <button ref={ref} type="button" className={cn(styles.action, className)} {...props}>
+      <Toolbar.Button ref={ref} className={cn(styles.action, className)} {...props}>
         {renderIcon(icon, 14)}
         {label}
         {keys && <kbd className={styles.keys}>{keys}</kbd>}
-      </button>
+      </Toolbar.Button>
     );
   },
 );
@@ -90,16 +96,20 @@ const EXIT = { duration: DURATION['duration-fast'], ease: EASE['ease-out'] };
 
 type LeavingProps = Omit<
   SelectionBarProps,
-  'open' | 'count' | 'actions' | 'onClear' | 'more' | 'onMore' | 'showMore' | 'floating'
+  'open' | 'count' | 'actions' | 'more' | 'onMore' | 'showMore' | 'floating'
 > & { children: ReactNode };
 
 /**
  * The bar's capsule: it rises in, and sinks back once React has dropped it. While it leaves it is
  * inert: out of the accessibility tree and giving up focus (the Clear button just clicked has it),
  * which aria-hidden can't do; the page puts focus back on its list.
+ *
+ * It is Base UI's `Toolbar` (drawn as Motion's `m.div`): one Tab stop, ← → moving between its
+ * buttons (wrapping), the one last focused keeping the stop. Esc on it clears the
+ * selection, as Esc in the list does.
  */
 const Leaving = forwardRef<HTMLDivElement, LeavingProps>(function Leaving(
-  { children, ...props },
+  { children, onClear, onKeyDown, ...props },
   ref,
 ) {
   const present = useIsPresent();
@@ -115,18 +125,31 @@ const Leaving = forwardRef<HTMLDivElement, LeavingProps>(function Leaving(
   useLayoutEffect(() => {
     if (element.current) element.current.inert = !present;
   }, [present]);
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    onKeyDown?.(event);
+    // keys in a menu it opened (portalled, but within it in React's tree) are the menu's
+    if (event.defaultPrevented || !event.currentTarget.contains(event.target as Node)) return;
+    if (event.key === 'Escape' && onClear && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+      onClear();
+    }
+  };
   return (
-    <m.div
+    <Toolbar.Root
       ref={setRef}
-      role="toolbar"
       aria-label="Selected tasks"
-      initial={HIDDEN}
-      animate={{ opacity: 1, y: 0, transition: ENTER }}
-      exit={{ ...HIDDEN, transition: EXIT }}
+      onKeyDown={handleKeyDown}
+      render={
+        <m.div
+          initial={HIDDEN}
+          animate={{ opacity: 1, y: 0, transition: ENTER }}
+          exit={{ ...HIDDEN, transition: EXIT }}
+        />
+      }
       {...props}
     >
       {children}
-    </m.div>
+    </Toolbar.Root>
   );
 });
 
@@ -151,18 +174,22 @@ export const SelectionBar = forwardRef<HTMLDivElement, SelectionBarProps>(functi
   },
   ref,
 ) {
+  // the bar's own buttons are its toolbar's too, so ← → reach them
   const moreButton = (
-    <IconButton
-      icon={More}
-      label="More actions"
-      className={styles.iconAction}
+    <Toolbar.Button
+      render={<IconButton icon={More} label="More actions" className={styles.iconAction} />}
       onClick={more ? undefined : onMore}
     />
   );
   return (
     <AnimatePresence>
       {open && (
-        <Leaving ref={ref} className={cn(selectionBarVariants({ floating }), className)} {...props}>
+        <Leaving
+          ref={ref}
+          className={cn(selectionBarVariants({ floating }), className)}
+          onClear={onClear}
+          {...props}
+        >
           <span className={styles.count} aria-live="polite">
             {count} selected
           </span>
@@ -177,10 +204,10 @@ export const SelectionBar = forwardRef<HTMLDivElement, SelectionBarProps>(functi
           ) : (
             moreButton
           )}
-          <IconButton
-            icon={Close}
-            label="Clear selection"
-            className={styles.iconAction}
+          <Toolbar.Button
+            render={
+              <IconButton icon={Close} label="Clear selection" className={styles.iconAction} />
+            }
             onClick={onClear}
           />
         </Leaving>

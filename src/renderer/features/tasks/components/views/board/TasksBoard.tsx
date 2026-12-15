@@ -25,6 +25,7 @@ import {
   type BoardKeyTarget,
   type ListPicker,
 } from '@renderer/keyboard';
+import { useRangeSelection } from '@renderer/components/lib/selection';
 import { trpc } from '@renderer/ipc';
 import { useSetSetting } from '@renderer/features/settings/hooks/use-set-setting';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
@@ -148,6 +149,10 @@ export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksB
   const lastTicked = useRef<{ status: TaskStatus; id: string } | null>(null);
   const [picker, setPicker] = useState<ListPicker | null>(null);
   const selectedTasks = selectedIds.flatMap((id) => byId.get(id) ?? []);
+  // Shift+↓ ↑ (down a column) and ⌘A, over the cards in column order
+  const shiftRange = useRangeSelection([...byId.keys()], new Set(selectedIds), (next) =>
+    setSelectedIds([...next]),
+  );
   const toggle = (status: TaskStatus, id: string, range: boolean) => {
     const column = placed.find((c) => c.status === status)?.tasks ?? [];
     const last = lastTicked.current;
@@ -162,6 +167,7 @@ export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksB
       }
     }
     lastTicked.current = { status, id };
+    shiftRange.reset();
     setSelectedIds((selected) =>
       selected.includes(id) ? selected.filter((other) => other !== id) : [...selected, id],
     );
@@ -184,14 +190,34 @@ export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksB
   const target = useRef<BoardKeyTarget<TaskListItem> | null>(null);
   // over the columns as drawn: a key reads it only once they have rendered
   useLayoutEffect(() => {
+    const base = boardTarget(
+      placed,
+      columnHandles.current,
+      lastCard,
+      byId,
+      picked,
+      shiftRange.extend,
+    );
     target.current = {
-      ...boardTarget(placed, columnHandles.current, lastCard, byId, picked),
+      ...base,
+      // a move without Shift ends an extending: the next begins where focus is then
+      move: (columns, cards) => {
+        shiftRange.reset();
+        base.move(columns, cards);
+      },
       selectedItems: () => selectedTasks,
       toggleSelected: () => {
         const item = target.current?.focusedItem();
         if (item) toggle(item.status, item.id, false);
       },
-      clearSelection: () => setSelectedIds([]),
+      clearSelection: () => {
+        shiftRange.reset();
+        setSelectedIds([]);
+      },
+      selectAll: () => {
+        shiftRange.reset();
+        setSelectedIds([...byId.keys()]);
+      },
     };
   });
   const keys = useBoardCommands(target, {
@@ -358,7 +384,11 @@ export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksB
         actions={actions}
         picker={picker}
         onPickerChange={setPicker}
-        onClear={() => setSelectedIds([])}
+        onClear={() => {
+          setSelectedIds([]);
+          // the bar is going: focus back to the card it was last on
+          target.current?.move(0, 0);
+        }}
       />
     </div>
   );
@@ -392,6 +422,8 @@ function boardTarget(
   lastCard: { current: { status: TaskStatus; id: string } | null },
   byId: ReadonlyMap<string, TaskListItem>,
   picked: { current: boolean },
+  /** selects from where the extending began (or `from`) to `to`, as `RangeSelection.extend` */
+  extend: (from: string | undefined, to: string) => void,
 ): BoardKeyTarget<TaskListItem> {
   // the columns with cards, in order
   const filled = columns.filter((column) => column.tasks.length > 0);
@@ -436,6 +468,19 @@ function boardTarget(
     focusLast: () => {
       const column = place()?.column ?? 0;
       focusAt(column, (filled[column]?.tasks.length ?? 1) - 1);
+    },
+    extendSelection: (by) => {
+      if (filled.length === 0) return;
+      const from = place();
+      const column = from?.column ?? 0;
+      const tasks = filled[column].tasks;
+      const to = from
+        ? Math.max(0, Math.min(tasks.length - 1, from.index + by))
+        : by < 0
+          ? tasks.length - 1
+          : 0;
+      extend(from ? tasks[from.index].id : undefined, tasks[to].id);
+      focusAt(column, to);
     },
     dragging: () => picked.current,
   };

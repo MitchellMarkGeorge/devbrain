@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Button } from '../../ui/Button';
 import {
   Calendar,
@@ -131,4 +132,30 @@ export const ReducedMotion: Story = {
   ...Rising,
   name: 'Reduced motion',
   globals: { motion: 'reduce' },
+};
+
+/**
+ * The keys: the bar is one Tab stop, ← → (Home End) move along its buttons, and Esc on it clears
+ * the selection (here, the bar goes; in a page, focus goes back to the list).
+ */
+export const Keys: Story = {
+  render: (args) => <Animated {...args} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Select a row' }));
+    const status = await canvas.findByRole('button', { name: /Status/ });
+    status.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    // Base UI's toolbar moves focus a tick after the key
+    await waitFor(() => expect(canvas.getByRole('button', { name: /Priority/ })).toHaveFocus());
+    // ← wraps from the first button round to the last, the bar's clear
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+    await waitFor(() =>
+      expect(canvas.getByRole('button', { name: 'Clear selection' })).toHaveFocus(),
+    );
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(status).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(canvas.queryByText('1 selected')).toBeNull());
+  },
 };

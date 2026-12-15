@@ -28,7 +28,7 @@ import {
   toast,
 } from '@renderer/components';
 import { ipc, trpc } from '@renderer/ipc';
-import { KeyScope, useCommands } from '@renderer/keyboard';
+import { KeyScope, useCommandShortcut, useCommands } from '@renderer/keyboard';
 import { useModals } from '@renderer/app/modals';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
@@ -87,8 +87,8 @@ export interface TaskDetailMenuProps {
    */
   favorite?: { value: boolean; onChange: (favorite: boolean) => void };
   /**
-   * ⌘D duplicates the task: the page's. A sheet's menu leaves the key to the page beside it (a
-   * note's page duplicates the note), so it shows none.
+   * ⌘D duplicates the task and ⌘⌫ moves it to the trash: the page's. A sheet's menu leaves the
+   * keys to the page beside it (a note's page duplicates the note), so it shows none.
    */
   pageKeys?: boolean;
 }
@@ -156,9 +156,23 @@ export function TaskDetailMenu({
       .then(() => toast({ tone: 'success', title: 'Copied' }))
       .catch((error: unknown) => showError(error, 'Couldn’t copy the task'));
 
+  // ⌘D and ⌘⌫ are the page's, shown as the keymap binds them
   useCommands(
-    pageKeys ? [{ id: 'page.duplicate', title: 'Duplicate', scope: 'global', run: duplicate }] : [],
+    pageKeys
+      ? [
+          { id: 'page.duplicate', title: 'Duplicate', scope: 'global', run: duplicate },
+          {
+            id: 'page.trash',
+            title: 'Move to trash',
+            scope: 'global',
+            run: onTrash,
+            enabled: () => !synced,
+          },
+        ]
+      : [],
   );
+  const duplicateKeys = useCommandShortcut('page.duplicate');
+  const trashKeys = useCommandShortcut('page.trash');
 
   return (
     <PageMenuButton>
@@ -235,7 +249,7 @@ export function TaskDetailMenu({
       )}
       <DropdownMenuItem
         icon={Copy}
-        shortcut={pageKeys ? '⌘D' : undefined}
+        shortcut={pageKeys ? duplicateKeys : undefined}
         onClick={() => duplicate()}
       >
         Duplicate
@@ -275,7 +289,7 @@ export function TaskDetailMenu({
       <DropdownMenuSeparator />
       <DropdownMenuItem
         icon={Delete}
-        shortcut={pageKeys ? '⌘⌫' : undefined}
+        shortcut={pageKeys ? trashKeys : undefined}
         variant="destructive"
         disabled={synced}
         onClick={onTrash}

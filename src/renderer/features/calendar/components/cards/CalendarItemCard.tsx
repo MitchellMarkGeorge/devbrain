@@ -73,8 +73,9 @@ export interface CalendarItemCardProps {
 /**
  * The card a click on the calendar opens beside what was clicked (Proposals/Quiet/Calendar, "an
  * event's card", "a task's card"): a `CalendarCard` in a `Popover` anchored to the block. A look,
- * not a sheet: it has no URL param and no history entry. Esc or a click elsewhere closes it; Open,
- * or ↵ while it has focus, shows the item's sheet.
+ * not a sheet: it has no URL param and no history entry. It keeps focus while open (Base UI's
+ * `modal="trap-focus"`: Tab goes round its buttons), as it has no trigger to give it back to;
+ * Esc, its × or a click elsewhere closes it. Open, or ↵ while it has focus, shows the item's sheet.
  */
 export function CalendarItemCard({ target, boundary, onOpen, onClose }: CalendarItemCardProps) {
   const card = useRef<HTMLDivElement>(null);
@@ -91,7 +92,7 @@ export function CalendarItemCard({ target, boundary, onOpen, onClose }: Calendar
     }
   };
   return (
-    <Popover open={target !== null} onOpenChange={(next) => !next && onClose()} modal={false}>
+    <Popover open={target !== null} onOpenChange={(next) => !next && onClose()} modal="trap-focus">
       {shown && (
         <PopoverContent
           key={`${shown.kind}:${shown.id}:${shown.kind === 'event' ? shown.start.getTime() : ''}`}
@@ -232,6 +233,8 @@ function EventCardContent({
       }
       onOpen={onOpen}
       onClose={onClose}
+      // its × is the popover's Close part, so the popover traps focus
+      inPopover
       // as the sheet's Delete event: asked first, and for a series' occurrence which of it. A
       // synced event is its provider's, and stays
       onDelete={
@@ -362,6 +365,8 @@ function TaskCardContent({
       }
       onOpen={onOpen}
       onClose={onClose}
+      // its × is the popover's Close part, so the popover traps focus
+      inPopover
       // the time clicked, not the task: the task and its other times stay
       onDelete={
         block
