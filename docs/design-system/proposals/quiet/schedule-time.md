@@ -194,6 +194,20 @@ Other open work it touches: the OKLCH tokens (#466) change no token it names; "l
 (#460–#463) changes the calendar's task reads (`tasks.listDueBetween`), which the due pill would
 read through, so Part B waits for it or reads `tasks.get` alone.
 
+## Decided (the user, on the proposal)
+
+Approved, with the proposed answers but for the first:
+
+1. **The empty pill opens the dialog at once,** as today. With time scheduled, its popover lists the
+   times, the two suggestions and "Pick on the week…", as proposed.
+2. Two suggestions, from 9 AM to 6 PM, an hour long.
+3. No scheduling mode on the calendar for now.
+4. Monday to Friday under 1,000px.
+5. Other tasks' time dimmed.
+
+Also decided: every scheduled time in the column is a chip (whatever its week), and only the task's
+own times move on the grid.
+
 ## Questions for the user
 
 1. **The empty pill:** should "Schedule time" (no time yet) open the popover with the suggestions
