@@ -155,15 +155,15 @@ a meaning.
 
 ## Finding out what happened
 
-| Question                                 | Where to look                                                                                                   |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Why does this note have no source map?   | `readMarkdown(text).reason`: an `UnmappedReason` (table in `docs/editor.md`, "The source map")                  |
-| Why did a save rewrite the whole note?   | `editor.storage.documentMarkdown.wholeWrites`: counts by reason, such as `no-source:mixed-line-ends`            |
-| What did the editor load, and from what? | `editor.storage.documentMarkdown.loaded` (`text`, `source`, `reason`, `doc`)                                    |
-| Is the editor in a failed state?         | `editor.storage.documentMarkdown.problem` (`unreadable`, `unsaveable`); `RichTextEditor` shows a toast for each |
-| What does this text read as?             | `parseMarkdown(text)`                                                                                           |
-| What would the editor write for it?      | `normalizeMarkdown(text)`, or `editor.getMarkdown()`                                                            |
-| Which slice of the text is this block?   | `readMarkdown(text).source.blocks[i]` (`from`, `to`, `nodes`)                                                   |
+| Question                                 | Where to look                                                                                                                                                            |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Why does this note have no source map?   | `readMarkdown(text).reason`: an `UnmappedReason` (table in `docs/editor.md`, "The source map")                                                                           |
+| Why did a save rewrite the whole note?   | `editor.storage.documentMarkdown.wholeWrites`: counts by reason, such as `no-source:mixed-line-ends`                                                                     |
+| What did the editor load, and from what? | `editor.storage.documentMarkdown.loaded` (`text`, `source`, `reason`, `doc`)                                                                                             |
+| Is the editor in a failed state?         | `editor.storage.documentMarkdown.problem` (`unreadable`, `unsaveable`); `RichTextEditor` shows a notice above the text for `unreadable`, an error toast for `unsaveable` |
+| What does this text read as?             | `parseMarkdown(text)`                                                                                                                                                    |
+| What would the editor write for it?      | `normalizeMarkdown(text)`, or `editor.getMarkdown()`                                                                                                                     |
+| Which slice of the text is this block?   | `readMarkdown(text).source.blocks[i]` (`from`, `to`, `nodes`)                                                                                                            |
 
 Whole-document writes are logged by their reason only, never with a note's text.
 

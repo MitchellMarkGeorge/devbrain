@@ -471,6 +471,7 @@ Two kinds of page, one rule each:
 - Address the user as "you", without a name: "Good morning" / "**Sprint Planning** starts in 12 minutes. You have **4 tasks** due today, and 2 tasks are overdue."
 - Dates are short and worded through `useFormat()`: a task's due date in a list or on the board is always the date ("Jul 1", "Dec 2025" in another year, from `formatListDate`), with today and overdue in its colour; elsewhere (hover cards, pickers, Home) due dates read "Today", "Tomorrow", "In 3 days" within a week, else "Jul 1"; times "10:30 AM" (or "10:30" on a 24 hour clock); edits and countdowns "2h ago", "In 12m".
 - A destructive confirmation says what happens to linked items and how to undo it.
+- **Feedback:** confirm what can't be undone, and nothing the user is already doing (`Dialog.md`, its checklist); toast what you can't see, one line saying what happened, the name in the description, every failure included (`Toast.md`, "When to toast"); say a lasting state on the page, not in a toast.
 - Empty values are invitations: "Add description…", "+ Add start date". No emoji.
 
 ### How this system is built

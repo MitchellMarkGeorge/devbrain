@@ -150,10 +150,8 @@ export function TaskDetailMenu({
         onConfirm={() => {
           ipc.tasks.convertToProject
             .mutate({ id: task.id })
-            .then((project) => {
-              toast({ tone: 'success', title: 'Converted to a project' });
-              openEntity(project);
-            })
+            // the project's page that opens says it: no toast
+            .then((project) => openEntity(project))
             .catch((error: unknown) => showError(error, 'Couldn’t convert the task'));
         }}
       >
@@ -171,7 +169,7 @@ export function TaskDetailMenu({
     ipc.tasks.toMarkdown
       .query({ id: task.id })
       .then((markdown) => navigator.clipboard.writeText(markdown))
-      .then(() => toast({ tone: 'success', title: 'Copied' }))
+      .then(() => toast({ tone: 'success', title: 'Copied as Markdown' }))
       .catch((error: unknown) => showError(error, 'Couldn’t copy the task'));
 
   // ⌘D and ⌘⌫ are the page's, shown as the keymap binds them
@@ -285,9 +283,10 @@ export function TaskDetailMenu({
           <DropdownMenuItem
             icon={Copy}
             onClick={() =>
-              navigator.clipboard
-                .writeText(external.url)
-                .then(() => toast({ tone: 'success', title: `${provider} URL copied` }))
+              navigator.clipboard.writeText(external.url).then(
+                () => toast({ tone: 'success', title: `Copied ${provider} URL` }),
+                () => toast({ tone: 'error', title: `Couldn’t copy the ${provider} URL` }),
+              )
             }
           >
             Copy {provider} URL

@@ -12,8 +12,8 @@ export interface MutationErrorCopy {
 /**
  * The words for a failed write, by core's error code (docs/ipc/design.md, "The envelope and
  * errors"). `action` names what failed ("Couldn’t move the task"); codes with a cause of their own
- * say it instead. Unknown failures are "Something went wrong": an internal error's message is
- * generic by design.
+ * say it instead. An unknown failure leads with the action, then "Something went wrong. Try
+ * again.": an internal error's message is generic by design.
  */
 export function mutationErrorCopy(
   error: unknown,
@@ -66,10 +66,10 @@ export function mutationErrorCopy(
     case 'workspace_not_open':
       return { title: action, description: 'The workspace was closed.' };
     case 'internal':
-      return {
-        title: 'Something went wrong',
-        description: action === 'That didn’t work' ? undefined : action,
-      };
+      // what failed leads; the cause, generic by design, follows
+      return action === 'That didn’t work'
+        ? { title: 'Something went wrong', description: 'Try again.' }
+        : { title: action, description: 'Something went wrong. Try again.' };
     default:
       return { title: action, description: serialized?.message };
   }
@@ -83,8 +83,11 @@ export function mutationErrorCopy(
 export function useMutationErrorToast(defaultAction?: string) {
   const format = useFormat();
   return useCallback(
-    (error: unknown, action: string | undefined = defaultAction) => {
-      const copy = mutationErrorCopy(error, action, format);
+    // as a mutation's `onError` its second argument is the mutation's variables, not words: only a
+    // string names the action, and anything else keeps the default
+    (error: unknown, action?: unknown) => {
+      const words = typeof action === 'string' ? action : defaultAction;
+      const copy = mutationErrorCopy(error, words, format);
       toast({ tone: 'error', title: copy.title, description: copy.description });
     },
     [format, defaultAction],

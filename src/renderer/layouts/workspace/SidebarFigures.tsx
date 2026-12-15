@@ -19,6 +19,7 @@ import {
   resolveTasksSearch,
 } from '@renderer/features/tasks/api/search';
 import { trpc } from '@renderer/ipc';
+import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 
 // The figures at the end of the sidebar's pages (docs/design-system/proposals/quiet/sidebar.md):
@@ -110,7 +111,11 @@ export function SidebarMeetingCard() {
   const openEntity = useOpenEntity();
   const calendars = useQuery(trpc.calendars.list.queryOptions()).data;
   // through main, which checks the link (docs/security/untrusted-content.md)
-  const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
+  // a meeting link that can't be opened says so, rather than Join doing nothing
+  const { mutate: openUrl } = useMutation({
+    ...trpc.workspace.openUrl.mutationOptions(),
+    onError: useMutationErrorToast('Couldn’t open the meeting link'),
+  });
   const now = format.now.getTime();
   const meeting = useMeetingsAhead(format.now).find(
     (m) => m.event.meetingUrl && m.start.getTime() - now <= CARD_BEFORE,

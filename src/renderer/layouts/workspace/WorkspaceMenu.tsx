@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { WorkspaceButton, WorkspaceSwitcher } from '@renderer/components';
 import type { WorkspaceId } from '@common/ids';
 import { trpc } from '@renderer/ipc';
+import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { swatchOf } from '@renderer/shared/lib/workspace/colors';
 import { useOpenFolder } from '@renderer/features/workspaces/hooks/use-open-folder';
 
@@ -16,7 +17,10 @@ export function WorkspaceMenu() {
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   const navigate = useNavigate();
   const list = useQuery(trpc.workspaces.list.queryOptions());
-  const showInFolder = useMutation(trpc.workspace.showInFolder.mutationOptions());
+  const showInFolder = useMutation({
+    ...trpc.workspace.showInFolder.mutationOptions(),
+    onError: useMutationErrorToast('Couldn’t show the workspace’s folder'),
+  });
   const openFolder = useOpenFolder();
   const workspaces = list.data?.items ?? [];
   const current = workspaces.find((workspace) => workspace.id === workspaceId);

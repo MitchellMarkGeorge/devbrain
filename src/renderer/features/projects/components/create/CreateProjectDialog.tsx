@@ -14,7 +14,6 @@ import {
   DialogClose,
   DraftTaskList,
   DraftTaskRow,
-  toast,
 } from '@renderer/components';
 import { ipc } from '@renderer/ipc';
 import { KeyScope } from '@renderer/keyboard';
@@ -73,7 +72,6 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
         color,
         tasks,
       });
-      toast({ tone: 'success', title: 'Project created', description: project.title });
       modal.onOpenChange(false);
       onCreated?.(project.id);
     } catch (error) {

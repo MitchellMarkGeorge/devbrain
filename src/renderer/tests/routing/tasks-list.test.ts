@@ -365,6 +365,39 @@ describe('the list view', () => {
     await eventually(() => expect(row('Write the notes')).toBeDefined());
   });
 
+  it('says a task completed out of the Open view, with Undo that puts its status back', async () => {
+    const { main, app } = tasksPage();
+    await eventually(() => expect(row('Plan the launch')).toBeDefined());
+    row('Plan the launch')!.focus();
+    key(row('Plan the launch')!, '3');
+    await eventually(() => expect(main.callsTo('tasks.updateStatus')).toHaveLength(1));
+    // Open holds no completed task: the row goes, and the toast says what happened
+    await eventually(() => expect(app.text()).toContain('Completed'));
+    const undo = byText(document.body, 'button', 'Undo')!;
+    expect(undo).not.toBeNull();
+    click(undo);
+    await eventually(() => expect(main.callsTo('tasks.updateStatus')).toHaveLength(2));
+    expect(main.callsTo('tasks.updateStatus')[1].input).toEqual({
+      id: 'tsk_plan',
+      status: TaskStatus.NOT_STARTED,
+    });
+  });
+
+  it('says nothing when a change leaves the row in the view, and ⌘Z still takes it back', async () => {
+    const { main } = tasksPage();
+    await eventually(() => expect(row('Plan the launch')).toBeDefined());
+    row('Plan the launch')!.focus();
+    key(row('Plan the launch')!, '2');
+    await eventually(() => expect(main.callsTo('tasks.updateStatus')).toHaveLength(1));
+    expect(byText(document.body, 'button', 'Undo')).toBeNull();
+    key(document.activeElement ?? document.body, 'z', { metaKey: true });
+    await eventually(() => expect(main.callsTo('tasks.updateStatus')).toHaveLength(2));
+    expect(main.callsTo('tasks.updateStatus')[1].input).toEqual({
+      id: 'tsk_plan',
+      status: TaskStatus.NOT_STARTED,
+    });
+  });
+
   it('sets the status from the keyboard, at once', async () => {
     const { main } = tasksPage();
     await eventually(() => expect(row('Plan the launch')).toBeDefined());
