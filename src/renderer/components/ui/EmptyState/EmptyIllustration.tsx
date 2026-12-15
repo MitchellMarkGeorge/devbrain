@@ -12,7 +12,8 @@ export type EmptyIllustrationName =
   | 'bin'
   | 'search'
   | 'filter'
-  | 'broken-page';
+  | 'broken-page'
+  | 'warning';
 
 export interface EmptyIllustrationProps extends Omit<ComponentPropsWithoutRef<'svg'>, 'name'> {
   /** `checklist` for tasks, `focus` for Focus, `pages` for notes, `box` for projects, `bin` for the trash */
@@ -233,6 +234,25 @@ function BrokenPage() {
   );
 }
 
+/**
+ * A warning sign standing over the stack of sheets, their rows dashed: what was there couldn't be
+ * read. Drawn as `Filter` is, the sign upright over the sheets.
+ */
+function Warning() {
+  const cy = 43;
+  return (
+    <>
+      <Plate w={36} h={36} cy={cy} faint />
+      <Plate w={36} h={36} z={5} cy={cy}>
+        <path d="M-11 -2H11M-11 5H11M-11 12H11" className={cn(styles.faint, styles.dashed)} />
+      </Plate>
+      <path d="M40 6L52.5 28H27.5Z" className={styles.surface} />
+      <path d="M40 13.5V20" />
+      <circle cx={40} cy={24} r={1} className={styles.solid} />
+    </>
+  );
+}
+
 const DRAWINGS: Record<EmptyIllustrationName, () => ReactNode> = {
   checklist: Checklist,
   focus: Focus,
@@ -243,6 +263,7 @@ const DRAWINGS: Record<EmptyIllustrationName, () => ReactNode> = {
   search: Search,
   filter: Filter,
   'broken-page': BrokenPage,
+  warning: Warning,
 };
 
 /**

@@ -2,6 +2,5 @@
 export * from './calendar-events';
 export * from './CalendarAgenda';
 export * from './CalendarCard';
-export * from './CalendarUpNext';
 export * from './CalendarView';
 export * from './EventBlock';

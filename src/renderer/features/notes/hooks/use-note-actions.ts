@@ -112,7 +112,7 @@ export function useNoteActions(): NoteActions {
           ipc.notes.toMarkdown
             .query({ id: note.id })
             .then((markdown) => navigator.clipboard.writeText(markdown))
-            .then(() => toast({ tone: 'success', title: 'Copied' })),
+            .then(() => toast({ tone: 'success', title: 'Copied as Markdown' })),
           'Couldn’t copy the note',
         ),
       showInFolder: (note) =>

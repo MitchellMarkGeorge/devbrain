@@ -27,7 +27,8 @@ export function deleteConsequence(item: TrashEntry): string {
   const title = `“${item.title}”`;
   switch (item.entityType) {
     case 'tasks':
-      return `${title} and its subtasks will be removed from the trash for good. Their task notes are kept.`;
+      // a trashed row doesn't carry its subtasks' count: said as it applies, not as if it had some
+      return `${title} will be removed from the trash for good. If it has subtasks, they go too. A note linked to it is kept, without the link.`;
     case 'projects':
       return `${title} will be removed from the trash for good. Its tasks and notes are kept and no longer belong to a project.`;
     case 'notes':
@@ -79,6 +80,14 @@ export function useDeletingIds(): ReadonlySet<string> {
 }
 
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** The rows counted by their kind when they are all one ("3 tasks"), else as items ("3 items"). */
+export function countOf(items: readonly Pick<TrashEntry, 'entityType'>[]): string {
+  const kinds = new Set(items.map((item) => item.entityType));
+  const noun = kinds.size === 1 ? NOUN[items[0].entityType] : 'item';
+  return plural(items.length, noun);
+}
 
 /** The rows' ids by kind, as archive.restoreMany and archive.deleteMany take them. */
 export function selectionOf(items: readonly TrashEntry[]): TrashSelection {
@@ -94,7 +103,10 @@ export function selectionOf(items: readonly TrashEntry[]): TrashSelection {
 /** What deleting several items does to what links to them, as the confirmation says it. */
 export function deleteAllConsequence(items: readonly TrashEntry[]): string {
   if (items.length === 1) return deleteConsequence(items[0]);
-  return `${plural(items.length, 'item')} will be removed from the trash for good, with the subtasks of any task. Tasks and notes outside the trash that link to them are kept, without the link.`;
+  const tasks = items.some((item) => item.entityType === 'tasks');
+  return `${capitalize(countOf(items))} will be removed from the trash for good${
+    tasks ? ', with the subtasks of any task' : ''
+  }. Tasks and notes outside the trash that link to them are kept, without the link.`;
 }
 
 /** What emptying the trash did, in a toast's words: what went, and what stayed and why. */
@@ -174,10 +186,11 @@ export function useTrashActions(): TrashActions {
           showError(error, `Couldn’t restore “${item.title}”`);
           return false;
         }
+        // one line of title; the name in the description (Toast.md)
         toast({
           tone: 'success',
-          title: `Restored “${item.title}”`,
-          description: `It’s back in ${PLACE[item.entityType]}.`,
+          title: 'Restored',
+          description: `“${item.title}” is back in ${PLACE[item.entityType]}.`,
           action: { label: 'Open', onClick: () => open(item) },
         });
         return true;
@@ -189,7 +202,8 @@ export function useTrashActions(): TrashActions {
           title: `Delete ${noun} forever?`,
           description: deleteConsequence(item),
           irreversible: true,
-          actionLabel: `Delete ${noun}`,
+          // the words of what opened it: the row's, the bar's and the page's Delete forever
+          actionLabel: 'Delete forever',
         });
         if (!ok) return false;
         // off the item's page first, its row already left out of Trash; a failure is then told
@@ -200,7 +214,7 @@ export function useTrashActions(): TrashActions {
           showError(error, `Couldn’t delete “${item.title}”`);
           return false;
         }
-        toast({ title: `Deleted “${item.title}”` });
+        toast({ tone: 'success', title: 'Deleted forever', description: item.title });
         return true;
       },
       async restoreAll(items) {
@@ -223,10 +237,10 @@ export function useTrashActions(): TrashActions {
         if (items.length === 1) return actions.remove(items[0]);
         const ok = await confirm({
           kind: 'delete',
-          title: `Delete ${plural(items.length, 'item')} forever?`,
+          title: `Delete ${countOf(items)} forever?`,
           description: deleteAllConsequence(items),
           irreversible: true,
-          actionLabel: `Delete ${plural(items.length, 'item')}`,
+          actionLabel: 'Delete forever',
         });
         if (!ok) return false;
         let result: EmptyTrashResult;
@@ -239,7 +253,7 @@ export function useTrashActions(): TrashActions {
         // what went, and what stayed and why (a task with live subtasks, a file left behind)
         toast({
           tone:
-            result.keptTaskIds.length + result.filesNotRemoved.length > 0 ? 'warning' : undefined,
+            result.keptTaskIds.length + result.filesNotRemoved.length > 0 ? 'warning' : 'success',
           ...emptyTrashSummary(result),
         });
         return true;

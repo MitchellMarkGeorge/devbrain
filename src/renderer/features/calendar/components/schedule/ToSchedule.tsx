@@ -198,7 +198,9 @@ function ToScheduleList({
         )}
       </ScrollArea>
       <div className={styles.foot}>
-        <span className={styles.hint}>Drag a task onto {`the ${view}`} to give it a time.</span>
+        <span className={styles.hint}>
+          Drag a task onto {`the ${view}`}, or press Enter on one, to give it a time.
+        </span>
         <Button
           variant="ghost"
           size="sm"

@@ -56,3 +56,19 @@
 .description {
   --editor-min-height: 0;
 }
+
+/*
+ * TaskPageLoading: the page while it loads. The title's bar sits in a box of the title's line
+ * height, and the narrow page's pills in a row of the pill rows' spacing, so nothing moves when
+ * the task arrives.
+ */
+.pendingTitle {
+  display: flex;
+  align-items: center;
+  height: var(--text-title-page-leading);
+}
+.pendingPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+}

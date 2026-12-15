@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useImperativeHandle,
   useLayoutEffect,
   useMemo,
@@ -56,6 +57,11 @@ export interface WorkspaceShellProps extends Omit<ComponentPropsWithoutRef<'div'
   /** after the search field: the app's New menu (a `DropdownMenu` on a "+" `IconButton`) */
   create?: ReactNode;
   /**
+   * the keys the app's keymap binds to the sidebar toggle and to search, as they are shown (from
+   * `useCommandShortcut`, so another keymap's show); ⌘\ and ⌘K by default
+   */
+  keys?: { toggleSidebar?: string; search?: string };
+  /**
    * What the code that renders the shell can ask of it: the app's keymap toggles the sidebar on ⌘\
    * through it. Inside the shell, `useWorkspaceShell()` gives the same
    */
@@ -105,6 +111,7 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
       canGoForward = false,
       onSearch,
       create,
+      keys,
       controlsRef,
       className,
       ...props
@@ -244,6 +251,7 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
         onForward,
         canGoBack,
         canGoForward,
+        toggleSidebarKeys: keys?.toggleSidebar ?? formatKeys('⌘\\'),
         sheetContainer,
         titleBarContainer,
         locationContainer,
@@ -264,11 +272,14 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
         onForward,
         canGoBack,
         canGoForward,
+        keys?.toggleSidebar,
+        formatKeys,
       ],
     );
     const drawerContext = useMemo(() => ({ ...context, inDrawer: true }), [context]);
 
     const frame = useWindowFrame();
+    const searchId = useId();
 
     return (
       <WorkspaceShellContext.Provider value={context}>
@@ -294,17 +305,30 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
               <WindowBar className={styles.bar} />
               <div className={styles.center}>
                 <HistoryControls />
+                {/*
+                 * named by what it shows, then what it does ("Tasks Search or jump to…"): the
+                 * page's title, or the placeholder alone where there is none
+                 */}
                 <button
                   type="button"
                   className={styles.search}
-                  aria-label="Search"
+                  aria-labelledby={`${searchId}-location ${searchId}-placeholder`}
                   aria-keyshortcuts={ariaKeyShortcuts('⌘K', frame.platform)}
+                  data-testid="title-bar-search"
                   onClick={onSearch}
                 >
                   <Search className={styles.searchIcon} aria-hidden />
-                  <span ref={setLocationContainer} className={styles.location} />
-                  <span className={styles.placeholder}>Search or jump to…</span>
-                  <Kbd className={styles.searchKey}>{formatKeys('⌘K')}</Kbd>
+                  <span
+                    ref={setLocationContainer}
+                    id={`${searchId}-location`}
+                    className={styles.location}
+                  />
+                  <span id={`${searchId}-placeholder`} className={styles.placeholder}>
+                    Search or jump to…
+                  </span>
+                  <Kbd className={styles.searchKey} aria-hidden>
+                    {keys?.search ?? formatKeys('⌘K')}
+                  </Kbd>
                 </button>
                 {create}
               </div>

@@ -26,26 +26,21 @@
 .dialog[data-ending-style] {
   translate: -50% calc(-50% + var(--dialog-shift));
 }
+/* no bands: the header and footer are parted from the calendar by space alone, as Dialog's are */
 .header,
 .footer {
   flex: none;
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-}
-.header {
-  border-bottom: 1px solid var(--border);
-}
-.footer {
-  border-top: 1px solid var(--border);
+  padding: var(--space-4);
 }
 .task {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 .label {
   color: var(--muted-foreground);

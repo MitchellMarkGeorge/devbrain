@@ -1,7 +1,5 @@
 import { createContext, createElement, useCallback, useContext, type ReactNode } from 'react';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import type { ProjectId } from '@common/ids';
-import { trpc } from '@renderer/ipc';
 import { focusRoute, tasksRoute } from '../api/route-api';
 import {
   focusTasksSearch,
@@ -9,6 +7,7 @@ import {
   type ResolvedTasksSearch,
   type TasksSearch,
 } from '../api/search';
+import { useSettings } from '@renderer/shared/hooks/use-settings';
 
 export interface SetTasksSearchOptions {
   /** a new history entry (Back undoes it); a toolbar change replaces the entry */
@@ -24,7 +23,7 @@ export interface TasksSearchState {
   setSearch: (patch: Partial<TasksSearch>, options?: SetTasksSearchOptions) => void;
   /**
    * The project the views are fixed to (a project's Tasks tab): the Filter menu has no project,
-   * Group by no "Project", and New Task files the task there.
+   * Group by no "Project", and New task files the task there.
    */
   project?: ProjectId;
 }
@@ -63,7 +62,7 @@ export function useTasksSearch(): TasksSearchState {
 export function useTasksRouteSearch(): TasksSearchState {
   const search = tasksRoute.useSearch();
   const navigate = tasksRoute.useNavigate();
-  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
+  const settings = useSettings();
   const setSearch = useCallback(
     (patch: Partial<TasksSearch>, options: SetTasksSearchOptions = {}) => {
       // the tasks page has no Focus grouping (its Group by doesn't offer it)
@@ -93,7 +92,7 @@ const toBoard = (view: TasksSearch['view']) => (view === 'board' ? ('board' as c
 export function useFocusRouteSearch(): TasksSearchState {
   const search = focusRoute.useSearch();
   const navigate = focusRoute.useNavigate();
-  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
+  const settings = useSettings();
   const setSearch = useCallback(
     (patch: Partial<TasksSearch>, options: SetTasksSearchOptions = {}) => {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars

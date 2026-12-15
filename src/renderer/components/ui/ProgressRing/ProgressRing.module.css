@@ -1,4 +1,4 @@
-/* Completion as a ring on an `input` track. See docs/design-system/components/ProgressRing.md */
+/* Completion as a ring on a `progress-track` track. See docs/design-system/components/ProgressRing.md */
 @layer components {
   .ring {
     flex: none;
@@ -7,7 +7,7 @@
   }
   .track {
     fill: none;
-    stroke: var(--input);
+    stroke: var(--progress-track);
   }
   .indicator {
     fill: none;

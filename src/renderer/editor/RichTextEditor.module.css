@@ -43,3 +43,21 @@
   text-decoration: underline dotted var(--border-strong);
   text-underline-offset: 3px;
 }
+
+/*
+ * A text that couldn't be read as rich text, shown as plain text: said above it, quietly, for as
+ * long as it is shown. Neutral, as nothing failed: a notice on the field's fill and edge.
+ */
+.notice {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--field-fill);
+  box-shadow: inset 0 0 0 1px var(--control-edge);
+  color: var(--muted-foreground);
+  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+}
+.noticeTitle {
+  color: var(--foreground);
+  font-weight: var(--font-weight-medium);
+}

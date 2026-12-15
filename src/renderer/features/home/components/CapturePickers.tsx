@@ -111,7 +111,7 @@ export function CaptureDatePicker({
           </CaptureBoxPicker>
         }
       />
-      <PopoverContent size="auto" align="start">
+      <PopoverContent size="auto" align="start" aria-label="Due date">
         <DatePicker
           value={value ?? undefined}
           today={now}
@@ -145,7 +145,7 @@ export function CapturePriorityPicker({
       priority={value}
       onPriorityChange={onChange}
       trigger={
-        <CaptureBoxPicker icon={<PriorityIcon priority={value} size={12} />}>
+        <CaptureBoxPicker icon={<PriorityIcon priority={value} size={12} decorative />}>
           {PRIORITY_LABELS[value]}
         </CaptureBoxPicker>
       }
@@ -216,7 +216,7 @@ export function CaptureStartPicker({
           </CaptureBoxPicker>
         }
       />
-      <PopoverContent size="auto" align="start">
+      <PopoverContent size="auto" align="start" aria-label="Date and time">
         <DatePicker
           value={day.toJSDate()}
           today={now}

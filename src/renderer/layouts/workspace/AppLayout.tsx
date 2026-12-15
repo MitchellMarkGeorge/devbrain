@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Outlet, useParams, useRouter, useRouterState } from '@tanstack/react-router';
 import { WorkspaceShell, type WorkspaceShellControls } from '@renderer/components';
 import { useOpenSearch } from '@renderer/features/search/hooks/use-open-search';
+import { useCommandShortcut } from '@renderer/keyboard';
 import { AppSidebar } from './AppSidebar';
 import { CreateMenu } from './CreateMenu';
 import { SettingsSidebar } from './SettingsSidebar';
@@ -29,7 +30,13 @@ export function AppLayout() {
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   // the page shown, once loaded (not one still loading, nor a /settings about to redirect)
   const shown = useRouterState({ select: (state) => state.resolvedLocation ?? state.location });
-  const inSettings = shown.pathname.startsWith(`/app/${workspaceId}/settings`);
+  const settingsPath = `/app/${workspaceId}/settings`;
+  const inSettings = shown.pathname.startsWith(settingsPath);
+  // the sidebar follows where the window is going, so the settings' sidebar is there while a
+  // section's page is still loading (its own loading state beside it), and the app's is back as
+  // soon as Back to app is chosen
+  const goingTo = useRouterState({ select: (state) => state.location.pathname });
+  const settingsSidebar = goingTo.startsWith(settingsPath);
   // the last page outside the settings, for Back to app (Home when they were opened first)
   const lastPage = useRef<string | null>(null);
   useEffect(() => {
@@ -53,6 +60,13 @@ export function AppLayout() {
   // pinned: the dialog is what the user turned to, and it shouldn't open over a sheet left open.
   // Before paint, so the two never show together
   const modalShown = useModalShown();
+  // the keys the shell shows for its toggle and search, as the keymap binds them
+  const toggleSidebarKeys = useCommandShortcut('sidebar.toggle');
+  const searchKeys = useCommandShortcut('search.open');
+  const keys = useMemo(
+    () => ({ toggleSidebar: toggleSidebarKeys, search: searchKeys }),
+    [toggleSidebarKeys, searchKeys],
+  );
   useLayoutEffect(() => {
     if (modalShown) shell.current?.closeDrawer();
   }, [modalShown]);
@@ -60,7 +74,11 @@ export function AppLayout() {
     <WorkspaceShell
       controlsRef={shell}
       sidebar={
-        inSettings ? <SettingsSidebar onBack={backToApp} /> : <AppSidebar searchOf={searchOf} />
+        settingsSidebar ? (
+          <SettingsSidebar onBack={backToApp} />
+        ) : (
+          <AppSidebar searchOf={searchOf} />
+        )
       }
       onBack={() => {
         if (position.canGoBack) router.history.back();
@@ -72,6 +90,7 @@ export function AppLayout() {
       canGoForward={position.canGoForward}
       onSearch={openSearch}
       create={<CreateMenu />}
+      keys={keys}
     >
       <PillCardsProvider>
         <Outlet />

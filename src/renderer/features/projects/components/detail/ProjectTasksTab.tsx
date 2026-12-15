@@ -1,7 +1,5 @@
 import { useCallback, useMemo, type ReactNode } from 'react';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import type { Project } from '@common/types';
-import { trpc } from '@renderer/ipc';
 import { resolveTasksSearch, type TasksSearch } from '@renderer/features/tasks/api/search';
 import {
   TasksSearchProvider,
@@ -11,6 +9,7 @@ import {
 import { TasksView } from '@renderer/features/tasks/components/views/TasksView';
 import { projectRoute } from '../../api/route-api';
 import { projectTasksSearch } from '../../api/search';
+import { useSettings } from '@renderer/shared/hooks/use-settings';
 
 /**
  * The Tasks tab: the tasks page's views (list, grouped or board, with Filter and Display) over this
@@ -31,7 +30,7 @@ export function ProjectTasksTab({
 }) {
   const search = projectRoute.useSearch();
   const navigate = projectRoute.useNavigate();
-  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
+  const settings = useSettings();
   const setSearch = useCallback(
     (patch: Partial<TasksSearch>, options: SetTasksSearchOptions = {}) => {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars

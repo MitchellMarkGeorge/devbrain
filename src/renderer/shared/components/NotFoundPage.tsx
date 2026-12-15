@@ -18,7 +18,7 @@ export function NotFoundPage() {
                 render={<Link to="/app/$workspaceId" params={{ workspaceId }} />}
                 nativeButton={false}
               >
-                Go Home
+                Go home
               </Button>
             ) : (
               <Button size="sm" render={<Link to="/" />} nativeButton={false}>

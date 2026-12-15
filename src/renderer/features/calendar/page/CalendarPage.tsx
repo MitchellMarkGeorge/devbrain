@@ -1,6 +1,14 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { useSuspenseQuery } from '@tanstack/react-query';
-import { Failed } from '@renderer/components/ui/icons';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useParams } from '@tanstack/react-router';
 import { DateTime } from 'luxon';
 import { isId, type EventId, type TaskId } from '@common/ids';
 import type { Event, OriginalStart } from '@common/types';
@@ -8,9 +16,7 @@ import { originalStartFromDate } from '@common/original-starts';
 import { toDateString } from '@common/dates';
 import { type EventInputProps } from '@renderer/shared/lib/calendar';
 import {
-  Button,
   CalendarView,
-  EmptyState,
   Skeleton,
   type CalendarViewChange,
   useFormat,
@@ -40,6 +46,7 @@ import {
 import { ToSchedule } from '../components/schedule/ToSchedule';
 import { CalendarItemCard, type CardTarget } from '../components/cards/CalendarItemCard';
 import { neighbouringRanges, rangeOptionsOf, stepDate, visibleRange } from '../lib/range';
+import { allDayRows, rememberAllDayRows, rememberedAllDayRows } from '../lib/all-day';
 import {
   CALENDAR_SHEET_KINDS,
   openEventSearch,
@@ -54,6 +61,27 @@ import { useMoveTask } from '../hooks/use-move-task';
 import { useSelectedOccurrence } from '../hooks/use-selected-occurrence';
 import { useCalendarItems, usePrefetchRanges } from '../hooks/use-calendar-items';
 import styles from './CalendarPage.module.css';
+import { useSettings } from '@renderer/shared/hooks/use-settings';
+import { useOpenWorkspace } from '@renderer/shared/hooks/use-open-workspace';
+import { LoadError } from '@renderer/shared/components/LoadError';
+
+// events in a month day, or in the all-day row's day, before "+N more"
+const CALENDAR_MAX_EVENTS = 3;
+
+/** the calendars while their read is on its way: none, so the grid draws empty */
+const NO_CALENDARS: readonly never[] = [];
+
+/** The days a range covers, each its midnight. */
+function daysOf(range: { start: Date; end: Date }): Date[] {
+  const days: Date[] = [];
+  for (
+    let day = DateTime.fromJSDate(range.start);
+    day.toJSDate() < range.end;
+    day = day.plus({ days: 1 })
+  )
+    days.push(day.toJSDate());
+  return days;
+}
 
 /**
  * The calendar (`/app/$workspaceId/calendar`, Proposals/Quiet/Calendar): the header (the month,
@@ -67,8 +95,11 @@ import styles from './CalendarPage.module.css';
  */
 export function CalendarPage() {
   const { search, resolved, setSearch } = useCalendarSearch();
-  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
-  const calendars = useSuspenseQuery(trpc.calendars.list.queryOptions()).data;
+  const settings = useSettings();
+  // the calendars, read by the loader for a moment at most: until they arrive the grid is drawn
+  // empty, under the loading bar
+  const calendarList = useQuery(trpc.calendars.list.queryOptions());
+  const calendars = calendarList.data ?? NO_CALENDARS;
   const { now } = useFormat('minute');
   // the toolbar steps down as it narrows (beside the sidebar and the sheet)
   const toolbar = useRef<HTMLDivElement>(null);
@@ -76,7 +107,7 @@ export function CalendarPage() {
 
   const options = rangeOptionsOf(settings, resolved.view);
   // the workspace's own settings (the Filter's "Tasks" and "Only scheduled")
-  const workspace = useSuspenseQuery(trpc.workspaces.current.queryOptions()).data;
+  const workspace = useOpenWorkspace();
   const showTasks = workspace?.settings.calendar.showTasks ?? true;
   const onlyScheduledTasks = workspace?.settings.calendar.onlyScheduledTasks ?? false;
   const { due: showDue, scheduled: showScheduled } = tasksShown(
@@ -84,12 +115,15 @@ export function CalendarPage() {
     resolved.view,
   );
   const shown = visibleRange(resolved.view, resolved.date, options);
-  const { events, reading, loading, failed, retrying, retry } = useCalendarItems(
-    calendars,
-    shown,
-    showDue,
-    showScheduled,
-  );
+  const items = useCalendarItems(calendars, shown, showDue, showScheduled);
+  const { events, retrying } = items;
+  const reading = items.reading || calendarList.isPending;
+  const loading = items.loading || calendarList.isPending;
+  const failed = items.failed || calendarList.isError;
+  const retry = () => {
+    if (calendarList.isError) void calendarList.refetch();
+    items.retry();
+  };
   usePrefetchRanges(
     calendars,
     neighbouringRanges(resolved.view, resolved.date, options),
@@ -175,6 +209,19 @@ export function CalendarPage() {
   // an item let go whose save the rows don't show yet stays where it was let go
   const drawn = useMemo(() => withPendingMoves(events, pending), [events, pending]);
 
+  // the all-day row's lines: kept as drawn, and held at the last ones while the first read runs,
+  // so the hours don't move down when the week's all-day items arrive
+  const { workspaceId } = useParams({ from: '/app/$workspaceId' });
+  const firstRead = reading && events.length === 0;
+  const heldRows = useMemo(() => rememberedAllDayRows(workspaceId), [workspaceId]);
+  const rows =
+    resolved.view === 'month' || firstRead
+      ? null
+      : allDayRows(drawn, daysOf(shown), CALENDAR_MAX_EVENTS);
+  useEffect(() => {
+    if (rows !== null) rememberAllDayRows(workspaceId, rows);
+  }, [rows, workspaceId]);
+
   // what the header's buttons do, and the calendar's keys with them (T, ← →, D W M, E)
   const today = () => setSearch({ date: undefined }, { push: search.date !== undefined });
   const step = (direction: -1 | 1) => goTo(stepDate(resolved.view, resolved.date, direction));
@@ -186,6 +233,9 @@ export function CalendarPage() {
   // the card a click opens beside what was clicked: no URL param and no history entry. Its item
   // is ringed while it is open, in place of the sheet's
   const [card, setCard] = useState<CardTarget | null>(null);
+  // whether a card was open when the current press began: the card's popover closes on the press's
+  // pointerdown (it traps focus, so Base UI dismisses it then), before its mousedown reaches the grid
+  const pressedWithCard = useRef(false);
   // the calendar's panel: what a card keeps inside, clear of a docked sheet
   const [panel, setPanel] = useState<HTMLDivElement | null>(null);
   const openCard = (target: CardTarget) => {
@@ -288,28 +338,28 @@ export function CalendarPage() {
             )}
             {/* over the grid, which stays mounted: what it drew is stale or missing */}
             {failed && (
-              <div className={styles.error} role="alert" data-testid="calendar-error">
-                <EmptyState
+              <div className={styles.error} data-testid="calendar-error">
+                <LoadError
                   placement="inline"
-                  icon={Failed}
                   title="The calendar couldn’t be loaded"
                   description="Something went wrong reading this workspace’s events and tasks."
-                  action={
-                    <Button size="sm" disabled={retrying} onClick={retry}>
-                      {retrying ? 'Retrying…' : 'Retry'}
-                    </Button>
-                  }
+                  onRetry={retry}
+                  retrying={retrying}
                 />
               </div>
             )}
             <div
               className={styles.view}
               // a press on the grid while a card is open only closes the card, as a click outside
-              // a popover does. The popover hears it first (on the document, capturing), so it
-              // is stopped on its way down, before the grid's own listener (on its element, as it
-              // bubbles) makes it a new event or a drag
-              onMouseDownCapture={(e) => card !== null && e.stopPropagation()}
-              onTouchStartCapture={(e) => card !== null && e.stopPropagation()}
+              // a popover does. The popover hears it first (on the document, capturing) and closes
+              // on its pointerdown, so whether a card was open is read then; its mousedown (or
+              // touchstart) is stopped on its way down, before the grid's own listener (on its
+              // element, as it bubbles) makes it a new event or a drag
+              onPointerDownCapture={() => {
+                pressedWithCard.current = card !== null;
+              }}
+              onMouseDownCapture={(e) => pressedWithCard.current && e.stopPropagation()}
+              onTouchStartCapture={(e) => pressedWithCard.current && e.stopPropagation()}
             >
               <CalendarView
                 view={resolved.view}
@@ -317,6 +367,8 @@ export function CalendarPage() {
                 events={drawn}
                 firstDay={options.firstDay}
                 hideWeekends={options.hideWeekends}
+                maxEvents={CALENDAR_MAX_EVENTS}
+                allDayRows={firstRead ? (heldRows ?? undefined) : undefined}
                 timeFormat={settings.general.timeFormat}
                 selectedEventId={ringed.id}
                 selectedStart={ringed.start}

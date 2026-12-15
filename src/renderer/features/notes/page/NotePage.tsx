@@ -15,7 +15,6 @@ import {
 } from '@renderer/components';
 import { ipc, trpc } from '@renderer/ipc';
 import { NotFoundPage } from '@renderer/shared/components/NotFoundPage';
-import { SectionPage } from '@renderer/shared/components/SectionPage';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { goBack } from '@renderer/shared/lib/go-back';
 import { useHistoryPosition } from '@renderer/shared/hooks/use-history-position';
@@ -32,6 +31,8 @@ import { NoteDetailMenu } from '../components/detail/NoteDetailMenu';
 import { NoteEditor } from '../components/detail/NoteEditor';
 import { NotePills } from '../components/detail/NotePills';
 import styles from '../components/detail/NotePage.module.css';
+import { NotePageLoading } from './NotePageLoading';
+import { LoadError } from '@renderer/shared/components/LoadError';
 
 /**
  * A note's page (`/app/$workspaceId/notes/$noteId`, Proposals/Quiet/Notes "Note"): the document
@@ -47,11 +48,27 @@ import styles from '../components/detail/NotePage.module.css';
 export function NotePage() {
   const { noteId } = noteRoute.useParams();
   const note = useQuery(trpc.notes.get.queryOptions({ id: noteId }));
-  useRecordView(noteId);
+  // a visit to what is there: once it has loaded, not to an id that names nothing
+  useRecordView(noteId, note.data !== undefined);
   if (note.data === undefined) {
+    // the page's own not-found (gone, or deleted while open), and for any other failure its own
+    // error, in its frame, with Retry
     if (note.isError && ipcErrorCode(note.error) === 'not_found') return <NotFoundPage />;
-    // not loaded yet (the loader normally has it): the section's crumb, so the header is there
-    return <SectionPage title="Notes" />;
+    if (note.isError) {
+      return (
+        <Page title="Notes">
+          <PageContent>
+            <LoadError
+              title="This note couldn’t be loaded"
+              onRetry={() => void note.refetch()}
+              retrying={note.isFetching}
+            />
+          </PageContent>
+        </Page>
+      );
+    }
+    // read by the loader for a moment at most: until it arrives, the page with its data left out
+    return <NotePageLoading />;
   }
   // a new note, a fresh page: the title and body start from it
   return <NotePageContent key={note.data.id} note={note.data} />;
@@ -71,7 +88,7 @@ function NotePageContent({ note }: { note: NoteListItem }) {
   const showError = useMutationErrorToast();
   const trashActions = useTrashActions();
   const { formatRelative } = useFormat('minute');
-  const title = useRef<HTMLHeadingElement>(null);
+  const title = useRef<HTMLElement>(null);
   // opened from Trash: shown as it is, read-only, until it's restored
   const trashed = note.archivedAt !== null;
 
@@ -86,12 +103,12 @@ function NotePageContent({ note }: { note: NoteListItem }) {
     if (isNew) title.current?.focus();
   }, [isNew]);
 
-  function saveTitle(event: FocusEvent<HTMLHeadingElement>) {
+  function saveTitle(event: FocusEvent<HTMLElement>) {
     const next = (event.currentTarget.textContent ?? '').trim();
     if (next !== note.title) actions.rename(note, next);
   }
 
-  function onTitleKey(event: KeyboardEvent<HTMLHeadingElement>) {
+  function onTitleKey(event: KeyboardEvent<HTMLElement>) {
     if (event.key === 'Enter') {
       // on to the body, as a document's title does
       event.preventDefault();

@@ -127,7 +127,10 @@ export const FormatToolbar = forwardRef<HTMLDivElement, FormatToolbarProps>(func
   ref,
 ) {
   const blockButton = (
-    <Toolbar.Button className={cn(styles.button, styles.block)} aria-label="Turn into">
+    <Toolbar.Button
+      className={cn(styles.button, styles.block)}
+      aria-label={`${blockType}, turn into`}
+    >
       <span>{blockType}</span>
       <Icon icon={ChevronDown} size={16} className={styles.chevron} />
     </Toolbar.Button>

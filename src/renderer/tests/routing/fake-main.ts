@@ -180,6 +180,22 @@ export class FakeMain {
     };
   }
 
+  /**
+   * Makes every query wait, but those in `except`, until the returned function is called: a page
+   * whose reads are all slow.
+   */
+  holdAll(except: readonly string[]): () => void {
+    let release!: () => void;
+    const promise = new Promise<void>((resolve) => (release = resolve));
+    this.holdingAll = { promise, except };
+    return () => {
+      this.holdingAll = null;
+      release();
+    };
+  }
+
+  private holdingAll: { promise: Promise<void>; except: readonly string[] } | null = null;
+
   /** The calls made to `path`. */
   callsTo(path: string): Call[] {
     return this.calls.filter((call) => call.path === path);
@@ -253,6 +269,8 @@ export class FakeMain {
     await Promise.resolve();
     const hold = this.holds.get(request.path);
     if (hold) await hold.promise;
+    const all = this.holdingAll;
+    if (all && request.type === 'query' && !all.except.includes(request.path)) await all.promise;
     try {
       const [data, changed] = await this.answer(request.path, request.input);
       return { ok: true, data, changed };

@@ -190,7 +190,7 @@ export const OverviewEmpty: Story = {
 };
 
 /**
- * A project whose page is slow to load (the route's pending page): the tabs, the header and the
+ * A project whose page is slow to load (its loading state): the tabs, the header and the
  * rail's cards as skeletons, each where it will be.
  */
 export const OverviewLoading: Story = {

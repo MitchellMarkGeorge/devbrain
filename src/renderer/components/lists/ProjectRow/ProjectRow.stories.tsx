@@ -3,6 +3,7 @@ import { LinkState, Provider } from '@common/types';
 import { storyAgo } from '../../lib/story-dates';
 import { AUTH_OVERHAUL, SAMPLE_PROJECTS } from '../../projects/ProjectCard/fixtures';
 import { ProjectRow } from './ProjectRow';
+import { ProjectRowSkeleton } from './ProjectRowSkeleton';
 
 const meta = {
   title: 'Lists/ProjectRow',
@@ -10,7 +11,8 @@ const meta = {
   args: { ...AUTH_OVERHAUL, onSelect: () => {} },
   decorators: [
     (Story) => (
-      <div style={{ maxWidth: 1152 }}>
+      // a row is a grid's: drawn alone, it is in one
+      <div role="grid" aria-label="Projects" style={{ maxWidth: 1152 }}>
         <Story />
       </div>
     ),
@@ -88,4 +90,15 @@ export const ReducedMotion: Story = {
   ...States,
   name: 'Reduced motion',
   globals: { motion: 'reduce' },
+};
+
+/** `ProjectRowSkeleton`: the projects while they load, the parts where a project's will be. */
+export const Loading: Story = {
+  render: (args) => (
+    <div>
+      <ProjectRowSkeleton titleWidth={160} />
+      <ProjectRowSkeleton titleWidth={220} />
+      <ProjectRow {...args} />
+    </div>
+  ),
 };

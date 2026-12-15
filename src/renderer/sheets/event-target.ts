@@ -6,7 +6,7 @@ import type { EventTarget } from '@renderer/features/calendar/lib/occurrence';
 import { originalStartOfParam } from '@renderer/shared/lib/sheet';
 
 // Which instance an event's sheet shows, as plain functions: the sheet draws by them and its
-// loader (`loadSheet`) reads by them, so what is primed is what is drawn.
+// loader (`primeSheet`) reads by them, so what is primed is what is drawn.
 
 /**
  * The occurrence of an event the sheet shows, by its original start: the URL's `originalStart`, or

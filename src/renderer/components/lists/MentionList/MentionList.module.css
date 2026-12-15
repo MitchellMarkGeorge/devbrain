@@ -11,7 +11,7 @@
     margin-top: var(--space-1);
     padding: 0 var(--space-2);
     border: 0;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     background: none;
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
@@ -22,7 +22,7 @@
   }
   .more:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--shadow-focus);
   }
   .empty {
     padding: 0 var(--space-2);

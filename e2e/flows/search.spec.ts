@@ -8,7 +8,7 @@ test('⌘K search finds the task and the note', async ({ devbrain }) => {
   await goTo(window, 'Notes');
   const main = window.getByRole('main');
   await chooseNew(window, 'New note');
-  await main.getByRole('heading', { name: 'Title' }).click();
+  await main.getByRole('heading', { level: 1 }).getByRole('textbox', { name: 'Title' }).click();
   await window.keyboard.type('Release retro');
   await main.getByRole('textbox', { name: 'Note' }).click();
   await window.keyboard.type('What went well this release.');
@@ -26,5 +26,7 @@ test('⌘K search finds the task and the note', async ({ devbrain }) => {
   await noteResult.click();
   await expect(results).toBeHidden();
   await expect(window).toHaveURL(/\/notes\/nte_/);
-  await expect(main.getByRole('heading', { name: 'Title' })).toHaveText('Release retro');
+  await expect(
+    main.getByRole('heading', { level: 1 }).getByRole('textbox', { name: 'Title' }),
+  ).toHaveText('Release retro');
 });

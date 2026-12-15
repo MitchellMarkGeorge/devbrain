@@ -14,7 +14,7 @@ const surface = {
   display: 'inline-block',
   borderRadius: 'var(--radius-lg)',
   background: 'var(--dialog)',
-  boxShadow: '0 0 0 1px var(--edge), var(--shadow-md)',
+  boxShadow: 'var(--shadow-dialog)',
   overflow: 'hidden',
 } as const;
 

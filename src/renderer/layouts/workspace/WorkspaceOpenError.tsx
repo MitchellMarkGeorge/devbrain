@@ -15,8 +15,8 @@ import styles from '@renderer/features/onboarding/page/Onboarding.module.css';
 /**
  * The workspace the URL names couldn't be opened (the /app/$workspaceId route's error): why, by
  * core's error code, and the way back. When the open failed before anything closed (a missing
- * folder, an unknown workspace), the workspace open before still is, and Go Back returns to it;
- * when it failed after (a migration), none is open, and Choose a Workspace goes to onboarding.
+ * folder, an unknown workspace), the workspace open before still is, and Go back returns to it;
+ * when it failed after (a migration), none is open, and Choose a workspace goes to onboarding.
  */
 export function WorkspaceOpenError({ error }: ErrorComponentProps) {
   const router = useRouter();
@@ -54,21 +54,21 @@ export function WorkspaceOpenError({ error }: ErrorComponentProps) {
       <div className={styles.actions}>
         {openId && openId !== workspaceId ? (
           <Button icon={ArrowLeft} onClick={goBack}>
-            {openName ? `Back to ${openName}` : 'Go Back'}
+            {openName ? `Back to ${openName}` : 'Go back'}
           </Button>
         ) : (
           <Button icon={Workspaces} onClick={() => navigate({ to: '/onboarding' })}>
-            Choose a Workspace
+            Choose a workspace
           </Button>
         )}
         {code === 'workspace_migration' || code === 'internal' ? (
           <Button icon={Log} onClick={() => showLogFile.mutate()}>
-            Show Log File
+            Show log file
           </Button>
         ) : (
           code !== 'not_found' && (
             <Button icon={Reload} variant="ghost" onClick={() => router.invalidate()}>
-              Try Again
+              Try again
             </Button>
           )
         )}

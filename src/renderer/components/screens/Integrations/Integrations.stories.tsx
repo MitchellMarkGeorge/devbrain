@@ -406,7 +406,7 @@ export const SigningIn: Story = {
               <Spinner size={20} />
             </span>
             <p style={{ margin: 0, color: 'var(--foreground-strong)', fontWeight: 500 }}>
-              Finish signing in in your browser…
+              Continue in your browser…
             </p>
             <p style={{ margin: 0, color: 'var(--muted-foreground)' }}>
               Google’s sign-in page opened in your default browser. Allow access there and DevBrain

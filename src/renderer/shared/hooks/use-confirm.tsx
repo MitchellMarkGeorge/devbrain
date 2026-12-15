@@ -7,15 +7,18 @@ import { useModals } from '@renderer/app/modals';
 
 /**
  * Which setting decides whether to ask: `archive` (moving to trash) follows
- * `general.confirmBeforeArchiving`, `delete` (deleting for good) `general.confirmBeforeDeleting`.
+ * `general.confirmBeforeArchiving`, `delete` (deleting from the trash for good)
+ * `general.confirmBeforeDeleting`; `always` asks whatever the settings say, for what neither
+ * covers and has no trash to come back from (an event).
  */
-export type ConfirmKind = 'archive' | 'delete';
+export type ConfirmKind = 'archive' | 'delete' | 'always';
 
 export type ConfirmOptions = Pick<
   ConfirmDialogProps,
   | 'title'
   | 'description'
   | 'actionLabel'
+  | 'tone'
   | 'irreversible'
   | 'confirmText'
   | 'cancelLabel'
@@ -33,11 +36,13 @@ export type ConfirmOptions = Pick<
 export function useConfirm(): (options: ConfirmOptions) => Promise<boolean> {
   const modals = useModals();
   const general = useQuery(trpc.settings.get.queryOptions()).data?.general;
-  const askArchive = general?.confirmBeforeArchiving ?? false;
+  // the settings' defaults, before they are read (they are seeded before the first frame)
+  const askArchive = general?.confirmBeforeArchiving ?? true;
   const askDelete = general?.confirmBeforeDeleting ?? true;
   return useCallback(
     ({ kind, ...dialog }) => {
-      if (!(kind === 'archive' ? askArchive : askDelete)) return Promise.resolve(true);
+      const ask = kind === 'always' || (kind === 'archive' ? askArchive : askDelete);
+      if (!ask) return Promise.resolve(true);
       return new Promise<boolean>((resolve) => {
         let confirmed = false;
         modals.open((props) => (

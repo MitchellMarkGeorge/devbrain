@@ -6,3 +6,5 @@ The link editor, 340px wide and 32px tall, 4px under the link or the selection. 
 - **Filled**: the address (cut with "…", still editable), a rule, then Open link and Remove link (unlink) icon buttons.
 
 **Base UI:** `Toolbar` (`Root`, `Input`, `Button`, `Separator`).
+
+The ↵ beside the empty field is a hint, drawn only (`aria-hidden`): Enter applies the link.

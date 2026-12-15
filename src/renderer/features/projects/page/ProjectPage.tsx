@@ -1,10 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { Project } from '@common/types';
-import { Inert, PageFavoriteButton, Page } from '@renderer/components';
+import { Inert, PageFavoriteButton, Page, PageContent } from '@renderer/components';
 import { ipc, trpc } from '@renderer/ipc';
 import { NotFoundPage } from '@renderer/shared/components/NotFoundPage';
-import { SectionPage } from '@renderer/shared/components/SectionPage';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useRecordView } from '@renderer/shared/hooks/use-record-view';
 import { useConfirmRestore } from '@renderer/shared/hooks/use-confirm-restore';
@@ -19,6 +18,8 @@ import { ProjectNotesTab } from '../components/detail/ProjectNotesTab';
 import { ProjectOverview } from '../components/detail/ProjectOverview';
 import { ProjectTasksTab } from '../components/detail/ProjectTasksTab';
 import { ProjectTabs, ProjectTabsBar } from '../components/detail/ProjectTabs';
+import { ProjectLoading } from '../components/detail/ProjectLoading';
+import { LoadError } from '@renderer/shared/components/LoadError';
 
 /**
  * A project's page (`/app/$workspaceId/projects/$projectId`, Figma `7159:12540`, `7159:13218`,
@@ -35,11 +36,27 @@ import { ProjectTabs, ProjectTabsBar } from '../components/detail/ProjectTabs';
 export function ProjectPage() {
   const { projectId } = projectRoute.useParams();
   const project = useQuery(trpc.projects.get.queryOptions({ id: projectId }));
-  useRecordView(projectId);
+  // a visit to what is there: once it has loaded, not to an id that names nothing
+  useRecordView(projectId, project.data !== undefined);
   if (project.data === undefined) {
+    // the page's own not-found (gone, or deleted while open), and for any other failure its own
+    // error, in its frame, with Retry
     if (project.isError && ipcErrorCode(project.error) === 'not_found') return <NotFoundPage />;
-    // not loaded yet (the loader normally has it): the section's crumb, so the header is there
-    return <SectionPage title="Projects" />;
+    if (project.isError) {
+      return (
+        <Page title="Projects">
+          <PageContent>
+            <LoadError
+              title="This project couldn’t be loaded"
+              onRetry={() => void project.refetch()}
+              retrying={project.isFetching}
+            />
+          </PageContent>
+        </Page>
+      );
+    }
+    // read by the loader for a moment at most: until it arrives, the page with its data left out
+    return <ProjectLoading />;
   }
   // a new project, a fresh page: the name and description start from it
   return <ProjectPageContent key={project.data.id} project={project.data} />;

@@ -327,6 +327,8 @@ export function TableControls({ editor, minimal = false }: { editor: Editor; min
       title,
       action: {
         label: 'Undo',
+        // the editor's own undo key, which takes back the same change
+        keys: '⌘Z',
         // only while nothing else has changed, so Undo takes back this and nothing more
         onClick: () => {
           if (!editor.isDestroyed && editor.state.doc === doc) editor.commands.undo();
@@ -604,7 +606,7 @@ export function TableControls({ editor, minimal = false }: { editor: Editor; min
             onCopy={() => {
               const markdown = tables.tableMarkdown(editor, info.pos);
               navigator.clipboard.writeText(markdown).then(
-                () => toast({ title: 'Copied as Markdown' }),
+                () => toast({ tone: 'success', title: 'Copied as Markdown' }),
                 () => toast({ title: 'Couldn’t copy the table', tone: 'error' }),
               );
             }}

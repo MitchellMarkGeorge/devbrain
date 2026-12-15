@@ -141,17 +141,25 @@ export function SuggestionMenu<Item>({
         viewportRef={list}
         contentClassName={styles.viewport}
         viewportProps={{
-          role: 'listbox',
-          'aria-activedescendant': activeId,
           // the caret stays in the editor: the list never takes focus, even while it overflows
           tabIndex: -1,
-          ...props,
+          // a listbox only while it has options: with none it is the empty text (a status), and
+          // keeps just its id, which the editor points at
+          ...(visible.length > 0
+            ? { role: 'listbox', 'aria-activedescendant': activeId, ...props }
+            : { id: props.id }),
         }}
       >
-        {visible.length === 0 && <div className={styles.empty}>{empty}</div>}
+        {visible.length === 0 && (
+          // named as the list it stands in for ("Mention: No results")
+          <div role="status" aria-label={props['aria-label']} className={styles.empty}>
+            {empty}
+          </div>
+        )}
         {visible.map((group, groupIndex) => (
           <Fragment key={group.label}>
-            {groupIndex > 0 && <div role="separator" className={menuStyles.separator} />}
+            {/* a line between the groups, drawn only: a listbox holds options and groups alone */}
+            {groupIndex > 0 && <div aria-hidden className={menuStyles.separator} />}
             <div role="group" aria-label={group.label}>
               <div className={menuStyles.label} aria-hidden>
                 {group.label}

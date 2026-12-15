@@ -48,18 +48,59 @@ function firstFrameHas(container: HTMLElement, testId: string, text: string) {
 }
 
 describe('the task page', () => {
+  it('draws its own loading state while its task is slow to load', async () => {
+    const main = mainWith(store());
+    const app = startApp(main, { url: `/app/${WORK}/tasks` });
+    await eventually(() => expect(app.text()).toContain('Implement OAuth2 PKCE flow'));
+    const release = main.hold('tasks.get');
+    const navigation = app.router.navigate({
+      to: '/app/$workspaceId/tasks/$taskId',
+      params: { workspaceId: WORK, taskId: parent.id },
+    });
+    const pending = () => app.container.querySelector('[data-testid="task-loading"]');
+    await eventually(() => expect(pending()).not.toBeNull());
+    release();
+    await navigation;
+    await eventually(() => expect(pending()).toBeNull());
+    expect(app.container.querySelector('[data-testid="task-page"]')).not.toBeNull();
+  });
+
   it('shows the task, its properties, its subtasks and its note, and records the view', async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
     await eventually(() => expect(app.text()).toContain('Mobile fallback'));
     const page = app.container.querySelector('[data-testid="task-page"]')!;
     expect(page.textContent).toContain('Implement OAuth2 PKCE flow');
+    // the page's heading holds the title's field: the heading is named by the task's title
+    const heading = page.querySelector('h1')!;
+    expect(heading.querySelector('[role="textbox"][aria-label="Title"]')).not.toBeNull();
+    expect(heading.hasAttribute('aria-label')).toBe(false);
+    expect(heading.textContent).toBe('Implement OAuth2 PKCE flow');
     expect(page.textContent).toContain('In progress');
     expect(page.textContent).toContain('Subtasks');
     await eventually(() => expect(page.textContent).toContain('PKCE design notes'));
     expect(main.callsTo('recents.recordView').map((call) => call.input)).toEqual([
       { id: parent.id },
     ]);
+  });
+
+  it('outlines the page without a jump: the title, then its sections and the rail’s groups', async () => {
+    const main = mainWith(store());
+    const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
+    const page = () => app.container.querySelector('[data-testid="task-page"]')!;
+    await eventually(() => expect(page().textContent).toContain('PKCE design notes'));
+    const outline = [...page().querySelectorAll('h1, h2, h3, h4, h5, h6')].map(
+      (heading) => `${heading.tagName} ${heading.textContent}`,
+    );
+    expect(outline[0]).toBe('H1 Implement OAuth2 PKCE flow');
+    // every heading under the title is one level down, in the content and in the rail
+    expect(outline.slice(1).every((line) => line.startsWith('H2 '))).toBe(true);
+    expect(outline).toEqual(
+      expect.arrayContaining(['H2 Subtasks', 'H2 Task note', 'H2 Properties']),
+    );
+    // a rail's group is a section named as its heading reads
+    const properties = page().querySelector('section[aria-label="Properties"]')!;
+    expect(properties.querySelector('h2')?.textContent).toBe('Properties');
   });
 
   it("names the task's project from the task, though no picker lists it (completed)", async () => {
@@ -288,8 +329,11 @@ describe('the task page', () => {
       'Event or note',
       'Task note',
     ]);
-    const title = app.container.querySelector('[aria-label="Title"]')!;
+    // a synced task's title is shown only: the heading, named by its text, with no field in it
+    const title = app.container.querySelector('[data-testid="task-page"] h1')!;
     expect(title.getAttribute('contenteditable')).toBe('false');
+    expect(title.querySelector('[role="textbox"]')).toBeNull();
+    expect(title.hasAttribute('aria-label')).toBe(false);
   });
 
   it('shows a synced task with no priority as none, not as Low', async () => {
@@ -610,18 +654,14 @@ describe('the task page', () => {
       linkedNoteId: 'nte_guide' as never,
     });
     const main = mainWith(new FakeTasks([linked], [], [fakeNote('nte_guide', 'Guide outline')]));
-    const release = main.hold('notes.get');
     const app = startApp(main, { url: `/app/${WORK}/tasks/${linked.id}` });
-    await eventually(() => expect(main.callsTo('notes.get')).toHaveLength(1));
-    // the loader waits for the note: the page isn't drawn without it
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(app.container.querySelector('[data-testid="task-page"]')).toBeNull();
+    // read within the loader's wait (a local read is: nothing is held), so the page draws with it
     const seen = firstFrameHas(app.container, 'task-page', 'Guide outline');
-    release();
     await eventually(() =>
       expect(app.container.querySelector('[data-testid="task-page"]')).not.toBeNull(),
     );
     expect(seen()).toBe(true);
+    expect(main.callsTo('notes.get').length).toBeGreaterThan(0);
   });
 
   it('still opens when the event it links to can’t be read', async () => {
@@ -691,9 +731,10 @@ describe('the task page', () => {
     await eventually(() => expect(byText(app.container, 'button', 'Add subtask')).not.toBeNull());
     // the heading carries no "+ Add": the row at the list's foot opens the composer
     const section = [...app.container.querySelectorAll('section')].find(
-      (element) => element.querySelector('h3')?.textContent === 'Subtasks',
+      (element) => element.querySelector('h2')?.textContent === 'Subtasks',
     );
-    expect(section?.querySelector('h3')?.parentElement?.querySelector('button')).toBeNull();
+    expect(section).toBeDefined();
+    expect(section?.querySelector('h2')?.parentElement?.querySelector('button')).toBeNull();
     click(byText(app.container, 'button', 'Add subtask'));
     let input: HTMLInputElement | null = null;
     await eventually(() => {
@@ -974,7 +1015,7 @@ describe('the task page', () => {
       );
       // it says what it is, as its glyph alone doesn't
       expect(byText(linksLine(app), 'button', 'Guide outline')?.textContent).toContain('Linked to');
-      expect(await more('Change linked event or note…')).not.toBeNull();
+      expect(await more('Change link…')).not.toBeNull();
       click(await menuItem('Remove link'));
       await eventually(() =>
         expect(main.callsTo('tasks.updateLinks').at(-1)?.input).toMatchObject({
@@ -1076,9 +1117,11 @@ describe('the task page', () => {
       await choose(app, 'Convert to project');
       await eventually(() => expect(document.body.textContent).toContain('Convert to project?'));
       expect(main.callsTo('tasks.convertToProject')).toEqual([]);
-      const confirm = [...document.querySelectorAll('button')].find(
-        (button) => button.textContent === 'Convert',
+      // the primary action, with its ↵
+      const confirm = [...document.querySelectorAll('button')].find((button) =>
+        button.textContent?.startsWith('Convert'),
       )!;
+      expect(confirm.textContent).toContain('↵');
       confirm.click();
       await eventually(() => expect(main.callsTo('tasks.convertToProject')).toHaveLength(1));
       await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/prj_pkce`));
@@ -1096,6 +1139,38 @@ describe('the task page', () => {
       expect(main.callsTo('tasks.duplicate').map((call) => call.input)).toEqual([
         { id: parent.id },
       ]);
+    });
+
+    it('moves the task to the trash with ⌘⌫, the key its Move to trash shows', async () => {
+      const main = mainWith(store());
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
+      await eventually(() => expect(app.text()).toContain('Implement OAuth2 PKCE flow'));
+      (document.querySelector('[aria-label="More actions"]') as HTMLElement).click();
+      await eventually(() =>
+        expect(
+          [...document.querySelectorAll('[role="menuitem"]')].find((item) =>
+            item.textContent?.startsWith('Move to trash'),
+          )?.textContent,
+        ).toBe('Move to trash⌘⌫'),
+      );
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+      await eventually(() => expect(document.querySelector('[role="menu"]')).toBeNull());
+      const event = new KeyboardEvent('keydown', {
+        key: 'Backspace',
+        metaKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      document.body.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+      await eventually(() =>
+        expect([
+          ...main.callsTo('archive.archiveTask'),
+          ...main.callsTo('archive.archiveTasks'),
+        ]).toHaveLength(1),
+      );
     });
 
     it('copies the task as Markdown and says so', async () => {
@@ -1126,7 +1201,7 @@ describe('the task page', () => {
       (document.querySelector('[aria-label="More actions"]') as HTMLElement).click();
       await eventually(() => {
         const item = [...document.querySelectorAll('[role="menuitem"]')].find((element) =>
-          element.textContent?.startsWith('Link to event or note'),
+          element.textContent?.startsWith('Link to…'),
         );
         expect(item?.getAttribute('aria-disabled')).toBe('true');
       });
@@ -1134,7 +1209,7 @@ describe('the task page', () => {
 
     it('links a top-level task from its "…" menu', async () => {
       const app = startApp(mainWith(store()), { url: `/app/${WORK}/tasks/${parent.id}` });
-      await choose(app, 'Link to event or note');
+      await choose(app, 'Link to…');
       await eventually(() =>
         expect(document.querySelector('[aria-label="Search events and notes"]')).not.toBeNull(),
       );

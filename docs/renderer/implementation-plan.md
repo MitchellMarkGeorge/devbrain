@@ -198,8 +198,9 @@ routes` regenerates it without a build.
 `createAppRouter({ history, context })` makes the router; `main.tsx` calls it once with
 `createHashHistory()`, and the tests with memory history. Context:
 `{ queryClient, trpc, ipc, splashMinimumMs }`.
-Options: `defaultPreload: 'intent'`, `defaultPreloadStaleTime: 0`, `defaultPendingMs: 150` with
-`PagePending`, `NotFoundPage`, `RouteErrorPage`, `scrollRestoration: true` and
+Options: `defaultPreload: 'intent'`, `defaultPreloadStaleTime: 0`, no pending pages (every
+loader is `loadPage`; routing.md, "Loading"), `NotFoundPage`,
+`RouteErrorPage`, `scrollRestoration: true` and
 `scrollToTopSelectors` set to the page's scroller on a new page (pages scroll inside `WorkspaceShell`,
 not the window: a Home or document page in its `PageContent`, a list page in its list; routing.md,
 "Scrolling"). `followOutsideChanges` moves the window on changes to the open workspace that come from
