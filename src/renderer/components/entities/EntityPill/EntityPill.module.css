@@ -3,17 +3,12 @@
   .pill {
     flex-shrink: 0;
   }
-  /* project colours are the swatch 500 steps; in light they darken so green and amber keep 3:1 */
-  @media (prefers-color-scheme: light) {
-    :root:not([data-theme='dark']) .project > svg {
-      filter: brightness(0.72);
-    }
-  }
-  :root[data-theme='light'] .project > svg {
-    filter: brightness(0.72);
-  }
-  /* an event no longer on the calendar (cancelled, or removed by sync): dimmed, until pointed at */
-  .cancelled:not(:hover) {
+  /*
+   * an event no longer on the calendar (cancelled, or removed by sync): its calendar's bar dimmed
+   * until pointed at. Never the whole pill: at 60% its label fell under 4.5:1. The label stays in
+   * the pill's secondary grey, struck through when cancelled (below)
+   */
+  .cancelled:not(:hover) > [data-slot='colour-bar'] {
     opacity: 0.6;
   }
   .arrow {
@@ -56,7 +51,7 @@
   /*
    * A SplitPill: the group is the capsule (the control surface, drawn once), its two buttons sit on
    * it with no surface of their own and step up when pointed at, parted by a hairline of the
-   * control's edge, as ButtonGroup's are
+   * control's edge
    */
   .split {
     display: inline-flex;

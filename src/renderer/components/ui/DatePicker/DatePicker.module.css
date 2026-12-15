@@ -77,6 +77,10 @@
   .quickPick:focus-visible > svg {
     color: var(--foreground);
   }
+  /* the tint alone is about 1.1:1 on the popover: focus also takes the ring, as the days below do */
+  .quickPick:focus-visible {
+    box-shadow: var(--shadow-focus);
+  }
   .quickPickLabel {
     flex: 1;
     min-width: 0;

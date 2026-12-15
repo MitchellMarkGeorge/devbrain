@@ -18,7 +18,7 @@ export interface CreateNoteOptions {
 
 /**
  * Creates an empty note and opens its page with the title focused (Figma `7175:41157`): N
- * anywhere, the sidebar's compose button, the notes page's "+ New Note". Resolves once the page
+ * anywhere, the sidebar's compose button, the notes page's "+ New note". Resolves once the page
  * is open; a failure shows the error toast.
  */
 export function useCreateNote(): (options?: CreateNoteOptions) => Promise<void> {

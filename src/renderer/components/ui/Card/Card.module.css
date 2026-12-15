@@ -5,9 +5,12 @@
     flex-direction: column;
     gap: var(--space-4);
     padding: var(--space-4);
-    border: 1px solid var(--edge);
+    /* the card recipe, as a board card's: its fill, an inset hairline and its seating shadow */
     border-radius: var(--radius-xl);
-    background: var(--card);
+    background: var(--board-card);
+    box-shadow:
+      inset 0 0 0 1px var(--board-card-edge),
+      var(--shadow-board-card);
     color: var(--foreground);
   }
   /* Nova's size=sm: NoteCard */

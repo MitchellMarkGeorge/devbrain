@@ -170,7 +170,7 @@ export function listCommands<Item>(
       picker('row.openStatusMenu', 'Change status', 'status', statusMenu),
       picker('row.openPriorityMenu', 'Change priority', 'priority', priorityMenu),
       picker('row.openDueMenu', 'Change due date', 'due'),
-      picker('row.openProjectMenu', 'Move to project', 'project'),
+      picker('row.openProjectMenu', 'Change project', 'project'),
     ];
     const kinds: ListPicker[] = ['status', 'priority', 'due', 'project'];
     commands.push(...pickers.filter((_, i) => hasPicker(kinds[i])));

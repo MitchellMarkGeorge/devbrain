@@ -4,7 +4,7 @@ An empty page or section, centred where the content would be: the drawing for no
 
 - **The title** says what isn't here ("No open tasks", "No tasks match these filters"); **the line** says how it gets here or what to try ("Tasks you create, and those synced from Linear, show up here."); **one action**.
 - **Filters that match nothing** keep their chips in the header, so the reason is in view.
-- **An empty group** of a grouped list is not an `EmptyState`: it is one quiet line in place of its rows (`EmptyGroupRow`).
+- **An empty group** of a grouped list is not drawn: a grouped `TaskList` leaves out a group with no rows (a board's empty column says so in one quiet line, `BoardColumn`).
 - **Motion.** None: an empty state is there at once, as a page is.
 
 Copy follows Figma's examples: "No tasks yet", "No notes yet", "No projects yet", "Trash is empty", "No tasks match these filters" (Clear Filters), "Nothing scheduled" (New Event).

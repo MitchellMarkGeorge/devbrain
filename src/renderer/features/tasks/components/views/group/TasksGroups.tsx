@@ -5,6 +5,7 @@ import type { ProjectId } from '@common/ids';
 import { TaskPriority, TaskStatus, type TaskTreeItem } from '@common/types';
 import {
   Button,
+  glyphColor,
   GroupHeading,
   PriorityIcon,
   resolveColor,
@@ -77,15 +78,18 @@ function writeCollapsed(groupBy: string, ids: string[]) {
 
 // ---------- a group's data ----------
 
-// the band's icon, 14px: a status or priority colours itself
+// the band's icon, 14px: a status or priority colours itself; hidden from screen readers, as
+// the band's name says what it is
 function groupIcon(def: TaskGroupDef) {
   switch (def.look.icon) {
     case 'status':
-      return def.look.status ? <StatusIcon status={def.look.status} size={14} /> : undefined;
+      return def.look.status ? (
+        <StatusIcon status={def.look.status} size={14} decorative />
+      ) : undefined;
     case 'priority':
       // NONE is 0: test for a value, not truthiness
       return def.look.priority !== undefined ? (
-        <PriorityIcon priority={def.look.priority} size={14} />
+        <PriorityIcon priority={def.look.priority} size={14} decorative />
       ) : undefined;
     case 'project':
       return Projects;
@@ -94,11 +98,11 @@ function groupIcon(def: TaskGroupDef) {
     case 'focus':
       switch (def.look.focus) {
         case 'inProgress':
-          return <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />;
+          return <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} decorative />;
         case 'todo':
-          return <StatusIcon status={TaskStatus.NOT_STARTED} size={14} />;
+          return <StatusIcon status={TaskStatus.NOT_STARTED} size={14} decorative />;
         case 'completed':
-          return <StatusIcon status={TaskStatus.COMPLETED} size={14} />;
+          return <StatusIcon status={TaskStatus.COMPLETED} size={14} decorative />;
         default:
           return Alert;
       }
@@ -112,7 +116,8 @@ function groupColor(def: TaskGroupDef): string | undefined {
   const { look } = def;
   switch (look.icon) {
     case 'project':
-      return resolveColor(look.color, 'blue');
+      // a user's colour on a glyph: darker in light, so green and amber keep 3:1
+      return glyphColor(resolveColor(look.color, 'blue'));
     case 'status':
       return look.status && look.status !== TaskStatus.NOT_STARTED
         ? statusVar(look.status)

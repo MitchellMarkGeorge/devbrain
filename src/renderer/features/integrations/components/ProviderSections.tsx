@@ -88,6 +88,8 @@ export function ProviderNotices({
   ];
   const several = accounts.length > 1;
   const notices: ReactNode[] = [];
+  // one primary: the first account that needs you; the others' fixes are default buttons
+  let primaryTaken = false;
   for (const account of accounts) {
     const { vendor } = PROVIDER_INFO[account.provider];
     const offerSignIn = isKey(account) && canSignIn(methods, account.provider);
@@ -103,6 +105,8 @@ export function ProviderNotices({
     );
     const from = several ? account.accountLabel : 'this account';
     if (needsYou(account)) {
+      const primary = !primaryTaken;
+      primaryTaken = true;
       notices.push(
         <IntegrationNotice
           key={`${account.id}:needs`}
@@ -111,7 +115,7 @@ export function ProviderNotices({
             <span className={styles.alertActions}>
               {offerSignIn && signIn}
               <Button
-                variant="primary"
+                variant={primary ? 'primary' : 'default'}
                 size="sm"
                 icon={isKey(account) ? undefined : Restore}
                 disabled={locked}

@@ -18,7 +18,7 @@ export interface ProgressRingProps {
 }
 
 /**
- * Completion as a ring on an `input` track: subtasks done in a row (always beside "3/4") and
+ * Completion as a ring on a `progress-track` track: subtasks done in a row (always beside "3/4") and
  * project progress on the overview. Names itself "3 of 4" for screen readers.
  */
 export function ProgressRing({

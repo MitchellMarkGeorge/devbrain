@@ -5,14 +5,15 @@ import { toDateString } from '@common/dates';
 import type { Calendar, Project } from '@common/types';
 import {
   Button,
+  glyphColor,
   HomeCards,
   HomeMeetingRow,
   HomeRow,
   HomeRowNote,
   HomeSection,
+  Icon,
   NoteCard,
   Progress,
-  ProjectGlyph,
   PROJECT_STATUS_LABELS,
   ProviderTile,
   resolveColor,
@@ -194,7 +195,9 @@ function HomeProjectRow({ project }: { project: Project }) {
   const overdue = project.dueDate !== null && project.dueDate < toDateString(format.now);
   return (
     <HomeRow
-      icon={<ProjectGlyph color={resolveColor(project.color, 'blue') ?? 'blue'} />}
+      icon={
+        <Icon icon={Projects} style={{ color: glyphColor(resolveColor(project.color, 'blue')) }} />
+      }
       title={project.title}
       meta={
         project.dueDate ? dueText(project.dueDate, format) : PROJECT_STATUS_LABELS[project.status]
@@ -232,17 +235,20 @@ function NotesSection({ section }: { section: Section<'notes'> }) {
   );
 }
 
-const SETUP: Record<SetupStep, { title: string; description: string }> = {
+const SETUP: Record<SetupStep, { title: string; description: string; action: string }> = {
   calendar: {
     title: 'Connect Google Calendar',
+    action: 'Connect Google Calendar',
     description: 'Your meetings show up here, and move to the top just before they start.',
   },
   linear: {
     title: 'Connect Linear',
+    action: 'Connect Linear',
     description: 'Issues assigned to you show up as tasks, and stay in sync.',
   },
   project: {
     title: 'Start a project',
+    action: 'Create a project',
     description: 'Group tasks and notes toward a goal, and see its progress here.',
   },
 };
@@ -273,6 +279,8 @@ function GetStartedSection({ steps }: { steps: SetupStep[] }) {
           action={
             <Button
               size="sm"
+              // what it connects or creates: the section shows several
+              aria-label={SETUP[step].action}
               onClick={() => (step === 'project' ? createProject() : goTo('integrations'))}
             >
               {step === 'project' ? 'Create' : 'Connect'}

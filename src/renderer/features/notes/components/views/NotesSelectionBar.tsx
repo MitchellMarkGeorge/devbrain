@@ -63,7 +63,7 @@ export function NotesSelectionBar({
                 <DropdownMenuTrigger
                   render={<SelectionBarAction icon={Projects} label="Move" keys={moveKeys} />}
                 />
-                <DropdownMenuContent {...ABOVE} width="lg">
+                <DropdownMenuContent {...ABOVE} width="lg" aria-label="Project">
                   <ProjectItems
                     projectId={undefined}
                     onPick={(id) => actions.setProject(notes, id)}

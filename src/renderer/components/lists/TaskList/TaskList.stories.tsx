@@ -80,7 +80,7 @@ export const Selection: Story = {
     ),
     selectionMenu: (
       <>
-        <DropdownMenuItem icon={Projects}>Move to project</DropdownMenuItem>
+        <DropdownMenuItem icon={Projects}>Change project</DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive">Move to trash</DropdownMenuItem>
       </>

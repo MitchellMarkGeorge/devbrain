@@ -85,6 +85,20 @@
   .views {
     gap: var(--space-0-5);
     height: var(--control-md);
+    /*
+     * Where it has less room than it needs (a page's toolbar at 200% zoom), it scrolls sideways
+     * rather than running under what follows it, with no scrollbar; the chosen one is kept in
+     * view. The padding is room for an item's focus ring inside the scroller, and the margin
+     * gives it back, so the group takes the room it did.
+     */
+    box-sizing: content-box;
+    min-width: 0;
+    max-width: 100%;
+    margin: calc(-1 * var(--space-1));
+    padding: var(--space-1);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
   }
   .views .item {
     font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);

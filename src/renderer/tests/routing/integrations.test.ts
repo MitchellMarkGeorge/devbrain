@@ -642,7 +642,12 @@ describe('the integrations index', () => {
     await eventually(() => expect(row('Linear')).toBeDefined());
     expect(row('Linear')!.textContent).toContain('Connect');
     expect(row('Linear')!.textContent).toContain('Issues assigned to you');
-    // Connect, a button on the row, connects from here
+    // Connect, a button on the row, connects from here; named for its provider, as there are several
+    expect(
+      [...document.querySelectorAll('button')]
+        .filter((button) => button.textContent === 'Connect')
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual(expect.arrayContaining(['Connect Linear', 'Connect Google Calendar']));
     click(byText(row('Linear')!, 'button', 'Connect'));
     await eventually(() => expect(document.body.textContent).toContain('Linear’s sign-in page'));
     expect(app.path()).toBe(`/app/${WORK}/settings/integrations`);

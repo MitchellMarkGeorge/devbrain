@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { userEvent, within } from 'storybook/test';
 import { Stack } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import { LinkState, TaskPriority, TaskStatus } from '@common/types';
@@ -21,7 +22,8 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div style={{ maxWidth: 880 }}>
+      // a row is a grid's: drawn alone, it is in one
+      <div role="grid" aria-label="Tasks" style={{ maxWidth: 880 }}>
         <Story />
       </div>
     ),
@@ -166,6 +168,28 @@ export const Scheduled: Story = {
 export const WithoutProject: Story = {
   name: 'Without project pill',
   args: { showProject: false },
+};
+
+/**
+ * The status and priority glyphs name themselves in a tooltip, with the key that opens their menu
+ * from the list (`menuKeys`): "Status S", "Priority P". Pointing at the status shows it.
+ */
+export const GlyphTooltips: Story = {
+  args: {
+    onStatusChange: () => {},
+    onPriorityChange: () => {},
+    menuKeys: { status: 'S', priority: 'P' },
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ paddingTop: 48 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await userEvent.hover(within(canvasElement).getByRole('button', { name: /^Status:/ }));
+  },
 };
 
 export const StatusMenuOpen: Story = {
