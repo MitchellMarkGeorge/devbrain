@@ -50,8 +50,11 @@ The proposal behind it, with the options weighed: `proposals/quiet/filter-chips.
   its chevron ("Priority High ›"), opening the field's values in a submenu: "Any" first, which
   removes the filter. A field whose values are the user's own (projects) gets a search row in its
   menus (`search`) and draws each value's own glyph (a project's folder in its colour). An
-  option's `color` tints an icon from `ui/icons`, in the menus and the chip alike (Overdue). "Clear
-  filters" ends the menu while a filter is set. A page gives it and `ListFilterRow` the same
+  option's `color` tints an icon from `ui/icons`, in the menus and the chip alike (Overdue). The app
+  may answer that search itself (`query`, `onQueryChange`): the menu then shows `options` as
+  given, which are what the app found (the values filtered to among them, so they keep their
+  labels), and says "Searching…" while `searching`. "Clear filters" ends the menu while a filter
+  is set. A page gives it and `ListFilterRow` the same
   fields.
 - **`ListDisplay`**: "Display". One popover: the layout as a full-width switch (List, Board; List,
   Cards), then "Group by" and "Sort by" as selects, the sort with a button for its direction. A

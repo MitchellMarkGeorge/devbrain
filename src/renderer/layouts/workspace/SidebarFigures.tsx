@@ -110,7 +110,6 @@ export function CalendarItem(props: PageItemProps) {
 export function SidebarMeetingCard() {
   const format = useFormat('minute');
   const openEntity = useOpenEntity();
-  const calendars = useQuery(trpc.calendars.list.queryOptions()).data;
   // through main, which checks the link (docs/security/untrusted-content.md)
   // a meeting link that can't be opened says so, rather than Join doing nothing
   const { mutate: openUrl } = useMutation({
@@ -121,7 +120,6 @@ export function SidebarMeetingCard() {
   const meeting = useMeetingsAhead(format.now).find(
     (m) => m.event.meetingUrl && m.start.getTime() - now <= CARD_BEFORE,
   );
-  const calendar = meeting && calendars?.find((c) => c.id === meeting.event.calendarId);
   // it sinks away as the meeting starts, rather than vanishing (SidebarUpNext's exit)
   return (
     <AnimatePresence>
@@ -130,7 +128,10 @@ export function SidebarMeetingCard() {
           key={meeting.key}
           title={meeting.event.title}
           when={`${relativeTime(meeting.start.getTime() - now)} · ${format.formatTime(meeting.start)}`}
-          color={resolveColor(meeting.event.color) ?? resolveColor(calendar?.color, 'green')!}
+          color={
+            resolveColor(meeting.event.color) ??
+            resolveColor(meeting.event.calendar.color, 'green')!
+          }
           onOpen={() =>
             openEntity({
               id: meeting.event.id,
