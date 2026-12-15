@@ -416,7 +416,7 @@ describe('a project’s page', () => {
     );
   });
 
-  it('draws the rail as one card, stacked, each group keeping its heading', async () => {
+  it('draws the rail as one card, stacked, each group named but with no heading', async () => {
     const tasks = store();
     tasks.projects.push(
       fakeProject('prj_card', 'API Gateway v2', {
@@ -445,9 +445,8 @@ describe('a project’s page', () => {
       // each name over its value
       expect(section.querySelector('dl')?.getAttribute('data-layout')).toBe('stacked');
     }
-    // the names aren't drawn, but stay headings for the page's outline
-    expect(properties.querySelector('h2')?.textContent).toBe('Properties');
-    expect(linear.querySelector('h2')?.textContent).toBe('Linear');
+    // no headings: each group is named by its aria-label alone
+    expect(rail().querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
   });
 
   it('offers Move tasks here from “+ Add” on a project with no tasks', async () => {

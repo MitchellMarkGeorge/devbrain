@@ -91,7 +91,7 @@ export const Overview: Story = {
       </div>
       <aside className={page.rail} aria-label="Project details">
         <PropertyRail>
-          <PropertyGroup label="Properties" labelHidden>
+          <PropertyGroup label="Properties" heading={false}>
             <PropertyList layout="stacked">
               <PropertyField label="Status">{statusPill(ProjectStatus.ACTIVE)}</PropertyField>
               <PropertyField label="Start">
@@ -108,7 +108,7 @@ export const Overview: Story = {
               <PropertyField label="Overdue">{overduePill}</PropertyField>
             </PropertyList>
           </PropertyGroup>
-          <PropertyGroup label="Linear" labelHidden>
+          <PropertyGroup label="Linear" heading={false}>
             <PropertyList layout="stacked">
               <PropertyField label="Project">
                 <SourcePill provider="linear">Linear</SourcePill>
@@ -173,7 +173,7 @@ export const OverviewEmpty: Story = {
       </div>
       <aside className={page.rail} aria-label="Project details">
         <PropertyRail>
-          <PropertyGroup label="Properties" labelHidden>
+          <PropertyGroup label="Properties" heading={false}>
             <PropertyList layout="stacked">
               <PropertyField label="Status">{statusPill(ProjectStatus.NOT_STARTED)}</PropertyField>
               <PropertyField label="Progress">

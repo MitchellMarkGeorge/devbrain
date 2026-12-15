@@ -333,7 +333,7 @@ function dueToneOf(project: Project, now: Date): 'today' | 'overdue' | undefined
 }
 
 /**
- * The rail beside the document, a card (`PropertyRail`, its groups' names kept as hidden headings,
+ * The rail beside the document, a card (`PropertyRail`, its groups with no headings, each named by its `aria-label`,
  * a hairline between them, each name over its value): what a project is and how far along it is,
  * as one Properties list
  * (status, dates, progress as its rows and cards show it, the overdue tasks only when there are
@@ -347,7 +347,7 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
   return (
     <PropertyRail>
-      <PropertyGroup label="Properties" labelHidden>
+      <PropertyGroup label="Properties" heading={false}>
         <PropertyList layout="stacked">
           <PropertyField label="Status">{pills.status}</PropertyField>
           {pills.start && <PropertyField label="Start">{pills.start}</PropertyField>}
@@ -362,7 +362,7 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
         )}
       </PropertyGroup>
       {external && (
-        <PropertyGroup label={PROVIDER_LABELS[providerOf(external) ?? 'linear']} labelHidden>
+        <PropertyGroup label={PROVIDER_LABELS[providerOf(external) ?? 'linear']} heading={false}>
           <PropertyList layout="stacked">
             <PropertyField label="Project">
               <SourcePill
