@@ -946,12 +946,16 @@ describe('the calendar page', () => {
     // the week's tasks only: Monday 22 up to Monday 29
     expect(eventEl('Ship auth overhaul')).toBeUndefined();
     expect(eventEl('Tidy the runbook')).toBeUndefined();
-    expect(
-      main.callsTo('tasks.list').map((call) => (call.input as { filter: unknown }).filter),
-    ).toContainEqual({
-      dueAfter: parseDateString('2026-06-21'),
-      dueBefore: parseDateString('2026-06-29'),
+    expect(main.callsTo('tasks.listDueBetween').map((call) => call.input)).toContainEqual({
+      start: parseDateString('2026-06-22'),
+      end: parseDateString('2026-06-29'),
     });
+    // one read, never tasks.list's pages
+    expect(
+      main
+        .callsTo('tasks.list')
+        .filter((call) => (call.input as { filter?: { dueAfter?: string } }).filter?.dueAfter),
+    ).toEqual([]);
 
     openInSheet(eventEl('Write PKCE migration guide')!);
     await eventually(() => expect(search(app).get('sheet')).toBe('tsk_guide'));
