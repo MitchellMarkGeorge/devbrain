@@ -77,6 +77,44 @@
     font-size: var(--text-xs);
     line-height: var(--text-xs-leading);
   }
+  /*
+   * a group's label kept for the page's outline and a screen reader, drawn as nothing (a
+   * `PropertyRail`'s groups). Out of the flow, so the group's gap doesn't count it
+   */
+  .hiddenLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /*
+   * PropertyRail: a detail page's rail as a card, 16px in, 12px corners; the card ground in light,
+   * the ring alone in dark (`rail-card`, `rail-card-edge`). Its groups are parted by a hairline,
+   * the card's 16px either side of it
+   */
+  .rail {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-4);
+    border-radius: var(--radius-xl);
+    background: var(--rail-card);
+    box-shadow: inset 0 0 0 1px var(--rail-card-edge);
+  }
+  /* in the card a group draws no label: its gap parts its list and the "+ Add" ending it */
+  .rail .group {
+    gap: var(--space-3);
+  }
+  .rail > * + * {
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border);
+  }
+
   /* "Synced 3 min ago", "Edits stay in DevBrain" */
   .note {
     color: var(--muted-foreground);
@@ -172,5 +210,40 @@
   .value[data-tone='overdue'],
   .field[data-tone='overdue'] {
     color: var(--date-overdue);
+  }
+
+  /*
+   * stacked (a page's rail): each name over its value, 12px under the value above it and 4px over
+   * its own; the value starts at the column's edge, as the name does (a pill's capsule at the edge,
+   * its glyph 8px in), so a read-only value's glyph, or its words where it has none, sits 8px in too
+   */
+  .stacked {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .stacked .label {
+    margin-top: var(--space-3);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs-leading);
+  }
+  .stacked .label:first-child {
+    margin-top: 0;
+  }
+  .stacked .cell {
+    margin-top: var(--space-1);
+  }
+  .stacked .field {
+    min-height: 0;
+  }
+  .stacked .value {
+    margin-left: 0;
+  }
+  .stacked .plainValue {
+    padding-left: var(--space-2);
+  }
+  .stacked .plainGlyph:empty {
+    display: none;
   }
 }
