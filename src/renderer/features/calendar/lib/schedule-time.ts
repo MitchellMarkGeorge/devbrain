@@ -1,7 +1,8 @@
 import { DateTime } from 'luxon';
 import type { EventInput } from '@fullcalendar/react';
-import type { TaskId } from '@common/ids';
-import type { Task } from '@common/types';
+import type { TaskId, TimeBlockId } from '@common/ids';
+import { fromDateString } from '@common/dates';
+import type { DateString, Task, TimeBlock } from '@common/types';
 import { toTaskInput } from '@renderer/shared/lib/calendar';
 
 // What Schedule time (`ScheduleTimeDialog`) draws, as plain functions.
@@ -85,4 +86,20 @@ export function busyStretches(inputs: readonly EventInput[]): Stretch[] {
     if (!(input.start instanceof Date) || !(input.end instanceof Date)) return [];
     return [{ start: input.start, end: input.end }];
   });
+}
+
+/**
+ * The day Schedule on a task's calendar card opens its week on, the week the calendar shows: the
+ * time clicked's, else its due day's (its chip was clicked there), else the next time's.
+ */
+export function scheduleWeekOf(
+  blocks: readonly Pick<TimeBlock, 'id' | 'startAt'>[],
+  clicked: TimeBlockId | undefined,
+  dueDate: DateString | null,
+  coming: readonly Pick<TimeBlock, 'startAt'>[],
+): Date | undefined {
+  const time = clicked && blocks.find((each) => each.id === clicked);
+  if (time) return time.startAt;
+  if (dueDate) return fromDateString(dueDate);
+  return coming[0]?.startAt;
 }

@@ -4,6 +4,7 @@ import { TaskStatus } from '@common/types';
 import {
   busyStretches,
   freeHour,
+  scheduleWeekOf,
   scheduleItems,
   shortDay,
 } from '@renderer/features/calendar/lib/schedule-time';
@@ -119,5 +120,28 @@ describe('busyStretches', () => {
         { start, end, extendedProps: { declined: true } },
       ]),
     ).toEqual([{ start, end }]);
+  });
+});
+
+describe('scheduleWeekOf', () => {
+  const time = (id: string, day: number) => ({
+    id: id as never,
+    startAt: new Date(2026, 5, day, 10),
+  });
+
+  it('is the time clicked’s day, the week the calendar shows', () => {
+    const blocks = [time('tbk_a', 23), time('tbk_b', 30)];
+    expect(scheduleWeekOf(blocks, 'tbk_b' as never, '2026-06-24' as never, blocks)).toEqual(
+      new Date(2026, 5, 30, 10),
+    );
+  });
+
+  it('is the due day when its chip was clicked, else the next time’s', () => {
+    const coming = [time('tbk_a', 29)];
+    expect(scheduleWeekOf(coming, undefined, '2026-06-24' as never, coming)).toEqual(
+      new Date(2026, 5, 24),
+    );
+    expect(scheduleWeekOf(coming, undefined, null, coming)).toEqual(new Date(2026, 5, 29, 10));
+    expect(scheduleWeekOf([], undefined, null, [])).toBeUndefined();
   });
 });

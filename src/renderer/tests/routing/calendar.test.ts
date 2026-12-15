@@ -595,6 +595,35 @@ describe('the calendar page', () => {
     expect(labels).toContain('Schedule');
   });
 
+  it('opens Schedule time from a task’s card, over the calendar, on the week it shows', async () => {
+    const tasks = new FakeTasks([
+      fakeTask('tsk_due', 'Write the rollout plan', { dueDate: day(2) }),
+    ]);
+    const main = mainWith(store(), tasks);
+    const app = startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22` });
+    await eventually(() => expect(eventEl('Write the rollout plan')).toBeDefined());
+    const path = app.path();
+    click(eventEl('Write the rollout plan')!);
+    await eventually(() => expect(card()?.textContent).toContain('Write the rollout plan'));
+    click(byText(card()!, 'button', 'Schedule'));
+    const dialog = () => document.querySelector<HTMLElement>('[data-testid="schedule-time"]');
+    await eventually(() => expect(dialog()).not.toBeNull());
+    // the card closes; the calendar stays as it was beneath
+    await eventually(() => expect(card()).toBeNull());
+    expect(app.path()).toBe(path);
+    await eventually(() =>
+      expect(dialog()!.querySelector('[data-testid="schedule-time-task"]')?.textContent).toBe(
+        'Write the rollout plan',
+      ),
+    );
+    // the week the calendar shows (its due day's), not today's
+    await eventually(() =>
+      expect(
+        dialog()!.querySelector('[data-view="week"] [data-date]')?.getAttribute('data-date'),
+      ).toBe('2026-06-22'),
+    );
+  });
+
   it('gives each item opened in the sheet a history entry, so Back returns to the one before', async () => {
     const app = startApp(mainWith(store()), { url: `/app/${WORK}/calendar?date=2026-06-22` });
     await eventually(() => expect(eventEl('Design Review')).toBeDefined());

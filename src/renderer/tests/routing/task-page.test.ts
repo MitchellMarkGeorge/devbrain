@@ -319,6 +319,36 @@ describe('the task page', () => {
     );
   });
 
+  it('opens Schedule time from the task’s sheet, beside the tasks, with nothing navigating', async () => {
+    const main = mainWith(store());
+    const app = startApp(main, { url: `/app/${WORK}/tasks?view=board&sheet=${parent.id}` });
+    const sheet = () => document.querySelector<HTMLElement>('[data-testid="task-sheet"]');
+    await eventually(() =>
+      expect(sheet()?.querySelector('textarea[aria-label="Title"]')).toHaveProperty(
+        'value',
+        'Implement OAuth2 PKCE flow',
+      ),
+    );
+    const path = app.path();
+    const pill = sheet()!.querySelector<HTMLElement>('[data-testid="task-scheduled"]');
+    if (pill) click(pill);
+    else {
+      click(sheet()!.querySelector('[aria-label="Add property"]'));
+      click(await menuItem('Schedule time'));
+    }
+    const dialog = () => document.querySelector<HTMLElement>('[data-testid="schedule-time"]');
+    await eventually(() =>
+      expect(dialog()?.querySelector('[data-testid="schedule-time-task"]')?.textContent).toBe(
+        'Implement OAuth2 PKCE flow',
+      ),
+    );
+    expect(app.path()).toBe(path);
+    click(byText(dialog()!, 'button', 'Done'));
+    await eventually(() => expect(dialog()).toBeNull());
+    // the sheet is still open
+    expect(sheet()).not.toBeNull();
+  });
+
   it('names the next time scheduled on the pill, which lists them all', async () => {
     const main = mainWith(store());
     const soon = new Date(Date.now() + 3 * 86_400_000);

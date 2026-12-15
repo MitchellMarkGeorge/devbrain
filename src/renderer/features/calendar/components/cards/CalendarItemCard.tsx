@@ -34,6 +34,7 @@ import { listedTask } from '@renderer/features/tasks/api/queries';
 import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions';
 import { useScheduleTime } from '@renderer/features/tasks/hooks/use-schedule-time';
 import { listedEvent } from '../../api/queries';
+import { scheduleWeekOf } from '../../lib/schedule-time';
 
 /**
  * What a card is open on: an event's occurrence as it was clicked, or a task (from its pill, the
@@ -370,7 +371,9 @@ function TaskCardContent({
             icon={Scheduled}
             onClick={() => {
               onClose();
-              scheduleTime(task.id, coming[0]?.startAt);
+              // on the week the calendar shows: the time clicked's, else the due day's (its chip
+              // was clicked there), else the next time's
+              scheduleTime(task.id, scheduleWeekOf(blocks, block, task.dueDate, coming));
             }}
           >
             Schedule
