@@ -102,8 +102,9 @@ export const QuietHeaderLight: Story = {
 };
 
 /**
- * Filters set: a row of their own under the views (`ListFilterRow`), a chip each ("Priority
- * **High**" and its ×), then "+ Filter" and "Clear". The row wraps rather than hiding chips.
+ * Filters set: a row of their own under the views (`ListFilterRow`), a chip each (the field's
+ * icon and name, a thin line, the value's glyph and **High**, then its ×), then "+ Filter" and
+ * "Clear". The row wraps rather than hiding chips.
  */
 export const QuietFiltered: Story = {
   name: 'Quiet header, filtered',
@@ -125,4 +126,25 @@ export const ReducedMotion: Story = {
   ...QuietFiltered,
   name: 'Reduced motion',
   globals: { motion: 'reduce' },
+};
+
+const EVERY_KIND = {
+  priority: [String(TaskPriority.HIGH), String(TaskPriority.MEDIUM)],
+  due: 'overdue',
+  source: 'external',
+  project: ['Auth Overhaul', 'API Gateway v2', 'AI Action Items'],
+};
+
+/**
+ * The chips' glyphs: one per value named ("High, Medium" draws two, "Auth Overhaul +2" one), Overdue
+ * in its tone, and none where the value's glyph is the field's own icon (Source's Synced: one cloud).
+ */
+export const ChipGlyphs: Story = {
+  name: 'Chip glyphs',
+  render: () => <Header filters={EVERY_KIND} />,
+};
+export const ChipGlyphsLight: Story = {
+  name: 'Chip glyphs (light)',
+  globals: { theme: 'light' },
+  render: () => <Header filters={EVERY_KIND} />,
 };

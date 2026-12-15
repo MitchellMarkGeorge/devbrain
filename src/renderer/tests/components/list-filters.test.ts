@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createElement, Fragment } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { Circle } from '@renderer/components/ui/icons';
+import { Alert, Circle } from '@renderer/components/ui/icons';
 import { filterSummary } from '../../components/lists/ListToolbar/ListToolbar';
 import { TooltipProvider } from '../../components/ui/Tooltip';
 import {
@@ -247,21 +247,33 @@ describe('a filter that holds one value', () => {
   });
 });
 
-describe('a chip of two values', () => {
-  it('marks its second value, so a row short of room can show "+1" in its place', () => {
-    render({ fields: [multi('Priority', ['a', 'b'])] });
-    const summary = container.querySelector('[data-chip] [data-two]');
-    expect(summary).not.toBeNull();
-    // read whole, it says both
-    expect(summary!.textContent).toBe('Alpha, Beta');
-    expect(summary!.querySelector('[data-summary-text] > span')!.textContent).toBe(', Beta');
+describe('a chip’s glyphs', () => {
+  const glyphs = (chip: Element) => chip.querySelectorAll('[aria-hidden] > span').length;
+  const withIcons = (ids: string[]): ListMultiFilterField => ({
+    ...multi('Priority', ids),
+    options: OPTIONS.map((option) => ({ ...option, icon: Alert })),
   });
 
-  it('marks nothing for one value, or for three', () => {
+  it('draws one per value its words name: two for two, one for "Alpha +2"', () => {
+    render({ fields: [withIcons(['a']), { ...withIcons(['a', 'b']), id: 'two' }] });
+    expect(chips().map(glyphs)).toEqual([1, 2]);
+    render({ fields: [withIcons(['a', 'b', 'c'])] });
+    expect(chips().map(glyphs)).toEqual([1]);
+  });
+
+  it('draws none for a value whose glyph is the field’s icon, or that has none', () => {
     render({
-      fields: [multi('Priority', ['a']), multi('Project', ['a', 'b', 'c'])],
+      fields: [
+        { ...multi('Source', ['a']), options: OPTIONS.map((o) => ({ ...o, icon: Circle })) },
+        multi('Due', ['a']),
+      ],
     });
-    expect(container.querySelector('[data-chip] [data-two]')).toBeNull();
+    expect(chips().map((chip) => chip.querySelector('[aria-hidden] > span'))).toEqual([null, null]);
+  });
+
+  it('keeps the button named by its words alone', () => {
+    render({ fields: [withIcons(['a', 'b'])] });
+    expect(chips()[0]!.querySelector('button')!.textContent).toBe('Priority Alpha, Beta');
   });
 });
 

@@ -63,7 +63,10 @@
     gap: var(--space-2);
     min-width: 0;
   }
-  /* a chip: the control surface as a capsule, "Field Value" then its × */
+  /*
+   * a chip: the control surface as a capsule, "[icon] Field │ [glyph] Value" then its ×. See
+   * docs/design-system/proposals/quiet/filter-chips.md
+   */
   .rowChip {
     display: inline-flex;
     align-items: center;
@@ -88,13 +91,13 @@
       inset 0 0 0 1px var(--control-edge-hover),
       var(--shadow-control);
   }
+  /* one button: the field, the line and the value, 8px in (the icon stands in for more room) */
   .rowChipValue {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-1);
     min-width: 0;
     height: 100%;
-    padding: 0 var(--space-1) 0 var(--space-3);
+    padding: 0 var(--space-1) 0 var(--space-2);
     border: none;
     border-radius: var(--radius-full);
     background: none;
@@ -106,10 +109,52 @@
     outline: none;
     box-shadow: 0 0 0 2px var(--focus-ring);
   }
-  /* the value, in the title's colour and weight */
+  /* the field: its 12px icon and its name, in muted-foreground; never cut */
+  .rowChipField {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    white-space: nowrap;
+  }
+  /* a 1px line 12px tall in the capsule's edge colour, 8px either side (drawn, not a border) */
+  .rowChipLine {
+    flex: none;
+    width: calc(var(--space-2) * 2 + 1px);
+    height: 12px;
+    background: linear-gradient(var(--control-edge), var(--control-edge)) center / 1px 100%
+      no-repeat;
+  }
+  /* the value: its glyphs, then its words in the title's colour and weight */
   .rowChipSummary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
     color: var(--foreground-strong);
     font-weight: var(--font-weight-medium);
+  }
+  .rowChipGlyphs {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+  }
+  /* each glyph in a 12px box, whatever size the node draws at (a StatusIcon's 16) */
+  .rowChipGlyph {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+  }
+  .rowChipGlyph > svg {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+  }
+  /* the words are cut with "…" past 200px; "+2" never is */
+  .rowChipWords .summaryText {
+    max-width: 200px;
   }
   .rowChipRemove {
     flex: none;
