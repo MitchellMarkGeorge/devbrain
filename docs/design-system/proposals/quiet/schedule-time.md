@@ -99,8 +99,11 @@ unschedules it.
     pickers as elsewhere) and Add.
   - A busy week is where this pays: the free hour is found for you.
 - **Click or drag on the week** adds time, as today: a click an hour, a drag what's dragged. The
-  new time is lifted with the others and listed. A time is moved or resized on the grid, as on the
-  calendar.
+  new time is lifted with the others and listed.
+- **Only the task's own times move** (decided by the user): each is dragged to another hour or day,
+  or resized from its end, as on the calendar, and saved as it's let go. The week's events and
+  other tasks' time are there to plan around and stay where they are: they don't move or resize,
+  and a click on one does nothing.
 - **Done** is the one primary. Every change is saved as it's made, so ×, Esc and Done all just
   close.
 
