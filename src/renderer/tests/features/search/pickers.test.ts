@@ -7,6 +7,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import type { WorkspaceId } from '@common/ids';
 import {
   LinkState,
+  ProjectStatus,
   Provider,
   TaskStatus,
   type ExternalRef,
@@ -27,13 +28,14 @@ import {
   TaskParentPicker,
 } from '@renderer/features/tasks/components/detail/TaskLinkPicker';
 import { ProjectItems } from '@renderer/features/tasks/components/menus/TaskMenus';
+import { useProjectFilterField } from '@renderer/features/tasks/hooks/use-project-options';
 import { click, eventually } from '../../routing/harness';
 import { FakeMain, workspace } from '../../routing/fake-main';
 
 // The pickers of events, notes and tasks list what they loaded until something is typed, then
 // ask search.search for their type: each match carries the entity it found, as that entity's list
-// returns it, with core's highlighted title. Project pickers load every open project and filter
-// them in the menu.
+// returns it, with core's highlighted title. Project pickers list the first page of open projects
+// and search for the rest the same way.
 
 const WORK = 'wsp_work' as WorkspaceId;
 
@@ -418,41 +420,121 @@ describe('Link existing task › (a note’s)', () => {
 });
 
 describe('the project picker', () => {
-  it('loads every open project, page after page, and filters them as typed', async () => {
-    main.routes.set('projects.list', (args) => [
-      args.cursor === 'page2'
-        ? { items: [{ id: 'prj_2', title: 'Second page project', color: null }], nextCursor: null }
-        : {
-            items: [{ id: 'prj_1', title: 'First page project', color: null }],
-            nextCursor: 'page2',
-          },
+  const projectRow = (id: string, title: string, status = ProjectStatus.ACTIVE) => ({
+    id,
+    title,
+    color: null,
+    status,
+  });
+  const open = (onPick = vi.fn()) => {
+    render(inMenu(createElement(ProjectItems, { projectId: null, onPick })));
+    return onPick;
+  };
+
+  it('lists the first page of open projects, never the pages after it', async () => {
+    main.routes.set('projects.list', () => [
+      { items: [projectRow('prj_1', 'First page project')], nextCursor: 'page2' },
       [],
     ]);
-    const onPick = vi.fn();
-    render(
-      createElement(
-        PickerSearchFilter,
-        null,
-        createElement(
-          DropdownMenu,
-          { open: true },
-          createElement(DropdownMenuTrigger, { render: createElement('button') }),
-          createElement(
-            DropdownMenuContent,
-            null,
-            createElement(ProjectItems, { projectId: null, onPick }),
-          ),
-        ),
-      ),
-    );
-    await eventually(() =>
-      expect(items()).toEqual(['First page project', 'Second page project', 'No project']),
-    );
-    expect(inputsTo('projects.list')[0]).toMatchObject({
-      filter: { excludeCompleted: true },
-      limit: 200,
-    });
+    open();
+    await eventually(() => expect(items()).toEqual(['First page project', 'No project']));
+    expect(inputsTo('projects.list')).toEqual([{ filter: { excludeCompleted: true }, limit: 50 }]);
     expect(inputsTo('search.search')).toEqual([]);
+  });
+
+  it('searches every project as typed, leaving out completed ones, and picks what it found', async () => {
+    main.routes.set('projects.list', () => [
+      { items: [projectRow('prj_1', 'First page project')], nextCursor: 'page2' },
+      [],
+    ]);
+    main.searchResults = [
+      found('project', projectRow('prj_far', 'Far away project')),
+      found('project', projectRow('prj_done', 'Done project', ProjectStatus.COMPLETED)),
+    ];
+    const onPick = open();
+    await eventually(() => expect(items()).toContain('First page project'));
+    await type('Search projects', 'project');
+    await eventually(() => expect(items()).toEqual(['Far away project', 'No project']));
+    expect(inputsTo('search.search')).toEqual([
+      { query: 'project', entityType: ['project'], limit: 50 },
+    ]);
+    click(item('Far away project'));
+    expect(onPick).toHaveBeenCalledWith('prj_far');
+  });
+
+  it('a list filter names its chosen projects from their own reads, then reads only the one added', async () => {
+    const rows: Record<string, ReturnType<typeof projectRow>> = {
+      prj_far: projectRow('prj_far', 'Far away project'),
+      prj_done: projectRow('prj_done', 'Done project', ProjectStatus.COMPLETED),
+      prj_next: projectRow('prj_next', 'Next project'),
+    };
+    main.routes.set('projects.list', () => [
+      { items: [projectRow('prj_1', 'First page project')], nextCursor: 'page2' },
+      [],
+    ]);
+    main.routes.set('projects.get', (input) => [rows[(input as { id: string }).id], []]);
+    // the filter's options, as the toolbar draws them
+    function Options({ value }: { value: string[] }) {
+      const field = useProjectFilterField(value, vi.fn());
+      return createElement(
+        'ul',
+        null,
+        field.options.map((option) => createElement('li', { key: option.value }, option.label)),
+      );
+    }
+    const labels = () => [...container.querySelectorAll('li')].map((li) => li.textContent);
+    render(createElement(Options, { value: ['prj_far', 'prj_done', 'none'] }));
+    // beyond the first page, and completed, yet named
+    await eventually(() =>
+      expect(labels()).toEqual([
+        'Far away project',
+        'Done project',
+        'First page project',
+        'No project',
+      ]),
+    );
+    // its first page holds every project, completed ones too
+    expect(inputsTo('projects.list')).toEqual([{ limit: 50 }]);
+    render(createElement(Options, { value: ['prj_far', 'prj_done', 'prj_next'] }));
+    await eventually(() => expect(labels()[2]).toBe('Next project'));
+    expect(inputsTo('projects.get')).toEqual([
+      { id: 'prj_far' },
+      { id: 'prj_done' },
+      { id: 'prj_next' },
+    ]);
+  });
+
+  it('a list filter finds completed projects too, as their tasks are still there', async () => {
+    main.routes.set('projects.list', () => [
+      { items: [projectRow('prj_1', 'First page project')], nextCursor: 'page2' },
+      [],
+    ]);
+    main.searchResults = [
+      found('project', projectRow('prj_growth', 'Growth project', ProjectStatus.COMPLETED)),
+    ];
+    function Filter() {
+      const field = useProjectFilterField([], vi.fn());
+      return createElement(
+        'div',
+        null,
+        createElement('input', {
+          'aria-label': 'Search projects',
+          value: field.query,
+          onChange: (event: { target: { value: string } }) =>
+            field.onQueryChange?.(event.target.value),
+        }),
+        createElement(
+          'ul',
+          null,
+          field.options.map((option) => createElement('li', { key: option.value }, option.label)),
+        ),
+      );
+    }
+    render(createElement(Filter));
+    const labels = () => [...container.querySelectorAll('li')].map((li) => li.textContent);
+    await eventually(() => expect(labels()).toContain('First page project'));
+    await type('Search projects', 'Growth');
+    await eventually(() => expect(labels()).toEqual(['Growth project', 'No project']));
   });
 });
 

@@ -16,8 +16,8 @@ import {
 import { DUE_FILTER_LABELS } from '../components/views/TasksToolbar';
 
 // The group view's groups (docs/renderer/implementation-plan.md, "How the infinite lists work" ›
-// The group view): a fixed set for status, priority and due date, the workspace's projects (and
-// "No project") for project. Each has the filter its own `tasks.list` adds to the page's.
+// The group view): a fixed set for status, priority and due date, the projects with tasks the
+// page lists, paged by core (and "No project"), for project. Each has the filter its own `tasks.list` adds to the page's.
 
 /** What a group's heading draws, besides its counts. */
 export interface GroupLook {
@@ -95,12 +95,17 @@ export const focusGroupId = (bucket: FocusBucket) => `focus:${bucket}`;
  */
 export const PRIMED_GROUPS = 12;
 
+/**
+ * The view's groups. Grouped by project, `projects` are the project groups loaded so far
+ * (`projectGroupsQuery`); while `moreProjects` are to come, "No project", which goes last, waits.
+ */
 export function groupDefs(
   resolved: ResolvedTasksSearch,
   today: Date,
   projects: readonly Project[],
+  moreProjects = false,
 ): TaskGroupDef[] {
-  const defs = groupingDefs(resolved, today, projects);
+  const defs = groupingDefs(resolved, today, projects, moreProjects);
   if (resolved.scope !== 'focus') return defs;
   // On the Focus page, a task added under a heading must be in the period to show there: due
   // today, unless the group dates it itself.
@@ -113,6 +118,7 @@ function groupingDefs(
   resolved: ResolvedTasksSearch,
   today: Date,
   projects: readonly Project[],
+  moreProjects: boolean,
 ): TaskGroupDef[] {
   switch (resolved.groupBy) {
     case 'focus': {
@@ -207,7 +213,7 @@ function groupingDefs(
             projectId: project.id,
           }),
         ),
-        ...(chosen.length === 0 || chosen.includes('none') ? [none] : []),
+        ...(!moreProjects && (chosen.length === 0 || chosen.includes('none')) ? [none] : []),
       ];
     }
   }

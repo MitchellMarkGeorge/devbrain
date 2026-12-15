@@ -6,6 +6,6 @@ The open workspace and its menu, at the top of the sidebar (in its `SidebarHeade
 
 **Motion:** its fill changes in `duration-fast` on hover; its menu opens as every menu does (`DropdownMenu`). Nothing moves under reduced motion.
 
-- **`WorkspaceSwitcher`:** Figma's `WorkspaceSwitcherMenu`, the menu the button opens. A 240px `DropdownMenu`: the "Workspaces" label, each workspace with its 16px tile (the open one ticked; picking another opens it), a separator, "New workspace…" and "Open folder…", a separator, then "Show in Finder" for the open workspace (the file manager is named for the platform, `usePlatformWords`: "Show in Explorer" on Windows, "Show in File Manager" on Linux). Pass it as `WorkspaceButton`'s children.
+- **`WorkspaceSwitcher`:** Figma's `WorkspaceSwitcherMenu`, the menu the button opens. A 240px `DropdownMenu`: the "Workspaces" label, each workspace with its 16px tile (the open one ticked; picking another opens it), a separator, "New workspace…" and "Open folder…", a separator, then "Show in Finder" for the open workspace (the file manager is named for the platform, `usePlatformWords`: "Show in Explorer" on Windows, "Show in File Manager" on Linux). Pass it as `WorkspaceButton`'s children. The workspaces come a page at a time: while there are more (`hasMore`), an inset "Show more…" follows them, loading the next page (`onShowMore`) with the menu left open, and disabled while it loads (`loadingMore`).
 
 **Base UI:** `Menu` (`RadioGroup` for the workspaces).

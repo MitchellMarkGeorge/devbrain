@@ -19,7 +19,8 @@ import { SearchHighlight } from './SearchHighlight';
 //       const rows = pickerRows(search.results, loadedNotes);
 //       …<PickerEmpty searching={search.searching}>No notes match</PickerEmpty>
 //
-// Projects are few: a project picker loads them all and keeps the menu's own filter.
+// A picker never loads every page of its list to filter it itself: what it hasn't loaded, search
+// finds. Projects too (`useProjectChoices`).
 
 /**
  * How long typing pauses before a picker searches: shorter than ⌘K's 300ms, as a picker's list is
@@ -73,7 +74,19 @@ export function usePickerSearch<Type extends SearchEntityType>(
   if (context === null) {
     throw new Error('usePickerSearch needs a PickerSearchFilter around its menu');
   }
-  const query = context.trim();
+  return useTypedSearch(context, types, enabled);
+}
+
+/**
+ * `usePickerSearch` for a query held elsewhere: a menu whose search row isn't a
+ * `PickerSearchFilter`'s, such as a toolbar's filter (`ListFilterField.onSearch`).
+ */
+export function useTypedSearch<Type extends SearchEntityType>(
+  typed: string,
+  types: readonly Type[],
+  enabled = true,
+): PickerSearch<Type> {
+  const query = typed.trim();
   const searched = useDebouncedValue(query, PICKER_SEARCH_DEBOUNCE_MS);
   const result = useQuery({
     ...trpc.search.search.queryOptions({
