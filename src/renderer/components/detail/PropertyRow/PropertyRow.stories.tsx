@@ -324,15 +324,16 @@ export const ListFocus: Story = {
 export const ReducedMotion: Story = { ...List, globals: { motion: 'reduce' } };
 
 /**
- * A page's rail as a card (`PropertyRail`): its groups' labels hidden (`labelHidden`, the headings
- * kept for the outline), their lists stacked, a hairline between them; "+ Add" ends Properties.
+ * A page's rail as a card (`PropertyRail`): its groups with no headings (`heading={false}`, each a
+ * section named by its `aria-label`), their lists stacked, a hairline between them; "+ Add" ends
+ * Properties.
  * The card ground in light; the field's fill in the control's ring in dark.
  */
 export const Rail: Story = {
   render: () => (
     <div style={{ width: 272 }}>
       <PropertyRail>
-        <PropertyGroup label="Properties" labelHidden>
+        <PropertyGroup label="Properties" heading={false}>
           <PropertyList layout="stacked">
             <PropertyField label="Status">
               <EntityPill
@@ -373,7 +374,7 @@ export const Rail: Story = {
             />
           </div>
         </PropertyGroup>
-        <PropertyGroup label="Linked" labelHidden>
+        <PropertyGroup label="Linked" heading={false}>
           <PropertyList layout="stacked">
             <PropertyField label="Event">
               <EntityPill
@@ -403,7 +404,7 @@ export const RailSynced: Story = {
   render: () => (
     <div style={{ width: 272 }}>
       <PropertyRail>
-        <PropertyGroup label="Properties" labelHidden>
+        <PropertyGroup label="Properties" heading={false}>
           <PropertyList layout="stacked">
             <PropertyField label="Status">
               <PropertyValue glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
@@ -421,7 +422,7 @@ export const RailSynced: Story = {
             </PropertyField>
           </PropertyList>
         </PropertyGroup>
-        <PropertyGroup label="Linear" labelHidden>
+        <PropertyGroup label="Linear" heading={false}>
           <PropertyList layout="stacked">
             <PropertyField label="Issue">
               <SourcePill>ENG-131</SourcePill>
