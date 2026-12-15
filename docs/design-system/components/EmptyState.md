@@ -4,7 +4,7 @@ An empty page or section, centred where the content would be: the drawing for no
 
 - **The title** says what isn't here ("No open tasks", "No tasks match these filters"); **the line** says how it gets here or what to try ("Tasks you create, and those synced from Linear, show up here."); **one action**.
 - **Filters that match nothing** keep their chips in the header, so the reason is in view.
-- **An empty group** of a grouped list is not an `EmptyState`: it is one quiet line in place of its rows (`EmptyGroupRow`).
+- **An empty group** of a grouped list is not drawn: a grouped `TaskList` leaves out a group with no rows (a board's empty column says so in one quiet line, `BoardColumn`).
 - **Motion.** None: an empty state is there at once, as a page is.
 
 Copy follows Figma's examples: "No tasks yet", "No notes yet", "No projects yet", "Trash is empty", "No tasks match these filters" (Clear Filters), "Nothing scheduled" (New Event).
@@ -13,7 +13,7 @@ Copy follows Figma's examples: "No tasks yet", "No notes yet", "No projects yet"
 
 `illustration` takes an `EmptyIllustration` in place of the icon's tile: one object in outline, 80 x 64, `muted-foreground` at 1.5px, drawn on a slanted plane with fainter sheets stacked under it. No colour, no people, no scenes. `size="sm"` draws it at 64 x 52 for a dialog (⌘K with nothing found), its lines still 1.5px.
 
-A state where there is nothing to show (nothing yet, nothing matching, nothing at this URL) takes the illustration. A read that failed ("Tasks couldn't be loaded", with Retry) keeps the icon tile, with `Failed`.
+A state where there is nothing to show (nothing yet, nothing matching, nothing at this URL) takes the illustration, and so does a read that failed ("Tasks couldn't be loaded", with Retry): `warning`, which the app's `LoadError` draws wherever a read fails.
 
 | `name`        | Drawn                                     | For                                     |
 | ------------- | ----------------------------------------- | --------------------------------------- |
@@ -26,6 +26,7 @@ A state where there is nothing to show (nothing yet, nothing matching, nothing a
 | `search`      | a magnifier over a dashed tile            | a search with no results                |
 | `filter`      | a funnel over a sheet of dashed rows      | filters hide everything                 |
 | `broken-page` | a page torn in two                        | nothing at this URL                     |
+| `warning`     | a warning sign over sheets of dashed rows | a read that failed (`LoadError`)        |
 
 A sheet is filled with `panel` to hide what is under it; on another ground (the dialog's surface in ⌘K, a popover) set `--empty-illustration-surface` to that ground's colour. It is decoration, hidden from assistive technology.
 

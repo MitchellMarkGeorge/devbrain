@@ -12,7 +12,6 @@ import {
   Open,
   Delete,
   Unlink,
-  Folder,
   Close,
   Edit,
   Notes,
@@ -28,7 +27,7 @@ import {
   toast,
 } from '@renderer/components';
 import { ipc, trpc } from '@renderer/ipc';
-import { KeyScope, useCommands } from '@renderer/keyboard';
+import { KeyScope, useCommandShortcut, useCommands } from '@renderer/keyboard';
 import { useModals } from '@renderer/app/modals';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
@@ -87,10 +86,28 @@ export interface TaskDetailMenuProps {
    */
   favorite?: { value: boolean; onChange: (favorite: boolean) => void };
   /**
-   * ⌘D duplicates the task: the page's. A sheet's menu leaves the key to the page beside it (a
-   * note's page duplicates the note), so it shows none.
+   * ⌘D duplicates the task and ⌘⌫ moves it to the trash: the page's. A sheet's menu leaves the
+   * keys to the page beside it (a note's page duplicates the note), so it shows none.
    */
   pageKeys?: boolean;
+}
+
+/**
+ * What converting a task to a project does, as its confirmation says it: only the parts that apply
+ * (its subtasks, by the count a listed task carries, and its task note).
+ */
+function convertDescription(
+  task: Task & { subtaskProgress?: { total: number } | null },
+  notes: number,
+): string {
+  const subtasks = task.subtaskProgress === undefined ? null : (task.subtaskProgress?.total ?? 0);
+  const parts = [`“${task.title}” becomes a project.`];
+  if (subtasks === null) parts.push('Any subtasks become the project’s tasks.');
+  else if (subtasks === 1) parts.push('Its subtask becomes the project’s task.');
+  else if (subtasks > 1) parts.push(`Its ${subtasks} subtasks become the project’s tasks.`);
+  if (notes > 0) parts.push('Its task note moves to the project.');
+  parts.push('The task moves to the trash.');
+  return parts.join(' ');
 }
 
 /**
@@ -127,15 +144,14 @@ export function TaskDetailMenu({
       <ConfirmDialog
         {...props}
         title="Convert to project?"
-        description={`“${task.title}” becomes a project. Its subtasks become the project’s tasks and its task note moves to the project. The task moves to the trash.`}
+        description={convertDescription(task, taskNote.data?.items.length ?? 0)}
         actionLabel="Convert"
+        tone="primary"
         onConfirm={() => {
           ipc.tasks.convertToProject
             .mutate({ id: task.id })
-            .then((project) => {
-              toast({ tone: 'success', title: 'Converted to a project' });
-              openEntity(project);
-            })
+            // the project's page that opens says it: no toast
+            .then((project) => openEntity(project))
             .catch((error: unknown) => showError(error, 'Couldn’t convert the task'));
         }}
       >
@@ -153,12 +169,26 @@ export function TaskDetailMenu({
     ipc.tasks.toMarkdown
       .query({ id: task.id })
       .then((markdown) => navigator.clipboard.writeText(markdown))
-      .then(() => toast({ tone: 'success', title: 'Copied' }))
+      .then(() => toast({ tone: 'success', title: 'Copied as Markdown' }))
       .catch((error: unknown) => showError(error, 'Couldn’t copy the task'));
 
+  // ⌘D and ⌘⌫ are the page's, shown as the keymap binds them
   useCommands(
-    pageKeys ? [{ id: 'page.duplicate', title: 'Duplicate', scope: 'global', run: duplicate }] : [],
+    pageKeys
+      ? [
+          { id: 'page.duplicate', title: 'Duplicate', scope: 'global', run: duplicate },
+          {
+            id: 'page.trash',
+            title: 'Move to trash',
+            scope: 'global',
+            run: onTrash,
+            enabled: () => !synced,
+          },
+        ]
+      : [],
   );
+  const duplicateKeys = useCommandShortcut('page.duplicate');
+  const trashKeys = useCommandShortcut('page.trash');
 
   return (
     <PageMenuButton>
@@ -183,11 +213,11 @@ export function TaskDetailMenu({
         </DropdownMenuItem>
       )}
       {/* what the page's pills open on a click, changed here */}
-      <DropdownMenuItem icon={Folder} disabled={synced} onClick={() => onAdd('project')}>
-        {task.projectId ? 'Change project…' : 'Add to project…'}
+      <DropdownMenuItem icon={Projects} disabled={synced} onClick={() => onAdd('project')}>
+        Change project…
       </DropdownMenuItem>
       <DropdownMenuItem icon={LinkTo} disabled={!canLinkTask(task)} onClick={() => onAdd('event')}>
-        {linked ? 'Change linked event or note…' : 'Link to event or note…'}
+        {linked ? 'Change link…' : 'Link to…'}
       </DropdownMenuItem>
       {linked && canLinkTask(task) && (
         <DropdownMenuItem icon={Close} onClick={() => void setLink(null)}>
@@ -235,7 +265,7 @@ export function TaskDetailMenu({
       )}
       <DropdownMenuItem
         icon={Copy}
-        shortcut={pageKeys ? '⌘D' : undefined}
+        shortcut={pageKeys ? duplicateKeys : undefined}
         onClick={() => duplicate()}
       >
         Duplicate
@@ -253,9 +283,10 @@ export function TaskDetailMenu({
           <DropdownMenuItem
             icon={Copy}
             onClick={() =>
-              navigator.clipboard
-                .writeText(external.url)
-                .then(() => toast({ tone: 'success', title: `${provider} URL copied` }))
+              navigator.clipboard.writeText(external.url).then(
+                () => toast({ tone: 'success', title: `Copied ${provider} URL` }),
+                () => toast({ tone: 'error', title: `Couldn’t copy the ${provider} URL` }),
+              )
             }
           >
             Copy {provider} URL
@@ -275,7 +306,7 @@ export function TaskDetailMenu({
       <DropdownMenuSeparator />
       <DropdownMenuItem
         icon={Delete}
-        shortcut={pageKeys ? '⌘⌫' : undefined}
+        shortcut={pageKeys ? trashKeys : undefined}
         variant="destructive"
         disabled={synced}
         onClick={onTrash}

@@ -88,7 +88,7 @@ export function DevBrainUnavailable() {
       description="Check that the folder is there and DevBrain can read it, then quit and reopen DevBrain. The log file says what went wrong."
     >
       <Button icon={Log} onClick={() => showLogFile.mutate()}>
-        Show Log File
+        Show log file
       </Button>
     </AppShell>
   );

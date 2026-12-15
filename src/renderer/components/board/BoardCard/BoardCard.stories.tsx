@@ -28,7 +28,8 @@ const meta = {
   argTypes: { state: { control: 'inline-radio', options: [undefined, 'hover', 'focus'] } },
   decorators: [
     (Story) => (
-      <div style={{ width: 300 }}>
+      // a row is a grid's: drawn alone, it is in one
+      <div role="grid" aria-label="Tasks" style={{ width: 300 }}>
         <Story />
       </div>
     ),

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import {
   INTEGRATION_KIND_LABELS,
@@ -13,10 +13,12 @@ import {
 } from '@common/types';
 import {
   Button,
+  Inert,
   Input,
   IntegrationRow,
   SettingsGroup,
   SettingsSection,
+  Skeleton,
   Status,
   Text,
   ToggleGroup,
@@ -28,6 +30,7 @@ import { SettingsSectionPage } from '@renderer/features/settings/components/Sett
 import { useConnecting, useIntegrationFlows } from '../hooks/use-integration-flows';
 import { accountsLine, PROVIDER_SLUGS, providerHealth } from '../lib/providers';
 import styles from '../components/IntegrationsPage.module.css';
+import { LoadError } from '@renderer/shared/components/LoadError';
 
 type View = 'all' | 'connected';
 
@@ -56,9 +59,34 @@ const ENTRIES: readonly Entry[] = [
  * its fix (Reconnect). All / Connected and the search narrow it, on the client: there are
  * few rows. Statuses follow `integrations.changed` and `sources.changed`; nothing polls.
  */
+// the section's lead, under its title
+const INTEGRATIONS_LEAD =
+  'Your meetings and issues, brought into this workspace and kept in sync. They’re read-only here.';
+
 export function IntegrationsPage() {
+  // read by the loader for a moment at most: until the accounts and how each provider connects
+  // have arrived, the page with its rows held
+  const list = useQuery(trpc.integrations.list.queryOptions());
+  const providers = useQuery(trpc.integrations.providers.queryOptions());
+  // a failed first read: the section's header over its error, Retry reading what failed again
+  const failed = [list, providers].filter((query) => query.data === undefined && query.isError);
+  if (failed.length > 0) {
+    return (
+      <SettingsSectionPage title="Integrations" description={INTEGRATIONS_LEAD}>
+        <LoadError
+          title="Your integrations couldn’t be loaded"
+          onRetry={() => failed.forEach((query) => void query.refetch())}
+          retrying={failed.some((query) => query.isFetching)}
+        />
+      </SettingsSectionPage>
+    );
+  }
+  if (list.data === undefined || providers.data === undefined) return <IntegrationsLoading />;
+  return <IntegrationsIndex integrations={list.data} />;
+}
+
+function IntegrationsIndex({ integrations }: { integrations: Integration[] }) {
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
-  const integrations = useSuspenseQuery(trpc.integrations.list.queryOptions()).data;
   const statuses = useQuery(trpc.sync.status.queryOptions()).data ?? [];
   const format = useFormat('minute');
   const flows = useIntegrationFlows();
@@ -77,6 +105,9 @@ export function IntegrationsPage() {
       (view === 'all' || connected.includes(entry)) && entry.name.toLowerCase().includes(needle),
   );
 
+  // one primary on the page: the first row that needs you (in the order drawn) has it, the rest
+  // are default buttons
+  let primaryTaken = false;
   const row = (entry: Entry) => {
     if (entry.type === 'planned') {
       return (
@@ -108,7 +139,13 @@ export function IntegrationsPage() {
           description={entry.blurb}
           state="available"
           action={
-            <Button size="sm" disabled={connecting} onClick={() => flows.connect(provider)}>
+            <Button
+              size="sm"
+              // which one: the page lists several "Connect"s
+              aria-label={`Connect ${entry.name}`}
+              disabled={connecting}
+              onClick={() => flows.connect(provider)}
+            >
               Connect
             </Button>
           }
@@ -124,6 +161,8 @@ export function IntegrationsPage() {
       time: format.formatTime,
     });
     const needs = health.needs;
+    const primary = needs != null && !primaryTaken;
+    if (needs) primaryTaken = true;
     return (
       <IntegrationRow
         key={provider}
@@ -135,7 +174,7 @@ export function IntegrationsPage() {
         action={
           needs && (
             <Button
-              variant="primary"
+              variant={primary ? 'primary' : 'default'}
               size="sm"
               icon={needs.authType === AuthType.API_KEY ? undefined : Restore}
               disabled={connecting}
@@ -151,10 +190,7 @@ export function IntegrationsPage() {
   };
 
   return (
-    <SettingsSectionPage
-      title="Integrations"
-      description="Your meetings and issues, brought into this workspace and kept in sync. They’re read-only here."
-    >
+    <SettingsSectionPage title="Integrations" description={INTEGRATIONS_LEAD}>
       <div className={styles.indexBar}>
         <ToggleGroup
           variant="views"
@@ -197,6 +233,68 @@ export function IntegrationsPage() {
           );
         })
       )}
+    </SettingsSectionPage>
+  );
+}
+
+/**
+ * The index while its accounts are read (`IntegrationsPage`'s loading state): the page itself, with what needs
+ * nothing read drawn for real (the title, All and Connected, the search, each integration's group,
+ * tile, name and line), and only each row's status and action held as a placeholder, so nothing
+ * moves when they arrive.
+ */
+export function IntegrationsLoading() {
+  return (
+    <SettingsSectionPage title="Integrations" description={INTEGRATIONS_LEAD}>
+      {/* drawn as on the page and held until it arrives: inert, not disabled, so they keep their look */}
+      <Inert render={<div className={styles.indexBar} />}>
+        <ToggleGroup
+          variant="views"
+          aria-label="Show"
+          value="all"
+          items={[
+            { value: 'all', label: 'All' },
+            { value: 'connected', label: 'Connected' },
+          ]}
+        />
+        <div className={styles.search}>
+          <Input icon={Search} aria-label="Search integrations" placeholder="Search integrations" />
+        </div>
+      </Inert>
+      <div aria-busy data-testid="integrations-loading" className={styles.pending}>
+        {INTEGRATION_KINDS.map((kind) => {
+          const rows = ENTRIES.filter((entry) => entry.kind === kind);
+          if (rows.length === 0) return null;
+          return (
+            <SettingsSection key={kind} title={INTEGRATION_KIND_LABELS[kind]}>
+              <SettingsGroup>
+                {rows.map((entry) =>
+                  entry.type === 'planned' ? (
+                    <IntegrationRow
+                      key={entry.name}
+                      name={entry.name}
+                      provider={
+                        PLANNED_TILES.includes(entry.id) ? (entry.id as 'github') : undefined
+                      }
+                      description={entry.blurb}
+                      state="later"
+                    />
+                  ) : (
+                    <IntegrationRow
+                      key={entry.provider}
+                      name={entry.name}
+                      provider={PROVIDER_SLUGS[entry.provider]}
+                      description={entry.blurb}
+                      state="available"
+                      action={<Skeleton shape="circle" width={72} height={24} />}
+                    />
+                  ),
+                )}
+              </SettingsGroup>
+            </SettingsSection>
+          );
+        })}
+      </div>
     </SettingsSectionPage>
   );
 }

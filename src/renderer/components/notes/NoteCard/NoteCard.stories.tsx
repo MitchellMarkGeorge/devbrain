@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Grid } from '../../layout/Grid';
 import { HomeCards } from '../../home/HomeSection';
 import { NoteCard } from './NoteCard';
+import { NoteCardSkeleton } from './NoteCardSkeleton';
 import { SAMPLE_NOTES, sampleNote } from './fixtures';
 
 const meta = {
@@ -79,4 +80,17 @@ export const ReducedMotion: Story = {
   ...Default,
   name: 'Reduced motion',
   globals: { motion: 'reduce' },
+};
+
+/** `NoteCardSkeleton`: a card while the notes load, at the card's height, beside a loaded one. */
+export const Loading: Story = {
+  render: () => (
+    <div style={{ maxWidth: 840 }}>
+      <Grid minColumnWidth="240px" gap="3">
+        <NoteCardSkeleton />
+        <NoteCardSkeleton />
+        <NoteCard note={SAMPLE_NOTES[0]} />
+      </Grid>
+    </div>
+  ),
 };

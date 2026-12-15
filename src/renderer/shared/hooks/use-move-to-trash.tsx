@@ -3,7 +3,7 @@ import { isId, type NoteId, type ProjectId, type TaskId } from '@common/ids';
 import type { TrashSelection } from '@common/types';
 import { toast } from '@renderer/components';
 import { ipc } from '@renderer/ipc';
-import { useUndoStack, type Undoable } from '@renderer/keyboard';
+import { useCommandShortcut, useUndoStack, type Undoable } from '@renderer/keyboard';
 import { useConfirm } from './use-confirm';
 import { useMutationErrorToast } from '../lib/mutation-errors';
 import { TrashPreview } from '../components/TrashPreview';
@@ -66,6 +66,8 @@ async function restore(items: readonly TrashItem[]): Promise<void> {
 export function useMoveToTrash(): (items: readonly TrashItem[]) => Promise<boolean> {
   const confirm = useConfirm();
   const undoStack = useUndoStack();
+  // the app's undo key, as the keymap has it (⌘Z, or a Vim keymap's own), shown on Undo
+  const undoKeys = useCommandShortcut('app.undo');
   const showError = useMutationErrorToast();
   return useCallback(
     async (items) => {
@@ -75,7 +77,9 @@ export function useMoveToTrash(): (items: readonly TrashItem[]) => Promise<boole
         kind: 'archive',
         title: `Move ${what} to trash?`,
         description: `You can restore ${items.length === 1 ? 'it' : 'them'} from Trash.`,
-        actionLabel: 'Move to Trash',
+        actionLabel: 'Move to trash',
+        // nothing is lost: it comes back from Trash, and the toast offers Undo
+        tone: 'primary',
         children: <TrashPreview selection={selectionOf(items)} />,
       });
       if (!ok) return false;
@@ -93,6 +97,7 @@ export function useMoveToTrash(): (items: readonly TrashItem[]) => Promise<boole
         description: items.length === 1 ? items[0].title : undefined,
         action: {
           label: 'Undo',
+          keys: undoKeys,
           onClick: () => {
             undoStack
               .take(entry)
@@ -102,6 +107,6 @@ export function useMoveToTrash(): (items: readonly TrashItem[]) => Promise<boole
       });
       return true;
     },
-    [confirm, undoStack, showError],
+    [confirm, undoStack, undoKeys, showError],
   );
 }

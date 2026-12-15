@@ -237,7 +237,7 @@ describe('a switch', () => {
     expect(splashOf(app.container)).toBeNull();
   });
 
-  it('within a workspace shows the pending page for a slow page, never the splash', async () => {
+  it('within a workspace draws a slow list page with its own loading state, never the splash', async () => {
     const main = main3();
     const app = await onWorkTasks(main);
     const release = main.hold('notes.list');
@@ -245,14 +245,17 @@ describe('a switch', () => {
       to: '/app/$workspaceId/notes',
       params: { workspaceId: WORK },
     });
+    // the loader waits a moment, then the page draws its header and the list's skeleton
+    await navigation;
     await eventually(() =>
-      expect(app.container.querySelector('[data-testid="page-pending"]')).not.toBeNull(),
+      expect(app.container.querySelector('[data-testid="notes-loading"]')).not.toBeNull(),
     );
+    // the page itself, its header working
+    expect(byText(app.container, 'button', 'New note')?.closest('[inert]')).toBeNull();
     expect(splashOf(app.container)).toBeNull();
     release();
-    await navigation;
     await eventually(() => expect(app.text()).toContain('Work notes.list'));
-    expect(app.container.querySelector('[data-testid="page-pending"]')).toBeNull();
+    expect(app.container.querySelector('[data-testid="notes-loading"]')).toBeNull();
   });
 
   it('within a workspace never opens it again, and shows no splash', async () => {
@@ -314,8 +317,9 @@ describe('changes that come from no navigation', () => {
     await (await import('@renderer/ipc')).ipc.workspaces.delete.mutate({ id: WORK });
     await eventually(() => expect(app.text()).toContain('Welcome back'));
     expect(app.path()).toBe('/onboarding');
-    // Work has gone from the list (its tile's letter, then its name)
-    expect(app.text()).not.toContain('WWork');
+    // Work has gone from the list (its tile's letter, then its name) once the list's refetch
+    // has answered, which can come after onboarding first draws
+    await eventually(() => expect(app.text()).not.toContain('WWork'));
   });
 
   it('a workspace opened elsewhere (another window, the menu) brings the window to it', async () => {

@@ -30,7 +30,6 @@ export const SIZE = {
   'control-lg': 32,
   'selection-bar-action': 30,
   'row-height': 36,
-  'row-height-comfortable': 40,
   'group-height': 32,
   'group-gap': 8,
   'board-card-gap': 6,

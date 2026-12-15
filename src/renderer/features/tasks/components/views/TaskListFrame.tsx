@@ -10,7 +10,7 @@ import {
   type TaskListGroup,
   type TaskListHandle,
 } from '@renderer/components';
-import { KeyScope, useListCommands, type ListPicker } from '@renderer/keyboard';
+import { KeyScope, useCommandShortcut, useListCommands, type ListPicker } from '@renderer/keyboard';
 import { parentsIn, subtasksShown, visibleRows, withSubtrees } from '../../lib/tree';
 import { subtreeQuery } from '../../api/queries';
 import type { TaskListInput } from '../../api/search';
@@ -182,8 +182,15 @@ export function TaskListFrame(props: TaskListFrameProps) {
     openPicker: setPicker,
   });
 
+  // the keys that open a row's status and priority menus, named in their glyphs' tooltips
+  const menuKeys = {
+    status: useCommandShortcut('row.openStatusMenu'),
+    priority: useCommandShortcut('row.openPriorityMenu'),
+  };
+
   // the props the flat and the grouped list share
   const sharedListProps = {
+    menuKeys,
     ref: listRef,
     showProject: showProjectPill,
     rowCount,

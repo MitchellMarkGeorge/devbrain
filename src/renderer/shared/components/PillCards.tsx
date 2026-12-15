@@ -168,9 +168,10 @@ function SourceCard({ title, external }: { title: string; external: ExternalRef 
             variant="ghost"
             icon={Copy}
             onClick={() =>
-              navigator.clipboard
-                .writeText(external.url)
-                .then(() => toast({ tone: 'success', title: 'URL copied' }))
+              navigator.clipboard.writeText(external.url).then(
+                () => toast({ tone: 'success', title: 'Copied URL' }),
+                () => toast({ tone: 'error', title: 'Couldn’t copy the URL' }),
+              )
             }
           >
             Copy URL

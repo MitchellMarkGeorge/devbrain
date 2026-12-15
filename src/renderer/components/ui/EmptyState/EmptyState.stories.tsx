@@ -14,7 +14,7 @@ const meta = {
     placement: 'inline',
     action: (
       <Button size="sm" icon={Add}>
-        New Task
+        New task
       </Button>
     ),
   },
@@ -36,7 +36,7 @@ export const Examples: Story = {
         description="Tasks you add, and Linear issues assigned to you, show up here."
         action={
           <Button size="sm" icon={Add}>
-            New Task
+            New task
           </Button>
         }
       />
@@ -47,7 +47,7 @@ export const Examples: Story = {
         description="Write things down, then link them to tasks, projects and events."
         action={
           <Button size="sm" icon={Add}>
-            New Note
+            New note
           </Button>
         }
       />
@@ -104,7 +104,7 @@ const ILLUSTRATED: {
     name: 'checklist',
     title: 'No tasks yet',
     description: 'Tasks you add, and Linear issues assigned to you, show up here.',
-    action: 'New Task',
+    action: 'New task',
   },
   {
     name: 'focus',
@@ -116,7 +116,7 @@ const ILLUSTRATED: {
     name: 'pages',
     title: 'No notes yet',
     description: 'Write things down, then link them to tasks, projects and events.',
-    action: 'New Note',
+    action: 'New note',
   },
   {
     name: 'box',
@@ -150,6 +150,12 @@ const ILLUSTRATED: {
     name: 'broken-page',
     title: 'Page not found',
     description: 'It may have been deleted, or the link is out of date.',
+  },
+  {
+    name: 'warning',
+    title: 'Tasks couldn’t be loaded',
+    description: 'Something went wrong reading this workspace’s tasks.',
+    action: 'Retry',
   },
 ];
 

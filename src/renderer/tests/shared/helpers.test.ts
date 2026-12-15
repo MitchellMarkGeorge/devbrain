@@ -199,14 +199,14 @@ describe('mutationErrorCopy', () => {
     });
   });
 
-  it('keeps an internal error generic', () => {
+  it('keeps an internal error generic, leading with what failed', () => {
     expect(mutationErrorCopy(new Error('boom'))).toEqual({
       title: 'Something went wrong',
-      description: undefined,
+      description: 'Try again.',
     });
     expect(mutationErrorCopy(failure('internal', 'secret detail'), 'Couldn’t save')).toEqual({
-      title: 'Something went wrong',
-      description: 'Couldn’t save',
+      title: 'Couldn’t save',
+      description: 'Something went wrong. Try again.',
     });
   });
 

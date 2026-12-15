@@ -38,7 +38,7 @@ export function StatusPill({
   disabled?: boolean;
 }) {
   const pill = (
-    <EntityPill interactive={!disabled} glyph={<StatusIcon status={value} size={12} />}>
+    <EntityPill interactive={!disabled} glyph={<StatusIcon status={value} size={12} decorative />}>
       {TASK_STATUS_LABELS[value]}
     </EntityPill>
   );
@@ -61,7 +61,10 @@ export function PriorityPill({
   onOpenChange?: (open: boolean) => void;
 }) {
   const pill = (
-    <EntityPill interactive={!disabled} glyph={<PriorityIcon priority={value} size={12} />}>
+    <EntityPill
+      interactive={!disabled}
+      glyph={<PriorityIcon priority={value} size={12} decorative />}
+    >
       {PRIORITY_LABELS[value]}
     </EntityPill>
   );
@@ -120,7 +123,7 @@ export function DatePill({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger render={pill} />
-      <PopoverContent size="auto" align="start">
+      <PopoverContent size="auto" align="start" aria-label={placeholder}>
         <DatePicker
           value={value ?? undefined}
           today={now}
@@ -190,7 +193,7 @@ export function ProjectPill({
     <DropdownMenuFilter autoHighlight>
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger render={pill} />
-        <DropdownMenuContent width="lg" align="start">
+        <DropdownMenuContent width="lg" align="start" aria-label="Project">
           <ProjectPickerItems
             projects={projects.map(toPickerProject)}
             value={value?.id ?? NO_PROJECT}

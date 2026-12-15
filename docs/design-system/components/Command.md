@@ -12,3 +12,5 @@ The command palette: a search row over grouped results, group labels 12px medium
 **Base UI:** `Autocomplete` in a `Dialog`, following Base UI's command-palette pattern (it replaces shadcn's cmdk). Styles key off `data-highlighted` on items.
 
 **Motion:** the ⌘K dialog moves as `Dialog` does: the backdrop fades as it rises 8px from 97%, in 200ms on `ease-surface`, and it leaves in 150ms; under reduced motion it only appears and goes (story `ReducedMotion`). As a picker it opens as a menu does.
+
+**Shortcuts and screen readers.** A `CommandItem`'s `shortcut` is drawn for the eye only and given as its `aria-keyshortcuts`, as a menu item's; the ↵ `Kbd` on the highlighted result is a hint, hidden from screen readers, so a result is named by its title. Name the list (`CommandList aria-label="Results"` in ⌘K search).

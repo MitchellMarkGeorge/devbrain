@@ -182,6 +182,21 @@ describe('the calendar’s keys', () => {
     await eventually(() => expect(search(app).get('sheet')).toBe('evt_review'));
   });
 
+  it('close a card with Esc, back on its event', async () => {
+    await shown();
+    const review = eventEl('Design Review')!;
+    review.focus();
+    key('Enter', review);
+    const popup = () => document.querySelector<HTMLElement>('[data-testid="calendar-card"]');
+    const card = () => popup()?.querySelector<HTMLElement>('[role="group"]');
+    await eventually(() => expect(document.activeElement).toBe(card()));
+    // Tab staying in the card (Base UI's `trap-focus`) needs a browser's layout:
+    // e2e/flows/keyboard-focus.spec.ts presses it
+    key('Escape', document.activeElement!);
+    await eventually(() => expect(popup()).toBeNull());
+    await eventually(() => expect(document.activeElement).toBe(eventEl('Design Review')));
+  });
+
   it('don’t fire while typing in the sheet’s fields or its editor', async () => {
     const { app } = start(`/app/${WORK}/calendar?date=2026-06-22&sheet=evt_review`);
     await eventually(() =>

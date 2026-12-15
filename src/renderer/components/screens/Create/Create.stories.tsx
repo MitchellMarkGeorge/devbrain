@@ -3,7 +3,7 @@ import { ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
 import { KeyScope } from '@renderer/keyboard';
 // the app's own New project styles and tile
 import project from '@renderer/features/projects/components/create/CreateProjectDialog.module.css';
-import { ProjectTile } from '@renderer/features/projects/components/colour';
+import { ProjectColourTile } from '@renderer/features/projects/components/colour';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ArrowRight, Calendar, Time, Place, Add, Repeat, Meeting, Close } from '../../ui/icons';
 import { Button } from '../../ui/Button';
@@ -193,7 +193,7 @@ function NewTask({ expand = false, description = '' }: { expand?: boolean; descr
             <EntityPill glyph={Add}>Link to event or note</EntityPill>
           </CreateDialogProperties>
         </CreateDialogBody>
-        <Footer action="Create Task" createMore />
+        <Footer action="Create task" createMore />
       </CreateDialogContent>
     </Dialog>
   );
@@ -292,7 +292,7 @@ export const CreateTaskScheduled: Story = {
               </CreateDialogField>
             </CreateDialogFieldList>
           </CreateDialogBody>
-          <Footer action="Create Task" createMore />
+          <Footer action="Create task" createMore />
         </CreateDialogContent>
       </Dialog>
     </ScreenFrame>
@@ -351,7 +351,7 @@ export const CreateTaskWithSubtasks: Story = {
                 ))}
               </DraftTaskList>
             </CreateDialogBody>
-            <Footer action="Create Task" createMore />
+            <Footer action="Create task" createMore />
           </CreateDialogContent>
         </Dialog>
       </ScreenFrame>
@@ -376,7 +376,7 @@ export const CreateProject: Story = {
             <KeyScope name="dialog" render={<form onSubmit={(event) => event.preventDefault()} />}>
               <CreateDialogBody className={project.body}>
                 <div className={project.tile}>
-                  <ProjectTile color="#2b7fff" onChange={() => undefined} />
+                  <ProjectColourTile color="#2b7fff" onChange={() => undefined} />
                 </div>
                 <CreateDialogTitleInput defaultValue="Passkey Support" aria-label="Name" />
                 <CreateDialogProperties className={project.properties}>
@@ -417,7 +417,7 @@ export const CreateProject: Story = {
               </CreateDialogBody>
               <CreateDialogFooter>
                 <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
-                <Button>Create Project</Button>
+                <Button>Create project</Button>
               </CreateDialogFooter>
             </KeyScope>
           </CreateDialogContent>
@@ -471,7 +471,7 @@ export const CreateEvent: Story = {
               placeholder="Add description…"
             />
           </CreateDialogBody>
-          <Footer action="Create Event" />
+          <Footer action="Create event" />
         </CreateDialogContent>
       </Dialog>
     </ScreenFrame>
