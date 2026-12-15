@@ -179,6 +179,67 @@ describe('@tanstack/react-router, as the app relies on it', () => {
     expect(container.textContent).toBe('next');
   });
 
+  it('with no pendingComponent (and no default), keeps the old page as it was through a slow navigation, and draws nothing on a first load', async () => {
+    const slow = deferred();
+    const rootRoute = createRootRoute({ component: Outlet });
+    const layout = createRoute({
+      getParentRoute: () => rootRoute,
+      path: '/app',
+      component: () => createElement('div', null, createElement(Outlet)),
+      pendingComponent: text('splash'),
+    });
+    const tree = rootRoute.addChildren([
+      layout.addChildren([
+        createRoute({ getParentRoute: () => layout, path: '/first', component: text('first') }),
+        createRoute({
+          getParentRoute: () => layout,
+          path: '/next',
+          loader: () => slow.promise,
+          component: text('next'),
+          pendingMs: 0,
+        }),
+      ]),
+    ]);
+    const { router, container } = mount(tree, '/app/first');
+    await vi.waitFor(() => expect(container.textContent).toBe('first'));
+    const navigation = router.navigate({ to: '/app/next' });
+    await wait(50);
+    // no fallback of its own, nor the layout's: the old page stays, with nothing to say it loads
+    expect(router.state.isLoading).toBe(true);
+    expect(container.innerHTML).toBe('<div><p>first</p></div>');
+    slow.resolve();
+    await navigation;
+    expect(container.textContent).toBe('next');
+
+    // reached by a first load, it draws nothing at all until its loader is done
+    const again = deferred();
+    const fresh = createRootRoute({ component: Outlet });
+    const freshLayout = createRoute({
+      getParentRoute: () => fresh,
+      path: '/app',
+      component: () => createElement('div', null, createElement(Outlet)),
+      pendingComponent: text('splash'),
+    });
+    const second = mount(
+      fresh.addChildren([
+        freshLayout.addChildren([
+          createRoute({
+            getParentRoute: () => freshLayout,
+            path: '/next',
+            loader: () => again.promise,
+            component: text('next'),
+            pendingMs: 0,
+          }),
+        ]),
+      ]),
+      '/app/next',
+    );
+    await wait(50);
+    expect(second.container.innerHTML).toBe('');
+    again.resolve();
+    await vi.waitFor(() => expect(second.container.textContent).toBe('next'));
+  });
+
   it('loads a route again when its params change, showing its pendingComponent for pendingMinMs while the old page stays mounted, hidden, and is then reused', async () => {
     const slow = deferred();
     let unmounted = 0;

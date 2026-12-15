@@ -1,9 +1,8 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { type SettablePriority, TaskPriority, type AppSettings } from '@common/types';
 import { PRIORITY_LABELS, SettingsGroup, SettingsRow, SettingsSection } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
 import { SettingSelect, SettingSwitch, SettingToggle, type Option } from './controls';
 import { useSetSetting } from '../hooks/use-set-setting';
+import { useSettings } from '@renderer/shared/hooks/use-settings';
 
 // Settings › Tasks and › Calendar (Proposals/Quiet/Settings): each row writes its one setting
 // through `settings.set`, optimistically.
@@ -37,7 +36,7 @@ const FOCUS_PERIODS: readonly Option<Tasks['focusPeriod']>[] = [
 ];
 
 export function TasksSettings() {
-  const tasks = useSuspenseQuery(trpc.settings.get.queryOptions()).data.tasks;
+  const tasks = useSettings().tasks;
   const set = useSetSetting();
   return (
     <>
@@ -150,7 +149,7 @@ const CALENDAR_VIEWS: readonly Option<CalendarSettings['defaultView']>[] = [
 
 /** Settings › Calendar: one group, as the page holds only a few settings. */
 export function CalendarSettingsSection() {
-  const calendar = useSuspenseQuery(trpc.settings.get.queryOptions()).data.calendar;
+  const calendar = useSettings().calendar;
   const set = useSetSetting();
   return (
     <SettingsSection>

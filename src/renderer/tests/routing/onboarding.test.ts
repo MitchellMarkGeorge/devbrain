@@ -140,21 +140,23 @@ describe('onboarding', () => {
         ),
       );
       expect(dialog.textContent).toContain('This folder isn’t a DevBrain workspace');
-      click(byText(dialog, 'button', 'Choose Another Folder'));
+      click(byText(dialog, 'button', 'Choose another folder'));
       await eventually(() => expect(main.callsTo('workspaces.importFolder')).toHaveLength(2));
     });
 
-    it('already in the list: offers to open it', async () => {
-      const { main, app, dialog } = await failingImport(
-        FakeMain.error('workspace_import', 'This folder is already in your list as "Work"', {
-          reason: 'already_added',
-          workspaceId: WORK,
-        }),
+    it('already in the list: opens it, with no dialog', async () => {
+      const main = new FakeMain([workspace(WORK, 'Work')]);
+      main.importResult = FakeMain.error(
+        'workspace_import',
+        'This folder is already in your list as "Work"',
+        { reason: 'already_added', workspaceId: WORK },
       );
-      expect(dialog.textContent).toContain('already in your list as "Work"');
-      click(byText(dialog, 'button', 'Open It'));
+      const app = startApp(main, { url: '/onboarding' });
+      await eventually(() => expect(app.text()).toContain('Open existing folder…'));
+      click(byText(app.container, 'button', 'Open existing folder…'));
       await eventually(() => expect(app.text()).toContain('Work recents.list'));
       expect(main.open).toBe(WORK);
+      expect(document.querySelector('[data-testid="import-error"]')).toBeNull();
     });
 
     it('needs a newer DevBrain', async () => {
@@ -291,9 +293,9 @@ describe('an open that fails', () => {
     await app.router.navigate({ to: '/app/$workspaceId', params: { workspaceId: HOME } });
     await eventually(() => expect(app.text()).toContain('Home couldn’t be updated'));
     expect(main.open).toBeNull();
-    expect(app.text()).toContain('Show Log File');
+    expect(app.text()).toContain('Show log file');
 
-    click(byText(app.container, 'button', 'Choose a Workspace'));
+    click(byText(app.container, 'button', 'Choose a workspace'));
     await eventually(() => expect(app.text()).toContain('Welcome back'));
   });
 
@@ -304,7 +306,7 @@ describe('an open that fails', () => {
     ]);
     const app = startApp(main, { url: `/app/${WORK}` });
     await eventually(() => expect(app.text()).toContain('Can’t find Work’s folder'));
-    click(byText(app.container, 'button', 'Choose a Workspace'));
+    click(byText(app.container, 'button', 'Choose a workspace'));
     await eventually(() => expect(app.text()).toContain('Recent workspaces'));
   });
 

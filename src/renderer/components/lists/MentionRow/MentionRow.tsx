@@ -6,7 +6,7 @@ import { useFormat } from '../../lib/format';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { ColourBar } from '../../ui/ColourBar';
 import { Icon } from '../../ui/Icon';
-import { resolveColor } from '../../types';
+import { glyphColor, resolveColor } from '../../types';
 import styles from './MentionRow.module.css';
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -27,7 +27,11 @@ function SourceGlyph({ source }: { source: MentionSource }) {
       return <StatusIcon status={source.status} size={14} />;
     case 'project':
       return (
-        <Icon icon={Projects} size={16} style={{ color: resolveColor(source.color, 'blue') }} />
+        <Icon
+          icon={Projects}
+          size={16}
+          style={{ color: glyphColor(resolveColor(source.color, 'blue')) }}
+        />
       );
     case 'event':
       return <ColourBar color={resolveColor(source.color, 'green')} />;

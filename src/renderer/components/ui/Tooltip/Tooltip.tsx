@@ -59,18 +59,31 @@ export interface TooltipProps extends Omit<BaseTooltip.Root.Props, 'children'> {
  * action. `<Tooltip content="Favorite"><Button size="icon" icon={Favorite} aria-label="Favorite" /></Tooltip>`
  */
 export function Tooltip({ content, shortcut, children, side, align, ...props }: TooltipProps) {
-  const formatKeys = useFormatKeys();
   return (
     <BaseTooltip.Root {...props}>
       <BaseTooltip.Trigger render={children} />
       <TooltipContent side={side} align={align}>
-        {content}
-        {shortcut != null && (
-          <span className={styles.keys}>
-            {typeof shortcut === 'string' ? formatKeys(shortcut) : shortcut}
-          </span>
-        )}
+        <TooltipLabel content={content} shortcut={shortcut} />
       </TooltipContent>
     </BaseTooltip.Root>
+  );
+}
+
+/**
+ * What a `Tooltip` says, for one built from its parts: a menu's trigger that has a tooltip too
+ * (`<TooltipRoot>`, the menu with `<TooltipTrigger render={button} />` as its trigger, and
+ * `<TooltipContent><TooltipLabel content="Status" shortcut="S" /></TooltipContent>`).
+ */
+export function TooltipLabel({ content, shortcut }: Pick<TooltipProps, 'content' | 'shortcut'>) {
+  const formatKeys = useFormatKeys();
+  return (
+    <>
+      {content}
+      {shortcut != null && (
+        <span className={styles.keys}>
+          {typeof shortcut === 'string' ? formatKeys(shortcut) : shortcut}
+        </span>
+      )}
+    </>
   );
 }

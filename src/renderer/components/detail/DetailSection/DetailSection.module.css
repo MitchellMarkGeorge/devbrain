@@ -21,9 +21,10 @@
     font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     white-space: nowrap;
   }
-  /* quiet: the title a step down, in the placeholder grey, as the rail's group names */
+  /* quiet: the title a step down, in the secondary grey, as the rail's group names (a name the
+     user reads is text, so never the placeholder grey) */
   .section[data-tone='quiet'] .title {
-    color: var(--placeholder-foreground);
+    color: var(--muted-foreground);
     font-size: var(--text-xs);
     line-height: var(--text-xs-leading);
   }
@@ -53,11 +54,11 @@
     cursor: pointer;
   }
   .trigger:hover {
-    background: var(--row-selected);
+    background: var(--hover);
   }
   .trigger:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--shadow-focus);
   }
   .chevron {
     color: var(--muted-foreground);

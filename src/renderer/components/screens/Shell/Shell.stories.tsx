@@ -17,9 +17,11 @@ function TasksPage({ hovered }: { hovered?: number }) {
     <>
       <TasksToolbar />
       <PageContent layout="list">
-        {FIGMA_TASKS.map((task, i) => (
-          <TaskRow key={task.id} task={task} state={i === hovered ? 'hover' : undefined} />
-        ))}
+        <div role="grid" aria-label="Tasks">
+          {FIGMA_TASKS.map((task, i) => (
+            <TaskRow key={task.id} task={task} state={i === hovered ? 'hover' : undefined} />
+          ))}
+        </div>
       </PageContent>
     </>
   );

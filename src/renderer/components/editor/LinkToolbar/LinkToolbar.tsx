@@ -69,7 +69,8 @@ export const LinkToolbar = forwardRef<HTMLDivElement, LinkToolbarProps>(function
           }}
         />
         {!filled && (
-          <kbd className={styles.enter} aria-label="Enter to apply">
+          // a hint beside the field, drawn only: Enter applies the link
+          <kbd className={styles.enter} aria-hidden>
             <Icon icon={Enter} size={12} />
           </kbd>
         )}

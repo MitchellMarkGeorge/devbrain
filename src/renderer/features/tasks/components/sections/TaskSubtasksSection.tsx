@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Add } from '@renderer/components/ui/icons';
-import { TaskStatus, type Task, type SubtaskListItem } from '@common/types';
+import { TaskStatus, type Task, type SubtaskListItem, type SubtaskProgress } from '@common/types';
 import {
   Button,
   ContextMenu,
@@ -26,7 +26,13 @@ import { TaskDraftComposer } from '../create/TaskDraftComposer';
 
 export interface TaskSubtasksSectionProps {
   /** the parent task, as `tasks.get` returns it */
-  task: Pick<Task, 'id' | 'title' | 'status' | 'external' | 'dueDate'>;
+  /**
+   * the task; its `subtaskProgress` (a listed task's) says how many rows to hold while the
+   * subtasks load
+   */
+  task: Pick<Task, 'id' | 'title' | 'status' | 'external' | 'dueDate'> & {
+    subtaskProgress?: SubtaskProgress | null;
+  };
   /** the board's task sheet: the sheet's spacing, and the rows flush with the sheet */
   compact?: boolean;
   /**
@@ -41,6 +47,8 @@ export interface TaskSubtasksSectionProps {
   sheet?: boolean;
   /** opens a subtask: the sheet's own, with `sheet`; left out, its page */
   onOpenTask?: (id: TaskId) => void;
+  /** its heading's level: 2 on the task page, under its title (an h1); 3 in a sheet */
+  headingLevel?: 2 | 3;
 }
 
 /**
@@ -50,12 +58,20 @@ export interface TaskSubtasksSectionProps {
  * the list, opening a composer). A synced task's subtasks come from its provider, so it has no way to add one.
  * With no subtasks and nothing to add, the section is left out.
  */
+/** How many rows the section holds while its subtasks load: the task's count, up to four. */
+function skeletonRows(task: { subtaskProgress?: SubtaskProgress | null }): number {
+  // a task read with no count (not a listed one): one row, as before
+  if (task.subtaskProgress === undefined) return 1;
+  return Math.min(task.subtaskProgress?.total ?? 0, 4);
+}
+
 export function TaskSubtasksSection({
   task,
   compact = true,
   quiet = false,
   sheet = false,
   onOpenTask,
+  headingLevel,
 }: TaskSubtasksSectionProps) {
   const query = useInfiniteQuery(subtasksQuery(task.id));
   const subtasks = useMemo(
@@ -90,6 +106,7 @@ export function TaskSubtasksSection({
     <DetailSection
       spacing={compact && !quiet ? 'sheet' : 'page'}
       tone={quiet ? 'quiet' : 'default'}
+      headingLevel={headingLevel}
       title="Subtasks"
       glyph={
         subtasks.length > 0 ? (
@@ -112,56 +129,63 @@ export function TaskSubtasksSection({
         )
       }
     >
-      {query.isPending ? (
-        <TaskRowSkeleton />
-      ) : (
-        subtasks.length > 0 && (
-          <ContextMenu>
-            <ContextMenuTrigger
-              render={<KeyScope name="list" commands={keys} />}
-              onContextMenu={(event) => {
-                const row = (event.target as Element).closest<HTMLElement>('[data-task-id]');
-                const found = row ? (byId.get(row.dataset.taskId ?? '') ?? null) : null;
-                setMenuTask(found);
-                if (!found) event.preventDefault();
-              }}
-            >
-              <TaskList
-                compact={compact}
-                ref={list}
-                tasks={subtasks}
-                // its rows name no parent: the parent is the task this section is on
-                showParent={false}
-                // in the sheet's narrow column a subtask shows its title, priority and date:
-                // its project and link are mostly the parent's
-                showProject={!compact}
-                showLink={!compact}
-                selectionBar={false}
-                // the rows' selection strip hangs into the page margin, so the status icons
-                // line up with the column, as Figma's page draws them
-                onEndReached={() => {
-                  if (query.hasNextPage && !query.isFetchingNextPage) query.fetchNextPage();
+      {query.isPending
+        ? // a row's placeholder per subtask the task counts (a few at most), none for a task with
+          // none: the section holds its height as they arrive, and a task with none never shows one
+          Array.from({ length: skeletonRows(task) }, (_, index) => (
+            <TaskRowSkeleton
+              key={index}
+              titleWidth={[220, 180, 240, 200][index]}
+              pill={false}
+              sourceKey={!sheet && !!task.external}
+            />
+          ))
+        : subtasks.length > 0 && (
+            <ContextMenu>
+              <ContextMenuTrigger
+                render={<KeyScope name="list" commands={keys} />}
+                onContextMenu={(event) => {
+                  const row = (event.target as Element).closest<HTMLElement>('[data-task-id]');
+                  const found = row ? (byId.get(row.dataset.taskId ?? '') ?? null) : null;
+                  setMenuTask(found);
+                  if (!found) event.preventDefault();
                 }}
-                onStatusChange={(row, status) => actions.setStatus(full([row]), status)}
-                onPriorityChange={(row, priority) => actions.setPriority(full([row]), priority)}
-                onDueDateChange={(row, date) => actions.setDueDate(full([row]), date)}
-                showKey={!sheet}
-                onOpen={(row) => (onOpenTask ? onOpenTask(row.id) : openEntity({ id: row.id }))}
-                onOpenEntity={openEntity}
-              />
-            </ContextMenuTrigger>
-            <ContextMenuContent>
-              {menuTask && (
-                <TaskMenuItems
-                  task={byId.get(menuTask.id) ?? menuTask}
-                  actions={actions}
-                  onOpen={() => openEntity({ id: menuTask.id })}
+              >
+                <TaskList
+                  compact={compact}
+                  ref={list}
+                  tasks={subtasks}
+                  // its rows name no parent: the parent is the task this section is on
+                  showParent={false}
+                  // in the sheet's narrow column a subtask shows its title, priority and date:
+                  // its project and link are mostly the parent's
+                  showProject={!compact}
+                  showLink={!compact}
+                  selectionBar={false}
+                  // the rows' selection strip hangs into the page margin, so the status icons
+                  // line up with the column, as Figma's page draws them
+                  onEndReached={() => {
+                    if (query.hasNextPage && !query.isFetchingNextPage) query.fetchNextPage();
+                  }}
+                  onStatusChange={(row, status) => actions.setStatus(full([row]), status)}
+                  onPriorityChange={(row, priority) => actions.setPriority(full([row]), priority)}
+                  onDueDateChange={(row, date) => actions.setDueDate(full([row]), date)}
+                  showKey={!sheet}
+                  onOpen={(row) => (onOpenTask ? onOpenTask(row.id) : openEntity({ id: row.id }))}
+                  onOpenEntity={openEntity}
                 />
-              )}
-            </ContextMenuContent>
-          </ContextMenu>
-        )
-      )}
+              </ContextMenuTrigger>
+              <ContextMenuContent>
+                {menuTask && (
+                  <TaskMenuItems
+                    task={byId.get(menuTask.id) ?? menuTask}
+                    actions={actions}
+                    onOpen={() => openEntity({ id: menuTask.id })}
+                  />
+                )}
+              </ContextMenuContent>
+            </ContextMenu>
+          )}
       {quiet && canAdd && (
         // a new subtask starts at core's low priority and its parent's due date, both pickable
         <TaskDraftComposer

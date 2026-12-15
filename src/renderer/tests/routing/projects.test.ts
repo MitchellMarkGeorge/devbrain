@@ -3,7 +3,16 @@ import type { WorkspaceId } from '@common/ids';
 import { LinkState, ProjectStatus, Provider, TaskPriority, TaskStatus } from '@common/types';
 import { FakeMain, workspace } from './fake-main';
 import { fakeNote, fakeProject, fakeTask, FakeTasks } from './fake-tasks';
-import { byText, click, eventually, filterButton, menuItem, startApp, stopApps } from './harness';
+import {
+  byText,
+  click,
+  eventually,
+  filterButton,
+  menuItem,
+  rightClick,
+  startApp,
+  stopApps,
+} from './harness';
 import { addDaysToDateString, todayString } from '@common/dates';
 
 // The projects page (/app/$workspaceId/projects) and a project's page, over a fake main's projects.
@@ -199,7 +208,7 @@ describe('the projects page', () => {
     );
     await eventually(() => expect(task()).toBeNull());
     expect(document.querySelector('[role="dialog"][aria-label="New project"]')).not.toBeNull();
-    click(byText(document.body, 'button', 'Create Project'));
+    click(byText(document.body, 'button', 'Create project'));
     await eventually(() => expect(main.callsTo('projects.create')).toHaveLength(1));
     expect(main.callsTo('projects.create')[0].input).toMatchObject({
       title: 'Passkey Support',
@@ -217,13 +226,45 @@ describe('the projects page', () => {
   });
 });
 
+describe('a project row’s menu', () => {
+  it('changes the status and the due date from Status › and Due date ›', async () => {
+    const { app, main } = open('/projects');
+    await eventually(() => expect(app.text()).toContain('Auth Overhaul'));
+    const row = () => app.container.querySelector('[data-project-id="prj_auth"]')!;
+    rightClick(row());
+    // Open, then the status and date, as the bar's S and D change them
+    expect((await menuItem('Open')).querySelector('svg')).not.toBeNull();
+    click(await menuItem('Due date'));
+    click(await menuItem('Today'));
+    await eventually(() =>
+      expect(main.callsTo('projects.update').map((call) => call.input)).toEqual([
+        { id: auth.id, dueDate: todayString() },
+      ]),
+    );
+    await eventually(() => expect(document.querySelector('[role="menu"]')).toBeNull());
+    rightClick(row());
+    click(await menuItem('Status'));
+    let onHold: HTMLElement | null = null;
+    await eventually(() => {
+      onHold = byText(document.body, '[role="menuitemradio"]', 'On hold');
+      expect(onHold).not.toBeNull();
+    });
+    click(onHold);
+    await eventually(() =>
+      expect(main.callsTo('projects.updateStatus').map((call) => call.input)).toEqual([
+        { id: auth.id, status: ProjectStatus.ON_HOLD },
+      ]),
+    );
+  });
+});
+
 describe('a project’s page', () => {
   it.each([undefined, 'tasks'] as const)(
     'shows the project’s own skeleton while it is slow to load, for the tab in the URL (%s)',
     async (tab) => {
       const { main, app } = open('/projects');
       await eventually(() => expect(app.text()).toContain('Auth Overhaul'));
-      const pending = () => app.container.querySelector('[data-testid="project-pending"]');
+      const pending = () => app.container.querySelector('[data-testid="project-loading"]');
       const release = main.hold('projects.get');
       const navigation = app.router.navigate({
         to: '/app/$workspaceId/projects/$projectId',
@@ -231,9 +272,8 @@ describe('a project’s page', () => {
         search: { tab },
       });
       await eventually(() => expect(pending()).not.toBeNull());
-      // the Overview's two columns, or the Tasks tab's rows; never the page's generic rows
+      // the Overview's two columns, or the Tasks tab's rows
       expect(pending()!.querySelector('[class*="layout"]') !== null).toBe(tab === undefined);
-      expect(app.container.querySelector('[data-testid="page-pending"]')).toBeNull();
       release();
       await navigation;
       await eventually(() => expect(pending()).toBeNull());
@@ -270,7 +310,8 @@ describe('a project’s page', () => {
     const { app } = open(`/projects/${auth.id}`);
     const section = (title: string) =>
       [...app.container.querySelectorAll('section')].find(
-        (each) => each.querySelector('h3')?.textContent === title,
+        // the Overview's sections are h2s, under the page's h1
+        (each) => each.querySelector('h2')?.textContent === title,
       );
     await eventually(() => expect(section('Up next')).toBeDefined());
     // the open tasks, in progress first, each without its project; not the completed one
@@ -293,7 +334,7 @@ describe('a project’s page', () => {
     const { app } = open(`/projects/${auth.id}`, tasks);
     const heading = () =>
       [...app.container.querySelectorAll('section')].find(
-        (each) => each.querySelector('h3')?.textContent === 'Up next',
+        (each) => each.querySelector('h2')?.textContent === 'Up next',
       );
     // the 2 open tasks of the store and the 25 added: 27, though the list read 20
     await eventually(() => expect(heading()?.textContent).toContain('27'));
@@ -303,7 +344,7 @@ describe('a project’s page', () => {
   it('leaves out a section with nothing in it', async () => {
     const { app } = open(`/projects/${empty.id}`);
     await eventually(() => expect(app.text()).toContain('ProgressNo tasks'));
-    const titles = [...app.container.querySelectorAll('section h3')].map((h) => h.textContent);
+    const titles = [...app.container.querySelectorAll('section h2')].map((h) => h.textContent);
     expect(titles).not.toContain('Up next');
     expect(titles).not.toContain('Notes');
   });
@@ -327,7 +368,10 @@ describe('a project’s page', () => {
   it('renames the project from its title, and leaves an emptied one as it was', async () => {
     const { app, main } = open(`/projects/${auth.id}`);
     await eventually(() => expect(app.text()).toContain('of 3 · 33%'));
-    const title = () => app.container.querySelector<HTMLElement>('h1[aria-label="Name"]')!;
+    // the heading holds the name's field, so the heading reads as the name
+    const title = () =>
+      app.container.querySelector<HTMLElement>('h1 [role="textbox"][aria-label="Name"]')!;
+    expect(title().closest('h1')!.textContent).toBe('Auth Overhaul');
     title().textContent = '   ';
     title().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     expect(title().textContent).toBe('Auth Overhaul');
@@ -493,10 +537,10 @@ describe('a project’s page', () => {
     const { app } = open(`/projects/${auth.id}?tab=tasks`);
     await eventually(() => expect(app.text()).toContain('Audit token storage'));
     expect(app.text()).toContain('Draft ADR');
-    // the tab's row: the tabs, then Filter and Display; no New Task
+    // the tab's row: the tabs, then Filter and Display; no New task
     expect(byText(app.container, TAB, 'Tasks')?.getAttribute('aria-pressed')).toBe('true');
     expect(filterButton(app.container)).not.toBeNull();
-    expect(byText(app.container, 'button', 'New Task')).toBeNull();
+    expect(byText(app.container, 'button', 'New task')).toBeNull();
   });
 
   it('lists its notes as rows without the project, which select', async () => {
@@ -518,7 +562,7 @@ describe('a project’s page', () => {
     const title = () => document.querySelector<HTMLInputElement>('input[aria-label="Title"]');
     await eventually(() => expect(title()).not.toBeNull());
     typeInto(title()!, 'Rotate keys');
-    click(byText(document.body, 'button', 'Create Task'));
+    click(byText(document.body, 'button', 'Create task'));
     await eventually(() => expect(main.callsTo('tasks.create')).toHaveLength(1));
     expect(main.callsTo('tasks.create')[0].input).toMatchObject({
       title: 'Rotate keys',

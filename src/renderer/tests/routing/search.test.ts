@@ -131,7 +131,7 @@ describe('⌘K search', () => {
     const main = new FakeMain([workspace(WORK, 'Work')], WORK);
     const app = startApp(main, { url: `/app/${WORK}/home` });
     await eventually(() => expect(app.text()).toContain('Work recents.list'));
-    document.querySelector<HTMLElement>('button[aria-label="Search"]')?.click();
+    document.querySelector<HTMLElement>('[data-testid="title-bar-search"]')?.click();
     await eventually(() => expect(input()).not.toBeNull());
   });
 
@@ -271,13 +271,13 @@ describe('⌘K search', () => {
     await eventually(() => expect(optionTexts()).toHaveLength(4));
   });
 
-  it('shows the no-results state with New Task', async () => {
+  it('shows the no-results state with New task', async () => {
     await openSearch([]);
     type('rotation policy');
     await eventually(() =>
       expect(dialog()?.textContent).toContain('No results for “rotation policy”'),
     );
-    expect(dialog()?.textContent).toContain('New Task “rotation policy”');
+    expect(dialog()?.textContent).toContain('New task “rotation policy”');
     await eventually(() => expect(filterButton('All')?.textContent).toBe('All0'));
   });
 

@@ -6,6 +6,7 @@ export * from './PriorityIcon';
 export * from './PriorityMenu';
 export * from './ProjectPicker';
 export * from './ProjectStatusIcon';
+export * from './ProjectTile';
 export * from './ProviderLogo';
 export * from './ProviderTile';
 export * from './SourcePill';

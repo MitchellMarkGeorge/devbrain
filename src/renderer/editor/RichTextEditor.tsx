@@ -192,8 +192,9 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
       onReady?.(editor);
     }, [editor, onReady]);
 
-    // A text the layer could not read is shown as plain text, read-only, and one it could not
-    // write keeps its last saved text (DocumentMarkdown): either way the user is told once.
+    // A text the layer could not read is shown as plain text, read-only, and says so above it for
+    // as long as it is shown (a state of the note, not an event). One it could not write keeps its
+    // last saved text (DocumentMarkdown), and that failure is an error toast.
     const [problem, setProblem] = useState(() => editor.storage.documentMarkdown.problem);
     useEffect(() => {
       const storage = editor.storage.documentMarkdown;
@@ -203,7 +204,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
       };
     }, [editor]);
     useEffect(() => {
-      if (problem) toast({ tone: 'error', timeout: 0, ...PROBLEM_TOASTS[problem] });
+      if (problem === 'unsaveable') toast({ tone: 'error', ...PROBLEM_TOASTS.unsaveable });
     }, [problem]);
 
     const canEdit = editable && problem !== 'unreadable';
@@ -213,6 +214,12 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
 
     return (
       <EditorHostContext.Provider value={host}>
+        {problem === 'unreadable' && (
+          <p role="status" className={styles.notice} data-testid="editor-unreadable">
+            <span className={styles.noticeTitle}>{PROBLEM_TOASTS.unreadable.title}.</span>{' '}
+            {PROBLEM_TOASTS.unreadable.description}
+          </p>
+        )}
         <EditorContent
           className={cn(styles.host, fill && styles.fill, className)}
           data-readonly={canEdit ? undefined : ''}

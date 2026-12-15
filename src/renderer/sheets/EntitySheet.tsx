@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { isId } from '@common/ids';
 import { Sheet, SheetContent, useWorkspaceShell } from '@renderer/components';
 import { EventSheet } from './EventSheet';
@@ -31,6 +32,17 @@ export interface EntitySheetProps {
 export function EntitySheet({ item, open, navigation, onClosed }: EntitySheetProps) {
   const { size, sheetContainer } = useWorkspaceShell();
   const floating = size === 'compact';
+  // Another item shown in the open sheet (a linked note from a task's pill) unmounts what had
+  // focus: focus goes to the sheet (named by its title), not to the window's body
+  const shownId = useRef(item?.id);
+  useLayoutEffect(() => {
+    const before = shownId.current;
+    shownId.current = item?.id;
+    if (!open || !before || !item || before === item.id) return;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    document.querySelector<HTMLElement>('[data-sheet]')?.focus({ preventScroll: true });
+  }, [item, open]);
   if (!item) return null;
   // on a first render the shell hasn't mounted its column yet: the sheet joins it a moment later
   if (!floating && !sheetContainer) return null;

@@ -24,7 +24,7 @@
     border-color: var(--muted-foreground);
   }
   .item:focus-visible {
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--shadow-focus);
   }
 
   .swatch {

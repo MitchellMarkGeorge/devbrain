@@ -12,7 +12,8 @@ import {
   Logomark,
   PageContent,
   Skeleton,
-  Stack,
+  HomeRowSkeleton,
+  HomeSection,
   Text,
   useFormat,
   Page,
@@ -66,10 +67,15 @@ export function HomePage() {
                   </Text>
                 </>
               ) : (
-                <>
-                  <Skeleton height={44} width={320} />
-                  <Skeleton height={24} width={420} className={styles.summary} />
-                </>
+                // each bar in a box of its line's height, so the words land where it was
+                <div aria-busy data-testid="home-loading" className={styles.pendingHeader}>
+                  <div className={styles.pendingGreeting}>
+                    <Skeleton height={32} width={320} />
+                  </div>
+                  <div className={`${styles.summary} ${styles.pendingSummary}`}>
+                    <Skeleton height={14} width={420} />
+                  </div>
+                </div>
               )}
             </header>
             <HomeCapture firstRun={summary?.isNew ?? false} />
@@ -88,11 +94,12 @@ export function HomePage() {
               ) : summary ? (
                 summary.section && <HomeSectionView section={summary.section} />
               ) : (
-                <Stack gap="3">
-                  {[0, 1, 2].map((row) => (
-                    <Skeleton key={row} height={20} width={row % 2 ? '60%' : '80%'} />
+                // the section as it will be: its heading, then three rows on HomeRow's frame
+                <HomeSection aria-hidden title={<Skeleton width={72} height={12} />}>
+                  {[200, 260, 180].map((width) => (
+                    <HomeRowSkeleton key={width} titleWidth={width} />
                   ))}
-                </Stack>
+                </HomeSection>
               )}
             </div>
             <HomeFooter />

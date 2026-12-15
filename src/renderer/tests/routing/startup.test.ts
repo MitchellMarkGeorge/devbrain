@@ -132,7 +132,7 @@ describe('startup', () => {
       initialLoadContext: { ...main.initialLoadContext(), devBrainAvailable: false },
     });
     await eventually(() => expect(app.text()).toContain('DevBrain couldn’t open its data folder'));
-    click(byText(app.container, 'button', 'Show Log File'));
+    click(byText(app.container, 'button', 'Show log file'));
     await eventually(() => expect(main.callsTo('app.showLogFile')).toHaveLength(1));
     // nothing that needs DevBrain ran
     expect(main.callsTo('workspaces.list')).toEqual([]);

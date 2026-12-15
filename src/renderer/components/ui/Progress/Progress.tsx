@@ -10,7 +10,7 @@ export interface ProgressProps extends Omit<BaseProgress.Root.Props, 'children'>
   showValue?: boolean;
 }
 
-/** A 4px round bar on an `input` track with a green fill. */
+/** A 4px round bar on a `progress-track` track with a green fill. */
 export function Progress({ label, showValue, className, ...props }: ProgressProps) {
   return (
     <BaseProgress.Root className={mergeClassName(styles.root, className)} {...props}>

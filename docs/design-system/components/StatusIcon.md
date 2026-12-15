@@ -6,3 +6,5 @@ A task's status (core's `TaskStatus`) as a 16px icon (12px inside badges): `NOT_
 - Colours: `status-*` tokens. Each state has its own shape, so colour is never the only signal.
 - It carries the status's name for screen readers.
 - In a row, clicking it opens the status menu.
+
+- `decorative` hides it from screen readers, where it sits beside its own name (a status pill, a menu item, a group's heading): there the name would be read twice ("In progress In progress").

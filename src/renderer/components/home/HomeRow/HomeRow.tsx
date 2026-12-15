@@ -1,10 +1,4 @@
-import {
-  forwardRef,
-  type ComponentPropsWithoutRef,
-  type KeyboardEvent,
-  type MouseEvent,
-  type ReactNode,
-} from 'react';
+import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { DateTime } from 'luxon';
 import { Meeting } from '../../ui/icons';
 import type { Event } from '@common/types';
@@ -29,51 +23,44 @@ export interface HomeRowProps extends Omit<ComponentPropsWithoutRef<'div'>, 'tit
   metaTone?: 'today' | 'overdue';
   /** dims the row: tomorrow's first meeting */
   muted?: boolean;
-  /** opens the item (a click on the row, or Enter) */
+  /** opens the item: a click on the row, or Enter on its title (the button that opens it) */
   onOpen?: () => void;
 }
 
-/** Opens a row on a click outside its buttons and links, or on Enter while the row has focus. */
-function openHandlers(
-  onOpen: (() => void) | undefined,
-  onClick: HomeRowProps['onClick'],
-  onKeyDown: HomeRowProps['onKeyDown'],
-) {
-  return {
-    tabIndex: onOpen ? 0 : undefined,
-    onClick: (event: MouseEvent<HTMLDivElement>) => {
-      onClick?.(event);
-      if (event.defaultPrevented || !onOpen) return;
-      if (!(event.target as Element).closest('button, a')) onOpen();
-    },
-    onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
-      onKeyDown?.(event);
-      if (!event.defaultPrevented && event.key === 'Enter' && event.target === event.currentTarget)
-        onOpen?.();
-    },
-  };
+/**
+ * The row's title: with `onOpen`, the button that opens the item, stretched over the row (its
+ * `::after`), so a click anywhere on the row opens it, as does Enter or Space on the title; the
+ * row's own buttons (Join) sit above the stretch, beside the title, never inside it.
+ */
+function RowTitle({ onOpen, children }: { onOpen?: () => void; children: ReactNode }) {
+  if (!onOpen) return <span className={styles.title}>{children}</span>;
+  return (
+    <button type="button" className={cn(styles.title, styles.open)} onClick={onOpen}>
+      {children}
+    </button>
+  );
 }
 
 /**
  * One of Home's rows for a project (a meeting is a `HomeMeetingRow`): a list's row, `row-height`
  * tall, 8px in, with a rounded hover; a 16px glyph, the title, then the row's own parts and a
- * quiet date at the right.
+ * quiet date at the right. Home's rows open, and don't select: the title is the button that opens
+ * the item (`onOpen`), stretched over the row, so the row reads as that button and its parts.
  */
 export const HomeRow = forwardRef<HTMLDivElement, HomeRowProps>(function HomeRow(
-  { icon, title, children, meta, metaTone, muted, onOpen, className, onClick, onKeyDown, ...props },
+  { icon, title, children, meta, metaTone, muted, onOpen, className, ...props },
   ref,
 ) {
   return (
     <div
       ref={ref}
-      role="row"
       data-muted={muted ? '' : undefined}
+      data-openable={onOpen ? '' : undefined}
       className={cn(styles.row, className)}
-      {...openHandlers(onOpen, onClick, onKeyDown)}
       {...props}
     >
       <span className={styles.icon}>{icon}</span>
-      <span className={styles.title}>{title}</span>
+      <RowTitle onOpen={onOpen}>{title}</RowTitle>
       {children}
       {meta != null && (
         <span className={styles.meta} data-tone={metaTone}>
@@ -124,7 +111,7 @@ export interface HomeMeetingRowProps extends Omit<
    * only, from 5 minutes before the start until the end
    */
   onJoin?: () => void;
-  /** opens the meeting (a click on the row, or Enter) */
+  /** opens the meeting: a click on the row, or Enter on its title (the button that opens it) */
   onOpen?: () => void;
 }
 
@@ -137,19 +124,7 @@ export interface HomeMeetingRowProps extends Omit<
  */
 export const HomeMeetingRow = forwardRef<HTMLDivElement, HomeMeetingRowProps>(
   function HomeMeetingRow(
-    {
-      event,
-      calendarColor,
-      glyph,
-      onJoin,
-      current,
-      muted,
-      onOpen,
-      className,
-      onClick,
-      onKeyDown,
-      ...props
-    },
+    { event, calendarColor, glyph, onJoin, current, muted, onOpen, className, ...props },
     ref,
   ) {
     // only the current meeting counts down; the others show a time of day
@@ -165,16 +140,15 @@ export const HomeMeetingRow = forwardRef<HTMLDivElement, HomeMeetingRowProps>(
     return (
       <div
         ref={ref}
-        role="row"
         data-current={current ? '' : undefined}
         data-muted={muted ? '' : undefined}
+        data-openable={onOpen ? '' : undefined}
         className={cn(styles.row, styles.meeting, className)}
-        {...openHandlers(onOpen, onClick, onKeyDown)}
         {...props}
       >
         <span className={styles.time}>{time}</span>
         <span className={styles.icon}>{glyph ?? <ColourBar color={color} />}</span>
-        <span className={styles.title}>{event.title}</span>
+        <RowTitle onOpen={onOpen}>{event.title}</RowTitle>
         <span className={styles.when} data-soon={countdown?.tone === 'soon' ? '' : undefined}>
           {event.allDay && !current ? null : when}
         </span>
