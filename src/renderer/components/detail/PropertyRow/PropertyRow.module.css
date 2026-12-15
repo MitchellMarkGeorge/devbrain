@@ -94,7 +94,7 @@
 
   /*
    * PropertyRail: a detail page's rail as a card, 16px in, 12px corners; the card ground in light,
-   * the ring alone in dark (`rail-card`, `rail-card-edge`). Its groups are parted by a hairline,
+   * the field's fill in the control's ring in dark (`rail-card`, `rail-card-edge`). Its groups are parted by a hairline,
    * the card's 16px either side of it
    */
   .rail {
