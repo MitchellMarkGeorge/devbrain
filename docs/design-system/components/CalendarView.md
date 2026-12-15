@@ -76,6 +76,11 @@ Each event's look comes from its `extendedProps` (`CalendarViewEventProps`), whi
 - `tentative`: dashed at 70%, the time line ending with "Maybe" after a gap.
 - `declined`: the whole event at 50%.
 - `muted`: drawn as `declined` (50%), for an item that is only there to plan around: Schedule time draws other tasks' time so, beside the task's own, lifted.
+- `suggested`: a time offered, nobody's yet: a dashed outline (`border-strong`) with nothing in it,
+  a "+", its title and its hours in `muted-foreground` (12px, the title medium); `item-hover` and
+  `foreground` when pointed at, the focus ring when focused. Give its input `interactive: true`
+  (so Tab reaches it and ↵ takes it) and `editable: false`. A click or ↵ calls `onSuggestionTake`,
+  not `onEventClick`. Schedule time draws the next free hours so ("Add time"). Timed items only.
 - `meeting`: the video icon.
 - `occurrenceOf`: drawn from a series' rule, with the series' id. The view hands that on as the
   item's `id` (to `onEventClick`, `onEventChange`) and matches `selectedEventId` against it. The

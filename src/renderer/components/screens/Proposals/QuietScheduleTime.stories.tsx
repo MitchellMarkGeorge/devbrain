@@ -386,31 +386,10 @@ export const SeveralLight: Story = {
   globals: { theme: 'light' },
 };
 
-/**
- * Pushed further: no column. The task and its total sit over the week, the times are a popover
- * from the total, and the next free hours are drawn on the grid, dashed, each a click to take.
- */
-export const NoColumn: Story = {
-  name: 'No column: the task over the week',
-  render: () => <ScheduleTime times={SEVERAL} layout="bar" />,
-  globals: { theme: 'dark' },
-};
-
-export const NoColumnLight: Story = {
-  ...NoColumn,
-  name: 'No column (light)',
-  globals: { theme: 'light' },
-};
-
-export const NoColumnTimes: Story = {
-  name: 'No column: its times, open',
-  render: () => <ScheduleTime times={SEVERAL} layout="bar" timesOpen />,
-  globals: { theme: 'light' },
-};
-
-export const NoColumnNarrow: Story = {
-  name: 'No column, 960 × 640',
-  render: () => <ScheduleTime times={SEVERAL} layout="bar" frame={{ width: 960, height: 640 }} />,
+/** The total, open: every time the task has, the next free hours and "Pick a time…". */
+export const Times: Story = {
+  name: 'Its times, from the total',
+  render: () => <ScheduleTime times={SEVERAL} timesOpen />,
   globals: { theme: 'light' },
 };
 
@@ -538,7 +517,7 @@ export const FromCalendarCardDialog: Story = {
  */
 export const Narrow: Story = {
   name: '960 × 640',
-  render: () => <ScheduleTime times={SEVERAL} frame={{ width: 960, height: 640 }} workWeek />,
+  render: () => <ScheduleTime times={SEVERAL} frame={{ width: 960, height: 640 }} />,
   globals: { theme: 'dark' },
 };
 

@@ -372,6 +372,49 @@
   .event:focus-visible .line {
     box-shadow: var(--shadow-focus);
   }
+  /* a time offered (`suggested`): nobody's yet, so an outline with nothing in it, dashed, and a
+     "+". Pointed at, a control's hover; focused, the ring */
+  .suggested {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1);
+    box-sizing: border-box;
+    height: 100%;
+    min-width: 0;
+    padding: var(--space-1) var(--space-1-5);
+    overflow: hidden;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-md);
+    color: var(--muted-foreground);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    cursor: default;
+  }
+  .suggested > :first-child {
+    flex: none;
+    margin-top: 2px;
+  }
+  .suggestedText {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .suggestedTitle,
+  .suggestedTime {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .suggestedTime {
+    font-weight: var(--font-weight-normal);
+    font-variant-numeric: tabular-nums;
+  }
+  .event:hover .suggested {
+    background: var(--item-hover);
+    color: var(--foreground);
+  }
+  .event:focus-visible .suggested {
+    box-shadow: var(--shadow-focus);
+  }
   /* a selected item's ×, where the view removes items (`onEventRemove`): in its corner, on hover or
      focus */
   .remove {

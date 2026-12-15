@@ -1,28 +1,22 @@
-/* Schedule time as the stories draw it (ScheduleTimeScreen): the app's frame in small, the task's
-   column on the canvas and the week on a lifted panel. The app's own is features/calendar's
-   ScheduleTimeDialog.module.css. */
+/* Schedule time as the stories draw it (ScheduleTimeScreen): one panel, the task in a bar over the
+   week at its full width. The app's own is features/calendar's ScheduleTimeDialog.module.css. */
 
 /* what restyles the Dialog and Button it is built from (components/README.md) */
 @layer overrides {
   /* The dialog: the window less 16px all round, at most 1200 × 800, in the middle (a dialog hangs
-     160px from the top, which suits a short form; this one is most of the window). Two columns, no
-     bands: the task's column, then the week. */
+     160px from the top, which suits a short form; this one is most of the window). The bar, then
+     the week. */
   .dialog {
     top: 50%;
-    display: grid;
-    /* the side column a little wider than a picker: a time's day, its hours and × on one line */
-    grid-template-columns: calc(var(--picker-width) + var(--space-12)) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
     gap: 0;
     width: min(1200px, calc(100vw - var(--space-8)));
     max-width: none;
     height: min(800px, calc(100vh - var(--space-8)));
     max-height: none;
-    /* the week's panel inset on the canvas, as the app's page is */
-    padding: var(--space-2) var(--space-2) var(--space-2) 0;
+    padding: 0;
     overflow: hidden;
-    /* the app's frame, small: the task's column on the canvas, the week on its panel */
-    background: var(--canvas);
     translate: -50% -50%;
     transform-origin: center;
   }
@@ -41,12 +35,6 @@
     left: calc(var(--frame-width) / 2);
     width: min(1200px, calc(var(--frame-width) - var(--space-8)));
     height: min(800px, calc(var(--frame-height) - var(--space-8)));
-  }
-  /* `bar`: no column, the whole dialog the week's panel */
-  .barDialog {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 0;
-    background: var(--panel);
   }
   .month {
     margin-right: var(--space-1);
@@ -72,74 +60,24 @@
 }
 
 @layer components {
-  /* ---------- the task's column ---------- */
-  /* on the canvas, as the app's sidebar: the task, its times, free time to take, then Done. Every
-     row lines up on one grid: a glyph, the day, the hours, then × or ↵ */
-  .side {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-    min-height: 0;
-    padding: var(--space-3) var(--space-3) var(--space-2);
-    overflow-y: auto;
-  }
-  .head {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    padding: 0 var(--space-2);
-  }
-  .eyebrow {
-    color: var(--muted-foreground);
-    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  }
-  .task {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-2);
-    margin: 0;
-    color: var(--foreground-strong);
-    font: var(--font-weight-semibold) var(--text-md) / var(--text-md-leading) var(--font-sans);
-  }
-  .task > :first-child {
-    flex: none;
-    margin-top: 4px;
-  }
-  .taskTitle {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-  .taskMeta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-1-5);
-    margin-top: var(--space-0-5);
-    color: var(--muted-foreground);
-    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  }
-
-  /* a section under a hairline: its label, then its rows */
+  /* ---------- the task's times, in the total's popover ---------- */
+  /* a section: its label, then its rows; the second under a hairline */
   .section {
     display: flex;
     flex-direction: column;
-    padding-top: var(--space-3);
+  }
+  .section + .section {
+    padding-top: var(--space-2);
     border-top: 1px solid var(--border);
   }
   .label {
     display: flex;
     align-items: baseline;
-    justify-content: space-between;
     gap: var(--space-2);
     margin: 0 0 var(--space-1);
     padding: 0 var(--space-2);
     color: var(--muted-foreground);
     font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  }
-  /* the total, at the label's end */
-  .labelCount {
-    color: var(--foreground);
-    font-variant-numeric: tabular-nums;
   }
   .empty {
     display: flex;
@@ -235,26 +173,13 @@
     gap: var(--space-1);
   }
 
-  /* Done, at the column's foot */
-  .foot {
-    display: flex;
-    flex: 1;
-    align-items: flex-end;
-    justify-content: flex-end;
-    padding: 0 var(--space-2);
-  }
-
   /* ---------- the week ---------- */
-  /* on the panel, lifted off the canvas as the app's page is */
   .week {
     display: flex;
+    flex: 1;
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    overflow: hidden;
-    border-radius: var(--radius-xl);
-    background: var(--panel);
-    box-shadow: var(--shadow-panel);
   }
   /* the calendar page's header, in its order: the month (its popover is the month), ‹ Today ›;
      at its end, how to add time on the grid */
@@ -264,10 +189,12 @@
     align-items: center;
     gap: var(--space-1);
     /* clear of the dialog's × */
-    padding: var(--space-2) var(--space-12) var(--space-2) var(--space-2);
+    padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2);
   }
   .navHint {
-    margin-left: auto;
+    /* the rest of the header, its text at the end (a layered auto margin is lost) */
+    flex: 1;
+    text-align: end;
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
@@ -276,11 +203,7 @@
     min-height: 0;
   }
 
-  /* ---------- `bar`: the task over the week ---------- */
-  .barWeek {
-    border-radius: 0;
-    box-shadow: none;
-  }
+  /* ---------- the bar ---------- */
   /* the task, when it's due; at the end its total (a popover of its times) and Done, clear of × */
   .barHead {
     flex: none;
@@ -326,12 +249,8 @@
   .barTimes {
     display: flex;
     flex-direction: column;
-    width: calc(var(--picker-width) + var(--space-4));
-    padding: var(--space-1);
-  }
-  .barRule {
-    height: 1px;
-    margin: var(--space-1) 0;
-    background: var(--border);
+    gap: var(--space-2);
+    width: calc(var(--picker-width) + var(--space-8));
+    padding: var(--space-2);
   }
 }

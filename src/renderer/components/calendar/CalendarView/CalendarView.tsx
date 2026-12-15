@@ -31,7 +31,7 @@ import { DURATION, EASE } from '@renderer/styles/tokens';
 import { cn } from '../../lib/cn';
 import { ColourBar } from '../../ui/ColourBar';
 import { Icon } from '../../ui/Icon';
-import { Close } from '../../ui/icons';
+import { Add, Close } from '../../ui/icons';
 import { TaskStatus } from '@common/types';
 import { StatusIcon } from '../../entities/StatusIcon';
 import type { CalendarEvent } from '../../types';
@@ -95,6 +95,12 @@ export interface CalendarViewEventProps {
    * saying you declined it (Schedule time draws other tasks' time so)
    */
   muted?: boolean;
+  /**
+   * a time offered, nobody's yet: a dashed outline with a "+" (Schedule time draws the next free
+   * hours so). Give its input `interactive: true` and `editable: false`: a click, or ↵ with it
+   * focused, calls `onSuggestionTake` in place of `onEventClick`
+   */
+  suggested?: boolean;
   /** the event has a meeting link: the video icon */
   meeting?: boolean;
   /**
@@ -219,6 +225,8 @@ export interface CalendarViewProps {
    */
   onEventRemove?: (event: CalendarViewEvent) => void;
   removeLabel?: string;
+  /** a `suggested` item clicked (or ↵ on it): take the time it offers */
+  onSuggestionTake?: (event: CalendarViewEvent) => void;
   /** a range dragged (or a slot clicked) on empty grid */
   onSelect?: (selection: CalendarViewSelection) => void;
   /** a month date or "+N more": opens that day */
@@ -325,6 +333,7 @@ export function CalendarView({
   selectedStart,
   allDayLabel = 'All day',
   onEventClick,
+  onSuggestionTake,
   onEventRemove,
   removeLabel = 'Remove',
   onSelect,
@@ -456,9 +465,13 @@ export function CalendarView({
         onEventRemove?.(clicked);
         return;
       }
+      if (clicked.props.suggested) {
+        onSuggestionTake?.(clicked);
+        return;
+      }
       onEventClick?.(clicked, info);
     },
-    [onEventClick, onEventRemove],
+    [onEventClick, onEventRemove, onSuggestionTake],
   );
 
   const handleDrop = useCallback(
@@ -551,7 +564,9 @@ export function CalendarView({
           // rows dragged in from outside (`useCalendarDragSource`)
           dropAccept="[data-calendar-drag]"
           drop={onDrop ? handleDrop : undefined}
-          eventClick={onEventClick || onEventRemove ? handleEventClick : undefined}
+          eventClick={
+            onEventClick || onEventRemove || onSuggestionTake ? handleEventClick : undefined
+          }
           eventInteractive={onEventClick != null}
           navLinks={onDayClick != null}
           navLinkDayClick={onDayClick ? (day: Date) => onDayClick(day) : undefined}
@@ -684,6 +699,21 @@ function EventContent({
         {/* a cell is narrow, so most titles are cut: the whole one shows on hover */}
         <span className={styles.lineTitle} title={event.title}>
           {event.title}
+        </span>
+      </span>
+    );
+  }
+
+  // a time offered: a dashed outline, "+", what taking it does and its hours
+  if (hints.suggested && !event.allDay) {
+    return (
+      <span className={styles.suggested}>
+        <Icon icon={Add} size={12} />
+        <span className={styles.suggestedText}>
+          <span className={styles.suggestedTitle}>{event.title}</span>
+          {!arg.isShort && (
+            <span className={styles.suggestedTime}>{formatTimeRange(start, end, timeFormat)}</span>
+          )}
         </span>
       </span>
     );

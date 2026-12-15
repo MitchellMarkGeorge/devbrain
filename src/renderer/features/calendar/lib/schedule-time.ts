@@ -43,6 +43,23 @@ export function shortDay(date: Date, now: Date): string {
   return day.hasSame(today, 'month') ? day.toFormat('ccc d') : day.toFormat('LLL d');
 }
 
+/**
+ * The free hours offered, as the week draws them: each a `suggested` item (a dashed outline with
+ * a "+"), which doesn't move and takes a click or ↵. Its id names its day.
+ */
+export function suggestedInputs(free: readonly (Stretch & { day: string })[]): EventInput[] {
+  return free.map((hour) => ({
+    id: suggestionId(hour.day),
+    title: 'Add time',
+    start: hour.start,
+    end: hour.end,
+    editable: false,
+    interactive: true,
+    extendedProps: { suggested: true },
+  }));
+}
+export const suggestionId = (day: string) => `suggested-${day}`;
+
 /** A stretch of time: what is taken, or an hour offered. */
 export interface Stretch {
   start: Date;

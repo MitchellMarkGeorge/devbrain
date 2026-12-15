@@ -195,16 +195,11 @@ export interface ScheduleTimeProps {
   hoverRow?: string;
   /** the window the stories draw it in, when it isn't the canvas */
   frame?: { width: number; height: number };
-  /** Monday to Friday only: a dialog under 1,000px wide (see `Narrow`) */
+  /** Monday to Friday only (the setting) */
   workWeek?: boolean;
   /** the Add time group (the next free hours, Pick a time…); on by default */
   freeTime?: boolean;
-  /**
-   * `bar`: no column. The task and its total over the week, the times in a popover from the
-   * total, the next free hours drawn on the grid
-   */
-  layout?: 'column' | 'bar';
-  /** `bar`: the popover of times drawn open */
+  /** the popover of the task's times (from its total) drawn open */
   timesOpen?: boolean;
 }
 
@@ -224,7 +219,6 @@ export function ScheduleTime({
   frame,
   workWeek = false,
   freeTime = true,
-  layout = 'column',
   timesOpen = false,
 }: ScheduleTimeProps) {
   const [times, setTimes] = useState(initial);
@@ -261,8 +255,7 @@ export function ScheduleTime({
   };
 
   // `bar`: the next free hours on the grid, dashed, each a click to take
-  const free = layout === 'bar' && freeTime ? [today, tomorrow].filter((time) => time != null) : [];
-  const bar = layout === 'bar';
+  const free = freeTime ? [today, tomorrow].filter((time) => time != null) : [];
 
   const inputs: EventInput[] = useMemo(
     () => [
@@ -291,6 +284,16 @@ export function ScheduleTime({
         editable: false,
       },
       // (it doesn't move: its due date is changed from the task)
+      // the next free hours, each a click to take
+      ...free.map((time) => ({
+        id: time.id,
+        title: 'Add time',
+        start: time.start,
+        end: time.end,
+        editable: false,
+        interactive: true,
+        extendedProps: { suggested: true },
+      })),
       // its own times, lifted and moved (the calendar's selection), each with its ×
       ...times.map((time) => {
         const input = calendarEventInput({
@@ -302,15 +305,9 @@ export function ScheduleTime({
         return { ...input, extendedProps: { ...input.extendedProps, selectionId: 'task' } };
       }),
     ],
-    [events, task, times],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the free hours follow the times
+    [events, task, times, freeTime],
   );
-  const barInputs: EventInput[] = [
-    ...inputs,
-    ...free.map((time) => ({
-      ...calendarEventInput({ ...time, title: 'Add time', kind: 'focus' }),
-      editable: false,
-    })),
-  ];
 
   const timeRows = sorted.map((time) => (
     <div
@@ -347,118 +344,14 @@ export function ScheduleTime({
   return (
     <Dialog defaultOpen>
       <DialogContent
-        className={`${styles.dialog} ${bar ? styles.barDialog : ''} ${frame ? styles.framed : ''}`}
+        className={`${styles.dialog} ${frame ? styles.framed : ''}`}
         style={style}
-        initialFocus={keyboard ? first : false}
+        initialFocus={false}
         aria-label="Schedule time"
         data-testid="schedule-time"
       >
-        {!bar && (
-          <div className={styles.side}>
-            <div className={styles.head}>
-              <span className={styles.eyebrow}>Schedule time</span>
-              <h2 className={styles.task}>
-                <StatusIcon status={task.status} size={14} />
-                <span className={styles.taskTitle}>{task.title}</span>
-              </h2>
-              <DialogDescription render={<div className={styles.taskMeta} />}>
-                {task.synced && (
-                  <SourcePill provider="linear" size="sm">
-                    {task.synced}
-                  </SourcePill>
-                )}
-                <span>Due {dueText(task.due)}</span>
-              </DialogDescription>
-            </div>
-
-            <section className={styles.section} aria-labelledby="scheduled-head">
-              <h3 className={styles.label} id="scheduled-head">
-                Scheduled
-                {total > 0 && <span className={styles.labelCount}>{durationText(total)}</span>}
-              </h3>
-              {sorted.length === 0 && <div className={styles.empty}>Nothing yet</div>}
-              {timeRows}
-            </section>
-
-            {freeTime && (
-              <section className={styles.section} aria-labelledby="add-head">
-                <h3 className={styles.label} id="add-head">
-                  Add time
-                </h3>
-                {[today, tomorrow].map(
-                  (free, index) =>
-                    free && (
-                      <div key={free.id} className={styles.row}>
-                        <button
-                          ref={index === 0 || !today ? first : undefined}
-                          type="button"
-                          className={styles.rowButton}
-                          onClick={() => add(free.start, free.end)}
-                        >
-                          <span className={styles.rowDay}>{shortDay(free.start)}</span>
-                          <span className={styles.rowTime}>{rangeText(free.start, free.end)}</span>
-                          <Icon icon={Add} size={14} className={styles.glyph} />
-                        </button>
-                      </div>
-                    ),
-                )}
-                <div className={styles.row}>
-                  <button
-                    type="button"
-                    className={styles.rowButton}
-                    aria-expanded={picking}
-                    onClick={() => setPicking((open) => !open)}
-                  >
-                    <span className={styles.rowMuted}>Pick a time…</span>
-                    <Icon
-                      icon={ChevronDown}
-                      size={14}
-                      className={styles.glyph}
-                      data-open={picking ? '' : undefined}
-                    />
-                  </button>
-                </div>
-                {picking && (
-                  <div className={styles.form}>
-                    <EntityPill interactive glyph={CalendarIcon} aria-label="Day: Wed, Jun 24">
-                      Wed, Jun 24
-                    </EntityPill>
-                    <span className={styles.formTimes}>
-                      <EntityPill interactive aria-label="Start time: 2:00 PM">
-                        2:00 PM
-                      </EntityPill>
-                      <Icon
-                        icon={ArrowRight}
-                        size={12}
-                        style={{ color: 'var(--muted-foreground)' }}
-                      />
-                      <EntityPill interactive aria-label="End time: 3:00 PM">
-                        3:00 PM
-                      </EntityPill>
-                      <Button
-                        size="sm"
-                        className={styles.formEnd}
-                        onClick={() => {
-                          add(at(24, 14), at(24, 15));
-                          setPicking(false);
-                        }}
-                      >
-                        Add
-                      </Button>
-                    </span>
-                  </div>
-                )}
-              </section>
-            )}
-
-            <div className={styles.foot}>
-              <Button variant="primary">Done</Button>
-            </div>
-          </div>
-        )}
-
-        <div className={`${styles.week} ${bar ? styles.barWeek : ''}`}>
-          {bar && (
+        <div className={styles.week}>
+          {
             <div className={styles.barHead}>
               <h2 className={styles.barTask}>
                 <StatusIcon status={task.status} size={14} />
@@ -473,28 +366,113 @@ export function ScheduleTime({
                 <span>Due {dueText(task.due)}</span>
               </DialogDescription>
               <span className={styles.barEnd}>
-                <Popover modal={false} defaultOpen={timesOpen}>
+                <Popover
+                  modal={false}
+                  defaultOpen={timesOpen || initialPicking || hoverRow != null || keyboard}
+                >
                   <PopoverTrigger render={<Button variant="ghost" trailingIcon={ChevronDown} />}>
                     {total > 0 ? `${durationText(total)} scheduled` : 'Nothing scheduled'}
                   </PopoverTrigger>
-                  <PopoverContent size="auto" align="end">
+                  <PopoverContent
+                    size="auto"
+                    align="end"
+                    aria-label="Scheduled times"
+                    initialFocus={keyboard ? first : undefined}
+                  >
                     <div className={styles.barTimes}>
-                      {sorted.length === 0 && <div className={styles.empty}>Nothing yet</div>}
-                      {timeRows}
-                      <div className={styles.barRule} />
-                      <div className={styles.row}>
-                        <button type="button" className={styles.rowButton}>
-                          <span className={styles.rowMuted}>Pick a time…</span>
-                          <Icon icon={Add} size={14} className={styles.glyph} />
-                        </button>
-                      </div>
+                      <section className={styles.section} aria-labelledby="scheduled-head">
+                        <h3 className={styles.label} id="scheduled-head">
+                          Scheduled
+                        </h3>
+                        {sorted.length === 0 && (
+                          <div className={styles.empty}>Nothing scheduled yet</div>
+                        )}
+                        {timeRows}
+                      </section>
+
+                      {freeTime && (
+                        <section className={styles.section} aria-labelledby="add-head">
+                          <h3 className={styles.label} id="add-head">
+                            Add time
+                          </h3>
+                          {[today, tomorrow].map(
+                            (free, index) =>
+                              free && (
+                                <div key={free.id} className={styles.row}>
+                                  <button
+                                    ref={index === 0 || !today ? first : undefined}
+                                    type="button"
+                                    className={styles.rowButton}
+                                    onClick={() => add(free.start, free.end)}
+                                  >
+                                    <span className={styles.rowDay}>{shortDay(free.start)}</span>
+                                    <span className={styles.rowTime}>
+                                      {rangeText(free.start, free.end)}
+                                    </span>
+                                    <Icon icon={Add} size={14} className={styles.glyph} />
+                                  </button>
+                                </div>
+                              ),
+                          )}
+                          <div className={styles.row}>
+                            <button
+                              type="button"
+                              className={styles.rowButton}
+                              aria-expanded={picking}
+                              onClick={() => setPicking((open) => !open)}
+                            >
+                              <span className={styles.rowMuted}>Pick a time…</span>
+                              <Icon
+                                icon={ChevronDown}
+                                size={14}
+                                className={styles.glyph}
+                                data-open={picking ? '' : undefined}
+                              />
+                            </button>
+                          </div>
+                          {picking && (
+                            <div className={styles.form}>
+                              <EntityPill
+                                interactive
+                                glyph={CalendarIcon}
+                                aria-label="Day: Wed, Jun 24"
+                              >
+                                Wed, Jun 24
+                              </EntityPill>
+                              <span className={styles.formTimes}>
+                                <EntityPill interactive aria-label="Start time: 2:00 PM">
+                                  2:00 PM
+                                </EntityPill>
+                                <Icon
+                                  icon={ArrowRight}
+                                  size={12}
+                                  style={{ color: 'var(--muted-foreground)' }}
+                                />
+                                <EntityPill interactive aria-label="End time: 3:00 PM">
+                                  3:00 PM
+                                </EntityPill>
+                                <Button
+                                  size="sm"
+                                  className={styles.formEnd}
+                                  onClick={() => {
+                                    add(at(24, 14), at(24, 15));
+                                    setPicking(false);
+                                  }}
+                                >
+                                  Add
+                                </Button>
+                              </span>
+                            </div>
+                          )}
+                        </section>
+                      )}
                     </div>
                   </PopoverContent>
                 </Popover>
                 <Button variant="primary">Done</Button>
               </span>
             </div>
-          )}
+          }
           <div className={styles.nav}>
             <Popover modal={false}>
               <PopoverTrigger
@@ -530,15 +508,11 @@ export function ScheduleTime({
               view="week"
               date={shown}
               now={NOW}
-              events={bar ? barInputs : inputs}
-              onEventClick={
-                bar
-                  ? (event) => {
-                      const time = free.find((hour) => hour.id === event.id);
-                      if (time) add(time.start, time.end);
-                    }
-                  : undefined
-              }
+              events={inputs}
+              onSuggestionTake={(event) => {
+                const time = free.find((hour) => hour.id === event.id);
+                if (time) add(time.start, time.end);
+              }}
               scrollToHour={8}
               hideWeekends={workWeek}
               selectedEventId="task"

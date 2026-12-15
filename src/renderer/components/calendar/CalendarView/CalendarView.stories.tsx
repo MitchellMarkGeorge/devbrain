@@ -136,6 +136,28 @@ export const Selected: Story = {
 };
 
 /** Weeks starting on Sunday, on the 24-hour clock */
+/**
+ * Times offered (`suggested`): a dashed outline with a "+", among the week's events. A click, or ↵
+ * with one focused, calls `onSuggestionTake`; Schedule time draws the next free hours so.
+ */
+export const Suggested: Story = {
+  args: {
+    events: [
+      ...inputs(WEEK_EVENTS),
+      ...[at(22, 11), at(23, 12)].map((start, index) => ({
+        id: `suggested-${index}`,
+        title: 'Add time',
+        start,
+        end: new Date(start.getTime() + 60 * 60_000),
+        editable: false,
+        interactive: true,
+        extendedProps: { suggested: true },
+      })),
+    ],
+    onSuggestionTake: () => {},
+  },
+};
+
 export const SundayFirst24Hour: Story = {
   name: 'Sunday first, 24-hour clock',
   args: { firstDay: 0, timeFormat: '24' },
