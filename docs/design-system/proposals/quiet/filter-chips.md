@@ -160,8 +160,5 @@ Overdue's tone, which no page gives today (its menu item draws `Alert` in `muted
 
 - **The line stays,** in `control-edge`, as proposed (not `control-edge-hover`, and not room
   alone).
-
-## Open questions
-
-1. **Overdue's tone in the menu too,** not only the chip? Proposed yes, so the glyph means the
-   same in both.
+- **Overdue is red in both** the chip and the Filter menu (`status-overdue`), through a `color` on
+  `ListToolbarOption`, on Tasks, Focus and Projects.
