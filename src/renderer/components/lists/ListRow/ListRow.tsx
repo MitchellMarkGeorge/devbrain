@@ -142,8 +142,8 @@ export const ListRow = forwardRef<HTMLDivElement, ListRowProps>(function ListRow
       }}
       {...props}
     >
-      {/* one cell holding the whole row, as a grid's row needs a cell: it takes no box, so the
-          row's grid lays out its parts */}
+      {/* one cell holding the whole row, as a grid's row needs a cell; it fills the row and is the
+          grid that lays out its parts */}
       <div role="gridcell" className={styles.cell}>
         {onSelect && (
           <Checkbox
