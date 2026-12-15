@@ -24,8 +24,13 @@ is drawn `selected` meanwhile (an event ringed in its colour, a task in the acce
 
 Esc and a click elsewhere close it, as any popover; ↵ opens the sheet (the page's key). A page
 may focus the card itself when it opens, for ↵: like a popover's popup, it draws no focus ring.
-In the calendar it has no trigger, so Tab out of it (past its last button, or back past its start)
-closes it and puts focus back on the block it opened from (`CalendarItemCard`).
+In the calendar it has no trigger to give focus back to, so it keeps focus while open: its
+`Popover` is `modal="trap-focus"` (Base UI), and Tab and Shift+Tab go round its buttons until Esc,
+its × or a click elsewhere closes it, back on the block it opened from (`CalendarItemCard`; the
+e2e flow `keyboard-focus`). While it is open the page under it is hidden from screen readers, as
+under a dialog. Base UI traps focus only in a popover that holds a `Popover.Close`, so a card drawn
+in one passes `inPopover`: its × is then the popover's `PopoverClose`, closing it through the
+popover's `onOpenChange` rather than calling `onClose` (which still decides whether × is drawn).
 
 **Motion:** as a popover: it grows from the clicked block (96% to full, 4px toward it) as it fades,
 150ms `ease-out` in, 100ms out; the block's ring fades in at `duration-fast`. Under reduced motion
