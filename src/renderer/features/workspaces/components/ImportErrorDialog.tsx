@@ -32,17 +32,16 @@ export function ImportErrorDialog({
           <AlertDialogDescription>{failure.description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
+          <Button onClick={onClose}>Cancel</Button>
           {failure.chooseAnother && (
             <Button
+              variant="primary"
               onClick={() => {
                 onClose();
                 onChooseAnother();
               }}
             >
-              Choose Another Folder
+              Choose another folder
             </Button>
           )}
         </AlertDialogFooter>

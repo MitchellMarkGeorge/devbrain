@@ -28,7 +28,7 @@ import {
   TaskDraftMeta,
   type TaskDraft,
 } from '@renderer/features/tasks/components/create/TaskDraftComposer';
-import { ProjectTile } from '../colour';
+import { ProjectColourTile } from '../colour';
 import { ProjectStatusPill } from '../ProjectStatusPill';
 import styles from './CreateProjectDialog.module.css';
 import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
@@ -108,7 +108,7 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
         <KeyScope name="dialog" render={<form onSubmit={onSubmit} />}>
           <CreateDialogBody className={styles.body}>
             <div className={styles.tile}>
-              <ProjectTile color={color} onChange={setColor} />
+              <ProjectColourTile color={color} onChange={setColor} />
             </div>
             <CreateDialogTitleInput
               ref={titleRef}
@@ -162,7 +162,7 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
           <CreateDialogFooter>
             <DialogClose render={<Button type="button" />}>Cancel</DialogClose>
             <Button type="submit" variant="primary" keys="⌘↵" disabled={!canCreate}>
-              Create Project
+              Create project
             </Button>
           </CreateDialogFooter>
         </KeyScope>

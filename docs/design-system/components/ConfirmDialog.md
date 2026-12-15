@@ -8,6 +8,7 @@ A confirmation, as Figma's `ConfirmDialog`: an `AlertDialog` (no ×; it closes t
   - `destructive` (the default), for what loses something: the destructive button tinted at rest (`danger-tint` and the red edge at 30%), never solid red. It opens with focus on Cancel; Enter doesn't confirm, and the action shows no ↵: a destructive confirmation never fires from a key pressed by habit. Tab to it, or click.
   - `primary`, for an action that loses nothing (Restore as a local copy, Convert to project, Move to trash): the primary button with ↵. It opens with focus on the action, and Enter presses it.
 - Say only what applies: build the consequence from what the item has (its subtasks' count, its task note), and say a part you can't know conditionally ("If it has subtasks, they go too").
+- A dialog laid out as this one but holding its own choices (the calendar's `ScopeDialog`, which also asks for non-destructive changes with a `primary` action) takes its body layout, the description's lines and the tinted action from `confirmDialogStyles`.
 
 Controlled like `Dialog` (`open`, `onOpenChange`, `onOpenChangeComplete` once its animation ends, and `finalFocus`, where focus goes when it closes), so the app shows it with `useModals().open((props) => <ConfirmDialog {...props} …/>)`; the app's `useConfirm()` does that.
 

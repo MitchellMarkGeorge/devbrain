@@ -4,7 +4,7 @@ import { TasksView } from '../components/views/TasksView';
 
 /**
  * The tasks page (`/app/$workspaceId/tasks`, Figma `7155:5231`, `7158:9538`, `7158:14338`): the
- * toolbar (Filter, Sort, the view, New Task) over the list, the group view or the board, each
+ * toolbar (Filter, Sort, the view, New task) over the list, the group view or the board, each
  * reading its state from the URL.
  */
 export function TasksPage() {

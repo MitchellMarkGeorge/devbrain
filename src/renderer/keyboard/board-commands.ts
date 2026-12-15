@@ -28,6 +28,13 @@ export interface BoardKeyTarget<Item> {
   /** toggles the focused card's selection */
   toggleSelected?(): void;
   clearSelection?(): void;
+  /**
+   * moves focus `by` cards down its column (negative for up), selecting the cards between the one
+   * the extending began on and the one it lands on, as a list's Shift+↓ does
+   */
+  extendSelection?(by: number): void;
+  /** selects every loaded card */
+  selectAll?(): void;
 }
 
 /**
@@ -57,8 +64,8 @@ export interface BoardCommandActions<Item> {
  *
  * ↓ ↑ move between a column's cards, → ← between columns, Home End to a column's ends. In an
  * ambient scope they also work while focus is in no key scope (`ctx.ambient`), moving focus onto
- * the board, unless a widget that moves focus with arrows has it. The keys on a card (↵, `1`–`3`,
- * `f`, ⌘⌫) need focus on one.
+ * the board, unless a widget that moves focus with arrows has it, as do Shift+↓ ↑ (which select as
+ * they move) and ⌘A. The keys on a card (↵, `1`–`3`, `f`, ⌘⌫) need focus on one.
  *
  * While a card is picked up, every one of them steps aside, so dnd-kit's keys (← → to another
  * column, Space or ↵ to drop, Esc) reach it.
@@ -102,6 +109,24 @@ export function boardCommands<Item>(
       (ctx) => onCard(ctx) && board()?.toggleSelected !== undefined,
     ),
     command(
+      'board.extendDown',
+      'Extend the selection down',
+      () => board()?.extendSelection?.(1),
+      (ctx) => moves(ctx) && board()?.extendSelection !== undefined,
+    ),
+    command(
+      'board.extendUp',
+      'Extend the selection up',
+      () => board()?.extendSelection?.(-1),
+      (ctx) => moves(ctx) && board()?.extendSelection !== undefined,
+    ),
+    command(
+      'board.selectAll',
+      'Select all',
+      () => board()?.selectAll?.(),
+      () => free() && board()?.selectAll !== undefined,
+    ),
+    command(
       'board.clearSelection',
       'Clear selection',
       () => board()?.clearSelection?.(),
@@ -126,7 +151,7 @@ export function boardCommands<Item>(
       picker('row.openStatusMenu', 'Change status', 'status'),
       picker('row.openPriorityMenu', 'Change priority', 'priority'),
       picker('row.openDueMenu', 'Change due date', 'due'),
-      picker('row.openProjectMenu', 'Move to project', 'project'),
+      picker('row.openProjectMenu', 'Change project', 'project'),
     );
   }
   if (open) {

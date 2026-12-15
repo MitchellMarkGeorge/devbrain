@@ -140,7 +140,7 @@ describe('onboarding', () => {
         ),
       );
       expect(dialog.textContent).toContain('This folder isn’t a DevBrain workspace');
-      click(byText(dialog, 'button', 'Choose Another Folder'));
+      click(byText(dialog, 'button', 'Choose another folder'));
       await eventually(() => expect(main.callsTo('workspaces.importFolder')).toHaveLength(2));
     });
 
@@ -293,9 +293,9 @@ describe('an open that fails', () => {
     await app.router.navigate({ to: '/app/$workspaceId', params: { workspaceId: HOME } });
     await eventually(() => expect(app.text()).toContain('Home couldn’t be updated'));
     expect(main.open).toBeNull();
-    expect(app.text()).toContain('Show Log File');
+    expect(app.text()).toContain('Show log file');
 
-    click(byText(app.container, 'button', 'Choose a Workspace'));
+    click(byText(app.container, 'button', 'Choose a workspace'));
     await eventually(() => expect(app.text()).toContain('Welcome back'));
   });
 
@@ -306,7 +306,7 @@ describe('an open that fails', () => {
     ]);
     const app = startApp(main, { url: `/app/${WORK}` });
     await eventually(() => expect(app.text()).toContain('Can’t find Work’s folder'));
-    click(byText(app.container, 'button', 'Choose a Workspace'));
+    click(byText(app.container, 'button', 'Choose a workspace'));
     await eventually(() => expect(app.text()).toContain('Recent workspaces'));
   });
 

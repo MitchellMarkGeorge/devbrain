@@ -17,6 +17,7 @@ import { Icon } from '../../ui/Icon';
 import { SwatchDot } from '../../ui/SwatchDot';
 import {
   PropertyField,
+  PropertyGroup,
   PropertyItem,
   PropertyList,
   PropertyRow,
@@ -212,6 +213,47 @@ export const List: Story = {
       </PropertyList>
     </div>
   ),
+};
+
+/**
+ * A rail's groups (`PropertyGroup`): the group's label and the rows' names in 12px
+ * `muted-foreground`, a step behind the values. Labels are text, so never the placeholder grey
+ */
+export const Groups: Story = {
+  render: () => (
+    <Stack gap="6" style={{ width: 300 }}>
+      <PropertyGroup label="Properties">
+        <PropertyList>
+          <PropertyItem label="Status">
+            <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />
+            In progress
+          </PropertyItem>
+          <PropertyItem label="Due date">
+            <Icon icon={CalendarDate} size={14} />
+            Fri, Jun 26
+          </PropertyItem>
+          <PropertyItem label="Start date" empty>
+            Add start date
+          </PropertyItem>
+        </PropertyList>
+      </PropertyGroup>
+      <PropertyGroup label="Linked">
+        <PropertyList>
+          <PropertyItem label="Project">
+            <SwatchDot color="amber" />
+            Auth Overhaul
+          </PropertyItem>
+        </PropertyList>
+      </PropertyGroup>
+    </Stack>
+  ),
+  globals: { theme: 'dark' },
+};
+
+export const GroupsLight: Story = {
+  ...Groups,
+  name: 'Groups (light)',
+  globals: { theme: 'light' },
 };
 
 /**

@@ -21,7 +21,7 @@ export interface ListRowSkeletonProps extends Omit<ComponentProps<'div'>, 'child
 }
 
 /**
- * A `ListRow` while its list loads, drawn on `ListRow`'s own grid and classes, so each placeholder
+ * A `ListRow` while its list loads, drawn on `ListRow`'s own row, cell and classes, so each placeholder
  * sits where the row's part will: the glyph in its 24px slot 32px in, the title (and an excerpt),
  * then the pills and the meta's column on the right. `NoteRowSkeleton`, `ProjectRowSkeleton` and
  * `TrashRowSkeleton` set it up as their rows are.
@@ -43,25 +43,27 @@ export function ListRowSkeleton({
       className={cn(styles.row, compact && styles.compact, styles.placeholder, className)}
       {...props}
     >
-      <span className={styles.icon}>
-        <Skeleton shape="icon" width={iconSize} height={iconSize} />
-      </span>
-      <div className={styles.main}>
-        <Skeleton width={titleWidth} height={12} />
-        {excerptWidth != null && <Skeleton width={excerptWidth} height={12} />}
-      </div>
-      {(pills.length > 0 || meta) && (
-        <div className={styles.side}>
-          {pills.map((width, index) => (
-            <Skeleton key={index} shape="circle" width={width} height={20} />
-          ))}
-          {meta && (
-            <span className={styles.placeholderMeta} style={{ minWidth: metaWidth }}>
-              <Skeleton width={40} height={12} />
-            </span>
-          )}
+      <div className={styles.cell}>
+        <span className={styles.icon}>
+          <Skeleton shape="icon" width={iconSize} height={iconSize} />
+        </span>
+        <div className={styles.main}>
+          <Skeleton width={titleWidth} height={12} />
+          {excerptWidth != null && <Skeleton width={excerptWidth} height={12} />}
         </div>
-      )}
+        {(pills.length > 0 || meta) && (
+          <div className={styles.side}>
+            {pills.map((width, index) => (
+              <Skeleton key={index} shape="circle" width={width} height={20} />
+            ))}
+            {meta && (
+              <span className={styles.placeholderMeta} style={{ minWidth: metaWidth }}>
+                <Skeleton width={40} height={12} />
+              </span>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

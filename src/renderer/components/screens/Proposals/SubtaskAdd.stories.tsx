@@ -1,6 +1,6 @@
 /**
  * A proposal, not the design system: ways to add a subtask on the task page, under its subtasks.
- * Today it is `QuickAddRow`: "+ Add subtask…", which, typing, takes the focused row's tint and ring,
+ * It was `QuickAddRow` (removed in the 4.4 review, as no page used it): "+ Add subtask…", which, typing, takes the focused row's tint and ring,
  * a status icon, the default priority and date drawn as text, and a ↵ key. The same section in each:
  *
  * - **A. The row to be**: typing draws the subtask as its row will look, with no box: a status
@@ -23,7 +23,6 @@ import { StatusIcon } from '../../entities/StatusIcon';
 import { DetailSection } from '../../detail/DetailSection';
 import { ProgressRing } from '../../ui/ProgressRing';
 import { TaskList } from '../../lists/TaskList';
-import { QuickAddRow } from '../../lists/QuickAddRow';
 import { sampleTask } from '../../lists/TaskRow/fixtures';
 import { storyDay } from '../../lib/story-dates';
 import styles from './SubtaskAdd.module.css';
@@ -87,22 +86,6 @@ const pills = (
     </EntityPill>
   </>
 );
-
-/** Today: the ring, a status icon, the priority and date as text, and ↵ */
-export const Today: Story = {
-  render: () => (
-    <Section caption="Today: QuickAddRow, typing">
-      <QuickAddRow
-        compact
-        placeholder="Add subtask…"
-        state="typing"
-        defaultValue="Email the finance team"
-        priority={TaskPriority.LOW}
-        date="Jun 24"
-      />
-    </Section>
-  ),
-};
 
 /** A. At rest: "+ Add subtask" in the placeholder grey, where the next row will be */
 export const RowToBeAtRest: Story = {

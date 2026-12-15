@@ -17,6 +17,9 @@ import { Field } from '../Field';
 import { Input } from '../Input';
 import styles from './ConfirmDialog.module.css';
 
+/** its body's layout and its action's tint, for a dialog laid out as it is (the calendar's ScopeDialog) */
+export { styles as confirmDialogStyles };
+
 export interface ConfirmDialogProps {
   /** a question naming the thing: "Delete task forever?", "Disconnect Linear?" */
   title: ReactNode;

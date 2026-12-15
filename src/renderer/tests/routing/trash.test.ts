@@ -410,7 +410,7 @@ describe('the trash page', () => {
       expect(document.body.textContent).toContain('Couldn’t delete “Sprint 14 retro”'),
     );
     expect(app.path()).toBe(`/app/${WORK}/trash`);
-    // back in the list once the failed delete's refetch has answered
+    // Trash draws the list again after the move there: the row is back once it has
     await eventually(() => expect(row('Sprint 14 retro')).toBeDefined());
   });
 

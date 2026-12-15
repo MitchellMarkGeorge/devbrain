@@ -14,8 +14,7 @@
   }
   /* keyboard focus on the title rings the whole card */
   .card:has(.title:focus-visible) {
-    border-color: var(--ring);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--shadow-focus);
   }
 
   /* one row, like a task row: icon, title, then pills and the edit time on the right */

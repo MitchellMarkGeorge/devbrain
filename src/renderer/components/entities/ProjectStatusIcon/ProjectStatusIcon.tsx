@@ -34,6 +34,11 @@ export interface ProjectStatusIconProps {
   /** 16px (the default), 12px inside a Badge or EntityPill */
   size?: number;
   className?: string;
+  /**
+   * hidden from screen readers: the icon sits beside its own name ("In progress" in a pill or a
+   * menu item), which would otherwise be read twice
+   */
+  decorative?: boolean;
 }
 
 /**
@@ -42,12 +47,42 @@ export interface ProjectStatusIconProps {
  * It carries the status's name for screen readers. Shown in the status pill on project cards,
  * rows and headers; health is not shown for now (`HealthIcon`).
  */
-export function ProjectStatusIcon({ status, size = 16, className }: ProjectStatusIconProps) {
+export function ProjectStatusIcon({
+  status,
+  size = 16,
+  className,
+  decorative,
+}: ProjectStatusIconProps) {
+  // a decorative icon has no name: FilledCheck and CoreCircle drop their role, Icon hides itself
+  const hidden = decorative
+    ? { role: undefined, 'aria-label': undefined, 'aria-hidden': true as const }
+    : {};
   const label = PROJECT_STATUS_LABELS[status];
   const classes = cn(projectStatusIconVariants({ status }), className);
   if (status === ProjectStatus.COMPLETED)
-    return <FilledCheck size={size} label={label} className={classes} />;
+    return (
+      <FilledCheck
+        size={size}
+        label={decorative ? undefined : label}
+        className={classes}
+        {...hidden}
+      />
+    );
   if (status === ProjectStatus.ACTIVE)
-    return <CoreCircle size={size} label={label} className={classes} />;
-  return <Icon icon={ICONS[status]} size={size} label={label} className={classes} />;
+    return (
+      <CoreCircle
+        size={size}
+        label={decorative ? undefined : label}
+        className={classes}
+        {...hidden}
+      />
+    );
+  return (
+    <Icon
+      icon={ICONS[status]}
+      size={size}
+      label={decorative ? undefined : label}
+      className={classes}
+    />
+  );
 }

@@ -34,17 +34,28 @@ import {
 } from '@renderer/components';
 import { usePlatformWords } from '@renderer/components/lib/platform';
 import { trpc } from '@renderer/ipc';
+import { useCommandShortcut } from '@renderer/keyboard';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useSetWorkspaceSetting } from '@renderer/shared/hooks/use-set-workspace-setting';
 import { monthTitle, type DayRange } from '../../lib/range';
 import type { CalendarViewParam } from '../../api/search';
 import styles from './CalendarHeader.module.css';
 
-const VIEW_ITEMS: { value: CalendarViewParam; label: string; keys: string }[] = [
-  { value: 'day', label: 'Day', keys: 'D' },
-  { value: 'week', label: 'Week', keys: 'W' },
-  { value: 'month', label: 'Month', keys: 'M' },
+const VIEW_ITEMS: { value: CalendarViewParam; label: string; command: string }[] = [
+  { value: 'day', label: 'Day', command: 'calendar.view.day' },
+  { value: 'week', label: 'Week', command: 'calendar.view.week' },
+  { value: 'month', label: 'Month', command: 'calendar.view.month' },
 ];
+
+// a view's item in the view menu, with the key the keymap binds to it
+function ViewItem({ item }: { item: (typeof VIEW_ITEMS)[number] }) {
+  const keys = useCommandShortcut(item.command, { as: 'menu' });
+  return (
+    <DropdownMenuRadioItem value={item.value} icon={CalendarDate} shortcut={keys}>
+      {item.label}
+    </DropdownMenuRadioItem>
+  );
+}
 
 const STEP_LABELS: Record<CalendarViewParam, [string, string]> = {
   month: ['Previous month', 'Next month'],
@@ -165,6 +176,7 @@ export function CalendarHeaderEnd({
   onViewChange: (view: CalendarViewParam) => void;
   onToday: () => void;
 }) {
+  const todayKeys = useCommandShortcut('calendar.today', { as: 'menu' });
   return (
     <div className={styles.end}>
       {children}
@@ -182,24 +194,22 @@ export function CalendarHeaderEnd({
             </Button>
           }
         />
-        <DropdownMenuContent align="end" width="sm" data-testid="calendar-view-menu">
+        <DropdownMenuContent
+          align="end"
+          width="sm"
+          aria-label="View"
+          data-testid="calendar-view-menu"
+        >
           <DropdownMenuRadioGroup
             value={view}
             onValueChange={(value) => onViewChange(value as CalendarViewParam)}
           >
             {VIEW_ITEMS.map((item) => (
-              <DropdownMenuRadioItem
-                key={item.value}
-                value={item.value}
-                icon={CalendarDate}
-                shortcut={item.keys}
-              >
-                {item.label}
-              </DropdownMenuRadioItem>
+              <ViewItem key={item.value} item={item} />
             ))}
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuItem icon={Today} shortcut="T" onClick={onToday}>
+          <DropdownMenuItem icon={Today} shortcut={todayKeys} onClick={onToday}>
             Go to today
           </DropdownMenuItem>
         </DropdownMenuContent>
@@ -299,7 +309,12 @@ export function CalendarFilterMenu({
           )
         }
       />
-      <DropdownMenuContent align="start" width="sm" data-testid="calendar-filter">
+      <DropdownMenuContent
+        align="start"
+        width="sm"
+        aria-label="Filter"
+        data-testid="calendar-filter"
+      >
         {groups.map((group, index) => {
           const account = group[0].sourceId === null ? null : accountOf(group[0]);
           return (

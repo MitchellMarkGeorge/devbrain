@@ -120,8 +120,7 @@ const lines: string[] = [
       ['xl', 20, 28],
       ['2xl', 24, 32],
       ['3xl', 30, 36],
-      // titles by job: a section's, a page's or a detail's, Home's greeting
-      ['title-section', 24, 32],
+      // titles by job: a page's or a detail's, Home's greeting
       ['title-page', 28, 36],
       ['title-greeting', 36, 44],
       // a create dialog's title, typed in a large borderless field
@@ -135,7 +134,6 @@ const lines: string[] = [
   '  --font-weight-medium: 500;',
   '  --font-weight-semibold: 600;',
   '  --tracking-tight: -0.025em;',
-  '  --tracking-widest: 0.1em;',
 ];
 
 for (const [family, title] of [
@@ -170,7 +168,6 @@ lines.push(
   ...domain
     .filter((t) => typeof t.value === 'string')
     .map((t) => `  --${t.name}: ${resolve(t.value, 'dark')};`),
-  '  --platform-github: var(--neutral-200);',
   '}',
 );
 

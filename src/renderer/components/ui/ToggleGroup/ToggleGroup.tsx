@@ -1,12 +1,31 @@
-import { createContext, forwardRef, useContext, useId, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  forwardRef,
+  useContext,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { ToggleGroup as BaseToggleGroup } from '@base-ui/react/toggle-group';
 import { Toggle } from '@base-ui/react/toggle';
 import { m } from 'motion/react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { DURATION, EASE, SIZE } from '@renderer/styles/tokens';
 import { cn, mergeClassName } from '../../lib/cn';
+import { mergeRefs } from '../../lib/merge-refs';
 import { renderIcon, type IconSource } from '../Icon';
 import styles from './ToggleGroup.module.css';
+
+// scrolls the nearest scroller only (the group), not the page: `container` is in Chromium since
+// 140 (Electron 45 ships newer), not yet in TypeScript's DOM types
+const CHOSEN_INTO_VIEW: ScrollIntoViewOptions & { container?: 'all' | 'nearest' } = {
+  inline: 'nearest',
+  block: 'nearest',
+  container: 'nearest',
+};
 
 export const toggleGroupVariants = cva(styles.group, {
   variants: {
@@ -62,7 +81,7 @@ const SLIDE = {
 /**
  * An immediate choice from a short set: list/board, 12/24 hour, a calendar range, a page's views.
  * One item is always chosen, and its thumb slides to the item chosen next. Name the group with
- * `aria-label`. For page sections use `Tabs`.
+ * `aria-label`.
  */
 export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(function ToggleGroup(
   { variant, size, value, defaultValue, onValueChange, items, className, children, ...props },
@@ -71,10 +90,18 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(function
   const id = useId();
   const [uncontrolled, setUncontrolled] = useState(defaultValue ?? items?.[0]?.value);
   const current = value ?? uncontrolled;
+  const group = useRef<HTMLDivElement>(null);
+  const groupRef = useMemo(() => mergeRefs(group, ref), [ref]);
+  // views short of room scroll sideways (their CSS): keep the chosen one in view
+  useLayoutEffect(() => {
+    const element = group.current;
+    if (variant !== 'views' || !element || element.scrollWidth <= element.clientWidth) return;
+    element.querySelector<HTMLElement>('[data-pressed]')?.scrollIntoView(CHOSEN_INTO_VIEW);
+  }, [variant, current]);
   return (
     <Thumb.Provider value={{ id, current, variant: variant ?? 'default' }}>
       <BaseToggleGroup<string>
-        ref={ref}
+        ref={groupRef}
         data-slot="toggle-group"
         data-variant={variant ?? 'default'}
         data-size={size ?? 'default'}
