@@ -154,21 +154,22 @@ export interface PropertyGroupProps extends Omit<ComponentPropsWithoutRef<'secti
    */
   headingLevel?: 2 | 3;
   /**
-   * draws no label: the heading stays for the page's outline and a screen reader, visually hidden.
-   * A `PropertyRail`'s groups, parted by its hairlines instead
+   * `false`: no heading, drawn or hidden. The group stays a `section` named by its label
+   * (`aria-label`), a region a screen reader finds by name. A `PropertyRail`'s groups, parted by its
+   * hairlines instead
    */
-  labelHidden?: boolean;
+  heading?: boolean;
 }
 
 /**
- * A named group of a page's rail: its label in the secondary grey, then its `PropertyList`. The
- * rail is a plain column of these, with no card around them: the values are pills, so they need no
- * frame.
+ * A named group of properties: its label in the secondary grey, a heading, then its `PropertyList`.
+ * In a page's rail (`PropertyRail`) it draws no heading (`heading={false}`), named by its
+ * `aria-label` alone.
  */
 export function PropertyGroup({
   label,
   headingLevel = 2,
-  labelHidden = false,
+  heading = true,
   className,
   children,
   ...props
@@ -176,7 +177,7 @@ export function PropertyGroup({
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
     <section aria-label={label} className={cn(styles.group, className)} {...props}>
-      <Heading className={labelHidden ? styles.hiddenLabel : styles.groupLabel}>{label}</Heading>
+      {heading && <Heading className={styles.groupLabel}>{label}</Heading>}
       {children}
     </section>
   );
