@@ -22,8 +22,10 @@
   .row:hover {
     background: var(--row-selected);
   }
+  /* keyboard focus: the hover fill, outlined in `focus-ring`, as a list's rows */
   .row:focus-visible {
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    background: var(--row-selected);
+    box-shadow: inset 0 0 0 1px var(--focus-ring);
   }
   .glyph {
     grid-area: glyph;

@@ -52,7 +52,7 @@
   }
   .button:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--shadow-focus);
   }
   .button[data-disabled] {
     opacity: 0.5;

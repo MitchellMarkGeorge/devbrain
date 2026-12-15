@@ -27,7 +27,7 @@
   }
   .textButton:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--shadow-focus);
   }
   /* the Header row switch: a 22×12 track, its thumb right and the track filled while it's on */
   .switch {

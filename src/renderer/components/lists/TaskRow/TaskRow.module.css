@@ -174,13 +174,14 @@
     border-bottom-right-radius: 0;
   }
   /*
-   * keyboard focus: the hover fill, outlined in the accent at 70% (a 1px line, no halo). An inset
-   * shadow, as the app's other focus rings are shadows: it takes no room, so the row needs no border
+   * keyboard focus: the hover fill, outlined in the accent (`focus-ring`: a 1px line, no halo; at
+   * 70% it fell just under 3:1). An inset shadow, as the app's other focus rings are shadows: it
+   * takes no room, so the row needs no border
    */
   .row:focus-visible,
   .row[data-state='focus'] {
     z-index: 1;
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--focus-ring) 70%, transparent);
+    box-shadow: inset 0 0 0 1px var(--focus-ring);
   }
 
   /*

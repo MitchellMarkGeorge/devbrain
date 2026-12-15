@@ -221,7 +221,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: color-mix(in oklab, var(--swatch-blue) 15%, transparent);
+    background: var(--accent-tint);
     pointer-events: none;
   }
 
@@ -317,7 +317,7 @@
   /* the text selection; `data-selection` draws it in pictures of the editor */
   .content ::selection,
   .content [data-selection] {
-    background: color-mix(in oklab, var(--swatch-blue) 35%, transparent);
+    background: color-mix(in oklab, var(--accent) 35%, transparent);
   }
   .content [data-selection] {
     border-radius: 1px;

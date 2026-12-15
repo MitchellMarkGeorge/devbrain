@@ -87,7 +87,7 @@
     border: 0;
     border-radius: var(--radius-lg);
     background: none;
-    color: var(--placeholder-foreground);
+    color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     text-align: left;
     cursor: pointer;
@@ -97,7 +97,7 @@
   }
   .trigger:hover {
     background: var(--hover);
-    color: var(--muted-foreground);
+    color: var(--foreground);
   }
   .trigger:focus-visible {
     outline: none;

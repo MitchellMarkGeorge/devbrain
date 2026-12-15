@@ -72,6 +72,23 @@ const SWATCHES = ['red', 'amber', 'green', 'blue', 'indigo', 'pink'];
 // an event block: its calendar's colour mixed into the panel (`event-tint-amount`), and deeper
 // when pointed at or its card is open (`event-tint-amount-hover`)
 const EVENT_SURFACES = SWATCHES.flatMap((s) => [`event-${s}`, `event-${s}-hover`]);
+// a synced Google event is tinted the same way from Google's own colour (`EVENT_COLORS`), read
+// out of the provider's schema as its text, as the script runs outside the app's module paths
+const GOOGLE_EVENT_COLOURS = Object.fromEntries(
+  [
+    ...(
+      /EVENT_COLORS[^{]*\{([^}]*)\}/.exec(
+        readFileSync('src/main/core/integrations/providers/google-calendar/schema.ts', 'utf8'),
+      )?.[1] ?? ''
+    ).matchAll(/'(\d+)':\s*'(#[0-9a-f]{6})'/gi),
+  ].map(([, id, hex]) => [`google-${id}`, hex]),
+);
+if (Object.keys(GOOGLE_EVENT_COLOURS).length === 0)
+  throw new Error("Google's event colours not found");
+const GOOGLE_EVENT_SURFACES = Object.keys(GOOGLE_EVENT_COLOURS).flatMap((g) => [
+  `event-${g}`,
+  `event-${g}-hover`,
+]);
 
 /**
  * Surfaces the stylesheets draw from tokens rather than name as one, written as the stylesheet
@@ -88,6 +105,22 @@ const DERIVED: Record<string, string> = {
         `event-${s}-hover`,
         `color-mix(in srgb, var(--swatch-${s}) var(--event-tint-amount-hover), var(--panel))`,
       ],
+    ]),
+  ),
+  ...Object.fromEntries(
+    Object.entries(GOOGLE_EVENT_COLOURS).flatMap(([g, hex]) => [
+      [`event-${g}`, `color-mix(in srgb, ${hex} var(--event-tint-amount), var(--panel))`],
+      [
+        `event-${g}-hover`,
+        `color-mix(in srgb, ${hex} var(--event-tint-amount-hover), var(--panel))`,
+      ],
+    ]),
+  ),
+  // a glyph in a user's colour (a project's folder, a callout's icon): `glyphColor`
+  ...Object.fromEntries(
+    SWATCHES.map((s) => [
+      `glyph-${s}`,
+      `color-mix(in srgb, var(--swatch-${s}) var(--entity-glyph-amount), black)`,
     ]),
   ),
   // IntegrationNotice: the tone at 9% (amber, what needs you); `info` is the field's fill
@@ -130,12 +163,15 @@ const CHECKS: Check[] = [
   { group: 'text', foreground: 'foreground-strong', surfaces: ['control-fill-hover'], min: TEXT },
   { group: 'text', foreground: 'date-today', surfaces: ['control-fill-hover'], min: TEXT },
   { group: 'text', foreground: 'on-primary', surfaces: ['primary'], min: TEXT },
-  // a placeholder stands for text not yet written: WCAG holds it to the text minimum too (1.4.3)
+  // a placeholder stands for text not yet written. WCAG 1.4.3 holds it to the text minimum, but
+  // the system keeps it at 3:1 on purpose, a step under the muted tier so an empty field never
+  // reads as filled: a deliberate exception, decided in phase 4's review (C4) and recorded in the
+  // README's text tiers. It covers placeholders only; a label in this grey is a failure (C5)
   {
     group: 'text',
     foreground: 'placeholder-foreground',
     surfaces: ['panel', 'card', 'dialog', 'muted', 'field-fill'],
-    min: TEXT,
+    min: NON_TEXT,
   },
   // the accent, red, amber and green as text (a link, a live figure, a destructive item, an
   // overdue or today date, "on track")
@@ -167,6 +203,14 @@ const CHECKS: Check[] = [
     surfaces: ['canvas', 'panel', 'card', 'dialog', 'overlay', 'hover', 'accent-tint'],
     min: NON_TEXT,
   },
+  // a focused row (TaskRow, ListRow and the compact rows): its inset 1px ring on the row's hover
+  // fill, on the page and in a sheet or popover (the accent at 70% fell just under 3:1)
+  {
+    group: 'controls',
+    foreground: 'focus-ring',
+    surfaces: ['hover', 'row-selected', 'row-selected@dialog', 'item-hover@overlay'],
+    min: NON_TEXT,
+  },
   // a checkbox's edge when it is there to be found (hover, focus): its rest is subdued on purpose
   {
     group: 'controls',
@@ -189,13 +233,14 @@ const CHECKS: Check[] = [
     min: NON_TEXT,
   },
   { group: 'controls', foreground: 'on-accent', surfaces: ['accent'], min: NON_TEXT },
-  // a switch that is off: its track is the boundary, its thumb on the track
-  {
+  // a switch that is off: its edge is the boundary (`check-edge-hover` at rest, `muted-foreground`
+  // on hover; the track alone is too faint to be one), its thumb on the track
+  ...['check-edge-hover', 'muted-foreground'].map((foreground) => ({
     group: 'controls',
-    foreground: 'switch-off',
+    foreground,
     surfaces: ['panel', 'card', 'dialog'],
     min: NON_TEXT,
-  },
+  })),
   {
     group: 'controls',
     foreground: 'switch-thumb',
@@ -219,6 +264,24 @@ const CHECKS: Check[] = [
     surfaces: GLYPH_SURFACES,
     min: NON_TEXT,
   })),
+  // a glyph in a user's colour (`glyphColor`): a project's folder in rows, cards, pills, the
+  // sidebar and search, a callout's icon
+  ...SWATCHES.map((s) => ({
+    group: 'glyphs',
+    foreground: `glyph-${s}`,
+    surfaces: [
+      ...GLYPH_SURFACES,
+      'canvas',
+      'sidebar-accent',
+      'nav-current@canvas',
+      'overlay',
+      'item-hover',
+      'dialog',
+      'control-fill',
+      'board-card',
+    ],
+    min: NON_TEXT,
+  })),
   // the control surface: text on buttons, pills, fields and the segmented control's thumb
   ...TEXT_TIERS.map((foreground) => ({
     group: 'surfaces',
@@ -234,10 +297,11 @@ const CHECKS: Check[] = [
     min: TEXT,
   })),
   // the calendar's event tints: the title (`foreground-strong`) and the time under it
-  ...['foreground-strong', 'muted-foreground'].map((foreground) => ({
+  // (`foreground`: the secondary grey fell under 4.5:1 on the deeper dark tints)
+  ...['foreground-strong', 'foreground'].map((foreground) => ({
     group: 'surfaces',
     foreground,
-    surfaces: EVENT_SURFACES,
+    surfaces: [...EVENT_SURFACES, ...GOOGLE_EVENT_SURFACES],
     min: TEXT,
   })),
   // notices: the text on the amber and neutral (`field-fill`) notices, and the amber glyph
@@ -278,32 +342,6 @@ const BOUNDARIES: Check[] = [
  */
 const KNOWN_FAILURES: Record<string, string> = {
   // phase 4's review (docs/design-system/proposals/quiet/review-4.2-4.4.md), fixed after triage
-  ...Object.fromEntries(
-    [
-      'dark switch-off on panel',
-      'dark switch-off on card',
-      'dark switch-off on dialog',
-      'light switch-off on panel',
-      'light switch-off on card',
-      'light switch-off on dialog',
-      'light switch-thumb on switch-off',
-      'light switch-thumb on switch-off@dialog',
-    ].map((key) => [key, '4.2 review, C1']),
-  ),
-  'light date-today on accent-tint': '4.2 review, C2',
-  'light warning on accent-tint': '4.2 review, C2',
-  'dark muted-foreground on event-amber-hover': '4.2 review, C3',
-  'dark muted-foreground on event-green-hover': '4.2 review, C3',
-  ...Object.fromEntries(
-    [
-      'dark placeholder-foreground on panel',
-      'dark placeholder-foreground on card',
-      'dark placeholder-foreground on dialog',
-      'dark placeholder-foreground on muted',
-      'dark placeholder-foreground on field-fill',
-      'light placeholder-foreground on muted',
-    ].map((key) => [key, '4.2 review, C4']),
-  ),
 };
 
 const opaque = (colour: Rgb) => (colour.alpha ?? 1) === 1;

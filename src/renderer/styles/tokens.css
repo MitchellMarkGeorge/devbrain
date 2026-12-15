@@ -47,6 +47,7 @@
   --amber-500: #fe9a00;
   --amber-600: #e17100;
   --amber-700: #bb4d00;
+  --amber-800: #973c00;
   --amber-900: #7b3306;
   --amber-950: #461901;
   --lime-500: #7ccf00;
@@ -287,6 +288,7 @@
   ); /* DevBrain addition */
   --event-tint-amount: 28%; /* DevBrain addition */
   --event-tint-amount-hover: 36%; /* DevBrain addition */
+  --entity-glyph-amount: 100%; /* DevBrain addition */
   --overlay-card: color-mix(in srgb, var(--white) 5%, transparent); /* DevBrain addition */
   --overlay-card-hover: color-mix(in srgb, var(--white) 8%, transparent); /* DevBrain addition */
   --group-band: color-mix(in srgb, var(--foreground) 4%, transparent); /* DevBrain addition */
@@ -407,7 +409,7 @@
     --check-edge: var(--neutral-400);
     --check-edge-hover: var(--neutral-500);
     --switch-off: color-mix(in srgb, black 14%, transparent);
-    --switch-thumb: var(--white);
+    --switch-thumb: var(--neutral-500);
     --nav-current: var(--white);
     --board-lane: color-mix(in srgb, var(--neutral-900) 3.5%, transparent);
     --board-card: var(--white);
@@ -416,6 +418,7 @@
     --board-card-edge-hover: var(--control-edge-hover);
     --event-tint-amount: 16%;
     --event-tint-amount-hover: 24%;
+    --entity-glyph-amount: 72%;
     --overlay-card: var(--white);
     --overlay-card-hover: var(--white);
     --group-band: color-mix(in srgb, var(--foreground) 5%, transparent);
@@ -448,7 +451,7 @@
     --sidebar-border: var(--neutral-200);
     --platform-linear-mark: #222326;
     --pinned-shadow: color-mix(in srgb, black 8%, transparent);
-    --warning: var(--amber-700);
+    --warning: var(--amber-800);
     --grid-line: color-mix(in srgb, var(--foreground) 10%, transparent);
     --grid-weekend: color-mix(in srgb, var(--foreground) 2%, transparent);
 
@@ -465,7 +468,7 @@
     --health-off-track: var(--red-600);
     --health-not-started: var(--neutral-500);
     --health-completed: var(--green-700);
-    --date-today: var(--amber-700);
+    --date-today: var(--amber-800);
     --date-overdue: var(--red-700);
     --syntax-keyword: var(--violet-700);
     --syntax-string: var(--emerald-700);
@@ -530,7 +533,7 @@
   --check-edge: var(--neutral-400);
   --check-edge-hover: var(--neutral-500);
   --switch-off: color-mix(in srgb, black 14%, transparent);
-  --switch-thumb: var(--white);
+  --switch-thumb: var(--neutral-500);
   --nav-current: var(--white);
   --board-lane: color-mix(in srgb, var(--neutral-900) 3.5%, transparent);
   --board-card: var(--white);
@@ -539,6 +542,7 @@
   --board-card-edge-hover: var(--control-edge-hover);
   --event-tint-amount: 16%;
   --event-tint-amount-hover: 24%;
+  --entity-glyph-amount: 72%;
   --overlay-card: var(--white);
   --overlay-card-hover: var(--white);
   --group-band: color-mix(in srgb, var(--foreground) 5%, transparent);
@@ -571,7 +575,7 @@
   --sidebar-border: var(--neutral-200);
   --platform-linear-mark: #222326;
   --pinned-shadow: color-mix(in srgb, black 8%, transparent);
-  --warning: var(--amber-700);
+  --warning: var(--amber-800);
   --grid-line: color-mix(in srgb, var(--foreground) 10%, transparent);
   --grid-weekend: color-mix(in srgb, var(--foreground) 2%, transparent);
 
@@ -588,7 +592,7 @@
   --health-off-track: var(--red-600);
   --health-not-started: var(--neutral-500);
   --health-completed: var(--green-700);
-  --date-today: var(--amber-700);
+  --date-today: var(--amber-800);
   --date-overdue: var(--red-700);
   --syntax-keyword: var(--violet-700);
   --syntax-string: var(--emerald-700);

@@ -96,6 +96,15 @@ export function cssColor(color: Swatch | string | null | undefined): string | un
 }
 
 /**
+ * A user's colour (what `cssColor` or `resolveColor` gave) as a glyph draws it: a project's folder,
+ * a callout's icon. As it is in dark; darker in light (`entity-glyph-amount`), so green and amber
+ * keep the 3:1 a glyph needs on white. Every coloured glyph takes its colour through this.
+ */
+export function glyphColor(color: string | undefined): string | undefined {
+  return color && `color-mix(in srgb, ${color} var(--entity-glyph-amount), black)`;
+}
+
+/**
  * An entity's colour as a component draws it: a swatch name becomes its token, a `#rrggbb` string (a
  * project's or calendar's colour from core) is checked with `hexColorSchema` and used as it is,
  * and anything else, null included, gives `fallback` (undefined by default), so a provider's free

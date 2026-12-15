@@ -5,14 +5,15 @@ import { toDateString } from '@common/dates';
 import type { Calendar, Project } from '@common/types';
 import {
   Button,
+  glyphColor,
   HomeCards,
   HomeMeetingRow,
   HomeRow,
   HomeRowNote,
   HomeSection,
+  Icon,
   NoteCard,
   Progress,
-  ProjectGlyph,
   PROJECT_STATUS_LABELS,
   ProviderTile,
   resolveColor,
@@ -194,7 +195,9 @@ function HomeProjectRow({ project }: { project: Project }) {
   const overdue = project.dueDate !== null && project.dueDate < toDateString(format.now);
   return (
     <HomeRow
-      icon={<ProjectGlyph color={resolveColor(project.color, 'blue') ?? 'blue'} />}
+      icon={
+        <Icon icon={Projects} style={{ color: glyphColor(resolveColor(project.color, 'blue')) }} />
+      }
       title={project.title}
       meta={
         project.dueDate ? dueText(project.dueDate, format) : PROJECT_STATUS_LABELS[project.status]
