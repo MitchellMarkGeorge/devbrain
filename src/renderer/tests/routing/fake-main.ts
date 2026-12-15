@@ -11,6 +11,7 @@ import type {
 import {
   defaultWorkspaceSettings,
   LinkState,
+  ProjectStatus,
   type Mention,
   type AppSettings,
   type SearchCounts,
@@ -67,6 +68,19 @@ export function workspace(
     settings: defaultWorkspaceSettings(),
     ...extra,
   };
+}
+
+// as core's `withTasks`: whether a project has a task the task filter matches (none given: yes).
+// A filter's own projectId (the page's chosen projects) must hold the project too.
+function hasTasks(
+  store: FakeTasks,
+  projectId: string,
+  withTasks: Record<string, unknown> | undefined,
+): boolean {
+  if (!withTasks) return true;
+  const chosen = withTasks.projectId;
+  if (chosen !== undefined && !([] as unknown[]).concat(chosen).includes(projectId)) return false;
+  return store.list({ ...withTasks, projectId } as never).length > 0;
 }
 
 class RemoteError extends Error {
@@ -565,10 +579,17 @@ export class FakeMain {
     };
     switch (path) {
       case 'projects.list': {
-        const filter = (args.filter ?? {}) as { status?: number; dueBefore?: string };
+        const filter = (args.filter ?? {}) as {
+          status?: number;
+          dueBefore?: string;
+          excludeCompleted?: boolean;
+          withTasks?: Record<string, unknown>;
+        };
         const items = store.projects
           .filter((p) => p.archivedAt === null)
+          .filter((p) => hasTasks(store, p.id, filter.withTasks))
           .filter((p) => filter.status === undefined || p.status === filter.status)
+          .filter((p) => !filter.excludeCompleted || p.status !== ProjectStatus.COMPLETED)
           .filter((p) => !filter.dueBefore || (p.dueDate !== null && p.dueDate < filter.dueBefore))
           .map((p) => ({ ...p, stats: store.statsOf(p.id) }));
         return [{ items, nextCursor: null }, []];
@@ -803,9 +824,14 @@ export class FakeMain {
     switch (path) {
       case 'projects.list': {
         if (!store || (!this.storeProjects && !store.projects.length)) return undefined;
-        const dueBefore = (args.filter as { dueBefore?: string } | undefined)?.dueBefore;
+        const { dueBefore, withTasks } =
+          (args.filter as
+            | { dueBefore?: string; withTasks?: Record<string, unknown> }
+            | undefined) ?? {};
         const projects = store.projects.filter(
-          (p) => !dueBefore || (p.dueDate !== null && p.dueDate < dueBefore),
+          (p) =>
+            (!dueBefore || (p.dueDate !== null && p.dueDate < dueBefore)) &&
+            hasTasks(store, p.id, withTasks),
         );
         return [page(projects), []];
       }

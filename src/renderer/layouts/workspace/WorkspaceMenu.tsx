@@ -5,7 +5,6 @@ import type { WorkspaceId } from '@common/ids';
 import { trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { swatchOf } from '@renderer/shared/lib/workspace/colors';
-import { useEveryPage } from '@renderer/shared/hooks/use-every-page';
 import { useOpenWorkspace } from '@renderer/shared/hooks/use-open-workspace';
 import { useOpenFolder } from '@renderer/features/workspaces/hooks/use-open-folder';
 import { workspacePagesOptions } from '@renderer/features/workspaces/api/queries';
@@ -18,13 +17,15 @@ import { workspacePagesOptions } from '@renderer/features/workspaces/api/queries
  *
  * The button names the open workspace (`useOpenWorkspace`), which the route has read before any
  * page draws, never from the list: the list is paged, and the open one may not be on the
- * pages loaded. The menu offers every workspace, loading the list page after page.
+ * pages loaded. The menu shows the list's first page (the route primes it) and "Show more…" for
+ * the next.
  */
 export function WorkspaceMenu() {
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   const navigate = useNavigate();
   const open = useOpenWorkspace();
-  const workspaces = useEveryPage(useInfiniteQuery(workspacePagesOptions()));
+  const list = useInfiniteQuery(workspacePagesOptions());
+  const workspaces = list.data?.pages.flatMap((page) => page.items) ?? [];
   const showInFolder = useMutation({
     ...trpc.workspace.showInFolder.mutationOptions(),
     onError: useMutationErrorToast('Couldn’t show the workspace’s folder'),
@@ -38,6 +39,9 @@ export function WorkspaceMenu() {
           name,
           color: swatchOf(color),
         }))}
+        hasMore={list.hasNextPage}
+        loadingMore={list.isFetchingNextPage}
+        onShowMore={() => void list.fetchNextPage()}
         current={workspaceId}
         onSelect={(id) =>
           navigate({ to: '/app/$workspaceId', params: { workspaceId: id as WorkspaceId } })
