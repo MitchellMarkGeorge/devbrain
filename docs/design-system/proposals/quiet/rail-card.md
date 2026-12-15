@@ -124,9 +124,10 @@ Overdue; then a project synced from Linear, with its Linear group:
   as `SettingsGroup` parts its rows. Stacked, every name already has 12px above it, so space alone
   (24px) reads as one more gap in one long list. A card for each group is three frames for what is
   one item's details.
-- **Each group keeps its name** for the page's outline and a screen reader: its `h2` stays, visually
-  hidden (`PropertyGroup`'s `labelHidden`, Part B), and the section keeps `aria-label`. The page's
-  headings don't change, so the routing tests that read the outline should keep passing.
+- **Each group keeps its name, not a heading** (the user, on Part B): the group is a `section` named
+  by its `aria-label`, a region a screen reader finds by name, with no `h2`, hidden or drawn
+  (`PropertyGroup`'s `heading={false}`). The page's outline is then the title and the column's
+  sections; the rail is not in it.
 
 ### 4. "+ Add", and an empty property
 
@@ -186,12 +187,12 @@ Overdue; then a project synced from Linear, with its Linear group:
 ## Part B, once approved (stacked PRs)
 
 1. **The component** (`components/detail/PropertyRow`): `PropertyList`'s `layout="stacked"`;
-   `PropertyGroup`'s `labelHidden` (the `h2` kept, visually hidden); a `PropertyRail` that draws the
+   `PropertyGroup`'s `heading={false}` (named by `aria-label` alone); a `PropertyRail` that draws the
    groups in the card with a hairline between them; a value with no glyph at 8px when stacked. Its
    stories and `PropertyRow.md`. The tokens `rail-card` and `rail-card-edge` in `tokens.json`.
 2. **The task page:** `TaskRail` in `PropertyRail`, stacked; `TaskPageLoading`'s rail; the layout's
    top alignment; **Screens/TaskDetail**'s rail stories. The sheet's `TaskPropertyList` is unchanged.
-   Routing tests: the page's outline (the rail's `h2`s still there) and the rail's contents.
+   Routing tests: the page's outline (the rail's groups out of it) and the rail's contents.
 3. **The project page:** `ProjectRail` and `ProjectOverviewSkeleton` the same; **Screens/Projects**'
    Overview.
 
@@ -206,3 +207,5 @@ Then the task and project e2e flows, and the website's screenshots where a page 
 3. **A pill's hover on the card** stays as it is: in light, its edge and words carry it.
 4. **A value with no glyph** ("2d ago") starts at 8px when stacked, not #465's 26px.
 5. **The sheet** stays a plain list.
+6. **No headings in the rail** (on Part B): each group is a `section` named by its `aria-label`, with
+   no `h2`, not even a visually hidden one.

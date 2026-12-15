@@ -16,7 +16,7 @@ import styles from './TaskRail.module.css';
 
 /**
  * The rail beside a task page's content, where the page is wide enough for it: a card
- * (`PropertyRail`) of named groups (`PropertyGroup`, their names kept as headings but not drawn, a
+ * (`PropertyRail`) of named groups (`PropertyGroup`, with no headings, each named by its `aria-label`, a
  * hairline between them), each property its name over the pill the page draws it with
  * (`useTaskPills`), so it reads as the pill rows under the title do, the same pills in a column.
  * Only what is set is there; "+ Add" ends Properties and adds the rest.
@@ -34,7 +34,7 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
   return (
     <PropertyRail className={className}>
-      <PropertyGroup label="Properties" labelHidden>
+      <PropertyGroup label="Properties" heading={false}>
         <PropertyList layout="stacked">
           <PropertyField label="Status">{pills.status}</PropertyField>
           {pills.priority && <PropertyField label="Priority">{pills.priority}</PropertyField>}
@@ -50,7 +50,7 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
         )}
       </PropertyGroup>
       {(pills.hasLink || pills.pullRequest) && (
-        <PropertyGroup label="Linked" labelHidden>
+        <PropertyGroup label="Linked" heading={false}>
           <PropertyList layout="stacked">
             {pills.hasLink && <PropertyField label={pills.linkKind}>{pills.link()}</PropertyField>}
             {pills.pullRequest && (
@@ -60,7 +60,7 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
         </PropertyGroup>
       )}
       {external && (
-        <PropertyGroup label={PROVIDER_LABELS[providerOf(external) ?? 'linear']} labelHidden>
+        <PropertyGroup label={PROVIDER_LABELS[providerOf(external) ?? 'linear']} heading={false}>
           <PropertyList layout="stacked">
             <PropertyField label="Issue">
               <SourcePill

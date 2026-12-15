@@ -84,7 +84,7 @@ describe('the task page', () => {
     ]);
   });
 
-  it('outlines the page without a jump: the title, then its sections and the rail’s groups', async () => {
+  it('outlines the page without a jump: the title, then its sections; the rail’s groups by name', async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
     const page = () => app.container.querySelector('[data-testid="task-page"]')!;
@@ -93,14 +93,13 @@ describe('the task page', () => {
       (heading) => `${heading.tagName} ${heading.textContent}`,
     );
     expect(outline[0]).toBe('H1 Implement OAuth2 PKCE flow');
-    // every heading under the title is one level down, in the content and in the rail
+    // every heading under the title is one level down: the column's sections
     expect(outline.slice(1).every((line) => line.startsWith('H2 '))).toBe(true);
-    expect(outline).toEqual(
-      expect.arrayContaining(['H2 Subtasks', 'H2 Task note', 'H2 Properties']),
-    );
-    // a rail's group is a section named as its heading reads
+    expect(outline).toEqual(expect.arrayContaining(['H2 Subtasks', 'H2 Task note']));
+    // the rail's groups have no heading: each is a section a screen reader finds by its name
+    expect(outline).not.toContain('H2 Properties');
     const properties = page().querySelector('section[aria-label="Properties"]')!;
-    expect(properties.querySelector('h2')?.textContent).toBe('Properties');
+    expect(properties.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
   });
 
   it("names the task's project from the task, though no picker lists it (completed)", async () => {
@@ -889,7 +888,7 @@ describe('the task page', () => {
       }
     });
 
-    it('draws its groups in one card, stacked, each keeping its heading', async () => {
+    it('draws its groups in one card, stacked, each named but with no heading', async () => {
       const linked = fakeTask('tsk_card', 'Write the guide', {
         linkedNoteId: 'nte_guide' as never,
       });
@@ -905,9 +904,8 @@ describe('the task page', () => {
       for (const section of [properties, links]) {
         expect(section.querySelector('dl')?.getAttribute('data-layout')).toBe('stacked');
       }
-      // the names aren't drawn, but stay headings for the page's outline
-      expect(properties.querySelector('h2')?.textContent).toBe('Properties');
-      expect(links.querySelector('h2')?.textContent).toBe('Linked');
+      // no headings: each group is named by its aria-label alone
+      expect(rail(app)!.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
     });
 
     it('draws an overdue due date in its tone', async () => {

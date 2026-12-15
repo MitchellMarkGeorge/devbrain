@@ -296,7 +296,7 @@ export const TaskDetailSynced: Story = {
 /**
  * Task detail beside its rail: a page wide enough (940px of page and up) puts the properties in a
  * card beside the content (`PropertyRail`), its groups (Properties, Linked) parted by a hairline,
- * their names kept as headings but not drawn; each property its name over the same pill as the pill
+ * with no headings, each named by its `aria-label`; each property its name over the same pill as the pill
  * rows, only what is set, and "+ Add" ending Properties. Nothing is above the title; a subtask's
  * parent is under it.
  */
@@ -342,7 +342,7 @@ export const TaskDetailRail: Story = {
         </div>
         <aside aria-label="Task details" style={{ width: 272, flex: 'none' }}>
           <PropertyRail>
-            <PropertyGroup label="Properties" labelHidden>
+            <PropertyGroup label="Properties" heading={false}>
               <PropertyList layout="stacked">
                 <PropertyField label="Status">
                   <EntityPill
@@ -373,7 +373,7 @@ export const TaskDetailRail: Story = {
                 />
               </div>
             </PropertyGroup>
-            <PropertyGroup label="Linked" labelHidden>
+            <PropertyGroup label="Linked" heading={false}>
               <PropertyList layout="stacked">
                 <PropertyField label="Event">
                   {/* its row names it, so the pill needs no "Linked to" */}
@@ -437,7 +437,7 @@ export const TaskDetailRailSynced: Story = {
         </div>
         <aside aria-label="Task details" style={{ width: 272, flex: 'none' }}>
           <PropertyRail>
-            <PropertyGroup label="Properties" labelHidden>
+            <PropertyGroup label="Properties" heading={false}>
               <PropertyList layout="stacked">
                 <PropertyField label="Status">
                   <PropertyValue glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
@@ -465,7 +465,7 @@ export const TaskDetailRailSynced: Story = {
                 </PropertyField>
               </PropertyList>
             </PropertyGroup>
-            <PropertyGroup label="Linked" labelHidden>
+            <PropertyGroup label="Linked" heading={false}>
               <PropertyList layout="stacked">
                 <PropertyField label="Event">
                   <EntityPill
@@ -480,7 +480,7 @@ export const TaskDetailRailSynced: Story = {
                 </PropertyField>
               </PropertyList>
             </PropertyGroup>
-            <PropertyGroup label="Linear" labelHidden>
+            <PropertyGroup label="Linear" heading={false}>
               <PropertyList layout="stacked">
                 <PropertyField label="Issue">
                   <SourcePill>ENG-124</SourcePill>
