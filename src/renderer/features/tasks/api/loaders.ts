@@ -6,7 +6,7 @@ import { isId } from '@common/ids';
 import type { RouterContext } from '@renderer/app/router';
 import { loadPage, primeLinks, primeMentions } from '@renderer/shared/api/loaders';
 import { groupDefs, PRIMED_GROUPS } from '../lib/groups';
-import { groupTasksQuery, subtasksQuery, taskTreeQuery } from './queries';
+import { groupTasksQuery, projectGroupsQuery, subtasksQuery, taskTreeQuery } from './queries';
 import {
   resolveTasksSearch,
   taskListInput,
@@ -64,7 +64,7 @@ export async function primeTasks(context: RouterContext, search: TasksSearch, sc
 }
 
 /** The view's first data: the list's first page, or the group view's projects and first groups. */
-async function primeView({ queryClient, trpc }: RouterContext, resolved: ResolvedTasksSearch) {
+async function primeView({ queryClient }: RouterContext, resolved: ResolvedTasksSearch) {
   if (resolved.view === 'list') {
     await queryClient.infiniteQuery({
       ...taskTreeQuery(taskListInput(resolved, today())),
@@ -72,16 +72,22 @@ async function primeView({ queryClient, trpc }: RouterContext, resolved: Resolve
     });
   }
   if (resolved.view === 'group') {
+    // the first page of project groups: the view asks for more as the last one comes into view
     const projects =
       resolved.groupBy === 'project'
         ? (
-            await queryClient.query({
-              ...trpc.projects.list.queryOptions({ limit: 200 }),
+            await queryClient.infiniteQuery({
+              ...projectGroupsQuery(resolved, today()),
               staleTime: 'static',
             })
-          ).items
-        : [];
-    const defs = groupDefs(resolved, today(), projects).slice(0, PRIMED_GROUPS);
+          ).pages[0]
+        : undefined;
+    const defs = groupDefs(
+      resolved,
+      today(),
+      projects?.items ?? [],
+      (projects?.nextCursor ?? null) !== null,
+    ).slice(0, PRIMED_GROUPS);
     await Promise.all(
       defs.map((def) =>
         queryClient.query({

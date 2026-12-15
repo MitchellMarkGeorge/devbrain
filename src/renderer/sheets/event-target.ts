@@ -30,7 +30,7 @@ export function occurrenceStartOf(
 export function asksInstance(event: Event, occurrenceStart: OriginalStart | undefined): boolean {
   if (occurrenceStart === undefined) return false;
   if (event.recurrenceRule !== null) {
-    const passedOver = (event.exdates ?? []).some((at) => sameOriginalStart(at, occurrenceStart));
+    const passedOver = event.exdates.some((at) => sameOriginalStart(at, occurrenceStart));
     return passedOver || !madeByRule(event, occurrenceStart);
   }
   // a series that stopped repeating, named by a start other than the one it kept
