@@ -1307,8 +1307,9 @@ without it; the rest have a renderer-side workaround noted above. Each follows `
   has, the first row highlighted so Enter picks it. A searched row draws as a loaded one, its
   title's matches in bold; each picker leaves out what it can't offer from `entity` (closed tasks,
   subtasks, synced parents). Project pickers do the same over the first page of open projects
-  (`projects.list`'s `excludeCompleted`), leaving completed ones out of what search finds; a
-  filter names its chosen projects by reading each (`projects.get`).
+  (`projects.list`'s `excludeCompleted`), leaving completed ones out of what search finds. A
+  list's Project filter offers every project, completed ones too (their tasks are still there to
+  filter to), and names its chosen projects by reading each (`projects.get`).
 - **R2 (later): `entities.summaries(ids)`** batch route if notes with many pills make per-pill
   `get` queries noticeable.
 
