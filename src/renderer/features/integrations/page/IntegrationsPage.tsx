@@ -77,6 +77,9 @@ export function IntegrationsPage() {
       (view === 'all' || connected.includes(entry)) && entry.name.toLowerCase().includes(needle),
   );
 
+  // one primary on the page: the first row that needs you (in the order drawn) has it, the rest
+  // are default buttons
+  let primaryTaken = false;
   const row = (entry: Entry) => {
     if (entry.type === 'planned') {
       return (
@@ -108,7 +111,13 @@ export function IntegrationsPage() {
           description={entry.blurb}
           state="available"
           action={
-            <Button size="sm" disabled={connecting} onClick={() => flows.connect(provider)}>
+            <Button
+              size="sm"
+              // which one: the page lists several "Connect"s
+              aria-label={`Connect ${entry.name}`}
+              disabled={connecting}
+              onClick={() => flows.connect(provider)}
+            >
               Connect
             </Button>
           }
@@ -124,6 +133,8 @@ export function IntegrationsPage() {
       time: format.formatTime,
     });
     const needs = health.needs;
+    const primary = needs != null && !primaryTaken;
+    if (needs) primaryTaken = true;
     return (
       <IntegrationRow
         key={provider}
@@ -135,7 +146,7 @@ export function IntegrationsPage() {
         action={
           needs && (
             <Button
-              variant="primary"
+              variant={primary ? 'primary' : 'default'}
               size="sm"
               icon={needs.authType === AuthType.API_KEY ? undefined : Restore}
               disabled={connecting}

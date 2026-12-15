@@ -10,7 +10,7 @@ import { Separator } from '@base-ui/react/separator';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { Check, ChevronRight, Search } from '../icons';
 import { cn, mergeClassName } from '../../lib/cn';
-import { useFormatKeys } from '../../lib/platform';
+import { useAriaKeyShortcuts, useFormatKeys } from '../../lib/platform';
 import { Icon, renderIcon, type IconSource } from '../Icon';
 import { ScrollArea } from '../ScrollArea';
 import styles from './DropdownMenu.module.css';
@@ -214,9 +214,11 @@ export function DropdownMenuItem({
   children,
   ...props
 }: DropdownMenuItemProps) {
+  const keyShortcuts = useAriaKeyShortcuts();
   return (
     <Menu.Item
       data-variant={variant ?? 'default'}
+      aria-keyshortcuts={keyShortcuts(shortcut)}
       className={mergeClassName(menuItemVariants({ variant, inset }), className)}
       {...props}
     >
@@ -251,8 +253,13 @@ export function DropdownMenuCheckboxItem({
   children,
   ...props
 }: DropdownMenuCheckboxItemProps) {
+  const keyShortcuts = useAriaKeyShortcuts();
   return (
-    <Menu.CheckboxItem className={mergeClassName(menuItemVariants(), className)} {...props}>
+    <Menu.CheckboxItem
+      aria-keyshortcuts={keyShortcuts(shortcut)}
+      className={mergeClassName(menuItemVariants(), className)}
+      {...props}
+    >
       {indicator === 'control' && (
         <Menu.CheckboxItemIndicator keepMounted className={styles.checkControl}>
           <Icon icon={Check} size={12} />
@@ -289,10 +296,12 @@ export function DropdownMenuRadioItem({
   children,
   ...props
 }: DropdownMenuRadioItemProps) {
+  const keyShortcuts = useAriaKeyShortcuts();
   // picking a value closes the menu, as an item does (Base UI keeps it open by default)
   return (
     <Menu.RadioItem
       closeOnClick={closeOnClick}
+      aria-keyshortcuts={keyShortcuts(shortcut)}
       className={mergeClassName(menuItemVariants(), className)}
       {...props}
     >
@@ -398,11 +407,15 @@ export function DropdownMenuEmpty({ className, ...props }: Menu.Empty.Props) {
   return <Menu.Empty className={mergeClassName(styles.empty, className)} {...props} />;
 }
 
-/** An item's shortcut, written as on macOS: a text child reads "Ctrl+D" on Windows and Linux. */
+/**
+ * An item's shortcut, written as on macOS: a text child reads "Ctrl+D" on Windows and Linux. It is
+ * hidden from screen readers, so the item's name is its label alone: the item carries the key as
+ * its `aria-keyshortcuts`.
+ */
 export function DropdownMenuShortcut({ className, children, ...props }: ComponentProps<'span'>) {
   const formatKeys = useFormatKeys();
   return (
-    <span className={cn(styles.shortcut, className)} {...props}>
+    <span className={cn(styles.shortcut, className)} aria-hidden {...props}>
       {typeof children === 'string' ? formatKeys(children) : children}
     </span>
   );

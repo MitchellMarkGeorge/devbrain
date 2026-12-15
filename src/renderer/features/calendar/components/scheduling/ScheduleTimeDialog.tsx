@@ -129,7 +129,7 @@ function ScheduleTime({ taskId, day }: { taskId: TaskId; day?: Date }) {
         <span className={styles.count} data-testid="schedule-time-count">
           {count === undefined ? '' : count === 0 ? 'Nothing scheduled' : `${count} scheduled`}
         </span>
-        <DialogClose render={<Button />}>Done</DialogClose>
+        <DialogClose render={<Button variant="primary" />}>Done</DialogClose>
       </footer>
     </>
   );

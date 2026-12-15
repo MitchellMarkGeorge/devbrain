@@ -7,3 +7,5 @@ A project's status, core's `ProjectStatus` enum (`status` prop), as a 16px glyph
 - It carries the status's name (`PROJECT_STATUS_LABELS`) for screen readers.
 
 **Base UI:** No Base UI part: an icon from `ui/icons` (`Circle`, `OnHold`) or the shared `CoreCircle` and `FilledCheck`.
+
+- `decorative` hides it from screen readers, where it sits beside its own name (a status pill, a menu item, a group's heading): there the name would be read twice.

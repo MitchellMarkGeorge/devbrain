@@ -9,12 +9,12 @@ import {
   AlertDialogTitle,
   Button,
   ConfirmDialogChoices,
+  confirmDialogStyles,
   VisuallyHidden,
 } from '@renderer/components';
 import { KeyScope } from '@renderer/keyboard';
 import type { ModalProps } from '@renderer/app/modals';
 import type { OccurrenceScope, ScopeChoice } from '../../lib/occurrence';
-import styles from './ScopeDialog.module.css';
 
 export interface ScopeDialogProps extends ModalProps {
   /** "Change a recurring event", "Delete Design Review?" */
@@ -38,8 +38,9 @@ export const SCOPE_LABELS: Record<OccurrenceScope, string> = {
 /**
  * Which occurrences of a series a change or delete applies to (Figma `7424:43188`, `7424:43411`):
  * radio cards for This event, This and following events and All events (those the change can't
- * apply to left out), then Cancel and the action. An alert dialog, like ConfirmDialog: it closes
- * through its buttons or Esc.
+ * apply to left out), then Cancel and the action: a delete's tinted as ConfirmDialog's, a change's
+ * the primary button. An alert dialog laid out as ConfirmDialog (its `confirmDialogStyles`): it
+ * closes through its buttons or Esc.
  */
 export function ScopeDialog({
   title,
@@ -57,7 +58,7 @@ export function ScopeDialog({
     <AlertDialog {...modal}>
       <AlertDialogContent data-testid="scope-dialog">
         <KeyScope name="dialog" />
-        <div className={styles.body}>
+        <div className={confirmDialogStyles.body}>
           <AlertDialogHeader>
             <AlertDialogTitle>{title}</AlertDialogTitle>
             <AlertDialogDescription>{description}</AlertDialogDescription>
@@ -74,9 +75,15 @@ export function ScopeDialog({
           />
         </div>
         <AlertDialogFooter>
-          <AlertDialogClose render={<Button variant="ghost" />}>Cancel</AlertDialogClose>
+          <AlertDialogClose render={<Button />}>Cancel</AlertDialogClose>
           <AlertDialogClose
-            render={<Button variant={destructive ? 'destructive' : 'default'} />}
+            render={
+              destructive ? (
+                <Button variant="destructive" className={confirmDialogStyles.action} />
+              ) : (
+                <Button variant="primary" />
+              )
+            }
             onClick={() => onChoose(scope)}
           >
             {actionLabel}

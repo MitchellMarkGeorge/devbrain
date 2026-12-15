@@ -74,7 +74,7 @@ export function ProjectsGroups({ resolved, filtered, onClearFilters }: ProjectsG
         heading: (
           <GroupHeading
             label={PROJECT_STATUS_LABELS[PROJECT_STATUS_OF[status]]}
-            icon={<ProjectStatusIcon status={PROJECT_STATUS_OF[status]} size={14} />}
+            icon={<ProjectStatusIcon status={PROJECT_STATUS_OF[status]} size={14} decorative />}
             // the count once every page has loaded; none while more are to come
             count={more ? undefined : projects.length}
           />

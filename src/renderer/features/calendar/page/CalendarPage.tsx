@@ -186,6 +186,9 @@ export function CalendarPage() {
   // the card a click opens beside what was clicked: no URL param and no history entry. Its item
   // is ringed while it is open, in place of the sheet's
   const [card, setCard] = useState<CardTarget | null>(null);
+  // whether a card was open when the current press began: the card's popover closes on the press's
+  // pointerdown (it traps focus, so Base UI dismisses it then), before its mousedown reaches the grid
+  const pressedWithCard = useRef(false);
   // the calendar's panel: what a card keeps inside, clear of a docked sheet
   const [panel, setPanel] = useState<HTMLDivElement | null>(null);
   const openCard = (target: CardTarget) => {
@@ -305,11 +308,15 @@ export function CalendarPage() {
             <div
               className={styles.view}
               // a press on the grid while a card is open only closes the card, as a click outside
-              // a popover does. The popover hears it first (on the document, capturing), so it
-              // is stopped on its way down, before the grid's own listener (on its element, as it
-              // bubbles) makes it a new event or a drag
-              onMouseDownCapture={(e) => card !== null && e.stopPropagation()}
-              onTouchStartCapture={(e) => card !== null && e.stopPropagation()}
+              // a popover does. The popover hears it first (on the document, capturing) and closes
+              // on its pointerdown, so whether a card was open is read then; its mousedown (or
+              // touchstart) is stopped on its way down, before the grid's own listener (on its
+              // element, as it bubbles) makes it a new event or a drag
+              onPointerDownCapture={() => {
+                pressedWithCard.current = card !== null;
+              }}
+              onMouseDownCapture={(e) => pressedWithCard.current && e.stopPropagation()}
+              onTouchStartCapture={(e) => pressedWithCard.current && e.stopPropagation()}
             >
               <CalendarView
                 view={resolved.view}

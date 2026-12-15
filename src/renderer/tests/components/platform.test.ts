@@ -69,4 +69,12 @@ describe('ariaKeyShortcuts', () => {
     expect(ariaKeyShortcuts('⌘↵', 'windows')).toBe('Control+Enter');
     expect(ariaKeyShortcuts('?', 'windows')).toBe('?');
   });
+
+  it('names keys already written for Windows and Linux, and gives no form for a sequence', () => {
+    expect(ariaKeyShortcuts('Ctrl+Backspace', 'windows')).toBe('Control+Backspace');
+    expect(ariaKeyShortcuts('Shift+1', 'linux')).toBe('Shift+1');
+    expect(ariaKeyShortcuts('⇧1', 'macos')).toBe('Shift+1');
+    expect(ariaKeyShortcuts('Esc', 'macos')).toBe('Escape');
+    expect(ariaKeyShortcuts('G T', 'macos')).toBeUndefined();
+  });
 });

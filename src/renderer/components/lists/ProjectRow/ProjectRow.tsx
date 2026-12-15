@@ -97,7 +97,7 @@ export const ProjectRow = forwardRef<HTMLDivElement, ProjectRowProps>(function P
       {...props}
     >
       {showStatus && (
-        <Badge muted icon={<ProjectStatusIcon status={project.status} size={12} />}>
+        <Badge muted icon={<ProjectStatusIcon status={project.status} size={12} decorative />}>
           {PROJECT_STATUS_LABELS[project.status]}
         </Badge>
       )}

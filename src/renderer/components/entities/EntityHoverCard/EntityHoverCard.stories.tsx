@@ -306,7 +306,7 @@ function storyCard(target: PillTarget) {
 export const InATaskRow: Story = {
   render: () => (
     <PillHoverCardsProvider renderCard={storyCard}>
-      <div style={{ maxWidth: 960 }}>
+      <div role="grid" aria-label="Tasks" style={{ maxWidth: 960 }}>
         <TaskRow task={BUSY_TASK} />
       </div>
     </PillHoverCardsProvider>

@@ -44,10 +44,13 @@ export function ItemMentionsSection({
   targetId,
   originalStart,
   page = false,
+  headingLevel,
 }: {
   targetId: MentionTargetId;
   originalStart?: OriginalStart;
   page?: boolean;
+  /** its heading's level: 2 where it sits directly under the page's title (a project's Overview) */
+  headingLevel?: 2 | 3;
 }) {
   const mentions = useQuery(mentionsQuery(targetId, originalStart));
   const openMention = useOpenMention();
@@ -57,6 +60,7 @@ export function ItemMentionsSection({
       mentions={mentions.data}
       onOpen={openMention}
       data-testid="mentions-section"
+      headingLevel={headingLevel}
       {...(page && { tone: 'quiet', spacing: 'page' })}
     />
   );

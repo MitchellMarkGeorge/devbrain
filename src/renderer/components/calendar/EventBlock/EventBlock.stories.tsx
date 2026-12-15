@@ -58,6 +58,28 @@ export const StatesLight: Story = {
   globals: { theme: 'light' },
 };
 
+/**
+ * The deepest tints, pointed at: amber, green and two of Google's own colours (Banana, Graphite).
+ * The time is in `foreground`, as the secondary grey fell under 4.5:1 on them in dark
+ */
+export const DeepTints: Story = {
+  name: 'Deep tints, pointed at',
+  render: (args) => (
+    <div style={{ display: 'grid', gap: 12 }}>
+      {(['amber', 'green', '#fbd75b', '#e1e1e1'] as const).map((color) => (
+        <EventBlock key={color} {...args} color={color} appearance="hover" style={{ height: 46 }} />
+      ))}
+    </div>
+  ),
+  globals: { theme: 'dark' },
+};
+
+export const DeepTintsLight: Story = {
+  ...DeepTints,
+  name: 'Deep tints, pointed at (light)',
+  globals: { theme: 'light' },
+};
+
 /** Reduced motion (the `motion: reduce` toolbar global): the tint changes at once */
 export const ReducedMotion: Story = {
   name: 'Reduced motion',

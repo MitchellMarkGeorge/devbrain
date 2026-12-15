@@ -22,13 +22,12 @@
     flex: none;
   }
   .slot:hover {
-    background: var(--row-selected);
+    background: var(--hover);
     color: var(--foreground);
   }
   .slot:focus-visible {
     outline: none;
-    border-color: var(--ring);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--shadow-focus);
   }
   .sizeLg {
     height: 60px;

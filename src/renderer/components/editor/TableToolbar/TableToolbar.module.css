@@ -8,10 +8,10 @@
     height: var(--control-sm);
     padding: 0 var(--space-2);
     border: 0;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     background: transparent;
     color: var(--muted-foreground);
-    font: var(--font-weight-medium) 13px / var(--text-sm-leading) var(--font-sans);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     white-space: nowrap;
     cursor: pointer;
     transition:
@@ -27,7 +27,7 @@
   }
   .textButton:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--shadow-focus);
   }
   /* the Header row switch: a 22×12 track, its thumb right and the track filled while it's on */
   .switch {
@@ -36,7 +36,7 @@
     width: 22px;
     height: 12px;
     border-radius: var(--radius-full);
-    background: var(--input);
+    background: var(--switch-off);
     transition: background-color var(--duration-normal);
   }
   .switch::after {

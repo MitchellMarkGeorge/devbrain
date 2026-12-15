@@ -1,22 +1,18 @@
 import type { ReactNode } from 'react';
 import { Calendar, CircleDot, Favorite, Delete } from '@renderer/components/ui/icons';
-import { ProjectStatus, type ProjectListItem } from '@common/types';
+import type { ProjectListItem } from '@common/types';
 import {
   DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  PROJECT_STATUS_LABELS,
-  PROJECT_STATUSES,
-  ProjectStatusIcon,
   SelectionBar,
   SelectionBarAction,
   ValueMenuContent,
-  type ValueMenuOption,
 } from '@renderer/components';
 import { useCommandShortcut, type ListPicker } from '@renderer/keyboard';
-import { DateItems } from '@renderer/features/tasks/components/menus/TaskMenus';
+import { DueDateAction } from '@renderer/features/tasks/components/menus/TaskMenus';
 import type { ProjectActions } from '../../hooks/use-project-actions';
+import { PROJECT_STATUS_OPTIONS } from '../ProjectStatusPill';
 import styles from './ProjectsView.module.css';
 
 /** The pickers the projects' bar has: a project has a status and a due date. */
@@ -33,14 +29,6 @@ export interface ProjectsSelectionBarProps {
 }
 
 const ABOVE = { side: 'top', align: 'start', sideOffset: 8 } as const;
-
-const STATUS_OPTIONS: ValueMenuOption<ProjectStatus>[] = PROJECT_STATUSES.map((status, i) => ({
-  value: status,
-  label: PROJECT_STATUS_LABELS[status],
-  icon: <ProjectStatusIcon status={status} />,
-  key: String(i + 1),
-  shortcut: String(i + 1),
-}));
 
 // a SelectionBar action that opens a menu: `menu` is its popup, open while `picker` is `kind`;
 // the key that opens it shows on the button
@@ -75,7 +63,7 @@ function MenuAction({
 
 /**
  * The selection bar over the projects list, as the tasks list's: the count, then Status (S), Due
- * (D) and Favorite (F) for every selected project, each key opening or running its button, Move
+ * date (D, the date picker) and Favorite (F) for every selected project, each key opening or running its button, Move
  * to trash under "more", and clear.
  */
 export function ProjectsSelectionBar({
@@ -86,6 +74,7 @@ export function ProjectsSelectionBar({
   onPickerChange,
 }: ProjectsSelectionBarProps) {
   const favoriteKeys = useCommandShortcut('row.favorite');
+  const trashKeys = useCommandShortcut('row.trash', { as: 'menu' });
   const allFavorites = projects.every((project) => project.favoritedAt);
   // the status every selected project shares, ticked in the menu
   const shared = projects.every((project) => project.status === projects[0]?.status)
@@ -112,24 +101,13 @@ export function ProjectsSelectionBar({
                 <ValueMenuContent
                   {...ABOVE}
                   label="Status"
-                  options={STATUS_OPTIONS}
+                  options={PROJECT_STATUS_OPTIONS}
                   value={shared}
                   onPick={(status) => actions.setStatusOf(projects, status)}
                 />
               }
             />
-            <MenuAction
-              {...menus}
-              icon={Calendar}
-              label="Due"
-              command="row.openDueMenu"
-              kind="due"
-              menu={
-                <DropdownMenuContent {...ABOVE} width="sm">
-                  <DateItems onPick={(date) => actions.setDueDateOf(projects, date)} />
-                </DropdownMenuContent>
-              }
-            />
+            <DueDateAction {...menus} onPick={(date) => actions.setDueDateOf(projects, date)} />
             <SelectionBarAction
               icon={Favorite}
               keys={favoriteKeys}
@@ -141,7 +119,7 @@ export function ProjectsSelectionBar({
         more={
           <DropdownMenuItem
             icon={Delete}
-            shortcut="⌘⌫"
+            shortcut={trashKeys}
             variant="destructive"
             onClick={() => {
               actions.trashAll(projects).then((moved) => {

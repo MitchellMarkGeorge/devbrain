@@ -148,6 +148,11 @@ export function PropertyAddMenu({ items, onAdd }: PropertyAddMenuProps) {
 export interface PropertyGroupProps extends Omit<ComponentPropsWithoutRef<'section'>, 'title'> {
   /** its name, a quiet label over it: "Properties", "Linked", "Linear" */
   label: string;
+  /**
+   * its name's heading level: 2 (the default) in a page's rail, beside the sections under the
+   * page's title (its h1); 3 where the group sits under an h2
+   */
+  headingLevel?: 2 | 3;
 }
 
 /**
@@ -155,10 +160,17 @@ export interface PropertyGroupProps extends Omit<ComponentPropsWithoutRef<'secti
  * rail is a plain column of these, with no card around them: the values are pills, so they need no
  * frame.
  */
-export function PropertyGroup({ label, className, children, ...props }: PropertyGroupProps) {
+export function PropertyGroup({
+  label,
+  headingLevel = 2,
+  className,
+  children,
+  ...props
+}: PropertyGroupProps) {
+  const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
     <section aria-label={label} className={cn(styles.group, className)} {...props}>
-      <span className={styles.groupLabel}>{label}</span>
+      <Heading className={styles.groupLabel}>{label}</Heading>
       {children}
     </section>
   );

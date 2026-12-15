@@ -31,7 +31,10 @@ function draw(props: Parameters<typeof EditorTitle>[0]) {
       createElement(EditorTitle, { suppressContentEditableWarning: true, ...props }, 'Draft'),
     ),
   );
-  return container.querySelector('h1')!;
+  // editable, the field inside the heading; shown only, the heading
+  return (
+    container.querySelector<HTMLElement>('h1 [role="textbox"]') ?? container.querySelector('h1')!
+  );
 }
 
 /** What an edit (a paste, a drop) left in the title, then the input event the browser sends. */
@@ -43,6 +46,20 @@ function edit(title: HTMLElement, html: string) {
 }
 
 describe('EditorTitle', () => {
+  it('is a heading holding a textbox named by aria-label while editable, so the heading reads as the title', () => {
+    const field = draw({ contentEditable: true, 'aria-label': 'Title' });
+    expect(field.getAttribute('role')).toBe('textbox');
+    expect(field.getAttribute('aria-label')).toBe('Title');
+    const heading = field.closest('h1')!;
+    expect(heading.hasAttribute('aria-label')).toBe(false);
+    expect(heading.textContent).toBe('Draft');
+    // shown only: the heading alone, named by its text
+    const shown = draw({ contentEditable: false, 'aria-label': 'Title' });
+    expect(shown.tagName).toBe('H1');
+    expect(shown.hasAttribute('aria-label')).toBe(false);
+    expect(shown.querySelector('[role="textbox"]')).toBeNull();
+  });
+
   it('is plaintext-only while editable', () => {
     expect(draw({ contentEditable: true }).getAttribute('contenteditable')).toBe('plaintext-only');
     expect(draw({ contentEditable: false }).getAttribute('contenteditable')).toBe('false');

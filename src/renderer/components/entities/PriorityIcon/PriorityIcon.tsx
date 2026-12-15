@@ -37,6 +37,11 @@ export interface PriorityIconProps {
   /** 16px in rows (the default), 12px inside pills */
   size?: number;
   className?: string;
+  /**
+   * hidden from screen readers: the icon sits beside its own name ("High" in a pill or a menu
+   * item), which would otherwise be read twice
+   */
+  decorative?: boolean;
 }
 
 /**
@@ -47,18 +52,26 @@ export interface PriorityIconProps {
  * Unlabelled in rows (it still names itself to screen readers); inside a Badge with its word on
  * detail pages.
  */
-export function PriorityIcon({ priority, size = 16, className }: PriorityIconProps) {
+export function PriorityIcon({
+  priority,
+  size = 16,
+  className,
+  decorative = false,
+}: PriorityIconProps) {
   const level = LEVELS[priority];
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      role="img"
+      role={decorative ? undefined : 'img'}
+      aria-hidden={decorative || undefined}
       aria-label={
-        priority === TaskPriority.NONE
-          ? PRIORITY_LABELS[priority]
-          : `${PRIORITY_LABELS[priority]} priority`
+        decorative
+          ? undefined
+          : priority === TaskPriority.NONE
+            ? PRIORITY_LABELS[priority]
+            : `${PRIORITY_LABELS[priority]} priority`
       }
       className={cn(priorityIconVariants({ priority }), className)}
     >

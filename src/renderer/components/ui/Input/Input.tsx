@@ -12,9 +12,10 @@ export interface InputProps extends BaseInput.Props {
   icon?: IconSource;
   /**
    * `bare`: a picker's search, part of the popover it is in: no box, 32px with a hairline under it
-   * that runs to the popover's edges
+   * that runs to the popover's edges. `inline`: a value edited in place among a sheet's properties
+   * (an event's location): 24px, 12px text, no box until pointed at or focused, then `hover`
    */
-  variant?: 'default' | 'bare';
+  variant?: 'default' | 'bare' | 'inline';
 }
 
 /**
@@ -31,13 +32,22 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       ref={ref}
       data-slot="input"
       aria-invalid={invalid || undefined}
-      className={mergeClassName(cn(styles.input, variant === 'bare' && styles.bare), className)}
+      className={mergeClassName(
+        cn(styles.input, variant === 'bare' && styles.bare, variant === 'inline' && styles.inline),
+        className,
+      )}
       {...props}
     />
   );
   if (icon == null) return input;
   return (
-    <span className={cn(styles.withIcon, variant === 'bare' && styles.bareWithIcon)}>
+    <span
+      className={cn(
+        styles.withIcon,
+        variant === 'bare' && styles.bareWithIcon,
+        variant === 'inline' && styles.inlineWithIcon,
+      )}
+    >
       {renderIcon(icon, SIZE['icon-button'])}
       {input}
     </span>
