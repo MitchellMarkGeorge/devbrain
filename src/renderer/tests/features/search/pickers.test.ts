@@ -493,6 +493,8 @@ describe('the project picker', () => {
         'No project',
       ]),
     );
+    // its first page holds every project, completed ones too
+    expect(inputsTo('projects.list')).toEqual([{ limit: 50 }]);
     render(createElement(Options, { value: ['prj_far', 'prj_done', 'prj_next'] }));
     await eventually(() => expect(labels()[2]).toBe('Next project'));
     expect(inputsTo('projects.get')).toEqual([
@@ -500,6 +502,39 @@ describe('the project picker', () => {
       { id: 'prj_done' },
       { id: 'prj_next' },
     ]);
+  });
+
+  it('a list filter finds completed projects too, as their tasks are still there', async () => {
+    main.routes.set('projects.list', () => [
+      { items: [projectRow('prj_1', 'First page project')], nextCursor: 'page2' },
+      [],
+    ]);
+    main.searchResults = [
+      found('project', projectRow('prj_growth', 'Growth project', ProjectStatus.COMPLETED)),
+    ];
+    function Filter() {
+      const field = useProjectFilterField([], vi.fn());
+      return createElement(
+        'div',
+        null,
+        createElement('input', {
+          'aria-label': 'Search projects',
+          value: field.query,
+          onChange: (event: { target: { value: string } }) =>
+            field.onQueryChange?.(event.target.value),
+        }),
+        createElement(
+          'ul',
+          null,
+          field.options.map((option) => createElement('li', { key: option.value }, option.label)),
+        ),
+      );
+    }
+    render(createElement(Filter));
+    const labels = () => [...container.querySelectorAll('li')].map((li) => li.textContent);
+    await eventually(() => expect(labels()).toContain('First page project'));
+    await type('Search projects', 'Growth');
+    await eventually(() => expect(labels()).toEqual(['Growth project', 'No project']));
   });
 });
 

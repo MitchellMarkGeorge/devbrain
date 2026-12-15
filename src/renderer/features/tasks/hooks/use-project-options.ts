@@ -27,19 +27,31 @@ export const openProjectsQuery = () =>
     limit: PICKER_SEARCH_LIMIT,
   });
 
+/**
+ * Every project, completed ones too, as a list's Project filter shows them while nothing is typed:
+ * the first page. A completed project's tasks are still there to filter to.
+ */
+export const filterProjectsQuery = () =>
+  trpc.projects.list.queryOptions({ limit: PICKER_SEARCH_LIMIT });
+
 /** What a project picker offers, and whether a search typed in it hasn't answered yet. */
 export interface ProjectChoices {
   projects: Project[];
   searching: boolean;
 }
 
-// the first page of open projects while nothing is typed, else the open ones search found
-function choicesOf(loaded: Project[] | undefined, search: PickerSearch<'project'>): ProjectChoices {
+// the first page loaded while nothing is typed, else what search found, open ones only for a
+// picker that files into a project (`openOnly`)
+function choicesOf(
+  loaded: Project[] | undefined,
+  search: PickerSearch<'project'>,
+  openOnly: boolean,
+): ProjectChoices {
   return {
     projects: search.results
       ? search.results
           .map((result) => result.entity)
-          .filter((project) => project.status !== ProjectStatus.COMPLETED)
+          .filter((project) => !openOnly || project.status !== ProjectStatus.COMPLETED)
       : (loaded ?? []),
     searching: search.searching,
   };
@@ -51,24 +63,24 @@ function choicesOf(loaded: Project[] | undefined, search: PickerSearch<'project'
  */
 export function useProjectChoices(enabled = true): ProjectChoices {
   const loaded = useQuery({ ...openProjectsQuery(), enabled });
-  return choicesOf(loaded.data?.items, usePickerSearch(['project'], enabled));
+  return choicesOf(loaded.data?.items, usePickerSearch(['project'], enabled), true);
 }
 
 /**
  * The projects a list's Project filter offers, for what is typed in its search row (`query`):
  * the ones it is filtered to first, each read by its id (`projects.get`) so it is named however
- * far down the list it is, completed or not, then the first page of open projects, or what search
- * found. Choosing one more reads just that one; a chosen one not read yet is left out until it is.
+ * far down the list it is, then the first page of projects, or what search found, completed ones
+ * included (`filterProjectsQuery`). Choosing one more reads just that one; a chosen one not read yet is left out until it is.
  */
 export function useProjectFilterChoices(query: string, chosen: readonly string[]): ProjectChoices {
-  const loaded = useQuery(openProjectsQuery());
+  const loaded = useQuery(filterProjectsQuery());
   const named = useQueries({
     queries: chosen
       .filter((id) => id !== 'none')
       .map((id) => trpc.projects.get.queryOptions({ id: id as ProjectId })),
     combine: (results) => results.flatMap((result) => (result.data ? [result.data] : [])),
   });
-  const choices = choicesOf(loaded.data?.items, useTypedSearch(query, ['project']));
+  const choices = choicesOf(loaded.data?.items, useTypedSearch(query, ['project']), false);
   const namedIds = new Set(named.map((project) => project.id));
   return {
     projects: [...named, ...choices.projects.filter((project) => !namedIds.has(project.id))],
@@ -87,7 +99,7 @@ export function toPickerProject(project: ProjectSummary): PickerProject {
 
 /**
  * A list's Project filter (the tasks' and the notes'): the projects it is filtered to, then the
- * first page of open projects or what its search row finds, then "No project" (`none`).
+ * first page of projects or what its search row finds, completed ones too, then "No project" (`none`).
  */
 export function useProjectFilterField(
   value: readonly string[],
