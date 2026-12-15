@@ -48,7 +48,7 @@ export function TaskPageLoading() {
             {wide && (
               <aside className={styles.rail}>
                 <PropertyRail>
-                  <PropertyGroup label="Properties" labelHidden>
+                  <PropertyGroup label="Properties" heading={false}>
                     <PropertyList layout="stacked">
                       {RAIL.map(([label, width]) => (
                         <PropertyField key={label} label={label}>
