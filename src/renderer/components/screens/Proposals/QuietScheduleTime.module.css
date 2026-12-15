@@ -9,15 +9,19 @@
   .dialog {
     top: 50%;
     display: grid;
-    grid-template-columns: var(--picker-width) minmax(0, 1fr);
+    /* the side column a little wider than a picker: a time's day, its hours and × on one line */
+    grid-template-columns: calc(var(--picker-width) + var(--space-12)) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     gap: 0;
     width: min(1200px, calc(100vw - var(--space-8)));
     max-width: none;
     height: min(800px, calc(100vh - var(--space-8)));
     max-height: none;
-    padding: 0;
+    /* the week's panel inset on the canvas, as the app's page is */
+    padding: var(--space-2) var(--space-2) var(--space-2) 0;
     overflow: hidden;
+    /* the app's frame, small: the task's column on the canvas, the week on its panel */
+    background: var(--canvas);
     translate: -50% -50%;
     transform-origin: center;
   }
@@ -46,48 +50,53 @@
 
   /* a time's ×, on hover or focus, as a time's × on the grid */
   .remove {
-    margin-right: var(--space-1);
+    position: absolute;
+    right: var(--space-1);
     opacity: 0;
   }
-  .time:hover .remove,
-  .time[data-hover] .remove,
-  .time:focus-within .remove {
+  .row:hover .remove,
+  .row[data-hover] .remove,
+  .row:focus-within .remove {
     opacity: 1;
   }
   .formEnd {
     margin-left: auto;
   }
-  .popover .remove {
-    opacity: 1;
-  }
 }
 
 @layer components {
   /* ---------- the task's column ---------- */
+  /* on the canvas, as the app's sidebar: the task, its times, free time to take, then Done. Every
+     row lines up on one grid: a glyph, the day, the hours, then × or ↵ */
   .side {
     display: flex;
     flex-direction: column;
-    gap: var(--space-5);
+    gap: var(--space-6);
     min-height: 0;
-    padding: var(--space-5) var(--space-3) var(--space-4);
+    padding: var(--space-3) var(--space-3) var(--space-2);
     overflow-y: auto;
   }
   .head {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1-5);
+    gap: var(--space-1);
     padding: 0 var(--space-2);
+  }
+  .eyebrow {
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
   .task {
     display: flex;
     align-items: flex-start;
     gap: var(--space-2);
-    color: var(--foreground);
-    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    margin: 0;
+    color: var(--foreground-strong);
+    font: var(--font-weight-semibold) var(--text-md) / var(--text-md-leading) var(--font-sans);
   }
   .task > :first-child {
     flex: none;
-    margin-top: 3px;
+    margin-top: 4px;
   }
   .taskTitle {
     min-width: 0;
@@ -98,6 +107,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1-5);
+    margin-top: var(--space-0-5);
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
@@ -105,131 +115,98 @@
   .section {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
   }
-  .sectionHead {
+  /* a group's label, as the sidebar's (Favorites, Recents) */
+  .label {
     display: flex;
-    align-items: baseline;
-    gap: var(--space-2);
+    align-items: center;
+    gap: var(--space-1-5);
+    height: var(--sidebar-label-height);
+    margin: 0;
     padding: 0 var(--space-2);
-    color: var(--foreground);
-    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-  }
-  .sectionCount {
     color: var(--muted-foreground);
-    font-weight: var(--font-weight-normal);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .labelCount {
+    color: var(--foreground);
   }
   .empty {
-    padding: var(--space-1) var(--space-2);
+    display: flex;
+    align-items: center;
+    height: var(--control-md);
+    padding: 0 var(--space-2);
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
 
-  /* one of the task's times: when, and its day under it, then ×. The row shows its week, the time
-     lifted there; it is moved and resized on the grid, as on the calendar */
-  .time {
+  /* one line: [glyph] [day] [hours] [× or ↵]; the button is the row, × sits at its end */
+  .row {
     position: relative;
     display: flex;
     align-items: center;
     border-radius: var(--radius-lg);
   }
-  .time:hover,
-  .time[data-hover],
-  .time[aria-current] {
+  .row:hover,
+  .row[data-hover],
+  .row[aria-current] {
     background: var(--item-hover);
   }
-  .time[data-past] {
+  .row[data-past] {
     opacity: 0.6;
   }
-  .timeButton {
-    display: flex;
+  .rowButton {
+    display: grid;
     flex: 1;
-    min-width: 0;
-    min-height: var(--control-lg);
-    padding: var(--space-1) var(--space-2);
-    border: none;
-    border-radius: var(--radius-lg);
-    background: none;
-    color: var(--foreground);
-    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-    text-align: start;
-    cursor: default;
-  }
-  .timeButton:focus-visible {
-    outline: none;
-    box-shadow: var(--shadow-focus);
-  }
-  /* the popover's rows keep today's pills */
-  .day {
-    flex: 1;
-    min-width: 0;
-    padding-left: var(--space-2);
-    color: var(--foreground);
-    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    white-space: nowrap;
-  }
-
-  /* a way to add time: a row naming when, with why under it ("Next free hour") */
-  .pick {
-    display: flex;
+    grid-template-columns: var(--space-4) 64px minmax(0, 1fr) auto;
     align-items: center;
-    gap: var(--space-2);
-    min-height: var(--control-lg);
-    padding: var(--space-1) var(--space-2);
+    column-gap: var(--space-2);
+    min-width: 0;
+    height: var(--control-md);
+    padding: 0 var(--space-2);
     border: none;
     border-radius: var(--radius-lg);
     background: none;
     color: var(--foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     text-align: start;
+    white-space: nowrap;
     cursor: default;
   }
-  .pick:hover,
-  .pick[data-hover] {
-    background: var(--item-hover);
-  }
-  .pick:focus-visible,
-  .pick[data-focus] {
+  .rowButton:focus-visible {
     outline: none;
     box-shadow: var(--shadow-focus);
   }
-  .pick > svg,
-  .pickGlyph {
-    flex: none;
+  .glyph {
     color: var(--muted-foreground);
   }
-  .pickText {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-width: 0;
+  .rowDay {
+    overflow: hidden;
+    color: var(--foreground);
+    font-weight: var(--font-weight-medium);
+    text-overflow: ellipsis;
   }
-  .pickWhy {
+  .rowTime {
+    overflow: hidden;
     color: var(--muted-foreground);
-    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
   }
-  .pickKeys {
-    flex: none;
+  .rowMuted {
+    grid-column: 2 / -1;
+    color: var(--muted-foreground);
+  }
+  .rowKeys {
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
 
-  /* "Pick a time…" open: the day, the start and the end, then Add */
+  /* "Pick a time…" open: the day, then the start, the end and Add, under the row's text */
   .form {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-1);
-    padding: var(--space-1) var(--space-2) var(--space-2);
-  }
-
-  /* the hint and Done, at the column's foot: the rest of its height, its content at the end */
-  .foot {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    justify-content: flex-end;
-    gap: var(--space-3);
+    padding: var(--space-1) var(--space-2) var(--space-2) var(--space-8);
   }
   .formTimes {
     display: flex;
@@ -237,34 +214,43 @@
     align-self: stretch;
     gap: var(--space-1);
   }
-  .hint {
-    padding: 0 var(--space-2);
-    color: var(--muted-foreground);
-    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  }
-  .actions {
+
+  /* Done, at the column's foot */
+  .foot {
     display: flex;
+    flex: 1;
+    align-items: flex-end;
     justify-content: flex-end;
     padding: 0 var(--space-2);
   }
 
   /* ---------- the week ---------- */
+  /* on the panel, lifted off the canvas as the app's page is */
   .week {
     display: flex;
     flex-direction: column;
     min-width: 0;
     min-height: 0;
+    overflow: hidden;
+    border-radius: var(--radius-xl);
+    background: var(--panel);
+    box-shadow: var(--shadow-panel);
   }
-  /* the calendar page's header, in its order: the month (its popover is the month), ‹ Today › */
+  /* the calendar page's header, in its order: the month (its popover is the month), ‹ Today ›;
+     at its end, how to add time on the grid */
   .nav {
     flex: none;
     display: flex;
     align-items: center;
     gap: var(--space-1);
     /* clear of the dialog's × */
-    padding: var(--space-3) var(--space-12) var(--space-3) var(--space-1);
+    padding: var(--space-2) var(--space-12) var(--space-2) var(--space-2);
   }
-
+  .navHint {
+    margin-left: auto;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
   .grid {
     flex: 1;
     min-height: 0;
@@ -298,9 +284,20 @@
     color: var(--foreground);
     font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
-  .popover .time {
+  /* the pill's popover: today's rows (the day, the start and end as pills, ×) */
+  .popoverTime {
+    display: flex;
+    align-items: center;
     gap: var(--space-1);
     min-height: var(--control-md);
+  }
+  .popoverDay {
+    flex: 1;
+    min-width: 0;
+    padding-left: var(--space-2);
+    color: var(--foreground);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    white-space: nowrap;
   }
 
   .popover {

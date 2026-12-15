@@ -61,26 +61,36 @@ unschedules it.
 - **Still a dialog, as large as the window allows:** the window less 16px all round, at most
   1200 × 800, in the middle (as today). One for every opener, on the week of the task's next time
   (else today's; from the calendar, the week the calendar shows).
-- **Two columns and no bands.** Space parts them, as `Dialog.md` asks.
-  - **The task's column** (`picker-width`, 260px): the title, "Schedule time" (`DialogTitle`), then
-    the task (its status and title, `DialogDescription`) and a quiet line: a synced task's key and
-    when it's due. Then **Scheduled** with the total ("5h"), **Add time**, and at its foot the hint
-    and **Done**.
+- **The app's own frame, small** (revised after the first review): the task's column sits on the
+  `canvas`, as the app's sidebar does, and the week on a `panel` inset 8px and lifted
+  (`shadow-panel`, `radius-xl`), as the app's page is. The first draft put both on the dialog's
+  fill, so in light the column ran straight into the white grid. Now the two read apart in both
+  themes, with no line or band between them.
+  - **The task's column** (308px: a picker's width and 48px, so a time fits on one line): a muted
+    "Schedule time", then the task as the title (its status and title, 15px semibold,
+    `DialogTitle`) and a quiet line under it: a synced task's key and when it's due.
+    Then two groups under labels like the sidebar's (**Scheduled 5h**, **Free time**), and
+    **Done** at the foot.
+  - **Every row is one line on one grid** (revised: the first draft mixed two-line rows of
+    different shapes): a glyph, the day ("Tomorrow", "Wed 24", "Tue 30"), then the hours in the
+    secondary grey, with tabular numbers. Your times have the Scheduled glyph and a × on hover or
+    focus; free time has "+"; "Pick a time…" has the clock. So the column reads as two short
+    tables, scanned down the day and then the hours.
   - **The week**, under the calendar page's own header in its order: the month as a button ⌄ (its
-    popover is the month, the week on a band), then ‹ Today ›. The dialog's × at the top right.
+    popover is the month, the week on a band), then ‹ Today ›, then "Click or drag to add time"
+    in the secondary grey. The dialog's × at the top right.
 - **What's the task's own is told apart:**
   - its times are lifted, as the calendar draws a selected item (`shadow-lift`, `selectedEventId`),
     each with its × on hover or focus;
   - **other tasks' time is dimmed** (50%, as a declined event): taken, but not this task's;
   - **the day it's due is in the all-day row,** as its pill, so you plan before it (today's dialog
     leaves every due date off).
-- **Scheduled** lists every time the task has, in any week, soonest first: the hours, then the
-  day under them ("Tomorrow", "Tue, Jun 30 · another week"). A row shows its week, its time lifted
-  there; its × unschedules it. A past time is dimmed. The heading totals the time ("5h", "3h 30m"),
-  not the blocks. With none: "Nothing scheduled yet."
-- **Add time** offers, from the week's free time (9 AM to 6 PM, clear of events and every task's
+- **Scheduled** lists every time the task has, in any week, soonest first. A row shows its week,
+  its time lifted there; its × unschedules it. A past time is dimmed. The label totals the time
+  ("5h", "3h 30m"), not the blocks. With none: "Nothing yet".
+- **Free time** offers, from the week's free time (9 AM to 6 PM, clear of events and every task's
   time, on the quarter hour):
-  - **the next free hour today** ("11:00 AM – 12:00 PM, Today · next free hour"), which takes ↵;
+  - **the next free hour today** ("Today 11:00 AM – 12:00 PM"), which takes ↵;
   - **the first free hour tomorrow;**
   - **Pick a time…**, which opens the day, the start and the end as pills (the same date and time
     pickers as elsewhere) and Add.
@@ -154,7 +164,8 @@ You can schedule without the mouse:
 
 ## What it reuses, and what Part B adds
 
-Nothing new in tokens or icons: `picker-width` for the column, `shadow-lift` and `item-hover` as
+Nothing new in tokens or icons: `picker-width` and `space-12` for the column, `canvas`, `panel`,
+`shadow-panel` and `radius-xl` for the frame, `sidebar-label-height` for the labels, `shadow-lift` and `item-hover` as
 the calendar and lists use them, and the icons `Scheduled`, `Time`, `Calendar`, `ChevronDown`,
 `ChevronLeft`, `ChevronRight`, `Close`, `Add` from `ui/icons.ts`.
 
