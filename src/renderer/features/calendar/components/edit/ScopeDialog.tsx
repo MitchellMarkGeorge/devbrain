@@ -17,7 +17,7 @@ import type { ModalProps } from '@renderer/app/modals';
 import type { OccurrenceScope, ScopeChoice } from '../../lib/occurrence';
 
 export interface ScopeDialogProps extends ModalProps {
-  /** "Change a recurring event", "Delete Design Review?" */
+  /** a question naming the series: "Change “Standup”?", "Delete “Design review”?" */
   title: ReactNode;
   description: ReactNode;
   /** the choices, those unavailable for this change left out */
@@ -26,6 +26,8 @@ export interface ScopeDialogProps extends ModalProps {
   describe: (scope: OccurrenceScope) => ReactNode;
   actionLabel: ReactNode;
   destructive?: boolean;
+  /** adds "This can’t be undone." under the description, on its own line, as `ConfirmDialog` does */
+  irreversible?: boolean;
   onChoose: (scope: OccurrenceScope) => void;
 }
 
@@ -49,6 +51,7 @@ export function ScopeDialog({
   describe,
   actionLabel,
   destructive = false,
+  irreversible = false,
   onChoose,
   ...modal
 }: ScopeDialogProps) {
@@ -61,7 +64,10 @@ export function ScopeDialog({
         <div className={confirmDialogStyles.body}>
           <AlertDialogHeader>
             <AlertDialogTitle>{title}</AlertDialogTitle>
-            <AlertDialogDescription>{description}</AlertDialogDescription>
+            <AlertDialogDescription render={<div />} className={confirmDialogStyles.description}>
+              <p>{description}</p>
+              {irreversible && <p>This can’t be undone.</p>}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <ConfirmDialogChoices
             label={<VisuallyHidden>Which events</VisuallyHidden>}

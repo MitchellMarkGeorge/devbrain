@@ -93,6 +93,24 @@ export interface TaskDetailMenuProps {
 }
 
 /**
+ * What converting a task to a project does, as its confirmation says it: only the parts that apply
+ * (its subtasks, by the count a listed task carries, and its task note).
+ */
+function convertDescription(
+  task: Task & { subtaskProgress?: { total: number } | null },
+  notes: number,
+): string {
+  const subtasks = task.subtaskProgress === undefined ? null : (task.subtaskProgress?.total ?? 0);
+  const parts = [`“${task.title}” becomes a project.`];
+  if (subtasks === null) parts.push('Any subtasks become the project’s tasks.');
+  else if (subtasks === 1) parts.push('Its subtask becomes the project’s task.');
+  else if (subtasks > 1) parts.push(`Its ${subtasks} subtasks become the project’s tasks.`);
+  if (notes > 0) parts.push('Its task note moves to the project.');
+  parts.push('The task moves to the trash.');
+  return parts.join(' ');
+}
+
+/**
  * The task page's "…" menu, in the README's order: Convert to project (after a confirmation, then
  * opens the project), Schedule time… (opens the dialog that schedules time for the task, a synced one too), Add
  * task note (while it has none; then opens it), Link
@@ -126,8 +144,9 @@ export function TaskDetailMenu({
       <ConfirmDialog
         {...props}
         title="Convert to project?"
-        description={`“${task.title}” becomes a project. Its subtasks become the project’s tasks and its task note moves to the project. The task moves to the trash.`}
+        description={convertDescription(task, taskNote.data?.items.length ?? 0)}
         actionLabel="Convert"
+        tone="primary"
         onConfirm={() => {
           ipc.tasks.convertToProject
             .mutate({ id: task.id })

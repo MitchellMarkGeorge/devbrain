@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { NoteId, ProjectId, TaskId } from '@common/ids';
 import { trashSearchSchema } from '@renderer/features/trash/api/search';
 import {
+  countOf,
   deleteAllConsequence,
   deleteConsequence,
   emptyTrashSummary,
@@ -30,8 +31,9 @@ describe('deleteConsequence', () => {
       entityType,
       title: 'Plan',
     });
-    expect(deleteConsequence(item('tasks'))).toContain('and its subtasks');
-    expect(deleteConsequence(item('tasks'))).toContain('task notes are kept');
+    // a trashed row doesn't know its subtasks: said as it applies
+    expect(deleteConsequence(item('tasks'))).toContain('If it has subtasks, they go too');
+    expect(deleteConsequence(item('tasks'))).toContain('A note linked to it is kept');
     expect(deleteConsequence(item('projects'))).toContain('no longer belong to a project');
     expect(deleteConsequence(item('notes'))).toContain('without the link');
   });
@@ -50,6 +52,14 @@ describe('deleteAllConsequence', () => {
     expect(text).toContain('2 items will be removed from the trash for good');
     expect(text).toContain('subtasks');
     expect(text).toContain('without the link');
+  });
+
+  it('counts by kind when the rows are one kind, and leaves subtasks out with no task', () => {
+    const notes = deleteAllConsequence([note, { ...note, id: 'nte_2' as NoteId }]);
+    expect(notes).toContain('2 notes will be removed from the trash for good');
+    expect(notes).not.toContain('subtasks');
+    expect(countOf([task, { ...task, id: 'tsk_2' as TaskId }])).toBe('2 tasks');
+    expect(countOf([task, note])).toBe('2 items');
   });
 });
 

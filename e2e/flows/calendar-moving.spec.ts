@@ -76,9 +76,9 @@ async function pressAndMove(
   await window.mouse.up();
 }
 
-// the question a drag of a repeating event's occurrence asks, by its role and name
-const scopeDialog = (window: Page) =>
-  window.getByRole('alertdialog', { name: 'Change a recurring event' });
+// the question a drag of a repeating event's occurrence asks, by its role and name ("Change
+// “Standup”?")
+const scopeDialog = (window: Page) => window.getByRole('alertdialog', { name: /^Change “.+”\?$/ });
 
 // the first day of the range shown, as the page draws it
 const firstDay = (window: Page) =>

@@ -667,7 +667,7 @@ describe('the board’s task sheet', () => {
     click(byText(sheet()!, 'button', 'Delete forever'));
     const alert = () => document.querySelector<HTMLElement>('[role="alertdialog"]');
     await eventually(() => expect(alert()?.textContent).toContain('Delete task forever?'));
-    click(byText(alert()!, 'button', 'Delete task'));
+    click(byText(alert()!, 'button', 'Delete forever'));
     await eventually(() =>
       expect(main.callsTo('tasks.delete').map((call) => call.input)).toEqual([{ id: 'tsk_old' }]),
     );

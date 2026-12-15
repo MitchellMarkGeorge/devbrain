@@ -107,7 +107,7 @@ export function useEventActions() {
             if (!open && !chosen) options.onNotSaved?.();
             props.onOpenChange(open);
           }}
-          title="Change a recurring event"
+          title={`Change “${series.title}”?`}
           description={`${series.title} repeats ${repeats}. Which events should change${
             options.summary ? ` to ${options.summary}` : ''
           }?`}
@@ -140,9 +140,11 @@ export function useEventActions() {
         'Its event note is kept and no longer linked to an event. Linked tasks stay as they are.';
       const occurrence = seriesOccurrenceOf(target);
       if (!occurrence) {
+        // always asked: an event has no trash to come back from, and "Ask before deleting
+        // forever" is about the trash
         const ok = await confirm({
-          kind: 'delete',
-          title: `Delete ${target.event.title}?`,
+          kind: 'always',
+          title: `Delete “${target.event.title}”?`,
           description,
           irreversible: true,
           actionLabel: 'Delete event',
@@ -161,8 +163,9 @@ export function useEventActions() {
       modals.open((props) => (
         <ScopeDialog
           {...props}
-          title={`Delete ${series.title}?`}
-          description={`${description} This can’t be undone.`}
+          title={`Delete “${series.title}”?`}
+          description={description}
+          irreversible
           choices={deleteScopes(series.recurrenceRule)}
           describe={(scope) =>
             scope === 'this'

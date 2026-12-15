@@ -1,4 +1,4 @@
-import { useState, type ReactElement, type ReactNode } from 'react';
+import { useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { Button } from '../Button';
 import { Radio, RadioGroup } from '../Radio';
@@ -27,8 +27,14 @@ export interface ConfirmDialogProps {
   description: ReactNode;
   /** adds "This can’t be undone." under the description */
   irreversible?: boolean;
-  /** the destructive action's label, verb and noun: "Delete task", "Disconnect" */
+  /** the action's label, repeating what opened the dialog: "Delete forever", "Disconnect" */
   actionLabel: ReactNode;
+  /**
+   * `destructive` (the default) for what loses something: the destructive button, tinted at rest,
+   * and Enter doesn't confirm. `primary` for an action that loses nothing (Restore, Convert, Move
+   * to trash): the primary button with ↵, which Enter presses
+   */
+  tone?: 'destructive' | 'primary';
   onConfirm?: () => void;
   /** keeps the action disabled (an option still to choose) */
   actionDisabled?: boolean;
@@ -52,16 +58,17 @@ export interface ConfirmDialogProps {
 }
 
 /**
- * The confirmation before a destructive action (an `AlertDialog`: no ×, it closes through its
- * buttons or Esc): a title, the consequence, "This can’t be undone." when it can’t, optional
- * choices or a name to type, then Cancel and the destructive action, tinted at rest, at the end of
- * the last row.
+ * A confirmation (an `AlertDialog`: no ×, it closes through its buttons or Esc): a title, the
+ * consequence, "This can’t be undone." when it can’t, optional choices or a name to type, then
+ * Cancel and the action at the end of the last row: the destructive button, tinted at rest, or for
+ * an action that loses nothing (`tone="primary"`) the primary one, which Enter presses.
  */
 export function ConfirmDialog({
   title,
   description,
   irreversible,
   actionLabel,
+  tone = 'destructive',
   onConfirm,
   actionDisabled,
   cancelLabel = 'Cancel',
@@ -76,6 +83,22 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const [typed, setTyped] = useState('');
   const mismatch = confirmText != null && typed !== confirmText;
+  const action = useRef<HTMLButtonElement>(null);
+  const primary = tone === 'primary';
+  // a primary confirmation opens with focus on its action and takes Enter wherever focus is
+  // (but on Cancel, or in a field), as a dialog's primary does; a destructive one opens on Cancel
+  // and never fires from a key pressed by habit
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!primary || event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+    // Cancel, or a field, keeps Enter; on the action itself it is pressed here rather than left to
+    // the button, whose own Enter the app's key handling can swallow (preventDefault here also
+    // stops the button's, so it never fires twice)
+    const target = event.target as HTMLElement;
+    const other = target.closest('button, input, textarea');
+    if (other && other !== action.current) return;
+    event.preventDefault();
+    action.current?.click();
+  };
   return (
     <AlertDialog
       open={open}
@@ -88,7 +111,7 @@ export function ConfirmDialog({
       finalFocus={finalFocus}
     >
       {trigger && <AlertDialogTrigger render={trigger} />}
-      <AlertDialogContent>
+      <AlertDialogContent onKeyDown={onKeyDown} initialFocus={primary ? action : undefined}>
         <div className={styles.body}>
           <AlertDialogHeader>
             <AlertDialogTitle>{title}</AlertDialogTitle>
@@ -112,7 +135,14 @@ export function ConfirmDialog({
         <AlertDialogFooter>
           <AlertDialogClose render={<Button />}>{cancelLabel}</AlertDialogClose>
           <AlertDialogClose
-            render={<Button variant="destructive" className={styles.action} />}
+            ref={action}
+            render={
+              primary ? (
+                <Button variant="primary" keys="↵" />
+              ) : (
+                <Button variant="destructive" className={styles.action} />
+              )
+            }
             disabled={actionDisabled || mismatch}
             onClick={onConfirm}
           >
