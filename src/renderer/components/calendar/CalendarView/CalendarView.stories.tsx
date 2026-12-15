@@ -179,6 +179,7 @@ const event = (fields: EventFields & Pick<Event, 'id' | 'title' | 'startAt' | 'e
     recurrenceRule: null,
     seriesId: null,
     originalStartAt: null,
+    overrideStarts: [],
     status: EventStatus.CONFIRMED,
     response: null,
     kind: EventKind.DEFAULT,

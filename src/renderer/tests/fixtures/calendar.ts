@@ -43,6 +43,7 @@ export function event(fields: EventFields & Pick<Event, 'id' | 'startAt' | 'endA
     recurrenceRule: null,
     seriesId: null,
     originalStartAt: null,
+    overrideStarts: [],
     status: EventStatus.CONFIRMED,
     response: null,
     kind: EventKind.DEFAULT,

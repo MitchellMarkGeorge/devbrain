@@ -1,5 +1,5 @@
 import { fromDateString } from '@common/dates';
-import type { AllDayDates, DateString, Event } from '@common/types';
+import type { AllDayDates, DateString, Event, EventDetails } from '@common/types';
 
 // An event as the database stores it, and as core reads it. A module of its own, importing only
 // types and the date helpers, so that a read of a few of an event's columns anywhere in core
@@ -19,11 +19,14 @@ export interface StoredTiming {
   endDate: DateString | null;
 }
 
-/** An event as a row stores it (StoredTiming): its columns, without what a read adds (`calendar`). */
-export type EventRecord = Omit<Event, keyof StoredTiming | 'calendar'> & StoredTiming;
+/** An event as a row stores it (StoredTiming): its columns, without what a read adds (`EventDetails`). */
+export type EventRecord = Omit<Event, keyof StoredTiming | keyof EventDetails> & StoredTiming;
 
-/** An event's columns with its timing read (`withAllDayDates`): an `Event` without its `calendar`. */
-export type EventColumns = Omit<Event, 'calendar'> & AllDayDates;
+/**
+ * An event's row with its timing read (`withAllDayDates`): an `Event` before `withEventDetails`
+ * adds its `EventDetails`. What core works on between reading a row and returning it.
+ */
+export type EventRow = Omit<Event, keyof EventDetails> & AllDayDates;
 
 /**
  * An event's timing as it is read: a timed event's instants, or an all-day event's dates with the
