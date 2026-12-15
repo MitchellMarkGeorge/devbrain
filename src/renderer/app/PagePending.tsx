@@ -1,6 +1,11 @@
 import { PageContent, Skeleton, Stack, Page } from '@renderer/components';
 
-/** A page entered for the first time whose loaders are slow: a few rows' skeleton. */
+/**
+ * The router's fallback pending page: a page with no pending page of its own whose loaders are
+ * slow. List pages never reach it (their loaders wait 100ms at most, then the page draws its own
+ * loading state), and detail pages have their own (`TaskPagePending`, `NotePagePending`,
+ * `ProjectPending`); docs/renderer/routing.md, "Loading".
+ */
 export function PagePending() {
   return (
     <Page>

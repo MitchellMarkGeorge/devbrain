@@ -286,6 +286,22 @@ How the pages use the foundations. Sizes are given as their tokens; until a comp
 - **Long lists are virtualized and scroll on their own.** `TaskList` (flat and grouped), `NoteList`, `ProjectList`, each `BoardColumn` and `VirtualCardGrid` fill the height the page gives them and scroll there, under the page header, which never scrolls away; each board column scrolls by itself. `PageContent`'s `list` and `grid` layouts give them that height under the toolbar, so a list page never scrolls. They draw only what is in view, with `@tanstack/react-virtual`; rows are `row-height` tall, and focus and selection are kept by id so they survive scrolling. The grouped view is one list whose current heading sticks to its top. Each calls `onEndReached` near its last loaded rows to load the next page.
 - **Pills stack when a row runs out of room.** The pills give way before the title: on each side of it they slide under one another, down to their icons, the last of each group on top; then that last pill shortens its label; then the title shortens, never below 48px wide. Pointing at a group of pills spreads that group back out and the title gives way to it, animated in `duration-slow`. The priority, the date and the status icon never give way, and the row keeps its `row-height`.
 
+### Loading
+
+A page's loading state is the page with its data left out, so nothing moves when the data arrives
+("The page never jumps"). `docs/renderer/routing.md` ("Loading") says when each one shows.
+
+- **The page's own frame, drawn for real:** its `Page` with its title, its header and toolbar
+  (views, Filter, Display, tabs, New note: they need nothing read), and its layout (the column,
+  the rail or the pill rows by `usePageSize()`, Home's centred column). Only what is read waits.
+- **Rows come from the row's component,** which keeps its skeleton on its own grid
+  (`TaskRowSkeleton`, `BoardColumnSkeleton`, a property's name over a pill's placeholder), so a
+  change to the row changes its skeleton. A page never lays out bars of its own.
+- **One for every page:** a list page's list shows its loading state under its header; a detail
+  page has its own pending page (`TaskPagePending`, `NotePagePending`, `ProjectPending`). The
+  generic `PagePending` is only the fallback.
+- **After a moment:** a skeleton shows once a read has run 150ms, so a quick one never flickers.
+
 ### Home
 
 Home answers "what matters right now". It is the one page with a voice: everything else is quiet so that it can be the one that isn't. It is one centred column, `home-max-width` (720px) wide, with no date line and no right-hand column, its parts 32px apart:

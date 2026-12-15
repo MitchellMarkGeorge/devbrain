@@ -5,7 +5,7 @@ import { isId } from '@common/ids';
 import type { RouterContext } from '@renderer/app/router';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { loadTasks } from '@renderer/features/tasks/api/loaders';
-import { primeMentions } from '@renderer/shared/api/loaders';
+import { primeMentions, primeWithin } from '@renderer/shared/api/loaders';
 import {
   overviewNotesQuery,
   projectGroupQuery,
@@ -32,9 +32,14 @@ import { today } from '@renderer/features/tasks/api/loaders';
 
 /**
  * The list page: the first page of projects, with their stats, for the filters in the URL; in the
- * All view's list, the first page of each status's group.
+ * All view's list, the first page of each status's group. For `PAGE_LOAD_WAIT_MS` at most: a slower
+ * read draws the page's header at once and the list's loading state under it (`primeWithin`).
  */
-export async function loadProjects({ queryClient }: RouterContext, search: ProjectsSearch) {
+export function loadProjects(context: RouterContext, search: ProjectsSearch) {
+  return primeWithin(primeProjects(context, search));
+}
+
+async function primeProjects({ queryClient }: RouterContext, search: ProjectsSearch) {
   const resolved = resolveProjectsSearch(search);
   if (isGroupedProjects(resolved)) {
     await Promise.all(
@@ -86,7 +91,8 @@ export async function loadProject(context: RouterContext, id: ProjectId, search:
     .catch(noop);
   const tab = search.tab ?? 'overview';
   if (tab === 'notes') {
-    await queryClient.infiniteQuery({ ...projectNotesQuery(id), staleTime: 'static' });
+    // as the notes page: a slow read draws the tab's header and its loading state
+    await primeWithin(queryClient.infiniteQuery({ ...projectNotesQuery(id), staleTime: 'static' }));
   } else if (tab === 'tasks') {
     await loadTasks(context, projectTasksSearch(search, id));
   } else {

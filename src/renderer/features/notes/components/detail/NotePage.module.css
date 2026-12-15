@@ -39,3 +39,22 @@
   align-self: flex-start;
   margin-top: var(--space-1);
 }
+
+/*
+ * NotePagePending: the page while it loads. Each bar sits in a box of the line it stands for (the
+ * title's, "Edited …"'s, the text's), so nothing moves when the note arrives.
+ */
+.pendingTitle {
+  display: flex;
+  align-items: center;
+  height: var(--text-title-page-leading);
+}
+.pendingEdited {
+  display: flex;
+  align-items: center;
+  height: var(--text-xs-leading);
+  margin-top: var(--space-1-5);
+}
+.pendingLines {
+  gap: var(--space-2-5);
+}

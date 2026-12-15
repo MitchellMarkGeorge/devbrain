@@ -4,11 +4,17 @@ import { DateTime } from 'luxon';
 import type { TaskId } from '@common/ids';
 import { isId } from '@common/ids';
 import type { RouterContext } from '@renderer/app/router';
-import { primeLinks, primeMentions } from '@renderer/shared/api/loaders';
+import { primeLinks, primeMentions, primeWithin } from '@renderer/shared/api/loaders';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { groupDefs, PRIMED_GROUPS } from '../lib/groups';
 import { groupTasksQuery, subtasksQuery, taskTreeQuery } from './queries';
-import { resolveTasksSearch, taskListInput, type TasksScope, type TasksSearch } from './search';
+import {
+  resolveTasksSearch,
+  taskListInput,
+  type ResolvedTasksSearch,
+  type TasksScope,
+  type TasksSearch,
+} from './search';
 import { loadSheet } from '@renderer/sheets/load-sheet';
 import type { SheetId } from '@renderer/shared/lib/sheet';
 
@@ -32,9 +38,10 @@ export function sheetLoaderDeps({ search }: { search: { sheet?: SheetId } }) {
 
 /**
  * The list page: the settings (its defaults), and the view's first data: the list's first page,
- * or the group view's projects and its first groups. Switching view runs this again, and the old
- * view stays up until it's done, so the new one draws whole, never empty first. Then what the
- * board's sheet draws from (`loadSheet`).
+ * or the group view's projects and its first groups, for `PAGE_LOAD_WAIT_MS` at most
+ * (`primeWithin`). Switching view, filters or tab runs this again: a quick read draws the new view
+ * whole; a slow one draws the page's header at once and the list's own loading state under it,
+ * never a pending page in its place. Then what the board's sheet draws from (`loadSheet`).
  */
 export async function loadTasks(context: RouterContext, search: TasksSearch, scope?: TasksScope) {
   const { queryClient, trpc } = context;
@@ -43,6 +50,15 @@ export async function loadTasks(context: RouterContext, search: TasksSearch, sco
     staleTime: 'static',
   });
   const resolved = resolveTasksSearch(search, settings, scope);
+  // side by side: each waits 100ms at most, so together they stay under the pending page's 150
+  await Promise.all([
+    primeWithin(primeView(context, resolved)),
+    loadSheet(context, { id: resolved.sheet }),
+  ]);
+}
+
+/** The view's first data: the list's first page, or the group view's projects and first groups. */
+async function primeView({ queryClient, trpc }: RouterContext, resolved: ResolvedTasksSearch) {
   if (resolved.view === 'list') {
     await queryClient.infiniteQuery({
       ...taskTreeQuery(taskListInput(resolved, today())),
@@ -69,7 +85,6 @@ export async function loadTasks(context: RouterContext, search: TasksSearch, sco
       ),
     );
   }
-  await loadSheet(context, { id: resolved.sheet });
 }
 
 /** The task page's id, checked: anything but a task id is no page. */
