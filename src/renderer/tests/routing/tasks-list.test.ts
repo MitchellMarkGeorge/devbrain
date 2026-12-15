@@ -69,9 +69,10 @@ describe('the list view', () => {
     await eventually(() =>
       expect(app.container.querySelector('[data-testid="tasks-loading"]')).not.toBeNull(),
     );
-    // the views and the toolbar stay; no pending page takes the page's place
-    expect(app.container.querySelector('[aria-label="View"]')).not.toBeNull();
-    expect(app.container.querySelector('[data-testid="page-pending"]')).toBeNull();
+    // the views and the toolbar stay, working
+    const views = app.container.querySelector('[aria-label="View"]');
+    expect(views).not.toBeNull();
+    expect(views!.closest('[inert]')).toBeNull();
     release();
     await eventually(() => expect(app.text()).toContain('Ship it'));
     expect(app.container.querySelector('[data-testid="tasks-loading"]')).toBeNull();

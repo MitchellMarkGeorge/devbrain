@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import {
   INTEGRATION_KIND_LABELS,
@@ -59,8 +59,18 @@ const ENTRIES: readonly Entry[] = [
  * few rows. Statuses follow `integrations.changed` and `sources.changed`; nothing polls.
  */
 export function IntegrationsPage() {
+  // read by the loader for a moment at most: until the accounts and how each provider connects
+  // have arrived, the page with its rows held
+  const list = useQuery(trpc.integrations.list.queryOptions());
+  const providers = useQuery(trpc.integrations.providers.queryOptions());
+  if (list.isError) throw list.error;
+  if (providers.isError) throw providers.error;
+  if (list.isPending || providers.isPending) return <IntegrationsLoading />;
+  return <IntegrationsIndex integrations={list.data} />;
+}
+
+function IntegrationsIndex({ integrations }: { integrations: Integration[] }) {
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
-  const integrations = useSuspenseQuery(trpc.integrations.list.queryOptions()).data;
   const statuses = useQuery(trpc.sync.status.queryOptions()).data ?? [];
   const format = useFormat('minute');
   const flows = useIntegrationFlows();
@@ -215,12 +225,12 @@ export function IntegrationsPage() {
 }
 
 /**
- * The index while its reads are slow (the route's pending page): the page itself, with what needs
+ * The index while its accounts are read (`IntegrationsPage`'s loading state): the page itself, with what needs
  * nothing read drawn for real (the title, All and Connected, the search, each integration's group,
  * tile, name and line), and only each row's status and action held as a placeholder, so nothing
  * moves when they arrive.
  */
-export function IntegrationsPending() {
+export function IntegrationsLoading() {
   return (
     <SettingsSectionPage
       title="Integrations"
@@ -241,7 +251,7 @@ export function IntegrationsPending() {
           <Input icon={Search} aria-label="Search integrations" placeholder="Search integrations" />
         </div>
       </Inert>
-      <div aria-busy data-testid="integrations-pending" className={styles.pending}>
+      <div aria-busy data-testid="integrations-loading" className={styles.pending}>
         {INTEGRATION_KINDS.map((kind) => {
           const rows = ENTRIES.filter((entry) => entry.kind === kind);
           if (rows.length === 0) return null;

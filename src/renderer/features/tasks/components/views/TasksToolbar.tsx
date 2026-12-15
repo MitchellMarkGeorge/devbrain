@@ -16,7 +16,6 @@ import {
   type IconComponent,
   Created,
 } from '@renderer/components/ui/icons';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import {
   ListDisplay,
@@ -33,7 +32,6 @@ import {
   type ListToolbarOption,
 } from '@renderer/components';
 import type { AppSettings } from '@common/types';
-import { trpc } from '@renderer/ipc';
 import { useProjectOptions } from '../../hooks/use-project-options';
 import { useTasksSearch } from '../../hooks/use-tasks-search';
 import styles from './TasksView.module.css';
@@ -62,6 +60,7 @@ import {
   type StatusScope,
   type TasksSearch,
 } from '../../api/search';
+import { useSettings } from '@renderer/shared/hooks/use-settings';
 
 type SetSearch = (patch: Partial<TasksSearch>) => void;
 
@@ -270,7 +269,7 @@ function FocusViews({
 }) {
   const compact = useWorkspaceShell().size === 'compact';
   const { now } = useFormat();
-  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
+  const settings = useSettings();
   const defaultPeriod = settings.tasks.focusPeriod;
   const { period } = resolved.focusPeriod;
   return (
@@ -303,7 +302,7 @@ function StatusViews({
   resolved: ResolvedTasksSearch;
   setSearch: SetSearch;
 }) {
-  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
+  const settings = useSettings();
   // the view the page shows with none in the URL: Open, or All with completed tasks shown
   const defaultStatus = resolveTasksSearch({}, settings).status;
   return (

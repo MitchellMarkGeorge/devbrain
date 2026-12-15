@@ -445,35 +445,24 @@ describe('the note page', () => {
   });
 
   it('loads the task it links to before it draws, so its pill is there on the first frame', async () => {
-    let release = () => {};
-    const { main, app } = notePage(undefined, NOTE, { linkedTaskId: OTHER.id }, (fake) => {
-      release = fake.hold('tasks.get');
-    });
-    await eventually(() => expect(main.callsTo('tasks.get').length).toBeGreaterThan(0));
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(app.container.querySelector('[data-testid="note-page"]')).toBeNull();
+    const { main, app } = notePage(undefined, NOTE, { linkedTaskId: OTHER.id });
+    // read within the loader's wait (a local read is: nothing is held), so the page draws with it
     const seen = firstFrameHas(app.container, 'note-page', 'Audit token storage');
-    release();
     await eventually(() =>
       expect(app.container.querySelector('[data-testid="note-page"]')).not.toBeNull(),
     );
     expect(seen()).toBe(true);
+    expect(main.callsTo('tasks.get').length).toBeGreaterThan(0);
   });
 
   it('loads the tasks made from it before it draws, so their pill is on the first frame', async () => {
-    let release = () => {};
-    const { main, app } = notePage(undefined, NOTE, {}, (fake) => {
-      release = fake.hold('tasks.list');
-    });
-    await eventually(() => expect(main.callsTo('tasks.list').length).toBeGreaterThan(0));
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(app.container.querySelector('[data-testid="note-page"]')).toBeNull();
+    const { main, app } = notePage(undefined, NOTE, {});
     const pill = firstFrameHas(app.container, 'note-page', '0/1');
-    release();
     await eventually(() =>
       expect(app.container.querySelector('[data-testid="note-page"]')).not.toBeNull(),
     );
     expect(pill()).toBe(true);
+    expect(main.callsTo('tasks.list').length).toBeGreaterThan(0);
   });
 
   it('opens a task’s menu on a right-click of its row, the list itself being the right-click area', async () => {

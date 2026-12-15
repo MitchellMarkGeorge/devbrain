@@ -264,7 +264,7 @@ describe('a project’s page', () => {
     async (tab) => {
       const { main, app } = open('/projects');
       await eventually(() => expect(app.text()).toContain('Auth Overhaul'));
-      const pending = () => app.container.querySelector('[data-testid="project-pending"]');
+      const pending = () => app.container.querySelector('[data-testid="project-loading"]');
       const release = main.hold('projects.get');
       const navigation = app.router.navigate({
         to: '/app/$workspaceId/projects/$projectId',
@@ -272,9 +272,8 @@ describe('a project’s page', () => {
         search: { tab },
       });
       await eventually(() => expect(pending()).not.toBeNull());
-      // the Overview's two columns, or the Tasks tab's rows; never the page's generic rows
+      // the Overview's two columns, or the Tasks tab's rows
       expect(pending()!.querySelector('[class*="layout"]') !== null).toBe(tab === undefined);
-      expect(app.container.querySelector('[data-testid="page-pending"]')).toBeNull();
       release();
       await navigation;
       await eventually(() => expect(pending()).toBeNull());

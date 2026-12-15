@@ -48,7 +48,7 @@ function firstFrameHas(container: HTMLElement, testId: string, text: string) {
 }
 
 describe('the task page', () => {
-  it('shows its own skeleton while it is slow to load, never the generic pending page', async () => {
+  it('draws its own loading state while its task is slow to load', async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks` });
     await eventually(() => expect(app.text()).toContain('Implement OAuth2 PKCE flow'));
@@ -57,9 +57,8 @@ describe('the task page', () => {
       to: '/app/$workspaceId/tasks/$taskId',
       params: { workspaceId: WORK, taskId: parent.id },
     });
-    const pending = () => app.container.querySelector('[data-testid="task-pending"]');
+    const pending = () => app.container.querySelector('[data-testid="task-loading"]');
     await eventually(() => expect(pending()).not.toBeNull());
-    expect(app.container.querySelector('[data-testid="page-pending"]')).toBeNull();
     release();
     await navigation;
     await eventually(() => expect(pending()).toBeNull());
@@ -655,18 +654,14 @@ describe('the task page', () => {
       linkedNoteId: 'nte_guide' as never,
     });
     const main = mainWith(new FakeTasks([linked], [], [fakeNote('nte_guide', 'Guide outline')]));
-    const release = main.hold('notes.get');
     const app = startApp(main, { url: `/app/${WORK}/tasks/${linked.id}` });
-    await eventually(() => expect(main.callsTo('notes.get')).toHaveLength(1));
-    // the loader waits for the note: the page isn't drawn without it
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(app.container.querySelector('[data-testid="task-page"]')).toBeNull();
+    // read within the loader's wait (a local read is: nothing is held), so the page draws with it
     const seen = firstFrameHas(app.container, 'task-page', 'Guide outline');
-    release();
     await eventually(() =>
       expect(app.container.querySelector('[data-testid="task-page"]')).not.toBeNull(),
     );
     expect(seen()).toBe(true);
+    expect(main.callsTo('notes.get').length).toBeGreaterThan(0);
   });
 
   it('still opens when the event it links to can’t be read', async () => {

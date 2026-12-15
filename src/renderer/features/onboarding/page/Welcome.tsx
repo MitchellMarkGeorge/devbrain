@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Help } from '@renderer/components/ui/icons';
 import { Button, Logomark, AppShell, WorkspaceList } from '@renderer/components';
+import type { Page, WorkspaceInfo } from '@common/types';
 import { trpc } from '@renderer/ipc';
 import { byRecentlyOpened, WorkspaceRow } from '../components/workspace-rows';
 import { useOpenFolder } from '@renderer/features/workspaces/hooks/use-open-folder';
@@ -18,7 +19,21 @@ const RECENT_LIMIT = 5;
  * there is no help yet.
  */
 export function Welcome() {
-  const { data } = useSuspenseQuery(trpc.workspaces.list.queryOptions());
+  // seeded at startup, and read by the loader for a moment at most otherwise: until it arrives,
+  // the mark over an empty, busy column
+  const list = useQuery(trpc.workspaces.list.queryOptions());
+  if (list.isError) throw list.error;
+  if (list.isPending) {
+    return (
+      <AppShell surface="plain" logo={<Logomark size="md" />}>
+        <div className={styles.column} aria-busy />
+      </AppShell>
+    );
+  }
+  return <WelcomeContent data={list.data} />;
+}
+
+function WelcomeContent({ data }: { data: Page<WorkspaceInfo> }) {
   const openFolder = useOpenFolder();
   const workspaces = byRecentlyOpened(data.items);
   const more = workspaces.length > RECENT_LIMIT || data.nextCursor !== null;

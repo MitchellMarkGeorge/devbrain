@@ -1,25 +1,25 @@
-import { noop } from '@tanstack/react-query';
 import type { EventId, NoteId, TaskId } from '@common/ids';
 import type { MentionTargetId, OriginalStart } from '@common/types';
 import type { RouterContext } from '@renderer/app/router';
 import { mentionsQuery } from './mentions';
 
 /**
- * How long a list page's loader waits for its rows. A local read takes a frame or two, so the page
- * usually draws whole on its first frame. A read that lasts longer no longer holds the navigation:
- * the page draws its own header at once and its list shows its loading state (its skeleton, in the
- * shape of its rows) until the rows arrive. Under the router's `defaultPendingMs`, so a list page,
- * or a change of its view, filters or tab, never shows a pending page in place of the page.
+ * How long a page's loader waits for its reads: the page's own and its sheet's. A local read takes
+ * a frame or two, so a page usually draws whole on its first frame. One that lasts longer no longer
+ * holds the navigation back: the page draws itself, and whatever hasn't arrived shows its own
+ * loading state (its skeleton, in the shape of what it stands for) until it does. Every page's
+ * loader waits this long at most (`loadPage`), so the router never shows a pending page.
  */
 export const PAGE_LOAD_WAIT_MS = 100;
 
 /**
- * Waits for a list page's first reads, `PAGE_LOAD_WAIT_MS` at most (see there). Never fails: a read
- * that fails is the list's to show (its error state, with Retry).
+ * Every page's loader: starts its reads (the page's, and its sheet's with `primeSheet`) and waits
+ * for them `PAGE_LOAD_WAIT_MS` at most (see there). Never fails: a read that fails, or an item that
+ * is gone, is the page's to show (its error state with Retry, its not-found).
  */
-export async function primeWithin(reads: Promise<unknown>): Promise<void> {
+export async function loadPage(...reads: Promise<unknown>[]): Promise<void> {
   await Promise.race([
-    reads.catch(noop),
+    Promise.allSettled(reads),
     new Promise((resolve) => setTimeout(resolve, PAGE_LOAD_WAIT_MS)),
   ]);
 }

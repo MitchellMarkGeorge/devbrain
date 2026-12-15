@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { Failed, Add } from '@renderer/components/ui/icons';
 import {
   Button,
@@ -66,24 +65,17 @@ export function NotesErrorState({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-// how long a load runs before its skeleton shows: a local read is usually done well within it,
-// and a skeleton drawn for a frame or two only flickers
-const SKELETON_DELAY_MS = 150;
-
 /**
  * The first page is loading: rows (under two group bands when `grouped`) or cards of skeleton, once
  * the load has run for a moment.
  */
 export function NotesLoading({ view, grouped = false }: { view: NoteView; grouped?: boolean }) {
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setShown(true), SKELETON_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, []);
   if (view === 'card') {
     return (
       <CardGrid gap="md" aria-busy data-testid="notes-loading">
-        {shown && Array.from({ length: 6 }, (_, i) => <NoteCardSkeleton key={i} />)}
+        {Array.from({ length: 6 }, (_, i) => (
+          <NoteCardSkeleton key={i} />
+        ))}
       </CardGrid>
     );
   }
@@ -98,17 +90,16 @@ export function NotesLoading({ view, grouped = false }: { view: NoteView; groupe
     ));
   return (
     <Stack gap="0" aria-busy data-testid="notes-loading">
-      {shown &&
-        (grouped ? (
-          <>
-            <GroupHeadingSkeleton labelWidth={48} />
-            {rows(3)}
-            <GroupHeadingSkeleton labelWidth={72} />
-            {rows(5, 3)}
-          </>
-        ) : (
-          rows(8)
-        ))}
+      {grouped ? (
+        <>
+          <GroupHeadingSkeleton labelWidth={48} />
+          {rows(3)}
+          <GroupHeadingSkeleton labelWidth={72} />
+          {rows(5, 3)}
+        </>
+      ) : (
+        rows(8)
+      )}
     </Stack>
   );
 }

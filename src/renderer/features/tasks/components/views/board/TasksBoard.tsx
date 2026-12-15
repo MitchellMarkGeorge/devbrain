@@ -1,11 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DndContext, DragOverlay, type DropAnimation } from '@dnd-kit/core';
-import {
-  useInfiniteQuery,
-  useQuery,
-  useQueryClient,
-  useSuspenseQuery,
-} from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { TaskId } from '@common/ids';
 import { TaskStatus, type TaskListItem } from '@common/types';
 import {
@@ -62,6 +57,7 @@ import { useCreateTask } from '../../../hooks/use-create-task';
 import { useTaskActions } from '../../../hooks/use-task-actions';
 import { useTasksSearch } from '../../../hooks/use-tasks-search';
 import { DURATION, EASE } from '@renderer/styles/tokens';
+import { useSettings } from '@renderer/shared/hooks/use-settings';
 
 export interface TasksBoardProps {
   resolved: ResolvedTasksSearch;
@@ -174,7 +170,7 @@ export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksB
   };
 
   // the Completed column folded to a strip, from its "…" (the settings file's, so it stays so)
-  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
+  const settings = useSettings();
   const setSetting = useSetSetting();
   const completedFolded = settings.tasks.boardCompletedFolded;
   const setCompletedFolded = (folded: boolean) =>

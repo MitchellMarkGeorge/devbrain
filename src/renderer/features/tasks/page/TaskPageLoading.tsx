@@ -17,15 +17,15 @@ const RAIL = [
 ] as const;
 
 /**
- * A task's page while its loader is slow (the route's pending page), laid out as `TaskPage` with
+ * A task's page while its task loads (`TaskPage`'s loading state), laid out as `TaskPage` with
  * its own frame and pieces, so nothing moves when it arrives: the title in the centred column,
  * then the description's line; on a wide page the rail's Properties beside it (their names drawn,
  * the values' pills placeholders), on a narrow one their pills under the title.
  */
-export function TaskPagePending() {
+export function TaskPageLoading() {
   const wide = usePageSize() === 'wide';
   return (
-    <Page title="Tasks" aria-busy data-testid="task-pending">
+    <Page title="Tasks" aria-busy data-testid="task-loading">
       <ScrollArea className={styles.scroll} contentClassName={styles.scrollContent}>
         <div className={styles.page} aria-hidden>
           <div className={styles.layout}>

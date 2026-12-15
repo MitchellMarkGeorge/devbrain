@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { ArrowLeft } from '@renderer/components/ui/icons';
 import { Button, Logomark, AppShell, WorkspaceList } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
@@ -22,8 +22,9 @@ export const workspacePagesOptions = () =>
  */
 export function ChooseWorkspace() {
   const navigate = useNavigate();
-  const { data, hasNextPage, fetchNextPage, isFetchingNextPage } =
-    useSuspenseInfiniteQuery(workspacePagesOptions());
+  // read by the loader for a moment at most: until it arrives, an empty, busy column
+  const { data, error, hasNextPage, fetchNextPage, isFetchingNextPage } =
+    useInfiniteQuery(workspacePagesOptions());
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.defaultPrevented) navigate({ to: '/onboarding' });
@@ -31,6 +32,7 @@ export function ChooseWorkspace() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [navigate]);
+  if (error) throw error;
   return (
     <AppShell
       surface="plain"
@@ -49,25 +51,27 @@ export function ChooseWorkspace() {
         </Button>
       }
     >
-      <div className={styles.column}>
-        <WorkspaceList label="Workspaces" aside="Created" variant="plain">
-          {data.pages
-            .flatMap((page) => page.items)
-            .map((workspace) => (
-              <WorkspaceRow key={workspace.id} workspace={workspace} />
-            ))}
-          {hasNextPage && (
-            <Button
-              variant="link"
-              size="sm"
-              className={styles.more}
-              disabled={isFetchingNextPage}
-              onClick={() => fetchNextPage()}
-            >
-              Show more
-            </Button>
-          )}
-        </WorkspaceList>
+      <div className={styles.column} aria-busy={data === undefined || undefined}>
+        {data !== undefined && (
+          <WorkspaceList label="Workspaces" aside="Created" variant="plain">
+            {data.pages
+              .flatMap((page) => page.items)
+              .map((workspace) => (
+                <WorkspaceRow key={workspace.id} workspace={workspace} />
+              ))}
+            {hasNextPage && (
+              <Button
+                variant="link"
+                size="sm"
+                className={styles.more}
+                disabled={isFetchingNextPage}
+                onClick={() => fetchNextPage()}
+              >
+                Show more
+              </Button>
+            )}
+          </WorkspaceList>
+        )}
       </div>
     </AppShell>
   );

@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import { addDaysToDateString, toDateString } from '@common/dates';
-import { primeWithin } from '@renderer/shared/api/loaders';
+import { loadPage } from '@renderer/shared/api/loaders';
 import type { RouterContext } from '@renderer/app/router';
 import { trpc } from '@renderer/ipc';
 import { PROJECT_DAYS, SECTION_ROWS, type HomeData } from '../lib/summary';
@@ -71,21 +71,20 @@ export function homeQueries(today: Date) {
   };
 }
 
-/** The route's loader: Home's reads, so the page draws whole on its first frame. */
-export async function loadHome({ queryClient }: RouterContext): Promise<void> {
+/**
+ * The route's loader (`loadPage`): Home's reads, so the page usually draws whole on its first
+ * frame. Slower, Home draws its logomark and its composer at once, over its loading state.
+ */
+export function loadHome({ queryClient }: RouterContext): Promise<void> {
   const queries = homeQueries(startOfToday());
-  // `PAGE_LOAD_WAIT_MS` at most: slower, Home draws its logomark, its composer and its loading
-  // state at once (`primeWithin`)
-  await primeWithin(
-    Promise.all([
-      ...Object.values(queries).map((options) =>
-        queryClient.query({
-          ...(options as Parameters<typeof queryClient.query>[0]),
-          staleTime: 'static',
-        }),
-      ),
-      queryClient.query({ ...trpc.calendars.list.queryOptions(), staleTime: 'static' }),
-    ]),
+  return loadPage(
+    ...Object.values(queries).map((options) =>
+      queryClient.query({
+        ...(options as Parameters<typeof queryClient.query>[0]),
+        staleTime: 'static',
+      }),
+    ),
+    queryClient.query({ ...trpc.calendars.list.queryOptions(), staleTime: 'static' }),
   );
 }
 

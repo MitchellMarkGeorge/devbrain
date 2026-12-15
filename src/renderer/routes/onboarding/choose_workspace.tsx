@@ -1,3 +1,4 @@
+import { loadPage } from '@renderer/shared/api/loaders';
 import { createFileRoute } from '@tanstack/react-router';
 import {
   ChooseWorkspace,
@@ -6,6 +7,6 @@ import {
 
 export const Route = createFileRoute('/onboarding/choose_workspace')({
   loader: ({ context: { queryClient } }) =>
-    queryClient.infiniteQuery({ ...workspacePagesOptions(), staleTime: 'static' }),
+    loadPage(queryClient.infiniteQuery({ ...workspacePagesOptions(), staleTime: 'static' })),
   component: ChooseWorkspace,
 });

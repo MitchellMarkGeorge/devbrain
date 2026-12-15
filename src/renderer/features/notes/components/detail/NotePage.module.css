@@ -41,7 +41,7 @@
 }
 
 /*
- * NotePagePending: the page while it loads. Each bar sits in a box of the line it stands for (the
+ * NotePageLoading: the page while it loads. Each bar sits in a box of the line it stands for (the
  * title's, "Edited …"'s, the text's), so nothing moves when the note arrives.
  */
 .pendingTitle {

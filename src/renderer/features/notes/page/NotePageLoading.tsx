@@ -2,13 +2,13 @@ import { Page, PageContent, Skeleton } from '@renderer/components';
 import styles from '../components/detail/NotePage.module.css';
 
 /**
- * A note's page while its loader is slow (the route's pending page), laid out as `NotePage` with
+ * A note's page while its note loads (`NotePage`'s loading state), laid out as `NotePage` with
  * its own column and spacing, so nothing moves when it arrives: the title, "Edited …", the pill
  * row, then the text's first lines.
  */
-export function NotePagePending() {
+export function NotePageLoading() {
   return (
-    <Page title="Notes" aria-busy data-testid="note-pending">
+    <Page title="Notes" aria-busy data-testid="note-loading">
       <PageContent layout="document" fill>
         <div className={styles.column} aria-hidden>
           <div className={styles.head}>
