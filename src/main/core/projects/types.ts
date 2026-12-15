@@ -1,4 +1,3 @@
-import type { ProjectId } from '@common/ids';
 import type { DateString, ProjectStatus } from '@common/types';
 import type { CreateTaskOptions, TaskFilterOptions } from '../tasks/types';
 
@@ -38,8 +37,6 @@ export interface ProjectFilterOptions {
   excludeCompleted?: boolean;
   // external: synced from an integration; local: everything else, detached projects included
   origin?: 'local' | 'external';
-  // these projects only: a filter's chosen ones, to name them
-  ids?: ProjectId[];
   // the projects with a task matching this task filter: the task view's project groups, none of
   // them empty
   withTasks?: TaskFilterOptions;

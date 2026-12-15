@@ -592,7 +592,6 @@ export class FakeMain {
           status?: number;
           dueBefore?: string;
           excludeCompleted?: boolean;
-          ids?: string[];
           withTasks?: Record<string, unknown>;
         };
         const items = store.projects
@@ -600,7 +599,6 @@ export class FakeMain {
           .filter((p) => hasTasks(store, p.id, filter.withTasks))
           .filter((p) => filter.status === undefined || p.status === filter.status)
           .filter((p) => !filter.excludeCompleted || p.status !== ProjectStatus.COMPLETED)
-          .filter((p) => !filter.ids || filter.ids.includes(p.id))
           .filter((p) => !filter.dueBefore || (p.dueDate !== null && p.dueDate < filter.dueBefore))
           .map((p) => ({ ...p, stats: store.statsOf(p.id) }));
         return [{ items, nextCursor: null }, []];
@@ -835,14 +833,13 @@ export class FakeMain {
     switch (path) {
       case 'projects.list': {
         if (!store || (!this.storeProjects && !store.projects.length)) return undefined;
-        const { dueBefore, ids, withTasks } =
+        const { dueBefore, withTasks } =
           (args.filter as
-            | { dueBefore?: string; ids?: string[]; withTasks?: Record<string, unknown> }
+            | { dueBefore?: string; withTasks?: Record<string, unknown> }
             | undefined) ?? {};
         const projects = store.projects.filter(
           (p) =>
             (!dueBefore || (p.dueDate !== null && p.dueDate < dueBefore)) &&
-            (!ids || ids.includes(p.id)) &&
             hasTasks(store, p.id, withTasks),
         );
         return [page(projects), []];
