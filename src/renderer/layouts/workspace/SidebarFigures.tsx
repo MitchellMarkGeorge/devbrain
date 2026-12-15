@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useParams, useRouterState } from '@tanstack/react-router';
 import { DateTime } from 'luxon';
 import { AnimatePresence } from 'motion/react';
@@ -68,7 +68,8 @@ function useFocusCount(searchOf: SearchOf): number | undefined {
     settings,
     'focus',
   );
-  return useQuery(focusCountQuery(resolved, now)).data;
+  // a new filter's count keeps the last one shown until it arrives, so the figure never blanks
+  return useQuery({ ...focusCountQuery(resolved, now), placeholderData: keepPreviousData }).data;
 }
 
 // ---------------------------------------------------------------------------------------------

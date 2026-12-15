@@ -23,6 +23,8 @@ The page leaves finished meetings out. Tomorrow's first meeting is `muted`: dimm
 
 **Motion:** the hover fill fades in `duration-fast`.
 
+**Loading.** `HomeRowSkeleton`, on the row's own classes: the 16px glyph's square, the title's bar and a bar in the meta's 72px column. Home draws three under its section's heading while its reads are slow (story **Loading**).
+
 **Base UI:** none. It is plain markup around the `Button`.
 
 **Accessibility.** Home's rows open and don't select, so they are no grid rows: with `onOpen`, the title is the button that opens the item, stretched over the row (its `::after`), so a click anywhere on the row opens it and Tab reaches the title (Enter or Space opens it). The row's own buttons (Join) sit above the stretch, beside the title, never inside it. The row draws its focus (the hover fill and a 1px `focus-ring` line) while its title has keyboard focus.

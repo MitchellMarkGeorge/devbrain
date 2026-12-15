@@ -302,7 +302,7 @@ A page is there at once, drawn whole, as its loader primes React Query first. Wh
 the router would draw a pending component in the page's place after `defaultPendingMs` (150ms);
 what the page shows meanwhile is its own, in its own shape (the design-system README, "Loading"):
 
-- **List pages** (Tasks, Focus, Projects, Notes, Trash, a project's Tasks and Notes tabs) never
+- **List pages** (Tasks, Focus, Projects, Notes, Trash, a project's Tasks and Notes tabs) and Home never
   reach it. Their loaders wait for the first rows `PAGE_LOAD_WAIT_MS` (100ms) at most
   (`primeWithin`, `src/renderer/shared/api/loaders.ts`), as `loadSheet` waits for a sheet. Past
   that, the navigation ends: the page draws its header at once and its list shows its loading
@@ -310,6 +310,10 @@ what the page shows meanwhile is its own, in its own shape (the design-system RE
   of view, filter or tab is a navigation too, so the header never leaves. A list's loader runs its
   wait and its sheet's side by side, so the two stay under 150ms together. A failed read is the
   list's error state, not the route's.
+- **Integrations** and a provider's page have their own pending pages too (`IntegrationsPending`,
+  `ProviderPending`): the section with what needs nothing read drawn for real. The settings'
+  sidebar follows where the window is going (`state.location`), so it is there beside a section
+  that is still loading; Back to app still returns to the last page loaded outside the settings.
 - **Detail pages** (a task's, a note's, a project's) wait for their item, as a missing one is the
   route's not-found. Each has its own `pendingComponent`, drawn from its page's frame and pieces:
   `TaskPagePending`, `NotePagePending`, `ProjectPending`.

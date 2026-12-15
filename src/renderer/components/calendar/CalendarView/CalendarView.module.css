@@ -97,7 +97,8 @@
        all-day event to load doesn't grow it and shrink the hours under it mid-layout (a
        "ResizeObserver loop"). On the label, as FullCalendar holds its cells' min-height at 0 */
     box-sizing: border-box;
-    min-height: 32px;
+    /* `allDayRows` lines while the row's items are read (5px + 26px a line + 1px) */
+    min-height: calc(6px + var(--all-day-rows, 1) * 26px);
     padding: 8px var(--space-2) 0;
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);

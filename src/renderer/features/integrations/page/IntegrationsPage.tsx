@@ -13,10 +13,12 @@ import {
 } from '@common/types';
 import {
   Button,
+  Inert,
   Input,
   IntegrationRow,
   SettingsGroup,
   SettingsSection,
+  Skeleton,
   Status,
   Text,
   ToggleGroup,
@@ -208,6 +210,71 @@ export function IntegrationsPage() {
           );
         })
       )}
+    </SettingsSectionPage>
+  );
+}
+
+/**
+ * The index while its reads are slow (the route's pending page): the page itself, with what needs
+ * nothing read drawn for real (the title, All and Connected, the search, each integration's group,
+ * tile, name and line), and only each row's status and action held as a placeholder, so nothing
+ * moves when they arrive.
+ */
+export function IntegrationsPending() {
+  return (
+    <SettingsSectionPage
+      title="Integrations"
+      description="Your meetings and issues, brought into this workspace and kept in sync. They’re read-only here."
+    >
+      {/* drawn as on the page and held until it arrives: inert, not disabled, so they keep their look */}
+      <Inert render={<div className={styles.indexBar} />}>
+        <ToggleGroup
+          variant="views"
+          aria-label="Show"
+          value="all"
+          items={[
+            { value: 'all', label: 'All' },
+            { value: 'connected', label: 'Connected' },
+          ]}
+        />
+        <div className={styles.search}>
+          <Input icon={Search} aria-label="Search integrations" placeholder="Search integrations" />
+        </div>
+      </Inert>
+      <div aria-busy data-testid="integrations-pending" className={styles.pending}>
+        {INTEGRATION_KINDS.map((kind) => {
+          const rows = ENTRIES.filter((entry) => entry.kind === kind);
+          if (rows.length === 0) return null;
+          return (
+            <SettingsSection key={kind} title={INTEGRATION_KIND_LABELS[kind]}>
+              <SettingsGroup>
+                {rows.map((entry) =>
+                  entry.type === 'planned' ? (
+                    <IntegrationRow
+                      key={entry.name}
+                      name={entry.name}
+                      provider={
+                        PLANNED_TILES.includes(entry.id) ? (entry.id as 'github') : undefined
+                      }
+                      description={entry.blurb}
+                      state="later"
+                    />
+                  ) : (
+                    <IntegrationRow
+                      key={entry.provider}
+                      name={entry.name}
+                      provider={PROVIDER_SLUGS[entry.provider]}
+                      description={entry.blurb}
+                      state="available"
+                      action={<Skeleton shape="circle" width={72} height={24} />}
+                    />
+                  ),
+                )}
+              </SettingsGroup>
+            </SettingsSection>
+          );
+        })}
+      </div>
     </SettingsSectionPage>
   );
 }

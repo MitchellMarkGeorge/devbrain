@@ -1,5 +1,5 @@
 import { Add, Display, Filter } from '@renderer/components/ui/icons';
-import { Button, Page, PageContent } from '@renderer/components';
+import { Button, Inert, Page, PageContent } from '@renderer/components';
 import { NotesLoading } from '@renderer/features/notes/components/views/NotesStates';
 import { TasksLoading } from '@renderer/features/tasks/components/views/TasksStates';
 import { projectRoute } from '../../api/route-api';
@@ -11,7 +11,7 @@ import { ProjectTabs, ProjectTabsBar } from './ProjectTabs';
  * A project's page while its loader is slow (the route's pending page: the project itself is
  * being read), in the shape of what loads, so nothing moves when it arrives. The tabs are the real
  * ones (they need nothing read, and switch as they do on the page), with the tab's actions at the
- * row's end, held disabled until the project is there; then the tab in the URL: the Overview's
+ * row's end, held (inert, keeping their look) until the project is there; then the tab in the URL: the Overview's
  * two columns, or the Tasks or Notes tab's own loading rows, as their lists draw them.
  */
 export function ProjectPending() {
@@ -34,14 +34,10 @@ export function ProjectPending() {
           <ProjectTabsBar
             tabs={tabs}
             end={
-              <>
-                <Button icon={Filter} disabled>
-                  Filter
-                </Button>
-                <Button icon={Display} disabled>
-                  Display
-                </Button>
-              </>
+              <Inert>
+                <Button icon={Filter}>Filter</Button>
+                <Button icon={Display}>Display</Button>
+              </Inert>
             }
           />
           <PageContent layout="list">
@@ -54,9 +50,9 @@ export function ProjectPending() {
           <ProjectTabsBar
             tabs={tabs}
             end={
-              <Button icon={Add} disabled>
-                New note
-              </Button>
+              <Inert>
+                <Button icon={Add}>New note</Button>
+              </Inert>
             }
           />
           <PageContent layout="list">

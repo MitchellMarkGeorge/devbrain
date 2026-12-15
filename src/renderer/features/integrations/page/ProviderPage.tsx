@@ -1,7 +1,14 @@
 import { useQueries, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { PROVIDER_INFO, Provider, SourceType } from '@common/types';
-import { Button, Heading, ProviderTile } from '@renderer/components';
+import {
+  Button,
+  Heading,
+  ProviderTile,
+  SettingsGroup,
+  SettingsSection,
+  Skeleton,
+} from '@renderer/components';
 import { ChevronLeft } from '@renderer/components/ui/icons';
 import { trpc } from '@renderer/ipc';
 import { SettingsSectionPage } from '@renderer/features/settings/components/SettingsSectionPage';
@@ -94,6 +101,34 @@ export function ProviderPage() {
       {google && <CalendarsSection accounts={accounts} calendars={calendars} />}
       <SourcesSection accounts={accounts} locked={locked} />
       {google && accounts.length > 0 && <CalendarInDevBrainSection />}
+    </SettingsSectionPage>
+  );
+}
+
+/**
+ * A provider's page while its reads are slow (the route's pending page): its header (back to the
+ * index, the tile, the name and what it brings, which need nothing read), then its Accounts
+ * section with an account's row held as a placeholder.
+ */
+export function ProviderPending() {
+  const { provider } = route.useParams();
+  return (
+    <SettingsSectionPage
+      title={PROVIDER_INFO[provider].name}
+      header={<ProviderHeader provider={provider} />}
+    >
+      <SettingsSection title="Accounts">
+        <SettingsGroup aria-busy data-testid="provider-pending">
+          <div className={styles.pendingAccount} aria-hidden>
+            <Skeleton shape="circle" width={28} height={28} />
+            <div className={styles.pendingAccountText}>
+              <Skeleton width={160} height={12} />
+              <Skeleton width={220} height={10} />
+            </div>
+            <Skeleton shape="circle" width={72} height={24} />
+          </div>
+        </SettingsGroup>
+      </SettingsSection>
     </SettingsSectionPage>
   );
 }

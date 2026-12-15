@@ -7,3 +7,4 @@ export {
   type HomeRowNoteProps,
   type HomeRowProps,
 } from './HomeRow';
+export { HomeRowSkeleton, type HomeRowSkeletonProps } from './HomeRowSkeleton';

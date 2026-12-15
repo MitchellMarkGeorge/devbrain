@@ -30,7 +30,13 @@ export function AppLayout() {
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   // the page shown, once loaded (not one still loading, nor a /settings about to redirect)
   const shown = useRouterState({ select: (state) => state.resolvedLocation ?? state.location });
-  const inSettings = shown.pathname.startsWith(`/app/${workspaceId}/settings`);
+  const settingsPath = `/app/${workspaceId}/settings`;
+  const inSettings = shown.pathname.startsWith(settingsPath);
+  // the sidebar follows where the window is going, so the settings' sidebar is there while a
+  // section's page is still loading (its own pending page beside it), and the app's is back as
+  // soon as Back to app is chosen
+  const goingTo = useRouterState({ select: (state) => state.location.pathname });
+  const settingsSidebar = goingTo.startsWith(settingsPath);
   // the last page outside the settings, for Back to app (Home when they were opened first)
   const lastPage = useRef<string | null>(null);
   useEffect(() => {
@@ -68,7 +74,11 @@ export function AppLayout() {
     <WorkspaceShell
       controlsRef={shell}
       sidebar={
-        inSettings ? <SettingsSidebar onBack={backToApp} /> : <AppSidebar searchOf={searchOf} />
+        settingsSidebar ? (
+          <SettingsSidebar onBack={backToApp} />
+        ) : (
+          <AppSidebar searchOf={searchOf} />
+        )
       }
       onBack={() => {
         if (position.canGoBack) router.history.back();
