@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { Failed, Add } from '@renderer/components/ui/icons';
+import { Add } from '@renderer/components/ui/icons';
 import {
   Button,
   EmptyIllustration,
@@ -14,6 +14,7 @@ import { useCommandShortcut } from '@renderer/keyboard';
 import { useCreateTask } from '../../hooks/use-create-task';
 import type { StatusScope } from '../../api/search';
 import { TasksSearchContextOrNull } from '../../hooks/use-tasks-search';
+import { LoadError } from '@renderer/shared/components/LoadError';
 
 // The tasks views' states (Figma `7175:35659`, `7175:36459`, `7426:44078`): no tasks yet, none
 // matching the filters, and a read that failed.
@@ -110,15 +111,10 @@ export function TasksEmptyState({
 /** The tasks couldn't be read: why, and Retry. */
 export function TasksErrorState({ onRetry }: { onRetry: () => void }) {
   return (
-    <EmptyState
-      icon={Failed}
+    <LoadError
       title="Tasks couldn’t be loaded"
       description="Something went wrong reading this workspace’s tasks."
-      action={
-        <Button size="sm" onClick={onRetry}>
-          Retry
-        </Button>
-      }
+      onRetry={onRetry}
     />
   );
 }

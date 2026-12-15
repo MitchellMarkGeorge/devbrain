@@ -7,6 +7,7 @@ import { trpc } from '@renderer/ipc';
 import { byRecentlyOpened, WorkspaceRow } from '../components/workspace-rows';
 import { useOpenFolder } from '@renderer/features/workspaces/hooks/use-open-folder';
 import styles from './Onboarding.module.css';
+import { LoadError } from '@renderer/shared/components/LoadError';
 
 // how many recent workspaces Welcome lists; Choose workspace lists them all
 const RECENT_LIMIT = 5;
@@ -20,13 +21,22 @@ const RECENT_LIMIT = 5;
  */
 export function Welcome() {
   // seeded at startup, and read by the loader for a moment at most otherwise: until it arrives,
-  // the mark over an empty, busy column
+  // the mark over an empty, busy column (or its error)
   const list = useQuery(trpc.workspaces.list.queryOptions());
-  if (list.isError) throw list.error;
-  if (list.isPending) {
+  if (list.data === undefined) {
+    // the mark over the column: busy, or the error with Retry
     return (
       <AppShell surface="plain" logo={<Logomark size="md" />}>
-        <div className={styles.column} aria-busy />
+        <div className={styles.column} aria-busy={!list.isError || undefined}>
+          {list.isError && (
+            <LoadError
+              title="Your workspaces couldn’t be loaded"
+              description="Something went wrong reading your DevBrain folder."
+              onRetry={() => void list.refetch()}
+              retrying={list.isFetching}
+            />
+          )}
+        </div>
       </AppShell>
     );
   }

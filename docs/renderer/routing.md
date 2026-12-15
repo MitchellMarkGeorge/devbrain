@@ -331,6 +331,30 @@ hasn't arrived shows its own loading state.**
   state and no splash. A loader that waits too long, or a page that suspends on anything else,
   fails it.
 
+## Errors
+
+**The same rule as loading: a read that fails shows its error where what it read would have
+drawn, with Retry, and the page around it stays.**
+
+- **Where:** a list shows its error in place of its rows, under its header (`TasksErrorState`,
+  `NotesErrorState`, `ProjectsErrorState`, the trash's); the calendar over its grid; a detail page
+  (a task's, a note's, a project's) in its frame, the section's title kept ("This task couldn't be
+  loaded"); Integrations and a provider's page under the section's header; Welcome and Choose
+  workspace in their shell's column. Each is a `LoadError`
+  (`src/renderer/shared/components/LoadError.tsx`): what couldn't be read, why, and Retry.
+- **Retry reads what failed again,** and only that (the query's `refetch`), not every loader on
+  the screen. It says "Retrying…" while it reads.
+- **Only a first read shows an error.** A refetch that fails (after a change core reported) keeps
+  what was drawn; the next change reads it again.
+- **Not found is not an error:** an item that is gone is the page's own not-found
+  (`NotFoundPage`), as is one deleted while it is open.
+- **The route's error page is the safety net for a bug** (`RouteErrorPage`, the router's
+  `defaultErrorComponent`): a render that throws. No page throws a failed read to it, and
+  `loadPage` never fails, so a loader can't reach it either.
+- **Kept so:** `src/renderer/tests/routing/errors.test.ts` fails each detail page's and the
+  integrations pages' read, and Choose workspace's, and expects the page's frame with its own error,
+  then the content once Retry has read it.
+
 ## TanStack Router behaviours relied on
 
 Checked against `@tanstack/react-router` 1.170.46 in `src/renderer/tests/routing/tanstack-behaviour.test.ts`;

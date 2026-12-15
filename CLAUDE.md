@@ -279,6 +279,11 @@ The renderer routes with TanStack Router: file routes in `src/renderer/routes`, 
   that say so: `useSettings` and `useOpenWorkspace` (`shared/hooks`). Anything else it reads with a plain query, and a detail page
   shows its own not-found. `tests/routing/pending.test.ts` holds
   every page to it; `docs/renderer/routing.md` ("Loading") is the design note.
+- **Errors follow the same rule.** A read that fails shows its error where what it read would have
+  drawn (`LoadError`, `shared/components`), with Retry reading that again, and the page's frame
+  stays; a page never throws a failed read to the route. `RouteErrorPage` is only the safety net
+  for a render that throws. `tests/routing/errors.test.ts` covers it; `docs/renderer/routing.md`
+  ("Errors") is the design note.
 - **One router**, made once in `main.tsx` (`createAppRouter`), never made again or unmounted. Tests
   make one per test over memory history and the fake main (`src/renderer/tests/routing`).
 - **One splash**: `/app/$workspaceId`'s pending component, shown while it opens a workspace

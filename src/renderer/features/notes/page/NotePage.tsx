@@ -32,6 +32,7 @@ import { NoteEditor } from '../components/detail/NoteEditor';
 import { NotePills } from '../components/detail/NotePills';
 import styles from '../components/detail/NotePage.module.css';
 import { NotePageLoading } from './NotePageLoading';
+import { LoadError } from '@renderer/shared/components/LoadError';
 
 /**
  * A note's page (`/app/$workspaceId/notes/$noteId`, Proposals/Quiet/Notes "Note"): the document
@@ -50,10 +51,22 @@ export function NotePage() {
   // a visit to what is there: once it has loaded, not to an id that names nothing
   useRecordView(noteId, note.data !== undefined);
   if (note.data === undefined) {
-    // the page's own not-found (gone, or deleted while open), and the route's error page for any
-    // other failure
+    // the page's own not-found (gone, or deleted while open), and for any other failure its own
+    // error, in its frame, with Retry
     if (note.isError && ipcErrorCode(note.error) === 'not_found') return <NotFoundPage />;
-    if (note.isError) throw note.error;
+    if (note.isError) {
+      return (
+        <Page title="Notes">
+          <PageContent>
+            <LoadError
+              title="This note couldn’t be loaded"
+              onRetry={() => void note.refetch()}
+              retrying={note.isFetching}
+            />
+          </PageContent>
+        </Page>
+      );
+    }
     // read by the loader for a moment at most: until it arrives, the page with its data left out
     return <NotePageLoading />;
   }
