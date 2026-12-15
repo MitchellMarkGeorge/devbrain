@@ -39,6 +39,7 @@ function EventCardContent() {
       }
       onOpen={noop}
       onClose={noop}
+      inPopover
       onDelete={noop}
       deleteLabel="Delete event"
     >
@@ -52,7 +53,8 @@ function EventCardContent() {
   );
 }
 
-function TaskCardContent({ when }: { when?: ReactNode }) {
+// `inPopover`: drawn in a Popover, so its × is the popover's Close (false where it stands alone)
+function TaskCardContent({ when, inPopover = true }: { when?: ReactNode; inPopover?: boolean }) {
   return (
     <CalendarCard
       glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />}
@@ -70,6 +72,7 @@ function TaskCardContent({ when }: { when?: ReactNode }) {
       }
       onOpen={noop}
       onClose={noop}
+      inPopover={inPopover}
       onDelete={noop}
       deleteLabel="Unschedule"
     >
@@ -173,6 +176,7 @@ export const TaskCardOverdue: Story = {
   render: () => (
     <div style={{ padding: 40, background: 'var(--panel)' }}>
       <TaskCardContent
+        inPopover={false}
         when={
           <>
             In progress · Due <b data-tone="overdue">Oct 26</b>
