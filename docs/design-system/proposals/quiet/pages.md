@@ -164,6 +164,9 @@ docked tray. The design above combines them: the full-width week, cards for even
 | --------------------------------------- | --------------------------------- | ---------------------------------------- |
 | ![Today](task-page-before.png)          | ![Task page, dark](task-page.png) | ![Task page, light](task-page-light.png) |
 
+**The rail as a card (Phase 4, proposal):** the rail's properties stacked in a card, with no group
+headings. See [the rail as a card](rail-card.md).
+
 - **Two columns, centred together:** the content (at most 680px) and a 272px rail, 48px apart,
   the rail keeping to the top as the content scrolls. Today's page is one column with the
   properties as a row of pills under the title, which wraps ("7 mentions" alone on a second line).
@@ -271,6 +274,9 @@ this page can be the one that isn't.
 | Today (Screens/Projects, Overview) | Proposed, dark               | Proposed, light                           |
 | ---------------------------------- | ---------------------------- | ----------------------------------------- |
 | ![Today](project-page-before.png)  | ![Project](project-page.png) | ![Project, light](project-page-light.png) |
+
+**The rail as a card (Phase 4, proposal):** the Overview's rail in the same card as the task page's.
+See [the rail as a card](rail-card.md).
 
 - **Laid out as a task's page:** the project as a document in the centred column, a rail of cards
   beside it. A page that shows one thing reads the same whether it's a task or a project.
