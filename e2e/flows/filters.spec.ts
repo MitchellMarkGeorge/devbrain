@@ -8,6 +8,22 @@ async function setPriority(window: Page, title: string, priority: string): Promi
   await row.getByRole('button', { name: /^Priority: / }).click();
   await window.getByRole('menuitemradio', { name: new RegExp(`^${priority}`) }).click();
   await expect(row.getByRole('button', { name: `Priority: ${priority}` })).toBeVisible();
+  // the menu gone, closing animation and all, before the next one opens
+  await expect(window.getByRole('menu')).toHaveCount(0);
+}
+
+/**
+ * Ticks a value in a submenu of the Filter menu. A submenu opens on hover, and under load the
+ * pointer's move to the value can land while it is still opening or closing, so the pick is
+ * retried from hovering its field again.
+ */
+async function pick(window: Page, field: RegExp, value: RegExp): Promise<void> {
+  const item = window.getByRole('menuitemcheckbox', { name: value });
+  await expect(async () => {
+    await window.getByRole('menuitem', { name: field }).hover({ timeout: 2_000 });
+    await item.click({ timeout: 2_000 });
+    await expect(item).toBeChecked({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
 }
 
 /** Closes every open menu: Escape closes one level at a time (a submenu, then its menu). */
@@ -47,10 +63,8 @@ test('filters: set from the Filter menu, change a chip, remove one with ×, then
 
   // Filter › Priority › High, then › Project › Launch, in one visit: picking leaves the menu open
   await main.getByRole('button', { name: 'Filter', exact: true }).click();
-  await window.getByRole('menuitem', { name: /^Priority/ }).click();
-  await window.getByRole('menuitemcheckbox', { name: /^High/ }).click();
-  await window.getByRole('menuitem', { name: /^Project/ }).click();
-  await window.getByRole('menuitemcheckbox', { name: /^Launch/ }).click();
+  await pick(window, /^Priority/, /^High/);
+  await pick(window, /^Project/, /^Launch/);
   await closeMenus(window);
 
   // a chip each, named by its words, and the list narrowed to both
