@@ -49,15 +49,20 @@ export function DayPill({
   const [open, setOpen] = useState(false);
   const { now } = useFormat();
   const pill = (
-    <EntityPill interactive={!disabled} glyph={withGlyph ? CalendarDate : undefined}>
+    <EntityPill
+      interactive={!disabled}
+      glyph={withGlyph ? CalendarDate : undefined}
+      // the name says what the pill shows, as the time pills' do ("Date: Mon, Jun 22")
+      aria-label={`Date: ${dayText(value)}`}
+    >
       {dayText(value)}
     </EntityPill>
   );
   if (disabled) return pill;
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger render={pill} aria-label="Date" />
-      <PopoverContent size="auto" align="start">
+      <PopoverTrigger render={pill} />
+      <PopoverContent size="auto" align="start" aria-label="Date">
         <DatePicker
           value={value}
           today={now}
@@ -211,7 +216,11 @@ export function RepeatPill({
 }) {
   const preset = repeatPresetOf(rule, start);
   const pill = (
-    <EntityPill interactive={!disabled} glyph={withGlyph ? Repeat : undefined} aria-label="Repeat">
+    <EntityPill
+      interactive={!disabled}
+      glyph={withGlyph ? Repeat : undefined}
+      aria-label={`Repeat: ${repeatText(rule, start)}`}
+    >
       {repeatText(rule, start)}
     </EntityPill>
   );
@@ -256,7 +265,7 @@ export function CalendarPill({
   const pill = (
     <EntityPill
       interactive={!disabled}
-      aria-label="Calendar"
+      aria-label={`Calendar: ${calendar?.name ?? 'Calendar'}`}
       entity={{
         type: 'event',
         title: calendar?.name ?? 'Calendar',

@@ -17,3 +17,5 @@ The note editor's block styles, for whichever editor library DevBrain adopts: wr
 - **Placeholders**: an empty block with `data-placeholder` shows it in `placeholder-foreground`, a step quieter than secondary text ("Start writing, or press / for commands…", "Press / for commands…", "Heading 2").
 
 The rich-text editor itself is not part of the design system yet; the floating chrome around it is (`FormatToolbar`, `LinkToolbar`, `TurnIntoMenu`, `ColourMenu`, `SlashMenu`, `MentionMenu`).
+
+**`EditorTitle` and screen readers.** It is the page's `h1`. Editable (`contentEditable`), the text inside it is the field: a `span` with `role="textbox"`, named by the `aria-label` you pass ("Title", "Name"), which takes the ref, the handlers and the other props. So the heading is named by the title itself (heading navigation lists "Implement OAuth2 PKCE flow", not "Title"), and a screen reader hears the field can be edited, as a sheet's title (an `h2` holding its input) does. Shown only, it is the heading alone, read as its text, and the `aria-label` is dropped.

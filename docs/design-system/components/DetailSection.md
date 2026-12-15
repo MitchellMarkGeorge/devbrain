@@ -8,3 +8,5 @@ A titled block of a sheet or a detail page: Subtasks, Task note, Linked tasks, E
 - **`collapsible`**: a chevron before the title folds the content away (a sheet's Mentioned in, folded until opened); the chevron turns to point right while closed.
 
 **Base UI:** `Collapsible` (`Root`, `Trigger`, `Panel`) when collapsible; otherwise a `section` named by its heading.
+
+**Heading level.** The title is an `h3`, under a sheet's item title (an `h2`). `headingLevel={2}` makes it an `h2`, for a section directly under a page's title (a project's Overview), so the outline never jumps a level.

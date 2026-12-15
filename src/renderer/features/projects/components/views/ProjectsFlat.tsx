@@ -1,4 +1,4 @@
-import { useMemo, type MouseEvent } from 'react';
+import { useMemo } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { ProjectCard, VirtualCardGrid } from '@renderer/components';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
@@ -12,8 +12,6 @@ import { ProjectListFrame } from './ProjectListFrame';
 import { ProjectsContextMenu } from './ProjectsContextMenu';
 import { ProjectsEmptyState, ProjectsErrorState, ProjectsLoading } from './ProjectsStates';
 import styles from './ProjectsView.module.css';
-
-const stopOpen = (event: MouseEvent) => event.stopPropagation();
 
 // a row of project cards: the card's 16px padding, three rows of text and the bar, and the gap
 const CARD_ROW_HEIGHT = 148;
@@ -73,24 +71,16 @@ export function ProjectsFlat({ resolved, filtered, onClearFilters }: ProjectsFla
             project={project}
             stats={project.stats}
             data-project-id={project.id}
-            role="link"
-            aria-label={project.title}
-            onClick={() => openEntity({ id: project.id })}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && event.target === event.currentTarget) {
-                openEntity({ id: project.id });
-              }
-            }}
+            // its name is the button that opens it, stretched over the card; the status pill
+            // beside it is a control of its own (a click in its menu, which React bubbles through
+            // the portal, reaches no handler that opens the project)
+            onOpen={() => openEntity({ id: project.id })}
             statusPill={
-              // a click on the pill, or in its menu (which React bubbles through the portal),
-              // opens the menu, not the project
-              <span onClick={stopOpen} style={{ display: 'contents' }}>
-                <ProjectStatusPill
-                  status={project.status}
-                  disabled={isSynced(project)}
-                  onChange={(status) => actions.setStatus(project, status)}
-                />
-              </span>
+              <ProjectStatusPill
+                status={project.status}
+                disabled={isSynced(project)}
+                onChange={(status) => actions.setStatus(project, status)}
+              />
             }
           />
         )}

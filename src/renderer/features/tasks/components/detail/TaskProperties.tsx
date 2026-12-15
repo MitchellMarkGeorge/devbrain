@@ -410,7 +410,7 @@ export function PullRequestPill({
     return (
       <Popover open onOpenChange={(open) => !open && onEditingChange(false)}>
         <PopoverTrigger render={pill} />
-        <PopoverContent align="start">
+        <PopoverContent align="start" aria-label="Pull request">
           <Input
             autoFocus
             aria-label="Pull request URL"
@@ -545,7 +545,7 @@ export function useTaskPills({
   const day = (date: DateString | null) => (date ? fromDateString(date) : null);
 
   const status = synced ? (
-    <PropertyValue glyph={<StatusIcon status={task.status} size={12} />}>
+    <PropertyValue glyph={<StatusIcon status={task.status} size={12} decorative />}>
       {external?.statusLabel ?? TASK_STATUS_LABELS[task.status]}
     </PropertyValue>
   ) : (
@@ -554,7 +554,7 @@ export function useTaskPills({
 
   const priority = synced
     ? task.priority !== TaskPriority.NONE && (
-        <PropertyValue glyph={<PriorityIcon priority={task.priority} size={12} />}>
+        <PropertyValue glyph={<PriorityIcon priority={task.priority} size={12} decorative />}>
           {external?.priorityLabel ?? PRIORITY_LABELS[task.priority]}
         </PropertyValue>
       )

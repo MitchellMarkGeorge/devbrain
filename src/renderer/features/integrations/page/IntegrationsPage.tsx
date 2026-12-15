@@ -108,7 +108,13 @@ export function IntegrationsPage() {
           description={entry.blurb}
           state="available"
           action={
-            <Button size="sm" disabled={connecting} onClick={() => flows.connect(provider)}>
+            <Button
+              size="sm"
+              // which one: the page lists several "Connect"s
+              aria-label={`Connect ${entry.name}`}
+              disabled={connecting}
+              onClick={() => flows.connect(provider)}
+            >
               Connect
             </Button>
           }

@@ -39,6 +39,11 @@ export interface CalendarCardProps extends Omit<ComponentPropsWithoutRef<'div'>,
   onDelete?: () => void;
   /** what the trash does, its tooltip and accessible name: "Delete event", "Unschedule" */
   deleteLabel?: string;
+  /**
+   * the title's `id`, for the popover around the card to be named by it (`aria-labelledby`);
+   * one of its own otherwise
+   */
+  titleId?: string;
 }
 
 /**
@@ -58,13 +63,15 @@ export const CalendarCard = forwardRef<HTMLDivElement, CalendarCardProps>(functi
     inPopover = false,
     onDelete,
     deleteLabel = 'Delete',
+    titleId: titleIdProp,
     className,
     children,
     ...props
   },
   ref,
 ) {
-  const titleId = useId();
+  const ownTitleId = useId();
+  const titleId = titleIdProp ?? ownTitleId;
   return (
     <div
       ref={ref}
@@ -101,9 +108,10 @@ export const CalendarCard = forwardRef<HTMLDivElement, CalendarCardProps>(functi
           {actions}
           <span className={styles.spacer} />
           {onOpen && (
-            <Button variant="ghost" size="sm" onClick={onOpen}>
+            // named "Open", with ↵ as its key, not "Open ↵"
+            <Button variant="ghost" size="sm" aria-keyshortcuts="Enter" onClick={onOpen}>
               Open
-              <Kbd>↵</Kbd>
+              <Kbd aria-hidden>↵</Kbd>
             </Button>
           )}
         </div>

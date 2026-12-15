@@ -128,7 +128,7 @@ export function TasksSelectionBar({
               command="row.openDueMenu"
               kind="due"
               menu={
-                <DropdownMenuContent {...ABOVE} width="sm">
+                <DropdownMenuContent {...ABOVE} width="sm" aria-label="Due date">
                   <DateItems onPick={(date) => actions.setDueDate(tasks, date)} />
                 </DropdownMenuContent>
               }
@@ -141,7 +141,7 @@ export function TasksSelectionBar({
                 command="row.openProjectMenu"
                 kind="project"
                 menu={
-                  <DropdownMenuContent {...ABOVE} width="lg">
+                  <DropdownMenuContent {...ABOVE} width="lg" aria-label="Project">
                     <ProjectItems
                       projectId={undefined}
                       onPick={(id) => actions.setProject(tasks, id)}

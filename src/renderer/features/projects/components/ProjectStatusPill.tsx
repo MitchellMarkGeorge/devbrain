@@ -15,7 +15,7 @@ import {
 const OPTIONS: ValueMenuOption<ProjectStatus>[] = PROJECT_STATUSES.map((status, index) => ({
   value: status,
   label: PROJECT_STATUS_LABELS[status],
-  icon: <ProjectStatusIcon status={status} />,
+  icon: <ProjectStatusIcon status={status} decorative />,
   key: String(index + 1),
   shortcut: String(index + 1),
 }));
@@ -36,7 +36,10 @@ export function ProjectStatusPill({
 }) {
   const [open, setOpen] = useState(false);
   const pill = (
-    <EntityPill interactive={!disabled} glyph={<ProjectStatusIcon status={status} size={12} />}>
+    <EntityPill
+      interactive={!disabled}
+      glyph={<ProjectStatusIcon status={status} size={12} decorative />}
+    >
       {PROJECT_STATUS_LABELS[status]}
     </EntityPill>
   );

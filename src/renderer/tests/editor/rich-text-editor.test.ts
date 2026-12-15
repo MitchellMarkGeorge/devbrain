@@ -312,6 +312,14 @@ describe('RichTextEditor', () => {
       editor.chain().focus().insertContent('/').run();
       await new Promise((resolve) => setTimeout(resolve, 120));
     });
+    // a listbox of groups of options: its groups are named, and the lines between them are
+    // drawn only, never a separator in the listbox
+    const list = document.querySelector('[aria-label="Insert block"]')!;
+    expect(list.getAttribute('role')).toBe('listbox');
+    expect(list.querySelector('[role="separator"]')).toBeNull();
+    const groups = [...list.querySelectorAll('[role="group"]')];
+    expect(groups.length).toBeGreaterThan(1);
+    expect(groups.every((group) => group.getAttribute('aria-label'))).toBe(true);
     const labels = [
       ...document.querySelectorAll('[aria-label="Insert block"] [role="option"]'),
     ].map((item) => item.textContent);
@@ -431,6 +439,10 @@ describe('RichTextEditor', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(menuText()).toContain('No results');
+    // with nothing found there is no listbox (it would hold no options): the text is a status
+    const empty = document.querySelector('[aria-label="Mention"]')!;
+    expect(empty.getAttribute('role')).toBe('status');
+    expect(document.querySelector('[role="listbox"]')).toBeNull();
   });
 
   it("inserts a Note callout from the slash menu, drawn by the design system's Callout", async () => {

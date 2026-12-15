@@ -189,9 +189,11 @@ function Tasks({ count = 4, overdue = 2 }: { count?: number; overdue?: number })
         </>
       }
     >
-      {TASKS.map((task) => (
-        <TaskRow key={task.id} task={task} compact />
-      ))}
+      <div role="grid" aria-label="Due today">
+        {TASKS.map((task) => (
+          <TaskRow key={task.id} task={task} compact />
+        ))}
+      </div>
     </HomeSection>
   );
 }

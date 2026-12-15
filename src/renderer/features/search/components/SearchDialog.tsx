@@ -389,7 +389,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
               />
             </CommandEmpty>
           )}
-          <CommandList>
+          <CommandList aria-label="Results">
             {(group: Group) => (
               <CommandGroup
                 key={group.value}

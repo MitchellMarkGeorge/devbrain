@@ -68,7 +68,12 @@ export async function createProject(window: Page, name: string): Promise<void> {
   const dialog = window.getByRole('dialog', { name: 'New project' });
   await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
   await dialog.getByRole('button', { name: 'Create Project' }).click();
-  await expect(window.getByRole('main').getByRole('heading', { name: 'Name' })).toHaveText(name);
+  await expect(
+    window
+      .getByRole('main')
+      .getByRole('heading', { level: 1 })
+      .getByRole('textbox', { name: 'Name' }),
+  ).toHaveText(name);
 }
 
 export interface NewTask {
@@ -100,7 +105,7 @@ export async function createTask(window: Page, task: NewTask): Promise<void> {
 
 /** A task's row in a task list. */
 export function taskRow(scope: Locator, title: string): Locator {
-  // a row is named by everything in it: its status, title, project, priority and due date
+  // a row is named by its title (its due date describes it); found by the title's text
   return scope
     .getByRole('row')
     .filter({ has: scope.page().getByText(title, { exact: true }) })

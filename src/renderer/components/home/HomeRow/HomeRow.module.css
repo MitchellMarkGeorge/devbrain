@@ -2,6 +2,7 @@
 @layer components {
   /* a list's row: row-height, 8px in, a rounded hover, no dividers */
   .row {
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -16,8 +17,14 @@
   .row:hover {
     background: var(--hover);
   }
-  /* the list rows' focus: the hover fill and a 1px focus-ring line around the row, as TaskRow's */
-  .row:focus-visible {
+  .row[data-openable] {
+    cursor: pointer;
+  }
+  /*
+   * keyboard focus on its title (the open button): the hover fill and a 1px focus-ring line around
+   * the row, as TaskRow's
+   */
+  .row:has(.open:focus-visible) {
     background: var(--hover);
     box-shadow: inset 0 0 0 1px var(--focus-ring);
   }
@@ -45,6 +52,30 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /*
+   * the title as the button that opens the item: drawn as the title, its click area stretched over
+   * the whole row (`::after`), under the row's own buttons (Join)
+   */
+  .open {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    outline: none;
+  }
+  .open::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .row :is(button, a):not(.open) {
+    position: relative;
+    z-index: 1;
   }
   .note,
   .meta,

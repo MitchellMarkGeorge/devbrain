@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type Ref } from 'react';
+import { useId, useRef, useState, type KeyboardEvent, type Ref } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import { isId, type EventId, type TaskId, type TimeBlockId } from '@common/ids';
@@ -79,6 +79,7 @@ export interface CalendarItemCardProps {
  */
 export function CalendarItemCard({ target, boundary, onOpen, onClose }: CalendarItemCardProps) {
   const card = useRef<HTMLDivElement>(null);
+  const titleId = useId();
   // the item last shown: drawn still while the card animates out once `target` is null (the
   // popover unmounts it when that ends)
   const [shown, setShown] = useState(target);
@@ -103,12 +104,15 @@ export function CalendarItemCard({ target, boundary, onOpen, onClose }: Calendar
           sideOffset={8}
           collisionBoundary={boundary ?? undefined}
           initialFocus={card}
+          // named by the item's title; "Event" or "Task" until it has loaded
+          aria-labelledby={titleId}
           aria-label={shown.kind === 'event' ? 'Event' : 'Task'}
           data-testid="calendar-card"
         >
           {shown.kind === 'event' ? (
             <EventCardContent
               cardRef={card}
+              titleId={titleId}
               target={shown}
               onOpen={open}
               onClose={onClose}
@@ -117,6 +121,7 @@ export function CalendarItemCard({ target, boundary, onOpen, onClose }: Calendar
           ) : (
             <TaskCardContent
               cardRef={card}
+              titleId={titleId}
               id={shown.id}
               block={
                 shown.sheetId && isId('timeBlock', shown.sheetId)
@@ -136,6 +141,8 @@ export function CalendarItemCard({ target, boundary, onOpen, onClose }: Calendar
 
 interface ContentProps {
   cardRef: Ref<HTMLDivElement>;
+  /** the title's id, which names the popover */
+  titleId: string;
   onOpen: () => void;
   onClose: () => void;
   onKeyDown: (event: KeyboardEvent) => void;
@@ -166,6 +173,7 @@ function whenText(start: Date, end: Date, allDay: boolean, format: Format): stri
  */
 function EventCardContent({
   cardRef,
+  titleId,
   target,
   onOpen,
   onClose,
@@ -208,6 +216,7 @@ function EventCardContent({
   return (
     <CalendarCard
       ref={cardRef}
+      titleId={titleId}
       tabIndex={-1}
       onKeyDown={onKeyDown}
       glyph={<ColourBar color={color} height={16} />}
@@ -274,6 +283,7 @@ const minutesOf = (block: { startAt: Date; endAt: Date }) =>
  */
 function TaskCardContent({
   cardRef,
+  titleId,
   id,
   block,
   onOpen,
@@ -320,6 +330,7 @@ function TaskCardContent({
   return (
     <CalendarCard
       ref={cardRef}
+      titleId={titleId}
       tabIndex={-1}
       onKeyDown={onKeyDown}
       glyph={<StatusIcon status={task.status} size={14} />}

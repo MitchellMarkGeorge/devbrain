@@ -182,7 +182,12 @@ export function CalendarHeaderEnd({
             </Button>
           }
         />
-        <DropdownMenuContent align="end" width="sm" data-testid="calendar-view-menu">
+        <DropdownMenuContent
+          align="end"
+          width="sm"
+          aria-label="View"
+          data-testid="calendar-view-menu"
+        >
           <DropdownMenuRadioGroup
             value={view}
             onValueChange={(value) => onViewChange(value as CalendarViewParam)}
@@ -299,7 +304,12 @@ export function CalendarFilterMenu({
           )
         }
       />
-      <DropdownMenuContent align="start" width="sm" data-testid="calendar-filter">
+      <DropdownMenuContent
+        align="start"
+        width="sm"
+        aria-label="Filter"
+        data-testid="calendar-filter"
+      >
         {groups.map((group, index) => {
           const account = group[0].sourceId === null ? null : accountOf(group[0]);
           return (

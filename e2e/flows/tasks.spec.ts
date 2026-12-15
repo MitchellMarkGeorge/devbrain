@@ -27,7 +27,9 @@ test('tasks: create, change status, edit, add a subtask, trash, undo, restore', 
 
   // open it
   await row.getByText('Write release notes', { exact: true }).click();
-  await expect(main.getByRole('heading', { name: 'Title' })).toHaveText('Write release notes');
+  await expect(
+    main.getByRole('heading', { level: 1 }).getByRole('textbox', { name: 'Title' }),
+  ).toHaveText('Write release notes');
   await expect(window).toHaveURL(/\/tasks\/tsk_/);
   const taskId = /\/tasks\/(tsk_[^/?]+)/.exec(window.url())![1];
 

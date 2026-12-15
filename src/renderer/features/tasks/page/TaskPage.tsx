@@ -78,7 +78,7 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
     ? { id: parentQuery.data.id, title: parentQuery.data.title, status: parentQuery.data.status }
     : null;
 
-  function saveTitle(event: FocusEvent<HTMLHeadingElement>) {
+  function saveTitle(event: FocusEvent<HTMLElement>) {
     const title = (event.currentTarget.textContent ?? '').trim();
     if (title === task.title) return;
     if (title === '') {
@@ -90,7 +90,7 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
       .catch((error: unknown) => showError(error, 'Couldn’t rename the task'));
   }
 
-  function onTitleKey(event: KeyboardEvent<HTMLHeadingElement>) {
+  function onTitleKey(event: KeyboardEvent<HTMLElement>) {
     if (event.key === 'Enter') {
       event.preventDefault();
       event.currentTarget.blur();

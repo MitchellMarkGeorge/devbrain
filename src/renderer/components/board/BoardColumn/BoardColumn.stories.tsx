@@ -271,7 +271,12 @@ export const Dragging: Story = {
           dropLabel="Sorted by Due date"
         />
       </Board>
-      <div style={{ position: 'absolute', left: 360, top: 170, width: 300 }}>
+      {/* the card in the hand: a row, so drawn in a grid of its own */}
+      <div
+        role="grid"
+        aria-label="Dragged card"
+        style={{ position: 'absolute', left: 360, top: 170, width: 300 }}
+      >
         <BoardCard task={notStarted[0]!} lifted />
       </div>
     </div>

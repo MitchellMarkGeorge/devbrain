@@ -92,6 +92,11 @@ describe('the note page', () => {
     await eventually(() => expect(app.text()).toContain('The implicit flow leaks tokens.'));
     const page = app.container.querySelector('[data-testid="note-page"]')!;
     expect(page.querySelector('[aria-label="Title"]')!.textContent).toBe('Architecture ADR #4');
+    // the page's heading holds the title's field, so the heading is named by the title
+    const heading = page.querySelector('h1')!;
+    expect(heading.querySelector('[role="textbox"][aria-label="Title"]')).not.toBeNull();
+    expect(heading.hasAttribute('aria-label')).toBe(false);
+    expect(heading.textContent).toBe('Architecture ADR #4');
     expect(page.textContent).toContain('Edited');
     await eventually(() => expect(page.textContent).toContain('0/1'));
     // its tasks are in the pill's popover, not under the editor
@@ -507,7 +512,13 @@ describe('the note page', () => {
   it('opens a task made from it in the sheet beside the page, closing the popover, and Back closes it', async () => {
     const { app } = notePage();
     const list = await openTasks();
-    click(list.querySelector('[data-task-id="tsk_pkce"]'));
+    const row = list.querySelector('[data-task-id="tsk_pkce"]')!;
+    // the row is no button holding its status button: its title is the button that opens it,
+    // and the status button is beside it
+    expect(row.getAttribute('role')).toBeNull();
+    const open = byText(row, 'button', 'Implement PKCE flow')!;
+    expect(open.contains(row.querySelector('button[aria-label^="Status"]'))).toBe(false);
+    click(open);
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/${NOTE}?sheet=tsk_pkce`));
     await eventually(() =>
       expect(

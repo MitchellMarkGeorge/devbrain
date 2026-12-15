@@ -182,6 +182,12 @@ describe('Home', () => {
     expect(app.text()).toContain('Connect Google Calendar');
     expect(app.text()).toContain('Connect Linear');
     expect(app.text()).toContain('Start a project');
+    // the buttons say what they connect or create, not only "Connect", "Connect" and "Create"
+    expect(
+      [...app.container.querySelectorAll('button')]
+        .filter((button) => ['Connect', 'Create'].includes(button.textContent ?? ''))
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['Connect Google Calendar', 'Connect Linear', 'Create a project']);
     click(byText(app.container, 'button', 'Create'));
     // Start a project opens the Create project dialog
     await eventually(() =>

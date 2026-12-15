@@ -287,7 +287,7 @@ function rowOf(item: ArchivedEntity): {
         data: { entityType, title, archivedAt, color: item.color },
         titlePills: keyPill(item.external),
         pills: (
-          <EntityPill glyph={<ProjectStatusIcon status={item.status} size={12} />}>
+          <EntityPill glyph={<ProjectStatusIcon status={item.status} size={12} decorative />}>
             {PROJECT_STATUS_LABELS[item.status]}
           </EntityPill>
         ),

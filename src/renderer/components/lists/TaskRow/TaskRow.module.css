@@ -21,12 +21,8 @@
     /* where the status icon starts (32px): the tree's guides are drawn from it */
     --row-strip: calc(var(--check-inset) + var(--check-slot) + var(--row-gap));
     position: relative;
-    display: grid;
-    grid-template-areas: 'check status content meta';
-    /* the status column fits the icon and, in a tree, its indent; the content takes the rest */
-    grid-template-columns: var(--check-slot) auto minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: var(--row-gap);
+    /* one child, the cell, which fills it and lays out the parts */
+    display: flex;
     min-height: var(--row-height);
     padding: 0 var(--space-3) 0 var(--check-inset);
     border-radius: var(--radius-lg);
@@ -35,6 +31,20 @@
     outline: none;
     cursor: default;
     transition: background-color var(--duration-fast);
+  }
+  /*
+   * The row's one cell (a grid's row needs one), and the grid that lays out its parts. The row's
+   * custom properties above reach it by inheritance.
+   */
+  .cell {
+    display: grid;
+    flex: 1;
+    grid-template-areas: 'check status content meta';
+    /* the status column fits the icon and, in a tree, its indent; the content takes the rest */
+    grid-template-columns: var(--check-slot) auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--row-gap);
+    min-width: 0;
   }
   /*
    * A subtask drawn under its parent in the tasks pages' lists (TaskList's `nested`), joined to the
@@ -140,7 +150,7 @@
   }
 
   /* Home: no checkbox strip, the status icon 8px in */
-  .compact {
+  .compact .cell {
     grid-template-areas: 'status content meta';
     grid-template-columns: auto minmax(0, 1fr) auto;
   }

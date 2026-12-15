@@ -235,17 +235,20 @@ function NotesSection({ section }: { section: Section<'notes'> }) {
   );
 }
 
-const SETUP: Record<SetupStep, { title: string; description: string }> = {
+const SETUP: Record<SetupStep, { title: string; description: string; action: string }> = {
   calendar: {
     title: 'Connect Google Calendar',
+    action: 'Connect Google Calendar',
     description: 'Your meetings show up here, and move to the top just before they start.',
   },
   linear: {
     title: 'Connect Linear',
+    action: 'Connect Linear',
     description: 'Issues assigned to you show up as tasks, and stay in sync.',
   },
   project: {
     title: 'Start a project',
+    action: 'Create a project',
     description: 'Group tasks and notes toward a goal, and see its progress here.',
   },
 };
@@ -276,6 +279,8 @@ function GetStartedSection({ steps }: { steps: SetupStep[] }) {
           action={
             <Button
               size="sm"
+              // what it connects or creates: the section shows several
+              aria-label={SETUP[step].action}
               onClick={() => (step === 'project' ? createProject() : goTo('integrations'))}
             >
               {step === 'project' ? 'Create' : 'Connect'}
