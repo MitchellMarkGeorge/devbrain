@@ -3,6 +3,7 @@ import {
   PropertyField,
   PropertyGroup,
   PropertyList,
+  PropertyRail,
   ScrollArea,
   Skeleton,
   usePageSize,
@@ -20,7 +21,7 @@ const RAIL = [
  * A task's page while its task loads (`TaskPage`'s loading state), laid out as `TaskPage` with
  * its own frame and pieces, so nothing moves when it arrives: the title in the centred column,
  * then the description's line; on a wide page the rail's Properties beside it (their names drawn,
- * the values' pills placeholders), on a narrow one their pills under the title.
+ * the values' pills placeholders, in its card), on a narrow one their pills under the title.
  */
 export function TaskPageLoading() {
   const wide = usePageSize() === 'wide';
@@ -46,15 +47,17 @@ export function TaskPageLoading() {
             </div>
             {wide && (
               <aside className={styles.rail}>
-                <PropertyGroup label="Properties">
-                  <PropertyList>
-                    {RAIL.map(([label, width]) => (
-                      <PropertyField key={label} label={label}>
-                        <Skeleton shape="circle" width={width} height={24} />
-                      </PropertyField>
-                    ))}
-                  </PropertyList>
-                </PropertyGroup>
+                <PropertyRail>
+                  <PropertyGroup label="Properties" heading={false}>
+                    <PropertyList layout="stacked">
+                      {RAIL.map(([label, width]) => (
+                        <PropertyField key={label} label={label}>
+                          <Skeleton shape="circle" width={width} height={24} />
+                        </PropertyField>
+                      ))}
+                    </PropertyList>
+                  </PropertyGroup>
+                </PropertyRail>
               </aside>
             )}
           </div>

@@ -25,12 +25,12 @@
   flex-direction: column;
   padding: var(--space-12) var(--space-6) var(--space-16);
 }
-/* the column and the rail on their first baselines: the rail's first label level with the name */
+/* the column and the rail at their tops: the rail's card level with the tile's top */
 .layout {
   display: flex;
   flex: 1 0 auto;
   gap: var(--space-12);
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: center;
 }
 /*
@@ -77,15 +77,9 @@
   flex: none;
   width: var(--detail-rail-width);
 }
-/* the rail's groups 24px apart, a plain column (no card), as the task page's */
-.railGroups {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
+/* "+ Add" ending the rail's Properties, in its card (`PropertyRail`), as the task page's */
 .railAdd {
   display: flex;
-  margin-top: var(--space-2);
 }
 /*
  * With sections under it, the description is as tall as its text, as a task's is: an empty one is

@@ -9,6 +9,8 @@ import { EntityPill } from '../../entities/EntityPill';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProgressRing } from '../../ui/ProgressRing';
 import { SyncedBadge } from '../../entities/SyncedBadge';
+import { SourcePill } from '../../entities/SourcePill';
+import { Scheduled } from '../../ui/icons';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { TaskNoteCard } from '../TaskNoteCard';
 import { userEvent } from 'storybook/test';
@@ -19,7 +21,9 @@ import {
   PropertyField,
   PropertyGroup,
   PropertyItem,
+  PropertyAddMenu,
   PropertyList,
+  PropertyRail,
   PropertyRow,
   PropertyValue,
   TASK_ADD_ITEMS,
@@ -318,3 +322,140 @@ export const ListFocus: Story = {
 
 /** Reduced motion: the hover fill and the chevron change at once */
 export const ReducedMotion: Story = { ...List, globals: { motion: 'reduce' } };
+
+/**
+ * A page's rail as a card (`PropertyRail`): its groups with no headings (`heading={false}`, each a
+ * section named by its `aria-label`), their lists stacked, a hairline between them; "+ Add" ends
+ * Properties.
+ * The card ground in light; the field's fill in the control's ring in dark.
+ */
+export const Rail: Story = {
+  render: () => (
+    <div style={{ width: 272 }}>
+      <PropertyRail>
+        <PropertyGroup label="Properties" heading={false}>
+          <PropertyList layout="stacked">
+            <PropertyField label="Status">
+              <EntityPill
+                interactive
+                glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}
+              >
+                In progress
+              </EntityPill>
+            </PropertyField>
+            <PropertyField label="Priority">
+              <EntityPill
+                interactive
+                glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}
+              >
+                High
+              </EntityPill>
+            </PropertyField>
+            <PropertyField label="Due" tone="overdue">
+              <EntityPill interactive glyph={CalendarDate} tone="overdue">
+                Dec 8
+              </EntityPill>
+            </PropertyField>
+            <PropertyField label="Project">
+              <EntityPill
+                interactive
+                entity={{ type: 'project', title: 'Public API', color: 'green' }}
+              />
+            </PropertyField>
+            <PropertyField label="Scheduled">
+              <EntityPill interactive glyph={Scheduled}>
+                Thu, Dec 17, 2:00 PM
+              </EntityPill>
+            </PropertyField>
+          </PropertyList>
+          <div style={{ display: 'flex' }}>
+            <PropertyAddMenu
+              items={TASK_ADD_ITEMS.filter((i) => i.key === 'start' || i.key === 'parent')}
+            />
+          </div>
+        </PropertyGroup>
+        <PropertyGroup label="Linked" heading={false}>
+          <PropertyList layout="stacked">
+            <PropertyField label="Event">
+              <EntityPill
+                interactive
+                entity={{ type: 'event', title: 'API review', color: 'indigo' }}
+              />
+            </PropertyField>
+          </PropertyList>
+        </PropertyGroup>
+      </PropertyRail>
+    </div>
+  ),
+  globals: { theme: 'light' },
+};
+
+export const RailDark: Story = {
+  ...Rail,
+  name: 'Rail (dark)',
+  globals: { theme: 'dark' },
+};
+
+/**
+ * A synced task's rail: Linear's values as `PropertyValue`s, their glyphs 8px in; its Linear group
+ * under the hairline, "2d ago" (no glyph) 8px in under its name. No "+ Add".
+ */
+export const RailSynced: Story = {
+  render: () => (
+    <div style={{ width: 272 }}>
+      <PropertyRail>
+        <PropertyGroup label="Properties" heading={false}>
+          <PropertyList layout="stacked">
+            <PropertyField label="Status">
+              <PropertyValue glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
+                In Progress
+              </PropertyValue>
+            </PropertyField>
+            <PropertyField label="Start">
+              <PropertyValue glyph={CalendarDate}>Dec 10</PropertyValue>
+            </PropertyField>
+            <PropertyField label="Project">
+              <EntityPill
+                interactive
+                entity={{ type: 'project', title: 'Mobile onboarding', color: 'amber' }}
+              />
+            </PropertyField>
+          </PropertyList>
+        </PropertyGroup>
+        <PropertyGroup label="Linear" heading={false}>
+          <PropertyList layout="stacked">
+            <PropertyField label="Issue">
+              <SourcePill>ENG-131</SourcePill>
+            </PropertyField>
+            <PropertyField label="Synced">
+              <PropertyValue>2d ago</PropertyValue>
+            </PropertyField>
+          </PropertyList>
+        </PropertyGroup>
+      </PropertyRail>
+    </div>
+  ),
+  globals: { theme: 'light' },
+};
+
+/** A stacked list alone: each name over its value, the value at the column's edge. */
+export const ListStacked: Story = {
+  render: () => (
+    <div style={{ width: 240 }}>
+      <PropertyList layout="stacked">
+        <PropertyItem label="Status">
+          <StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />
+          In progress
+        </PropertyItem>
+        <PropertyField label="Priority">
+          <PropertyValue glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>
+            Urgent
+          </PropertyValue>
+        </PropertyField>
+        <PropertyField label="Synced">
+          <PropertyValue>3 min ago</PropertyValue>
+        </PropertyField>
+      </PropertyList>
+    </div>
+  ),
+};
