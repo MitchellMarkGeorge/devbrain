@@ -410,7 +410,8 @@ describe('the trash page', () => {
       expect(document.body.textContent).toContain('Couldn’t delete “Sprint 14 retro”'),
     );
     expect(app.path()).toBe(`/app/${WORK}/trash`);
-    expect(row('Sprint 14 retro')).toBeDefined();
+    // Trash draws the list again after the move there: the row is back once it has
+    await eventually(() => expect(row('Sprint 14 retro')).toBeDefined());
   });
 
   it('draws each row’s own fields and pills from the list', async () => {
