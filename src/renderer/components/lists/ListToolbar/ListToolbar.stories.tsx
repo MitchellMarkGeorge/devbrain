@@ -140,15 +140,14 @@ const EVERY_KIND = {
 };
 
 /**
- * The chips' glyphs: one per value named ("High, Medium" draws two, "Auth Overhaul +2" one), Overdue
- * in its tone, and none where the value's glyph is the field's own icon (Source's Synced: one cloud).
+ * A chip for each kind of field: the field's icon and name, the line, then the value's words, with
+ * no glyph of the value's own ("High, Medium", "Overdue", "Synced", "Auth Overhaul +2").
  */
-export const ChipGlyphs: Story = {
-  name: 'Chip glyphs',
+export const Chips: Story = {
   render: () => <Header filters={EVERY_KIND} />,
 };
-export const ChipGlyphsLight: Story = {
-  name: 'Chip glyphs (light)',
+export const ChipsLight: Story = {
+  name: 'Chips (light)',
   globals: { theme: 'light' },
   render: () => <Header filters={EVERY_KIND} />,
 };

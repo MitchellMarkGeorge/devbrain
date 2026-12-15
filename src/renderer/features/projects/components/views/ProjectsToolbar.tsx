@@ -107,7 +107,7 @@ function useProjectFilterFields(
         value: due,
         label: PROJECT_DUE_LABELS[due],
         icon: DUE_ICONS[due],
-        // overdue in its tone, in the menu and the chip
+        // overdue in its tone, in the Filter menus
         color: due === 'overdue' ? 'var(--status-overdue)' : undefined,
       })),
       value: resolved.due,

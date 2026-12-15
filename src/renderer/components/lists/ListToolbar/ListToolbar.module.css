@@ -125,35 +125,12 @@
     background: linear-gradient(var(--control-edge), var(--control-edge)) center / 1px 100%
       no-repeat;
   }
-  /* the value: its glyphs, then its words in the title's colour and weight */
+  /* the value: its words in the title's colour and weight, cut with "…" past 200px ("+2" never is) */
   .rowChipSummary {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-width: 0;
     color: var(--foreground-strong);
     font-weight: var(--font-weight-medium);
   }
-  .rowChipGlyphs {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 2px;
-  }
-  /* each glyph in a 12px box, whatever size the node draws at (a StatusIcon's 16) */
-  .rowChipGlyph {
-    display: inline-grid;
-    flex: none;
-    place-items: center;
-    width: var(--icon-sm);
-    height: var(--icon-sm);
-  }
-  .rowChipGlyph > svg {
-    width: var(--icon-sm);
-    height: var(--icon-sm);
-  }
-  /* the words are cut with "…" past 200px; "+2" never is */
-  .rowChipWords .summaryText {
+  .rowChipSummary .summaryText {
     max-width: 200px;
   }
   .rowChipRemove {

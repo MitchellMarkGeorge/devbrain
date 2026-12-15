@@ -162,5 +162,9 @@ Built in Part B: the chip is `ListFilterRow`'s, described in its guide (`compone
 
 - **The line stays,** in `control-edge`, as proposed (not `control-edge-hover`, and not room
   alone).
-- **Overdue is red in both** the chip and the Filter menu (`status-overdue`), through a `color` on
+- **Overdue is red** in the Filter menus (`status-overdue`), through a `color` on
   `ListToolbarOption`, on Tasks, Focus and Projects.
+- **No value glyphs** (the user, after seeing it built): the chip draws the field's icon alone,
+  "[icon] Priority │ **High**". The value's glyphs (status, priority, project colour, Overdue's red)
+  stay in the menus. What this page says below about glyphs per value, repeated icons and several
+  values was the proposal; it is not built.

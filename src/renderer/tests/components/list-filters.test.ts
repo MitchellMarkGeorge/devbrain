@@ -247,33 +247,20 @@ describe('a filter that holds one value', () => {
   });
 });
 
-describe('a chip’s glyphs', () => {
-  const glyphs = (chip: Element) => chip.querySelectorAll('[aria-hidden] > span').length;
-  const withIcons = (ids: string[]): ListMultiFilterField => ({
-    ...multi('Priority', ids),
-    options: OPTIONS.map((option) => ({ ...option, icon: Alert })),
-  });
-
-  it('draws one per value its words name: two for two, one for "Alpha +2"', () => {
-    render({ fields: [withIcons(['a']), { ...withIcons(['a', 'b']), id: 'two' }] });
-    expect(chips().map(glyphs)).toEqual([1, 2]);
-    render({ fields: [withIcons(['a', 'b', 'c'])] });
-    expect(chips().map(glyphs)).toEqual([1]);
-  });
-
-  it('draws none for a value whose glyph is the field’s icon, or that has none', () => {
+describe('a chip’s icon', () => {
+  it('draws the field’s icon alone, none for its values, and is named by its words', () => {
     render({
       fields: [
-        { ...multi('Source', ['a']), options: OPTIONS.map((o) => ({ ...o, icon: Circle })) },
-        multi('Due', ['a']),
+        {
+          ...multi('Priority', ['a', 'b']),
+          options: OPTIONS.map((option) => ({ ...option, icon: Alert })),
+        },
       ],
     });
-    expect(chips().map((chip) => chip.querySelector('[aria-hidden] > span'))).toEqual([null, null]);
-  });
-
-  it('keeps the button named by its words alone', () => {
-    render({ fields: [withIcons(['a', 'b'])] });
-    expect(chips()[0]!.querySelector('button')!.textContent).toBe('Priority Alpha, Beta');
+    const button = chips()[0]!.querySelector('button')!;
+    // the field's icon, and nothing else drawn
+    expect(button.querySelectorAll('svg')).toHaveLength(1);
+    expect(button.textContent).toBe('Priority Alpha, Beta');
   });
 });
 

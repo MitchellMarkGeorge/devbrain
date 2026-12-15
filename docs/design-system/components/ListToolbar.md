@@ -24,17 +24,14 @@ A row for choosing, and a row for what is chosen (audit **F7**):
 
 - **The field:** its icon (`ListFilterField.icon`) at 12px and its name, in `muted-foreground`,
   4px apart, 8px in from the capsule's edge. Never cut.
-- **A line,** 1px wide and 12px tall, in `control-edge`, 8px either side. It joins the field's two
-  parts and the value's, so two icons don't read as four things in a row.
-- **The value:** its glyphs at 12px, 2px apart, then its words in `foreground-strong` medium, cut
-  with "…" past 200px; "+2" never is. A glyph is an option's `icon`, in its `color` when it has one
-  (Overdue in `status-overdue`).
-- **Glyphs:** one per value the words name, so "High, Medium" draws two and "High +2" one ("+2"
-  stands for the rest). None for a value without an icon, or whose icon is the field's own (Source
-  › Synced, Due › Today): no icon is drawn twice.
+- **A line,** 1px wide and 12px tall, in `control-edge`, 8px either side, between the field and
+  its value.
+- **The value:** its words in `foreground-strong` medium, cut with "…" past 200px; "+2" never is.
+  It draws no glyph of its own (no status circle, priority bars or project colour): the field's
+  icon is the chip's one picture, and the value's glyphs stay in the menus.
 - **One target:** the field and the value are one button opening the field's values; the × (a 24px
   `IconButton`) removes the filter. The chip is a group named "Priority filter", its button
-  "Priority High" (its words: the icons and the line are hidden), its × "Remove Priority filter".
+  "Priority High" (its words: the icon and the line are hidden), its × "Remove Priority filter".
 - Hovered, or while its menu is open, it takes `control-fill-hover` and `control-edge-hover`.
 
 The proposal behind it, with the options weighed: `proposals/quiet/filter-chips.md`.
@@ -50,7 +47,7 @@ The proposal behind it, with the options weighed: `proposals/quiet/filter-chips.
   its chevron ("Priority High ›"), opening the field's values in a submenu: "Any" first, which
   removes the filter. A field whose values are the user's own (projects) gets a search row in its
   menus (`search`) and draws each value's own glyph (a project's folder in its colour). An
-  option's `color` tints an icon from `ui/icons`, in the menus and the chip alike (Overdue). The app
+  option's `color` tints an icon from `ui/icons`, in the menus (Overdue). The app
   may answer that search itself (`query`, `onQueryChange`): the menu then shows `options` as
   given, which are what the app found (the values filtered to among them, so they keep their
   labels), and says "Searching…" while `searching`. "Clear filters" ends the menu while a filter
@@ -92,7 +89,7 @@ Rules:
   the page's default leaves the URL.
 - `defaultOpen` draws a menu open for a picture; the app never sets it.
 
-Stories: `Lists/ListToolbar` (**Chip glyphs** for the chip's glyphs); in a page, `Screens/Tasks`, `Screens/Lists` and `Screens/Menus/Toolbar
+Stories: `Lists/ListToolbar` (**Chips** for a chip of each kind); in a page, `Screens/Tasks`, `Screens/Lists` and `Screens/Menus/Toolbar
 menus`. `lists/ListToolbar/fixtures.tsx` gives stories each page's header over sample choices
 (`DemoHeader`, and `DemoToolbarEnd` for its end alone).
 

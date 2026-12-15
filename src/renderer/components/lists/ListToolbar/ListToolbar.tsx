@@ -34,8 +34,8 @@ export interface ListToolbarOption<Value extends string = string> {
   label: string;
   icon?: IconSource;
   /**
-   * a CSS colour for an icon from `ui/icons` (`var(--status-overdue)` for Overdue), in the menus
-   * and the chip alike; a node (a `StatusIcon`) keeps its own
+   * a CSS colour for an icon from `ui/icons` (`var(--status-overdue)` for Overdue), in the
+   * menus; a node (a `StatusIcon`) keeps its own
    */
   color?: string;
 }
@@ -303,32 +303,11 @@ export function ListFilterButton({ fields, defaultOpen, onClear }: ListFilterBut
 }
 
 /**
- * The glyphs a chip draws before its value, each in a 12px box: one per value its words name (two
- * for "High, Medium", one for "High +2"), none for a value without a glyph or whose glyph is the
- * field's own icon (Source's Synced), so no icon is drawn twice.
- */
-function ChipGlyphs({ field }: { field: ListFilterField }) {
-  const values = valuesOf(field);
-  const picked = field.options.filter((option) => values.includes(option.value));
-  const named = picked.length <= 2 ? picked : picked.slice(0, 1);
-  const glyphs = named.filter((option) => option.icon != null && option.icon !== field.icon);
-  if (glyphs.length === 0) return null;
-  return (
-    <span className={styles.rowChipGlyphs} aria-hidden>
-      {glyphs.map((option) => (
-        <span key={option.value} className={styles.rowChipGlyph}>
-          {renderIcon(optionIcon(option, 12), 12)}
-        </span>
-      ))}
-    </span>
-  );
-}
-
-/**
  * A filter that is set, on the filters' row: a capsule on the control surface, the field's icon
- * and name, a thin line, the value's glyphs and words, then its ×: "[icon] Project │ [glyph] **Auth
- * Overhaul**". All but the × is one button, opening the field's values; the × removes it. The
- * icons and the line are decorative: the button is named "Project Auth Overhaul", as its words.
+ * and name, a thin line, the value's words, then its ×: "[icon] Project │ **Auth Overhaul**". The
+ * value draws no glyph of its own: the field's icon is the chip's one picture. All but the × is
+ * one button, opening the field's values; the × removes it. The icon and the line are decorative:
+ * the button is named "Project Auth Overhaul", as its words.
  */
 function FilterRowChip({ field }: { field: ListFilterField }) {
   return (
@@ -343,10 +322,7 @@ function FilterRowChip({ field }: { field: ListFilterField }) {
                   {field.label}
                 </span>{' '}
                 <span className={styles.rowChipLine} aria-hidden />
-                <span className={styles.rowChipSummary}>
-                  <ChipGlyphs field={field} />
-                  <FieldSummary field={field} className={styles.rowChipWords} />
-                </span>
+                <FieldSummary field={field} className={styles.rowChipSummary} />
               </button>
             }
           />
