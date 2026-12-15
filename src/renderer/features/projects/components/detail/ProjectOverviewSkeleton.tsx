@@ -2,6 +2,7 @@ import {
   PropertyField,
   PropertyGroup,
   PropertyList,
+  PropertyRail,
   ScrollArea,
   Skeleton,
   usePageSize,
@@ -19,7 +20,7 @@ import styles from './ProjectPage.module.css';
 /**
  * The Overview while it loads, laid out as it will be so nothing moves when it arrives: the tile
  * and the name, then a description's lines in the document's column, and the rail's Properties
- * (their names drawn, the values' pills placeholders); narrow, those as the pill row under the
+ * in its card (their names drawn, the values' pills placeholders); narrow, those as the pill row under the
  * name, as the Overview lays them out by `usePageSize()`.
  */
 export function ProjectOverviewSkeleton() {
@@ -47,9 +48,9 @@ export function ProjectOverviewSkeleton() {
         </div>
         {wide && (
           <div className={styles.rail}>
-            <div className={styles.railGroups}>
-              <PropertyGroup label="Properties">
-                <PropertyList>
+            <PropertyRail>
+              <PropertyGroup label="Properties" heading={false}>
+                <PropertyList layout="stacked">
                   {RAIL.map(([label, width]) => (
                     <PropertyField key={label} label={label}>
                       <Skeleton shape="circle" width={width} height={24} />
@@ -57,7 +58,7 @@ export function ProjectOverviewSkeleton() {
                   ))}
                 </PropertyList>
               </PropertyGroup>
-            </div>
+            </PropertyRail>
           </div>
         )}
       </div>

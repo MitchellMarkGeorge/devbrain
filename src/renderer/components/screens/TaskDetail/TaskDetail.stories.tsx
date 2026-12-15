@@ -14,6 +14,7 @@ import {
   PropertyAddMenu,
   PropertyField,
   PropertyGroup,
+  PropertyRail,
   PropertyList,
   PropertyRow,
   PropertyValue,
@@ -293,10 +294,11 @@ export const TaskDetailSynced: Story = {
 };
 
 /**
- * Task detail beside its rail: a page wide enough (1,000px and up) puts the properties in a plain
- * column beside the content, in groups (Properties, Linked), each row its name and the same pill
- * as the pill rows, only what is set, and "+ Add" at its foot. Nothing is above the title; a
- * subtask's parent is under it.
+ * Task detail beside its rail: a page wide enough (940px of page and up) puts the properties in a
+ * card beside the content (`PropertyRail`), its groups (Properties, Linked) parted by a hairline,
+ * with no headings, each named by its `aria-label`; each property its name over the same pill as the pill
+ * rows, only what is set, and "+ Add" ending Properties. Nothing is above the title; a subtask's
+ * parent is under it.
  */
 export const TaskDetailRail: Story = {
   name: 'Task detail – rail',
@@ -338,52 +340,51 @@ export const TaskDetailRail: Story = {
           </DetailSection>
           <MentionsSection mentions={SAMPLE_MENTIONS} tone="quiet" spacing="page" />
         </div>
-        <aside
-          aria-label="Task details"
-          style={{ display: 'flex', flexDirection: 'column', gap: 24, width: 272, flex: 'none' }}
-        >
-          <PropertyGroup label="Properties">
-            <PropertyList>
-              <PropertyField label="Status">
-                <EntityPill
-                  interactive
-                  glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}
-                >
-                  Not started
-                </EntityPill>
-              </PropertyField>
-              <PropertyField label="Priority">
-                <EntityPill
-                  interactive
-                  glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}
-                >
-                  High
-                </EntityPill>
-              </PropertyField>
-              <PropertyField label="Due">
-                <EntityPill interactive glyph={Calendar} tone="overdue">
-                  Jun 24
-                </EntityPill>
-              </PropertyField>
-              <PropertyField label="Project">{PROJECT}</PropertyField>
-            </PropertyList>
-          </PropertyGroup>
-          <PropertyGroup label="Linked">
-            <PropertyList>
-              <PropertyField label="Event">
-                {/* its row names it, so the pill needs no "Linked to" */}
-                <EntityPill
-                  interactive
-                  entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
+        <aside aria-label="Task details" style={{ width: 272, flex: 'none' }}>
+          <PropertyRail>
+            <PropertyGroup label="Properties" heading={false}>
+              <PropertyList layout="stacked">
+                <PropertyField label="Status">
+                  <EntityPill
+                    interactive
+                    glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}
+                  >
+                    Not started
+                  </EntityPill>
+                </PropertyField>
+                <PropertyField label="Priority">
+                  <EntityPill
+                    interactive
+                    glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}
+                  >
+                    High
+                  </EntityPill>
+                </PropertyField>
+                <PropertyField label="Due">
+                  <EntityPill interactive glyph={Calendar} tone="overdue">
+                    Jun 24
+                  </EntityPill>
+                </PropertyField>
+                <PropertyField label="Project">{PROJECT}</PropertyField>
+              </PropertyList>
+              <div style={{ display: 'flex' }}>
+                <PropertyAddMenu
+                  items={TASK_ADD_ITEMS.filter((i) => i.key === 'start' || i.key === 'schedule')}
                 />
-              </PropertyField>
-            </PropertyList>
-          </PropertyGroup>
-          <div>
-            <PropertyAddMenu
-              items={TASK_ADD_ITEMS.filter((i) => i.key === 'start' || i.key === 'schedule')}
-            />
-          </div>
+              </div>
+            </PropertyGroup>
+            <PropertyGroup label="Linked" heading={false}>
+              <PropertyList layout="stacked">
+                <PropertyField label="Event">
+                  {/* its row names it, so the pill needs no "Linked to" */}
+                  <EntityPill
+                    interactive
+                    entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
+                  />
+                </PropertyField>
+              </PropertyList>
+            </PropertyGroup>
+          </PropertyRail>
         </aside>
       </div>
     </ScreenFrame>
@@ -434,63 +435,62 @@ export const TaskDetailRailSynced: Story = {
           </DetailSection>
           <MentionsSection mentions={SAMPLE_MENTIONS} tone="quiet" spacing="page" />
         </div>
-        <aside
-          aria-label="Task details"
-          style={{ display: 'flex', flexDirection: 'column', gap: 24, width: 272, flex: 'none' }}
-        >
-          <PropertyGroup label="Properties">
-            <PropertyList>
-              <PropertyField label="Status">
-                <PropertyValue glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
-                  In Review
-                </PropertyValue>
-              </PropertyField>
-              <PropertyField label="Priority">
-                <PropertyValue glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>
-                  Urgent
-                </PropertyValue>
-              </PropertyField>
-              <PropertyField label="Due">
-                <PropertyValue glyph={Calendar}>Jun 24</PropertyValue>
-              </PropertyField>
-              <PropertyField label="Project">
-                <EntityPill
-                  interactive
-                  entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }}
-                />
-              </PropertyField>
-              <PropertyField label="Scheduled">
-                <EntityPill interactive glyph={Scheduled}>
-                  Thu, Jun 18, 2:00 PM
-                </EntityPill>
-              </PropertyField>
-            </PropertyList>
-          </PropertyGroup>
-          <PropertyGroup label="Linked">
-            <PropertyList>
-              <PropertyField label="Event">
-                <EntityPill
-                  interactive
-                  entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
-                />
-              </PropertyField>
-              <PropertyField label="Pull request">
-                <EntityPill interactive glyph={PullRequest}>
-                  api#482
-                </EntityPill>
-              </PropertyField>
-            </PropertyList>
-          </PropertyGroup>
-          <PropertyGroup label="Linear">
-            <PropertyList>
-              <PropertyField label="Issue">
-                <SourcePill>ENG-124</SourcePill>
-              </PropertyField>
-              <PropertyField label="Synced">
-                <PropertyValue>3 min ago</PropertyValue>
-              </PropertyField>
-            </PropertyList>
-          </PropertyGroup>
+        <aside aria-label="Task details" style={{ width: 272, flex: 'none' }}>
+          <PropertyRail>
+            <PropertyGroup label="Properties" heading={false}>
+              <PropertyList layout="stacked">
+                <PropertyField label="Status">
+                  <PropertyValue glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
+                    In Review
+                  </PropertyValue>
+                </PropertyField>
+                <PropertyField label="Priority">
+                  <PropertyValue glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>
+                    Urgent
+                  </PropertyValue>
+                </PropertyField>
+                <PropertyField label="Due">
+                  <PropertyValue glyph={Calendar}>Jun 24</PropertyValue>
+                </PropertyField>
+                <PropertyField label="Project">
+                  <EntityPill
+                    interactive
+                    entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }}
+                  />
+                </PropertyField>
+                <PropertyField label="Scheduled">
+                  <EntityPill interactive glyph={Scheduled}>
+                    Thu, Jun 18, 2:00 PM
+                  </EntityPill>
+                </PropertyField>
+              </PropertyList>
+            </PropertyGroup>
+            <PropertyGroup label="Linked" heading={false}>
+              <PropertyList layout="stacked">
+                <PropertyField label="Event">
+                  <EntityPill
+                    interactive
+                    entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
+                  />
+                </PropertyField>
+                <PropertyField label="Pull request">
+                  <EntityPill interactive glyph={PullRequest}>
+                    api#482
+                  </EntityPill>
+                </PropertyField>
+              </PropertyList>
+            </PropertyGroup>
+            <PropertyGroup label="Linear" heading={false}>
+              <PropertyList layout="stacked">
+                <PropertyField label="Issue">
+                  <SourcePill>ENG-124</SourcePill>
+                </PropertyField>
+                <PropertyField label="Synced">
+                  <PropertyValue>3 min ago</PropertyValue>
+                </PropertyField>
+              </PropertyList>
+            </PropertyGroup>
+          </PropertyRail>
         </aside>
       </div>
     </ScreenFrame>

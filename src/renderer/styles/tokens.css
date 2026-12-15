@@ -280,6 +280,8 @@
     var(--white) 4.5%,
     transparent
   ); /* DevBrain addition */
+  --rail-card: var(--field-fill); /* DevBrain addition */
+  --rail-card-edge: var(--control-edge); /* DevBrain addition */
   --event-tint-amount: 28%; /* DevBrain addition */
   --event-tint-amount-hover: 36%; /* DevBrain addition */
   --entity-glyph-amount: 100%; /* DevBrain addition */
@@ -403,6 +405,8 @@
     --board-card-hover: var(--white);
     --board-card-edge: var(--control-edge);
     --board-card-edge-hover: var(--control-edge-hover);
+    --rail-card: var(--card);
+    --rail-card-edge: var(--edge);
     --event-tint-amount: 16%;
     --event-tint-amount-hover: 24%;
     --entity-glyph-amount: 72%;
@@ -520,6 +524,8 @@
   --board-card-hover: var(--white);
   --board-card-edge: var(--control-edge);
   --board-card-edge-hover: var(--control-edge-hover);
+  --rail-card: var(--card);
+  --rail-card-edge: var(--edge);
   --event-tint-amount: 16%;
   --event-tint-amount-hover: 24%;
   --entity-glyph-amount: 72%;

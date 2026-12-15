@@ -19,6 +19,7 @@ import {
   PropertyField,
   PropertyGroup,
   PropertyList,
+  PropertyRail,
   PropertyRow,
   PropertyValue,
   PROVIDER_LABELS,
@@ -332,7 +333,9 @@ function dueToneOf(project: Project, now: Date): 'today' | 'overdue' | undefined
 }
 
 /**
- * The rail beside the document: what a project is and how far along it is, as one Properties list
+ * The rail beside the document, a card (`PropertyRail`, its groups with no headings, each named by its `aria-label`,
+ * a hairline between them, each name over its value): what a project is and how far along it is,
+ * as one Properties list
  * (status, dates, progress as its rows and cards show it, the overdue tasks only when there are
  * some), then for a synced project the task page's Linear group (the project, opening it in
  * Linear, and when it last synced, or that edits stay in DevBrain once detached). Everything else
@@ -343,9 +346,9 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
   const { external } = pills;
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
   return (
-    <div className={styles.railGroups}>
-      <PropertyGroup label="Properties">
-        <PropertyList>
+    <PropertyRail>
+      <PropertyGroup label="Properties" heading={false}>
+        <PropertyList layout="stacked">
           <PropertyField label="Status">{pills.status}</PropertyField>
           {pills.start && <PropertyField label="Start">{pills.start}</PropertyField>}
           {pills.due && <PropertyField label="Due">{pills.due}</PropertyField>}
@@ -359,8 +362,8 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
         )}
       </PropertyGroup>
       {external && (
-        <PropertyGroup label={PROVIDER_LABELS[providerOf(external) ?? 'linear']}>
-          <PropertyList>
+        <PropertyGroup label={PROVIDER_LABELS[providerOf(external) ?? 'linear']} heading={false}>
+          <PropertyList layout="stacked">
             <PropertyField label="Project">
               <SourcePill
                 provider={providerOf(external)}
@@ -382,7 +385,7 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
           </PropertyList>
         </PropertyGroup>
       )}
-    </div>
+    </PropertyRail>
   );
 }
 
