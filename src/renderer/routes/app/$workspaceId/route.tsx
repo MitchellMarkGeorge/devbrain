@@ -3,6 +3,7 @@ import { AppLayout } from '@renderer/layouts/workspace/AppLayout';
 import { NotFoundPage } from '@renderer/shared/components/NotFoundPage';
 import { Splash, SPLASH_DELAY_MS } from '@renderer/app/Splash';
 import { WorkspaceOpenError } from '@renderer/layouts/workspace/WorkspaceOpenError';
+import { workspacePagesOptions } from '@renderer/features/workspaces/api/queries';
 import { openWorkspaceOf, parseWorkspaceParams } from '@renderer/app/workspace-route';
 
 // Every page in a workspace: /app/<its id>/…. The route opens the workspace its URL names when
@@ -16,7 +17,9 @@ export const Route = createFileRoute('/app/$workspaceId')({
   loader: ({ context: { queryClient, trpc } }) =>
     Promise.all([
       queryClient.query({ ...trpc.workspaces.current.queryOptions(), staleTime: 'static' }),
-      queryClient.query({ ...trpc.workspaces.list.queryOptions(), staleTime: 'static' }),
+      // the workspace menu's first page; Infinity, not 'static', so a list marked out of date (a
+      // workspace created or deleted) is read again
+      queryClient.infiniteQuery({ ...workspacePagesOptions(), staleTime: Infinity }),
       queryClient.query({ ...trpc.settings.get.queryOptions(), staleTime: 'static' }),
     ]),
   component: AppLayout,

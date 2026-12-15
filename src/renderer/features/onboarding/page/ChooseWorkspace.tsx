@@ -3,19 +3,10 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { ArrowLeft } from '@renderer/components/ui/icons';
 import { Button, Logomark, AppShell, WorkspaceList } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
+import { workspacePagesOptions } from '@renderer/features/workspaces/api/queries';
 import { WorkspaceRow } from '../components/workspace-rows';
 import styles from './Onboarding.module.css';
 import { LoadError } from '@renderer/shared/components/LoadError';
-
-const PAGE_SIZE = 20;
-
-/** Every workspace, a page at a time, in the order they were created. */
-export const workspacePagesOptions = () =>
-  trpc.workspaces.list.infiniteQueryOptions(
-    { limit: PAGE_SIZE },
-    { getNextPageParam: (page) => page.nextCursor },
-  );
 
 /**
  * Choose workspace: all of them, paged, for when Welcome lists only the recent ones. Plain rows in
