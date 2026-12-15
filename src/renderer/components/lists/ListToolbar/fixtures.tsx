@@ -95,7 +95,7 @@ const FIELDS: Record<DemoList, Field[]> = {
       label: 'Due',
       icon: Calendar,
       options: [
-        { value: 'overdue', label: 'Overdue', icon: Alert },
+        { value: 'overdue', label: 'Overdue', icon: Alert, color: 'var(--status-overdue)' },
         { value: 'today', label: 'Today', icon: Calendar },
         { value: 'week', label: 'This week', icon: Calendar },
         { value: 'none', label: 'No due date', icon: None },
@@ -110,7 +110,7 @@ const FIELDS: Record<DemoList, Field[]> = {
       label: 'Due',
       icon: Calendar,
       options: [
-        { value: 'overdue', label: 'Overdue', icon: Alert },
+        { value: 'overdue', label: 'Overdue', icon: Alert, color: 'var(--status-overdue)' },
         { value: 'week', label: 'This week', icon: Calendar },
         { value: 'month', label: 'This month', icon: Calendar },
         { value: 'none', label: 'No due date', icon: None },
@@ -124,10 +124,10 @@ const FIELDS: Record<DemoList, Field[]> = {
       label: 'Edited',
       icon: Edited,
       options: [
-        { value: 'today', label: 'Today', icon: Calendar },
-        { value: 'week', label: 'Past 7 days', icon: Calendar },
-        { value: 'month', label: 'Past 30 days', icon: Calendar },
-        { value: 'older', label: 'Older', icon: Calendar },
+        { value: 'today', label: 'Today' },
+        { value: 'week', label: 'Past 7 days' },
+        { value: 'month', label: 'Past 30 days' },
+        { value: 'older', label: 'Older' },
       ],
     },
     {

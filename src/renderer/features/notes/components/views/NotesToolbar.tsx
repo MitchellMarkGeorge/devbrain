@@ -1,5 +1,4 @@
 import {
-  Calendar,
   CalendarDate,
   Tasks,
   None,
@@ -121,11 +120,8 @@ function useNoteFilterFields(
       id: 'edited',
       label: 'Edited',
       icon: Edited,
-      options: EDITED_FILTERS.map((edited) => ({
-        value: edited,
-        label: EDITED_LABELS[edited],
-        icon: Calendar,
-      })),
+      // no glyph: the same calendar on each value said nothing the field's pencil doesn't
+      options: EDITED_FILTERS.map((edited) => ({ value: edited, label: EDITED_LABELS[edited] })),
       value: resolved.edited,
       onChange: (edited) => setSearch({ edited: edited as EditedFilter | undefined }),
     },

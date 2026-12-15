@@ -204,6 +204,8 @@ function useTaskFilterFields(
         value: due,
         label: DUE_FILTER_LABELS[due],
         icon: DUE_ICONS[due],
+        // overdue in its tone, in the Filter menus
+        color: due === 'overdue' ? 'var(--status-overdue)' : undefined,
       })),
       value: resolved.due,
       onChange: (due) => setSearch({ due: due as DueFilter | undefined }),

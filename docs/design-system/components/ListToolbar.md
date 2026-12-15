@@ -15,11 +15,27 @@ A row for choosing, and a row for what is chosen (audit **F7**):
 - **`ListFilterButton`** and **`ListDisplay`** at the row's end: buttons on the control surface
   with their labels, "Filter" and "Display".
 - **`ListFilterRow`**: the filters that are set, on a row of their own under the views, only while
-  any are. A chip each, on the control surface as a 26px capsule: "Priority **High**" (the field's
-  name in `muted-foreground`, its value in `foreground-strong` medium) opening the field's values,
-  then its ×. Then "+ Filter" (the Filter menu) and, at the row's end, "Clear", both quiet 12px
-  words that take the `hover` fill. The row wraps rather than hiding chips behind a count, so the
-  reason a list is short is always in view.
+  any are. A chip each, on the control surface as a 26px capsule: "[icon] Priority │ [glyph]
+  **High**" then its ×. Then "+ Filter" (the Filter menu) and, at the row's end, "Clear", both
+  quiet 12px words that take the `hover` fill. The row wraps rather than hiding chips behind a
+  count, so the reason a list is short is always in view.
+
+### The chip
+
+- **The field:** its icon (`ListFilterField.icon`) at 12px and its name, in `muted-foreground`,
+  4px apart, 8px in from the capsule's edge. Never cut.
+- **A line,** 1px wide and 12px tall, in `control-edge`, 8px either side, between the field and
+  its value.
+- **The value:** its words in `foreground-strong` medium, cut with "…" past 200px; "+2" never is.
+  It draws no glyph of its own (no status circle, priority bars or project colour): the field's
+  icon is the chip's one picture, and the value's glyphs stay in the menus.
+- **One target:** the field and the value are one button opening the field's values; the × (a 24px
+  `IconButton`) removes the filter. The chip is a group named "Priority filter", its button
+  "Priority High" (its words: the icon and the line are hidden), its × "Remove Priority filter".
+- Hovered, or while its menu is open, it takes `control-fill-hover` and `control-edge-hover`.
+
+The proposal behind it, with the options weighed: `proposals/quiet/filter-chips.md`.
+
 - **Motion.** The views' surface slides in `duration-medium` (`ToggleGroup`'s); hover fills in
   `duration-fast`. Under reduced motion each is at once (story **Reduced motion**, on the Motion
   toolbar's `reduce`).
@@ -30,7 +46,8 @@ A row for choosing, and a row for what is chosen (audit **F7**):
   whatever is set. Its menu has an item for each field, with what the field is filtered to before
   its chevron ("Priority High ›"), opening the field's values in a submenu: "Any" first, which
   removes the filter. A field whose values are the user's own (projects) gets a search row in its
-  menus (`search`) and draws each value's own glyph (a project's folder in its colour). The app
+  menus (`search`) and draws each value's own glyph (a project's folder in its colour). An
+  option's `color` tints an icon from `ui/icons`, in the menus (Overdue). The app
   may answer that search itself (`query`, `onQueryChange`): the menu then shows `options` as
   given, which are what the app found (the values filtered to among them, so they keep their
   labels), and says "Searching…" while `searching`. "Clear filters" ends the menu while a filter
@@ -72,7 +89,7 @@ Rules:
   the page's default leaves the URL.
 - `defaultOpen` draws a menu open for a picture; the app never sets it.
 
-Stories: `Lists/ListToolbar`; in a page, `Screens/Tasks`, `Screens/Lists` and `Screens/Menus/Toolbar
+Stories: `Lists/ListToolbar` (**Chips** for a chip of each kind); in a page, `Screens/Tasks`, `Screens/Lists` and `Screens/Menus/Toolbar
 menus`. `lists/ListToolbar/fixtures.tsx` gives stories each page's header over sample choices
 (`DemoHeader`, and `DemoToolbarEnd` for its end alone).
 
