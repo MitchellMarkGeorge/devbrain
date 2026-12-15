@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
+import { Toolbar } from '@base-ui/react/toolbar';
 import { AnimatePresence, m, useIsPresent } from 'motion/react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { More, Close } from '../../ui/icons';
@@ -73,16 +74,17 @@ export interface SelectionBarActionProps extends Omit<ComponentProps<'button'>, 
 /**
  * One of a selection bar's actions: a ghost capsule with its icon, its label and its key. Pass it
  * as a menu's trigger (`<DropdownMenuTrigger render={<SelectionBarAction … />} />`) for an action
- * that opens a picker.
+ * that opens a picker. It is a button of the bar's toolbar (Base UI's `Toolbar.Button`), so it
+ * only works inside a `SelectionBar`.
  */
 export const SelectionBarAction = forwardRef<HTMLButtonElement, SelectionBarActionProps>(
   function SelectionBarAction({ icon, label, keys, className, ...props }, ref) {
     return (
-      <button ref={ref} type="button" className={cn(styles.action, className)} {...props}>
+      <Toolbar.Button ref={ref} className={cn(styles.action, className)} {...props}>
         {renderIcon(icon, 14)}
         {label}
         {keys && <kbd className={styles.keys}>{keys}</kbd>}
-      </button>
+      </Toolbar.Button>
     );
   },
 );
@@ -97,34 +99,21 @@ type LeavingProps = Omit<
   'open' | 'count' | 'actions' | 'more' | 'onMore' | 'showMore' | 'floating'
 > & { children: ReactNode };
 
-// the bar's buttons, in order: its actions, "more" and clear (a menu's items are portalled out)
-const buttonsIn = (bar: HTMLElement) =>
-  [...bar.querySelectorAll<HTMLButtonElement>('button')].filter((button) => !button.disabled);
-
-// the key that moves along a toolbar, and where it goes from `at` of `count`
-const ROVE: Record<string, (at: number, count: number) => number> = {
-  ArrowRight: (at, count) => (at + 1) % count,
-  ArrowLeft: (at, count) => (at - 1 + count) % count,
-  Home: () => 0,
-  End: (_, count) => count - 1,
-};
-
 /**
  * The bar's capsule: it rises in, and sinks back once React has dropped it. While it leaves it is
  * inert: out of the accessibility tree and giving up focus (the Clear button just clicked has it),
  * which aria-hidden can't do; the page puts focus back on its list.
  *
- * A toolbar is one Tab stop: ← → (and Home End) move between its buttons, the one last focused
- * keeping the stop. Esc on it clears the selection, as Esc in the list does.
+ * It is Base UI's `Toolbar` (drawn as Motion's `m.div`): one Tab stop, ← → moving between its
+ * buttons (wrapping), the one last focused keeping the stop. Esc on it clears the
+ * selection, as Esc in the list does.
  */
 const Leaving = forwardRef<HTMLDivElement, LeavingProps>(function Leaving(
-  { children, onClear, onKeyDown, onFocus, ...props },
+  { children, onClear, onKeyDown, ...props },
   ref,
 ) {
   const present = useIsPresent();
   const element = useRef<HTMLDivElement | null>(null);
-  // the button that holds the bar's Tab stop
-  const current = useRef(0);
   const setRef = useCallback(
     (node: HTMLDivElement | null) => {
       element.current = node;
@@ -136,52 +125,31 @@ const Leaving = forwardRef<HTMLDivElement, LeavingProps>(function Leaving(
   useLayoutEffect(() => {
     if (element.current) element.current.inert = !present;
   }, [present]);
-  // one Tab stop: every button but the current one out of the Tab order (after each render, as
-  // the actions come and go)
-  useLayoutEffect(() => {
-    const buttons = element.current ? buttonsIn(element.current) : [];
-    const stop = Math.min(current.current, buttons.length - 1);
-    buttons.forEach((button, i) => (button.tabIndex = i === stop ? 0 : -1));
-  });
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(event);
-    const bar = event.currentTarget;
     // keys in a menu it opened (portalled, but within it in React's tree) are the menu's
-    if (event.defaultPrevented || !bar.contains(event.target as Node)) return;
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (event.key === 'Escape' && onClear) {
+    if (event.defaultPrevented || !event.currentTarget.contains(event.target as Node)) return;
+    if (event.key === 'Escape' && onClear && !event.altKey && !event.ctrlKey && !event.metaKey) {
       event.preventDefault();
       onClear();
-      return;
     }
-    const buttons = buttonsIn(bar);
-    const at = buttons.indexOf(event.target as Element as HTMLButtonElement);
-    const to = ROVE[event.key];
-    if (at < 0 || !to) return;
-    event.preventDefault();
-    buttons[to(at, buttons.length)].focus();
   };
   return (
-    <m.div
+    <Toolbar.Root
       ref={setRef}
-      role="toolbar"
       aria-label="Selected tasks"
-      initial={HIDDEN}
-      animate={{ opacity: 1, y: 0, transition: ENTER }}
-      exit={{ ...HIDDEN, transition: EXIT }}
       onKeyDown={handleKeyDown}
-      onFocus={(event) => {
-        onFocus?.(event);
-        const buttons = buttonsIn(event.currentTarget);
-        const at = buttons.indexOf(event.target as Element as HTMLButtonElement);
-        if (at < 0) return;
-        current.current = at;
-        buttons.forEach((button, i) => (button.tabIndex = i === at ? 0 : -1));
-      }}
+      render={
+        <m.div
+          initial={HIDDEN}
+          animate={{ opacity: 1, y: 0, transition: ENTER }}
+          exit={{ ...HIDDEN, transition: EXIT }}
+        />
+      }
       {...props}
     >
       {children}
-    </m.div>
+    </Toolbar.Root>
   );
 });
 
@@ -206,11 +174,10 @@ export const SelectionBar = forwardRef<HTMLDivElement, SelectionBarProps>(functi
   },
   ref,
 ) {
+  // the bar's own buttons are its toolbar's too, so ← → reach them
   const moreButton = (
-    <IconButton
-      icon={More}
-      label="More actions"
-      className={styles.iconAction}
+    <Toolbar.Button
+      render={<IconButton icon={More} label="More actions" className={styles.iconAction} />}
       onClick={more ? undefined : onMore}
     />
   );
@@ -237,10 +204,10 @@ export const SelectionBar = forwardRef<HTMLDivElement, SelectionBarProps>(functi
           ) : (
             moreButton
           )}
-          <IconButton
-            icon={Close}
-            label="Clear selection"
-            className={styles.iconAction}
+          <Toolbar.Button
+            render={
+              <IconButton icon={Close} label="Clear selection" className={styles.iconAction} />
+            }
             onClick={onClear}
           />
         </Leaving>

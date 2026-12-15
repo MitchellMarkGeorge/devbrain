@@ -146,11 +146,15 @@ export const Keys: Story = {
     const status = await canvas.findByRole('button', { name: /Status/ });
     status.focus();
     await userEvent.keyboard('{ArrowRight}');
-    await expect(canvas.getByRole('button', { name: /Priority/ })).toHaveFocus();
-    await userEvent.keyboard('{End}');
-    await expect(canvas.getByRole('button', { name: 'Clear selection' })).toHaveFocus();
+    // Base UI's toolbar moves focus a tick after the key
+    await waitFor(() => expect(canvas.getByRole('button', { name: /Priority/ })).toHaveFocus());
+    // ← wraps from the first button round to the last, the bar's clear
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+    await waitFor(() =>
+      expect(canvas.getByRole('button', { name: 'Clear selection' })).toHaveFocus(),
+    );
     await userEvent.keyboard('{ArrowRight}');
-    await expect(status).toHaveFocus();
+    await waitFor(() => expect(status).toHaveFocus());
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(canvas.queryByText('1 selected')).toBeNull());
   },
