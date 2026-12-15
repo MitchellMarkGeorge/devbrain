@@ -142,7 +142,6 @@ export class ProjectService {
     if (filter.dueBefore != null) clauses.push(lt(projects.dueDate, filter.dueBefore));
     if (filter.dueAfter != null) clauses.push(gt(projects.dueDate, filter.dueAfter));
     if (filter.noDueDate) clauses.push(isNull(projects.dueDate));
-    if (filter.ids !== undefined) clauses.push(inArray(projects.id, filter.ids));
     if (filter.withTasks !== undefined) {
       clauses.push(
         exists(

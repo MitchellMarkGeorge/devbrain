@@ -1,5 +1,6 @@
 import { createElement, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
+import type { ProjectId } from '@common/ids';
 import { ProjectStatus, type Project, type ProjectSummary } from '@common/types';
 import {
   ProjectGlyph,
@@ -55,24 +56,22 @@ export function useProjectChoices(enabled = true): ProjectChoices {
 
 /**
  * The projects a list's Project filter offers, for what is typed in its search row (`query`):
- * the ones it is filtered to first, read by their ids so they are named however far down the list
- * they are, then the first page of open projects, or what search found.
+ * the ones it is filtered to first, each read by its id (`projects.get`) so it is named however
+ * far down the list it is, completed or not, then the first page of open projects, or what search
+ * found. Choosing one more reads just that one; a chosen one not read yet is left out until it is.
  */
 export function useProjectFilterChoices(query: string, chosen: readonly string[]): ProjectChoices {
   const loaded = useQuery(openProjectsQuery());
-  const ids = chosen.filter((id) => id !== 'none') as Project['id'][];
-  const named = useQuery({
-    ...trpc.projects.list.queryOptions({
-      filter: { ids },
-      limit: Math.min(Math.max(ids.length, 1), 200),
-    }),
-    enabled: ids.length > 0,
-  }).data?.items;
+  const named = useQueries({
+    queries: chosen
+      .filter((id) => id !== 'none')
+      .map((id) => trpc.projects.get.queryOptions({ id: id as ProjectId })),
+    combine: (results) => results.flatMap((result) => (result.data ? [result.data] : [])),
+  });
   const choices = choicesOf(loaded.data?.items, useTypedSearch(query, ['project']));
-  const first = ids.length > 0 ? (named ?? []) : [];
-  const firstIds = new Set(first.map((project) => project.id));
+  const namedIds = new Set(named.map((project) => project.id));
   return {
-    projects: [...first, ...choices.projects.filter((project) => !firstIds.has(project.id))],
+    projects: [...named, ...choices.projects.filter((project) => !namedIds.has(project.id))],
     searching: choices.searching,
   };
 }

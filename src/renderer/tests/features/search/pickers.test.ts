@@ -28,6 +28,7 @@ import {
   TaskParentPicker,
 } from '@renderer/features/tasks/components/detail/TaskLinkPicker';
 import { ProjectItems } from '@renderer/features/tasks/components/menus/TaskMenus';
+import { useProjectFilterField } from '@renderer/features/tasks/hooks/use-project-options';
 import { click, eventually } from '../../routing/harness';
 import { FakeMain, workspace } from '../../routing/fake-main';
 
@@ -459,6 +460,46 @@ describe('the project picker', () => {
     ]);
     click(item('Far away project'));
     expect(onPick).toHaveBeenCalledWith('prj_far');
+  });
+
+  it('a list filter names its chosen projects from their own reads, then reads only the one added', async () => {
+    const rows: Record<string, ReturnType<typeof projectRow>> = {
+      prj_far: projectRow('prj_far', 'Far away project'),
+      prj_done: projectRow('prj_done', 'Done project', ProjectStatus.COMPLETED),
+      prj_next: projectRow('prj_next', 'Next project'),
+    };
+    main.routes.set('projects.list', () => [
+      { items: [projectRow('prj_1', 'First page project')], nextCursor: 'page2' },
+      [],
+    ]);
+    main.routes.set('projects.get', (input) => [rows[(input as { id: string }).id], []]);
+    // the filter's options, as the toolbar draws them
+    function Options({ value }: { value: string[] }) {
+      const field = useProjectFilterField(value, vi.fn());
+      return createElement(
+        'ul',
+        null,
+        field.options.map((option) => createElement('li', { key: option.value }, option.label)),
+      );
+    }
+    const labels = () => [...container.querySelectorAll('li')].map((li) => li.textContent);
+    render(createElement(Options, { value: ['prj_far', 'prj_done', 'none'] }));
+    // beyond the first page, and completed, yet named
+    await eventually(() =>
+      expect(labels()).toEqual([
+        'Far away project',
+        'Done project',
+        'First page project',
+        'No project',
+      ]),
+    );
+    render(createElement(Options, { value: ['prj_far', 'prj_done', 'prj_next'] }));
+    await eventually(() => expect(labels()[2]).toBe('Next project'));
+    expect(inputsTo('projects.get')).toEqual([
+      { id: 'prj_far' },
+      { id: 'prj_done' },
+      { id: 'prj_next' },
+    ]);
   });
 });
 

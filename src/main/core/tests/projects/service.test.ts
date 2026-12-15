@@ -313,18 +313,6 @@ describe('ProjectService — listProjects', () => {
     expect(result[0].id).toBe(active.id);
   });
 
-  it('filter.ids returns only those projects, none for an empty list', () => {
-    const a = projects.createProject({ title: 'A', dueDate: TOMORROW_DAY });
-    projects.createProject({ title: 'B', dueDate: TOMORROW_DAY });
-    const c = projects.createProject({ title: 'C', dueDate: TOMORROW_DAY });
-    const ids = projects
-      .listProjects({ ids: [a.id, c.id] })
-      .items.map((p) => p.id)
-      .sort();
-    expect(ids).toEqual([a.id, c.id].sort());
-    expect(projects.listProjects({ ids: [] }).items).toEqual([]);
-  });
-
   it('filter.withTasks returns only projects with a task matching that task filter', () => {
     const open = projects.createProject({ title: 'Open work', dueDate: TOMORROW_DAY });
     const done = projects.createProject({ title: 'Done work', dueDate: TOMORROW_DAY });
