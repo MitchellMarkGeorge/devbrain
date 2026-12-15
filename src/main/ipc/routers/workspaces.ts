@@ -14,6 +14,12 @@ export const workspacesRouter = t.router({
     .input(zPage)
     .query(({ ctx, input }) => ctx.devBrain.workspaces.listAll(input)),
 
+  // one workspace, open or not, by its id: to name it without a page of the list. Core's
+  // not_found for no such workspace.
+  get: devBrainProcedure
+    .input(byId)
+    .query(({ ctx, input }) => ctx.devBrain.workspaces.getById(input.id)),
+
   // the open workspace, or null
   current: devBrainProcedure.query(({ ctx }) => ctx.devBrain.currentWorkspace?.info ?? null),
 
