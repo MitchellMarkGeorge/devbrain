@@ -9,7 +9,6 @@ import {
 } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
-import { Failed } from '@renderer/components/ui/icons';
 import { DateTime } from 'luxon';
 import { isId, type EventId, type TaskId } from '@common/ids';
 import type { Event, OriginalStart } from '@common/types';
@@ -17,9 +16,7 @@ import { originalStartFromDate } from '@common/original-starts';
 import { toDateString } from '@common/dates';
 import { type EventInputProps } from '@renderer/shared/lib/calendar';
 import {
-  Button,
   CalendarView,
-  EmptyState,
   Skeleton,
   type CalendarViewChange,
   useFormat,
@@ -66,6 +63,7 @@ import { useCalendarItems, usePrefetchRanges } from '../hooks/use-calendar-items
 import styles from './CalendarPage.module.css';
 import { useSettings } from '@renderer/shared/hooks/use-settings';
 import { useOpenWorkspace } from '@renderer/shared/hooks/use-open-workspace';
+import { LoadError } from '@renderer/shared/components/LoadError';
 
 // events in a month day, or in the all-day row's day, before "+N more"
 const CALENDAR_MAX_EVENTS = 3;
@@ -340,17 +338,13 @@ export function CalendarPage() {
             )}
             {/* over the grid, which stays mounted: what it drew is stale or missing */}
             {failed && (
-              <div className={styles.error} role="alert" data-testid="calendar-error">
-                <EmptyState
+              <div className={styles.error} data-testid="calendar-error">
+                <LoadError
                   placement="inline"
-                  icon={Failed}
                   title="The calendar couldn’t be loaded"
                   description="Something went wrong reading this workspace’s events and tasks."
-                  action={
-                    <Button size="sm" disabled={retrying} onClick={retry}>
-                      {retrying ? 'Retrying…' : 'Retry'}
-                    </Button>
-                  }
+                  onRetry={retry}
+                  retrying={retrying}
                 />
               </div>
             )}

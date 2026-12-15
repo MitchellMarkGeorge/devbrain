@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { Project } from '@common/types';
-import { Inert, PageFavoriteButton, Page } from '@renderer/components';
+import { Inert, PageFavoriteButton, Page, PageContent } from '@renderer/components';
 import { ipc, trpc } from '@renderer/ipc';
 import { NotFoundPage } from '@renderer/shared/components/NotFoundPage';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
@@ -19,6 +19,7 @@ import { ProjectOverview } from '../components/detail/ProjectOverview';
 import { ProjectTasksTab } from '../components/detail/ProjectTasksTab';
 import { ProjectTabs, ProjectTabsBar } from '../components/detail/ProjectTabs';
 import { ProjectLoading } from '../components/detail/ProjectLoading';
+import { LoadError } from '@renderer/shared/components/LoadError';
 
 /**
  * A project's page (`/app/$workspaceId/projects/$projectId`, Figma `7159:12540`, `7159:13218`,
@@ -38,10 +39,22 @@ export function ProjectPage() {
   // a visit to what is there: once it has loaded, not to an id that names nothing
   useRecordView(projectId, project.data !== undefined);
   if (project.data === undefined) {
-    // the page's own not-found (gone, or deleted while open), and the route's error page for any
-    // other failure
+    // the page's own not-found (gone, or deleted while open), and for any other failure its own
+    // error, in its frame, with Retry
     if (project.isError && ipcErrorCode(project.error) === 'not_found') return <NotFoundPage />;
-    if (project.isError) throw project.error;
+    if (project.isError) {
+      return (
+        <Page title="Projects">
+          <PageContent>
+            <LoadError
+              title="This project couldn’t be loaded"
+              onRetry={() => void project.refetch()}
+              retrying={project.isFetching}
+            />
+          </PageContent>
+        </Page>
+      );
+    }
     // read by the loader for a moment at most: until it arrives, the page with its data left out
     return <ProjectLoading />;
   }

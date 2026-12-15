@@ -9,6 +9,7 @@ import {
   Page,
   ScrollArea,
   usePageSize,
+  PageContent,
 } from '@renderer/components';
 import { ipc, trpc } from '@renderer/ipc';
 import { NotFoundPage } from '@renderer/shared/components/NotFoundPage';
@@ -32,6 +33,7 @@ import { ItemMentionsSection } from '@renderer/shared/components/ItemMentions';
 import styles from './TaskPage.module.css';
 import { useTaskActions } from '../hooks/use-task-actions';
 import { TaskPageLoading } from './TaskPageLoading';
+import { LoadError } from '@renderer/shared/components/LoadError';
 
 /**
  * A task's page (`/app/$workspaceId/tasks/$taskId`, Figma `7158:6266` and its variants): the
@@ -47,10 +49,22 @@ export function TaskPage() {
   // a visit to what is there: once it has loaded, not to an id that names nothing
   useRecordView(taskId, task.data !== undefined);
   if (task.data === undefined) {
-    // the page's own not-found (gone, or deleted while open), and the route's error page for any
-    // other failure
+    // the page's own not-found (gone, or deleted while open), and for any other failure its own
+    // error, in its frame, with Retry
     if (task.isError && ipcErrorCode(task.error) === 'not_found') return <NotFoundPage />;
-    if (task.isError) throw task.error;
+    if (task.isError) {
+      return (
+        <Page title="Tasks">
+          <PageContent>
+            <LoadError
+              title="This task couldn’t be loaded"
+              onRetry={() => void task.refetch()}
+              retrying={task.isFetching}
+            />
+          </PageContent>
+        </Page>
+      );
+    }
     // read by the loader for a moment at most: until it arrives, the page with its data left out
     return <TaskPageLoading />;
   }

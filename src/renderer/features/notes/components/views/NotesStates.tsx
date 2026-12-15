@@ -1,4 +1,4 @@
-import { Failed, Add } from '@renderer/components/ui/icons';
+import { Add } from '@renderer/components/ui/icons';
 import {
   Button,
   CardGrid,
@@ -10,6 +10,7 @@ import {
   Stack,
 } from '@renderer/components';
 import type { NoteView } from '../../api/search';
+import { LoadError } from '@renderer/shared/components/LoadError';
 
 // The notes views' states: no notes yet, none matching the filters, a read that failed, and the
 // first page loading (Figma `7175:36096`).
@@ -52,22 +53,17 @@ export function NotesEmptyState({
 /** The notes couldn't be read: why, and Retry. */
 export function NotesErrorState({ onRetry }: { onRetry: () => void }) {
   return (
-    <EmptyState
-      icon={Failed}
+    <LoadError
       title="Notes couldn’t be loaded"
       description="Something went wrong reading this workspace’s notes."
-      action={
-        <Button size="sm" onClick={onRetry}>
-          Retry
-        </Button>
-      }
+      onRetry={onRetry}
     />
   );
 }
 
 /**
- * The first page is loading: rows (under two group bands when `grouped`) or cards of skeleton, once
- * the load has run for a moment.
+ * The first page is loading: rows (under two group bands when `grouped`) or cards of skeleton, at
+ * once (the loader has waited for it already).
  */
 export function NotesLoading({ view, grouped = false }: { view: NoteView; grouped?: boolean }) {
   if (view === 'card') {

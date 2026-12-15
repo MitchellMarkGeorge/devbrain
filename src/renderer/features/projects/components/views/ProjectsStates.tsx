@@ -1,4 +1,4 @@
-import { Failed, Add } from '@renderer/components/ui/icons';
+import { Add } from '@renderer/components/ui/icons';
 import {
   Button,
   EmptyIllustration,
@@ -10,6 +10,7 @@ import {
 import { useCommandShortcut } from '@renderer/keyboard';
 import type { ProjectStatusFilter } from '../../api/search';
 import { useCreateProject } from '../../hooks/use-create-project';
+import { LoadError } from '@renderer/shared/components/LoadError';
 
 // The projects page's states: no projects yet, none matching the filters, and a read that failed.
 
@@ -68,15 +69,10 @@ export function ProjectsEmptyState({
 /** The projects couldn't be read: why, and Retry. */
 export function ProjectsErrorState({ onRetry }: { onRetry: () => void }) {
   return (
-    <EmptyState
-      icon={Failed}
+    <LoadError
       title="Projects couldn’t be loaded"
       description="Something went wrong reading this workspace’s projects."
-      action={
-        <Button size="sm" onClick={onRetry}>
-          Retry
-        </Button>
-      }
+      onRetry={onRetry}
     />
   );
 }

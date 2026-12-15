@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import type { ArchivedEntity } from '@common/types';
-import { Failed, Delete } from '@renderer/components/ui/icons';
+import { Delete } from '@renderer/components/ui/icons';
 import {
   Button,
   EmptyIllustration,
@@ -20,6 +20,7 @@ import { TrashLoading } from '../components/TrashLoading';
 import { TrashSelectionBar } from '../components/TrashSelectionBar';
 import { useDeletingIds, useTrashActions } from '../hooks/use-trash-actions';
 import styles from '../components/TrashPage.module.css';
+import { LoadError } from '@renderer/shared/components/LoadError';
 
 const trashRoute = getRouteApi('/app/$workspaceId/trash');
 
@@ -104,15 +105,11 @@ export function TrashPage() {
       <PageContent layout="list" data-testid="page" data-tab={tab}>
         {list.isError && items.length === 0 ? (
           // the trash couldn't be read: why, and Retry, as the other lists do
-          <EmptyState
-            icon={Failed}
+          <LoadError
             title="The trash couldn’t be loaded"
             description="Something went wrong reading this workspace’s trash."
-            action={
-              <Button size="sm" onClick={() => list.refetch()}>
-                Retry
-              </Button>
-            }
+            onRetry={() => void list.refetch()}
+            retrying={list.isFetching}
           />
         ) : list.isPending ? (
           // read for a moment by the loader; slower, the rows' skeleton under the header

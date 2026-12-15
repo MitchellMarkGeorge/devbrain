@@ -6,6 +6,7 @@ import { Button, Logomark, AppShell, WorkspaceList } from '@renderer/components'
 import { trpc } from '@renderer/ipc';
 import { WorkspaceRow } from '../components/workspace-rows';
 import styles from './Onboarding.module.css';
+import { LoadError } from '@renderer/shared/components/LoadError';
 
 const PAGE_SIZE = 20;
 
@@ -22,8 +23,8 @@ export const workspacePagesOptions = () =>
  */
 export function ChooseWorkspace() {
   const navigate = useNavigate();
-  // read by the loader for a moment at most: until it arrives, an empty, busy column
-  const { data, error, hasNextPage, fetchNextPage, isFetchingNextPage } =
+  // read by the loader for a moment at most: until it arrives, an empty, busy column (or its error)
+  const { data, isError, isFetching, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } =
     useInfiniteQuery(workspacePagesOptions());
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -32,7 +33,6 @@ export function ChooseWorkspace() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [navigate]);
-  if (error) throw error;
   return (
     <AppShell
       surface="plain"
@@ -51,7 +51,15 @@ export function ChooseWorkspace() {
         </Button>
       }
     >
-      <div className={styles.column} aria-busy={data === undefined || undefined}>
+      <div className={styles.column} aria-busy={(data === undefined && !isError) || undefined}>
+        {data === undefined && isError && (
+          <LoadError
+            title="Your workspaces couldn’t be loaded"
+            description="Something went wrong reading your DevBrain folder."
+            onRetry={() => void refetch()}
+            retrying={isFetching}
+          />
+        )}
         {data !== undefined && (
           <WorkspaceList label="Workspaces" aside="Created" variant="plain">
             {data.pages

@@ -30,6 +30,7 @@ import { SettingsSectionPage } from '@renderer/features/settings/components/Sett
 import { useConnecting, useIntegrationFlows } from '../hooks/use-integration-flows';
 import { accountsLine, PROVIDER_SLUGS, providerHealth } from '../lib/providers';
 import styles from '../components/IntegrationsPage.module.css';
+import { LoadError } from '@renderer/shared/components/LoadError';
 
 type View = 'all' | 'connected';
 
@@ -58,14 +59,29 @@ const ENTRIES: readonly Entry[] = [
  * its fix (Reconnect). All / Connected and the search narrow it, on the client: there are
  * few rows. Statuses follow `integrations.changed` and `sources.changed`; nothing polls.
  */
+// the section's lead, under its title
+const INTEGRATIONS_LEAD =
+  'Your meetings and issues, brought into this workspace and kept in sync. They’re read-only here.';
+
 export function IntegrationsPage() {
   // read by the loader for a moment at most: until the accounts and how each provider connects
   // have arrived, the page with its rows held
   const list = useQuery(trpc.integrations.list.queryOptions());
   const providers = useQuery(trpc.integrations.providers.queryOptions());
-  if (list.isError) throw list.error;
-  if (providers.isError) throw providers.error;
-  if (list.isPending || providers.isPending) return <IntegrationsLoading />;
+  // a failed first read: the section's header over its error, Retry reading what failed again
+  const failed = [list, providers].filter((query) => query.data === undefined && query.isError);
+  if (failed.length > 0) {
+    return (
+      <SettingsSectionPage title="Integrations" description={INTEGRATIONS_LEAD}>
+        <LoadError
+          title="Your integrations couldn’t be loaded"
+          onRetry={() => failed.forEach((query) => void query.refetch())}
+          retrying={failed.some((query) => query.isFetching)}
+        />
+      </SettingsSectionPage>
+    );
+  }
+  if (list.data === undefined || providers.data === undefined) return <IntegrationsLoading />;
   return <IntegrationsIndex integrations={list.data} />;
 }
 
@@ -174,10 +190,7 @@ function IntegrationsIndex({ integrations }: { integrations: Integration[] }) {
   };
 
   return (
-    <SettingsSectionPage
-      title="Integrations"
-      description="Your meetings and issues, brought into this workspace and kept in sync. They’re read-only here."
-    >
+    <SettingsSectionPage title="Integrations" description={INTEGRATIONS_LEAD}>
       <div className={styles.indexBar}>
         <ToggleGroup
           variant="views"
@@ -232,10 +245,7 @@ function IntegrationsIndex({ integrations }: { integrations: Integration[] }) {
  */
 export function IntegrationsLoading() {
   return (
-    <SettingsSectionPage
-      title="Integrations"
-      description="Your meetings and issues, brought into this workspace and kept in sync. They’re read-only here."
-    >
+    <SettingsSectionPage title="Integrations" description={INTEGRATIONS_LEAD}>
       {/* drawn as on the page and held until it arrives: inert, not disabled, so they keep their look */}
       <Inert render={<div className={styles.indexBar} />}>
         <ToggleGroup

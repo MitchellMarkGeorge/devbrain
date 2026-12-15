@@ -23,6 +23,7 @@ import { useSyncProgress } from '../hooks/use-sync-progress';
 import { useConnecting, useIntegrationFlows } from '../hooks/use-integration-flows';
 import { PROVIDER_SLUGS } from '../lib/providers';
 import styles from '../components/IntegrationsPage.module.css';
+import { LoadError } from '@renderer/shared/components/LoadError';
 
 const route = getRouteApi('/app/$workspaceId/settings/integrations/$provider');
 
@@ -68,9 +69,10 @@ export function ProviderPage() {
   // have arrived, the page with its rows held
   const list = useQuery(trpc.integrations.list.queryOptions());
   const providers = useQuery(trpc.integrations.providers.queryOptions());
-  if (list.isError) throw list.error;
-  if (providers.isError) throw providers.error;
-  if (list.isPending || providers.isPending) return <ProviderLoading />;
+  // a failed first read: the provider's header over its error, Retry reading what failed again
+  const failed = [list, providers].filter((query) => query.data === undefined && query.isError);
+  if (failed.length > 0) return <ProviderLoadError failed={failed} />;
+  if (list.data === undefined || providers.data === undefined) return <ProviderLoading />;
   return <ProviderAccounts integrations={list.data} />;
 }
 
@@ -139,6 +141,27 @@ export function ProviderLoading() {
           </div>
         </SettingsGroup>
       </SettingsSection>
+    </SettingsSectionPage>
+  );
+}
+
+/** A provider's page whose accounts couldn't be read: its header, then the error with Retry. */
+function ProviderLoadError({
+  failed,
+}: {
+  failed: { isFetching: boolean; refetch: () => Promise<unknown> }[];
+}) {
+  const { provider } = route.useParams();
+  return (
+    <SettingsSectionPage
+      title={PROVIDER_INFO[provider].name}
+      header={<ProviderHeader provider={provider} />}
+    >
+      <LoadError
+        title="Your accounts couldn’t be loaded"
+        onRetry={() => failed.forEach((query) => void query.refetch())}
+        retrying={failed.some((query) => query.isFetching)}
+      />
     </SettingsSectionPage>
   );
 }
