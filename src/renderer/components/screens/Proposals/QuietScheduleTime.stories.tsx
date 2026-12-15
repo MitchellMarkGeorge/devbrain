@@ -386,6 +386,34 @@ export const SeveralLight: Story = {
   globals: { theme: 'light' },
 };
 
+/**
+ * Pushed further: no column. The task and its total sit over the week, the times are a popover
+ * from the total, and the next free hours are drawn on the grid, dashed, each a click to take.
+ */
+export const NoColumn: Story = {
+  name: 'No column: the task over the week',
+  render: () => <ScheduleTime times={SEVERAL} layout="bar" />,
+  globals: { theme: 'dark' },
+};
+
+export const NoColumnLight: Story = {
+  ...NoColumn,
+  name: 'No column (light)',
+  globals: { theme: 'light' },
+};
+
+export const NoColumnTimes: Story = {
+  name: 'No column: its times, open',
+  render: () => <ScheduleTime times={SEVERAL} layout="bar" timesOpen />,
+  globals: { theme: 'light' },
+};
+
+export const NoColumnNarrow: Story = {
+  name: 'No column, 960 × 640',
+  render: () => <ScheduleTime times={SEVERAL} layout="bar" frame={{ width: 960, height: 640 }} />,
+  globals: { theme: 'light' },
+};
+
 /** The row of next week's time chosen: its week shown, the row marked. */
 export const AnotherWeek: Story = {
   name: 'Another week’s time, shown',
