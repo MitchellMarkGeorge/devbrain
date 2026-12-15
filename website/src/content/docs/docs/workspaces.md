@@ -60,9 +60,11 @@ reconnect each from **Settings › Integrations** to carry on.
 
 ### If a folder is refused
 
-| Message                                | What to do                                                                        |
-| -------------------------------------- | --------------------------------------------------------------------------------- |
-| This folder isn't a DevBrain workspace | Pick the workspace folder itself: the one holding `db.sqlite`.                    |
-| …is already in your list               | It's already here: **Open It**. To replace it, delete the one in your list first. |
-| DevBrain can't read this folder        | DevBrain doesn't have permission to read the folder or its files.                 |
-| This workspace needs a newer DevBrain  | Update DevBrain on this computer.                                                 |
+A folder that is already one of your workspaces just opens. Otherwise DevBrain says why it can't
+add it:
+
+| Message                                | What to do                                                        |
+| -------------------------------------- | ----------------------------------------------------------------- |
+| This folder isn't a DevBrain workspace | Pick the workspace folder itself: the one holding `db.sqlite`.    |
+| DevBrain can't read this folder        | DevBrain doesn't have permission to read the folder or its files. |
+| This workspace needs a newer DevBrain  | Update DevBrain on this computer.                                 |

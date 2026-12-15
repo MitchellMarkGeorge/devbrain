@@ -5,6 +5,7 @@ import { EntityPill } from '../../entities/EntityPill';
 import { Icon } from '../../ui/Icon';
 import { TaskStatus } from '@common/types';
 import { ListRow } from './ListRow';
+import { ListRowSkeleton } from './ListRowSkeleton';
 
 const meta = {
   title: 'Lists/ListRow',
@@ -18,7 +19,8 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div style={{ maxWidth: 1152 }}>
+      // a row is a grid's: drawn alone, it is in one
+      <div role="grid" aria-label="Rows" style={{ maxWidth: 1152 }}>
         <Story />
       </div>
     ),
@@ -114,6 +116,27 @@ export const ReducedMotion: Story = {
       <ListRow {...args} state="hover" />
       <ListRow {...args} leaving />
       <ListRow {...args} />
+    </div>
+  ),
+};
+
+/**
+ * `ListRowSkeleton`: a row while its list loads, on `ListRow`'s own grid: under each placeholder,
+ * the loaded row's part sits in the same place.
+ */
+export const Loading: Story = {
+  render: () => (
+    <div>
+      <ListRowSkeleton titleWidth={136} excerptWidth={220} pills={[132]} />
+      <ListRow
+        icon={<Icon icon={Notes} size={14} />}
+        title="PKCE design notes"
+        excerpt="S256 challenge, 96-char verifier, 10-minute code TTL."
+        meta="2h ago"
+      >
+        <EntityPill entity={{ type: 'project', title: 'Auth overhaul', color: 'blue' }} size="sm" />
+      </ListRow>
+      <ListRowSkeleton titleWidth={180} />
     </div>
   ),
 };

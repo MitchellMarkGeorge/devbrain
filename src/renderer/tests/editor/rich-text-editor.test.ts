@@ -312,6 +312,14 @@ describe('RichTextEditor', () => {
       editor.chain().focus().insertContent('/').run();
       await new Promise((resolve) => setTimeout(resolve, 120));
     });
+    // a listbox of groups of options: its groups are named, and the lines between them are
+    // drawn only, never a separator in the listbox
+    const list = document.querySelector('[aria-label="Insert block"]')!;
+    expect(list.getAttribute('role')).toBe('listbox');
+    expect(list.querySelector('[role="separator"]')).toBeNull();
+    const groups = [...list.querySelectorAll('[role="group"]')];
+    expect(groups.length).toBeGreaterThan(1);
+    expect(groups.every((group) => group.getAttribute('aria-label'))).toBe(true);
     const labels = [
       ...document.querySelectorAll('[aria-label="Insert block"] [role="option"]'),
     ].map((item) => item.textContent);
@@ -431,6 +439,10 @@ describe('RichTextEditor', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(menuText()).toContain('No results');
+    // with nothing found there is no listbox (it would hold no options): the text is a status
+    const empty = document.querySelector('[aria-label="Mention"]')!;
+    expect(empty.getAttribute('role')).toBe('status');
+    expect(document.querySelector('[role="listbox"]')).toBeNull();
   });
 
   it("inserts a Note callout from the slash menu, drawn by the design system's Callout", async () => {
@@ -547,11 +559,15 @@ describe('RichTextEditor when the markdown layer fails', () => {
     expect(editor.storage.documentMarkdown.problem).toBe('unreadable');
     expect(handle.current!.markdown()).toBe(STORED);
     expect(onChange).not.toHaveBeenCalled();
+    // said above the text for as long as it is shown, not in a toast
+    const notice = () => container.querySelector('[data-testid="editor-unreadable"]');
+    expect(notice()?.textContent).toContain('can’t be shown as rich text');
 
-    // a text it can read, loaded over it, is editable again
+    // a text it can read, loaded over it, is editable again, and the notice goes
     reading.mockRestore();
     act(() => handle.current!.load('Readable'));
     expect(editor.storage.documentMarkdown.problem).toBeNull();
+    expect(notice()).toBeNull();
     expect(editor.isEditable).toBe(true);
     // and one it can't, loaded through the handle, is read-only too
     vi.spyOn(MarkdownParser.prototype, 'read').mockImplementation(() => {

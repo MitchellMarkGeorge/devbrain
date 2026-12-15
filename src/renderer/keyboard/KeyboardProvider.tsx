@@ -179,10 +179,16 @@ export function useKeymap(): Keymap {
 
 /**
  * The keys `commandId` is bound to in the current mode, as a button shows them beside its label
- * (`C`, `S`, `⌘↵`): a lone letter in capitals, as the buttons draw keys. Undefined when it has none.
+ * (`C`, `S`, `⌘↵`): a lone letter in capitals, as the buttons draw keys. A menu item shows them as
+ * typed (`{ as: 'menu' }`: `c`, `f`, so a letter never reads as Shift and the letter). Undefined
+ * when it has none.
  */
-export function useCommandShortcut(commandId: string): string | undefined {
+export function useCommandShortcut(
+  commandId: string,
+  options: { as?: 'button' | 'menu' } = {},
+): string | undefined {
   const { keymap, platform } = useKeyboard();
   const { mode } = useKeyboardState();
-  return commandShortcut({ ...keymap, upperCaseKeys: true }, commandId, mode, platform);
+  const upperCaseKeys = options.as !== 'menu';
+  return commandShortcut({ ...keymap, upperCaseKeys }, commandId, mode, platform);
 }

@@ -4,12 +4,17 @@ import { DateTime } from 'luxon';
 import type { TaskId } from '@common/ids';
 import { isId } from '@common/ids';
 import type { RouterContext } from '@renderer/app/router';
-import { primeLinks, primeMentions } from '@renderer/shared/api/loaders';
-import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
+import { loadPage, primeLinks, primeMentions } from '@renderer/shared/api/loaders';
 import { groupDefs, PRIMED_GROUPS } from '../lib/groups';
 import { groupTasksQuery, projectGroupsQuery, subtasksQuery, taskTreeQuery } from './queries';
-import { resolveTasksSearch, taskListInput, type TasksScope, type TasksSearch } from './search';
-import { loadSheet } from '@renderer/sheets/load-sheet';
+import {
+  resolveTasksSearch,
+  taskListInput,
+  type ResolvedTasksSearch,
+  type TasksScope,
+  type TasksSearch,
+} from './search';
+import { primeSheet } from '@renderer/sheets/load-sheet';
 import type { SheetId } from '@renderer/shared/lib/sheet';
 
 // What the tasks routes load before their first frame (routes/app/$workspaceId/tasks/): they only
@@ -31,18 +36,35 @@ export function sheetLoaderDeps({ search }: { search: { sheet?: SheetId } }) {
 }
 
 /**
- * The list page: the settings (its defaults), and the view's first data: the list's first page,
- * or the group view's projects and its first groups. Switching view runs this again, and the old
- * view stays up until it's done, so the new one draws whole, never empty first. Then what the
- * board's sheet draws from (`loadSheet`).
+ * The list page (`loadPage`): the view's first data (the list's first page, or the group view's
+ * projects and its first groups) and what the board's sheet draws from. Switching view, filters or
+ * tab runs this again: a quick read draws the new view whole; a slow one draws the page's header at
+ * once and the list's own loading state under it.
  */
-export async function loadTasks(context: RouterContext, search: TasksSearch, scope?: TasksScope) {
+export function loadTasks(context: RouterContext, search: TasksSearch, scope?: TasksScope) {
+  return loadPage(primeTasks(context, search, scope));
+}
+
+/**
+ * The tasks views' reads, as `loadTasks` waits for them: the view's first data and its sheet's. A
+ * project's Tasks tab primes the same, inside its own page's wait.
+ */
+export async function primeTasks(context: RouterContext, search: TasksSearch, scope?: TasksScope) {
   const { queryClient, trpc } = context;
+  // read by the workspace's route: already there
   const settings = await queryClient.query({
     ...trpc.settings.get.queryOptions(),
     staleTime: 'static',
   });
   const resolved = resolveTasksSearch(search, settings, scope);
+  await Promise.allSettled([
+    primeView(context, resolved),
+    primeSheet(context, { id: resolved.sheet }),
+  ]);
+}
+
+/** The view's first data: the list's first page, or the group view's projects and first groups. */
+async function primeView({ queryClient }: RouterContext, resolved: ResolvedTasksSearch) {
   if (resolved.view === 'list') {
     await queryClient.infiniteQuery({
       ...taskTreeQuery(taskListInput(resolved, today())),
@@ -75,7 +97,6 @@ export async function loadTasks(context: RouterContext, search: TasksSearch, sco
       ),
     );
   }
-  await loadSheet(context, { id: resolved.sheet });
 }
 
 /** The task page's id, checked: anything but a task id is no page. */
@@ -88,19 +109,18 @@ export const parseTaskParams = {
 };
 
 /**
- * The task page: the task (a missing one is the route's not-found), the event or note it links
- * to and what mentions it, for their pills; its subtasks after.
+ * The task page (`loadPage`): the task, the event or note it links to and what mentions it, for
+ * their pills; its subtasks after. A missing task is the page's to show (its not-found).
  */
-export async function loadTask(context: RouterContext, id: TaskId) {
+export function loadTask(context: RouterContext, id: TaskId) {
   const { queryClient, trpc } = context;
-  const mentions = primeMentions(context, id);
-  let task;
-  try {
-    task = await queryClient.query({ ...trpc.tasks.get.queryOptions({ id }), staleTime: 'static' });
-  } catch (error) {
-    if (ipcErrorCode(error) === 'not_found') throw notFound();
-    throw error;
-  }
-  queryClient.infiniteQuery({ ...subtasksQuery(id), staleTime: 'static' }).catch(noop);
-  await Promise.all([primeLinks(context, task), mentions]);
+  return loadPage(
+    primeMentions(context, id),
+    queryClient
+      .query({ ...trpc.tasks.get.queryOptions({ id }), staleTime: 'static' })
+      .then((task) => {
+        queryClient.infiniteQuery({ ...subtasksQuery(id), staleTime: 'static' }).catch(noop);
+        return primeLinks(context, task);
+      }),
+  );
 }

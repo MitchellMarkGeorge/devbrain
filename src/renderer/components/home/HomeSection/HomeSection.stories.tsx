@@ -91,9 +91,11 @@ const TASKS = [
 export const Tasks: Story = {
   render: () => (
     <HomeSection title="Due today" count={4} link="Focus" more="1 more due today">
-      {TASKS.map((task) => (
-        <TaskRow key={task.id} task={task} compact />
-      ))}
+      <div role="grid" aria-label="Due today">
+        {TASKS.map((task) => (
+          <TaskRow key={task.id} task={task} compact />
+        ))}
+      </div>
     </HomeSection>
   ),
 };

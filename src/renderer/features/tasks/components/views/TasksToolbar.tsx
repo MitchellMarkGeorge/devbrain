@@ -16,7 +16,6 @@ import {
   type IconComponent,
   Created,
 } from '@renderer/components/ui/icons';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import {
   ListDisplay,
@@ -32,7 +31,6 @@ import {
   type ListToolbarOption,
 } from '@renderer/components';
 import type { AppSettings } from '@common/types';
-import { trpc } from '@renderer/ipc';
 import { useProjectFilterField } from '../../hooks/use-project-options';
 import { useTasksSearch } from '../../hooks/use-tasks-search';
 import styles from './TasksView.module.css';
@@ -61,6 +59,7 @@ import {
   type StatusScope,
   type TasksSearch,
 } from '../../api/search';
+import { useSettings } from '@renderer/shared/hooks/use-settings';
 
 type SetSearch = (patch: Partial<TasksSearch>) => void;
 
@@ -176,7 +175,7 @@ function useTaskFilterFields(
       options: STATUS_FILTERS.map((status) => ({
         value: status,
         label: STATUS_FILTER_LABELS[status],
-        icon: <StatusIcon status={STATUS_OF[status]} />,
+        icon: <StatusIcon status={STATUS_OF[status]} decorative />,
       })),
       multiple: true,
       value: resolved.statuses,
@@ -191,7 +190,7 @@ function useTaskFilterFields(
       options: PRIORITY_FILTERS.map((priority) => ({
         value: priority,
         label: PRIORITY_FILTER_LABELS[priority],
-        icon: <PriorityIcon priority={PRIORITY_OF[priority]} />,
+        icon: <PriorityIcon priority={PRIORITY_OF[priority]} decorative />,
       })),
       multiple: true,
       value: resolved.priority,
@@ -253,7 +252,7 @@ function FocusViews({
 }) {
   const compact = useWorkspaceShell().size === 'compact';
   const { now } = useFormat();
-  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
+  const settings = useSettings();
   const defaultPeriod = settings.tasks.focusPeriod;
   const { period } = resolved.focusPeriod;
   return (
@@ -286,7 +285,7 @@ function StatusViews({
   resolved: ResolvedTasksSearch;
   setSearch: SetSearch;
 }) {
-  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
+  const settings = useSettings();
   // the view the page shows with none in the URL: Open, or All with completed tasks shown
   const defaultStatus = resolveTasksSearch({}, settings).status;
   return (

@@ -92,6 +92,11 @@ describe('the note page', () => {
     await eventually(() => expect(app.text()).toContain('The implicit flow leaks tokens.'));
     const page = app.container.querySelector('[data-testid="note-page"]')!;
     expect(page.querySelector('[aria-label="Title"]')!.textContent).toBe('Architecture ADR #4');
+    // the page's heading holds the title's field, so the heading is named by the title
+    const heading = page.querySelector('h1')!;
+    expect(heading.querySelector('[role="textbox"][aria-label="Title"]')).not.toBeNull();
+    expect(heading.hasAttribute('aria-label')).toBe(false);
+    expect(heading.textContent).toBe('Architecture ADR #4');
     expect(page.textContent).toContain('Edited');
     await eventually(() => expect(page.textContent).toContain('0/1'));
     // its tasks are in the pill's popover, not under the editor
@@ -316,7 +321,7 @@ describe('the note page', () => {
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
     setValue.call(title()!, 'Write the docs');
     title()!.dispatchEvent(new Event('input', { bubbles: true }));
-    click(byText(document.body, 'button', 'Create Task'));
+    click(byText(document.body, 'button', 'Create task'));
     await eventually(() => expect(main.callsTo('tasks.create')).toHaveLength(1));
     expect(main.callsTo('tasks.create')[0].input).toMatchObject({
       title: 'Write the docs',
@@ -390,6 +395,32 @@ describe('the note page', () => {
     expect(main.callsTo('archive.archiveNote').map((call) => call.input)).toEqual([{ id: NOTE }]);
   });
 
+  it('moves the note to the trash with ⌘⌫, the key its Move to trash shows', async () => {
+    const { main, app } = notePage();
+    await eventually(() => expect(app.text()).toContain('The implicit flow leaks tokens.'));
+    click(document.querySelector('[aria-label="More actions"]'));
+    await eventually(() =>
+      expect(byText(document.body, '[role="menuitem"]', 'Move to trash')?.textContent).toBe(
+        'Move to trash⌘⌫',
+      ),
+    );
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+    await eventually(() => expect(document.querySelector('[role="menu"]')).toBeNull());
+    (document.activeElement as HTMLElement | null)?.blur();
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Backspace',
+        metaKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes`));
+    expect(main.callsTo('archive.archiveNote').map((call) => call.input)).toEqual([{ id: NOTE }]);
+  });
+
   it('links an existing task from “+ Link”, the popover having New alone', async () => {
     const { main, app } = notePage();
     const list = await openTasks();
@@ -414,35 +445,24 @@ describe('the note page', () => {
   });
 
   it('loads the task it links to before it draws, so its pill is there on the first frame', async () => {
-    let release = () => {};
-    const { main, app } = notePage(undefined, NOTE, { linkedTaskId: OTHER.id }, (fake) => {
-      release = fake.hold('tasks.get');
-    });
-    await eventually(() => expect(main.callsTo('tasks.get').length).toBeGreaterThan(0));
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(app.container.querySelector('[data-testid="note-page"]')).toBeNull();
+    const { main, app } = notePage(undefined, NOTE, { linkedTaskId: OTHER.id });
+    // read within the loader's wait (a local read is: nothing is held), so the page draws with it
     const seen = firstFrameHas(app.container, 'note-page', 'Audit token storage');
-    release();
     await eventually(() =>
       expect(app.container.querySelector('[data-testid="note-page"]')).not.toBeNull(),
     );
     expect(seen()).toBe(true);
+    expect(main.callsTo('tasks.get').length).toBeGreaterThan(0);
   });
 
   it('loads the tasks made from it before it draws, so their pill is on the first frame', async () => {
-    let release = () => {};
-    const { main, app } = notePage(undefined, NOTE, {}, (fake) => {
-      release = fake.hold('tasks.list');
-    });
-    await eventually(() => expect(main.callsTo('tasks.list').length).toBeGreaterThan(0));
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(app.container.querySelector('[data-testid="note-page"]')).toBeNull();
+    const { main, app } = notePage(undefined, NOTE, {});
     const pill = firstFrameHas(app.container, 'note-page', '0/1');
-    release();
     await eventually(() =>
       expect(app.container.querySelector('[data-testid="note-page"]')).not.toBeNull(),
     );
     expect(pill()).toBe(true);
+    expect(main.callsTo('tasks.list').length).toBeGreaterThan(0);
   });
 
   it('opens a task’s menu on a right-click of its row, the list itself being the right-click area', async () => {
@@ -481,7 +501,13 @@ describe('the note page', () => {
   it('opens a task made from it in the sheet beside the page, closing the popover, and Back closes it', async () => {
     const { app } = notePage();
     const list = await openTasks();
-    click(list.querySelector('[data-task-id="tsk_pkce"]'));
+    const row = list.querySelector('[data-task-id="tsk_pkce"]')!;
+    // the row is no button holding its status button: its title is the button that opens it,
+    // and the status button is beside it
+    expect(row.getAttribute('role')).toBeNull();
+    const open = byText(row, 'button', 'Implement PKCE flow')!;
+    expect(open.contains(row.querySelector('button[aria-label^="Status"]'))).toBe(false);
+    click(open);
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/${NOTE}?sheet=tsk_pkce`));
     await eventually(() =>
       expect(

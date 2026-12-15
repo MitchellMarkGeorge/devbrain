@@ -13,6 +13,7 @@ import {
   useFormat,
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
+import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { entityLink, eventEntityRef } from '@renderer/shared/lib/entities';
 import { hasConnectedIntegration, summarizeSync } from '@renderer/shared/lib/sync-state';
 
@@ -143,7 +144,10 @@ export function SidebarSync() {
   const format = useFormat('minute');
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine);
   const status = useQuery(trpc.sync.status.queryOptions());
-  const syncNow = useMutation(trpc.sync.now.mutationOptions());
+  const syncNow = useMutation({
+    ...trpc.sync.now.mutationOptions(),
+    onError: useMutationErrorToast('Couldn’t sync'),
+  });
   const openIntegrations = () =>
     navigate({ to: '/app/$workspaceId/settings/integrations', params: { workspaceId } });
   // nothing until the first answer, so a workspace that syncs never flashes "Set up sync"

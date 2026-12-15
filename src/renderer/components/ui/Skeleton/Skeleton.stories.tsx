@@ -49,3 +49,27 @@ export const CardShape: Story = {
     </Skeleton>
   ),
 };
+
+/** On the panel and on a card, in light: the `skeleton` fill, a step firmer than a hover. */
+export const OnLight: Story = {
+  name: 'Light',
+  globals: { theme: 'light' },
+  render: () => (
+    <div style={{ display: 'grid', gap: 12, width: 320 }}>
+      <Skeleton width="80%" height={12} />
+      <Skeleton width="60%" height={12} />
+      <Skeleton shape="circle" width={96} height={20} />
+    </div>
+  ),
+};
+
+/** Under reduced motion it holds still, at the pulse's midpoint. */
+export const ReducedMotion: Story = {
+  globals: { motion: 'reduce' },
+  render: () => (
+    <div style={{ display: 'grid', gap: 12, width: 320 }}>
+      <Skeleton width="80%" height={12} />
+      <Skeleton width="60%" height={12} />
+    </div>
+  ),
+};

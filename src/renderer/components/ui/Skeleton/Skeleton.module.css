@@ -1,25 +1,40 @@
-/* shadcn's Skeleton on `item-hover`. See docs/design-system/components/Skeleton.md */
+/* shadcn's Skeleton on `skeleton`. See docs/design-system/components/Skeleton.md */
 @layer components {
   .skeleton {
     display: block;
     /* Figma's Skeleton symbol: 6px corners on its text bars */
     border-radius: var(--radius-md);
-    background: var(--item-hover);
-    /* pulses under reduced motion too: an opacity change, not movement */
+    background: var(--skeleton);
     animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+  /*
+   * an endless pulse is motion too: under reduced motion, the system's or the app's
+   * (`data-motion`), it holds still at its midpoint, as the Home light stops
+   */
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton {
+      animation: none;
+      opacity: 0.75;
+    }
+  }
+  :root[data-motion='reduce'] .skeleton {
+    animation: none;
+    opacity: 0.75;
   }
   .circle {
     border-radius: var(--radius-full);
   }
   /* a 16px icon's square */
   .icon {
-    border-radius: 4px;
+    border-radius: var(--radius-check);
   }
-  /* a card skeleton keeps the card's own fill and outline */
+  /* a card skeleton keeps the card's own recipe: its fill, inset hairline and seating shadow */
   .card {
-    border: 1px solid var(--edge);
     border-radius: var(--radius-xl);
-    background: var(--card);
+    background: var(--board-card);
+    box-shadow:
+      inset 0 0 0 1px var(--board-card-edge),
+      var(--shadow-board-card);
   }
   @keyframes pulse {
     50% {

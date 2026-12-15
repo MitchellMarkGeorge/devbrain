@@ -77,7 +77,7 @@ describe("the menu's Import and Export", () => {
     expect(main.callsTo('transfer.importTasks')).toHaveLength(1);
     expect(document.body.textContent).toContain('Into Work. 1 row was skipped.');
     expect(document.body.textContent).toContain('Row 4');
-    click(byText(document.body, 'button', 'View Tasks'));
+    click(byText(document.body, 'button', 'View tasks'));
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks`));
   });
 

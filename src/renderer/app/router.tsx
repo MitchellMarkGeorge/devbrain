@@ -5,7 +5,6 @@ import type { events as appEvents, ipc as appIpc, trpc as appTrpc } from '@rende
 import { routeTree } from '@renderer/routeTree.gen';
 import { PAGE_SCROLLER_SELECTOR } from '@renderer/components';
 import { NotFoundPage } from '@renderer/shared/components/NotFoundPage';
-import { PagePending } from './PagePending';
 import { RouteErrorPage } from './RouteErrorPage';
 
 // The app's one router (docs/renderer/routing.md). main.tsx makes it once, with hash history, and
@@ -43,10 +42,9 @@ export function createAppRouter({
     defaultPreload: 'intent',
     // React Query decides freshness; the router caches nothing of its own
     defaultPreloadStaleTime: 0,
-    // a page whose loaders take longer than this shows PagePending in its place (React hides the
-    // old page under it); IPC is quick, so most pages never show it
-    defaultPendingMs: 150,
-    defaultPendingComponent: PagePending,
+    // no pending pages: every page's loader waits PAGE_LOAD_WAIT_MS at most (`loadPage`), then the
+    // page draws itself and its own loading state (docs/renderer/routing.md, "Loading"). The splash
+    // is the workspace route's own, with its own timing
     defaultNotFoundComponent: NotFoundPage,
     defaultErrorComponent: RouteErrorPage,
     // pages scroll inside WorkspaceShell, not the window (docs/renderer/routing.md, "Scrolling").

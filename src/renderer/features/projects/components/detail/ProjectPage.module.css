@@ -8,30 +8,6 @@
   padding-right: var(--space-4);
   padding-left: var(--space-4);
 }
-/* the header's tile: the folder in the project's colour on a 14% tint of it */
-.tile {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: color-mix(in oklab, var(--tile) 14%, transparent);
-  color: var(--tile);
-}
-button.tile {
-  cursor: pointer;
-  transition: background-color var(--duration-fast);
-}
-button.tile:hover,
-button.tile[data-popup-open] {
-  background: color-mix(in oklab, var(--tile) 22%, transparent);
-}
-button.tile:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
 /*
  * The Overview, laid out as a task's page (TaskPage.module.css): the document in a centred column
  * (at most `detail-content-max-width`) and a `detail-rail-width` rail beside it, 48px apart, the
@@ -125,39 +101,15 @@ button.tile:focus-visible {
   outline: none;
 }
 
-/* an unset value in the rail ("No tasks"): the empty value's grey, as an unset property's */
+/* an unset value in the rail ("No tasks"): the secondary grey, as an unset property's */
 .empty {
-  color: var(--placeholder-foreground);
+  color: var(--muted-foreground);
 }
 
 /*
- * ProjectPending: the page while it loads. Each bar sits in a box the size of what it stands for
- * (a tab's pill, a card's 24px rows, a note's 32px rows), so the page doesn't move when it arrives.
+ * ProjectOverviewSkeleton: the Overview while it loads. Each bar sits in a box the size of what it
+ * stands for (the tile, the name), so the page doesn't move when it arrives.
  */
-.pendingTabs {
-  display: flex;
-  gap: var(--space-0-5);
-}
-.pendingTabs > * {
-  border-radius: var(--radius-md);
-}
-.pendingRows {
-  display: flex;
-  flex-direction: column;
-}
-.pendingRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: 24px;
-}
-.pendingRow[data-size='property'] {
-  gap: var(--space-6);
-  height: 32px;
-}
-.pendingRows {
-  gap: var(--space-1-5);
-}
 .pendingTile {
   border-radius: var(--radius-lg);
 }
@@ -166,11 +118,11 @@ button.tile:focus-visible {
   flex-direction: column;
   gap: var(--space-2);
 }
-[data-page-size='narrow'] .pendingRail {
-  display: none;
-}
-.pendingRow > * {
-  flex: none;
+/* narrow: the properties' pills under the name */
+.pendingPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
 }
 /* the Notes tab's list fills the page's region, the selection bar floating over its bottom */
 .region {

@@ -34,7 +34,11 @@ import { originalStartToDate } from '@common/original-starts';
  */
 export function useWorkspaceEditorHost(): (options: EditorHostOptions) => EditorHost {
   const queryClient = useQueryClient();
-  const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
+  // a link that can't be opened (main refuses an unsafe one) says so, rather than nothing happening
+  const { mutate: openUrl } = useMutation({
+    ...trpc.workspace.openUrl.mutationOptions(),
+    onError: useMutationErrorToast('Couldn’t open the link'),
+  });
   const showError = useMutationErrorToast('Couldn’t create the task');
   // the "@" menu's quiet text on the right, in the app's date format
   const { formatDate, formatRelative } = useFormat();

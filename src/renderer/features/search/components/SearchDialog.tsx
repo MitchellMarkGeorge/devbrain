@@ -37,6 +37,7 @@ import {
   CommandToolbar,
   EmptyIllustration,
   EmptyState,
+  glyphColor,
   Icon,
   Kbd,
   isDetached,
@@ -124,14 +125,14 @@ interface Group {
 export interface SearchDialogProps extends ModalProps {
   /** opens a result or a recent entity where it lives (`useOpenEntity`) */
   onOpenEntity: (entity: EntityRef) => void;
-  /** the no-results state's "New Task": Create task with what was searched as its title */
+  /** the no-results state's "New task": Create task with what was searched as its title */
   onNewTask?: (title: string) => void;
 }
 
 /**
  * ⌘K search (Figma `7170:14844`): `search.search` as the user types, debounced, grouped by type
  * with the type filter (Tab and ⇧Tab switch it); "Recent" and "Go to" while nothing is typed; and
- * New Task / New Note when nothing matches. ↑↓ move, ↵ opens. Shown with `useOpenSearch`.
+ * New task / New note when nothing matches. ↑↓ move, ↵ opens. Shown with `useOpenSearch`.
  */
 export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialogProps) {
   const [query, setQuery] = useState('');
@@ -363,7 +364,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
                             onNewTask(shown?.query ?? '');
                           }}
                         >
-                          New Task “{shown?.query}”
+                          New task “{shown?.query}”
                         </Button>
                       )}
                       {canNewNote && (
@@ -375,7 +376,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
                             runCommand(NEW_NOTE);
                           }}
                         >
-                          New Note
+                          New note
                         </Button>
                       )}
                     </span>
@@ -384,7 +385,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
               />
             </CommandEmpty>
           )}
-          <CommandList>
+          <CommandList aria-label="Results">
             {(group: Group) => (
               <CommandGroup
                 key={group.value}
@@ -551,7 +552,7 @@ function entityIcon(
     case 'note':
       return <Icon icon={Notes} />;
     case 'project':
-      return <Icon icon={Projects} style={{ color: resolveColor(color, 'blue') }} />;
+      return <Icon icon={Projects} style={{ color: glyphColor(resolveColor(color, 'blue')) }} />;
     case 'event':
       return (
         <span className={styles.bar}>

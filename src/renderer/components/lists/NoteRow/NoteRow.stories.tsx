@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { PKCE_NOTE, SAMPLE_NOTES } from '../../notes/NoteCard/fixtures';
 import { NoteRow } from './NoteRow';
+import { NoteRowSkeleton } from './NoteRowSkeleton';
 
 const meta = {
   title: 'Lists/NoteRow',
@@ -8,7 +9,8 @@ const meta = {
   args: { note: PKCE_NOTE, onSelect: () => {} },
   decorators: [
     (Story) => (
-      <div style={{ maxWidth: 1152 }}>
+      // a row is a grid's: drawn alone, it is in one
+      <div role="grid" aria-label="Notes" style={{ maxWidth: 1152 }}>
         <Story />
       </div>
     ),
@@ -51,7 +53,7 @@ export const States: Story = {
       <NoteRow note={SAMPLE_NOTES[0]} state="hover" onSelect={() => {}} />
       <NoteRow note={SAMPLE_NOTES[1]} selected selecting joinNext onSelect={() => {}} />
       <NoteRow note={SAMPLE_NOTES[2]} selected selecting joinPrev onSelect={() => {}} />
-      <NoteRow note={SAMPLE_NOTES[3]} state="focus" selecting onSelect={() => {}} />
+      <NoteRow note={PKCE_NOTE} state="focus" selecting onSelect={() => {}} />
     </div>
   ),
 };
@@ -71,4 +73,15 @@ export const ReducedMotion: Story = {
   ...States,
   name: 'Reduced motion',
   globals: { motion: 'reduce' },
+};
+
+/** `NoteRowSkeleton`: the notes while they load, the parts where a note's will be. */
+export const Loading: Story = {
+  render: () => (
+    <div>
+      <NoteRowSkeleton titleWidth={160} />
+      <NoteRowSkeleton titleWidth={220} excerptWidth={160} pill={false} />
+      <NoteRow note={SAMPLE_NOTES[0]} onSelect={() => {}} />
+    </div>
+  ),
 };

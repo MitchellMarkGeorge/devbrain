@@ -4,7 +4,7 @@ import { Button } from '../../ui/Button';
 import { CardGrid } from '../../shell/CardGrid';
 import { EmptyIllustration, EmptyState } from '../../ui/EmptyState';
 import { PageContent } from '../../shell/Page';
-import { NoteCardSkeleton } from '../../ui/Skeleton';
+import { NoteCardSkeleton } from '../../notes/NoteCard';
 import { NotesHeader } from '../Notes/notesScreen';
 import { TaskRow } from '../../lists/TaskRow';
 import { ScreenFrame } from '../Shell/AppFrame';
@@ -30,7 +30,7 @@ export const TasksEmpty: Story = {
           description="Tasks you add, and Linear issues assigned to you, show up here."
           action={
             <Button size="sm" icon={Add}>
-              New Task
+              New task
             </Button>
           }
         />
@@ -61,9 +61,11 @@ export const SyncFailed: Story = {
     <ScreenFrame page="Tasks" title="Tasks" sync="error">
       <TasksToolbar />
       <PageContent layout="list">
-        {FIGMA_TASKS.filter((t) => t.id !== 'tsk_mobile').map((task) => (
-          <TaskRow key={task.id} task={task} />
-        ))}
+        <div role="grid" aria-label="Tasks">
+          {FIGMA_TASKS.filter((t) => t.id !== 'tsk_mobile').map((task) => (
+            <TaskRow key={task.id} task={task} />
+          ))}
+        </div>
       </PageContent>
     </ScreenFrame>
   ),

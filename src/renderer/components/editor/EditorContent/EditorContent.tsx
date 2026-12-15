@@ -1,4 +1,10 @@
-import { forwardRef, type ComponentPropsWithoutRef, type FormEvent } from 'react';
+import {
+  forwardRef,
+  type ComponentPropsWithoutRef,
+  type FormEvent,
+  type HTMLAttributes,
+  type Ref,
+} from 'react';
 import { cn } from '../../lib/cn';
 import styles from './EditorContent.module.css';
 
@@ -35,7 +41,7 @@ export const EditorContent = forwardRef<HTMLDivElement, ComponentPropsWithoutRef
 /** The class `EditorContent` puts on its element, for a library that takes a class name. */
 export const editorContentClassName = styles.content;
 
-export interface EditorTitleProps extends ComponentPropsWithoutRef<'h1'> {
+export interface EditorTitleProps extends HTMLAttributes<HTMLElement> {
   /** shown while the title is empty: "Untitled" */
   placeholder?: string;
   /**
@@ -49,38 +55,67 @@ export interface EditorTitleProps extends ComponentPropsWithoutRef<'h1'> {
  * in `subtle-foreground` while it is empty. Make it `contentEditable` or render an input through
  * it.
  *
+ * It is the page's `h1`. Editable, the text inside it is the field: a `textbox` named by
+ * `aria-label` ("Title"), so the heading is named by the title itself, as a sheet's is, and a
+ * screen reader hears that it can be edited. The ref, the handlers and the other props go to that
+ * field; shown only, to the heading, which then drops the `aria-label` and reads as its text.
+ *
  * Editable, it is `plaintext-only`, so a paste or a drop of rich text (a heading copied from the
  * body) keeps its words, not its markup. It stays one line: an edit that leaves a line break
  * (a paste or drop of several lines, or the `<br>` the browser leaves in a cleared title) is set
  * back to one line, the breaks as spaces.
  */
-export const EditorTitle = forwardRef<HTMLHeadingElement, EditorTitleProps>(function EditorTitle(
-  { placeholder = 'Untitled', size = 'default', className, contentEditable, onInput, ...props },
+export const EditorTitle = forwardRef<HTMLElement, EditorTitleProps>(function EditorTitle(
+  {
+    placeholder = 'Untitled',
+    size = 'default',
+    className,
+    contentEditable,
+    onInput,
+    'aria-label': label,
+    ...props
+  },
   ref,
 ) {
   const editable = contentEditable === true || contentEditable === 'true';
+  const classes = cn(
+    styles.title,
+    size === 'page' && styles.titlePage,
+    size === 'lg' && styles.titleLg,
+    className,
+  );
+  if (!editable) {
+    return (
+      <h1
+        ref={ref as Ref<HTMLHeadingElement>}
+        data-placeholder={placeholder}
+        className={classes}
+        contentEditable={contentEditable}
+        {...props}
+      />
+    );
+  }
   return (
-    <h1
-      ref={ref}
-      data-placeholder={placeholder}
-      className={cn(
-        styles.title,
-        size === 'page' && styles.titlePage,
-        size === 'lg' && styles.titleLg,
-        className,
-      )}
-      contentEditable={editable ? 'plaintext-only' : contentEditable}
-      onInput={(event) => {
-        if (editable) keepOneLine(event);
-        onInput?.(event);
-      }}
-      {...props}
-    />
+    <h1 className={classes}>
+      <span
+        ref={ref}
+        role="textbox"
+        aria-label={label}
+        data-placeholder={placeholder}
+        className={styles.titleField}
+        contentEditable="plaintext-only"
+        onInput={(event) => {
+          keepOneLine(event);
+          onInput?.(event);
+        }}
+        {...props}
+      />
+    </h1>
   );
 });
 
 /** Sets a title an edit left more than one line of text in back to one line, the caret at its end. */
-function keepOneLine(event: FormEvent<HTMLHeadingElement>) {
+function keepOneLine(event: FormEvent<HTMLElement>) {
   const title = event.currentTarget;
   if (title.childElementCount === 0 && !/[\r\n]/.test(title.textContent ?? '')) return;
   const line = title.innerText.replace(/\s*[\r\n]+\s*/g, ' ');

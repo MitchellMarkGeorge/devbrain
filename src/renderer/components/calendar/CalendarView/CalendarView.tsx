@@ -188,8 +188,14 @@ export interface CalendarViewProps {
   endHour?: number;
   /** the hour the week and day views scroll to (8) */
   scrollToHour?: number;
-  /** events listed in a month day before "+N more" (3) */
+  /** events listed in a month day, or the all-day row's day, before "+N more" (3) */
   maxEvents?: number;
+  /**
+   * the week's and day's all-day row held at least this many lines tall (each 22px chip and its
+   * 4px), while what fills it is still being read: the lines it had when it was last drawn, so
+   * the hours under it don't move when the events arrive. One line by default
+   */
+  allDayRows?: number;
   /** the event or task shown as selected (its sheet is open): an item's id, or its `selectionId` */
   selectedEventId?: string;
   /**
@@ -309,6 +315,7 @@ export function CalendarView({
   endHour = 24,
   scrollToHour = 8,
   maxEvents = 3,
+  allDayRows,
   selectedEventId,
   selectedStart,
   allDayLabel = 'All day',
@@ -498,7 +505,7 @@ export function CalendarView({
     <div
       ref={viewRef}
       className={cn(styles.view, className)}
-      style={style}
+      style={allDayRows ? ({ ...style, '--all-day-rows': allDayRows } as CSSProperties) : style}
       data-view={view}
       // stepping to another range, until it has come in
       data-moving={phase.kind === 'idle' ? undefined : ''}

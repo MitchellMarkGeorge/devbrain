@@ -58,9 +58,14 @@
     --button-fill: var(--control-fill-pressed);
     scale: var(--press-scale);
   }
+  /* the focus ring appears at once (motion.md): its box-shadow doesn't take the hover's 100ms */
   .button:focus-visible {
     --button-ring: var(--shadow-focus);
     outline: none;
+    transition:
+      background-color var(--duration-fast),
+      color var(--duration-fast),
+      scale var(--duration-instant) var(--ease-out);
   }
   .button[data-disabled] {
     opacity: 0.45;

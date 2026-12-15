@@ -400,7 +400,7 @@ function ToSchedulePopover() {
         ))}
       </div>
       <div className={styles.popoverFoot}>
-        Drag a task onto the week to give it a time.
+        Drag a task onto the week, or press Enter on one, to give it a time.
         <span className={styles.spacer} />
         <QButton variant="ghost" size="sm">
           All tasks

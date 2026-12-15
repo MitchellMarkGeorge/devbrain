@@ -76,9 +76,9 @@ async function pressAndMove(
   await window.mouse.up();
 }
 
-// the question a drag of a repeating event's occurrence asks, by its role and name
-const scopeDialog = (window: Page) =>
-  window.getByRole('alertdialog', { name: 'Change a recurring event' });
+// the question a drag of a repeating event's occurrence asks, by its role and name ("Change
+// “Standup”?")
+const scopeDialog = (window: Page) => window.getByRole('alertdialog', { name: /^Change “.+”\?$/ });
 
 // the first day of the range shown, as the page draws it
 const firstDay = (window: Page) =>
@@ -116,7 +116,7 @@ test('calendar: drag one day of an all-day repeating event, for this event and f
   await dialog.getByRole('switch', { name: 'All day' }).click();
   await dialog.getByRole('group', { name: 'Repeat' }).getByRole('button').click();
   await window.getByRole('menuitemradio', { name: 'Every week', exact: true }).click();
-  await dialog.getByRole('button', { name: 'Create Event' }).click();
+  await dialog.getByRole('button', { name: 'Create event' }).click();
   await expect(dialog).toBeHidden();
 
   // next week, so every day of it has the event's weekday in the future
@@ -281,7 +281,7 @@ async function createWeekly(window: Page, title: string): Promise<void> {
   await dialog.getByRole('textbox', { name: 'Title' }).fill(title);
   await dialog.getByRole('group', { name: 'Repeat' }).getByRole('button').click();
   await window.getByRole('menuitemradio', { name: 'Every week', exact: true }).click();
-  await dialog.getByRole('button', { name: 'Create Event' }).click();
+  await dialog.getByRole('button', { name: 'Create event' }).click();
   await expect(dialog).toBeHidden();
 }
 

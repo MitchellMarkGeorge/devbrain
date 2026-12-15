@@ -5,3 +5,5 @@ A note in the Notes list, on the shared 36px `ListRow`: the 14px file-text icon,
 `<NoteRow note={note} onSelect onOpen onOpenEntity />`, where `note` is core's `NoteListItem` as it is (`NoteRowData`: `title`, `preview`, `updatedAt`, `project`, `link`). A click on a pill calls `onOpenEntity` with its summary (pages pass the app's `useOpenEntity()`) and doesn't open the note.
 
 **Motion.** `ListRow`'s: the fill and the checkbox in `duration-fast`. Story **Reduced motion**, on the Motion toolbar's `reduce`.
+
+**Loading.** `NoteRowSkeleton`: `ListRowSkeleton` with the note's glyph, the title and a first line's bar (`excerptWidth`), a project's pill (`pill`, leave it off some rows) and the edited time's column (story **Loading**).

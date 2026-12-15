@@ -673,12 +673,13 @@ The layer must never lose a note, whatever it is given:
 
 - **Reading throws** (`codec.read` catches it): the text is shown as it is written, a line of a
   paragraph each, with no source map (`unreadable`). `RichTextEditor` keeps that editor
-  read-only and says so in a toast; `saveMarkdown()` gives the text as loaded, so its file is
+  read-only and says so in a quiet notice above it, for as long as it is shown (a state of the
+  text, not an event, so not a toast); `saveMarkdown()` gives the text as loaded, so its file is
   untouched.
 - **Keeping throws** (`codec.writeKeeping` catches it): the whole document is written in the
   editor's spelling (`whole: 'error'`).
 - **Writing throws altogether** (`editor.saveMarkdown` catches it): it gives what it gave last, so
-  nothing new is stored over the last good text, and a toast says the change wasn't saved. The
+  nothing new is stored over the last good text, and an error toast says the change wasn't saved. The
   next save that works clears it.
 
 `editor.storage.documentMarkdown.problem` is `unreadable`, `unsaveable` or null, and `onProblem`

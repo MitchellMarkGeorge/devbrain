@@ -4,7 +4,7 @@ import { createMemoryHistory } from '@tanstack/react-router';
 import { expect, vi } from 'vitest';
 import type { InitialLoadContext } from '@common/ipc/types';
 import { WindowFrameProvider, type Platform } from '@renderer/components/lib/platform';
-import { PinnedShellSizesContext, type PageSize } from '@renderer/components';
+import { PinnedShellSizesContext, type PageSize, type WindowSize } from '@renderer/components';
 import { events, ipc, queryClient, queryInvalidator, trpc } from '@renderer/ipc';
 import { seedQueryCache } from '@renderer/ipc/initial-load-context';
 import { createAppRouter, followOutsideChanges, type AppRouter } from '@renderer/app/router';
@@ -29,6 +29,11 @@ export interface StartOptions {
    * (below), so `wide`
    */
   pageSize?: PageSize;
+  /**
+   * The window's size, pinned in the shell; measured by default, which makes it `compact` (a
+   * sheet floats over the page). `wide` docks a sheet beside the page.
+   */
+  windowSize?: WindowSize;
 }
 
 export interface App {
@@ -94,7 +99,9 @@ export function startApp(main: FakeMain, options: StartOptions): App {
     root.render(
       <QueryClientProvider client={queryClient}>
         <WindowFrameProvider value={{ platform: options.platform ?? 'macos', controls: 'system' }}>
-          <PinnedShellSizesContext.Provider value={{ pageSize: options.pageSize }}>
+          <PinnedShellSizesContext.Provider
+            value={{ pageSize: options.pageSize, size: options.windowSize }}
+          >
             <AppWindow
               router={router}
               devBrainAvailable={initialLoadContext?.devBrainAvailable ?? true}
