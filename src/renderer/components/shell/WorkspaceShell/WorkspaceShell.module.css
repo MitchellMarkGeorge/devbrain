@@ -363,16 +363,14 @@
     display: flex;
     width: var(--sidebar-width);
     /*
-     * a sheet over the page, as a floating Sheet is drawn: `popover`, the `edge` outline (none on
-     * the window's edge) and rounded corners on the page's side, so it reads as a layer above the
-     * page in both themes, not the docked sidebar laid over it
+     * a sheet over the page, as a floating Sheet is drawn: `dialog` with the dialog's shadow (its
+     * ring and lift, no edge of its own) and rounded corners on the page's side, so it reads as a
+     * layer above the page in both themes, not the docked sidebar laid over it
      */
     overflow: hidden;
-    border: 1px solid var(--edge);
-    border-left: none;
     border-radius: 0 var(--radius-xl) var(--radius-xl) 0;
     background: var(--dialog);
-    box-shadow: var(--shadow-2xl);
+    box-shadow: var(--shadow-dialog);
     outline: none;
     pointer-events: auto;
     /* it floats over the page, so it never drags the window (a drag region would also swallow the pointer) */

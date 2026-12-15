@@ -12,6 +12,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { Expand, Close } from '../icons';
 import { cn, mergeClassName } from '../../lib/cn';
 import { usePlatform } from '../../lib/platform';
+import { tabbables, tabLeaves } from '../../lib/tabbable';
 import { IconButton } from '../IconButton';
 import { ScrollArea, type ScrollAreaProps } from '../ScrollArea';
 import { cssColor, type Swatch } from '../../types';
@@ -40,7 +41,8 @@ export interface SheetProps extends Drawer.Root.Props {
 
 /**
  * The details panel for a task or an event. Docked, it doesn't trap focus or close on outside
- * clicks (the page beside it stays usable); as an `overlay` it is modal. It doesn't close on a
+ * clicks (the page beside it stays usable), and Tab past its last control wraps to its header;
+ * as an `overlay` it is modal. It doesn't close on a
  * swipe, so a drag in it selects text: ×, Esc or the page's Back close it.
  * ```tsx
  * <Sheet open={open} onOpenChange={setOpen}>
@@ -82,10 +84,25 @@ export function SheetContent({
   container,
   className,
   children,
+  onKeyDown,
   ...props
 }: SheetContentProps) {
   const variant = useContext(SheetVariantContext);
   const platform = usePlatform();
+  // Docked, the sheet is non-modal and opened from the URL, with no trigger to go back to: Tab
+  // past its last control would land back in its middle. It wraps to its first (the header's)
+  // instead; Shift+Tab still leaves for the page, and Esc closes it.
+  const wrapTab: SheetContentProps['onKeyDown'] = (event) => {
+    onKeyDown?.(event);
+    if (variant !== 'docked' || event.defaultPrevented || event.key !== 'Tab') return;
+    if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+    const popup = event.currentTarget;
+    if (!tabLeaves(popup, event.target as Element, false)) return;
+    const first = tabbables(popup)[0];
+    if (!first) return;
+    event.preventDefault();
+    first.focus();
+  };
   return (
     <Drawer.Portal container={container}>
       {variant === 'overlay' && <Drawer.Backdrop className={styles.backdrop} />}
@@ -100,6 +117,7 @@ export function SheetContent({
           // no swipe to dismiss: a drag across the sheet selects its text (× and Esc close it)
           data-base-ui-swipe-ignore=""
           className={mergeClassName(sheetVariants({ variant, size }), className)}
+          onKeyDown={wrapTab}
           {...props}
         >
           {children}

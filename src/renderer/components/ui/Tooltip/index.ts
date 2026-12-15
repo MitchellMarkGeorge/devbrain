@@ -1,6 +1,7 @@
 export {
   Tooltip,
   TooltipContent,
+  TooltipLabel,
   TooltipProvider,
   TooltipRoot,
   TooltipTrigger,

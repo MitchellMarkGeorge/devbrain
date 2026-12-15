@@ -2,6 +2,7 @@ import { forwardRef, useId, type ComponentPropsWithoutRef, type ReactNode } from
 import { Time, DragHandle } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { ColourBar } from '../../ui/ColourBar';
+import { VisuallyHidden } from '../../layout/VisuallyHidden';
 import { Icon } from '../../ui/Icon';
 import { StatusIcon } from '../../entities/StatusIcon';
 import type { Event, Task } from '@common/types';
@@ -31,6 +32,8 @@ export const CalendarAgenda = forwardRef<HTMLElement, CalendarAgendaProps>(funct
     <section ref={ref} aria-labelledby={id} className={cn(styles.agenda, className)} {...props}>
       <h3 id={id} className={cn(styles.heading, tone === 'overdue' && styles.overdue)}>
         {title}
+        {/* read "Overdue, 1": the comma for screen readers, the gap drawn as it is */}
+        {count != null && <VisuallyHidden>, </VisuallyHidden>}
         {count != null && <span className={styles.count}>{count}</span>}
       </h3>
       <ul className={styles.list}>{children}</ul>

@@ -82,7 +82,7 @@ export const DraggableCard = forwardRef<HTMLDivElement, BoardCardProps>(function
   return (
     // the cards move over together when one arrives or leaves (a drop, a refetch): Motion's
     // layout move on each drawn card, in `duration-medium` on `ease-move` (none under reduced
-    // motion). The wrapper is no list item of its own: the card is
+    // motion). The wrapper is no row of its own: the card is
     // measured again only when the card's place in its column changes, so a scroll (which redraws
     // the virtualized cards) moves nothing
     <m.div
@@ -93,9 +93,11 @@ export const DraggableCard = forwardRef<HTMLDivElement, BoardCardProps>(function
     >
       <BoardCard
         {...attributes}
+        // a row has no pressed state: dnd-kit's live region announces the drag
+        aria-pressed={undefined}
         {...props}
-        // the column's list item, not dnd-kit's button; the instructions are dnd-kit's
-        role="listitem"
+        // a row of the column's grid, not dnd-kit's button; the instructions are dnd-kit's
+        role="row"
         task={task}
         ref={(el) => {
           setNodeRef(el);
@@ -120,9 +122,13 @@ export const DraggableCard = forwardRef<HTMLDivElement, BoardCardProps>(function
 
 const CARD_MOVE = { duration: DURATION['duration-medium'], ease: EASE['ease-move'] };
 
-/** The card under the pointer while one is dragged. */
+/**
+ * The card under the pointer while one is dragged: a picture of the card, which keeps its place
+ * (and the focus, in a keyboard drag) in its column as the placeholder. So assistive technology
+ * hears the card once, the copy is hidden from it and out of the tab order.
+ */
 export function DragPreview({ task, showProject }: { task: TaskListItem; showProject: boolean }) {
-  return <BoardCard task={task} showProject={showProject} lifted />;
+  return <BoardCard task={task} showProject={showProject} lifted aria-hidden tabIndex={-1} />;
 }
 
 // a column's cards' scroller (BoardColumn marks it), and the padding the cards have inside it

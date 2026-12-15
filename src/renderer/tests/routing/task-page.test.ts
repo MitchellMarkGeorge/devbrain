@@ -72,12 +72,36 @@ describe('the task page', () => {
     await eventually(() => expect(app.text()).toContain('Mobile fallback'));
     const page = app.container.querySelector('[data-testid="task-page"]')!;
     expect(page.textContent).toContain('Implement OAuth2 PKCE flow');
+    // the page's heading holds the title's field: the heading is named by the task's title
+    const heading = page.querySelector('h1')!;
+    expect(heading.querySelector('[role="textbox"][aria-label="Title"]')).not.toBeNull();
+    expect(heading.hasAttribute('aria-label')).toBe(false);
+    expect(heading.textContent).toBe('Implement OAuth2 PKCE flow');
     expect(page.textContent).toContain('In progress');
     expect(page.textContent).toContain('Subtasks');
     await eventually(() => expect(page.textContent).toContain('PKCE design notes'));
     expect(main.callsTo('recents.recordView').map((call) => call.input)).toEqual([
       { id: parent.id },
     ]);
+  });
+
+  it('outlines the page without a jump: the title, then its sections and the rail’s groups', async () => {
+    const main = mainWith(store());
+    const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
+    const page = () => app.container.querySelector('[data-testid="task-page"]')!;
+    await eventually(() => expect(page().textContent).toContain('PKCE design notes'));
+    const outline = [...page().querySelectorAll('h1, h2, h3, h4, h5, h6')].map(
+      (heading) => `${heading.tagName} ${heading.textContent}`,
+    );
+    expect(outline[0]).toBe('H1 Implement OAuth2 PKCE flow');
+    // every heading under the title is one level down, in the content and in the rail
+    expect(outline.slice(1).every((line) => line.startsWith('H2 '))).toBe(true);
+    expect(outline).toEqual(
+      expect.arrayContaining(['H2 Subtasks', 'H2 Task note', 'H2 Properties']),
+    );
+    // a rail's group is a section named as its heading reads
+    const properties = page().querySelector('section[aria-label="Properties"]')!;
+    expect(properties.querySelector('h2')?.textContent).toBe('Properties');
   });
 
   it("names the task's project from the task, though no picker lists it (completed)", async () => {
@@ -306,8 +330,11 @@ describe('the task page', () => {
       'Event or note',
       'Task note',
     ]);
-    const title = app.container.querySelector('[aria-label="Title"]')!;
+    // a synced task's title is shown only: the heading, named by its text, with no field in it
+    const title = app.container.querySelector('[data-testid="task-page"] h1')!;
     expect(title.getAttribute('contenteditable')).toBe('false');
+    expect(title.querySelector('[role="textbox"]')).toBeNull();
+    expect(title.hasAttribute('aria-label')).toBe(false);
   });
 
   it('shows a synced task with no priority as none, not as Low', async () => {
@@ -709,9 +736,10 @@ describe('the task page', () => {
     await eventually(() => expect(byText(app.container, 'button', 'Add subtask')).not.toBeNull());
     // the heading carries no "+ Add": the row at the list's foot opens the composer
     const section = [...app.container.querySelectorAll('section')].find(
-      (element) => element.querySelector('h3')?.textContent === 'Subtasks',
+      (element) => element.querySelector('h2')?.textContent === 'Subtasks',
     );
-    expect(section?.querySelector('h3')?.parentElement?.querySelector('button')).toBeNull();
+    expect(section).toBeDefined();
+    expect(section?.querySelector('h2')?.parentElement?.querySelector('button')).toBeNull();
     click(byText(app.container, 'button', 'Add subtask'));
     let input: HTMLInputElement | null = null;
     await eventually(() => {
@@ -992,7 +1020,7 @@ describe('the task page', () => {
       );
       // it says what it is, as its glyph alone doesn't
       expect(byText(linksLine(app), 'button', 'Guide outline')?.textContent).toContain('Linked to');
-      expect(await more('Change linked event or note…')).not.toBeNull();
+      expect(await more('Change link…')).not.toBeNull();
       click(await menuItem('Remove link'));
       await eventually(() =>
         expect(main.callsTo('tasks.updateLinks').at(-1)?.input).toMatchObject({
@@ -1116,6 +1144,38 @@ describe('the task page', () => {
       ]);
     });
 
+    it('moves the task to the trash with ⌘⌫, the key its Move to trash shows', async () => {
+      const main = mainWith(store());
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
+      await eventually(() => expect(app.text()).toContain('Implement OAuth2 PKCE flow'));
+      (document.querySelector('[aria-label="More actions"]') as HTMLElement).click();
+      await eventually(() =>
+        expect(
+          [...document.querySelectorAll('[role="menuitem"]')].find((item) =>
+            item.textContent?.startsWith('Move to trash'),
+          )?.textContent,
+        ).toBe('Move to trash⌘⌫'),
+      );
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+      await eventually(() => expect(document.querySelector('[role="menu"]')).toBeNull());
+      const event = new KeyboardEvent('keydown', {
+        key: 'Backspace',
+        metaKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      document.body.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+      await eventually(() =>
+        expect([
+          ...main.callsTo('archive.archiveTask'),
+          ...main.callsTo('archive.archiveTasks'),
+        ]).toHaveLength(1),
+      );
+    });
+
     it('copies the task as Markdown and says so', async () => {
       const writeText = vi.fn<(text: string) => Promise<void>>(() => Promise.resolve());
       Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
@@ -1144,7 +1204,7 @@ describe('the task page', () => {
       (document.querySelector('[aria-label="More actions"]') as HTMLElement).click();
       await eventually(() => {
         const item = [...document.querySelectorAll('[role="menuitem"]')].find((element) =>
-          element.textContent?.startsWith('Link to event or note'),
+          element.textContent?.startsWith('Link to…'),
         );
         expect(item?.getAttribute('aria-disabled')).toBe('true');
       });
@@ -1152,7 +1212,7 @@ describe('the task page', () => {
 
     it('links a top-level task from its "…" menu', async () => {
       const app = startApp(mainWith(store()), { url: `/app/${WORK}/tasks/${parent.id}` });
-      await choose(app, 'Link to event or note');
+      await choose(app, 'Link to…');
       await eventually(() =>
         expect(document.querySelector('[aria-label="Search events and notes"]')).not.toBeNull(),
       );

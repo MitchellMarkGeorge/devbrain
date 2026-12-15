@@ -174,7 +174,8 @@
     border: 0;
     border-radius: var(--radius-full);
     background: transparent;
-    color: color-mix(in oklab, var(--muted-foreground) 75%, transparent);
+    /* the secondary grey itself: a group's name is text, and at 75% it fell to 3.9:1 in light */
+    color: var(--muted-foreground);
     font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     text-align: left;
   }
@@ -182,7 +183,7 @@
     cursor: pointer;
   }
   button.groupLabel:hover {
-    color: var(--muted-foreground);
+    color: var(--foreground);
   }
   button.groupLabel:focus-visible {
     outline: none;
@@ -301,16 +302,12 @@
     display: inline-flex;
     justify-content: center;
     width: var(--icon-md);
-    color: var(--item-icon-color, currentColor);
+    color: currentColor;
   }
-  /* swatch colours darken on white so green and amber folders keep 3:1 */
-  @media (prefers-color-scheme: light) {
-    :root:not([data-theme='dark']) .itemIcon[data-coloured] {
-      filter: brightness(0.72);
-    }
-  }
-  :root[data-theme='light'] .itemIcon[data-coloured] {
-    filter: brightness(0.72);
+  /* an entity's colour as a glyph draws it (`entity-glyph-amount`: darker on white, so green and
+     amber folders keep 3:1) */
+  .itemIcon[data-coloured] {
+    color: color-mix(in srgb, var(--item-icon-color) var(--entity-glyph-amount), black);
   }
   /* an event's ColourBar, centred in the 16px icon slot */
   .itemBar {

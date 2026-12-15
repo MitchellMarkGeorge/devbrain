@@ -18,6 +18,7 @@ import {
   useFormat,
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
+import { useCommandShortcut } from '@renderer/keyboard';
 import {
   PickerEmpty,
   PickerSearchFilter,
@@ -33,8 +34,6 @@ import type { NoteActions, NoteLink } from '../../hooks/use-note-actions';
 
 // The notes pages' menus (Figma `7175:29569`, `7527:51820`, `7424:42259`), built from
 // DropdownMenu parts, so they work in a DropdownMenu and a ContextMenu alike.
-
-const TRASH = '⌘⌫';
 
 /**
  * The tasks a note can link to, or be linked from, while nothing is typed: open tasks, the 100
@@ -213,13 +212,19 @@ export function NoteMenuItems({
   actions: NoteActions;
   onOpen: () => void;
 }) {
+  const favoriteKeys = useCommandShortcut('row.favorite', { as: 'menu' });
+  const trashKeys = useCommandShortcut('row.trash', { as: 'menu' });
   return (
     <>
       <DropdownMenuItem icon={Open} shortcut="↵" onClick={onOpen}>
         Open note
       </DropdownMenuItem>
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={Favorite} shortcut="f" onClick={() => actions.toggleFavorite([note])}>
+      <DropdownMenuItem
+        icon={Favorite}
+        shortcut={favoriteKeys}
+        onClick={() => actions.toggleFavorite([note])}
+      >
         {note.favoritedAt ? 'Unfavorite' : 'Favorite'}
       </DropdownMenuItem>
       <LinkSubmenu note={note} label="Change link" onPick={(link) => actions.setLink(note, link)} />
@@ -234,7 +239,7 @@ export function NoteMenuItems({
       <DropdownMenuSeparator />
       <DropdownMenuItem
         icon={Delete}
-        shortcut={TRASH}
+        shortcut={trashKeys}
         variant="destructive"
         onClick={() => actions.trash([note])}
       >

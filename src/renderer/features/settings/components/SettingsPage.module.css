@@ -14,12 +14,18 @@
   margin-top: var(--space-8);
 }
 
-/* the import summary's list of rows left out (7423:37433) */
-/* the import summary's list: a ScrollArea, whose thin scrollbar sits over its edge */
+/*
+ * the import summary's list of rows left out (7423:37433): drawn as a SettingsGroup is, the
+ * field's fill and the control's inset edge with its seat, the rows parted by a hairline inset from
+ * its sides; a ScrollArea, whose thin scrollbar sits over its edge
+ */
 .issues {
   max-height: 240px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
+  background: var(--field-fill);
+  box-shadow:
+    inset 0 0 0 1px var(--control-edge),
+    var(--shadow-control);
 }
 .issueList {
   display: flex;
@@ -29,13 +35,19 @@
   list-style: none;
 }
 .issue {
+  position: relative;
   display: flex;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
   color: var(--foreground);
   font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
 }
-.issue + .issue {
+.issue + .issue::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: var(--space-3);
+  left: var(--space-3);
   border-top: 1px solid var(--border);
 }
 .issueWhere {

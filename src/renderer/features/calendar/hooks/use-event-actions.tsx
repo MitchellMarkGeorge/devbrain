@@ -145,7 +145,7 @@ export function useEventActions() {
           title: `Delete ${target.event.title}?`,
           description,
           irreversible: true,
-          actionLabel: 'Delete Event',
+          actionLabel: 'Delete event',
         });
         if (ok) await del('all');
         return;
@@ -171,7 +171,7 @@ export function useEventActions() {
                 ? `${day} and every later ${series.title}.`
                 : `Every ${series.title} in the series.`
           }
-          actionLabel="Delete Event"
+          actionLabel="Delete event"
           destructive
           onChoose={(scope) => del(scope)}
         />

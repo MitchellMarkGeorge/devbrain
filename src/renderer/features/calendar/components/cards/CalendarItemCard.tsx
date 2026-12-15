@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type Ref } from 'react';
+import { useId, useRef, useState, type KeyboardEvent, type Ref } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import { isId, type EventId, type TaskId, type TimeBlockId } from '@common/ids';
@@ -16,6 +16,7 @@ import {
   ProviderLogo,
   StatusIcon,
   SwatchDot,
+  isSynced,
   TASK_STATUS_LABELS,
   dueTone,
   durationText,
@@ -73,11 +74,13 @@ export interface CalendarItemCardProps {
 /**
  * The card a click on the calendar opens beside what was clicked (Proposals/Quiet/Calendar, "an
  * event's card", "a task's card"): a `CalendarCard` in a `Popover` anchored to the block. A look,
- * not a sheet: it has no URL param and no history entry. Esc or a click elsewhere closes it; Open,
- * or ↵ while it has focus, shows the item's sheet.
+ * not a sheet: it has no URL param and no history entry. It keeps focus while open (Base UI's
+ * `modal="trap-focus"`: Tab goes round its buttons), as it has no trigger to give it back to;
+ * Esc, its × or a click elsewhere closes it. Open, or ↵ while it has focus, shows the item's sheet.
  */
 export function CalendarItemCard({ target, boundary, onOpen, onClose }: CalendarItemCardProps) {
   const card = useRef<HTMLDivElement>(null);
+  const titleId = useId();
   // the item last shown: drawn still while the card animates out once `target` is null (the
   // popover unmounts it when that ends)
   const [shown, setShown] = useState(target);
@@ -91,7 +94,7 @@ export function CalendarItemCard({ target, boundary, onOpen, onClose }: Calendar
     }
   };
   return (
-    <Popover open={target !== null} onOpenChange={(next) => !next && onClose()} modal={false}>
+    <Popover open={target !== null} onOpenChange={(next) => !next && onClose()} modal="trap-focus">
       {shown && (
         <PopoverContent
           key={`${shown.kind}:${shown.id}:${shown.kind === 'event' ? shown.start.getTime() : ''}`}
@@ -102,12 +105,15 @@ export function CalendarItemCard({ target, boundary, onOpen, onClose }: Calendar
           sideOffset={8}
           collisionBoundary={boundary ?? undefined}
           initialFocus={card}
+          // named by the item's title; "Event" or "Task" until it has loaded
+          aria-labelledby={titleId}
           aria-label={shown.kind === 'event' ? 'Event' : 'Task'}
           data-testid="calendar-card"
         >
           {shown.kind === 'event' ? (
             <EventCardContent
               cardRef={card}
+              titleId={titleId}
               target={shown}
               onOpen={open}
               onClose={onClose}
@@ -116,6 +122,7 @@ export function CalendarItemCard({ target, boundary, onOpen, onClose }: Calendar
           ) : (
             <TaskCardContent
               cardRef={card}
+              titleId={titleId}
               id={shown.id}
               block={
                 shown.sheetId && isId('timeBlock', shown.sheetId)
@@ -135,6 +142,8 @@ export function CalendarItemCard({ target, boundary, onOpen, onClose }: Calendar
 
 interface ContentProps {
   cardRef: Ref<HTMLDivElement>;
+  /** the title's id, which names the popover */
+  titleId: string;
   onOpen: () => void;
   onClose: () => void;
   onKeyDown: (event: KeyboardEvent) => void;
@@ -165,6 +174,7 @@ function whenText(start: Date, end: Date, allDay: boolean, format: Format): stri
  */
 function EventCardContent({
   cardRef,
+  titleId,
   target,
   onOpen,
   onClose,
@@ -207,6 +217,7 @@ function EventCardContent({
   return (
     <CalendarCard
       ref={cardRef}
+      titleId={titleId}
       tabIndex={-1}
       onKeyDown={onKeyDown}
       glyph={<ColourBar color={color} height={16} />}
@@ -232,6 +243,8 @@ function EventCardContent({
       }
       onOpen={onOpen}
       onClose={onClose}
+      // its × is the popover's Close part, so the popover traps focus
+      inPopover
       // as the sheet's Delete event: asked first, and for a series' occurrence which of it. A
       // synced event is its provider's, and stays
       onDelete={
@@ -267,10 +280,12 @@ const minutesOf = (block: { startAt: Date; endAt: Date }) =>
 
 /**
  * A task's card: its status and title; its status, due date and the time scheduled from now on;
- * its key, project, priority and the stretches blocked for it; Mark done, Schedule and Open.
+ * its key, project, priority and the stretches blocked for it; Mark done (not on a synced task),
+ * Schedule and Open.
  */
 function TaskCardContent({
   cardRef,
+  titleId,
   id,
   block,
   onOpen,
@@ -317,6 +332,7 @@ function TaskCardContent({
   return (
     <CalendarCard
       ref={cardRef}
+      titleId={titleId}
       tabIndex={-1}
       onKeyDown={onKeyDown}
       glyph={<StatusIcon status={task.status} size={14} />}
@@ -335,7 +351,8 @@ function TaskCardContent({
       }
       actions={
         <>
-          {!closed && (
+          {/* a synced task's status is its provider's: setting it here always fails */}
+          {!closed && !isSynced(task) && (
             <Button
               size="sm"
               icon={Check}
@@ -362,6 +379,8 @@ function TaskCardContent({
       }
       onOpen={onOpen}
       onClose={onClose}
+      // its × is the popover's Close part, so the popover traps focus
+      inPopover
       // the time clicked, not the task: the task and its other times stay
       onDelete={
         block

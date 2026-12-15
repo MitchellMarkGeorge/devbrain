@@ -28,7 +28,7 @@
    * not when a click focused it (data-pointer-focus), which the next key pressed would show
    */
   .viewport:focus-visible:not([data-pointer-focus]) {
-    outline: 1px solid var(--ring);
+    outline: 1px solid var(--focus-ring);
     outline-offset: -1px;
   }
 

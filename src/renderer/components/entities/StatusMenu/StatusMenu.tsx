@@ -99,7 +99,7 @@ const STATUS_OPTIONS: ValueMenuOption<PickableStatus>[] = PICKABLE_STATUSES.map(
   (status, index) => ({
     value: status,
     label: TASK_STATUS_LABELS[status],
-    icon: <StatusIcon status={status} />,
+    icon: <StatusIcon status={status} decorative />,
     key: String(index + 1),
     shortcut: String(index + 1),
   }),

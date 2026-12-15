@@ -16,7 +16,7 @@ const SHIFTED = ['!', '@', '#'];
 const PRIORITY_OPTIONS: ValueMenuOption<SettablePriority>[] = PRIORITIES.map((priority, index) => ({
   value: priority,
   label: PRIORITY_LABELS[priority],
-  icon: <PriorityIcon priority={priority} />,
+  icon: <PriorityIcon priority={priority} decorative />,
   key: SHIFTED[index],
   shortcut: `⇧${index + 1}`,
 }));

@@ -15,6 +15,7 @@ import { Kbd } from '../Kbd';
 import type { DialogFinalFocus } from '../Dialog';
 import { ScrollArea } from '../ScrollArea';
 import { VisuallyHidden } from '../../layout/VisuallyHidden';
+import { useAriaKeyShortcuts } from '../../lib/platform';
 import styles from './Command.module.css';
 
 export type CommandProps<ItemValue> = Autocomplete.Root.Props<ItemValue> & {
@@ -149,9 +150,14 @@ export function CommandItem({
   children,
   ...props
 }: CommandItemProps) {
+  const keyShortcuts = useAriaKeyShortcuts();
   if (variant === 'default' && description == null && meta == null) {
     return (
-      <Autocomplete.Item className={mergeClassName(menuItemVariants(), className)} {...props}>
+      <Autocomplete.Item
+        aria-keyshortcuts={keyShortcuts(shortcut)}
+        className={mergeClassName(menuItemVariants(), className)}
+        {...props}
+      >
         {renderMenuIcon(icon)}
         <span className={menuStyles.itemLabel}>{children}</span>
         {trailing}
@@ -161,6 +167,7 @@ export function CommandItem({
   }
   return (
     <Autocomplete.Item
+      aria-keyshortcuts={keyShortcuts(shortcut)}
       className={mergeClassName(
         cn(menuItemVariants(), styles.result, description != null && styles.twoLine),
         className,
@@ -178,7 +185,8 @@ export function CommandItem({
       {meta != null && <span className={styles.meta}>{meta}</span>}
       {shortcut != null && <DropdownMenuShortcut>{shortcut}</DropdownMenuShortcut>}
       {variant === 'result' && (
-        <Kbd variant="raised" className={styles.enter}>
+        // a hint for the highlighted row (↵ opens it), not part of its name
+        <Kbd variant="raised" className={styles.enter} aria-hidden>
           ↵
         </Kbd>
       )}

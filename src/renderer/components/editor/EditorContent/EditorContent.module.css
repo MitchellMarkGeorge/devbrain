@@ -18,7 +18,13 @@
     font: var(--font-weight-semibold) var(--text-3xl) / var(--text-3xl-leading) var(--font-sans);
     letter-spacing: -0.01em;
   }
-  .title:empty::before {
+  /* an editable title's field, inside its heading: the heading's width, so all of it takes a click */
+  .titleField {
+    display: block;
+    outline: none;
+  }
+  .title:empty::before,
+  .titleField:empty::before {
     content: attr(data-placeholder);
     color: var(--placeholder-foreground);
     pointer-events: none;
@@ -221,7 +227,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: color-mix(in oklab, var(--swatch-blue) 15%, transparent);
+    background: var(--accent-tint);
     pointer-events: none;
   }
 
@@ -295,7 +301,7 @@
   /* a selected block (a divider, a section), and the caret between two blocks */
   .content :global(.ProseMirror-selectednode):not(span) {
     border-radius: var(--radius-md);
-    outline: 2px solid color-mix(in oklab, var(--ring) 50%, transparent);
+    outline: 2px solid var(--focus-ring);
   }
   .content :global(.ProseMirror-gapcursor)::after {
     border-top-color: var(--foreground);
@@ -317,7 +323,7 @@
   /* the text selection; `data-selection` draws it in pictures of the editor */
   .content ::selection,
   .content [data-selection] {
-    background: color-mix(in oklab, var(--swatch-blue) 35%, transparent);
+    background: color-mix(in oklab, var(--accent) 35%, transparent);
   }
   .content [data-selection] {
     border-radius: 1px;
