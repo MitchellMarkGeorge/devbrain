@@ -151,6 +151,12 @@ const ILLUSTRATED: {
     title: 'Page not found',
     description: 'It may have been deleted, or the link is out of date.',
   },
+  {
+    name: 'warning',
+    title: 'Tasks couldn’t be loaded',
+    description: 'Something went wrong reading this workspace’s tasks.',
+    action: 'Retry',
+  },
 ];
 
 /** Every `EmptyIllustration`, in the empty state it is drawn for. */

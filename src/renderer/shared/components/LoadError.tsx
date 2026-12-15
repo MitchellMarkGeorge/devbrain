@@ -1,5 +1,4 @@
-import { Failed } from '@renderer/components/ui/icons';
-import { Button, EmptyState, type EmptyStateProps } from '@renderer/components';
+import { Button, EmptyIllustration, EmptyState, type EmptyStateProps } from '@renderer/components';
 
 export interface LoadErrorProps {
   /** what couldn't be read, naming it: "This task couldn’t be loaded", "Notes couldn’t be loaded" */
@@ -17,7 +16,8 @@ export interface LoadErrorProps {
 
 /**
  * A read that failed, shown where what it read would have drawn (docs/renderer/routing.md,
- * "Errors"): what couldn't be read, why, and Retry, which reads that again. The page around it
+ * "Errors"): the `warning` illustration, what couldn't be read, why, and Retry, which reads that
+ * again. The page around it
  * stays: its title, its header, the rest of its parts.
  */
 export function LoadError({
@@ -31,7 +31,7 @@ export function LoadError({
   return (
     <EmptyState
       role="alert"
-      icon={Failed}
+      illustration={<EmptyIllustration name="warning" />}
       title={title}
       description={description}
       placement={placement}
