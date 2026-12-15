@@ -119,20 +119,59 @@ const ARIA_MODIFIERS: [glyph: string, mac: string, other: string][] = [
   ['⌥', 'Alt', 'Alt'],
   ['⇧', 'Shift', 'Shift'],
 ];
-const ARIA_KEYS: Record<string, string> = { '↵': 'Enter', '⌫': 'Backspace', '⌦': 'Delete' };
+const ARIA_KEYS: Record<string, string> = {
+  '↵': 'Enter',
+  '⌫': 'Backspace',
+  '⌦': 'Delete',
+  '↑': 'ArrowUp',
+  '↓': 'ArrowDown',
+  '←': 'ArrowLeft',
+  '→': 'ArrowRight',
+  Esc: 'Escape',
+};
+// the modifiers and keys as Windows and Linux write them ("Ctrl+Backspace"), as `aria-keyshortcuts`
+// names them
+const ARIA_NAMES: Record<string, string> = {
+  Ctrl: 'Control',
+  Cmd: 'Meta',
+  Option: 'Alt',
+  Del: 'Delete',
+  ...ARIA_KEYS,
+};
 
 /**
  * Keys written as on macOS ("⌘K", "⌘⇧X") as `aria-keyshortcuts` names them for `platform`:
  * "Meta+K" on macOS and "Control+K" elsewhere, as ⌘ is Mod (Ctrl off macOS), like `formatKeys`.
+ * Keys already named for Windows and Linux ("Ctrl+Backspace", what `formatKeys` gives there) are
+ * named too. A sequence ("G T": one key, then the other) has no `aria-keyshortcuts` form, as a
+ * space there separates alternatives: it gives `undefined`.
  */
-export function ariaKeyShortcuts(keys: string, platform: Platform): string {
-  const parts = ARIA_MODIFIERS.filter(([glyph]) => keys.includes(glyph)).map(([, mac, other]) =>
+export function ariaKeyShortcuts(keys: string, platform: Platform): string | undefined {
+  const trimmed = keys.trim();
+  if (trimmed === '' || /\s/.test(trimmed)) return undefined;
+  // "Ctrl+Shift+K": named parts joined by "+" (a lone "+" key is a key, not a join)
+  if (/[A-Za-z]\+./.test(trimmed)) {
+    return trimmed
+      .split('+')
+      .map((part) => ARIA_NAMES[part] ?? part)
+      .join('+');
+  }
+  const parts = ARIA_MODIFIERS.filter(([glyph]) => trimmed.includes(glyph)).map(([, mac, other]) =>
     platform === 'macos' ? mac : other,
   );
-  let key = keys;
+  let key = trimmed;
   for (const [glyph] of ARIA_MODIFIERS) key = key.split(glyph).join('');
   if (key !== '') parts.push(ARIA_KEYS[key] ?? key);
   return [...new Set(parts)].join('+');
+}
+
+/** `ariaKeyShortcuts` for this subtree's platform, for a text shortcut; `undefined` otherwise. */
+export function useAriaKeyShortcuts(): (keys: unknown) => string | undefined {
+  const platform = usePlatform();
+  return useCallback(
+    (keys: unknown) => (typeof keys === 'string' ? ariaKeyShortcuts(keys, platform) : undefined),
+    [platform],
+  );
 }
 
 /** `formatKeys` for this subtree's platform. */

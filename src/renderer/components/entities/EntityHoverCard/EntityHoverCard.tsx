@@ -271,7 +271,7 @@ function usePartsOf(entity: HoverCardEntity): Parts {
       return {
         pills: (
           <>
-            <EntityPill glyph={<ProjectStatusIcon status={entity.status} size={12} />}>
+            <EntityPill glyph={<ProjectStatusIcon status={entity.status} size={12} decorative />}>
               {PROJECT_STATUS_LABELS[entity.status]}
             </EntityPill>
             {entity.dueDate && (
@@ -299,7 +299,7 @@ function usePartsOf(entity: HoverCardEntity): Parts {
       return {
         pills: (
           <>
-            <EntityPill glyph={<PriorityIcon priority={entity.priority} size={12} />}>
+            <EntityPill glyph={<PriorityIcon priority={entity.priority} size={12} decorative />}>
               {PRIORITY_LABELS[entity.priority]}
             </EntityPill>
             {entity.dueDate && (

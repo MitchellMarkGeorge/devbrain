@@ -1,19 +1,15 @@
-import type { CSSProperties } from 'react';
-import { Projects } from '@renderer/components/ui/icons';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
-  Icon,
   ProjectGlyph,
-  resolveColor,
+  ProjectTile as Tile,
   SWATCHES,
   type Swatch,
 } from '@renderer/components';
 import { SWATCH_HEX, swatchOf } from '@renderer/shared/lib/workspace/colors';
-import styles from './detail/ProjectPage.module.css';
 
 // A project's colour: stored as #rrggbb (`projects.update` takes only that), picked from the six
 // swatches, as a workspace's is (`shared/lib/workspace/colors.ts`).
@@ -44,10 +40,10 @@ export function ColourItems({
 }
 
 /**
- * The project's folder in its colour on a tint of it, opening the swatches: the top of its page,
- * and of New project. `disabled` (a synced project) draws it alone.
+ * The project's tile (`ProjectTile`: its folder in its colour on a tint of it), opening the
+ * swatches: the top of its page, and of New project. `disabled` (a synced project) draws it alone.
  */
-export function ProjectTile({
+export function ProjectColourTile({
   color,
   disabled,
   onChange,
@@ -56,22 +52,11 @@ export function ProjectTile({
   disabled?: boolean;
   onChange: (hex: string) => void;
 }) {
-  const style = { '--tile': resolveColor(color, 'blue') } as CSSProperties;
-  if (disabled) {
-    return (
-      <span className={styles.tile} style={style}>
-        <Icon icon={Projects} size={20} />
-      </span>
-    );
-  }
+  if (disabled) return <Tile color={color} />;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={
-          <button type="button" className={styles.tile} style={style} aria-label="Change colour">
-            <Icon icon={Projects} size={20} />
-          </button>
-        }
+        render={<Tile color={color} render={<button type="button" aria-label="Change colour" />} />}
       />
       <DropdownMenuContent align="start">
         <ColourItems color={color} onChange={onChange} />

@@ -280,7 +280,7 @@
     cursor: pointer;
   }
   .highlight {
-    background: color-mix(in oklab, var(--ring) 15%, transparent);
+    background: var(--accent-tint);
   }
   .hidden {
     display: none;
@@ -288,10 +288,12 @@
   /* the "+N more" popover, when nothing opens the day */
   .popover {
     padding: var(--space-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--dialog);
-    box-shadow: var(--shadow-md);
+    /* an overlay, as Popover is: glass and its shadow, no edge */
+    border: none;
+    border-radius: var(--radius-xl);
+    background: var(--overlay);
+    backdrop-filter: blur(24px) saturate(1.5);
+    box-shadow: var(--shadow-overlay);
   }
 
   /* ---------------------------------------------------------------- the content */
@@ -368,9 +370,7 @@
   .event:focus-visible .block.block,
   .event:focus-visible .chip.chip,
   .event:focus-visible .line {
-    box-shadow:
-      0 0 0 2px var(--panel),
-      0 0 0 4px var(--focus-ring);
+    box-shadow: var(--shadow-focus);
   }
   /* a selected item's ×, where the view removes items (`onEventRemove`): in its corner, on hover or
      focus */
@@ -400,7 +400,7 @@
   }
   .remove:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--shadow-focus);
   }
   /* you declined */
   .declined {

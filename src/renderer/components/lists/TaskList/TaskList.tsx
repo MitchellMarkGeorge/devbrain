@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -21,7 +22,7 @@ import type { PickableStatus } from '../../entities/StatusMenu';
 import type { SettablePriority } from '@common/types';
 import type { OpenableEntity } from '../../entities/EntityPill';
 import { isSynced } from '../../types';
-import { TaskRow, treeOf, type TaskRowData, type TaskRowTree } from '../TaskRow';
+import { TaskRow, treeOf, type TaskRowData, type TaskRowProps, type TaskRowTree } from '../TaskRow';
 import styles from './TaskList.module.css';
 
 /** One group of a grouped list: its heading, then its rows (none while `collapsed`). */
@@ -119,6 +120,8 @@ export interface TaskListBaseProps extends Omit<
   onStatusChange?: (task: TaskRowData, status: PickableStatus) => void;
   /** sets a task's priority from its row's `PriorityMenu`; left out, rows draw the icon alone */
   onPriorityChange?: (task: TaskRowData, priority: SettablePriority) => void;
+  /** the keys that open a row's status and priority menus ("S", "P"), for its glyphs' tooltips */
+  menuKeys?: TaskRowProps['menuKeys'];
   /** opens a task: a click on its row, or Enter */
   onOpen?: (task: TaskRowData) => void;
   /** opens what a row's pill points at: its parent task, linked event or note, or project */
@@ -251,6 +254,7 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
     selectionMenu,
     onStatusChange,
     onPriorityChange,
+    menuKeys,
     onOpen,
     onOpenEntity,
     onDueDateChange,
@@ -260,6 +264,7 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
     className,
     style,
     onFocus,
+    onBlur,
     ...props
   },
   ref,
@@ -455,10 +460,45 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
     };
   });
 
+  // The row that has focus, and its place among the rows. When it leaves the list with focus
+  // still on it (trashed, moved out by a filter), focus goes on to the row now in its place,
+  // rather than to the window's body, where the list's keys and a screen reader lose it.
+  const withFocus = useRef<{ id: string; position: number } | null>(null);
+  useLayoutEffect(() => {
+    const last = withFocus.current;
+    if (!last) return;
+    const position = taskEntries.indexOf(indexOfId(last.id));
+    if (position >= 0) {
+      last.position = position;
+      return;
+    }
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    withFocus.current = null;
+    if (taskEntries.length === 0) return;
+    focusTask(entries[taskEntries[Math.min(last.position, taskEntries.length - 1)]].id);
+  });
+
   // tabbing into the list while its focused row is scrolled away brings that row back
   function handleFocus(event: FocusEvent<HTMLDivElement>) {
     onFocus?.(event);
     if (event.target === event.currentTarget && focusedId) focusTask(focusedId);
+    const id = rowWithFocus(rows.current, event.target);
+    withFocus.current = id ? { id, position: taskEntries.indexOf(indexOfId(id)) } : null;
+  }
+
+  // Focus leaving for somewhere else forgets the row. Leaving for nowhere is a click on nothing,
+  // unless the row has gone from the page: then it was removed with focus on it
+  function handleBlur(event: FocusEvent<HTMLDivElement>) {
+    onBlur?.(event);
+    const left = event.target;
+    if (event.relatedTarget && event.currentTarget.contains(event.relatedTarget)) return;
+    if (event.relatedTarget) withFocus.current = null;
+    else {
+      setTimeout(() => {
+        if (left.isConnected) withFocus.current = null;
+      });
+    }
   }
 
   const isSelectedAt = (index: number) => {
@@ -483,6 +523,7 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
         // one tab stop: the focused row, or the list while that row is scrolled away
         tabIndex: focusedDrawn || !focusedId ? -1 : 0,
         onFocus: handleFocus,
+        onBlur: handleBlur,
         ...props,
       }}
     >
@@ -555,6 +596,7 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
               showKey={showKey}
               onSelect={(shift) => range.toggle(id, shift)}
               onStatusChange={onStatusChange && ((status) => onStatusChange(task, status))}
+              menuKeys={menuKeys}
               onPriorityChange={
                 onPriorityChange && ((priority) => onPriorityChange(task, priority))
               }

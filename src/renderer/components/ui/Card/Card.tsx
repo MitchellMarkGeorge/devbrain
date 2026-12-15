@@ -16,7 +16,8 @@ export interface CardProps
   extends useRender.ComponentProps<'div'>, VariantProps<typeof cardVariants> {}
 
 /**
- * shadcn's Card: a filled `card` ground with the translucent `edge` outline and 14px corners.
+ * shadcn's Card, drawn by the card recipe (`board-card`, its inset edge and seating shadow), 12px
+ * corners.
  * Compose it from `CardHeader` (`CardTitle`, `CardDescription`, `CardAction`), `CardContent` and
  * `CardFooter`.
  */

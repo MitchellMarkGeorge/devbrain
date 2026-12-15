@@ -9,7 +9,8 @@ const meta = {
   args: { note: PKCE_NOTE, onSelect: () => {} },
   decorators: [
     (Story) => (
-      <div style={{ maxWidth: 1152 }}>
+      // a row is a grid's: drawn alone, it is in one
+      <div role="grid" aria-label="Notes" style={{ maxWidth: 1152 }}>
         <Story />
       </div>
     ),
@@ -52,7 +53,7 @@ export const States: Story = {
       <NoteRow note={SAMPLE_NOTES[0]} state="hover" onSelect={() => {}} />
       <NoteRow note={SAMPLE_NOTES[1]} selected selecting joinNext onSelect={() => {}} />
       <NoteRow note={SAMPLE_NOTES[2]} selected selecting joinPrev onSelect={() => {}} />
-      <NoteRow note={SAMPLE_NOTES[3]} state="focus" selecting onSelect={() => {}} />
+      <NoteRow note={PKCE_NOTE} state="focus" selecting onSelect={() => {}} />
     </div>
   ),
 };

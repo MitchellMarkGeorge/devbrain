@@ -31,6 +31,7 @@ import {
   DropdownMenuSeparator,
   EntityPill,
   Icon,
+  Input,
   IconButton,
   PageMenuButton,
   PropertyAddMenu,
@@ -612,25 +613,23 @@ function InlineText({
     onDone?.();
   };
   return (
-    <label className={styles.inline}>
-      <Icon icon={glyph} size={14} className={styles.inlineGlyph} />
-      <input
-        className={styles.inlineInput}
-        aria-label={label}
-        autoFocus={autoFocus}
-        value={text}
-        placeholder={placeholder}
-        onChange={(e) => setText(e.currentTarget.value)}
-        onBlur={save}
-        onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
-          if (e.key === 'Escape' && text !== value) {
-            e.stopPropagation();
-            setText(value);
-          }
-        }}
-      />
-    </label>
+    <Input
+      variant="inline"
+      icon={glyph}
+      aria-label={label}
+      autoFocus={autoFocus}
+      value={text}
+      placeholder={placeholder}
+      onChange={(e) => setText(e.currentTarget.value)}
+      onBlur={save}
+      onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === 'Enter') e.currentTarget.blur();
+        if (e.key === 'Escape' && text !== value) {
+          e.stopPropagation();
+          setText(value);
+        }
+      }}
+    />
   );
 }
 

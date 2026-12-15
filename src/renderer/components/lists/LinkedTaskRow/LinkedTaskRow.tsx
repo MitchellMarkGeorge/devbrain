@@ -26,7 +26,7 @@ export interface LinkedTaskRowProps extends Omit<ComponentPropsWithoutRef<'div'>
    */
   task: LinkedTaskRowData;
   onStatusChange?: (status: PickableStatus) => void;
-  /** opens the task: a click on the row, or Enter */
+  /** opens the task: a click on the row, or Enter on its title (the button that opens it) */
   onOpen?: () => void;
   /** a static hover or focus, for pictures of the row */
   state?: 'hover' | 'focus';
@@ -37,9 +37,13 @@ export interface LinkedTaskRowProps extends Omit<ComponentPropsWithoutRef<'div'>
  * panel: the status button (the icon alone for a synced task), the title, a synced task's key as
  * its `SourcePill` ("ENG-124"), then the due date ("Jun 24", always the date, coloured when due
  * today or overdue). No checkbox, and no other pills.
+ *
+ * With `onOpen`, the title is the button that opens the task, stretched over the whole row, so a
+ * click anywhere on it (or Enter on the title) opens it; the status button sits beside the title,
+ * above that stretch, never inside another control.
  */
 export const LinkedTaskRow = forwardRef<HTMLDivElement, LinkedTaskRowProps>(function LinkedTaskRow(
-  { task, onStatusChange, onOpen, state, className, onKeyDown, ...props },
+  { task, onStatusChange, onOpen, state, className, ...props },
   ref,
 ) {
   const { now, formatListDate } = useFormat();
@@ -49,20 +53,9 @@ export const LinkedTaskRow = forwardRef<HTMLDivElement, LinkedTaskRowProps>(func
   return (
     <div
       ref={ref}
-      role={onOpen ? 'button' : undefined}
-      tabIndex={onOpen ? 0 : undefined}
       data-state={state}
+      data-openable={onOpen ? '' : undefined}
       className={cn(styles.row, className)}
-      onClick={(event) => {
-        if ((event.target as Element).closest('button') == null) onOpen?.();
-      }}
-      onKeyDown={(event) => {
-        onKeyDown?.(event);
-        if (event.key === 'Enter' && event.target === event.currentTarget && onOpen) {
-          event.preventDefault();
-          onOpen();
-        }
-      }}
       {...props}
     >
       {isSynced(task) ? (
@@ -87,7 +80,13 @@ export const LinkedTaskRow = forwardRef<HTMLDivElement, LinkedTaskRowProps>(func
           }
         />
       )}
-      <span className={styles.title}>{task.title}</span>
+      {onOpen ? (
+        <button type="button" className={cn(styles.title, styles.open)} onClick={onOpen}>
+          {task.title}
+        </button>
+      ) : (
+        <span className={styles.title}>{task.title}</span>
+      )}
       {task.external?.key && (
         <SourcePill
           size="sm"

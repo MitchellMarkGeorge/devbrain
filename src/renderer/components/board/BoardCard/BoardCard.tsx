@@ -1,4 +1,4 @@
-import { forwardRef, type MouseEvent } from 'react';
+import { forwardRef, useId, type MouseEvent } from 'react';
 import { useRender } from '@base-ui/react/use-render';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { cva } from 'class-variance-authority';
@@ -106,6 +106,7 @@ export const BoardCard = forwardRef<HTMLDivElement, BoardCardProps>(function Boa
 ) {
   const { now, formatListDate } = useFormat();
   const shiftClick = useShiftClick();
+  const titleId = useId();
   const done = task.status === TaskStatus.COMPLETED || task.status === TaskStatus.CANCELLED;
   const { external, subtaskProgress: subtasks, link, project } = task;
   const pills = [
@@ -145,9 +146,13 @@ export const BoardCard = forwardRef<HTMLDivElement, BoardCardProps>(function Boa
   const settable =
     onDueDateChange !== undefined && !isClosed(task.status) && external?.state !== LinkState.SYNCED;
 
+  // one cell holding the whole card, as a grid's row needs a cell; it fills the card and is the
+  // flex column that lays out its parts
   const children = (
-    <>
-      <div className={styles.title}>{task.title}</div>
+    <div role="gridcell" className={styles.cell}>
+      <div id={titleId} className={styles.title}>
+        {task.title}
+      </div>
       {onSelect && (
         <Checkbox
           className={styles.check}
@@ -173,7 +178,7 @@ export const BoardCard = forwardRef<HTMLDivElement, BoardCardProps>(function Boa
           )
         )}
       </div>
-    </>
+    </div>
   );
 
   return useRender({
@@ -183,6 +188,9 @@ export const BoardCard = forwardRef<HTMLDivElement, BoardCardProps>(function Boa
     props: mergeProps<'div'>(
       {
         className: boardCardVariants({ completed: done }),
+        // a row of its column's grid, named by its title; selected or not while the board selects
+        role: 'row',
+        'aria-labelledby': titleId,
         tabIndex: 0,
         children,
         onClick: (event: MouseEvent<HTMLDivElement>) => {
