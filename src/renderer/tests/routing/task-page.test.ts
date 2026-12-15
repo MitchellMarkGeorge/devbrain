@@ -306,8 +306,9 @@ describe('the task page', () => {
     await eventually(() => expect(app.text()).toContain('In Review'));
     expect(app.text()).toContain('ENG-124');
     const properties = app.container.querySelector('[aria-label="Properties"]')!;
-    // the provider's values aren't pickers: nothing in the rail's Properties is a button
-    expect(properties.querySelectorAll('button')).toHaveLength(0);
+    // the provider's values aren't pickers: nothing in the rail's Properties list is a button
+    // (its "+ Add", ending the group, is)
+    expect(properties.querySelector('dl')!.querySelectorAll('button')).toHaveLength(0);
     // its "+ Add" offers only what is DevBrain's own: the time scheduled for it, and its link
     const rail = app.container.querySelector('[aria-label="Task details"]')!;
     // its Linear rows: the issue, opening it in Linear, and when it last synced
@@ -867,7 +868,7 @@ describe('the task page', () => {
     const group = (app: { container: HTMLElement }, name: string) =>
       rail(app)?.querySelector<HTMLElement>(`section[aria-label="${name}"]`) ?? null;
 
-    it('lists only what is set, with "+ Add" at its foot, and no pill rows under the title', async () => {
+    it('lists only what is set, with "+ Add" ending Properties, and no pill rows under the title', async () => {
       const bare = fakeTask('tsk_bare', 'Rotate the signing keys', {
         priority: TaskPriority.NONE,
       });
@@ -881,10 +882,32 @@ describe('the task page', () => {
       expect(names).toEqual(['Status']);
       expect(group(app, 'Linked')).toBeNull();
       expect(app.container.querySelector('[aria-label="Links"]')).toBeNull();
-      click(rail(app)!.querySelector('[aria-label="Add property"]'));
+      // "+ Add" ends Properties, inside its group
+      click(group(app, 'Properties')!.querySelector('[aria-label="Add property"]'));
       for (const item of ['Priority', 'Due date', 'Start date', 'Project', 'Schedule time']) {
         expect(await menuItem(item)).not.toBeNull();
       }
+    });
+
+    it('draws its groups in one card, stacked, each keeping its heading', async () => {
+      const linked = fakeTask('tsk_card', 'Write the guide', {
+        linkedNoteId: 'nte_guide' as never,
+      });
+      const main = mainWith(new FakeTasks([linked], [], [fakeNote('nte_guide', 'Guide outline')]));
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${linked.id}` });
+      await eventually(() => expect(group(app, 'Linked')).not.toBeNull());
+      const properties = group(app, 'Properties')!;
+      const links = group(app, 'Linked')!;
+      // one card (`PropertyRail`) holds both groups
+      expect(properties.parentElement).toBe(links.parentElement);
+      expect(properties.parentElement?.parentElement).toBe(rail(app));
+      // each name over its value
+      for (const section of [properties, links]) {
+        expect(section.querySelector('dl')?.getAttribute('data-layout')).toBe('stacked');
+      }
+      // the names aren't drawn, but stay headings for the page's outline
+      expect(properties.querySelector('h2')?.textContent).toBe('Properties');
+      expect(links.querySelector('h2')?.textContent).toBe('Linked');
     });
 
     it('draws an overdue due date in its tone', async () => {
