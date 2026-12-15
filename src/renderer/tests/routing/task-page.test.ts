@@ -84,7 +84,7 @@ describe('the task page', () => {
     ]);
   });
 
-  it('outlines the page without a jump: the title, then its sections and the rail’s groups', async () => {
+  it('outlines the page without a jump: the title, then its sections; the rail’s groups by name', async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
     const page = () => app.container.querySelector('[data-testid="task-page"]')!;
@@ -93,14 +93,13 @@ describe('the task page', () => {
       (heading) => `${heading.tagName} ${heading.textContent}`,
     );
     expect(outline[0]).toBe('H1 Implement OAuth2 PKCE flow');
-    // every heading under the title is one level down, in the content and in the rail
+    // every heading under the title is one level down: the column's sections
     expect(outline.slice(1).every((line) => line.startsWith('H2 '))).toBe(true);
-    expect(outline).toEqual(
-      expect.arrayContaining(['H2 Subtasks', 'H2 Task note', 'H2 Properties']),
-    );
-    // a rail's group is a section named as its heading reads
+    expect(outline).toEqual(expect.arrayContaining(['H2 Subtasks', 'H2 Task note']));
+    // the rail's groups have no heading: each is a section a screen reader finds by its name
+    expect(outline).not.toContain('H2 Properties');
     const properties = page().querySelector('section[aria-label="Properties"]')!;
-    expect(properties.querySelector('h2')?.textContent).toBe('Properties');
+    expect(properties.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
   });
 
   it("names the task's project from the task, though no picker lists it (completed)", async () => {
@@ -306,8 +305,9 @@ describe('the task page', () => {
     await eventually(() => expect(app.text()).toContain('In Review'));
     expect(app.text()).toContain('ENG-124');
     const properties = app.container.querySelector('[aria-label="Properties"]')!;
-    // the provider's values aren't pickers: nothing in the rail's Properties is a button
-    expect(properties.querySelectorAll('button')).toHaveLength(0);
+    // the provider's values aren't pickers: nothing in the rail's Properties list is a button
+    // (its "+ Add", ending the group, is)
+    expect(properties.querySelector('dl')!.querySelectorAll('button')).toHaveLength(0);
     // its "+ Add" offers only what is DevBrain's own: the time scheduled for it, and its link
     const rail = app.container.querySelector('[aria-label="Task details"]')!;
     // its Linear rows: the issue, opening it in Linear, and when it last synced
@@ -867,7 +867,7 @@ describe('the task page', () => {
     const group = (app: { container: HTMLElement }, name: string) =>
       rail(app)?.querySelector<HTMLElement>(`section[aria-label="${name}"]`) ?? null;
 
-    it('lists only what is set, with "+ Add" at its foot, and no pill rows under the title', async () => {
+    it('lists only what is set, with "+ Add" ending Properties, and no pill rows under the title', async () => {
       const bare = fakeTask('tsk_bare', 'Rotate the signing keys', {
         priority: TaskPriority.NONE,
       });
@@ -881,10 +881,31 @@ describe('the task page', () => {
       expect(names).toEqual(['Status']);
       expect(group(app, 'Linked')).toBeNull();
       expect(app.container.querySelector('[aria-label="Links"]')).toBeNull();
-      click(rail(app)!.querySelector('[aria-label="Add property"]'));
+      // "+ Add" ends Properties, inside its group
+      click(group(app, 'Properties')!.querySelector('[aria-label="Add property"]'));
       for (const item of ['Priority', 'Due date', 'Start date', 'Project', 'Schedule time']) {
         expect(await menuItem(item)).not.toBeNull();
       }
+    });
+
+    it('draws its groups in one card, stacked, each named but with no heading', async () => {
+      const linked = fakeTask('tsk_card', 'Write the guide', {
+        linkedNoteId: 'nte_guide' as never,
+      });
+      const main = mainWith(new FakeTasks([linked], [], [fakeNote('nte_guide', 'Guide outline')]));
+      const app = startApp(main, { url: `/app/${WORK}/tasks/${linked.id}` });
+      await eventually(() => expect(group(app, 'Linked')).not.toBeNull());
+      const properties = group(app, 'Properties')!;
+      const links = group(app, 'Linked')!;
+      // one card (`PropertyRail`) holds both groups
+      expect(properties.parentElement).toBe(links.parentElement);
+      expect(properties.parentElement?.parentElement).toBe(rail(app));
+      // each name over its value
+      for (const section of [properties, links]) {
+        expect(section.querySelector('dl')?.getAttribute('data-layout')).toBe('stacked');
+      }
+      // no headings: each group is named by its aria-label alone
+      expect(rail(app)!.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
     });
 
     it('draws an overdue due date in its tone', async () => {
