@@ -326,7 +326,7 @@ export const ReducedMotion: Story = { ...List, globals: { motion: 'reduce' } };
 /**
  * A page's rail as a card (`PropertyRail`): its groups' labels hidden (`labelHidden`, the headings
  * kept for the outline), their lists stacked, a hairline between them; "+ Add" ends Properties.
- * The card ground in light; the ring alone in dark.
+ * The card ground in light; the field's fill in the control's ring in dark.
  */
 export const Rail: Story = {
   render: () => (

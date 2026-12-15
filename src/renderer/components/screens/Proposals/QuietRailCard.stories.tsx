@@ -5,7 +5,8 @@
  * QuietRailCard.module.css.
  *
  * - **The card** (decided): in light the card ground (`card` outlined in `edge`, as `TaskNoteCard`);
- *   in dark no fill, the control's ring alone. `radius-xl`, 16px in.
+ *   in dark the field's fill in the control's ring (`field-fill`, as `SettingsGroup`). `radius-xl`,
+ *   16px in.
  * - **Stacked** (decided): each name over its value, as the user's reference; the rows' layout in
  *   the card is shown beside it. A value with no glyph ("2d ago") starts at 8px, under its name.
  * - **Groups without headings:** a hairline between them; each keeps its h2, hidden, for the page's
@@ -355,7 +356,7 @@ interface CardRailProps {
   rail: RailCase;
   /** each name over its value (decided), or today's rows */
   layout?: Layout;
-  /** the card's fill: decided (the card ground in light, none in dark), the card ground in both, `field-fill`, or none (the mock) */
+  /** the card's fill: decided (the card ground in light, `field-fill` in dark), the card ground in both, `field-fill`, or none (the mock) */
   fill?: Fill;
   /** how the groups part: a hairline (recommended), space alone, or a card each */
   between?: Between;
@@ -498,7 +499,7 @@ function FillCompare() {
         { caption: 'No fill: the mock', rail: <CardRail rail={LOCAL} fill="none" /> },
         { caption: 'field-fill, as SettingsGroup', rail: <CardRail rail={LOCAL} fill="field" /> },
         { caption: 'card in edge', rail: <CardRail rail={LOCAL} fill="card" /> },
-        { caption: 'Decided: card in light, none in dark', rail: <CardRail rail={LOCAL} /> },
+        { caption: 'Decided: card in light, field-fill in dark', rail: <CardRail rail={LOCAL} /> },
       ]}
       perRow={4}
     />
@@ -509,7 +510,7 @@ function FillCompare() {
  * The card's fill: no fill (the mock's ring alone); `SettingsGroup`'s recipe, the field's fill and
  * the control's ring with `shadow-control` under it, which in light is white on white and reads as
  * the mock does; the card ground (`card` in `edge`, as `TaskNoteCard`); and what the user decided:
- * the card ground in light, where it reads by its fill, and no fill in dark, the ring alone.
+ * the card ground in light, where it reads by its fill, and the field's fill in dark.
  */
 export const Fill: Story = {
   name: 'The card’s fill',

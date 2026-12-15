@@ -71,7 +71,7 @@ Overdue; then a project synced from Linear, with its Linear group:
 
 ## The decisions
 
-### 1. The card: the card ground in light, the ring alone in dark (decided)
+### 1. The card: the card ground in light, the field's fill in dark (decided)
 
 | Light: no fill (the mock), `field-fill`, the card ground, decided | Dark                                   |
 | ----------------------------------------------------------------- | -------------------------------------- |
@@ -79,15 +79,16 @@ Overdue; then a project synced from Linear, with its Linear group:
 
 - **Decided (the user): in light, the card ground, `card` outlined in `edge`,** the recipe of the
   note cards, Home's cards and `TaskNoteCard`. It is neutral-50 on the white page, so the card reads
-  by its fill, not by a faint edge alone; the pills sit on it as white chips. **In dark, no fill:**
-  the control's ring alone (`control-edge`), as the mock had it.
+  by its fill, not by a faint edge alone; the pills sit on it as white chips. **In dark, the field's
+  fill:** `field-fill` (white at 3%) in the control's ring (`control-edge`), as `SettingsGroup`
+  (the user, after first choosing no fill).
 - **Not `field-fill`** (`SettingsGroup`'s and `ProjectCard`'s rectangle that holds rows, with
   `control-edge` and `shadow-control`): in light it is white on white, so it reads as the mock did,
   the ring alone. `control-fill`, which the brief suggested, is the same white in light.
 - **Radius `radius-xl` (12px)**, a card's, not the mock's 16px, which is `radius-2xl`, the dialogs'
   and the palette's. **Padding `space-4` (16px) all round**, the cards' and the rows' inset, not the
   mock's 18px 20px 20px (18px is not a step).
-- **Two new tokens (Part B),** as the fill differs by theme: `rail-card` (dark: transparent; light:
+- **Two new tokens (Part B),** as the fill differs by theme: `rail-card` (dark: `{field-fill}`; light:
   `{card}`) and `rail-card-edge` (dark: `{control-edge}`; light: `{edge}`), the edge drawn as an
   inset ring so it takes no room. The stories set the same two as local properties.
 - **Contrast.** The card groups what is already grouped, so its edge carries no meaning of its own
@@ -199,8 +200,8 @@ Then the task and project e2e flows, and the website's screenshots where a page 
 
 ## Decided (the user, on the proposal)
 
-1. **The card:** the card ground (`card` in `edge`) in light; no fill, the control's ring alone, in
-   dark.
+1. **The card:** the card ground (`card` in `edge`) in light; in dark, the field's fill
+   (`field-fill`) in the control's ring.
 2. **Stacked,** not rows in the card.
 3. **A pill's hover on the card** stays as it is: in light, its edge and words carry it.
 4. **A value with no glyph** ("2d ago") starts at 8px when stacked, not #465's 26px.

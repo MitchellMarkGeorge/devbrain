@@ -280,7 +280,7 @@
     var(--white) 4.5%,
     transparent
   ); /* DevBrain addition */
-  --rail-card: transparent; /* DevBrain addition */
+  --rail-card: var(--field-fill); /* DevBrain addition */
   --rail-card-edge: var(--control-edge); /* DevBrain addition */
   --event-tint-amount: 28%; /* DevBrain addition */
   --event-tint-amount-hover: 36%; /* DevBrain addition */

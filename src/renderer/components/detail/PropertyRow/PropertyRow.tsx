@@ -246,7 +246,7 @@ export type PropertyRailProps = ComponentPropsWithoutRef<'div'>;
 /**
  * A detail page's rail as a card: its `PropertyGroup`s (labels hidden, lists stacked) in one card,
  * a hairline between them. The card is `rail-card` outlined in `rail-card-edge`: the card ground in
- * light, the ring alone in dark. Its children are the groups, and only the groups.
+ * light, the field's fill in the control's ring in dark. Its children are the groups, and only the groups.
  */
 export const PropertyRail = forwardRef<HTMLDivElement, PropertyRailProps>(function PropertyRail(
   { className, ...props },
