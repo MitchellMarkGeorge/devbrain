@@ -44,14 +44,14 @@ rail keeps its 272px:
 
 ## The rails, side by side
 
-Today, the card stacked (recommended) and the card as rows; a local task, then a synced Linear
+Today, the card stacked (decided) and the card as rows; a local task, then a synced Linear
 task:
 
 | Light                                   | Dark                                         |
 | --------------------------------------- | -------------------------------------------- |
 | ![Task rails](rail-card-task-light.png) | ![Task rails, dark](rail-card-task-dark.png) |
 
-Every task the rail draws, in the recommended card: a local task, one just made, a synced Linear
+Every task the rail draws, in the decided card: a local task, one just made, a synced Linear
 task (its Linear group, "No priority", no "+ Add"), and one in the trash (nothing to add):
 
 | Light                               | Dark                                     |
@@ -65,36 +65,40 @@ Overdue; then a project synced from Linear, with its Linear group:
 | --------------------------------------------- | -------------------------------------------------- |
 | ![Project rails](rail-card-project-light.png) | ![Project rails, dark](rail-card-project-dark.png) |
 
-## Decisions, each with a recommendation
+## The decisions
 
-### 1. The card: the app's card recipe
+### 1. The card: the card ground in light, the ring alone in dark (decided)
 
-| Light: no fill (the mock), `field-fill`, the card ground | Dark                                   |
-| -------------------------------------------------------- | -------------------------------------- |
-| ![Fill](rail-card-fill-light.png)                        | ![Fill, dark](rail-card-fill-dark.png) |
+| Light: no fill (the mock), `field-fill`, the card ground, decided | Dark                                   |
+| ----------------------------------------------------------------- | -------------------------------------- |
+| ![Fill](rail-card-fill-light.png)                                 | ![Fill, dark](rail-card-fill-dark.png) |
 
-- **Recommended: the card ground, `card` outlined in `edge`,** the recipe of the note cards, Home's
-  cards and `TaskNoteCard`. In light it is neutral-50 on the white page, so the card reads by its
-  fill, not by a faint edge alone; the pills sit on it as white chips. In dark it is neutral-900 on
-  neutral-950, a step up, as the other cards are.
+- **Decided (the user): in light, the card ground, `card` outlined in `edge`,** the recipe of the
+  note cards, Home's cards and `TaskNoteCard`. It is neutral-50 on the white page, so the card reads
+  by its fill, not by a faint edge alone; the pills sit on it as white chips. **In dark, no fill:**
+  the control's ring alone (`control-edge`), as the mock had it.
 - **Not `field-fill`** (`SettingsGroup`'s and `ProjectCard`'s rectangle that holds rows, with
   `control-edge` and `shadow-control`): in light it is white on white, so it reads as the mock did,
   the ring alone. `control-fill`, which the brief suggested, is the same white in light.
 - **Radius `radius-xl` (12px)**, a card's, not the mock's 16px, which is `radius-2xl`, the dialogs'
   and the palette's. **Padding `space-4` (16px) all round**, the cards' and the rows' inset, not the
   mock's 18px 20px 20px (18px is not a step).
-- **No new token.** The edge is the cards' `edge`, drawn as an inset ring so it takes no room.
+- **Two new tokens (Part B),** as the fill differs by theme: `rail-card` (dark: transparent; light:
+  `{card}`) and `rail-card-edge` (dark: `{control-edge}`; light: `{edge}`), the edge drawn as an
+  inset ring so it takes no room. The stories set the same two as local properties.
 - **Contrast.** The card groups what is already grouped, so its edge carries no meaning of its own
   and needs no 3:1 (WCAG 1.4.11): each value keeps its own pill edge, as today. The names stay in
-  `muted-foreground` at 12px, which holds 4.5:1 on `card` in both themes (7:1 or more in light,
-  6.9:1 in dark).
+  `muted-foreground` at 12px, which holds 4.5:1 on what is under them: 7:1 or more on `card` in
+  light, and on the panel itself in dark.
 
-### 2. Stacked, or rows in the card
+### 2. Stacked (decided)
 
-- **Recommended: stacked,** as the user liked: each name in 12px `muted-foreground` over its value,
+- **Decided: stacked,** as the user liked: each name in 12px `muted-foreground` over its value,
   a name 12px under the value above it (`space-3`) and 4px over its own (`space-1`). The value starts
   at the column's edge, as the name does: a pill's capsule at the edge, its glyph 8px in; a read-only
-  value's glyph 8px in too (#465).
+  value's glyph 8px in too (#465). **A value with no glyph ("2d ago" under "Synced") starts at 8px
+  too** (the user): #465's 26px, where the other values' words start, looks odd stacked, with
+  nothing beside it. In the sheet's rows #465's 26px stays.
 - **Why:** the value gets the card's whole width, 240px. As rows in the card, the name column takes
   88px and the card 32px, leaving 152px, and "Thu, Dec 17, 2:00 PM" is cut (it is cut at today's
   184px already: B5 in review 4.1). Stacked, nothing in the rail is cut.
@@ -127,13 +131,13 @@ Overdue; then a project synced from Linear, with its Linear group:
   no "Add due date" rows. A task just made is Status, Priority and "+ Add"; the project page's "No
   tasks" stays a value in the empty grey, with "Move tasks here" in "+ Add".
 
-### 5. The sheet stays a plain list
+### 5. The sheet stays a plain list (decided)
 
-| Plain (recommended), in the card as rows, stacked (light) | Dark                                     |
-| --------------------------------------------------------- | ---------------------------------------- |
-| ![Sheet](rail-card-sheet-light.png)                       | ![Sheet, dark](rail-card-sheet-dark.png) |
+| Plain (decided), in the card as rows, stacked (light) | Dark                                     |
+| ----------------------------------------------------- | ---------------------------------------- |
+| ![Sheet](rail-card-sheet-light.png)                   | ![Sheet, dark](rail-card-sheet-dark.png) |
 
-- **Recommended: no card in the sheet.** The sheet is already a panel 380px wide whose properties lead
+- **Decided: no card in the sheet.** The sheet is already a panel 380px wide whose properties lead
   its body; a card there is a frame inside a frame and narrows the rows by 32px. Stacked pushes the
   description down by about 250px, when the sheet is for working on the item beside the page. This
   keeps what the user decided for the sheet: its properties are one plain list.
@@ -148,10 +152,9 @@ Overdue; then a project synced from Linear, with its Linear group:
 
 - **Unchanged:** a value is its pill, with the pill's own hover and focus ring, and the project's and
   the event's chevron, as everywhere else. The card adds no hover of its own: it is not a button.
-- **One trade-off in light:** a pill's hover fill (`control-fill-hover`, neutral-50) is the card's
+- **Kept, in light (the user):** a pill's hover fill (`control-fill-hover`, neutral-50) is the card's
   own ground, so on the card a pointed-at pill shows its hover by its edge (`control-edge-hover`) and
-  its words (`foreground-strong`), not its fill. It reads, but more quietly than on the page. Dark is
-  unaffected.
+  its words (`foreground-strong`), not its fill. No new hover token. Dark is unaffected.
 - **The 24px hit areas** stay: every pill is `control-sm` (24px), and stacked, each sits alone on its
   line with its name above.
 
@@ -179,7 +182,8 @@ Overdue; then a project synced from Linear, with its Linear group:
 
 1. **The component** (`components/detail/PropertyRow`): `PropertyList`'s `layout="stacked"`;
    `PropertyGroup`'s `labelHidden` (the `h2` kept, visually hidden); a `PropertyRail` that draws the
-   groups in the card with a hairline between them. Its stories and `PropertyRow.md`. No new token.
+   groups in the card with a hairline between them; a value with no glyph at 8px when stacked. Its
+   stories and `PropertyRow.md`. The tokens `rail-card` and `rail-card-edge` in `tokens.json`.
 2. **The task page:** `TaskRail` in `PropertyRail`, stacked; `TaskPageLoading`'s rail; the layout's
    top alignment; **Screens/TaskDetail**'s rail stories. The sheet's `TaskPropertyList` is unchanged.
    Routing tests: the page's outline (the rail's `h2`s still there) and the rail's contents.
@@ -189,13 +193,11 @@ Overdue; then a project synced from Linear, with its Linear group:
 Then the task and project e2e flows, and the website's screenshots where a page they show changes
 (not committed here).
 
-## Questions
+## Decided (the user, on the proposal)
 
-1. **The card's fill:** the card ground (`card` in `edge`), recommended, so it reads in light; or
-   `field-fill` with the control's ring and seat, which in light reads as the mock did?
-2. **Stacked** (taller; nothing cut), or **rows in the card** (today's height; "Scheduled" cut)?
-3. **A pill's hover on the card in light** shows by its edge and words only (its hover fill is the
-   card's ground). Keep it, or give the card's pills a hover fill a step further (a new token)?
-4. **A value with no glyph in the stacked card** ("2d ago" under "Synced") keeps #465's 26px, where
-   the other values' words start. Keep it, or start it at the pills' 8px when stacked?
-5. **The sheet stays plain** (recommended), or takes the card too?
+1. **The card:** the card ground (`card` in `edge`) in light; no fill, the control's ring alone, in
+   dark.
+2. **Stacked,** not rows in the card.
+3. **A pill's hover on the card** stays as it is: in light, its edge and words carry it.
+4. **A value with no glyph** ("2d ago") starts at 8px when stacked, not #465's 26px.
+5. **The sheet** stays a plain list.

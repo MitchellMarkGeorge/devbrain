@@ -5,24 +5,43 @@
  */
 @layer components {
   /*
-   * THE CARD (Part B: `PropertyRail` in components/detail/PropertyRow): the rail's groups in one
-   * card, the app's card recipe (`TaskNoteCard`, the note and Home cards): the `card` ground,
-   * outlined in `edge` (drawn as an inset ring, so it takes no room), 12px corners (`radius-xl`, a
-   * card's), 16px in. In light the ground is neutral-50 on the white page, so the card reads by its
-   * fill and not by a faint edge alone; in dark it is neutral-900 on neutral-950.
+   * THE CARD (Part B: `PropertyRail` in components/detail/PropertyRow), decided by the user: in
+   * light the card ground, `card` (neutral-50) outlined in `edge`, so it reads by its fill on the
+   * white page; in dark no fill, the control's ring alone (`control-edge`), as the mock had it.
+   * 12px corners (`radius-xl`, a card's), 16px in. Part B adds the two as tokens, `rail-card`
+   * (dark: transparent; light: `card`) and `rail-card-edge` (dark: `control-edge`; light: `edge`);
+   * here they are local properties, set per theme as tokens.css sets its own.
    */
   .card {
+    --rail-card: transparent;
+    --rail-card-edge: var(--control-edge);
+
     display: flex;
     flex-direction: column;
     padding: var(--space-4);
     border-radius: var(--radius-xl);
-    background: var(--card);
-    box-shadow: inset 0 0 0 1px var(--edge);
+    background: var(--rail-card);
+    box-shadow: inset 0 0 0 1px var(--rail-card-edge);
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme='dark']) .card {
+      --rail-card: var(--card);
+      --rail-card-edge: var(--edge);
+    }
+  }
+  :root[data-theme='light'] .card {
+    --rail-card: var(--card);
+    --rail-card-edge: var(--edge);
+  }
+  /* the card ground in both themes, for the comparison */
+  .fillCard {
+    --rail-card: var(--card);
+    --rail-card-edge: var(--edge);
   }
   /* the fills compared: none (the hub's mock: the control's ring alone) */
   .fillNone {
-    background: none;
-    box-shadow: inset 0 0 0 1px var(--control-edge);
+    --rail-card: transparent;
+    --rail-card-edge: var(--control-edge);
   }
   /* `SettingsGroup`'s rectangle that holds rows: the field's fill, the control's ring and seat */
   .fillField {
@@ -119,6 +138,13 @@
   }
   .aligned [data-slot='property-value'][data-bare] > span:first-child:empty {
     display: none;
+  }
+  /*
+   * stacked, a value with no glyph ("2d ago") starts at the pills' 8px, under its name, not at the
+   * words' 26px (the user: the indent looks odd with nothing beside it)
+   */
+  .stacked [data-slot='property-value'][data-bare] {
+    padding-left: var(--space-2);
   }
 
   /* the rail's loading state, in the card: the names and values as bars, on the same lines */

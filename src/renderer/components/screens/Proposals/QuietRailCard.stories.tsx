@@ -4,15 +4,15 @@
  * `PropertyValue`, the pills, `PropertyAddMenu`); what they don't draw yet is in
  * QuietRailCard.module.css.
  *
- * - **The card:** the rail's groups in one card, the app's card recipe (`card` outlined in `edge`,
- *   `radius-xl`, 16px in), as `TaskNoteCard` and the note and Home cards.
- * - **Stacked:** each name over its value, as the user's reference; the rows' layout in the card is
- *   shown beside it.
+ * - **The card** (decided): in light the card ground (`card` outlined in `edge`, as `TaskNoteCard`);
+ *   in dark no fill, the control's ring alone. `radius-xl`, 16px in.
+ * - **Stacked** (decided): each name over its value, as the user's reference; the rows' layout in
+ *   the card is shown beside it. A value with no glyph ("2d ago") starts at 8px, under its name.
  * - **Groups without headings:** a hairline between them; each keeps its h2, hidden, for the page's
  *   outline.
  * - Builds on #465 (the synced task page): priority always ("No priority"), "+ Add" ends Properties
  *   and offers only what the rail draws, every value starts where a pill's contents do.
- * - **Narrow:** the pill rows, unchanged. **The sheet:** its plain list, unchanged.
+ * - **Narrow:** the pill rows, unchanged. **The sheet** (decided): its plain list, unchanged.
  *
  * The write-up, with captures: docs/design-system/proposals/quiet/rail-card.md.
  */
@@ -348,14 +348,14 @@ function TodayRail({ rail }: { rail: RailCase }) {
 }
 
 type Layout = 'stacked' | 'rows';
-type Fill = 'card' | 'field' | 'none';
+type Fill = 'decided' | 'card' | 'field' | 'none';
 type Between = 'divided' | 'spaced' | 'cards';
 
 interface CardRailProps {
   rail: RailCase;
-  /** each name over its value (recommended), or today's rows */
+  /** each name over its value (decided), or today's rows */
   layout?: Layout;
-  /** the card's fill: the card ground (recommended), `field-fill`, or none (the mock) */
+  /** the card's fill: decided (the card ground in light, none in dark), the card ground in both, `field-fill`, or none (the mock) */
   fill?: Fill;
   /** how the groups part: a hairline (recommended), space alone, or a card each */
   between?: Between;
@@ -384,7 +384,14 @@ function CardRail({ rail, layout = 'stacked', fill = 'card', between = 'divided'
       </PropertyGroup>
     ),
   ].filter(Boolean);
-  const fillClass = fill === 'none' ? styles.fillNone : fill === 'field' ? styles.fillField : null;
+  const fillClass =
+    fill === 'none'
+      ? styles.fillNone
+      : fill === 'field'
+        ? styles.fillField
+        : fill === 'card'
+          ? styles.fillCard
+          : null;
   const shared = cn(styles.hideHeadings, styles.aligned, styles[layout]);
   if (between === 'cards') {
     return (
@@ -427,7 +434,7 @@ function TaskCompare() {
     <Compare
       columns={[
         { caption: 'Today', rail: <TodayRail rail={LOCAL} /> },
-        { caption: 'Card, stacked (recommended)', rail: <CardRail rail={LOCAL} /> },
+        { caption: 'Card, stacked (decided)', rail: <CardRail rail={LOCAL} /> },
         { caption: 'Card, rows', rail: <CardRail rail={LOCAL} layout="rows" /> },
         { caption: 'Synced: today', rail: <TodayRail rail={SYNCED} /> },
         { caption: 'Synced: card, stacked', rail: <CardRail rail={SYNCED} /> },
@@ -468,7 +475,7 @@ function TaskCases() {
 }
 
 /**
- * Every task the rail draws, in the recommended card: a local task; one just made (its status and
+ * Every task the rail draws, in the decided card: a local task; one just made (its status and
  * priority, and "+ Add" offering the rest); a synced Linear task ("No priority", its Linear group,
  * no "+ Add"); a task in the trash (nothing to add).
  */
@@ -490,18 +497,19 @@ function FillCompare() {
       columns={[
         { caption: 'No fill: the mock', rail: <CardRail rail={LOCAL} fill="none" /> },
         { caption: 'field-fill, as SettingsGroup', rail: <CardRail rail={LOCAL} fill="field" /> },
-        { caption: 'card in edge (recommended)', rail: <CardRail rail={LOCAL} /> },
+        { caption: 'card in edge', rail: <CardRail rail={LOCAL} fill="card" /> },
+        { caption: 'Decided: card in light, none in dark', rail: <CardRail rail={LOCAL} /> },
       ]}
+      perRow={4}
     />
   );
 }
 
 /**
- * The card's fill, in light, where the mock's edge was faint: no fill (the mock's ring alone);
- * `SettingsGroup`'s recipe, the field's fill and the control's ring with `shadow-control` under it,
- * which in light is white on white and reads as the mock does; and the card ground (`card` in
- * `edge`, as `TaskNoteCard` and the note and Home cards), recommended: the pills sit on it as white
- * chips in light.
+ * The card's fill: no fill (the mock's ring alone); `SettingsGroup`'s recipe, the field's fill and
+ * the control's ring with `shadow-control` under it, which in light is white on white and reads as
+ * the mock does; the card ground (`card` in `edge`, as `TaskNoteCard`); and what the user decided:
+ * the card ground in light, where it reads by its fill, and no fill in dark, the ring alone.
  */
 export const Fill: Story = {
   name: 'The card’s fill',
@@ -761,7 +769,7 @@ function TaskScreen({ kind, today = false, width = WIDTH_WIDE }: TaskScreenProps
   );
 }
 
-/** A local task's page at 1,440, the rail in the recommended card: stacked, no headings, a hairline. */
+/** A local task's page at 1,440, the rail in the decided card: stacked, no headings, a hairline. */
 export const TaskPageLocal: Story = {
   name: 'Task page, local',
   globals: { theme: 'light' },
@@ -937,7 +945,7 @@ function ProjectCompare() {
     <Compare
       columns={[
         { caption: 'Today', rail: <TodayRail rail={PROJECT_CASE} /> },
-        { caption: 'Card, stacked (recommended)', rail: <CardRail rail={PROJECT_CASE} /> },
+        { caption: 'Card, stacked (decided)', rail: <CardRail rail={PROJECT_CASE} /> },
         { caption: 'Card, rows', rail: <CardRail rail={PROJECT_CASE} layout="rows" /> },
         { caption: 'Synced: today', rail: <TodayRail rail={SYNCED_PROJECT_CASE} /> },
         { caption: 'Synced: card, stacked', rail: <CardRail rail={SYNCED_PROJECT_CASE} /> },
@@ -1057,7 +1065,7 @@ function SheetCompare() {
   return (
     <TooltipProvider>
       <div className={styles.sheetFrame}>
-        <SheetBox caption="Plain list, as now (recommended)">
+        <SheetBox caption="Plain list, as now (decided)">
           <div className={styles.aligned}>
             <PropertyList>{SHEET_ROWS}</PropertyList>
             <div className={styles.add}>
@@ -1077,7 +1085,7 @@ function SheetCompare() {
 }
 
 /**
- * The task sheet: its plain list as now (recommended), beside the card around it as rows and
+ * The task sheet: its plain list as now (decided), beside the card around it as rows and
  * stacked. The sheet is already a panel 380px wide whose properties lead its body; a card there is
  * a frame inside a frame, and stacked pushes the description a screen down.
  */
