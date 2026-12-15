@@ -158,6 +158,13 @@ work). Two combinations were drawn first: the agenda kept in a column, and a ful
 docked tray. The design above combines them: the full-width week, cards for events and tasks, and
 "To schedule" as a popover, so nothing docks unless you open an item.
 
+### Schedule time (proposed, phase 4)
+
+The dialog a task's Scheduled pill, its "…" menu and the calendar card open, redesigned to match:
+the task's column (its times in every week, the next free hours, Pick a time…, Done) beside the
+week under the calendar's own header, the task's time lifted and other tasks' dimmed. See
+[schedule-time.md](schedule-time.md) and **Proposals/Quiet/Schedule time**.
+
 ## Task page
 
 | Today (Screens/TaskDetail, Task detail) | Proposed, dark                    | Proposed, light                          |
