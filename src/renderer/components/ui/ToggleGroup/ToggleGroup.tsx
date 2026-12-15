@@ -19,6 +19,14 @@ import { mergeRefs } from '../../lib/merge-refs';
 import { renderIcon, type IconSource } from '../Icon';
 import styles from './ToggleGroup.module.css';
 
+// scrolls the nearest scroller only (the group), not the page: `container` is in Chromium since
+// 140 (Electron 45 ships newer), not yet in TypeScript's DOM types
+const CHOSEN_INTO_VIEW: ScrollIntoViewOptions & { container?: 'all' | 'nearest' } = {
+  inline: 'nearest',
+  block: 'nearest',
+  container: 'nearest',
+};
+
 export const toggleGroupVariants = cva(styles.group, {
   variants: {
     /**
@@ -88,16 +96,7 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(function
   useLayoutEffect(() => {
     const element = group.current;
     if (variant !== 'views' || !element || element.scrollWidth <= element.clientWidth) return;
-    const chosen = element.querySelector<HTMLElement>('[data-pressed]');
-    if (!chosen) return;
-    const box = element.getBoundingClientRect();
-    const item = chosen.getBoundingClientRect();
-    const start = item.left - box.left + element.scrollLeft;
-    const end = start + item.width;
-    if (start < element.scrollLeft) element.scrollLeft = start;
-    else if (end > element.scrollLeft + element.clientWidth) {
-      element.scrollLeft = end - element.clientWidth;
-    }
+    element.querySelector<HTMLElement>('[data-pressed]')?.scrollIntoView(CHOSEN_INTO_VIEW);
   }, [variant, current]);
   return (
     <Thumb.Provider value={{ id, current, variant: variant ?? 'default' }}>
