@@ -10,7 +10,7 @@ import { LinkedTaskRow } from '@renderer/components/lists/LinkedTaskRow';
 import { ProjectCard } from '@renderer/components/projects/ProjectCard';
 import { HomeMeetingRow, HomeRow } from '@renderer/components/home/HomeRow';
 import { DropdownMenuItem } from '@renderer/components/ui/DropdownMenu';
-import { SelectionBarAction } from '@renderer/components/lists/SelectionBar';
+import { SelectionBar, SelectionBarAction } from '@renderer/components/lists/SelectionBar';
 import { StatusIcon } from '@renderer/components/entities/StatusIcon';
 import { PriorityIcon } from '@renderer/components/entities/PriorityIcon';
 import { Add } from '@renderer/components/ui/icons';
@@ -205,7 +205,14 @@ describe('names without key hints or icons read twice', () => {
   });
 
   it('a selection bar action’s key is hidden and given as aria-keyshortcuts', () => {
-    draw(createElement(SelectionBarAction, { icon: Add, label: 'Status', keys: 'S' }));
+    // an action is a button of the bar's toolbar, so it is drawn in a bar
+    draw(
+      createElement(SelectionBar, {
+        count: 1,
+        showMore: false,
+        actions: createElement(SelectionBarAction, { icon: Add, label: 'Status', keys: 'S' }),
+      }),
+    );
     const button = container.querySelector('button')!;
     expect(button.getAttribute('aria-keyshortcuts')).toBe('S');
     expect(button.querySelector('kbd')?.getAttribute('aria-hidden')).toBe('true');
