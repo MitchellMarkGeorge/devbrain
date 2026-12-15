@@ -331,6 +331,8 @@ describe('ProjectService — listProjects', () => {
     expect(titles({})).toEqual(['Done work', 'Open work']);
     expect(titles({ excludeClosed: true })).toEqual(['Open work']);
     expect(titles({ status: TaskStatus.COMPLETED })).toEqual(['Done work']);
+    expect(titles({ projectId: [open.id] })).toEqual(['Open work']);
+    expect(titles({ projectId: open.id })).toEqual(['Open work']);
   });
 
   it('filter.dueBefore returns projects due strictly before the date', async () => {

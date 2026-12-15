@@ -676,6 +676,25 @@ describe('the group view by project', () => {
     // the page's own filter: the open tasks
     expect(asked[0]).toMatchObject({ filter: { withTasks: { excludeClosed: true } }, limit: 20 });
   });
+
+  it('filtered to a project with no tasks for these filters, says none match', async () => {
+    const main = new FakeMain([workspace(WORK, 'Work')], WORK);
+    main.taskStores.set(
+      WORK,
+      new FakeTasks(
+        [fakeTask('tsk_loose', 'Water the plants')],
+        [fakeProject('prj_cool', 'Cool project')],
+      ),
+    );
+    // core finds no project with a task to show, so there is no group at all
+    const app = startApp(main, {
+      url: `/app/${WORK}/tasks?view=group&group_by=project&status=all&project=prj_cool`,
+    });
+    await eventually(() =>
+      expect(app.container.textContent).toContain('No tasks match these filters'),
+    );
+    expect(bands(app)).toEqual([]);
+  });
 });
 
 describe('the Focus page', () => {
