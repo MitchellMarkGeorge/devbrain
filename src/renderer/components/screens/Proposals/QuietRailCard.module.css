@@ -7,13 +7,14 @@
   /*
    * THE CARD (Part B: `PropertyRail` in components/detail/PropertyRow), decided by the user: in
    * light the card ground, `card` (neutral-50) outlined in `edge`, so it reads by its fill on the
-   * white page; in dark no fill, the control's ring alone (`control-edge`), as the mock had it.
+   * white page; in dark the field's fill (`field-fill`, white at 3%) in the control's ring
+   * (`control-edge`), as `SettingsGroup`.
    * 12px corners (`radius-xl`, a card's), 16px in. Part B adds the two as tokens, `rail-card`
-   * (dark: transparent; light: `card`) and `rail-card-edge` (dark: `control-edge`; light: `edge`);
+   * (dark: `field-fill`; light: `card`) and `rail-card-edge` (dark: `control-edge`; light: `edge`);
    * here they are local properties, set per theme as tokens.css sets its own.
    */
   .card {
-    --rail-card: transparent;
+    --rail-card: var(--field-fill);
     --rail-card-edge: var(--control-edge);
 
     display: flex;
