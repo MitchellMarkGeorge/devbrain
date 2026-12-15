@@ -11,10 +11,8 @@
 @layer components {
   .row {
     position: relative;
-    display: grid;
-    grid-template-areas: 'check icon main side';
-    grid-template-columns: 24px auto minmax(0, 1fr) auto;
-    align-items: center;
+    /* one child, the cell, which fills it and lays out the parts */
+    display: flex;
     min-height: var(--row-height);
     padding: 0 var(--space-3) 0 8px;
     border-radius: var(--radius-lg);
@@ -24,12 +22,17 @@
     cursor: default;
     transition: background-color var(--duration-fast);
   }
-  /* the row's one cell: no box of its own, so its parts are the row's grid items */
+  /* the row's one cell (a grid's row needs one), and the grid that lays out its parts */
   .cell {
-    display: contents;
+    display: grid;
+    flex: 1;
+    grid-template-areas: 'check icon main side';
+    grid-template-columns: 24px auto minmax(0, 1fr) auto;
+    align-items: center;
+    min-width: 0;
   }
   /* compact: no selection strip, the icon 8px in (a short list that doesn't select) */
-  .compact {
+  .compact .cell {
     grid-template-columns: 0 auto minmax(0, 1fr) auto;
   }
   /* pointed at or focused: the hover fill; selected: the accent's tint */

@@ -146,8 +146,8 @@ export const BoardCard = forwardRef<HTMLDivElement, BoardCardProps>(function Boa
   const settable =
     onDueDateChange !== undefined && !isClosed(task.status) && external?.state !== LinkState.SYNCED;
 
-  // one cell holding the whole card, as a grid's row needs a cell: it takes no box, so the card's
-  // flex column lays out its parts
+  // one cell holding the whole card, as a grid's row needs a cell; it fills the card and is the
+  // flex column that lays out its parts
   const children = (
     <div role="gridcell" className={styles.cell}>
       <div id={titleId} className={styles.title}>
