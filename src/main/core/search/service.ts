@@ -29,7 +29,7 @@ import { withListDetails } from '../tasks/details';
 import { withNoteListDetails } from '../notes/details';
 import { withProjectListDetails } from '../projects/details';
 import { withEventDetails } from '../events/service';
-import type { EventColumns } from '../events/model';
+import type { EventRow } from '../events/model';
 
 // rows per INSERT when writing many entries at once: five bound values each, well under SQLite's
 // limit on variables in one statement
@@ -320,7 +320,7 @@ export class SearchService {
     this.indexProjects([project]);
   }
 
-  indexEvent(event: EventColumns) {
+  indexEvent(event: EventRow) {
     this.indexEvents([event]);
   }
 
@@ -366,7 +366,7 @@ export class SearchService {
    * and an override is compared with its series as stored. Overrides whose provider item was
    * removed stay out, as sync removed them. Inside the caller's transaction, if it has one.
    */
-  indexEvents(written: EventColumns[]): void {
+  indexEvents(written: EventRow[]): void {
     if (written.length === 0) return;
     const seriesIds = written.filter((event) => event.recurrenceRule !== null).map(({ id }) => id);
     const writtenIds = new Set(written.map(({ id }) => id));

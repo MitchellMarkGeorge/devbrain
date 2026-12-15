@@ -85,6 +85,7 @@ describe('eventEntityRef', () => {
       timeZone: null,
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
       exdates: [],
+      overrideStarts: [],
       external: null,
       ...extra,
     }) as unknown as Event;
@@ -143,6 +144,9 @@ describe('instanceSummary', () => {
       originalStartAt: null,
       color: null,
       calendar: { id: 'cal_work', name: 'Work', color: '#22c55e' },
+      exdates: [],
+      overrideStarts: [],
+      external: null,
       ...extra,
     }) as unknown as Event;
 
