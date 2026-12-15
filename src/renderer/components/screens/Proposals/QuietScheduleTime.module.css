@@ -146,10 +146,26 @@
     align-items: center;
     border-radius: var(--radius-lg);
   }
+  /* pointed at: the sidebar's hover, a step under its current chip */
   .row:hover,
-  .row[data-hover],
-  .row[aria-current] {
-    background: var(--item-hover);
+  .row[data-hover] {
+    background: var(--sidebar-accent);
+  }
+  /* a time on the grid this week: the sidebar's current page chip (a step lighter than the
+     canvas, a hairline, a slight drop), as the same time is lifted on the week */
+  .row[data-shown] {
+    background: var(--nav-current);
+    box-shadow: var(--shadow-nav-current);
+  }
+  .row[data-shown] .rowDay {
+    color: var(--foreground-strong);
+  }
+  .row[data-shown] .rowTime {
+    color: var(--foreground);
+  }
+  /* the chips stand apart, as the sidebar's items do */
+  .section:has(.row[data-shown]) {
+    gap: var(--space-0-5);
   }
   .row[data-past] {
     opacity: 0.6;

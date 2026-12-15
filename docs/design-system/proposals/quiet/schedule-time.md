@@ -85,8 +85,11 @@ unschedules it.
   - **other tasks' time is dimmed** (50%, as a declined event): taken, but not this task's;
   - **the day it's due is in the all-day row,** as its pill, so you plan before it (today's dialog
     leaves every due date off).
-- **Scheduled** lists every time the task has, in any week, soonest first. A row shows its week,
-  its time lifted there; its × unschedules it. A past time is dimmed. The label totals the time
+- **Scheduled** lists every time the task has, in any week, soonest first. **A time on the week
+  shown is drawn as the sidebar's current page is** (`nav-current`, `shadow-nav-current`: a chip a
+  step lighter than the canvas, a hairline, a slight drop), as the same time is lifted on the
+  grid; a time in another week is a plain row, and pointing at a row takes the sidebar's hover
+  (`sidebar-accent`). A row shows its week, which makes it a chip; its × unschedules it. A past time is dimmed. The label totals the time
   ("5h", "3h 30m"), not the blocks. With none: "Nothing yet".
 - **Free time** offers, from the week's free time (9 AM to 6 PM, clear of events and every task's
   time, on the quarter hour):
@@ -104,6 +107,13 @@ unschedules it.
 | Several times, one next week          | That week's time, shown                         | Pick a time…, light                          |
 | ------------------------------------- | ----------------------------------------------- | -------------------------------------------- |
 | ![Several](schedule-time-several.png) | ![Another week](schedule-time-another-week.png) | ![Pick a time](schedule-time-pick-light.png) |
+
+| This week's times as chips (proposed)           | Every time a chip (compared), light              |
+| ----------------------------------------------- | ------------------------------------------------ |
+| ![This week's](schedule-time-several-light.png) | ![Every time](schedule-time-chips-all-light.png) |
+
+Only this week's times are chips, so the list says which of them the grid shows; with every time
+a chip the column reads as all selected and says nothing more than its heading.
 
 | Adding by drag (Thursday, mid-drag) | Adding by click (Wednesday 3 PM)    | Unscheduling: a row's ×, the grid's ×         |
 | ----------------------------------- | ----------------------------------- | --------------------------------------------- |
