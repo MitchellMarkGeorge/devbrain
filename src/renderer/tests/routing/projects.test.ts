@@ -416,6 +416,40 @@ describe('a project’s page', () => {
     );
   });
 
+  it('draws the rail as one card, stacked, each group keeping its heading', async () => {
+    const tasks = store();
+    tasks.projects.push(
+      fakeProject('prj_card', 'API Gateway v2', {
+        external: {
+          provider: Provider.LINEAR,
+          state: LinkState.SYNCED,
+          key: null,
+          url: 'https://linear.app/acme/project/api-gateway',
+          statusLabel: null,
+          priorityLabel: null,
+          lastSyncedAt: new Date(),
+        },
+      }),
+    );
+    const { app } = open('/projects/prj_card', tasks);
+    const rail = () => app.container.querySelector('[aria-label="Project details"]')!;
+    await eventually(() =>
+      expect(rail().querySelector('section[aria-label="Linear"]')).not.toBeNull(),
+    );
+    const properties = rail().querySelector('section[aria-label="Properties"]')!;
+    const linear = rail().querySelector('section[aria-label="Linear"]')!;
+    // one card (`PropertyRail`) holds both groups
+    expect(properties.parentElement).toBe(linear.parentElement);
+    expect(properties.parentElement?.parentElement).toBe(rail());
+    for (const section of [properties, linear]) {
+      // each name over its value
+      expect(section.querySelector('dl')?.getAttribute('data-layout')).toBe('stacked');
+    }
+    // the names aren't drawn, but stay headings for the page's outline
+    expect(properties.querySelector('h2')?.textContent).toBe('Properties');
+    expect(linear.querySelector('h2')?.textContent).toBe('Linear');
+  });
+
   it('offers Move tasks here from “+ Add” on a project with no tasks', async () => {
     const { app } = open(`/projects/${empty.id}`);
     const rail = () => app.container.querySelector('[aria-label="Project details"]')!;

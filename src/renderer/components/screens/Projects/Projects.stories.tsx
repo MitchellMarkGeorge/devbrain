@@ -20,6 +20,7 @@ import {
   PropertyAddMenu,
   PropertyField,
   PropertyGroup,
+  PropertyRail,
   PropertyList,
   PropertyRow,
   PropertyValue,
@@ -89,9 +90,9 @@ export const Overview: Story = {
         <OverviewSections />
       </div>
       <aside className={page.rail} aria-label="Project details">
-        <div className={page.railGroups}>
-          <PropertyGroup label="Properties">
-            <PropertyList>
+        <PropertyRail>
+          <PropertyGroup label="Properties" labelHidden>
+            <PropertyList layout="stacked">
               <PropertyField label="Status">{statusPill(ProjectStatus.ACTIVE)}</PropertyField>
               <PropertyField label="Start">
                 <EntityPill interactive glyph={Calendar}>
@@ -107,8 +108,8 @@ export const Overview: Story = {
               <PropertyField label="Overdue">{overduePill}</PropertyField>
             </PropertyList>
           </PropertyGroup>
-          <PropertyGroup label="Linear">
-            <PropertyList>
+          <PropertyGroup label="Linear" labelHidden>
+            <PropertyList layout="stacked">
               <PropertyField label="Project">
                 <SourcePill provider="linear">Linear</SourcePill>
               </PropertyField>
@@ -117,7 +118,7 @@ export const Overview: Story = {
               </PropertyField>
             </PropertyList>
           </PropertyGroup>
-        </div>
+        </PropertyRail>
       </aside>
     </OverviewFrame>
   ),
@@ -171,9 +172,9 @@ export const OverviewEmpty: Story = {
         <p style={{ margin: 0, color: 'var(--placeholder-foreground)' }}>Add a description…</p>
       </div>
       <aside className={page.rail} aria-label="Project details">
-        <div className={page.railGroups}>
-          <PropertyGroup label="Properties">
-            <PropertyList>
+        <PropertyRail>
+          <PropertyGroup label="Properties" labelHidden>
+            <PropertyList layout="stacked">
               <PropertyField label="Status">{statusPill(ProjectStatus.NOT_STARTED)}</PropertyField>
               <PropertyField label="Progress">
                 <PropertyValue className={page.empty}>No tasks</PropertyValue>
@@ -183,7 +184,7 @@ export const OverviewEmpty: Story = {
               <PropertyAddMenu items={ADD_ITEMS} />
             </div>
           </PropertyGroup>
-        </div>
+        </PropertyRail>
       </aside>
     </OverviewFrame>
   ),

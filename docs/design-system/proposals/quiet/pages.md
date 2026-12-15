@@ -164,7 +164,7 @@ docked tray. The design above combines them: the full-width week, cards for even
 | --------------------------------------- | --------------------------------- | ---------------------------------------- |
 | ![Today](task-page-before.png)          | ![Task page, dark](task-page.png) | ![Task page, light](task-page-light.png) |
 
-**The rail as a card (Phase 4, proposal):** the rail's properties stacked in a card, with no group
+**The rail as a card (Phase 4, built):** the rail's properties stacked in a card, with no group
 headings. See [the rail as a card](rail-card.md).
 
 - **Two columns, centred together:** the content (at most 680px) and a 272px rail, 48px apart,
@@ -275,7 +275,7 @@ this page can be the one that isn't.
 | ---------------------------------- | ---------------------------- | ----------------------------------------- |
 | ![Today](project-page-before.png)  | ![Project](project-page.png) | ![Project, light](project-page-light.png) |
 
-**The rail as a card (Phase 4, proposal):** the Overview's rail in the same card as the task page's.
+**The rail as a card (Phase 4, built):** the Overview's rail in the same card as the task page's.
 See [the rail as a card](rail-card.md).
 
 - **Laid out as a task's page:** the project as a document in the centred column, a rail of cards
@@ -307,7 +307,7 @@ See [the rail as a card](rail-card.md).
 - **Laid out as the task page is now:** a content column and a rail where the page is wide, pill
   rows under the name where it's narrow, switching on the page's own width (`usePageSize()`,
   `data-page-size`), not the window's. The rail is the task page's plain column of named groups,
-  not the cards drawn above.
+  not the cards drawn above (since Phase 4, the task page's card: [the rail as a card](rail-card.md)).
 - **A quiet rail: only what's needed.** One Properties list (status, start, due, Progress, and
   Overdue only when some tasks are), then for a synced project the task page's Linear group (the
   project, opening it in Linear, and when it last synced, or that edits stay in DevBrain once

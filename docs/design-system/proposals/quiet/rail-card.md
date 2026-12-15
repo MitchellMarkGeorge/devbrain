@@ -1,4 +1,8 @@
-# Quiet: the rail as a card (Phase 4, proposal)
+# Quiet: the rail as a card (Phase 4)
+
+**Built** (Part B): the component (`PropertyRail`, a stacked `PropertyList`, `PropertyGroup`'s
+`labelHidden`, the tokens `rail-card` and `rail-card-edge`), then the task page, then the project
+page. The decisions are at the end.
 
 The rail beside a task's page and a project's Overview, where the page is wide
 (`usePageSize() === 'wide'`, from `page-wide`'s 940px), as a card: the properties stacked, each

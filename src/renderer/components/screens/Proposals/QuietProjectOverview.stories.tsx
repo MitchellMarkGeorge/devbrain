@@ -145,7 +145,7 @@ function Overview({ children }: { children: ReactNode }) {
 /** The rail as it is: one Properties list, then Linear. */
 function Rail() {
   return (
-    <div className={page.railGroups}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
       <PropertyGroup label="Properties">
         <PropertyList>
           <PropertyField label="Status">
