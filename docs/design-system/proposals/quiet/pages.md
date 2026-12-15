@@ -10,6 +10,8 @@ so are the task row and its group (`QuietRows.tsx`), and notes and projects as r
 phase 2, so their stories are built from the real components in `src/renderer/components` instead,
 as are **Sheets**'.
 
+The filters' row chips: [filter chips](filter-chips.md).
+
 How things move: [motion](motion.md). The icons: [icons](icons.md). How this ships: the [implementation plan](implementation-plan.md).
 
 ## Tasks
