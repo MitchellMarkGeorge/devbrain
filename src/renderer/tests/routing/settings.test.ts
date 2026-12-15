@@ -244,7 +244,7 @@ describe('the settings', () => {
     );
   });
 
-  it('imports tasks and shows what was left out, with View Tasks', async () => {
+  it('imports tasks and shows what was left out, with View tasks', async () => {
     const { main, app } = settingsPage('/settings/import-export');
     const summary: TaskImportSummary = {
       created: 42,
@@ -261,7 +261,7 @@ describe('the settings', () => {
     await eventually(() => expect(document.body.textContent).toContain('Imported 42 tasks'));
     expect(document.body.textContent).toContain('2 rows were skipped.');
     expect(document.body.textContent).toContain('Row 30');
-    click(byText(document.body, 'button', 'View Tasks'));
+    click(byText(document.body, 'button', 'View tasks'));
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks`));
   });
 

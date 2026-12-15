@@ -75,7 +75,7 @@ export function useMoveToTrash(): (items: readonly TrashItem[]) => Promise<boole
         kind: 'archive',
         title: `Move ${what} to trash?`,
         description: `You can restore ${items.length === 1 ? 'it' : 'them'} from Trash.`,
-        actionLabel: 'Move to Trash',
+        actionLabel: 'Move to trash',
         children: <TrashPreview selection={selectionOf(items)} />,
       });
       if (!ok) return false;

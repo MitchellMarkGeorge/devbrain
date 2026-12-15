@@ -173,7 +173,7 @@ function ToSchedulePopover() {
         }}
       >
         <span style={{ flex: 1, color: 'var(--muted-foreground)', fontSize: 'var(--text-xs)' }}>
-          Drag a task onto the week to give it a time.
+          Drag a task onto the week, or press Enter on one, to give it a time.
         </span>
         <Button variant="ghost" size="sm" trailingIcon={OpenIn}>
           All tasks

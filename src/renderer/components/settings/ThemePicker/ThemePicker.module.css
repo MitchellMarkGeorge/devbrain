@@ -62,9 +62,7 @@
       0 0 0 4px var(--accent);
   }
   .choice:focus-visible .preview {
-    box-shadow:
-      0 0 0 2px var(--panel),
-      0 0 0 4px var(--focus-ring);
+    box-shadow: var(--shadow-focus);
     transition: none;
   }
   .panel {

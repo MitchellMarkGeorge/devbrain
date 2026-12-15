@@ -3,6 +3,7 @@ import { Add, Delete } from '../icons';
 import { Stack } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import { Button } from '../Button';
+import { Input } from '../Input';
 import {
   AlertDialog,
   AlertDialogClose,
@@ -38,20 +39,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// a stand-in field until the Input component lands
-const fieldStyle = {
-  height: 32,
-  padding: '0 10px',
-  border: '1px solid var(--input)',
-  borderRadius: 'var(--radius-lg)',
-  background: 'var(--input-fill)',
-  color: 'var(--foreground)',
-};
-
 export const CreateTask: Story = {
   render: (args) => (
     <Dialog {...args}>
-      <DialogTrigger render={<Button icon={Add} />}>New Task</DialogTrigger>
+      <DialogTrigger render={<Button icon={Add} />}>New task</DialogTrigger>
       <DialogContent size="form">
         <DialogHeader>
           <DialogTitle>New task</DialogTitle>
@@ -61,12 +52,12 @@ export const CreateTask: Story = {
           <Text weight="medium" render={<label htmlFor="task-name" />}>
             Name
           </Text>
-          <input id="task-name" placeholder="Ship the onboarding flow" style={fieldStyle} />
+          <Input id="task-name" placeholder="Ship the onboarding flow" />
         </Stack>
         <DialogFooter>
           <DialogClose render={<Button />}>Cancel</DialogClose>
           <Button variant="primary" keys="⌘↵">
-            Create Task
+            Create task
           </Button>
         </DialogFooter>
       </DialogContent>

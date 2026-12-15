@@ -63,6 +63,6 @@ reconnect each from **Settings › Integrations** to carry on.
 | Message                                | What to do                                                                        |
 | -------------------------------------- | --------------------------------------------------------------------------------- |
 | This folder isn't a DevBrain workspace | Pick the workspace folder itself: the one holding `db.sqlite`.                    |
-| …is already in your list               | It's already here: **Open It**. To replace it, delete the one in your list first. |
+| …is already in your list               | It's already here: **Open it**. To replace it, delete the one in your list first. |
 | DevBrain can't read this folder        | DevBrain doesn't have permission to read the folder or its files.                 |
 | This workspace needs a newer DevBrain  | Update DevBrain on this computer.                                                 |

@@ -48,8 +48,8 @@ export const NoteRow: Story = {
           width: 420,
           height: 48,
           padding: '0 12px',
-          borderRadius: 'var(--radius-md)',
-          background: 'var(--row-selected)',
+          borderRadius: 'var(--radius-lg)',
+          background: 'var(--hover)',
         }}
       >
         <Flex align="center" gap="2" style={{ height: '100%' }}>

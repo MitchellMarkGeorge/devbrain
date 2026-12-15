@@ -34,18 +34,8 @@
   flex-direction: column;
   margin-top: var(--space-8);
 }
-/* the tasks popover's "Show more", past its first hundred */
+/* the tasks popover's "Show more" (a small ghost Button), past its first hundred: at the list's start */
 .more {
   align-self: flex-start;
-  height: var(--control-sm);
   margin-top: var(--space-1);
-  padding: 0 var(--space-2);
-  border: 0;
-  background: none;
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  cursor: pointer;
-}
-.more:hover {
-  color: var(--foreground);
 }

@@ -13,7 +13,7 @@ test('notes: create, type, leave and come back, link a task', async ({ devbrain 
   await chooseNew(window, 'New note');
   await expect(window).toHaveURL(/\/notes\/nte_/);
   const noteId = /\/notes\/(nte_[^/?]+)/.exec(window.url())![1];
-  const title = main.getByRole('heading', { name: 'Title' });
+  const title = main.getByRole('heading', { level: 1 }).getByRole('textbox', { name: 'Title' });
   await title.click();
   await window.keyboard.type('Retro notes');
   await window.keyboard.press('Enter');
@@ -36,7 +36,9 @@ test('notes: create, type, leave and come back, link a task', async ({ devbrain 
 
   // and come back: the text is there
   await row.click();
-  await expect(main.getByRole('heading', { name: 'Title' })).toHaveText('Retro notes');
+  await expect(
+    main.getByRole('heading', { level: 1 }).getByRole('textbox', { name: 'Title' }),
+  ).toHaveText('Retro notes');
   await expect(body).toHaveText('Ship smaller releases.');
 
   // link a task, from the keyboard. With the pointer, the submenu closes on a slow machine: the

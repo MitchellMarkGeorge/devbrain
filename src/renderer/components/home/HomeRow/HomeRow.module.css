@@ -2,6 +2,7 @@
 @layer components {
   /* a list's row: row-height, 8px in, a rounded hover, no dividers */
   .row {
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -16,12 +17,25 @@
   .row:hover {
     background: var(--hover);
   }
-  .row:focus-visible {
-    background: var(--hover);
-    box-shadow: inset 0 0 0 1px var(--ring);
+  .row[data-openable] {
+    cursor: pointer;
   }
-  /* tomorrow's first meeting */
-  .row[data-muted] > * {
+  /*
+   * keyboard focus on its title (the open button): the hover fill and a 1px focus-ring line around
+   * the row, as TaskRow's
+   */
+  .row:has(.open:focus-visible) {
+    background: var(--hover);
+    box-shadow: inset 0 0 0 1px var(--focus-ring);
+  }
+  /*
+   * tomorrow's first meeting: dimmed by tier, not opacity (at 50% its text fell to 2.4:1). The
+   * title steps down to the secondary grey, which the times already are; only the glyph fades
+   */
+  .row[data-muted] {
+    color: var(--muted-foreground);
+  }
+  .row[data-muted] .icon {
     opacity: 0.5;
   }
   .icon {
@@ -38,6 +52,30 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /*
+   * the title as the button that opens the item: drawn as the title, its click area stretched over
+   * the whole row (`::after`), under the row's own buttons (Join)
+   */
+  .open {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    outline: none;
+  }
+  .open::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .row :is(button, a):not(.open) {
+    position: relative;
+    z-index: 1;
   }
   .note,
   .meta,

@@ -1,6 +1,6 @@
 import { type ReactElement } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { None, Notes } from '@renderer/components/ui/icons';
+import { LinkTo, None, Notes } from '@renderer/components/ui/icons';
 import type { NoteId, TaskId } from '@common/ids';
 import type { Task, TaskListItem } from '@common/types';
 import {
@@ -12,6 +12,9 @@ import {
   DropdownMenuList,
   DropdownMenuSearch,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
   isClosed,
   StatusIcon,
@@ -106,6 +109,41 @@ export function TaskLinkPicker({
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+    </PickerSearchFilter>
+  );
+}
+
+/**
+ * Link to › (Change link › when the task has one) as a submenu: a row's menu. The same rows as
+ * `TaskLinkPicker`, read as the submenu opens.
+ */
+export function TaskLinkSubmenu({
+  task,
+  onPick,
+}: {
+  task: Pick<Task, 'linkedEventId' | 'linkedNoteId'>;
+  onPick: (link: TaskLink) => void;
+}) {
+  const linked = task.linkedEventId !== null || task.linkedNoteId !== null;
+  return (
+    <PickerSearchFilter>
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger icon={LinkTo}>
+          {linked ? 'Change link' : 'Link to'}
+        </DropdownMenuSubTrigger>
+        <DropdownMenuSubContent width="xl">
+          <DropdownMenuSearch aria-label="Search events and notes" placeholder="Link to…" />
+          <LinkItems kinds={['event', 'note']} enabled onPick={onPick} />
+          {linked && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem icon={None} onClick={() => onPick(null)}>
+                Remove link
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuSubContent>
+      </DropdownMenuSub>
     </PickerSearchFilter>
   );
 }

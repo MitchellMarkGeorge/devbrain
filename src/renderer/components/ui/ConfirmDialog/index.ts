@@ -2,6 +2,7 @@ export {
   ConfirmDialog,
   ConfirmDialogChoices,
   ConfirmDialogItems,
+  confirmDialogStyles,
   type ConfirmDialogItem,
   type ConfirmDialogItemsProps,
   type ConfirmDialogChoice,

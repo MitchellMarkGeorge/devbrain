@@ -40,12 +40,21 @@ function labelled(name: string, value: ReactNode): string | undefined {
 }
 
 /** A date pill that opens its picker when it has one. */
-function DatePill({ picker, pill }: { picker: ReactNode | undefined; pill: ReactElement }) {
+function DatePill({
+  picker,
+  pill,
+  label,
+}: {
+  picker: ReactNode | undefined;
+  pill: ReactElement;
+  /** the picker's name ("Due date"), as its popup is a dialog */
+  label: string;
+}) {
   if (picker == null) return pill;
   return (
     <Popover>
       <PopoverTrigger render={pill} />
-      <PopoverContent size="auto" className={styles.picker}>
+      <PopoverContent size="auto" className={styles.picker} aria-label={label}>
         {picker}
       </PopoverContent>
     </Popover>
@@ -76,6 +85,7 @@ export const DateRange = forwardRef<HTMLSpanElement, DateRangeProps>(function Da
         <>
           <DatePill
             picker={startPicker}
+            label="Start date"
             pill={
               <EntityPill glyph={Calendar} aria-label={labelled('Start date', start)}>
                 {start}
@@ -87,6 +97,7 @@ export const DateRange = forwardRef<HTMLSpanElement, DateRangeProps>(function Da
       )}
       <DatePill
         picker={duePicker}
+        label="Due date"
         pill={
           <EntityPill glyph={Calendar} tone={dueTone} aria-label={labelled('Due date', due)}>
             {due}
@@ -96,6 +107,7 @@ export const DateRange = forwardRef<HTMLSpanElement, DateRangeProps>(function Da
       {start == null && startPrompt && (
         <DatePill
           picker={startPicker}
+          label="Start date"
           pill={
             <EntityPill glyph={Add} onClick={onAddStart}>
               Start date

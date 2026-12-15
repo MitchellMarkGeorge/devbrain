@@ -33,6 +33,11 @@ export interface StatusIconProps {
   /** 16px in rows and menus (the default), 12px inside pills */
   size?: number;
   className?: string;
+  /**
+   * hidden from screen readers: the icon sits beside its own name ("In progress" in a pill or a
+   * menu item), which would otherwise be read twice
+   */
+  decorative?: boolean;
 }
 
 /**
@@ -40,14 +45,39 @@ export interface StatusIconProps {
  * in progress circle with a solid core, completed filled check, cancelled slashed circle. It carries the status's name for screen readers. In a row it sits inside the button
  * that opens the `StatusMenu`.
  */
-export function StatusIcon({ status, size = 16, className }: StatusIconProps) {
+export function StatusIcon({ status, size = 16, className, decorative }: StatusIconProps) {
+  // a decorative icon has no name: FilledCheck and CoreCircle drop their role, Icon hides itself
+  const hidden = decorative
+    ? { role: undefined, 'aria-label': undefined, 'aria-hidden': true as const }
+    : {};
   const label = TASK_STATUS_LABELS[status];
   const classes = cn(statusIconVariants({ status }), className);
   if (status === TaskStatus.COMPLETED) {
-    return <FilledCheck size={size} label={label} className={classes} />;
+    return (
+      <FilledCheck
+        size={size}
+        label={decorative ? undefined : label}
+        className={classes}
+        {...hidden}
+      />
+    );
   }
   if (status === TaskStatus.IN_PROGRESS) {
-    return <CoreCircle size={size} label={label} className={classes} />;
+    return (
+      <CoreCircle
+        size={size}
+        label={decorative ? undefined : label}
+        className={classes}
+        {...hidden}
+      />
+    );
   }
-  return <Icon icon={ICONS[status]} size={size} label={label} className={classes} />;
+  return (
+    <Icon
+      icon={ICONS[status]}
+      size={size}
+      label={decorative ? undefined : label}
+      className={classes}
+    />
+  );
 }

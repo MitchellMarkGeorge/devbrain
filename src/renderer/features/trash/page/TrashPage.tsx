@@ -145,7 +145,11 @@ export function TrashPage() {
             <TrashSelectionBar
               items={selectedItems}
               actions={actions}
-              onClear={() => setSelected(new Set())}
+              onClear={() => {
+                setSelected(new Set());
+                // the bar is going: focus back to the list's focused row
+                listRef.current?.moveFocus(0);
+              }}
             />
           </div>
         )}

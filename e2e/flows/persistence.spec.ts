@@ -31,7 +31,10 @@ test('persistence: quit and relaunch reopens the last workspace on its last page
     .getByRole('option', { name: new RegExp(PROJECT) })
     .first()
     .click();
-  const heading = window.getByRole('main').getByRole('heading', { name: 'Name' });
+  const heading = window
+    .getByRole('main')
+    .getByRole('heading', { level: 1 })
+    .getByRole('textbox', { name: 'Name' });
   await expect(heading).toHaveText(PROJECT);
   await expect(window).toHaveURL(/\/projects\/prj_/);
   const projectPage = new URL(window.url()).hash.slice(1);
@@ -45,7 +48,9 @@ test('persistence: quit and relaunch reopens the last workspace on its last page
   ({ window } = await devbrain.launch());
   await expect(window).toHaveURL(`${window.url().split('#')[0]}#${projectPage}`);
   const main = window.getByRole('main');
-  await expect(main.getByRole('heading', { name: 'Name' })).toHaveText(PROJECT);
+  await expect(
+    main.getByRole('heading', { level: 1 }).getByRole('textbox', { name: 'Name' }),
+  ).toHaveText(PROJECT);
   await main
     .getByRole('group', { name: 'Project' })
     .getByRole('button', { name: /^Tasks/ })

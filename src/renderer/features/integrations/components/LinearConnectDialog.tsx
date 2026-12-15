@@ -175,11 +175,11 @@ export function LinearConnectDialog({
                 {method === 'sign-in' ? 'Use an API key' : 'Sign in instead'}
               </Button>
             )}
-            <DialogClose render={<Button variant="ghost" type="button" />}>Cancel</DialogClose>
+            <DialogClose render={<Button type="button" />}>Cancel</DialogClose>
             <Button
               type="submit"
-              // signing in is the recommended way in, so it is the one filled button
-              variant={method === 'sign-in' ? 'primary' : undefined}
+              // the dialog's action, whichever way in: the one filled button
+              variant="primary"
               disabled={pending}
             >
               {method === 'sign-in'

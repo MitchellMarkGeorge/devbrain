@@ -7,7 +7,9 @@ than its slot.
   light, 28% in dark, where a mix toward near-black loses the hue), the colour's 3px bar at
   its start (full height, round ends), `radius-md` (6px) corners and no outline, so the grid reads
   by calendar at a glance. Then the title (12px medium `foreground-strong`) and, under it when
-  there's room, the time (12px `muted-foreground`) and a meeting's camera after it.
+  there's room, the time (12px `foreground`) and a meeting's camera after it. The time takes the
+  body colour, not the secondary grey: on the deeper dark tints (hovered amber and green, and
+  synced calendars' own colours) `muted-foreground` fell under 4.5:1, down to 2.8:1.
   4px padding, 8px at the end, 6px between the bar and the text. Pointed at, the tint deepens
   (`event-tint-amount-hover`: 24% in light, 36% in dark).
 - **`kind`:** `event` (default); `task` (time scheduled for a task on the grid): on the control
@@ -23,8 +25,8 @@ than its slot.
 - **`appearance`** draws a state without the pointer: `hover`, or `selected` (its card is open):
   the hover tint (a task's hover fill and edge), lifted off the grid by `shadow-lift` and raised
   1px, with no ring. The
-  grid draws `selected` itself for `selectedEventId`. Focus from the keyboard is the `focus-ring`
-  outside a 2px gap.
+  grid draws `selected` itself for `selectedEventId`. Focus from the keyboard is `shadow-focus` (the
+  `focus-ring` outside a 2px gap).
 - **`AllDayEvent`:** the all-day row's 22px item. An event is the block's tint and bar (the bar
   14px), the title 12px medium, spanning the days it covers; a colour that is not a swatch (a
   synced calendar's `#rrggbb`) is tinted the same way. `kind="out-of-office"` is `muted` with a
