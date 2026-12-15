@@ -156,9 +156,12 @@ Overdue's tone, which no page gives today (its menu item draws `Alert` in `muted
 - **Tests:** the accessible names are unchanged; a case for the glyphs (none repeated, one per
   value named). The e2e flows that filter.
 
+## Decided (the user, on the proposal)
+
+- **The line stays,** in `control-edge`, as proposed (not `control-edge-hover`, and not room
+  alone).
+
 ## Open questions
 
-1. **The line:** kept, in `control-edge`. Room alone is a little quieter; the line reads better
-   with two icons. The user's call between the two (story **The details**).
-2. **Overdue's tone in the menu too,** not only the chip? Proposed yes, so the glyph means the
+1. **Overdue's tone in the menu too,** not only the chip? Proposed yes, so the glyph means the
    same in both.
