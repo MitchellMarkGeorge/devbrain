@@ -288,8 +288,9 @@ export function TasksGroups({
   if (resolved.groupBy === 'project' && projects.isError) {
     return <TasksErrorState onRetry={() => projects.refetch()} />;
   }
+  // no groups at all is empty too: grouped by project, core found no project with a task for
+  // these filters (filtered to projects, "No project" is left out unless chosen)
   const everyLoadedEmpty =
-    defs.length > 0 &&
     defs.every((def) => grouped.groups[def.id].seen && !grouped.groups[def.id].pending) &&
     shown.length === 0;
   if (everyLoadedEmpty) {
