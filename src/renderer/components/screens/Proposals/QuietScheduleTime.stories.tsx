@@ -9,10 +9,10 @@
  *   popover from.
  * - **The app's frame, small:** the task's column on the canvas, as the sidebar is (the task, its
  *   times in every week, free time to take, Done), and the week on a lifted panel, as a page is,
- *   under the calendar page's own header (the month ⌄, ‹ Today ›). Every row of the column is one
- *   line on one grid: a glyph, the day, the hours.
+ *   under the calendar page's own header (the month ⌄, ‹ Today ›). Each time is a card, as its block is on the
+ *   week; a free hour the same card dashed, as it is drawn on the week.
  * - **What's the task's own is told apart:** its times are lifted (the calendar's selection),
- *   other tasks' time is dimmed, and the day it's due is in the all-day row.
+ *   other tasks' time is flat, and the day it's due is in the all-day row.
  * - **A keyboard path:** "Next free hour", "First free hour tomorrow" and "Pick a time…" add time
  *   without the grid; each time's row shows its week and unschedules.
  *

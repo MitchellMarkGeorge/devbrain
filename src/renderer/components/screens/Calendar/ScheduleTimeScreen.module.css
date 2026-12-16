@@ -52,7 +52,7 @@
   /* a time's ×, on hover or focus, as a time's × on the grid */
   .remove {
     position: absolute;
-    right: var(--space-1);
+    right: var(--space-1-5);
     opacity: 0;
   }
   .row:hover .remove,
@@ -72,7 +72,7 @@
   .side {
     display: flex;
     flex-direction: column;
-    gap: var(--space-6);
+    gap: var(--space-4);
     min-height: 0;
     padding: var(--space-3) var(--space-3) var(--space-2);
     overflow-y: auto;
@@ -113,23 +113,27 @@
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
 
+  /* a section under a hairline: its label, then its rows */
   .section {
     display: flex;
     flex-direction: column;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border);
   }
-  /* a group's label, as the sidebar's (Favorites, Recents) */
   .label {
     display: flex;
-    align-items: center;
-    gap: var(--space-1-5);
-    height: var(--sidebar-label-height);
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
     margin: 0;
     padding: 0 var(--space-2);
     color: var(--muted-foreground);
     font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
+  /* the total, at the label's end */
   .labelCount {
     color: var(--foreground);
+    font-variant-numeric: tabular-nums;
   }
   .empty {
     display: flex;
@@ -140,46 +144,56 @@
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
 
-  /* one line: [glyph] [day] [hours] [× or ↵]; the button is the row, × sits at its end */
+  /* a time is a card, as its block is on the week (the control's fill over the panel, its edge,
+     its drop); a free hour is the same card dashed and empty, as it is drawn on the week. Two
+     lines each: the day, then the hours; at the end × (on hover or focus) or +. 6px apart */
+  .section {
+    gap: var(--space-1-5);
+  }
   .row {
     position: relative;
     display: flex;
     align-items: center;
     border-radius: var(--radius-lg);
   }
-  /* each of the task's times: the sidebar's current page chip (a step lighter than the canvas, a
-     hairline, a slight drop), as its blocks are lifted on the week; the chips stand apart, as the
-     sidebar's items do */
-  .chip {
-    background: var(--nav-current);
-    box-shadow: var(--shadow-nav-current);
+  .time {
+    background: linear-gradient(var(--control-fill), var(--control-fill)), var(--panel);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge),
+      var(--shadow-control);
   }
-  .chip .rowDay {
-    color: var(--foreground-strong);
+  .time:hover,
+  .time[data-hover] {
+    background: linear-gradient(var(--control-fill-hover), var(--control-fill-hover)), var(--panel);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge-hover),
+      var(--shadow-control);
   }
-  .chip .rowTime {
-    color: var(--foreground);
-  }
-  .section:has(.chip) {
-    gap: var(--space-0-5);
-  }
-  /* free time and "Pick a time…" pointed at: the sidebar's hover */
-  .row:not(.chip):hover,
-  .row:not(.chip)[data-hover] {
-    background: var(--sidebar-accent);
+  /* its week shown: lifted, as a selected item is on the week */
+  .time[aria-current] {
+    background: linear-gradient(var(--control-fill-hover), var(--control-fill-hover)), var(--panel);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge-hover),
+      var(--shadow-lift);
   }
   .row[data-past] {
     opacity: 0.6;
   }
+  .free {
+    border: 1px dashed var(--border-strong);
+  }
+  .row:not(.time):hover {
+    background: var(--item-hover);
+  }
   .rowButton {
     display: grid;
     flex: 1;
-    grid-template-columns: var(--space-4) 64px minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) var(--space-4);
     align-items: center;
     column-gap: var(--space-2);
     min-width: 0;
     height: var(--control-md);
-    padding: 0 var(--space-2);
+    padding: 0 var(--space-2-5);
     border: none;
     border-radius: var(--radius-lg);
     background: none;
@@ -189,41 +203,53 @@
     white-space: nowrap;
     cursor: default;
   }
+  .time .rowButton,
+  .free .rowButton {
+    height: auto;
+    padding: var(--space-1-5) var(--space-2-5);
+  }
   .rowButton:focus-visible {
     outline: none;
     box-shadow: var(--shadow-focus);
   }
   .glyph {
+    grid-column: 2;
+    grid-row: 1 / 3;
     color: var(--muted-foreground);
   }
+  .glyph[data-open] {
+    rotate: 180deg;
+  }
   .rowDay {
+    grid-column: 1;
     overflow: hidden;
-    color: var(--foreground);
+    color: var(--foreground-strong);
     font-weight: var(--font-weight-medium);
     text-overflow: ellipsis;
   }
+  .free .rowDay {
+    color: var(--foreground);
+  }
   .rowTime {
+    grid-column: 1;
     overflow: hidden;
     color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     font-variant-numeric: tabular-nums;
     text-overflow: ellipsis;
   }
   .rowMuted {
-    grid-column: 2 / -1;
+    grid-column: 1;
     color: var(--muted-foreground);
-  }
-  .rowKeys {
-    color: var(--muted-foreground);
-    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
 
-  /* "Pick a time…" open: the day, then the start, the end and Add, under the row's text */
+  /* "Pick a time…" open: the day, then the start, the end and Add, on the rows' edge */
   .form {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: var(--space-1);
-    padding: var(--space-1) var(--space-2) var(--space-2) var(--space-8);
+    gap: var(--space-1-5);
+    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
   }
   .formTimes {
     display: flex;

@@ -16,8 +16,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Close,
-  Scheduled,
-  Time,
 } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { Calendar } from '../../ui/Calendar';
@@ -199,7 +197,7 @@ export interface ScheduleTimeProps {
   frame?: { width: number; height: number };
   /** Monday to Friday only: a dialog under 1,000px wide (see `Narrow`) */
   workWeek?: boolean;
-  /** the Free time group (the next free hours, Pick a time…); on by default */
+  /** the Add time group (the next free hours, Pick a time…); on by default */
   freeTime?: boolean;
 }
 
@@ -257,15 +255,24 @@ export function ScheduleTime({
     () => [
       // the events and other tasks' time stay where they are, there to plan around
       ...events.map((event) => ({ ...calendarEventInput(event), editable: false })),
-      // other tasks' time: dimmed, as what's taken but not this task's
-      ...OTHER_TASKS.map((block) => {
-        const input = calendarEventInput(block);
-        return {
-          ...input,
-          editable: false,
-          extendedProps: { ...input.extendedProps, muted: true },
-        };
-      }),
+      // other tasks' time: as the calendar draws it, not lifted as this task's is
+      ...OTHER_TASKS.map((block) => ({ ...calendarEventInput(block), editable: false })),
+      // the free hours offered: dashed on the week, each a click to take
+      ...(freeTime ? [today, tomorrow] : []).flatMap((time) =>
+        time
+          ? [
+              {
+                id: time.id,
+                title: 'Add time',
+                start: time.start,
+                end: time.end,
+                editable: false,
+                interactive: true,
+                extendedProps: { suggested: true },
+              },
+            ]
+          : [],
+      ),
       // the day it's due, in the all-day row
       {
         ...calendarEventInput({
@@ -291,7 +298,8 @@ export function ScheduleTime({
         return { ...input, extendedProps: { ...input.extendedProps, selectionId: 'task' } };
       }),
     ],
-    [events, task, times],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the free hours follow the times
+    [events, task, times, freeTime],
   );
 
   const style = frame
@@ -336,7 +344,7 @@ export function ScheduleTime({
             {sorted.map((time) => (
               <div
                 key={time.id}
-                className={`${styles.row} ${styles.chip}`}
+                className={`${styles.row} ${styles.time}`}
                 aria-current={time.id === current ? 'true' : undefined}
                 data-past={time.end < NOW ? '' : undefined}
                 data-hover={time.id === hoverRow ? '' : undefined}
@@ -344,7 +352,6 @@ export function ScheduleTime({
               >
                 {/* the row shows its week, the time lifted; it is moved and resized on the grid */}
                 <button type="button" className={styles.rowButton} onClick={() => show(time)}>
-                  <Icon icon={Scheduled} size={14} className={styles.glyph} />
                   <span className={styles.rowDay}>{shortDay(time.start)}</span>
                   <span className={styles.rowTime}>{rangeText(time.start, time.end)}</span>
                 </button>
@@ -363,22 +370,21 @@ export function ScheduleTime({
           {freeTime && (
             <section className={styles.section} aria-labelledby="add-head">
               <h3 className={styles.label} id="add-head">
-                Free time
+                Add time
               </h3>
               {[today, tomorrow].map(
                 (free, index) =>
                   free && (
-                    <div key={free.id} className={styles.row}>
+                    <div key={free.id} className={`${styles.row} ${styles.free}`}>
                       <button
                         ref={index === 0 || !today ? first : undefined}
                         type="button"
                         className={styles.rowButton}
                         onClick={() => add(free.start, free.end)}
                       >
-                        <Icon icon={Add} size={14} className={styles.glyph} />
                         <span className={styles.rowDay}>{shortDay(free.start)}</span>
                         <span className={styles.rowTime}>{rangeText(free.start, free.end)}</span>
-                        {index === 0 && <span className={styles.rowKeys}>↵</span>}
+                        <Icon icon={Add} size={14} className={styles.glyph} />
                       </button>
                     </div>
                   ),
@@ -390,8 +396,13 @@ export function ScheduleTime({
                   aria-expanded={picking}
                   onClick={() => setPicking((open) => !open)}
                 >
-                  <Icon icon={Time} size={14} className={styles.glyph} />
                   <span className={styles.rowMuted}>Pick a time…</span>
+                  <Icon
+                    icon={ChevronDown}
+                    size={14}
+                    className={styles.glyph}
+                    data-open={picking ? '' : undefined}
+                  />
                 </button>
               </div>
               {picking && (
@@ -474,6 +485,10 @@ export function ScheduleTime({
               selectedEventId="task"
               onSelect={select}
               onEventRemove={(event) => remove(event.id)}
+              onSuggestionTake={(event) => {
+                const time = [today, tomorrow].find((hour) => hour?.id === event.id);
+                if (time) add(time.start, time.end);
+              }}
               removeLabel="Unschedule"
               // only the task's own times move and resize; the rest are fixed (`editable: false`)
               onEventChange={({ event }) =>
