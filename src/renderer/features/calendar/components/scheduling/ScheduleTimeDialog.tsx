@@ -1,6 +1,6 @@
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Close, Scheduled } from '@renderer/components/ui/icons';
+import { Add, ArrowRight, Close, Scheduled, Time } from '@renderer/components/ui/icons';
 import type { TaskId, TimeBlockId } from '@common/ids';
 import type { Task, TimeBlock } from '@common/types';
 import {
@@ -22,16 +22,18 @@ import {
 } from '@renderer/components';
 import type { ModalProps } from '@renderer/app/modals';
 import { ipc, trpc } from '@renderer/ipc';
-import { KeyScope } from '@renderer/keyboard';
+import { KeyScope, calendarCommands } from '@renderer/keyboard';
 import { LoadError } from '@renderer/shared/components/LoadError';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useCalendarItems } from '../../hooks/use-calendar-items';
+import { useFreeTime, type FreeHour } from '../../hooks/use-free-time';
 import { useMoveTask } from '../../hooks/use-move-task';
 import { usePendingMoves, withPendingMoves } from '../../hooks/use-pending-moves';
 import { rangeOptionsOf, stepDate, visibleRange } from '../../lib/range';
 import { scheduleItems, shortDay } from '../../lib/schedule-time';
 import { draftFromSelection, SCHEDULED_MINUTES } from '../create/CreateEventDialog';
 import { CalendarHeaderStart } from '../header/CalendarHeader';
+import { DayPill, TimePill } from '../pickers';
 import styles from './ScheduleTimeDialog.module.css';
 
 export interface ScheduleTimeDialogProps extends ModalProps {
@@ -52,15 +54,22 @@ export interface ScheduleTimeDialogProps extends ModalProps {
  * close it: every change was made as it happened.
  */
 export function ScheduleTimeDialog({ taskId, day, ...modal }: ScheduleTimeDialogProps) {
+  // opened from the keyboard (↵ on the pill, the menu item or Schedule, its focus ring showing):
+  // focus starts on the next free hour, so ↵ again schedules it. Opened with a pointer, on the
+  // task's heading, so nothing in the column shows its × or a ring
+  const [fromKeyboard] = useState(() => openedFromKeyboard());
+  const firstFree = useRef<HTMLButtonElement>(null);
+  const head = useRef<HTMLDivElement>(null);
   return (
     <Dialog {...modal}>
       <DialogContent
         className={styles.dialog}
         aria-label="Schedule time"
         data-testid="schedule-time"
+        initialFocus={() => (fromKeyboard ? (firstFree.current ?? true) : head.current)}
       >
         <KeyScope name="dialog">
-          <ScheduleTime taskId={taskId} day={day} />
+          <ScheduleTime taskId={taskId} day={day} firstFree={firstFree} head={head} />
         </KeyScope>
       </DialogContent>
     </Dialog>
@@ -70,7 +79,29 @@ export function ScheduleTimeDialog({ taskId, day, ...modal }: ScheduleTimeDialog
 /** Under this window width the dialog (the window less 32px) is under 1,000px: Monday to Friday. */
 const WORK_WEEK_BELOW = 1032;
 
-function ScheduleTime({ taskId, day }: { taskId: TaskId; day?: Date }) {
+/** Whether what had focus as the dialog opened shows its keyboard focus ring. */
+function openedFromKeyboard(): boolean {
+  try {
+    return document.activeElement?.matches(':focus-visible') ?? false;
+  } catch {
+    // a browser that can't tell
+    return false;
+  }
+}
+
+function ScheduleTime({
+  taskId,
+  day,
+  firstFree,
+  head,
+}: {
+  taskId: TaskId;
+  day?: Date;
+  /** the first free hour's row, where focus starts when opened from the keyboard */
+  firstFree: RefObject<HTMLButtonElement>;
+  /** the task's heading, where it starts otherwise */
+  head: RefObject<HTMLDivElement>;
+}) {
   const { now } = useFormat('minute');
   const showError = useMutationErrorToast();
   const settings = useQuery(trpc.settings.get.queryOptions()).data;
@@ -100,14 +131,21 @@ function ScheduleTime({ taskId, day }: { taskId: TaskId; day?: Date }) {
     [events, taskId, task, pending],
   );
 
-  const schedule = (selection: CalendarViewSelection) => {
-    // the all-day row is for what is due, not for time to work
-    if (selection.allDay) return;
-    const { start, end } = draftFromSelection(selection, SCHEDULED_MINUTES);
+  const add = (start: Date, end: Date) => {
     ipc.timeBlocks.create
       .mutate({ taskId, startAt: start, endAt: end })
       .catch((error: unknown) => showError(error, 'Couldn’t schedule the time'));
   };
+  const schedule = (selection: CalendarViewSelection) => {
+    // the all-day row is for what is due, not for time to work
+    if (selection.allDay) return;
+    const { start, end } = draftFromSelection(selection, SCHEDULED_MINUTES);
+    add(start, end);
+  };
+  // the calendar's keys, in the dialog: T today's week, ← and → the week before and after
+  const step = (direction: -1 | 1) =>
+    setDate((shownDate) => stepDate('week', shownDate, direction));
+  const today = () => setDate(now);
   const unschedule = (id: string) => {
     ipc.timeBlocks.delete
       .mutate({ id: id as TimeBlockId })
@@ -120,9 +158,14 @@ function ScheduleTime({ taskId, day }: { taskId: TaskId; day?: Date }) {
   };
 
   return (
-    <>
+    <KeyScope name="calendar" commands={calendarCommands({ today, step })}>
       <div className={styles.side}>
-        <TaskHead task={task} failed={taskQuery.isError} onRetry={() => void taskQuery.refetch()} />
+        <TaskHead
+          headRef={head}
+          task={task}
+          failed={taskQuery.isError}
+          onRetry={() => void taskQuery.refetch()}
+        />
         <ScheduledTimes
           blocks={blocksQuery.data}
           failed={blocksQuery.isError}
@@ -135,6 +178,7 @@ function ScheduleTime({ taskId, day }: { taskId: TaskId; day?: Date }) {
           }}
           onUnschedule={(block) => unschedule(block.id)}
         />
+        <FreeTime firstRef={firstFree} onAdd={add} />
         <div className={styles.foot}>
           <DialogClose render={<Button variant="primary" />}>Done</DialogClose>
         </div>
@@ -148,8 +192,8 @@ function ScheduleTime({ taskId, day }: { taskId: TaskId; day?: Date }) {
             shown={shown}
             firstDay={options.firstDay}
             onDateChange={setDate}
-            onStep={(direction) => setDate(stepDate('week', date, direction))}
-            onToday={() => setDate(now)}
+            onStep={step}
+            onToday={today}
           />
           <span className={styles.hint}>Click or drag to add time</span>
         </div>
@@ -169,16 +213,18 @@ function ScheduleTime({ taskId, day }: { taskId: TaskId; day?: Date }) {
           />
         </div>
       </div>
-    </>
+    </KeyScope>
   );
 }
 
 /** The task, as the column's title: its status and title, then its key and when it's due. */
 function TaskHead({
+  headRef,
   task,
   failed,
   onRetry,
 }: {
+  headRef: RefObject<HTMLDivElement>;
   task: Task | undefined;
   failed: boolean;
   onRetry: () => void;
@@ -189,7 +235,8 @@ function TaskHead({
   }
   const provider = task?.external && providerOf(task.external);
   return (
-    <div className={styles.head}>
+    // where focus starts when the dialog opens with a pointer
+    <div ref={headRef} className={styles.head} tabIndex={-1}>
       <span className={styles.eyebrow}>Schedule time</span>
       {/* a heading, not the dialog's title: the dialog is named "Schedule time" */}
       <h2 className={styles.task}>
@@ -265,7 +312,18 @@ function ScheduledTimes({
           data-past={block.endAt < format.now ? '' : undefined}
           data-testid="schedule-time-block"
         >
-          <button type="button" className={styles.chipButton} onClick={() => onShow(block)}>
+          <button
+            type="button"
+            className={styles.chipButton}
+            onClick={() => onShow(block)}
+            // ⌫ on a focused time unschedules it, as its × does
+            onKeyDown={(event) => {
+              if (event.key !== 'Backspace' && event.key !== 'Delete') return;
+              event.preventDefault();
+              onUnschedule(block);
+            }}
+            aria-keyshortcuts="Backspace"
+          >
             <Icon icon={Scheduled} size={14} className={styles.glyph} />
             <span className={styles.day}>{shortDay(block.startAt, format.now)}</span>
             <span className={styles.hours}>
@@ -283,6 +341,117 @@ function ScheduledTimes({
         </div>
       ))}
     </section>
+  );
+}
+
+/**
+ * Free time to take: the next free hour today (it takes ↵: focus starts there when the dialog was
+ * opened from the keyboard) and the first tomorrow, each one click; then "Pick a time…", which
+ * opens the day, the start and the end as pills and Add. A day with no hour left offers none.
+ */
+function FreeTime({
+  firstRef,
+  onAdd,
+}: {
+  firstRef: RefObject<HTMLButtonElement>;
+  onAdd: (start: Date, end: Date) => void;
+}) {
+  const format = useFormat('minute');
+  const free = useFreeTime();
+  const [picking, setPicking] = useState(false);
+  return (
+    <section className={styles.section} aria-labelledby="schedule-time-free">
+      <h3 className={styles.label} id="schedule-time-free">
+        Free time
+      </h3>
+      {free.map((hour, index) => (
+        <div key={hour.day} className={styles.row}>
+          <button
+            ref={index === 0 ? firstRef : undefined}
+            type="button"
+            className={styles.rowButton}
+            onClick={() => onAdd(hour.start, hour.end)}
+            aria-label={`Schedule ${hour.day}, ${format.formatTime(hour.start)} to ${format.formatTime(hour.end)}`}
+            data-testid="schedule-time-free"
+          >
+            <Icon icon={Add} size={14} className={styles.glyph} />
+            <span className={styles.day}>{hour.day === 'today' ? 'Today' : 'Tomorrow'}</span>
+            <span className={styles.hoursMuted}>
+              {format.formatTime(hour.start)} – {format.formatTime(hour.end)}
+            </span>
+          </button>
+        </div>
+      ))}
+      <div className={styles.row}>
+        <button
+          type="button"
+          className={styles.rowButton}
+          aria-expanded={picking}
+          onClick={() => setPicking((open) => !open)}
+        >
+          <Icon icon={Time} size={14} className={styles.glyph} />
+          <span className={styles.rowText}>Pick a time…</span>
+        </button>
+      </div>
+      {picking && (
+        <PickTime
+          from={free[0]}
+          onAdd={(start, end) => {
+            onAdd(start, end);
+            setPicking(false);
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+/**
+ * "Pick a time…" open: the day, then the start → the end (the event's pickers), and Add. It
+ * starts on the next free hour, else the next whole hour, an hour long; a new start keeps the
+ * length, as an event's does.
+ */
+function PickTime({
+  from,
+  onAdd,
+}: {
+  from: FreeHour | undefined;
+  onAdd: (start: Date, end: Date) => void;
+}) {
+  const { now } = useFormat('minute');
+  const [time, setTime] = useState(() => {
+    if (from) return { start: from.start, end: from.end };
+    const start = new Date(now);
+    start.setHours(start.getHours() + 1, 0, 0, 0);
+    return { start, end: new Date(start.getTime() + SCHEDULED_MINUTES * 60_000) };
+  });
+  const length = time.end.getTime() - time.start.getTime();
+  const startAt = (start: Date) => setTime({ start, end: new Date(start.getTime() + length) });
+  return (
+    <div className={styles.form} data-testid="schedule-time-pick">
+      <DayPill
+        withGlyph
+        value={time.start}
+        onChange={(day) => {
+          const start = new Date(day);
+          start.setHours(time.start.getHours(), time.start.getMinutes(), 0, 0);
+          startAt(start);
+        }}
+      />
+      <span className={styles.formTimes}>
+        <TimePill label="Start time" value={time.start} onChange={startAt} />
+        <Icon icon={ArrowRight} size={12} className={styles.arrow} />
+        <TimePill
+          label="End time"
+          value={time.end}
+          after={time.start}
+          onChange={(end) => setTime({ start: time.start, end })}
+        />
+        <Button size="sm" className={styles.formAdd} onClick={() => onAdd(time.start, time.end)}>
+          Add
+        </Button>
+      </span>
+    </div>
   );
 }
 

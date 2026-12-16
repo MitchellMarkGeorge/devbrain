@@ -41,3 +41,48 @@ export function shortDay(date: Date, now: Date): string {
   if (days === 1) return 'Tomorrow';
   return day.hasSame(today, 'month') ? day.toFormat('ccc d') : day.toFormat('LLL d');
 }
+
+/** A stretch of time: what is taken, or an hour offered. */
+export interface Stretch {
+  start: Date;
+  end: Date;
+}
+
+/** The hours free time is looked for in: 9 AM to 6 PM, on the quarter hour, an hour long. */
+export const FREE_TIME = { from: 9, to: 18, minutes: 60, step: 15 } as const;
+
+/**
+ * The first free hour on `day` from `after` (rounded up to the quarter hour), between 9 AM and
+ * 6 PM, clear of everything in `busy`; null when the day has none left. What "Free time" offers.
+ */
+export function freeHour(day: Date, after: Date, busy: readonly Stretch[]): Stretch | null {
+  const open = DateTime.fromJSDate(day).startOf('day').set({ hour: FREE_TIME.from });
+  const close = open.set({ hour: FREE_TIME.to });
+  let start = DateTime.max(open, DateTime.fromJSDate(after)).startOf('minute');
+  const over = start.minute % FREE_TIME.step;
+  if (over) start = start.plus({ minutes: FREE_TIME.step - over });
+  while (start.plus({ minutes: FREE_TIME.minutes }) <= close) {
+    const end = start.plus({ minutes: FREE_TIME.minutes });
+    const clash = busy.find((item) => item.start < end.toJSDate() && item.end > start.toJSDate());
+    if (!clash) return { start: start.toJSDate(), end: end.toJSDate() };
+    // past what's in the way, on the quarter hour
+    let next = DateTime.fromJSDate(clash.end).startOf('minute');
+    const late = next.minute % FREE_TIME.step;
+    if (late) next = next.plus({ minutes: FREE_TIME.step - late });
+    start = DateTime.max(next, start.plus({ minutes: FREE_TIME.step }));
+  }
+  return null;
+}
+
+/**
+ * What the grid's inputs take up: every timed item but a declined event, as stretches. All-day
+ * items (a day out, what's due) don't fill the hours.
+ */
+export function busyStretches(inputs: readonly EventInput[]): Stretch[] {
+  return inputs.flatMap((input) => {
+    const props = input.extendedProps as { declined?: boolean } | undefined;
+    if (input.allDay || props?.declined) return [];
+    if (!(input.start instanceof Date) || !(input.end instanceof Date)) return [];
+    return [{ start: input.start, end: input.end }];
+  });
+}

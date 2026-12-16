@@ -47,6 +47,10 @@
   gap: var(--space-1);
   padding: 0 var(--space-2);
 }
+/* where focus starts when the dialog opens with a pointer: no ring, as nothing was chosen */
+.head:focus {
+  outline: none;
+}
 .eyebrow {
   color: var(--muted-foreground);
   font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
@@ -167,6 +171,70 @@
 .chip:hover .remove,
 .chip:focus-within .remove {
   opacity: 1;
+}
+
+/* a way to add time: a plain row on the same grid as the chips (a glyph, the day, the hours),
+   pointed at in the sidebar's hover */
+.row {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-lg);
+}
+.row:hover {
+  background: var(--sidebar-accent);
+}
+.rowButton {
+  display: grid;
+  flex: 1;
+  grid-template-columns: var(--space-4) 64px minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-2);
+  min-width: 0;
+  height: var(--control-md);
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-lg);
+  background: none;
+  color: var(--foreground);
+  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  text-align: start;
+  white-space: nowrap;
+  cursor: default;
+}
+.rowButton:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+.hoursMuted {
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+}
+.rowText {
+  grid-column: 2 / -1;
+  color: var(--muted-foreground);
+}
+
+/* "Pick a time…" open: the day, then the start → the end and Add, under the row's text */
+.form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2) var(--space-2) var(--space-8);
+}
+.formTimes {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  gap: var(--space-1);
+}
+.arrow {
+  color: var(--muted-foreground);
+}
+.formAdd {
+  margin-left: auto;
 }
 
 /* Done, at the column's foot */
