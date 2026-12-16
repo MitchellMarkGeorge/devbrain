@@ -194,6 +194,8 @@ async function seedWorkspace(workspace: Workspace) {
     status?: TaskStatus;
     priority?: (typeof TaskPriority)['LOW' | 'MEDIUM' | 'HIGH'];
     due?: number | null;
+    // the task page's body, shown under its title
+    description?: string;
     pr?: string;
     note?: Note;
     subtasks?: { title: string; status?: TaskStatus }[];
@@ -205,6 +207,8 @@ async function seedWorkspace(workspace: Workspace) {
       status: IN_PROGRESS,
       priority: HIGH,
       due: 1,
+      description:
+        'A customer who changes plan mid-cycle pays for the days left at the new rate, and the days already paid for count against it. The rules are in the note; this is the code and the invoice preview.',
       pr: 'https://github.com/acme/billing/pull/412',
       note: prorationNote,
       subtasks: [
@@ -323,6 +327,7 @@ async function seedWorkspace(workspace: Workspace) {
   for (const def of tasks) {
     const task = workspace.tasks.createTask({
       title: def.title,
+      description: def.description,
       status: def.status ?? NOT_STARTED,
       priority: def.priority ?? MEDIUM,
       dueDate: def.due === undefined || def.due === null ? null : toDateString(day(def.due)),

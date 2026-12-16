@@ -42,11 +42,12 @@ const router = createAppRouter({
 // a delete, a close or an open elsewhere moves the window to onboarding or that workspace
 followOutsideChanges(router, events);
 
-// The window around the page: the platform from the preload, the system's own window controls,
+// The window around the page: the platform from the preload, the system's own window controls
+// (drawn by the page only for the website's screenshots, `--window-frame=macos`),
 // and the Windows title bar's menu button popping up the app menu (src/main/runtime/window-chrome.ts)
 const windowFrame: WindowFrame = {
   platform: detectPlatform(),
-  controls: 'system',
+  controls: window.ipcBridge?.drawnControls ? 'drawn' : 'system',
   onOpenAppMenu: (at) => {
     ipc.app.showMenu
       .mutate(at)

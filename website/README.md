@@ -81,6 +81,9 @@ edited a believable while before), opens it in the built app through the end-to-
 - To show another page, add it to `PAGES` in `website.screens.ts`, and to what the showcase
   workspace holds if it needs data; `seed:dev`'s generated rows are for testing, not for showing.
 - On Linux without a display it runs under Xvfb, as the end-to-end tests do.
+- Every capture shows a Mac's window, its traffic lights and ⌘ keys, on whatever system it runs:
+  the run starts the app with `--window-frame=macos`, which has the page draw them
+  (`src/main/index.ts`).
 
 ## Search engines and link previews
 
