@@ -1,12 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Add } from '@renderer/components/ui/icons';
-import { TaskStatus, type Task, type SubtaskListItem, type SubtaskProgress } from '@common/types';
+import { TaskStatus, type Task, type SubtaskProgress } from '@common/types';
 import {
   Button,
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuTrigger,
   DetailSection,
   ProgressRing,
   TaskList,
@@ -85,7 +82,6 @@ export function TaskSubtasksSection({
   const createTask = useCreateTask();
   const showError = useMutationErrorToast();
   const list = useRef<TaskListHandle>(null);
-  const [menuTask, setMenuTask] = useState<SubtaskListItem | null>(null);
   const canAdd = !isSynced(task);
 
   // the list keys, bound to its scope, which is not ambient: they work while focus is in the
@@ -141,50 +137,43 @@ export function TaskSubtasksSection({
             />
           ))
         : subtasks.length > 0 && (
-            <ContextMenu>
-              <ContextMenuTrigger
-                render={<KeyScope name="list" commands={keys} />}
-                onContextMenu={(event) => {
-                  const row = (event.target as Element).closest<HTMLElement>('[data-task-id]');
-                  const found = row ? (byId.get(row.dataset.taskId ?? '') ?? null) : null;
-                  setMenuTask(found);
-                  if (!found) event.preventDefault();
+            <KeyScope name="list" commands={keys}>
+              <TaskList
+                compact={compact}
+                ref={list}
+                tasks={subtasks}
+                // its rows name no parent: the parent is the task this section is on
+                showParent={false}
+                // in the sheet's narrow column a subtask shows its title, priority and date:
+                // its project and link are mostly the parent's
+                showProject={!compact}
+                showLink={!compact}
+                selectionBar={false}
+                // the rows' selection strip hangs into the page margin, so the status icons
+                // line up with the column, as Figma's page draws them
+                onEndReached={() => {
+                  if (query.hasNextPage && !query.isFetchingNextPage) query.fetchNextPage();
                 }}
-              >
-                <TaskList
-                  compact={compact}
-                  ref={list}
-                  tasks={subtasks}
-                  // its rows name no parent: the parent is the task this section is on
-                  showParent={false}
-                  // in the sheet's narrow column a subtask shows its title, priority and date:
-                  // its project and link are mostly the parent's
-                  showProject={!compact}
-                  showLink={!compact}
-                  selectionBar={false}
-                  // the rows' selection strip hangs into the page margin, so the status icons
-                  // line up with the column, as Figma's page draws them
-                  onEndReached={() => {
-                    if (query.hasNextPage && !query.isFetchingNextPage) query.fetchNextPage();
-                  }}
-                  onStatusChange={(row, status) => actions.setStatus(full([row]), status)}
-                  onPriorityChange={(row, priority) => actions.setPriority(full([row]), priority)}
-                  onDueDateChange={(row, date) => actions.setDueDate(full([row]), date)}
-                  showKey={!sheet}
-                  onOpen={(row) => (onOpenTask ? onOpenTask(row.id) : openEntity({ id: row.id }))}
-                  onOpenEntity={openEntity}
-                />
-              </ContextMenuTrigger>
-              <ContextMenuContent>
-                {menuTask && (
-                  <TaskMenuItems
-                    task={byId.get(menuTask.id) ?? menuTask}
-                    actions={actions}
-                    onOpen={() => openEntity({ id: menuTask.id })}
-                  />
-                )}
-              </ContextMenuContent>
-            </ContextMenu>
+                onStatusChange={(row, status) => actions.setStatus(full([row]), status)}
+                onPriorityChange={(row, priority) => actions.setPriority(full([row]), priority)}
+                onDueDateChange={(row, date) => actions.setDueDate(full([row]), date)}
+                showKey={!sheet}
+                onOpen={(row) => (onOpenTask ? onOpenTask(row.id) : openEntity({ id: row.id }))}
+                onOpenEntity={openEntity}
+                rowMenu={(row) => {
+                  const subtask = byId.get(row.id);
+                  return (
+                    subtask && (
+                      <TaskMenuItems
+                        task={subtask}
+                        actions={actions}
+                        onOpen={() => openEntity({ id: subtask.id })}
+                      />
+                    )
+                  );
+                }}
+              />
+            </KeyScope>
           )}
       {quiet && canAdd && (
         // a new subtask starts at core's low priority and its parent's due date, both pickable

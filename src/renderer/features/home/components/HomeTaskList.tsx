@@ -1,6 +1,6 @@
 import { useImperativeHandle, useRef, useState } from 'react';
 import type { TaskListItem } from '@common/types';
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger, TaskRow } from '@renderer/components';
+import { ItemContextMenu, TaskRow } from '@renderer/components';
 import { rowWithFocus } from '@renderer/components/lib/selection';
 import { KeyScope, useListCommands, type ListKeyTarget } from '@renderer/keyboard';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
@@ -29,8 +29,6 @@ export function HomeTaskList({
   const actions = useTaskActions();
   const openEntity = useOpenEntity();
   const [focusedId, setFocusedId] = useState<string>();
-  // the task whose row was right-clicked: the context menu is drawn for it
-  const [menuTask, setMenuTask] = useState<TaskListItem | null>(null);
   const rows = useRef(new Map<string, HTMLDivElement>());
   const list = useRef<ListKeyTarget<TaskListItem>>(null);
 
@@ -68,56 +66,46 @@ export function HomeTaskList({
   });
 
   return (
-    <ContextMenu>
-      <ContextMenuTrigger
-        render={
-          <KeyScope
-            name="list"
-            commands={keys}
-            role="grid"
-            aria-label={label}
-            // its own element, the rows' column: without it the scope is `display: contents`, and
-            // the rows take the gap of whatever holds them (a page section's 8px)
-            render={<div className={styles.rows} />}
-          />
-        }
-        onContextMenu={(event) => {
-          const row = (event.target as Element).closest<HTMLElement>('[data-task-id]');
-          const task = tasks.find((each) => each.id === row?.dataset.taskId) ?? null;
-          setMenuTask(task);
-          if (!task) event.preventDefault();
-        }}
-      >
-        {tasks.map((task) => (
-          <TaskRow
-            key={task.id}
-            ref={(el) => {
-              if (el) rows.current.set(task.id, el);
-              else rows.current.delete(task.id);
-            }}
-            data-task-id={task.id}
-            tabIndex={task.id === tabStop ? 0 : -1}
-            onFocus={() => setFocusedId(task.id)}
-            task={task}
-            compact
-            showProject={showProject}
-            onOpen={() => openEntity({ id: task.id })}
-            onOpenEntity={openEntity}
-            onStatusChange={(status) => actions.setStatus([task], status)}
-            onPriorityChange={(priority) => actions.setPriority([task], priority)}
-            onDueDateChange={(date) => actions.setDueDate([task], date)}
-          />
-        ))}
-      </ContextMenuTrigger>
-      <ContextMenuContent>
-        {menuTask && (
-          <TaskMenuItems
-            task={tasks.find((task) => task.id === menuTask.id) ?? menuTask}
-            actions={actions}
-            onOpen={() => openEntity({ id: menuTask.id })}
-          />
-        )}
-      </ContextMenuContent>
-    </ContextMenu>
+    <KeyScope
+      name="list"
+      commands={keys}
+      role="grid"
+      aria-label={label}
+      // its own element, the rows' column: without it the scope is `display: contents`, and
+      // the rows take the gap of whatever holds them (a page section's 8px)
+      render={<div className={styles.rows} />}
+    >
+      {tasks.map((task) => (
+        <ItemContextMenu
+          key={task.id}
+          menu={
+            <TaskMenuItems
+              task={task}
+              actions={actions}
+              onOpen={() => openEntity({ id: task.id })}
+            />
+          }
+          render={
+            <TaskRow
+              ref={(el) => {
+                if (el) rows.current.set(task.id, el);
+                else rows.current.delete(task.id);
+              }}
+              data-task-id={task.id}
+              tabIndex={task.id === tabStop ? 0 : -1}
+              onFocus={() => setFocusedId(task.id)}
+              task={task}
+              compact
+              showProject={showProject}
+              onOpen={() => openEntity({ id: task.id })}
+              onOpenEntity={openEntity}
+              onStatusChange={(status) => actions.setStatus([task], status)}
+              onPriorityChange={(priority) => actions.setPriority([task], priority)}
+              onDueDateChange={(date) => actions.setDueDate([task], date)}
+            />
+          }
+        />
+      ))}
+    </KeyScope>
   );
 }

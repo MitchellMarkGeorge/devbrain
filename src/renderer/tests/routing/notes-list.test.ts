@@ -234,11 +234,8 @@ describe('the notes list', () => {
     await eventually(() => expect(document.querySelector(selector)).not.toBeNull());
     rightClick(document.querySelector(selector));
     const favorite = await menuItem('Favorite');
-    // the trigger is the grid's own scroller (the root around its viewport and content), not a
-    // wrapper around it
-    const grid = document.querySelector('[role="grid"]')!;
-    const viewport = grid.parentElement!.parentElement!;
-    expect(document.querySelector('[data-popup-open]')).toBe(viewport.parentElement);
+    // the trigger is the card itself, not a wrapper around it
+    expect(document.querySelector('[data-popup-open]')).toBe(document.querySelector(selector));
     click(favorite);
     await eventually(() =>
       expect(main.callsTo('notes.setFavorite').map((call) => call.input)).toEqual([

@@ -3,7 +3,6 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
-  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -11,11 +10,9 @@ import {
 import { Restore, Open, Delete } from '@renderer/components/ui/icons';
 import type { ArchivedEntity, ExternalRef, ProjectSummary } from '@common/types';
 import {
-  ContextMenu,
-  ContextMenuContent,
   ContextMenuItem,
   ContextMenuSeparator,
-  ContextMenuTrigger,
+  ItemContextMenu,
   EntityPill,
   PROJECT_STATUS_LABELS,
   ProjectStatusIcon,
@@ -72,8 +69,6 @@ export const TrashList = forwardRef<TrashListHandle, TrashListProps>(function Tr
     return item !== undefined && selected.has(item.id);
   };
   const scroller = useRef<HTMLDivElement>(null);
-  const [menuItem, setMenuItem] = useState<ArchivedEntity | null>(null);
-  const byId = useMemo(() => new Map(items.map((item) => [item.id as string, item])), [items]);
   const virtualizer = useVirtualList({
     scrollerRef: scroller,
     count: items.length,
@@ -171,96 +166,87 @@ export const TrashList = forwardRef<TrashListHandle, TrashListProps>(function Tr
   });
 
   return (
-    <ContextMenu>
-      <ContextMenuTrigger
-        render={
-          <ScrollArea
-            className={styles.list}
-            viewportRef={scroller}
-            contentClassName={styles.viewport}
-            viewportProps={{
-              role: 'grid',
-              'aria-label': 'Trash',
-              'aria-multiselectable': true,
-              'aria-rowcount': items.length,
-              // one tab stop: the focused row, or the list while that row is scrolled away
-              tabIndex: focusedDrawn || !focusedId ? -1 : 0,
-              // tabbing into the list while its focused row is scrolled away brings that row back
-              onFocus: (event) => {
-                if (event.target === event.currentTarget && focusedId) focusRow(focusedId);
-              },
-            }}
-          />
-        }
-        onContextMenu={(event) => {
-          const row = (event.target as Element).closest<HTMLElement>('[data-trash-id]');
-          const item = row ? (byId.get(row.dataset.trashId ?? '') ?? null) : null;
-          setMenuItem(item);
-          if (!item) event.preventDefault();
-        }}
+    <ScrollArea
+      className={styles.list}
+      viewportRef={scroller}
+      contentClassName={styles.viewport}
+      viewportProps={{
+        role: 'grid',
+        'aria-label': 'Trash',
+        'aria-multiselectable': true,
+        'aria-rowcount': items.length,
+        // one tab stop: the focused row, or the list while that row is scrolled away
+        tabIndex: focusedDrawn || !focusedId ? -1 : 0,
+        // tabbing into the list while its focused row is scrolled away brings that row back
+        onFocus: (event) => {
+          if (event.target === event.currentTarget && focusedId) focusRow(focusedId);
+        },
+      }}
+    >
+      <div
+        className={styles.rows}
+        style={{ height: virtualizer.getTotalSize(), paddingTop: paddingBefore(drawn) }}
       >
-        <div
-          className={styles.rows}
-          style={{ height: virtualizer.getTotalSize(), paddingTop: paddingBefore(drawn) }}
-        >
-          {drawn.map((virtual) => {
-            const item = items[virtual.index];
-            if (!item) return null;
-            const { data, titlePills, pills } = rowOf(item);
-            return (
-              <TrashRow
-                key={virtual.key}
-                ref={(el) => {
-                  virtualizer.measureElement(el);
-                  if (el) rows.current.set(item.id, el);
-                  else rows.current.delete(item.id);
-                }}
-                data-index={virtual.index}
-                data-trash-id={item.id}
-                tabIndex={item.id === focusedId ? 0 : -1}
-                onFocus={() => {
-                  if (item.id !== chosenId) setFocusedState(item.id);
-                }}
-                aria-rowindex={virtual.index + 1}
-                item={data}
-                titlePills={titlePills}
-                selected={isSelectedAt(virtual.index)}
-                selecting={selected.size > 0}
-                joinPrev={isSelectedAt(virtual.index) && isSelectedAt(virtual.index - 1)}
-                joinNext={isSelectedAt(virtual.index) && isSelectedAt(virtual.index + 1)}
-                onSelect={onSelectedChange && ((shift) => range.toggle(item.id, shift))}
-                onOpen={() => actions.open(item)}
-                onRestore={() => actions.restore(item)}
-                onDelete={() => actions.remove(item)}
-              >
-                {pills}
-              </TrashRow>
-            );
-          })}
-        </div>
-        {footer}
-      </ContextMenuTrigger>
-      <ContextMenuContent width="sm">
-        {menuItem && (
-          <>
-            <ContextMenuItem icon={Open} shortcut="↵" onClick={() => actions.open(menuItem)}>
-              Open
-            </ContextMenuItem>
-            <ContextMenuItem icon={Restore} onClick={() => actions.restore(menuItem)}>
-              Restore
-            </ContextMenuItem>
-            <ContextMenuSeparator />
-            <ContextMenuItem
-              icon={Delete}
-              variant="destructive"
-              onClick={() => actions.remove(menuItem)}
-            >
-              Delete forever
-            </ContextMenuItem>
-          </>
-        )}
-      </ContextMenuContent>
-    </ContextMenu>
+        {drawn.map((virtual) => {
+          const item = items[virtual.index];
+          if (!item) return null;
+          const { data, titlePills, pills } = rowOf(item);
+          return (
+            <ItemContextMenu
+              key={virtual.key}
+              width="sm"
+              menu={
+                <>
+                  <ContextMenuItem icon={Open} shortcut="↵" onClick={() => actions.open(item)}>
+                    Open
+                  </ContextMenuItem>
+                  <ContextMenuItem icon={Restore} onClick={() => actions.restore(item)}>
+                    Restore
+                  </ContextMenuItem>
+                  <ContextMenuSeparator />
+                  <ContextMenuItem
+                    icon={Delete}
+                    variant="destructive"
+                    onClick={() => actions.remove(item)}
+                  >
+                    Delete forever
+                  </ContextMenuItem>
+                </>
+              }
+              render={
+                <TrashRow
+                  ref={(el) => {
+                    virtualizer.measureElement(el);
+                    if (el) rows.current.set(item.id, el);
+                    else rows.current.delete(item.id);
+                  }}
+                  data-index={virtual.index}
+                  data-trash-id={item.id}
+                  tabIndex={item.id === focusedId ? 0 : -1}
+                  onFocus={() => {
+                    if (item.id !== chosenId) setFocusedState(item.id);
+                  }}
+                  aria-rowindex={virtual.index + 1}
+                  item={data}
+                  titlePills={titlePills}
+                  selected={isSelectedAt(virtual.index)}
+                  selecting={selected.size > 0}
+                  joinPrev={isSelectedAt(virtual.index) && isSelectedAt(virtual.index - 1)}
+                  joinNext={isSelectedAt(virtual.index) && isSelectedAt(virtual.index + 1)}
+                  onSelect={onSelectedChange && ((shift) => range.toggle(item.id, shift))}
+                  onOpen={() => actions.open(item)}
+                  onRestore={() => actions.restore(item)}
+                  onDelete={() => actions.remove(item)}
+                >
+                  {pills}
+                </TrashRow>
+              }
+            />
+          );
+        })}
+      </div>
+      {footer}
+    </ScrollArea>
   );
 });
 

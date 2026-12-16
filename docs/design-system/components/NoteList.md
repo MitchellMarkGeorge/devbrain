@@ -27,7 +27,8 @@ where `notes` are core's `NoteListItem`s as they are (`NoteListRow`: a `NoteRow`
   focused row toggles it. Controlled with `selected` and `onSelectedChange` (note ids), or not,
   with `defaultSelected`. The list draws no `SelectionBar`: the page puts one over its bottom
   with the actions notes have.
-- **Menus.** Each row carries `data-note-id`, so a page's `ContextMenu` around the list finds the
-  note a right-click was on.
+- **Menus.** `rowMenu(note)` gives a row's right-click menu items: each row is the trigger of its
+  own menu (`ItemContextMenu`), so a right-click between or below the rows opens nothing. Each row
+  also carries `data-note-id`.
 - **Accessibility.** `role="grid"` with `aria-rowcount` (pass `rowCount` when a count knows the
   total) and `aria-rowindex` on each drawn row.

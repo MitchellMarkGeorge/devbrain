@@ -23,6 +23,7 @@ import type { SettablePriority } from '@common/types';
 import type { OpenableEntity } from '../../entities/EntityPill';
 import { isSynced } from '../../types';
 import { TaskRow, treeOf, type TaskRowData, type TaskRowProps, type TaskRowTree } from '../TaskRow';
+import { ItemContextMenu } from '../../ui/ContextMenu';
 import styles from './TaskList.module.css';
 
 /** One group of a grouped list: its heading, then its rows (none while `collapsed`). */
@@ -122,6 +123,11 @@ export interface TaskListBaseProps extends Omit<
   onPriorityChange?: (task: TaskRowData, priority: SettablePriority) => void;
   /** the keys that open a row's status and priority menus ("S", "P"), for its glyphs' tooltips */
   menuKeys?: TaskRowProps['menuKeys'];
+  /**
+   * the items of a row's right-click menu (`ContextMenuItem`s), drawn only while it is open; each
+   * row is its own trigger, so the space between and below them has none
+   */
+  rowMenu?: (task: TaskRowData) => ReactNode;
   /** opens a task: a click on its row, or Enter */
   onOpen?: (task: TaskRowData) => void;
   /** opens what a row's pill points at: its parent task, linked event or note, or project */
@@ -255,6 +261,7 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
     onStatusChange,
     onPriorityChange,
     menuKeys,
+    rowMenu,
     onOpen,
     onOpenEntity,
     onDueDateChange,
@@ -560,52 +567,57 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
           const id = idOf(task);
           const on = isSelectedAt(item.index);
           return (
-            <TaskRow
+            <ItemContextMenu
               key={item.key}
-              ref={(el) => {
-                virtualizer.measureElement(el);
-                if (el) rows.current.set(id, el);
-                else rows.current.delete(id);
-              }}
-              data-index={item.index}
-              data-task-id={id}
-              aria-rowindex={rowIndex}
-              compact={compact}
-              task={task}
-              tabIndex={id === focusedId ? 0 : -1}
-              onFocus={() => {
-                if (id !== chosenId) setFocused(id);
-              }}
-              selected={on}
-              selecting={selecting ?? count > 0}
-              joinPrev={on && isSelectedAt(item.index - 1)}
-              joinNext={on && isSelectedAt(item.index + 1)}
-              state={states?.[taskIndex]}
-              menuOpen={menuOpenId === id}
-              onMenuOpenChange={(open) => setMenuOpenId(open ? id : null)}
-              priorityMenuOpen={priorityMenuOpenId === id}
-              onPriorityMenuOpenChange={(open) => setPriorityMenuOpenId(open ? id : null)}
-              tree={tree}
-              subtasksShown={subtasksShown?.(task)}
-              onSubtasksShownChange={
-                onSubtasksShownChange && ((shown) => onSubtasksShownChange(task, shown))
+              menu={rowMenu?.(task)}
+              render={
+                <TaskRow
+                  ref={(el) => {
+                    virtualizer.measureElement(el);
+                    if (el) rows.current.set(id, el);
+                    else rows.current.delete(id);
+                  }}
+                  data-index={item.index}
+                  data-task-id={id}
+                  aria-rowindex={rowIndex}
+                  compact={compact}
+                  task={task}
+                  tabIndex={id === focusedId ? 0 : -1}
+                  onFocus={() => {
+                    if (id !== chosenId) setFocused(id);
+                  }}
+                  selected={on}
+                  selecting={selecting ?? count > 0}
+                  joinPrev={on && isSelectedAt(item.index - 1)}
+                  joinNext={on && isSelectedAt(item.index + 1)}
+                  state={states?.[taskIndex]}
+                  menuOpen={menuOpenId === id}
+                  onMenuOpenChange={(open) => setMenuOpenId(open ? id : null)}
+                  priorityMenuOpen={priorityMenuOpenId === id}
+                  onPriorityMenuOpenChange={(open) => setPriorityMenuOpenId(open ? id : null)}
+                  tree={tree}
+                  subtasksShown={subtasksShown?.(task)}
+                  onSubtasksShownChange={
+                    onSubtasksShownChange && ((shown) => onSubtasksShownChange(task, shown))
+                  }
+                  showProject={showProject}
+                  showParent={showParent}
+                  showLink={showLink}
+                  showKey={showKey}
+                  onSelect={(shift) => range.toggle(id, shift)}
+                  onStatusChange={onStatusChange && ((status) => onStatusChange(task, status))}
+                  menuKeys={menuKeys}
+                  onPriorityChange={
+                    onPriorityChange && ((priority) => onPriorityChange(task, priority))
+                  }
+                  onOpen={onOpen && (() => onOpen(task))}
+                  onOpenEntity={onOpenEntity}
+                  onDueDateChange={onDueDateChange && ((date) => onDueDateChange(task, date))}
+                  leaving={leaving?.includes(id)}
+                  onLeft={onLeft && (() => onLeft(task))}
+                  entering={entering?.includes(id)}
+                />
               }
-              showProject={showProject}
-              showParent={showParent}
-              showLink={showLink}
-              showKey={showKey}
-              onSelect={(shift) => range.toggle(id, shift)}
-              onStatusChange={onStatusChange && ((status) => onStatusChange(task, status))}
-              menuKeys={menuKeys}
-              onPriorityChange={
-                onPriorityChange && ((priority) => onPriorityChange(task, priority))
-              }
-              onOpen={onOpen && (() => onOpen(task))}
-              onOpenEntity={onOpenEntity}
-              onDueDateChange={onDueDateChange && ((date) => onDueDateChange(task, date))}
-              leaving={leaving?.includes(id)}
-              onLeft={onLeft && (() => onLeft(task))}
-              entering={entering?.includes(id)}
             />
           );
         })}

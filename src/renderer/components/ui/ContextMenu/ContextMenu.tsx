@@ -1,3 +1,4 @@
+import type { ReactElement, ReactNode } from 'react';
 import { ContextMenu as BaseContextMenu } from '@base-ui/react/context-menu';
 import { mergeClassName } from '../../lib/cn';
 import {
@@ -34,6 +35,33 @@ export interface ContextMenuTriggerProps extends BaseContextMenu.Trigger.Props {
  */
 export function ContextMenuTrigger(props: ContextMenuTriggerProps) {
   return <BaseContextMenu.Trigger {...props} />;
+}
+
+export interface ItemContextMenuProps {
+  /**
+   * The item: a row or a card. As a trigger's `render`, it must take a ref and spread its props
+   * onto its element.
+   */
+  render: ReactElement;
+  /** the item's menu items, drawn only while the menu is open; with none, the item has no menu */
+  menu?: ReactNode;
+  /** the menu's width (`ContextMenuContent`'s) */
+  width?: ContextMenuContentProps['width'];
+}
+
+/**
+ * One item with its own right-click menu: a list's row, a board's card. Each item of a list is its
+ * own trigger, so a right-click between or below them opens nothing. With no `menu` it draws
+ * `render` as it is.
+ */
+export function ItemContextMenu({ render, menu, width }: ItemContextMenuProps) {
+  if (menu == null || menu === false) return render;
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger render={render} />
+      <ContextMenuContent width={width}>{menu}</ContextMenuContent>
+    </ContextMenu>
+  );
 }
 
 export type ContextMenuContentProps = Omit<DropdownMenuContentProps, 'side' | 'sideOffset'>;

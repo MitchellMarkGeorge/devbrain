@@ -464,10 +464,8 @@ describe('the task page', () => {
     const row = app.container.querySelector(selector)!;
     rightClick(row);
     const favorite = await menuItem('Favorite');
-    // the trigger is the list's key scope
-    expect(document.querySelector('[data-popup-open]')).toBe(
-      row.closest('[data-key-scope="list"]'),
-    );
+    // the trigger is the row itself
+    expect(document.querySelector('[data-popup-open]')).toBe(row);
     click(favorite);
     await eventually(() =>
       expect(main.callsTo('tasks.setFavorite').map((call) => call.input)).toEqual([

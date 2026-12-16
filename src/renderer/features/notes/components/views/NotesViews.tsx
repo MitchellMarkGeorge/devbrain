@@ -1,12 +1,10 @@
-import { useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { NoteListItem } from '@common/types';
 import {
   Button,
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuTrigger,
   GroupHeading,
+  ItemContextMenu,
   NoteCard,
   NoteList,
   NoteRowSkeleton,
@@ -63,26 +61,11 @@ function useNotePages(resolved: ResolvedNotesSearch) {
   return { query, notes, more };
 }
 
-/** The menu for the row or card under the pointer; elsewhere, the browser's own is kept off. */
-function useNoteContextMenu(notes: readonly NoteListItem[]) {
-  const byId = useMemo(() => new Map(notes.map((note) => [note.id as string, note])), [notes]);
-  const [menuNote, setMenuNote] = useState<NoteListItem | null>(null);
-  const onContextMenu = (event: MouseEvent) => {
-    const row = (event.target as Element).closest<HTMLElement>('[data-note-id]');
-    const note = row ? (byId.get(row.dataset.noteId ?? '') ?? null) : null;
-    setMenuNote(note);
-    if (!note) event.preventDefault();
-  };
-  // the note as it is now, should it have changed since the menu opened
-  return { menuNote: menuNote && (byId.get(menuNote.id) ?? menuNote), onContextMenu };
-}
-
 /** The cards (Display › Cards): one grid, ungrouped, in the page's sort. */
 function NotesCards({ resolved, search, onClearFilters, onNewNote }: NotesViewProps) {
   const { query, notes, more } = useNotePages(resolved);
   const actions = useNoteActions();
   const openEntity = useOpenEntity();
-  const { menuNote, onContextMenu } = useNoteContextMenu(notes);
   const open = (note: { id: string }) => openEntity({ id: note.id });
 
   if (query.isPending) return <NotesLoading view="card" />;
@@ -96,36 +79,29 @@ function NotesCards({ resolved, search, onClearFilters, onNewNote }: NotesViewPr
       />
     );
   return (
-    <ContextMenu>
-      <ContextMenuTrigger
-        render={
-          <VirtualCardGrid
-            items={notes}
-            getKey={(note) => note.id}
-            gap="md"
-            estimateRowHeight={140 + 16}
-            aria-label="Notes"
-            onEndReached={more}
-            renderItem={(note) => (
-              <NoteCard
-                note={note}
-                data-note-id={note.id}
-                role="link"
-                aria-label={note.title || 'Untitled'}
-                onOpen={() => open(note)}
-                onOpenEntity={openEntity}
-              />
-            )}
-          />
-        }
-        onContextMenu={onContextMenu}
-      />
-      <ContextMenuContent>
-        {menuNote && (
-          <NoteMenuItems note={menuNote} actions={actions} onOpen={() => open(menuNote)} />
-        )}
-      </ContextMenuContent>
-    </ContextMenu>
+    <VirtualCardGrid
+      items={notes}
+      getKey={(note) => note.id}
+      gap="md"
+      estimateRowHeight={140 + 16}
+      aria-label="Notes"
+      onEndReached={more}
+      renderItem={(note) => (
+        <ItemContextMenu
+          render={
+            <NoteCard
+              note={note}
+              data-note-id={note.id}
+              role="link"
+              aria-label={note.title || 'Untitled'}
+              onOpen={() => open(note)}
+              onOpenEntity={openEntity}
+            />
+          }
+          menu={<NoteMenuItems note={note} actions={actions} onOpen={() => open(note)} />}
+        />
+      )}
+    />
   );
 }
 
@@ -243,12 +219,15 @@ function NoteListFrame({
   const actions = useNoteActions();
   const openEntity = useOpenEntity();
   const list = useRef<NoteListHandle<NoteListItem>>(null);
-  const { menuNote, onContextMenu } = useNoteContextMenu(notes);
   const open = (note: { id: string }) => openEntity({ id: note.id });
   const [selected, setSelected] = useState<string[]>([]);
   const selectedNotes = notes.filter((note) => selected.includes(note.id));
   // the selection bar's picker that is open: its button's, or its key's (M)
   const [picker, setPicker] = useState<ListPicker | null>(null);
+
+  const rowMenu = (note: NoteListItem) => (
+    <NoteMenuItems note={note} actions={actions} onOpen={() => open(note)} />
+  );
 
   const keys = useListCommands(list, {
     open,
@@ -263,52 +242,47 @@ function NoteListFrame({
   });
 
   return (
-    <ContextMenu>
-      <ContextMenuTrigger render={<div className={styles.region} />} onContextMenu={onContextMenu}>
-        {/* the bar is outside the list's key scope: keys on its buttons (↵ on Clear) are theirs */}
-        <KeyScope name="list" ambient commands={keys} render={<div className={styles.region} />}>
-          {groups ? (
-            <NoteList
-              ref={list}
-              groups={groups}
-              aria-label="Notes"
-              data-scroll-restoration-id="grouped-note-list"
-              selected={selected}
-              onSelectedChange={setSelected}
-              onOpen={open}
-              onOpenEntity={openEntity}
-            />
-          ) : (
-            <NoteList
-              ref={list}
-              notes={notes}
-              aria-label="Notes"
-              data-scroll-restoration-id="note-list"
-              selected={selected}
-              onSelectedChange={setSelected}
-              onOpen={open}
-              onOpenEntity={openEntity}
-              onEndReached={onEndReached}
-            />
-          )}
-        </KeyScope>
-        <NotesSelectionBar
-          notes={selectedNotes}
-          actions={actions}
-          picker={picker}
-          onPickerChange={setPicker}
-          onClear={() => {
-            setSelected([]);
-            // the bar is going: focus back to the list's focused row
-            list.current?.moveFocus(0);
-          }}
-        />
-      </ContextMenuTrigger>
-      <ContextMenuContent>
-        {menuNote && (
-          <NoteMenuItems note={menuNote} actions={actions} onOpen={() => open(menuNote)} />
+    <div className={styles.region}>
+      {/* the bar is outside the list's key scope: keys on its buttons (↵ on Clear) are theirs */}
+      <KeyScope name="list" ambient commands={keys} render={<div className={styles.region} />}>
+        {groups ? (
+          <NoteList
+            ref={list}
+            groups={groups}
+            aria-label="Notes"
+            data-scroll-restoration-id="grouped-note-list"
+            selected={selected}
+            onSelectedChange={setSelected}
+            onOpen={open}
+            onOpenEntity={openEntity}
+            rowMenu={rowMenu}
+          />
+        ) : (
+          <NoteList
+            ref={list}
+            notes={notes}
+            aria-label="Notes"
+            data-scroll-restoration-id="note-list"
+            selected={selected}
+            onSelectedChange={setSelected}
+            onOpen={open}
+            onOpenEntity={openEntity}
+            rowMenu={rowMenu}
+            onEndReached={onEndReached}
+          />
         )}
-      </ContextMenuContent>
-    </ContextMenu>
+      </KeyScope>
+      <NotesSelectionBar
+        notes={selectedNotes}
+        actions={actions}
+        picker={picker}
+        onPickerChange={setPicker}
+        onClear={() => {
+          setSelected([]);
+          // the bar is going: focus back to the list's focused row
+          list.current?.moveFocus(0);
+        }}
+      />
+    </div>
   );
 }

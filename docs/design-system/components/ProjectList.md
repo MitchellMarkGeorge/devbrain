@@ -28,8 +28,9 @@ Rows are `row-height` (36px), so the virtualizer's estimate is exact.
   focused row toggles it. Controlled with `selected` and `onSelectedChange` (project ids), or not,
   with `defaultSelected`. The list draws no `SelectionBar`: the page puts one over its bottom with
   the actions projects have.
-- **Menus.** Each row carries `data-project-id`, so a page's `ContextMenu` around the list finds
-  the project a right-click was on.
+- **Menus.** `rowMenu(project)` gives a row's right-click menu items: each row is the trigger of
+  its own menu (`ItemContextMenu`), so a right-click between or below the rows opens nothing. Each
+  row also carries `data-project-id`.
 - **Accessibility.** `role="grid"` with `aria-rowcount` (pass `rowCount` when a count knows the
   total) and `aria-rowindex` on each drawn row.
 - Stories: `Default`, `Selected`, `Long` (1,000 rows), `Grouped` (by status).
