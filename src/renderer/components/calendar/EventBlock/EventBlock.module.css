@@ -4,7 +4,8 @@
    * An event: its calendar's colour as a soft tint over the panel (`event-tint-amount`: 16% in
    * light, 28% in dark, where a mix toward near-black loses the hue), the colour's 3px bar at
    * its start, 6px corners and no outline; the title 12px medium in `foreground-strong`, the time
-   * under it in the secondary grey. Pointed at (or its card open), the tint deepens
+   * under it in the body colour, `foreground` (the secondary grey fell to 2.8:1 on some synced
+   * calendars' colours in dark). Pointed at (or its card open), the tint deepens
    * (`event-tint-amount-hover`: 24%, 36% in dark).
    */
   .block {
@@ -46,9 +47,7 @@
     box-shadow: var(--shadow-lift);
   }
   .block:focus-visible {
-    box-shadow:
-      0 0 0 2px var(--panel),
-      0 0 0 4px var(--focus-ring);
+    box-shadow: var(--shadow-focus);
     transition: none;
   }
   .bar {
@@ -85,7 +84,7 @@
     align-items: center;
     gap: var(--space-1-5);
     min-width: 0;
-    color: var(--muted-foreground);
+    color: var(--foreground);
     font-weight: var(--font-weight-normal);
     white-space: nowrap;
   }
@@ -132,9 +131,7 @@
       var(--shadow-lift);
   }
   .task:focus-visible {
-    box-shadow:
-      0 0 0 2px var(--panel),
-      0 0 0 4px var(--focus-ring);
+    box-shadow: var(--shadow-focus);
   }
   /* focus time: neutral, a dashed edge */
   .focus {
@@ -216,9 +213,7 @@
     box-shadow: var(--shadow-lift);
   }
   .allDay:focus-visible {
-    box-shadow:
-      0 0 0 2px var(--panel),
-      0 0 0 4px var(--focus-ring);
+    box-shadow: var(--shadow-focus);
     transition: none;
   }
   .chipTitle {

@@ -16,14 +16,12 @@ import {
   type IconComponent,
   Created,
 } from '@renderer/components/ui/icons';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import {
   ListDisplay,
   ListFilterButton,
   ListFilterRow,
   PageToolbar,
-  ProjectGlyph,
   PriorityIcon,
   StatusIcon,
   ToggleGroup,
@@ -33,8 +31,7 @@ import {
   type ListToolbarOption,
 } from '@renderer/components';
 import type { AppSettings } from '@common/types';
-import { trpc } from '@renderer/ipc';
-import { useProjectOptions } from '../../hooks/use-project-options';
+import { useProjectFilterField } from '../../hooks/use-project-options';
 import { useTasksSearch } from '../../hooks/use-tasks-search';
 import styles from './TasksView.module.css';
 import { listParam } from '@renderer/shared/lib/search-params';
@@ -62,6 +59,7 @@ import {
   type StatusScope,
   type TasksSearch,
 } from '../../api/search';
+import { useSettings } from '@renderer/shared/hooks/use-settings';
 
 type SetSearch = (patch: Partial<TasksSearch>) => void;
 
@@ -165,7 +163,9 @@ function useTaskFilterFields(
   setSearch: SetSearch,
 ): { fields: ListFilterField[]; clear: () => void } {
   const { project: fixedProject } = useTasksSearch();
-  const projects = useProjectOptions();
+  const project = useProjectFilterField(resolved.project, (project) =>
+    setSearch({ project: listParam(project as ProjectFilter[]) }),
+  );
   const fields: ListFilterField[] = [];
   if (resolved.scope !== 'focus') {
     fields.push({
@@ -175,7 +175,7 @@ function useTaskFilterFields(
       options: STATUS_FILTERS.map((status) => ({
         value: status,
         label: STATUS_FILTER_LABELS[status],
-        icon: <StatusIcon status={STATUS_OF[status]} />,
+        icon: <StatusIcon status={STATUS_OF[status]} decorative />,
       })),
       multiple: true,
       value: resolved.statuses,
@@ -190,7 +190,7 @@ function useTaskFilterFields(
       options: PRIORITY_FILTERS.map((priority) => ({
         value: priority,
         label: PRIORITY_FILTER_LABELS[priority],
-        icon: <PriorityIcon priority={PRIORITY_OF[priority]} />,
+        icon: <PriorityIcon priority={PRIORITY_OF[priority]} decorative />,
       })),
       multiple: true,
       value: resolved.priority,
@@ -204,6 +204,8 @@ function useTaskFilterFields(
         value: due,
         label: DUE_FILTER_LABELS[due],
         icon: DUE_ICONS[due],
+        // overdue in its tone, in the Filter menus
+        color: due === 'overdue' ? 'var(--status-overdue)' : undefined,
       })),
       value: resolved.due,
       onChange: (due) => setSearch({ due: due as DueFilter | undefined }),
@@ -231,25 +233,7 @@ function useTaskFilterFields(
       onChange: (scheduled) => setSearch({ scheduled: scheduled as ScheduledFilter | undefined }),
     },
   );
-  if (!fixedProject) {
-    fields.push({
-      id: 'project',
-      label: 'Project',
-      icon: Projects,
-      search: 'Search projects…',
-      options: [
-        ...projects.map((project) => ({
-          value: project.id,
-          label: project.name,
-          icon: <ProjectGlyph color={project.color} />,
-        })),
-        { value: 'none', label: 'No project', icon: None },
-      ],
-      multiple: true,
-      value: resolved.project,
-      onChange: (project) => setSearch({ project: listParam(project as ProjectFilter[]) }),
-    });
-  }
+  if (!fixedProject) fields.push(project);
 
   // the view is not one of the filters: Clear keeps it
   return { fields, clear: () => setSearch(CLEAR_FILTERS) };
@@ -270,7 +254,7 @@ function FocusViews({
 }) {
   const compact = useWorkspaceShell().size === 'compact';
   const { now } = useFormat();
-  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
+  const settings = useSettings();
   const defaultPeriod = settings.tasks.focusPeriod;
   const { period } = resolved.focusPeriod;
   return (
@@ -303,7 +287,7 @@ function StatusViews({
   resolved: ResolvedTasksSearch;
   setSearch: SetSearch;
 }) {
-  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
+  const settings = useSettings();
   // the view the page shows with none in the URL: Open, or All with completed tasks shown
   const defaultStatus = resolveTasksSearch({}, settings).status;
   return (

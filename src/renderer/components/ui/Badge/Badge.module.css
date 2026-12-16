@@ -47,7 +47,7 @@
     color: var(--on-primary);
   }
   .secondary {
-    background: var(--secondary);
+    background: var(--control-fill);
     color: var(--foreground);
   }
   .destructive {

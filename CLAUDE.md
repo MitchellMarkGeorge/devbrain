@@ -123,10 +123,25 @@ holds a copy of the data that lags the cache by a render, and draws a frame with
 - Load data with hooks in the component that draws it: `useQuery`, `useInfiniteQuery`, or a
   custom hook wrapping them.
 - For a list of queries whose length varies (one per group, per column), use `useQueries` in the
-  parent. It has no infinite form: page by giving each query the number of pages to load (as
-  the tasks page's `groupTasksQuery` does), not by mounting a component per query.
+  parent. It has no infinite form: page by giving each query the number of pages to load, not by
+  mounting a component per query. A grouped list does this through `useGroupedPages`
+  (`shared/hooks`), as the tasks, notes and projects group views do.
 - An effect tied to something drawn (a heading coming into view) goes in the component that draws
   it, not in a wrapper around it.
+- Draw an item from a read of that item, never by finding it in a list read for something else.
+  A list is paged, so the item may be on a page not loaded, and the list may not be loaded yet,
+  which draws a placeholder ("Workspace", the default colour) for a frame. The open workspace is
+  `workspaces.current`, any other `workspaces.get`. What an item shows of a related one comes with
+  it, as a task carries its `project` and an event its `calendar`. Finding a row in the list you
+  draw (a picker's options, a row's menu) is fine.
+- Never load every page of a list. A part shows the pages it has and loads the next as it is
+  reached; what it needs beyond them it reads by id (a filter's chosen projects, `projects.get`), asks core to
+  search (a picker's `search.search`), or asks core to filter (the group view's project groups,
+  `withTasks`).
+- A loader's priming is gone once nothing has drawn the query for `gcTime` (5 minutes), and a
+  route already shown reruns its loader in the background, without waiting. Small queries drawn
+  app-wide that a part draws again on mounting (the workspaces, the settings) are kept for good:
+  `seedQueryCache` gives them `gcTime: Infinity`.
 
 ## Dialogs
 
@@ -162,10 +177,11 @@ and the hook does the rest. `docs/renderer/routing.md` ("Sheets") is the design 
   prop (`show`, `close`, `accepts`), passed down as a prop, not through a context. `EntitySheet`
   picks the content by the id's prefix: a new kind of sheet is added there.
 - The page's loader reads the sheet's item: `sheet` is in the route's `loaderDeps`, and the
-  loader ends with `loadSheet` (`sheets/load-sheet.ts`), which primes what the item's sheet draws
-  from. The router keeps the page as it was until then, so a sheet draws whole on its first frame,
-  with no skeleton and no section arriving late. A query a sheet's section adds is added to
-  `loadSheet` too; the content still reads its own data, with the same queries.
+  loader gives `loadPage` `primeSheet` (`sheets/load-sheet.ts`) beside its own reads, which primes
+  what the item's sheet draws from. The router keeps the page as it was until then (100ms at
+  most), so a sheet usually draws whole on its first frame, with no skeleton and no section
+  arriving late; slower, it opens on its own loading state. A query a sheet's section adds is added
+  to `primeSheet` too; the content still reads its own data, with the same queries.
 - A change to how sheets behave is covered in `src/renderer/tests/routing` (×, Esc, Back after a
   close, another item, a link-opened sheet).
 
@@ -266,9 +282,27 @@ The renderer routes with TanStack Router: file routes in `src/renderer/routes`, 
   calls `workspaces.open`: to switch, navigate to the workspace's link (`/app/<id>`). The renderer
   never chooses a workspace on its own; main picks the window's first URL (`initialRoute`).
 - **Loaders read the open workspace.** A page's loader only primes React Query
-  (`queryClient.query({ ...options, staleTime: 'static' })`; `ensureQueryData` and `fetchQuery`
-  are deprecated) and runs after the workspace is open; it never opens one, and needs no check
-  of its own: a preload into another workspace is stopped before it runs.
+  (`queryClient.query({ ...options, staleTime: 'static' })`) and runs after the workspace is open;
+  it never opens one, and needs no check of its own: a preload into another workspace is stopped
+  before it runs.
+  - `ensureQueryData`, `fetchQuery` and `prefetchQuery` are deprecated. To start a read without
+    waiting, use `query(…).catch(noop)`.
+  - A query that changes with no navigation and can be off screen when it does (the workspace
+    lists) is primed with `staleTime: Infinity`: `'static'` would draw it as it was after it was
+    marked out of date.
+- **One loading rule for every page.** Its loader is `loadPage` (`shared/api/loaders.ts`): it
+  starts the page's reads (and its sheet's, `primeSheet`) and waits for them `PAGE_LOAD_WAIT_MS`
+  (100ms) at most, never failing. Then the page draws itself: its frame at once, and whatever
+  hasn't arrived in its own loading state, from its components' skeletons. No route has a pending
+  page but the workspace's splash. A page suspends only on what is always there, through the hooks
+  that say so: `useSettings` and `useOpenWorkspace` (`shared/hooks`). Anything else it reads with a plain query, and a detail page
+  shows its own not-found. `tests/routing/pending.test.ts` holds
+  every page to it; `docs/renderer/routing.md` ("Loading") is the design note.
+- **Errors follow the same rule.** A read that fails shows its error where what it read would have
+  drawn (`LoadError`, `shared/components`), with Retry reading that again, and the page's frame
+  stays; a page never throws a failed read to the route. `RouteErrorPage` is only the safety net
+  for a render that throws. `tests/routing/errors.test.ts` covers it; `docs/renderer/routing.md`
+  ("Errors") is the design note.
 - **One router**, made once in `main.tsx` (`createAppRouter`), never made again or unmounted. Tests
   make one per test over memory history and the fake main (`src/renderer/tests/routing`).
 - **One splash**: `/app/$workspaceId`'s pending component, shown while it opens a workspace

@@ -364,9 +364,7 @@ describe('an integration’s page', () => {
     click(control('Connect Linear')!);
     await eventually(() => expect(document.body.textContent).toContain('Linear’s sign-in page'));
     click(byText(document.body, 'button', 'Sign in with Linear'));
-    await eventually(() =>
-      expect(document.body.textContent).toContain('Finish signing in in your browser'),
-    );
+    await eventually(() => expect(document.body.textContent).toContain('Continue in your browser'));
     expect(main.callsTo('integrations.connect')[0].input).toEqual({
       auth: 'oauth',
       provider: 'linear',
@@ -455,9 +453,7 @@ describe('an integration’s page', () => {
     });
     await eventually(() => expect(notice('int_google')).toBeDefined());
     click(byText(notice('int_google')!, 'button', 'Reconnect'));
-    await eventually(() =>
-      expect(document.body.textContent).toContain('Finish signing in in your browser'),
-    );
+    await eventually(() => expect(document.body.textContent).toContain('Continue in your browser'));
     expect(main.callsTo('integrations.reconnect')[0].input).toEqual({
       auth: 'oauth',
       id: 'int_google',
@@ -469,7 +465,7 @@ describe('an integration’s page', () => {
     click(byText(document.body, 'button', 'Cancel'));
     await eventually(() => expect(main.callsTo('integrations.cancelConnect')).toHaveLength(1));
     await eventually(() =>
-      expect(document.body.textContent).not.toContain('Finish signing in in your browser'),
+      expect(document.body.textContent).not.toContain('Continue in your browser'),
     );
     await eventually(() =>
       expect(control('Sync events from me@home.example')!.hasAttribute('data-disabled')).toBe(
@@ -504,7 +500,7 @@ describe('an integration’s page', () => {
       expect(document.body.textContent).toContain('Couldn’t connect Google Calendar'),
     );
     expect(document.body.textContent).toContain('DevBrain needs to see your calendars');
-    expect(document.body.textContent).not.toContain('Finish signing in in your browser');
+    expect(document.body.textContent).not.toContain('Continue in your browser');
     // nothing was connected
     expect(account('int_google')).toBeUndefined();
 
@@ -642,7 +638,12 @@ describe('the integrations index', () => {
     await eventually(() => expect(row('Linear')).toBeDefined());
     expect(row('Linear')!.textContent).toContain('Connect');
     expect(row('Linear')!.textContent).toContain('Issues assigned to you');
-    // Connect, a button on the row, connects from here
+    // Connect, a button on the row, connects from here; named for its provider, as there are several
+    expect(
+      [...document.querySelectorAll('button')]
+        .filter((button) => button.textContent === 'Connect')
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual(expect.arrayContaining(['Connect Linear', 'Connect Google Calendar']));
     click(byText(row('Linear')!, 'button', 'Connect'));
     await eventually(() => expect(document.body.textContent).toContain('Linear’s sign-in page'));
     expect(app.path()).toBe(`/app/${WORK}/settings/integrations`);

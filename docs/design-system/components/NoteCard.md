@@ -9,3 +9,4 @@ A note as a card, drawn from core's `NoteListItem` as it is (`note`, typed `Note
 - **Opening it:** `onOpen` opens the note on a click (not on its pill) or on Enter while the card itself is focused; `onOpenEntity` opens what the pill points at, with its summary (pages pass the app's `useOpenEntity()`).
 - **As a link** (`render={<a href=… />}`): it keeps the card's look, with no underline.
 - **Motion.** The edge on hover in `duration-fast`; nothing else moves. Story **Reduced motion**, on the Motion toolbar's `reduce`.
+- **Loading.** `NoteCardSkeleton`, drawn on the card's own classes (its 140px height, padding and surface): the glyph and title, two preview lines, then the pill and the time at the foot (story **Loading**).

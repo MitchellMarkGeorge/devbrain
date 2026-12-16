@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useParams, useRouterState } from '@tanstack/react-router';
 import { DateTime } from 'luxon';
 import { AnimatePresence } from 'motion/react';
@@ -19,7 +19,9 @@ import {
   resolveTasksSearch,
 } from '@renderer/features/tasks/api/search';
 import { trpc } from '@renderer/ipc';
+import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
+import { useSettings } from '@renderer/shared/hooks/use-settings';
 
 // The figures at the end of the sidebar's pages (docs/design-system/proposals/quiet/sidebar.md):
 // each page that carries one is an item of its own, which reads its figure itself, so a figure that
@@ -51,7 +53,7 @@ function useFocusCount(searchOf: SearchOf): number | undefined {
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   // the day it counts on: it moves at midnight, and the period with it
   const { now } = useFormat('day');
-  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
+  const settings = useSettings();
   const path = `/app/${workspaceId}/focus`;
   // the page's own search while it is shown, so the figure follows a filter as it is set; on
   // another page, the one it was left with. Before it has been shown, the Focus period setting's
@@ -68,7 +70,8 @@ function useFocusCount(searchOf: SearchOf): number | undefined {
     settings,
     'focus',
   );
-  return useQuery(focusCountQuery(resolved, now)).data;
+  // a new filter's count keeps the last one shown until it arrives, so the figure never blanks
+  return useQuery({ ...focusCountQuery(resolved, now), placeholderData: keepPreviousData }).data;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -107,14 +110,16 @@ export function CalendarItem(props: PageItemProps) {
 export function SidebarMeetingCard() {
   const format = useFormat('minute');
   const openEntity = useOpenEntity();
-  const calendars = useQuery(trpc.calendars.list.queryOptions()).data;
   // through main, which checks the link (docs/security/untrusted-content.md)
-  const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
+  // a meeting link that can't be opened says so, rather than Join doing nothing
+  const { mutate: openUrl } = useMutation({
+    ...trpc.workspace.openUrl.mutationOptions(),
+    onError: useMutationErrorToast('Couldn’t open the meeting link'),
+  });
   const now = format.now.getTime();
   const meeting = useMeetingsAhead(format.now).find(
     (m) => m.event.meetingUrl && m.start.getTime() - now <= CARD_BEFORE,
   );
-  const calendar = meeting && calendars?.find((c) => c.id === meeting.event.calendarId);
   // it sinks away as the meeting starts, rather than vanishing (SidebarUpNext's exit)
   return (
     <AnimatePresence>
@@ -123,7 +128,10 @@ export function SidebarMeetingCard() {
           key={meeting.key}
           title={meeting.event.title}
           when={`${relativeTime(meeting.start.getTime() - now)} · ${format.formatTime(meeting.start)}`}
-          color={resolveColor(meeting.event.color) ?? resolveColor(calendar?.color, 'green')!}
+          color={
+            resolveColor(meeting.event.color) ??
+            resolveColor(meeting.event.calendar.color, 'green')!
+          }
           onOpen={() =>
             openEntity({
               id: meeting.event.id,

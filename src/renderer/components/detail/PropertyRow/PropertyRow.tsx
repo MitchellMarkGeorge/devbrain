@@ -148,17 +148,36 @@ export function PropertyAddMenu({ items, onAdd }: PropertyAddMenuProps) {
 export interface PropertyGroupProps extends Omit<ComponentPropsWithoutRef<'section'>, 'title'> {
   /** its name, a quiet label over it: "Properties", "Linked", "Linear" */
   label: string;
+  /**
+   * its name's heading level: 2 (the default) in a page's rail, beside the sections under the
+   * page's title (its h1); 3 where the group sits under an h2
+   */
+  headingLevel?: 2 | 3;
+  /**
+   * `false`: no heading, drawn or hidden. The group stays a `section` named by its label
+   * (`aria-label`), a region a screen reader finds by name. A `PropertyRail`'s groups, parted by its
+   * hairlines instead
+   */
+  heading?: boolean;
 }
 
 /**
- * A named group of a page's rail: its label in the secondary grey, then its `PropertyList`. The
- * rail is a plain column of these, with no card around them: the values are pills, so they need no
- * frame.
+ * A named group of properties: its label in the secondary grey, a heading, then its `PropertyList`.
+ * In a page's rail (`PropertyRail`) it draws no heading (`heading={false}`), named by its
+ * `aria-label` alone.
  */
-export function PropertyGroup({ label, className, children, ...props }: PropertyGroupProps) {
+export function PropertyGroup({
+  label,
+  headingLevel = 2,
+  heading = true,
+  className,
+  children,
+  ...props
+}: PropertyGroupProps) {
+  const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
     <section aria-label={label} className={cn(styles.group, className)} {...props}>
-      <span className={styles.groupLabel}>{label}</span>
+      {heading && <Heading className={styles.groupLabel}>{label}</Heading>}
       {children}
     </section>
   );
@@ -199,16 +218,43 @@ export const PropertyValue = forwardRef<HTMLSpanElement, PropertyValueProps>(fun
   );
 });
 
-export type PropertyListProps = ComponentPropsWithoutRef<'dl'>;
+export interface PropertyListProps extends ComponentPropsWithoutRef<'dl'> {
+  /**
+   * `rows` (the default, a sheet's): an 88px name, then the value beside it. `stacked` (a page's
+   * rail, in its `PropertyRail`): each name over its value, so the value has the column's width
+   */
+  layout?: 'rows' | 'stacked';
+}
 
 /**
- * A sheet's (and a page's rail's) properties as rows: each a `PropertyItem`, an 88px name in the
- * secondary grey, then its value, a button that opens its picker. Where there is no room for the
- * rows (a narrow page), `PropertyRow` draws the same properties as pills.
+ * A sheet's (and a page's rail's) properties: each a `PropertyItem` or `PropertyField`, a name in
+ * the secondary grey and its value. As rows (a sheet), the name in an 88px column beside the value;
+ * stacked (a page's rail), the name over it. Where there is no room for the rail (a narrow page),
+ * `PropertyRow` draws the same properties as pills.
  */
-export function PropertyList({ className, ...props }: PropertyListProps) {
-  return <dl className={cn(styles.list, className)} {...props} />;
+export function PropertyList({ layout = 'rows', className, ...props }: PropertyListProps) {
+  return (
+    <dl
+      className={cn(styles.list, layout === 'stacked' && styles.stacked, className)}
+      data-layout={layout}
+      {...props}
+    />
+  );
 }
+
+export type PropertyRailProps = ComponentPropsWithoutRef<'div'>;
+
+/**
+ * A detail page's rail as a card: its `PropertyGroup`s (labels hidden, lists stacked) in one card,
+ * a hairline between them. The card is `rail-card` outlined in `rail-card-edge`: the card ground in
+ * light, the field's fill in the control's ring in dark. Its children are the groups, and only the groups.
+ */
+export const PropertyRail = forwardRef<HTMLDivElement, PropertyRailProps>(function PropertyRail(
+  { className, ...props },
+  ref,
+) {
+  return <div ref={ref} className={cn(styles.rail, className)} {...props} />;
+});
 
 export interface PropertyItemProps extends useRender.ComponentProps<'button'> {
   /** the property's name: "Status", "Due date" */

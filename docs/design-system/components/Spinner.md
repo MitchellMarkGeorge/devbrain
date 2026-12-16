@@ -8,7 +8,7 @@ known, its skeleton.
   words): a 2px track in the text's colour at 20%, with its top quarter in the text's
   colour itself (`currentColor`), so it takes the colour of where it sits: `foreground` in a
   dialog, `muted-foreground` beside quiet words.
-- **Its words:** say beside it what is being waited for ("Finish signing in in your browser…"),
+- **Its words:** say beside it what is being waited for ("Continue in your browser…"),
   and leave `label` out, which hides it from screen readers. Alone, give it a `label`
   ("Loading"), which names it as an image.
 

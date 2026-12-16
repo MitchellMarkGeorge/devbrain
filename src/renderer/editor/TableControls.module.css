@@ -9,11 +9,11 @@
   position: absolute;
   pointer-events: auto;
 }
-/* where a dragged column or row lands, or where the + inserts one: the selection's blue */
+/* where a dragged column or row lands, or where the + inserts one: the selection's colour, the accent */
 .line {
   position: absolute;
   border-radius: 1px;
-  background: var(--swatch-blue);
+  background: var(--accent);
   pointer-events: none;
 }
 /* the table's bar, under its bottom right corner, its right edge on the table's */

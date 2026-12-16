@@ -1,5 +1,5 @@
 import { SortDescending, SortAscending, None, Filter, Display, Close, Add } from '../../ui/icons';
-import type { ReactNode } from 'react';
+import { isValidElement, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { Button } from '../../ui/Button';
 import {
@@ -21,7 +21,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '../../ui/DropdownMenu';
-import type { IconSource } from '../../ui/Icon';
+import { renderIcon, type IconSource } from '../../ui/Icon';
 import { IconButton } from '../../ui/IconButton';
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/Popover';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../../ui/Select';
@@ -33,6 +33,19 @@ export interface ListToolbarOption<Value extends string = string> {
   value: Value;
   label: string;
   icon?: IconSource;
+  /**
+   * a CSS colour for an icon from `ui/icons` (`var(--status-overdue)` for Overdue), in the
+   * menus; a node (a `StatusIcon`) keeps its own
+   */
+  color?: string;
+}
+
+/** An option's icon in its colour: an icon component tinted, a node as it is. */
+function optionIcon(option: ListToolbarOption, size: number): IconSource {
+  if (option.color === undefined || option.icon == null || isValidElement(option.icon)) {
+    return option.icon;
+  }
+  return renderIcon(option.icon, size, option.color);
 }
 
 interface ListFilterFieldBase {
@@ -45,6 +58,15 @@ interface ListFilterFieldBase {
    * field whose values are the user's own, and so may be many
    */
   search?: string;
+  /**
+   * the app answers the search row rather than the menu filtering `options` itself: for values
+   * the app loads a page of (projects), it searches for what is typed and passes what it found as
+   * `options`, the values filtered to among them so they keep their labels. With `onQueryChange`.
+   */
+  query?: string;
+  onQueryChange?: (query: string) => void;
+  /** a search the app is answering hasn't answered yet: the empty list says "Searching…" */
+  searching?: boolean;
 }
 
 /** A field that holds one value (Due): its values are a choice of one. */
@@ -86,28 +108,12 @@ export function filterSummary(field: ListFilterField): { text: string; more: num
   return { text: labels[0] ?? '', more: values.length - 1 };
 }
 
-/**
- * A field's summary, in a chip or a menu: the text is cut with "…" before "+2" is. Two values are
- * marked (`data-two`), the second apart from the first: a chip short of room drops the second for
- * "+1" before any of its text is cut (`[data-compact]`, set as the row is laid out).
- */
+/** A field's summary, in a chip or a menu: the text is cut with "…" before "+2" is. */
 function FieldSummary({ field, className }: { field: ListFilterField; className?: string }) {
   const { text, more } = filterSummary(field);
-  const two = valuesOf(field).length === 2;
-  // "High, Medium" as "High" and ", Medium"
-  const comma = two ? text.indexOf(', ') : -1;
   return (
-    <span className={cn(styles.summary, className)} data-two={comma > 0 ? '' : undefined}>
-      <span data-summary-text="" className={styles.summaryText}>
-        {comma > 0 ? (
-          <>
-            {text.slice(0, comma)}
-            <span className={styles.rest}>{text.slice(comma)}</span>
-          </>
-        ) : (
-          text
-        )}
-      </span>
+    <span className={cn(styles.summary, className)}>
+      <span className={styles.summaryText}>{text}</span>
       {more > 0 && <span className={styles.more}> +{more}</span>}
     </span>
   );
@@ -146,7 +152,7 @@ function FieldValues({ field, any }: { field: ListFilterField; any?: boolean }) 
         <DropdownMenuCheckboxItem
           key={option.value}
           indicator="control"
-          icon={option.icon}
+          icon={optionIcon(option, 16)}
           checked={field.value.includes(option.value)}
           onCheckedChange={(checked) => field.onChange(toggled(field, option.value, checked))}
         >
@@ -168,7 +174,7 @@ function FieldValues({ field, any }: { field: ListFilterField; any?: boolean }) 
         <DropdownMenuRadioItem
           key={option.value}
           value={option.value}
-          icon={option.icon}
+          icon={optionIcon(option, 16)}
           indicator="control"
           closeOnClick={false}
         >
@@ -182,15 +188,28 @@ function FieldValues({ field, any }: { field: ListFilterField; any?: boolean }) 
     <>
       <DropdownMenuSearch aria-label={field.search} placeholder={field.search} />
       <DropdownMenuList>{values}</DropdownMenuList>
-      <DropdownMenuEmpty>No matches</DropdownMenuEmpty>
+      <DropdownMenuEmpty>{field.searching ? 'Searching…' : 'No matches'}</DropdownMenuEmpty>
     </>
   );
 }
 
 /** Makes the menu or submenu inside it searchable, for a field with a search row. */
 function Searchable({ field, children }: { field: ListFilterField; children: ReactNode }) {
-  // typing in the search row filters this field's values only
   if (field.search === undefined) return children;
+  // the app answers what is typed: the menu shows its options as they are
+  if (field.onQueryChange !== undefined) {
+    return (
+      <DropdownMenuFilter
+        value={field.query ?? ''}
+        onValueChange={field.onQueryChange}
+        filter={null}
+        autoHighlight
+      >
+        {children}
+      </DropdownMenuFilter>
+    );
+  }
+  // typing in the search row filters this field's values only
   return <DropdownMenuFilter autoHighlight>{children}</DropdownMenuFilter>;
 }
 
@@ -284,8 +303,11 @@ export function ListFilterButton({ fields, defaultOpen, onClear }: ListFilterBut
 }
 
 /**
- * A filter that is set, on the filters' row: a capsule on the control surface, "Project **Auth
- * Overhaul**" and its ×. Its words open the field's values straight away; its × removes it.
+ * A filter that is set, on the filters' row: a capsule on the control surface, the field's icon
+ * and name, a thin line, the value's words, then its ×: "[icon] Project │ **Auth Overhaul**". The
+ * value draws no glyph of its own: the field's icon is the chip's one picture. All but the × is
+ * one button, opening the field's values; the × removes it. The icon and the line are decorative:
+ * the button is named "Project Auth Overhaul", as its words.
  */
 function FilterRowChip({ field }: { field: ListFilterField }) {
   return (
@@ -295,7 +317,12 @@ function FilterRowChip({ field }: { field: ListFilterField }) {
           <DropdownMenuTrigger
             render={
               <button type="button" className={styles.rowChipValue}>
-                {field.label} <FieldSummary field={field} className={styles.rowChipSummary} />
+                <span className={styles.rowChipField}>
+                  {renderIcon(field.icon, 12)}
+                  {field.label}
+                </span>{' '}
+                <span className={styles.rowChipLine} aria-hidden />
+                <FieldSummary field={field} className={styles.rowChipSummary} />
               </button>
             }
           />

@@ -260,16 +260,16 @@
     outline-offset: 1px;
   }
   /* pointed at, today stays red, a step deeper (`item-hover` would wash out its white number) */
-  .today:not(.outside, .rangeMiddle) button.dayButton:hover {
+  .today:not(.outside) button.dayButton:hover {
     background: color-mix(in oklab, var(--now-indicator) 85%, black);
   }
   .today.outside .dayButton {
     background: transparent;
     color: var(--muted-foreground);
   }
-  /* today in a range: the range's own fill, with a red number */
-  .today.rangeMiddle .dayButton {
-    background: transparent;
-    color: var(--now-indicator);
-  }
+  /*
+   * today in a range's middle keeps its chip on the band: a red number on the band's fill was
+   * 3.7:1 in dark and 4.3:1 in light, under the 4.5:1 text needs; the white number on the chip is
+   * 4.8:1 (`npm run contrast`, `white` on `now-indicator`)
+   */
 }

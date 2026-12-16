@@ -335,6 +335,14 @@ describe('the calendar page', () => {
       'value',
       'Room 4B',
     );
+    // its pills are named with what they show, as the time pills are ("Date: Mon, Jun 22")
+    const pillNames = [...sheet()!.querySelectorAll('[aria-label]')].map((el) =>
+      el.getAttribute('aria-label'),
+    );
+    expect(pillNames).toContain('Date: Mon, Jun 22');
+    expect(pillNames.some((name) => /^Repeat: \S/.test(name ?? ''))).toBe(true);
+    expect(pillNames.some((name) => /^Calendar: \S/.test(name ?? ''))).toBe(true);
+    expect(pillNames).not.toContain('Date');
     // a drag in it selects text rather than swiping it away
     expect(sheet()!.hasAttribute('data-base-ui-swipe-ignore')).toBe(true);
     app.router.history.back();
@@ -450,6 +458,9 @@ describe('the calendar page', () => {
     const href = app.router.state.location.href;
     click(eventEl('Design Review')!);
     await eventually(() => expect(card()?.textContent).toContain('Design Review'));
+    // the card's popup is named by the event's title
+    const labelledBy = card()!.getAttribute('aria-labelledby')!;
+    expect(document.getElementById(labelledBy)?.textContent).toBe('Design Review');
     // its calendar and place; Join for its link
     expect(card()!.textContent).toContain('Work');
     expect(card()!.textContent).toContain('Room 4B');
@@ -499,9 +510,9 @@ describe('the calendar page', () => {
     click(eventEl('Design Review')!);
     await eventually(() => expect(card()?.textContent).toContain('Design Review'));
     click(trash('Delete event'));
-    await eventually(() => expect(document.body.textContent).toContain('Delete Design Review?'));
+    await eventually(() => expect(document.body.textContent).toContain('Delete “Design Review”?'));
     expect(main.callsTo('events.delete')).toHaveLength(0);
-    click(byText(document.body, 'button', 'Delete Event'));
+    click(byText(document.body, 'button', 'Delete event'));
     await eventually(() =>
       expect(main.callsTo('events.delete').map((call) => call.input)).toEqual([
         { id: 'evt_review' },
@@ -557,6 +568,31 @@ describe('the calendar page', () => {
     await eventually(() => expect(card()).not.toBeNull());
     click(byText(card()!, 'button', 'Open'));
     await eventually(() => expect(search(app).get('sheet')).toBe('tsk_guide'));
+  });
+
+  it('offers no Mark done on a synced task’s card, whose status is its provider’s', async () => {
+    const tasks = new FakeTasks([
+      fakeTask('tsk_linear', 'Fix the token refresh race', {
+        dueDate: day(1),
+        external: {
+          provider: Provider.LINEAR,
+          state: LinkState.SYNCED,
+          key: 'ENG-124',
+          url: 'https://linear.app/devbrain/issue/ENG-124',
+          statusLabel: 'Todo',
+          priorityLabel: null,
+          lastSyncedAt: new Date(),
+        },
+      }),
+    ]);
+    const main = mainWith(store(), tasks);
+    startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22` });
+    await eventually(() => expect(eventEl('Fix the token refresh race')).toBeDefined());
+    click(eventEl('Fix the token refresh race')!);
+    await eventually(() => expect(card()?.textContent).toContain('Fix the token refresh race'));
+    const labels = [...card()!.querySelectorAll('button')].map((button) => button.textContent);
+    expect(labels).not.toContain('Mark done');
+    expect(labels).toContain('Schedule');
   });
 
   it('gives each item opened in the sheet a history entry, so Back returns to the one before', async () => {
@@ -692,7 +728,7 @@ describe('the calendar page', () => {
     location.blur();
 
     const dialog = () => document.querySelector<HTMLElement>('[data-testid="scope-dialog"]');
-    await eventually(() => expect(dialog()?.textContent).toContain('Change a recurring event'));
+    await eventually(() => expect(dialog()?.textContent).toContain('Change “Daily Standup”?'));
     expect(dialog()!.textContent).toContain('This event');
     expect(dialog()!.textContent).toContain('This and following events');
     expect(dialog()!.textContent).toContain('All events');
@@ -795,7 +831,7 @@ describe('the calendar page', () => {
 
     element.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     const dialog = () => document.querySelector<HTMLElement>('[data-testid="scope-dialog"]');
-    await eventually(() => expect(dialog()?.textContent).toContain('Change a recurring event'));
+    await eventually(() => expect(dialog()?.textContent).toContain('Change “Daily Standup”?'));
     click(byText(dialog()!, '[role="radio"], label, button', 'All events'));
     click(byText(dialog()!, 'button', 'Save'));
     await eventually(() =>
@@ -836,8 +872,8 @@ describe('the calendar page', () => {
     );
     await eventMenu();
     click(await menuItem('Delete event'));
-    await eventually(() => expect(document.body.textContent).toContain('Delete Design Review?'));
-    click(byText(document.body, 'button', 'Delete Event'));
+    await eventually(() => expect(document.body.textContent).toContain('Delete “Design Review”?'));
+    click(byText(document.body, 'button', 'Delete event'));
     await eventually(() => expect(main.callsTo('events.delete')).toHaveLength(1));
     expect(main.callsTo('events.delete')[0].input).toEqual({ id: 'evt_review' });
     await eventually(() => expect(search(app).get('sheet')).toBeNull());
@@ -910,12 +946,16 @@ describe('the calendar page', () => {
     // the week's tasks only: Monday 22 up to Monday 29
     expect(eventEl('Ship auth overhaul')).toBeUndefined();
     expect(eventEl('Tidy the runbook')).toBeUndefined();
-    expect(
-      main.callsTo('tasks.list').map((call) => (call.input as { filter: unknown }).filter),
-    ).toContainEqual({
-      dueAfter: parseDateString('2026-06-21'),
-      dueBefore: parseDateString('2026-06-29'),
+    expect(main.callsTo('tasks.listDueBetween').map((call) => call.input)).toContainEqual({
+      start: parseDateString('2026-06-22'),
+      end: parseDateString('2026-06-29'),
     });
+    // one read, never tasks.list's pages
+    expect(
+      main
+        .callsTo('tasks.list')
+        .filter((call) => (call.input as { filter?: { dueAfter?: string } }).filter?.dueAfter),
+    ).toEqual([]);
 
     openInSheet(eventEl('Write PKCE migration guide')!);
     await eventually(() => expect(search(app).get('sheet')).toBe('tsk_guide'));
@@ -980,9 +1020,12 @@ describe('the calendar page', () => {
     await eventually(() => expect(button()?.textContent).toBe('To schedule3'));
     click(button());
     const list = () => document.querySelector<HTMLElement>('[data-testid="calendar-to-schedule"]');
+    // as read aloud: the count after a comma that only a screen reader hears
     const headings = () => [...list()!.querySelectorAll('h3')].map((h) => h.textContent);
     await eventually(() => expect(list()).not.toBeNull());
-    await eventually(() => expect(headings()).toEqual(['Overdue1', 'This week1', 'No date1']));
+    await eventually(() =>
+      expect(headings()).toEqual(['Overdue, 1', 'This week, 1', 'No date, 1']),
+    );
     expect(list()!.textContent).not.toContain('Plan the offsite');
     // a row's second line: its project and subtasks done; a row with nothing to add has one line
     const row = (title: string) => byText(list()!, 'li', title)!;
@@ -998,14 +1041,16 @@ describe('the calendar page', () => {
       expect(byText(document.body, '[role="menuitemradio"]', 'Project')).not.toBeNull(),
     );
     click(byText(document.body, '[role="menuitemradio"]', 'Project'));
-    await eventually(() => expect(headings()).toEqual(['Auth overhaul1', 'No project2']));
+    await eventually(() => expect(headings()).toEqual(['Auth overhaul, 1', 'No project, 2']));
     expect(row('Refactor token refresh').textContent).not.toContain('Auth overhaul');
     click(document.querySelector('button[aria-label="Group by: Project"]'));
     await eventually(() =>
       expect(byText(document.body, '[role="menuitemradio"]', 'Due date')).not.toBeNull(),
     );
     click(byText(document.body, '[role="menuitemradio"]', 'Due date'));
-    await eventually(() => expect(headings()).toEqual(['Overdue1', 'This week1', 'No date1']));
+    await eventually(() =>
+      expect(headings()).toEqual(['Overdue, 1', 'This week, 1', 'No date, 1']),
+    );
 
     // the search is the app's: every open task it finds, waiting or not, by when it's due; a
     // done one is left out
@@ -1013,7 +1058,7 @@ describe('the calendar page', () => {
       document.querySelector<HTMLInputElement>('input[aria-label="Search tasks"]')!,
       'audit',
     );
-    await eventually(() => expect(headings()).toEqual(['This week1', 'Later1']));
+    await eventually(() => expect(headings()).toEqual(['This week, 1', 'Later, 1']));
     expect(main.callsTo('search.search').map((call) => call.input)).toContainEqual({
       query: 'audit',
       entityType: ['task'],
@@ -1928,7 +1973,7 @@ describe('the calendar page', () => {
     setInput(dialog()!.querySelector('input[aria-label="Title"]')!, 'PKCE rollout sync');
     // the description in the rich text editor, as the event's sheet shows it
     editorOf(dialog()!).chain().focus().insertContent('Check the flag on mobile').run();
-    click(byText(dialog()!, 'button', 'Create Event'));
+    click(byText(dialog()!, 'button', 'Create event'));
     await eventually(() => expect(main.callsTo('events.create')).toHaveLength(1));
     // Wednesday 9:00, for the setting's 30 minutes, on the first local calendar
     expect(main.callsTo('events.create')[0].input).toEqual({

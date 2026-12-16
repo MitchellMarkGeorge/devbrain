@@ -41,7 +41,7 @@ export function ProjectMenu({ project, actions, onTrash }: ProjectMenuProps) {
     ipc.projects.toMarkdown
       .query({ id: project.id })
       .then((markdown) => navigator.clipboard.writeText(markdown))
-      .then(() => toast({ tone: 'success', title: 'Copied' }))
+      .then(() => toast({ tone: 'success', title: 'Copied as Markdown' }))
       .catch((error: unknown) => showError(error, 'Couldn’t copy the project'));
 
   return (

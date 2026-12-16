@@ -2,17 +2,18 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { Projects } from '@renderer/components/ui/icons';
 import { toDateString } from '@common/dates';
-import type { Calendar, Project } from '@common/types';
+import type { Project } from '@common/types';
 import {
   Button,
+  glyphColor,
   HomeCards,
   HomeMeetingRow,
   HomeRow,
   HomeRowNote,
   HomeSection,
+  Icon,
   NoteCard,
   Progress,
-  ProjectGlyph,
   PROJECT_STATUS_LABELS,
   ProviderTile,
   resolveColor,
@@ -68,10 +69,8 @@ function useGoTo() {
 function MeetingsSection({ section }: { section: Section<'meetings'> }) {
   const goTo = useGoTo();
   const openEntity = useOpenEntity();
-  const calendars = useQuery(trpc.calendars.list.queryOptions()).data;
   // through main, which checks the link (docs/security/untrusted-content.md)
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
-  const colorOf = (id: string) => calendars?.find((c: Calendar) => c.id === id)?.color;
   // time scheduled for tasks is on the day beside the meetings: the section is then the schedule
   const mixed = section.rows.some(({ meeting }) => 'block' in meeting);
   return (
@@ -110,7 +109,7 @@ function MeetingsSection({ section }: { section: Section<'meetings'> }) {
           <HomeMeetingRow
             key={meeting.key}
             event={{ ...meeting.event, startAt: meeting.start, endAt: meeting.end }}
-            calendarColor={colorOf(meeting.event.calendarId)}
+            calendarColor={meeting.event.calendar.color}
             current={current}
             muted={muted}
             onJoin={
@@ -194,7 +193,9 @@ function HomeProjectRow({ project }: { project: Project }) {
   const overdue = project.dueDate !== null && project.dueDate < toDateString(format.now);
   return (
     <HomeRow
-      icon={<ProjectGlyph color={resolveColor(project.color, 'blue') ?? 'blue'} />}
+      icon={
+        <Icon icon={Projects} style={{ color: glyphColor(resolveColor(project.color, 'blue')) }} />
+      }
       title={project.title}
       meta={
         project.dueDate ? dueText(project.dueDate, format) : PROJECT_STATUS_LABELS[project.status]
@@ -232,17 +233,20 @@ function NotesSection({ section }: { section: Section<'notes'> }) {
   );
 }
 
-const SETUP: Record<SetupStep, { title: string; description: string }> = {
+const SETUP: Record<SetupStep, { title: string; description: string; action: string }> = {
   calendar: {
     title: 'Connect Google Calendar',
+    action: 'Connect Google Calendar',
     description: 'Your meetings show up here, and move to the top just before they start.',
   },
   linear: {
     title: 'Connect Linear',
+    action: 'Connect Linear',
     description: 'Issues assigned to you show up as tasks, and stay in sync.',
   },
   project: {
     title: 'Start a project',
+    action: 'Create a project',
     description: 'Group tasks and notes toward a goal, and see its progress here.',
   },
 };
@@ -273,6 +277,8 @@ function GetStartedSection({ steps }: { steps: SetupStep[] }) {
           action={
             <Button
               size="sm"
+              // what it connects or creates: the section shows several
+              aria-label={SETUP[step].action}
               onClick={() => (step === 'project' ? createProject() : goTo('integrations'))}
             >
               {step === 'project' ? 'Create' : 'Connect'}

@@ -44,7 +44,7 @@ export function SetDueDateButton({
           </Button>
         }
       />
-      <PopoverContent size="auto" align="end">
+      <PopoverContent size="auto" align="end" aria-label="Due date">
         <DatePicker
           today={now}
           onChange={(date) => {

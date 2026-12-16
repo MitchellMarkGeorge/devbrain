@@ -86,7 +86,7 @@ The three durations and two curves stay. Two durations and one curve are added.
   place. Only a drop on the board animates, as you're watching that card.
 - **The property rail turning into pills** on a narrow page: it's a layout, not an event.
 - **Loading.** Skeletons hold the layout and pulse gently (as today); nothing animates in when
-  the data arrives.
+  the data arrives. Under reduced motion they hold still (`Skeleton.md`).
 - **Theme changes:** instant, as the system's own switch is.
 
 ## Building it: CSS, and Motion where it earns its place

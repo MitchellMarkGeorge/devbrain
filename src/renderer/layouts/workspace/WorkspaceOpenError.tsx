@@ -15,8 +15,8 @@ import styles from '@renderer/features/onboarding/page/Onboarding.module.css';
 /**
  * The workspace the URL names couldn't be opened (the /app/$workspaceId route's error): why, by
  * core's error code, and the way back. When the open failed before anything closed (a missing
- * folder, an unknown workspace), the workspace open before still is, and Go Back returns to it;
- * when it failed after (a migration), none is open, and Choose a Workspace goes to onboarding.
+ * folder, an unknown workspace), the workspace open before still is, and Go back returns to it;
+ * when it failed after (a migration), none is open, and Choose a workspace goes to onboarding.
  */
 export function WorkspaceOpenError({ error }: ErrorComponentProps) {
   const router = useRouter();
@@ -24,13 +24,19 @@ export function WorkspaceOpenError({ error }: ErrorComponentProps) {
   // Back to the workspace still open, which is another workspace than the one the URL names
   const { canGoBack } = useHistoryPosition({ acrossWorkspaces: true });
   const { workspaceId } = useParams({ strict: false });
-  const list = useQuery(trpc.workspaces.list.queryOptions());
   const showLogFile = useMutation(trpc.app.showLogFile.mutationOptions());
-  const name = list.data?.items.find((workspace) => workspace.id === workspaceId)?.name ?? null;
+  // the workspace the URL names, read as its open started; none when no such workspace is listed
+  const name =
+    useQuery({
+      ...trpc.workspaces.get.queryOptions({ id: workspaceId! }),
+      enabled: workspaceId !== undefined,
+      retry: false,
+    }).data?.name ?? null;
   const copy = openFailure(error, name);
   const code = ipcErrorCode(error);
-  const openId = useQuery(trpc.workspaces.current.queryOptions()).data?.id ?? null;
-  const openName = list.data?.items.find((workspace) => workspace.id === openId)?.name;
+  const open = useQuery(trpc.workspaces.current.queryOptions()).data ?? null;
+  const openId = open?.id ?? null;
+  const openName = open?.name;
 
   const goBack = () => {
     if (canGoBack) router.history.back();
@@ -48,21 +54,21 @@ export function WorkspaceOpenError({ error }: ErrorComponentProps) {
       <div className={styles.actions}>
         {openId && openId !== workspaceId ? (
           <Button icon={ArrowLeft} onClick={goBack}>
-            {openName ? `Back to ${openName}` : 'Go Back'}
+            {openName ? `Back to ${openName}` : 'Go back'}
           </Button>
         ) : (
           <Button icon={Workspaces} onClick={() => navigate({ to: '/onboarding' })}>
-            Choose a Workspace
+            Choose a workspace
           </Button>
         )}
         {code === 'workspace_migration' || code === 'internal' ? (
           <Button icon={Log} onClick={() => showLogFile.mutate()}>
-            Show Log File
+            Show log file
           </Button>
         ) : (
           code !== 'not_found' && (
             <Button icon={Reload} variant="ghost" onClick={() => router.invalidate()}>
-              Try Again
+              Try again
             </Button>
           )
         )}

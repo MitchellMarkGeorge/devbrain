@@ -1,6 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority } from '@common/types';
 import { TooltipProvider } from '../../ui/Tooltip';
+import { useState } from 'react';
+import { Projects as ProjectsIcon } from '../../ui/icons';
+import { ProjectGlyph } from '../../entities/ProjectPicker';
+import { ListFilterButton } from './ListToolbar';
 import { DemoHeader, type DemoHeaderProps } from './fixtures';
 
 /*
@@ -102,8 +106,9 @@ export const QuietHeaderLight: Story = {
 };
 
 /**
- * Filters set: a row of their own under the views (`ListFilterRow`), a chip each ("Priority
- * **High**" and its ×), then "+ Filter" and "Clear". The row wraps rather than hiding chips.
+ * Filters set: a row of their own under the views (`ListFilterRow`), a chip each (the field's
+ * icon and name, a thin line, the value's glyph and **High**, then its ×), then "+ Filter" and
+ * "Clear". The row wraps rather than hiding chips.
  */
 export const QuietFiltered: Story = {
   name: 'Quiet header, filtered',
@@ -125,4 +130,66 @@ export const ReducedMotion: Story = {
   ...QuietFiltered,
   name: 'Reduced motion',
   globals: { motion: 'reduce' },
+};
+
+const EVERY_KIND = {
+  priority: [String(TaskPriority.HIGH), String(TaskPriority.MEDIUM)],
+  due: 'overdue',
+  source: 'external',
+  project: ['Auth Overhaul', 'API Gateway v2', 'AI Action Items'],
+};
+
+/**
+ * A chip for each kind of field: the field's icon and name, the line, then the value's words, with
+ * no glyph of the value's own ("High, Medium", "Overdue", "Synced", "Auth Overhaul +2").
+ */
+export const Chips: Story = {
+  render: () => <Header filters={EVERY_KIND} />,
+};
+export const ChipsLight: Story = {
+  name: 'Chips (light)',
+  globals: { theme: 'light' },
+  render: () => <Header filters={EVERY_KIND} />,
+};
+
+const SEARCHED = ['Auth Overhaul', 'API Gateway v2', 'Analytics', 'Admin Console'];
+
+/**
+ * A field whose search the app answers (`query`, `onQueryChange`): the menu shows `options` as
+ * given, here the projects whose names start with what is typed, the one filtered to kept first.
+ * Typing "zz" finds nothing; `searching` would say "Searching…" until the app answers.
+ */
+export const AppSearch: Story = {
+  render: function AppSearch() {
+    const [query, setQuery] = useState('');
+    const [value, setValue] = useState<string[]>(['Auth Overhaul']);
+    const found = SEARCHED.filter((name) => name.toLowerCase().startsWith(query.toLowerCase()));
+    const options = [...value, ...found.filter((name) => !value.includes(name))];
+    return (
+      <div style={{ minHeight: 420, padding: 16, display: 'flex', justifyContent: 'flex-end' }}>
+        <ListFilterButton
+          defaultOpen
+          onClear={() => setValue([])}
+          fields={[
+            {
+              id: 'project',
+              label: 'Project',
+              icon: ProjectsIcon,
+              search: 'Search projects…',
+              query,
+              onQueryChange: setQuery,
+              options: options.map((name) => ({
+                value: name,
+                label: name,
+                icon: <ProjectGlyph color="blue" />,
+              })),
+              multiple: true,
+              value,
+              onChange: setValue,
+            },
+          ]}
+        />
+      </div>
+    );
+  },
 };

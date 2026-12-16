@@ -132,15 +132,16 @@ function ImportSummaryDialog({
           </ScrollArea>
         )}
         <DialogFooter>
-          <DialogClose render={<Button variant="ghost" />}>Close</DialogClose>
+          <DialogClose render={<Button />}>Close</DialogClose>
           {summary.created > 0 && (
             <Button
+              variant="primary"
               onClick={() => {
                 modal.onOpenChange(false);
                 onView();
               }}
             >
-              {kind === 'tasks' ? 'View Tasks' : 'View Notes'}
+              {kind === 'tasks' ? 'View tasks' : 'View notes'}
             </Button>
           )}
         </DialogFooter>

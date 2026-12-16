@@ -23,6 +23,8 @@ export interface TaskNoteSectionProps {
    * note: "Task note" is in the page's "+ Add" and "…" menus
    */
   compact?: boolean;
+  /** its heading's level: 2 on the task page, under its title (an h1); 3 in a sheet */
+  headingLevel?: 2 | 3;
 }
 
 /** A task's note: the one whose `linkedTaskId` is the task. */
@@ -56,7 +58,7 @@ export function useAddTaskNote(task: Pick<Task, 'id' | 'title' | 'projectId'>) {
  * the task page a quiet `TaskNoteRow` (its title and when it was edited, as a mention row), left out
  * without a note; in the task sheet its `TaskNoteCard`, or "+ Add a task note".
  */
-export function TaskNoteSection({ task, compact = false }: TaskNoteSectionProps) {
+export function TaskNoteSection({ task, compact = false, headingLevel }: TaskNoteSectionProps) {
   const openEntity = useOpenEntity();
   const { formatRelative } = useFormat('minute');
   const notes = useQuery(taskNoteQuery(task.id));
@@ -70,7 +72,7 @@ export function TaskNoteSection({ task, compact = false }: TaskNoteSectionProps)
   if (!compact) {
     if (!note) return null;
     return (
-      <DetailSection spacing="page" tone="quiet" title="Task note">
+      <DetailSection spacing="page" tone="quiet" headingLevel={headingLevel} title="Task note">
         <TaskNoteRow
           title={note.title || 'Untitled'}
           updated={formatRelative(note.updatedAt)}
@@ -81,7 +83,7 @@ export function TaskNoteSection({ task, compact = false }: TaskNoteSectionProps)
   }
 
   return (
-    <DetailSection spacing="sheet" title="Task note">
+    <DetailSection spacing="sheet" headingLevel={headingLevel} title="Task note">
       {note ? (
         <TaskNoteCard
           title={note.title || 'Untitled'}

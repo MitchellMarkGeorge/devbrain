@@ -102,6 +102,16 @@ describe('resolveColour', () => {
     expect(colour.alpha).toBeCloseTo(0.05);
   });
 
+  it('reads a percentage held in a var()', () => {
+    const withAmount = new Map([...vars, ['amount', '75%'], ['alias', 'var(--amount)']]);
+    expect(
+      formatHex(clip(resolveColour('color-mix(in oklab, white var(--alias), black)', withAmount))),
+    ).toBe(hex('color-mix(in oklab, white 75%, black)'));
+    expect(() => resolveColour('color-mix(in oklab, white var(--nope), black)', vars)).toThrow(
+      /--nope is not defined/,
+    );
+  });
+
   it('reads a mix nested in a mix', () => {
     expect(
       hex('color-mix(in oklab, color-mix(in oklab, white 50%, black) 100%, transparent)'),

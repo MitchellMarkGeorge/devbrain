@@ -46,6 +46,12 @@ const BROWSER_PAGE_TOKENS = ['panel', 'foreground', 'foreground-strong', 'muted-
 const tokens = JSON.parse(readFileSync(SOURCE, 'utf8')) as Tokens;
 
 const NAMES = new Set(tokens.color.tokens.map((t) => t.name));
+// a name given twice (a palette step added again in a merge) would write two declarations
+const twice = tokens.color.tokens.filter(
+  (t, i, all) => all.findIndex((u) => u.name === t.name) < i,
+);
+if (twice.length)
+  throw new Error(`Colour tokens named twice: ${twice.map((t) => t.name).join(', ')}`);
 
 /**
  * A token's CSS value. `{name}` is another token; `{name} / 10%` (or a CSS colour such as
@@ -128,8 +134,7 @@ const lines: string[] = [
       ['xl', 20, 28],
       ['2xl', 24, 32],
       ['3xl', 30, 36],
-      // titles by job: a section's, a page's or a detail's, Home's greeting
-      ['title-section', 24, 32],
+      // titles by job: a page's or a detail's, Home's greeting
       ['title-page', 28, 36],
       ['title-greeting', 36, 44],
       // a create dialog's title, typed in a large borderless field
@@ -143,7 +148,6 @@ const lines: string[] = [
   '  --font-weight-medium: 500;',
   '  --font-weight-semibold: 600;',
   '  --tracking-tight: -0.025em;',
-  '  --tracking-widest: 0.1em;',
 ];
 
 for (const [family, title] of [
@@ -178,7 +182,6 @@ lines.push(
   ...domain
     .filter((t) => typeof t.value === 'string')
     .map((t) => `  --${t.name}: ${resolve(t.value, 'dark')};`),
-  '  --platform-github: var(--neutral-200);',
   '}',
 );
 

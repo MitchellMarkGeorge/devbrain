@@ -1,0 +1,29 @@
+/* A project's identity tile. See docs/design-system/components/ProjectTile.md */
+@layer components {
+  .tile {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: color-mix(in oklab, var(--tile) 14%, transparent);
+    /* its colour as a glyph draws it (`entity-glyph-amount`: darker on white, so green and amber
+       keep 3:1) */
+    color: color-mix(in oklab, var(--tile) var(--entity-glyph-amount), black);
+    outline: none;
+  }
+  button.tile {
+    cursor: pointer;
+    transition: background-color var(--duration-fast);
+  }
+  button.tile:hover,
+  button.tile[data-popup-open] {
+    background: color-mix(in oklab, var(--tile) 22%, transparent);
+  }
+  button.tile:focus-visible {
+    box-shadow: var(--shadow-focus);
+  }
+}

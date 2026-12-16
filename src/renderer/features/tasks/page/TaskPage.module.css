@@ -15,14 +15,11 @@
   display: flex;
   flex-direction: column;
 }
-/*
- * the content and the rail on their first baselines: the rail's first label level with the
- * title's text
- */
+/* the content and the rail at their tops: the rail's card level with the title's line */
 .layout {
   display: flex;
   gap: var(--space-12);
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: center;
 }
 .content {
@@ -55,4 +52,20 @@
  */
 .description {
   --editor-min-height: 0;
+}
+
+/*
+ * TaskPageLoading: the page while it loads. The title's bar sits in a box of the title's line
+ * height, and the narrow page's pills in a row of the pill rows' spacing, so nothing moves when
+ * the task arrives.
+ */
+.pendingTitle {
+  display: flex;
+  align-items: center;
+  height: var(--text-title-page-leading);
+}
+.pendingPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
 }

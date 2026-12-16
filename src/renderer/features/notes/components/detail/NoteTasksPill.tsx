@@ -100,14 +100,15 @@ export function NoteTasksPill({ noteId, onNewTask, onOpenTask }: NoteTasksPillPr
             />
           ))}
           {query.hasNextPage && (
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="ghost"
               className={styles.more}
               disabled={query.isFetchingNextPage}
               onClick={() => query.fetchNextPage()}
             >
               Show more
-            </button>
+            </Button>
           )}
         </ContextMenuTrigger>
         <ContextMenuContent>

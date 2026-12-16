@@ -9,7 +9,8 @@ import { ImportErrorDialog } from '../components/ImportErrorDialog';
 /**
  * "Open Existing Folder…" / "Open folder…": asks main for a folder (workspaces.importFolder adds
  * it to the list), then goes to the workspace, which opens it. A cancelled dialog does nothing;
- * a folder that can't be added shows why, in a dialog (`useModals`).
+ * one already in the list opens that workspace; a folder that can't be added shows why, in a dialog
+ * (`useModals`).
  */
 export function useOpenFolder(): { run: () => void; pending: boolean } {
   const navigate = useNavigate();
@@ -23,8 +24,13 @@ export function useOpenFolder(): { run: () => void; pending: boolean } {
       },
       onError: (error) => {
         const failure = importFailure(error);
+        // already one of the workspaces: what was wanted is that workspace open, so open it
+        if (failure.alreadyAdded) {
+          goTo(failure.alreadyAdded);
+          return;
+        }
         modals.open((props) => (
-          <ImportErrorDialog {...props} failure={failure} onChooseAnother={run} onOpen={goTo} />
+          <ImportErrorDialog {...props} failure={failure} onChooseAnother={run} />
         ));
       },
     }),

@@ -10,6 +10,8 @@ so are the task row and its group (`QuietRows.tsx`), and notes and projects as r
 phase 2, so their stories are built from the real components in `src/renderer/components` instead,
 as are **Sheets**'.
 
+The filters' row chips: [filter chips](filter-chips.md).
+
 How things move: [motion](motion.md). The icons: [icons](icons.md). How this ships: the [implementation plan](implementation-plan.md).
 
 ## Tasks
@@ -164,6 +166,9 @@ docked tray. The design above combines them: the full-width week, cards for even
 | --------------------------------------- | --------------------------------- | ---------------------------------------- |
 | ![Today](task-page-before.png)          | ![Task page, dark](task-page.png) | ![Task page, light](task-page-light.png) |
 
+**The rail as a card (Phase 4, built):** the rail's properties stacked in a card, with no group
+headings. See [the rail as a card](rail-card.md).
+
 - **Two columns, centred together:** the content (at most 680px) and a 272px rail, 48px apart,
   the rail keeping to the top as the content scrolls. Today's page is one column with the
   properties as a row of pills under the title, which wraps ("7 mentions" alone on a second line).
@@ -272,6 +277,9 @@ this page can be the one that isn't.
 | ---------------------------------- | ---------------------------- | ----------------------------------------- |
 | ![Today](project-page-before.png)  | ![Project](project-page.png) | ![Project, light](project-page-light.png) |
 
+**The rail as a card (Phase 4, built):** the Overview's rail in the same card as the task page's.
+See [the rail as a card](rail-card.md).
+
 - **Laid out as a task's page:** the project as a document in the centred column, a rail of cards
   beside it. A page that shows one thing reads the same whether it's a task or a project.
 - **The tabs** (Overview, Tasks, Notes, with counts) are the Tasks page's views at the top of the
@@ -301,7 +309,7 @@ this page can be the one that isn't.
 - **Laid out as the task page is now:** a content column and a rail where the page is wide, pill
   rows under the name where it's narrow, switching on the page's own width (`usePageSize()`,
   `data-page-size`), not the window's. The rail is the task page's plain column of named groups,
-  not the cards drawn above.
+  not the cards drawn above (since Phase 4, the task page's card: [the rail as a card](rail-card.md)).
 - **A quiet rail: only what's needed.** One Properties list (status, start, due, Progress, and
   Overdue only when some tasks are), then for a synced project the task page's Linear group (the
   project, opening it in Linear, and when it last synced, or that edits stay in DevBrain once

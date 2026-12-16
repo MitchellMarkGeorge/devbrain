@@ -1,10 +1,8 @@
 import {
-  Calendar,
   CalendarDate,
   Tasks,
   None,
   Time,
-  Projects,
   Cards,
   Checklist,
   Edited,
@@ -24,10 +22,9 @@ import {
   ListFilterRow,
   PageToolbar,
   type ListFilterField,
-  ProjectGlyph,
   type ListToolbarOption,
 } from '@renderer/components';
-import { useProjectOptions } from '@renderer/features/tasks/hooks/use-project-options';
+import { useProjectFilterField } from '@renderer/features/tasks/hooks/use-project-options';
 import {
   CLEAR_FILTERS,
   EDITED_FILTERS,
@@ -102,7 +99,9 @@ function useNoteFilterFields(
   resolved: ResolvedNotesSearch,
   setSearch: SetSearch,
 ): { fields: ListFilterField[]; clear: () => void } {
-  const projects = useProjectOptions();
+  const project = useProjectFilterField(resolved.project, (project) =>
+    setSearch({ project: listParam(project as (ProjectId | 'none')[]) }),
+  );
   const fields: ListFilterField[] = [
     {
       id: 'type',
@@ -121,11 +120,8 @@ function useNoteFilterFields(
       id: 'edited',
       label: 'Edited',
       icon: Edited,
-      options: EDITED_FILTERS.map((edited) => ({
-        value: edited,
-        label: EDITED_LABELS[edited],
-        icon: Calendar,
-      })),
+      // no glyph: the same calendar on each value said nothing the field's pencil doesn't
+      options: EDITED_FILTERS.map((edited) => ({ value: edited, label: EDITED_LABELS[edited] })),
       value: resolved.edited,
       onChange: (edited) => setSearch({ edited: edited as EditedFilter | undefined }),
     },
@@ -140,23 +136,7 @@ function useNoteFilterFields(
       value: resolved.tasks,
       onChange: (tasks) => setSearch({ tasks: tasks as TasksFilter | undefined }),
     },
-    {
-      id: 'project',
-      label: 'Project',
-      icon: Projects,
-      search: 'Search projects…',
-      options: [
-        ...projects.map((project) => ({
-          value: project.id,
-          label: project.name,
-          icon: <ProjectGlyph color={project.color} />,
-        })),
-        { value: 'none', label: 'No project', icon: None },
-      ],
-      multiple: true,
-      value: resolved.project,
-      onChange: (project) => setSearch({ project: listParam(project as (ProjectId | 'none')[]) }),
-    },
+    project,
   ];
   return { fields, clear: () => setSearch(CLEAR_FILTERS) };
 }

@@ -63,18 +63,43 @@
     gap: var(--space-1-5);
   }
   .groupLabel {
-    color: var(--placeholder-foreground);
+    margin: 0;
+    color: var(--muted-foreground);
     font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
   /*
    * in a rail, the names step back behind the values: 12px, as the pills' labels, in the
-   * placeholder grey (short labels beside the values that carry the meaning; 3:1 is enough)
+   * secondary grey. A label is text the user reads to know what a value is, so it holds 4.5:1;
+   * the placeholder grey's 3:1 is for placeholders only
    */
   .group .label {
-    color: var(--placeholder-foreground);
+    color: var(--muted-foreground);
     font-size: var(--text-xs);
     line-height: var(--text-xs-leading);
   }
+  /*
+   * PropertyRail: a detail page's rail as a card, 16px in, 12px corners; the card ground in light,
+   * the field's fill in the control's ring in dark (`rail-card`, `rail-card-edge`). Its groups are parted by a hairline,
+   * the card's 16px either side of it
+   */
+  .rail {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-4);
+    border-radius: var(--radius-xl);
+    background: var(--rail-card);
+    box-shadow: inset 0 0 0 1px var(--rail-card-edge);
+  }
+  /* in the card a group has no heading: its gap parts its list and the "+ Add" ending it */
+  .rail .group {
+    gap: var(--space-3);
+  }
+  .rail > * + * {
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border);
+  }
+
   /* "Synced 3 min ago", "Edits stay in DevBrain" */
   .note {
     color: var(--muted-foreground);
@@ -170,5 +195,40 @@
   .value[data-tone='overdue'],
   .field[data-tone='overdue'] {
     color: var(--date-overdue);
+  }
+
+  /*
+   * stacked (a page's rail): each name over its value, 12px under the value above it and 4px over
+   * its own; the value starts at the column's edge, as the name does (a pill's capsule at the edge,
+   * its glyph 8px in), so a read-only value's glyph, or its words where it has none, sits 8px in too
+   */
+  .stacked {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .stacked .label {
+    margin-top: var(--space-3);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs-leading);
+  }
+  .stacked .label:first-child {
+    margin-top: 0;
+  }
+  .stacked .cell {
+    margin-top: var(--space-1);
+  }
+  .stacked .field {
+    min-height: 0;
+  }
+  .stacked .value {
+    margin-left: 0;
+  }
+  .stacked .plainValue {
+    padding-left: var(--space-2);
+  }
+  .stacked .plainGlyph:empty {
+    display: none;
   }
 }

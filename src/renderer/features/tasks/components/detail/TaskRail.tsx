@@ -4,6 +4,7 @@ import {
   PropertyField,
   PropertyGroup,
   PropertyList,
+  PropertyRail,
   PropertyValue,
   PROVIDER_LABELS,
   providerOf,
@@ -14,10 +15,11 @@ import { useTaskPills, type TaskPropertiesProps } from './TaskProperties';
 import styles from './TaskRail.module.css';
 
 /**
- * The rail beside a task page's content, where the page is wide enough for it: a plain column of
- * named groups (`PropertyGroup`), with no card around them, each property a row of its name and
- * the pill the page draws it with (`useTaskPills`), so it reads as the pill rows under the title
- * do, the same pills in a column. Only what is set has a row; "+ Add" at its foot adds the rest.
+ * The rail beside a task page's content, where the page is wide enough for it: a card
+ * (`PropertyRail`) of named groups (`PropertyGroup`, with no headings, each named by its `aria-label`, a
+ * hairline between them), each property its name over the pill the page draws it with
+ * (`useTaskPills`), so it reads as the pill rows under the title do, the same pills in a column.
+ * Only what is set is there; "+ Add" ends Properties and adds the rest.
  *
  * - **Properties**: status, priority, start, due, project, the time scheduled.
  * - **Linked**: the event or note it links to (its row named "Event" or "Note"), and its pull
@@ -31,9 +33,9 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
   const external = pills.external;
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
   return (
-    <div className={[styles.rail, className].filter(Boolean).join(' ')}>
-      <PropertyGroup label="Properties">
-        <PropertyList>
+    <PropertyRail className={className}>
+      <PropertyGroup label="Properties" heading={false}>
+        <PropertyList layout="stacked">
           <PropertyField label="Status">{pills.status}</PropertyField>
           {pills.priority && <PropertyField label="Priority">{pills.priority}</PropertyField>}
           {pills.start && <PropertyField label="Start">{pills.start}</PropertyField>}
@@ -41,10 +43,15 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
           {pills.project && <PropertyField label="Project">{pills.project}</PropertyField>}
           {pills.scheduled && <PropertyField label="Scheduled">{pills.scheduled}</PropertyField>}
         </PropertyList>
+        {pills.addItems.length > 0 && (
+          <div className={styles.add}>
+            <PropertyAddMenu items={pills.addItems} onAdd={pills.onAdd} />
+          </div>
+        )}
       </PropertyGroup>
       {(pills.hasLink || pills.pullRequest) && (
-        <PropertyGroup label="Linked">
-          <PropertyList>
+        <PropertyGroup label="Linked" heading={false}>
+          <PropertyList layout="stacked">
             {pills.hasLink && <PropertyField label={pills.linkKind}>{pills.link()}</PropertyField>}
             {pills.pullRequest && (
               <PropertyField label="Pull request">{pills.pullRequest}</PropertyField>
@@ -53,8 +60,8 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
         </PropertyGroup>
       )}
       {external && (
-        <PropertyGroup label={PROVIDER_LABELS[providerOf(external) ?? 'linear']}>
-          <PropertyList>
+        <PropertyGroup label={PROVIDER_LABELS[providerOf(external) ?? 'linear']} heading={false}>
+          <PropertyList layout="stacked">
             <PropertyField label="Issue">
               <SourcePill
                 provider={providerOf(external)}
@@ -76,10 +83,7 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
           </PropertyList>
         </PropertyGroup>
       )}
-      <div className={styles.add}>
-        <PropertyAddMenu items={pills.addItems} onAdd={pills.onAdd} />
-      </div>
-    </div>
+    </PropertyRail>
   );
 }
 

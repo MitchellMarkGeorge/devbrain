@@ -9,10 +9,10 @@ import {
   Page,
   ScrollArea,
   usePageSize,
+  PageContent,
 } from '@renderer/components';
 import { ipc, trpc } from '@renderer/ipc';
 import { NotFoundPage } from '@renderer/shared/components/NotFoundPage';
-import { SectionPage } from '@renderer/shared/components/SectionPage';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { goBack } from '@renderer/shared/lib/go-back';
 import { useHistoryPosition } from '@renderer/shared/hooks/use-history-position';
@@ -32,6 +32,8 @@ import { TaskSubtasksSection } from '../components/sections/TaskSubtasksSection'
 import { ItemMentionsSection } from '@renderer/shared/components/ItemMentions';
 import styles from './TaskPage.module.css';
 import { useTaskActions } from '../hooks/use-task-actions';
+import { TaskPageLoading } from './TaskPageLoading';
+import { LoadError } from '@renderer/shared/components/LoadError';
 
 /**
  * A task's page (`/app/$workspaceId/tasks/$taskId`, Figma `7158:6266` and its variants): the
@@ -44,11 +46,27 @@ import { useTaskActions } from '../hooks/use-task-actions';
 export function TaskPage() {
   const { taskId } = taskRoute.useParams();
   const task = useQuery(trpc.tasks.get.queryOptions({ id: taskId }));
-  useRecordView(taskId);
+  // a visit to what is there: once it has loaded, not to an id that names nothing
+  useRecordView(taskId, task.data !== undefined);
   if (task.data === undefined) {
+    // the page's own not-found (gone, or deleted while open), and for any other failure its own
+    // error, in its frame, with Retry
     if (task.isError && ipcErrorCode(task.error) === 'not_found') return <NotFoundPage />;
-    // not loaded yet (the loader normally has it): the section's crumb, so the header is there
-    return <SectionPage title="Tasks" />;
+    if (task.isError) {
+      return (
+        <Page title="Tasks">
+          <PageContent>
+            <LoadError
+              title="This task couldn’t be loaded"
+              onRetry={() => void task.refetch()}
+              retrying={task.isFetching}
+            />
+          </PageContent>
+        </Page>
+      );
+    }
+    // read by the loader for a moment at most: until it arrives, the page with its data left out
+    return <TaskPageLoading />;
   }
   // a new task, a fresh page: the title and description start from it
   return <TaskPageContent key={task.data.id} task={task.data} />;
@@ -78,7 +96,7 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
     ? { id: parentQuery.data.id, title: parentQuery.data.title, status: parentQuery.data.status }
     : null;
 
-  function saveTitle(event: FocusEvent<HTMLHeadingElement>) {
+  function saveTitle(event: FocusEvent<HTMLElement>) {
     const title = (event.currentTarget.textContent ?? '').trim();
     if (title === task.title) return;
     if (title === '') {
@@ -90,7 +108,7 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
       .catch((error: unknown) => showError(error, 'Couldn’t rename the task'));
   }
 
-  function onTitleKey(event: KeyboardEvent<HTMLHeadingElement>) {
+  function onTitleKey(event: KeyboardEvent<HTMLElement>) {
     if (event.key === 'Enter') {
       event.preventDefault();
       event.currentTarget.blur();
@@ -181,9 +199,10 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
                 {/* too narrow for the rail: its properties as pill rows under the title */}
                 {!wide && <TaskProperties {...properties} />}
                 <TaskDescription task={task} className={styles.description} />
-                <TaskSubtasksSection task={task} quiet />
-                <TaskNoteSection task={task} />
-                <ItemMentionsSection targetId={task.id} page />
+                {/* directly under the title (the h1), so their headings are h2 */}
+                <TaskSubtasksSection task={task} quiet headingLevel={2} />
+                <TaskNoteSection task={task} headingLevel={2} />
+                <ItemMentionsSection targetId={task.id} page headingLevel={2} />
               </Inert>
             </div>
             {wide && (

@@ -68,8 +68,8 @@ export function mix(space: Space, a: Color, b: Color, percent: number): Color {
 
 /**
  * A token's colour, unclipped: `var(--name)` is followed through `vars`, `color-mix(in oklab, X
- * N%, Y)` (or `in srgb`, as an older tokens.css wrote it) is mixed, and anything else is read as
- * a CSS colour. Clip the result (`clip`) to measure it.
+ * N%, Y)` (or `in srgb`, as an older tokens.css wrote it) is mixed, its percentage written as `N%`
+ * or as a `var()` holding one (`event-tint-amount`), and anything else is read as a CSS colour. Clip the result (`clip`) to measure it.
  */
 export function resolveColour(value: string, vars: ReadonlyMap<string, string>): Color {
   const v = value.replace(/\/\*.*?\*\//g, '').trim();
@@ -79,14 +79,16 @@ export function resolveColour(value: string, vars: ReadonlyMap<string, string>):
     if (next === undefined) throw new Error(`--${ref[1]} is not defined`);
     return resolveColour(next, vars);
   }
-  const colourMix = /^color-mix\(in (oklab|srgb),\s*(.+)\)$/.exec(v);
+  const colourMix = /^color-mix\(in (oklab|srgb),\s*([\s\S]+)\)$/.exec(v);
   if (colourMix) {
     const [, space, args] = colourMix;
     const parts = splitArguments(args);
     if (parts.length !== 2) throw new Error(`can't read ${v}: it mixes ${parts.length} colours`);
     const [first, second] = parts.map((part): { colour: string; percent?: number } => {
-      const amount = /^(.+?)\s+(\d+(?:\.\d+)?)%$/.exec(part);
-      return amount ? { colour: amount[1], percent: Number(amount[2]) } : { colour: part };
+      const amount = /^([\s\S]+?)\s+(\d+(?:\.\d+)?%|var\(--[\w-]+\))$/.exec(part);
+      return amount
+        ? { colour: amount[1], percent: percentage(amount[2], vars) }
+        : { colour: part };
     });
     if (second.percent !== undefined && first.percent === undefined) {
       first.percent = 100 - second.percent;
@@ -103,6 +105,19 @@ export function resolveColour(value: string, vars: ReadonlyMap<string, string>):
     );
   }
   return parseColour(v);
+}
+
+/** A mix's percentage, written as `N%` or as a `var()` holding one (`event-tint-amount`). */
+function percentage(value: string, vars: ReadonlyMap<string, string>): number {
+  const ref = /^var\(--([\w-]+)\)$/.exec(value);
+  if (ref) {
+    const next = vars.get(ref[1]);
+    if (next === undefined) throw new Error(`--${ref[1]} is not defined`);
+    return percentage(next.replace(/\/\*.*?\*\//g, '').trim(), vars);
+  }
+  const amount = /^(\d+(?:\.\d+)?)%$/.exec(value);
+  if (!amount) throw new Error(`can't read the percentage ${value}`);
+  return Number(amount[1]);
 }
 
 /** The top-level, comma-separated arguments of a CSS function's body. */

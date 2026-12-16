@@ -19,6 +19,7 @@ import {
   PropertyField,
   PropertyGroup,
   PropertyList,
+  PropertyRail,
   PropertyRow,
   PropertyValue,
   PROVIDER_LABELS,
@@ -43,7 +44,7 @@ import { isSynced } from '@renderer/features/tasks/api/queries';
 import { DatePill } from '@renderer/features/tasks/components/menus/pickers';
 import { overviewNotesQuery, upNextCountQuery, upNextQuery } from '../../api/queries';
 import { projectRoute } from '../../api/route-api';
-import { ProjectTile } from '../colour';
+import { ProjectColourTile } from '../colour';
 import { ProjectStatusPill } from '../ProjectStatusPill';
 import { useProjectActions } from '../../hooks/use-project-actions';
 import { ProjectDescription } from './ProjectDescription';
@@ -73,7 +74,7 @@ export function ProjectOverview({ project }: { project: Project }) {
         <div className={styles.main}>
           <div className={styles.titleBlock}>
             <div className={styles.titleRow}>
-              <ProjectTile
+              <ProjectColourTile
                 color={project.color}
                 disabled={pills.synced}
                 onChange={(color) => pills.actions.update(project, { color })}
@@ -105,13 +106,13 @@ export function ProjectOverview({ project }: { project: Project }) {
 function ProjectTitle({ project }: { project: Project }) {
   const actions = useProjectActions();
   const synced = isSynced(project);
-  function save(event: FocusEvent<HTMLHeadingElement>) {
+  function save(event: FocusEvent<HTMLElement>) {
     const title = (event.currentTarget.textContent ?? '').trim();
     if (title === project.title) return;
     if (title === '') event.currentTarget.textContent = project.title;
     else actions.update(project, { title });
   }
-  function onKey(event: KeyboardEvent<HTMLHeadingElement>) {
+  function onKey(event: KeyboardEvent<HTMLElement>) {
     if (event.key === 'Enter') {
       event.preventDefault();
       event.currentTarget.blur();
@@ -177,7 +178,7 @@ function useProjectPills(project: Project) {
     actions.update(project, { [field]: date ? toDateString(date) : null });
 
   const status = synced ? (
-    <PropertyValue glyph={<ProjectStatusIcon status={project.status} size={12} />}>
+    <PropertyValue glyph={<ProjectStatusIcon status={project.status} size={12} decorative />}>
       {PROJECT_STATUS_LABELS[project.status]}
     </PropertyValue>
   ) : (
@@ -332,7 +333,9 @@ function dueToneOf(project: Project, now: Date): 'today' | 'overdue' | undefined
 }
 
 /**
- * The rail beside the document: what a project is and how far along it is, as one Properties list
+ * The rail beside the document, a card (`PropertyRail`, its groups with no headings, each named by its `aria-label`,
+ * a hairline between them, each name over its value): what a project is and how far along it is,
+ * as one Properties list
  * (status, dates, progress as its rows and cards show it, the overdue tasks only when there are
  * some), then for a synced project the task page's Linear group (the project, opening it in
  * Linear, and when it last synced, or that edits stay in DevBrain once detached). Everything else
@@ -343,9 +346,9 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
   const { external } = pills;
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
   return (
-    <div className={styles.railGroups}>
-      <PropertyGroup label="Properties">
-        <PropertyList>
+    <PropertyRail>
+      <PropertyGroup label="Properties" heading={false}>
+        <PropertyList layout="stacked">
           <PropertyField label="Status">{pills.status}</PropertyField>
           {pills.start && <PropertyField label="Start">{pills.start}</PropertyField>}
           {pills.due && <PropertyField label="Due">{pills.due}</PropertyField>}
@@ -359,8 +362,8 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
         )}
       </PropertyGroup>
       {external && (
-        <PropertyGroup label={PROVIDER_LABELS[providerOf(external) ?? 'linear']}>
-          <PropertyList>
+        <PropertyGroup label={PROVIDER_LABELS[providerOf(external) ?? 'linear']} heading={false}>
+          <PropertyList layout="stacked">
             <PropertyField label="Project">
               <SourcePill
                 provider={providerOf(external)}
@@ -382,7 +385,7 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
           </PropertyList>
         </PropertyGroup>
       )}
-    </div>
+    </PropertyRail>
   );
 }
 
@@ -478,6 +481,8 @@ function ProjectSections({
           count={openCount}
           spacing="page"
           tone="quiet"
+          // under the page's title (its h1)
+          headingLevel={2}
           action={
             <TabLink onClick={() => navigate({ search: { tab: 'tasks' } })}>All tasks</TabLink>
           }
@@ -490,6 +495,8 @@ function ProjectSections({
           title="Notes"
           spacing="page"
           tone="quiet"
+          // under the page's title (its h1)
+          headingLevel={2}
           action={
             <TabLink onClick={() => navigate({ search: { tab: 'notes' } })}>All notes</TabLink>
           }
@@ -510,7 +517,7 @@ function ProjectSections({
           </div>
         </DetailSection>
       )}
-      <ItemMentionsSection targetId={project.id} page />
+      <ItemMentionsSection targetId={project.id} page headingLevel={2} />
     </>
   );
 }

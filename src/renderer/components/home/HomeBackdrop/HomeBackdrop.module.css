@@ -77,7 +77,8 @@
   /*
    * Slow enough to notice only when watched: the two drift a few percent across the page in opposite
    * directions and fade by a quarter, there and back in about half a minute. Still under reduced
-   * motion, the system's or the app's (`data-motion`).
+   * motion: the app follows the system's setting (it has none of its own); `data-motion` on the
+   * root is Storybook's Motion toolbar, pinning it for the stories.
    */
   @keyframes sun-drift {
     from {
@@ -105,6 +106,7 @@
       animation: none;
     }
   }
+  /* Storybook's Motion toolbar */
   :root[data-motion='reduce'] .backdrop::before,
   :root[data-motion='reduce'] .backdrop::after {
     animation: none;

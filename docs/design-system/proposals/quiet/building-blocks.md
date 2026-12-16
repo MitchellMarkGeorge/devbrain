@@ -194,10 +194,11 @@ grey), the switch at the end.
 - **Inside:** the title (15px semibold) and what it means (13px, secondary grey); the body; then
   the actions at the end of the last row: Cancel (default), then the action. No footer band:
   space separates them.
-- **Only what can't be undone is confirmed** ("Delete 3 tasks forever?" from Trash). A reversible
-  action, as moving to Trash, happens at once and offers Undo in a toast. A confirmation's action
-  is the destructive button tinted at rest (`danger-tint`, the red edge), never solid red, with
-  ↵ as its key.
+- **What can't be undone is confirmed** ("Delete 3 tasks forever?" from Trash). Moving to Trash
+  is confirmed while "Ask before moving to trash" is on (its default, so you can stop yourself),
+  with the primary button, as nothing is lost; either way it offers Undo in a toast. A destructive
+  confirmation's action is the destructive button tinted at rest (`danger-tint`, the red edge),
+  never solid red, and takes no ↵.
 - **The create dialog** is 560px: the title as a large borderless field (17px medium), a quiet
   description field, the properties as 24px pills on the control surface (unset ones in the
   secondary grey, "Link"), then "Create more" (a switch) at the start of the last row and Cancel
@@ -218,7 +219,9 @@ The overlay as a 40px capsule, like the selection bar, at the window's bottom ri
 toasts stack upwards 8px apart, so they never meet the selection bar at the bottom centre. Each
 is an icon in its state's colour (done in `status-completed`, failed in `danger`, working in the
 secondary grey), what happened, one small default button with its keys ("Undo ⌘Z", "Retry") and
-a ghost close.
+a ghost close. One line of title; a wrapped one takes 12px corners as one with a description does.
+Toasts with an action, and errors, stay 8s; the rest 5s. When to toast, and how one reads:
+`Toast.md`.
 
 ## Sheets (`ui/Sheet`, `sheets/TaskSheet`, `NoteSheet`, `EventSheet`)
 
@@ -289,8 +292,9 @@ the direction:
   create, and those synced from Linear, show up here."); **one action**, a default button with its
   keys ("New task C", "Clear filters").
 - **Filters that match nothing** keep their chips in the header, so the reason is in view.
-- **An empty group** is one quiet line in place of its rows, in line with the titles: "No tasks in
-  ML Platform" and a ghost "+ Add task".
+- **An empty group** is left out of a grouped list (decided in the 4.4 review: no list drew the
+  proposed "No tasks in ML Platform" row, so it was removed); a board's empty column says so in
+  one quiet line.
 - **⌘K with nothing found** shows the `search` drawing at 64 × 52 and says so ("No results for
   “rotate keys”"), then still offers what can be done with the query, the first highlighted.
 

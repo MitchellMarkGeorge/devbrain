@@ -31,6 +31,7 @@ import {
   DropdownMenuSeparator,
   EntityPill,
   Icon,
+  Input,
   IconButton,
   PageMenuButton,
   PropertyAddMenu,
@@ -46,11 +47,10 @@ import {
   SheetItemHead,
   SheetItemTitle,
   SheetItemTitleInput,
-  Skeleton,
-  Stack,
   Text,
   useFormat,
 } from '@renderer/components';
+import { SheetBodySkeleton } from './SheetBodySkeleton';
 import { eventCountdown } from '@renderer/components/event-text';
 import { trpc } from '@renderer/ipc';
 import { RichTextEditor } from '@renderer/editor/RichTextEditor';
@@ -154,22 +154,15 @@ export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
               : 'This event couldn’t be loaded.'}
           </Text>
         ) : (
-          <SheetSkeleton />
+          <SheetBodySkeleton properties={EVENT_PROPERTIES} />
         )}
       </SheetBody>
     </>
   );
 }
 
-function SheetSkeleton() {
-  return (
-    <Stack gap="3" aria-busy>
-      <Skeleton height={20} width="70%" />
-      <Skeleton height={16} width="50%" />
-      <Skeleton height={16} width="60%" />
-    </Stack>
-  );
-}
+// what an event's sheet lists first, as its skeleton names them
+const EVENT_PROPERTIES = ['Date', 'Time', 'Repeats', 'Calendar'] as const;
 
 /**
  * The sheet's body for the instance shown: the event, or one occurrence of a series. An occurrence the
@@ -202,7 +195,7 @@ function EventSheetTarget({
     return instance.isError ? (
       <Text tone="muted">This event couldn’t be loaded.</Text>
     ) : (
-      <SheetSkeleton />
+      <SheetBodySkeleton properties={EVENT_PROPERTIES} />
     );
   }
   const row = instance.data && instance.data.event.id !== event.id ? instance.data.event : null;
@@ -251,7 +244,7 @@ function EventSheetBody({
   const showEvent = (id: EventId, start?: OriginalStart) =>
     sheet.show(id, { originalStart: start && originalStartParam(start) });
   const { event } = target;
-  const calendar = calendars.find((c) => c.id === event.calendarId);
+  const { calendar } = event;
   const synced = event.external != null;
   const readOnly = synced || cancelled;
   const occurrence = seriesOccurrenceOf(target);
@@ -296,8 +289,7 @@ function EventSheetBody({
 
   // the event's own colour, or else its calendar's (the event is read with it), or else green, as
   // the grid, the agenda and the calendar's pill draw an event with neither
-  const barColor =
-    resolveColor(event.color) ?? resolveColor(event.calendarColor ?? calendar?.color, 'green');
+  const barColor = resolveColor(event.color) ?? resolveColor(calendar.color, 'green');
   const zone = zoneAbbreviation(shown.start);
   const format = useFormat('minute');
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
@@ -348,13 +340,11 @@ function EventSheetBody({
               <PropertyValue glyph={Repeat}>{repeatText(rule, ruleStart)}</PropertyValue>
             </PropertyField>
           )}
-          {calendar && (
-            <PropertyField label="Calendar">
-              <PropertyValue glyph={<CalendarBar color={resolveColor(calendar.color, 'green')} />}>
-                {calendar.name}
-              </PropertyValue>
-            </PropertyField>
-          )}
+          <PropertyField label="Calendar">
+            <PropertyValue glyph={<CalendarBar color={resolveColor(calendar.color, 'green')} />}>
+              {calendar.name}
+            </PropertyValue>
+          </PropertyField>
           {event.location && (
             <PropertyField label="Location">
               <PropertyValue glyph={Place}>{event.location}</PropertyValue>
@@ -420,7 +410,7 @@ function EventSheetBody({
             </PropertyField>
             <PropertyField label="Calendar">
               <CalendarPill
-                value={event.calendarId}
+                value={calendar}
                 calendars={calendars}
                 onChange={(calendarId) => edit({ calendarId })}
               />
@@ -620,25 +610,23 @@ function InlineText({
     onDone?.();
   };
   return (
-    <label className={styles.inline}>
-      <Icon icon={glyph} size={14} className={styles.inlineGlyph} />
-      <input
-        className={styles.inlineInput}
-        aria-label={label}
-        autoFocus={autoFocus}
-        value={text}
-        placeholder={placeholder}
-        onChange={(e) => setText(e.currentTarget.value)}
-        onBlur={save}
-        onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
-          if (e.key === 'Escape' && text !== value) {
-            e.stopPropagation();
-            setText(value);
-          }
-        }}
-      />
-    </label>
+    <Input
+      variant="inline"
+      icon={glyph}
+      aria-label={label}
+      autoFocus={autoFocus}
+      value={text}
+      placeholder={placeholder}
+      onChange={(e) => setText(e.currentTarget.value)}
+      onBlur={save}
+      onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === 'Enter') e.currentTarget.blur();
+        if (e.key === 'Escape' && text !== value) {
+          e.stopPropagation();
+          setText(value);
+        }
+      }}
+    />
   );
 }
 
