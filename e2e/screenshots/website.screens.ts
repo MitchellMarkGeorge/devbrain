@@ -1,8 +1,8 @@
 import path from 'node:path';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '../support/fixtures';
 import { REPO_ROOT } from '../support/paths';
-import { goTo, search } from '../support/ui';
+import { goTo } from '../support/ui';
 import { captureShareCard } from './share-card';
 
 /**
@@ -16,6 +16,17 @@ const OUT_DIR = path.join(REPO_ROOT, 'website/src/assets/screenshots');
 // the window's size in CSS pixels, drawn at 2x
 const WIDTH = 1440;
 const HEIGHT = 900;
+
+/**
+ * Opens search and types a query, as support/ui's `search` does, but with ⌘K: the page draws a Mac
+ * (`--window-frame=macos`), so it listens for ⌘ whatever system the run is on.
+ */
+async function search(window: Page, query: string): Promise<Locator> {
+  await window.keyboard.press('Meta+K');
+  const dialog = window.getByRole('dialog', { name: 'Search' });
+  await dialog.getByRole('combobox', { name: 'Search' }).fill(query);
+  return dialog;
+}
 
 /** Clicks a task, note or project by its title in the page's main area. */
 async function openByTitle(window: Page, title: string): Promise<void> {
@@ -190,8 +201,11 @@ test('website screenshots', async ({ devbrain }) => {
   shown.setHours(10, 40, 0, 0);
   // the workspace made just before that moment, so nothing reads as edited "in 7h"
   await devbrain.seed({ dataset: 'showcase', name: 'Acme', now: shown });
-  // drawn at 2x, whatever the display it runs on
-  const { app, window } = await devbrain.launch({ args: ['--force-device-scale-factor=2'] });
+  // drawn at 2x, whatever the display it runs on, and as a Mac draws it: the traffic lights and
+  // ⌘ keys, whatever system it runs on (src/main/index.ts, `--window-frame`)
+  const { app, window } = await devbrain.launch({
+    args: ['--force-device-scale-factor=2', '--window-frame=macos'],
+  });
   await window.getByRole('button', { name: /^Acme Last opened/ }).click();
   await expect(window.getByRole('button', { name: 'Workspace: Acme' })).toBeVisible();
 

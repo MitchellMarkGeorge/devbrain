@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { IpcRendererEvent } from 'electron';
 import {
+  DRAWN_MACOS_FRAME_ARG,
   IPC_INITIAL_LOAD_CONTEXT_CHANNEL,
   IPC_BRIDGE_KEY,
   IPC_CALL_CHANNEL,
@@ -14,6 +15,8 @@ import type { IpcBridge } from '@common/ipc/types';
 // it imports from src/common is bundled in.
 
 export function createBridge(): IpcBridge {
+  // main asked for a drawn macOS window (`--window-frame=macos`, the website's screenshots)
+  const drawnMacosFrame = process.argv.includes(DRAWN_MACOS_FRAME_ARG);
   return {
     invoke(request) {
       return ipcRenderer.invoke(IPC_CALL_CHANNEL, request);
@@ -29,7 +32,8 @@ export function createBridge(): IpcBridge {
     },
     initialLoadContext: readInitialLoadContext(),
     // the sandboxed preload's process has the platform, unlike the page
-    platform: process.platform,
+    platform: drawnMacosFrame ? 'darwin' : process.platform,
+    ...(drawnMacosFrame ? { drawnControls: true } : {}),
   };
 }
 

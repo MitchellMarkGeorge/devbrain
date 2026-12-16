@@ -56,6 +56,10 @@ export interface IpcBridge {
   // page to draw the title bar the window frame leaves to it (src/main/runtime/window-chrome.ts)
   // and to name keys as the platform does (Ctrl for ⌘ off macOS)
   readonly platform: string;
+  // The page paints the window's controls itself (the macOS traffic lights) rather than leaving
+  // them to the system: only when main runs with `--window-frame=macos`, for the website's
+  // screenshots
+  readonly drawnControls?: boolean;
 }
 
 // What a page needs for its first render, so it shows the right screen at once rather than a
