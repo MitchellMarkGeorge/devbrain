@@ -2,6 +2,22 @@
 
 How DevBrain's design system got here. The [README](README.md) describes the system as it is.
 
+## December 2026: a quieter dark
+
+Dark's text and state colours were louder than light's: near-white text and bright amber and lime
+on the dark page. The surfaces stayed as they were; what is drawn on them came down. Titles went from `neutral-200` to
+`neutral-300` (13.4:1 on the panel, from 15.7:1), the body's colour, which stayed; a title leads by
+its weight. Muted text went from `neutral-400` to `neutral-500` (4.2:1,
+from 7.7:1): a deliberate exception to AA, held to 3:1 on every surface, and the placeholder's
+grey in dark; a pill's label, prefix and suffix got their own `badge-foreground`, `neutral-400` in dark, a step above it. A pill has no fill at rest in dark (`pill-fill-amount`): its
+edge alone draws it. `primary` and the switch's thumb went to `neutral-300`.
+
+An overdue date, which a list repeats down its rows, is `red-400` at 80%, the rest `neutral-500`.
+
+Amber text (today and warnings) went to `amber-600` and on track to `lime-600`. The amber glyphs
+(in progress, at risk) took light's `amber-700`, so they are one colour in both themes, and
+`health-completed` joined `status-completed` on `green-600`. Light is unchanged.
+
 ## December 2026: OKLCH
 
 The palette is stored as Tailwind v4 defines it, in `oklch()`, rather than as hex, and every

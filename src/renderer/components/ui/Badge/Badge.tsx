@@ -47,7 +47,7 @@ export interface BadgeProps
    * column cuts the label, which ends in "…" before it
    */
   suffix?: ReactNode;
-  /** the label in `muted-foreground`: unset "+ Add …" pills */
+  /** the label in `badge-foreground`: unset "+ Add …" pills */
   muted?: boolean;
   /**
    * renders a `button` (with hover and press states). A badge given `onClick` is one too. A badge

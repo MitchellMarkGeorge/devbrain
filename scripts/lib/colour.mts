@@ -79,7 +79,7 @@ export function resolveColour(value: string, vars: ReadonlyMap<string, string>):
     if (next === undefined) throw new Error(`--${ref[1]} is not defined`);
     return resolveColour(next, vars);
   }
-  const colourMix = /^color-mix\(in (oklab|srgb),\s*([\s\S]+)\)$/.exec(v);
+  const colourMix = /^color-mix\(\s*in (oklab|srgb),\s*([\s\S]+)\)$/.exec(v);
   if (colourMix) {
     const [, space, args] = colourMix;
     const parts = splitArguments(args);

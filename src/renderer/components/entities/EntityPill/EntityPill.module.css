@@ -12,18 +12,18 @@
     opacity: 0.6;
   }
   .arrow {
-    color: var(--muted-foreground);
+    color: var(--badge-foreground);
   }
   /* an occurrence's day, as `SyncedBadge`'s detail: 6px after the title, regular weight in
      `subtle-foreground` (the title is medium), lifting with it when pointed at */
   .day {
     margin-left: var(--space-1-5);
-    color: var(--muted-foreground);
+    color: var(--badge-foreground);
     font-weight: var(--font-weight-normal);
   }
   .pill:hover .day,
   .pill[data-popup-open] .day {
-    color: var(--muted-foreground);
+    color: var(--badge-foreground);
   }
   /* a cancelled event's title is struck through, in place of the word; an unscheduled one (its
      series no longer has it) is only dimmed, as nobody cancelled it */

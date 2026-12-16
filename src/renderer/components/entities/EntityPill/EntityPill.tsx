@@ -112,7 +112,7 @@ function EventLabel({ entity }: { entity: Extract<PillEntity, { type: 'event' }>
  * The pill every relation and property uses (rows, the property rows of detail pages, note
  * headers): a capsule on the control surface, `size="sm"` (22px) in rows and cards. A button that
  * opens the linked item; pointing at it steps its fill and edge up and lifts the label from
- * `muted-foreground` to `foreground-strong`. Wrap it in an EntityHoverCard trigger for the preview.
+ * `badge-foreground` to `foreground-strong`. Wrap it in an EntityHoverCard trigger for the preview.
  */
 export const EntityPill = forwardRef<HTMLElement, EntityPillProps>(function EntityPill(
   { entity, glyph, tone, className, children, ...props },

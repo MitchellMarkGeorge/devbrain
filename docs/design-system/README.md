@@ -21,8 +21,9 @@ Each one checkable on a screen:
    entity colour lives inside its pill; one accent marks what is current or chosen. Every colour is
    a Tailwind step.
 6. **Dark mirrors light.** The same steps between surfaces, the same quiet edges, at the other end
-   of the scale; nothing is brighter in dark than it needs to be to pass AA. What's lifted is a
-   step brighter and casts a shadow; its edge only keeps the shape.
+   of the scale; nothing is brighter in dark than it needs to be to pass AA. Its text and state colours sit a step
+   under full brightness, so dark is as quiet as light. What's lifted is a step brighter and
+   casts a shadow; its edge only keeps the shape.
 7. **Every token has one job.** If two tokens hold the same value for the same reason, one goes.
 
 ## Source of truth
@@ -98,16 +99,27 @@ off the canvas, `shadow-overlay` and `shadow-dialog` float what's above it, and
 
 | Token                    | Job                                                                                                                                         | Dark          | Light         |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------- |
-| `foreground-strong`      | Titles and the names in rows                                                                                                                | `neutral-200` | `neutral-900` |
+| `foreground-strong`      | Titles and the names in rows                                                                                                                | `neutral-300` | `neutral-900` |
 | `foreground`             | Body: descriptions, labels, a note's text                                                                                                   | `neutral-300` | `neutral-800` |
-| `muted-foreground`       | Secondary: metadata, menu icons, the sidebar                                                                                                | `neutral-400` | `neutral-600` |
+| `muted-foreground`       | Secondary: metadata, menu icons, the sidebar                                                                                                | `neutral-500` | `neutral-600` |
 | `placeholder-foreground` | Placeholders only, never labels: an empty field's hint, "Untitled", "Start writing…" (a step quieter, 3:1 at least: a deliberate exception) | `neutral-500` | `neutral-500` |
 | `on-primary`             | On `primary`                                                                                                                                | `neutral-950` | `white`       |
 
-Three tiers, each passing AA on every surface; below the muted tier, hierarchy comes from size and
+Three tiers, each passing AA on every surface (but for dark's muted text, below); below the muted tier, hierarchy comes from size and
 weight. Light's muted tier is `neutral-600` (`neutral-500` is 4.3:1 on the `neutral-100` canvas),
-and its body is `neutral-800`, so long text (notes, task descriptions) sits clearly above it. A
-placeholder is not a tier of written text: it stands for what isn't there yet, so it sits a step
+and its body is `neutral-800`, so long text (notes, task descriptions) sits clearly above it.
+In dark, titles and body are one colour, `neutral-300` (13.4:1 on the panel), and a title leads by
+its weight; muted text is `neutral-500` (4.2:1), well under them, as Linear's secondary text is.
+Light's are 17.9:1, 15.1:1 and 7.8:1. Light text on a dark ground reads stronger than its ratio,
+so dark's is kept lower.
+
+Dark's muted text is a **deliberate exception** to the three tiers passing AA: at `neutral-500` it
+is 4.2:1 on the panel, 3.8:1 on a card or dialog and 3.1:1 on a pointed-at card in a popover, the
+lowest, so the secondary text recedes as Linear's does. `npm run contrast` holds it to 3:1 on
+every surface. It is the placeholder's grey in dark: there an empty field is told from a filled
+one by its wording, not its colour.
+
+A placeholder is not a tier of written text: it stands for what isn't there yet, so it sits a step
 under the muted tier (`neutral-500` in both themes: 4.2:1 on the dark panel, 3.8:1 on a dark card
 or dialog, 4.7:1 on white), checked at 3:1 by `npm run contrast`.
 
@@ -170,9 +182,13 @@ and on a hovered row alike. Lines are the last resort (principle 2).
 - One meaning each, each with its own icon shape: `status-*`, `priority-*`, `health-*`,
   `date-today`, `date-overdue`, `warning`. Light uses deeper steps so they read on white and on a
   hovered row (amber text, `date-today` and `warning`, is `amber-800`, so it holds 4.5:1 on a
-  selected row's `accent-tint` too; amber glyphs stay `amber-700`); in dark, the in-progress and completed glyphs are a step deeper too (`amber-500`,
-  `green-600`), so they mark rather than glow on near-black.
-- **One red.** In dark everything red is `red-400`. In light, red text (`danger`, `date-overdue`) is
+  selected row's `accent-tint` too; amber glyphs stay `amber-700`); in dark, green and lime take their 600 steps (`green-600`,
+  `lime-600`), so they mark rather than glow. The amber glyphs (`status-in-progress`,
+  `health-at-risk`) are `amber-700` in both themes, one colour wherever they show. Amber text can't
+  be: it is `amber-600` in dark, where light's `amber-800` is 2.5:1 on a hovered row, and light
+  needs `amber-800` on a selected row, where `amber-700` is 4.0:1.
+- **One red.** In dark everything red is `red-400`, but an overdue date, which a list repeats down
+  its rows: `red-400` at 80%, the rest `neutral-500`. In light, red text (`danger`, `date-overdue`) is
   `red-700` and red glyphs (`status-overdue`, `priority-high`, `health-off-track`) `red-600`, which
   passes a glyph's 3:1 but not text's 4.5:1 on the `neutral-100` canvas. Today's date chip and the
   time grid's now line are `now-indicator` (`red-600`), carrying a white number.

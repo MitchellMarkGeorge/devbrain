@@ -143,6 +143,14 @@ interface Check {
 
 const TEXT_TIERS = ['foreground-strong', 'foreground', 'muted-foreground'];
 
+// Dark's muted text is kept quieter than AA on purpose (a deliberate exception, recorded in the
+// README's text tiers): `neutral-500`, held to QUIET_TEXT, the 3:1 of large text and of the
+// placeholder, on every surface. `segment-foreground` is the same colour.
+const QUIET_TEXT = 3;
+const QUIET_IN_DARK = new Set(['muted-foreground', 'segment-foreground']);
+const needs = (theme: Theme, foreground: string, min: number): number =>
+  theme === 'dark' && QUIET_IN_DARK.has(foreground) ? Math.min(min, QUIET_TEXT) : min;
+
 const CHECKS: Check[] = [
   // the text tiers, which go on any surface
   ...[...TEXT_TIERS, 'danger', 'warning', 'date-today', 'date-overdue'].map((foreground) => ({
@@ -156,6 +164,13 @@ const CHECKS: Check[] = [
     group: 'text',
     foreground: 'segment-foreground',
     surfaces: ['panel', 'muted', 'card', 'segment-track'],
+    min: TEXT,
+  },
+  // a pill's label on its fill, and on a filled row's
+  {
+    group: 'text',
+    foreground: 'badge-foreground',
+    surfaces: ['control-fill', 'control-fill-pressed', 'control-fill@dialog', 'row-pill'],
     min: TEXT,
   },
   // the sidebar's labels on its hovered and current item
@@ -408,8 +423,10 @@ for (const theme of ['dark', 'light'] as const) {
     return over(c, top.startsWith('sidebar-') ? colour('canvas') : page);
   };
   const measure = (checks: Check[], into: Result[], all: boolean) => {
-    for (const { group, foreground, surfaces, min } of checks) {
+    for (const check of checks) {
+      const { group, foreground, surfaces } = check;
       for (const name of surfaces) {
+        const min = needs(theme, foreground, check.min);
         const ground = surface(name);
         const ink = colour(foreground);
         const shown = opaque(ink) ? ink : over(ink, ground);

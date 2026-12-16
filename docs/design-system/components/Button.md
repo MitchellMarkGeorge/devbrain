@@ -4,7 +4,7 @@ A button on the control surface, the one recipe for everything a click acts on t
 
 - `variant`:
   - `default`: the control surface, its label in the body colour (`foreground`). Toolbar buttons (Filter, Display), Cancel, a filter chip, most actions.
-  - `primary`: the text colour filled (`primary`, with `on-primary` on it: `neutral-200` and `neutral-950` in dark, `neutral-900` and white in light), with `shadow-primary`'s highlight along its top and hairline of black at its edge. **One per view**: Create task, Join, a dialog's confirm. The accent stays for what is chosen (selection, a switch that's on, focus), so it is never a button's fill.
+  - `primary`: the text colour filled (`primary`, with `on-primary` on it: `neutral-300` and `neutral-950` in dark, `neutral-900` and white in light), with `shadow-primary`'s highlight along its top and hairline of black at its edge. **One per view**: Create task, Join, a dialog's confirm. The accent stays for what is chosen (selection, a switch that's on, focus), so it is never a button's fill.
   - `ghost`: no surface and its label in the secondary grey (`muted-foreground`) until pointed at, then the `hover` fill and the title colour. Dense rows of actions, icon buttons in headers, "Clear".
   - `destructive`: the control surface with `danger` text; pointed at, its fill tints `danger-tint` and its edge turns `danger` at 30%. Never a solid red: the irreversible confirmation is a dialog's job.
   - `destructive-ghost`: `danger` text with no surface, tinted on hover with no edge, as a menu's destructive item is: a sheet footer's "Delete event".

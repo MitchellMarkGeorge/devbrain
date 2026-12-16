@@ -57,11 +57,13 @@
 
   /*
    * The DevBrain pill: the control surface, as a button is (a fill a step above what it sits on,
-   * the control's hairline edge as an inset shadow, `shadow-control`), with its label in the
-   * secondary grey. The `--badge-*` values are what hover, press and focus step.
+   * the control's hairline edge as an inset shadow, `shadow-control`), with its label in
+   * `badge-foreground`. The `--badge-*` values are what hover, press and focus step.
    */
   .outline {
-    --badge-fill: var(--control-fill);
+    /* the control's fill, as much of it as `pill-fill-amount` keeps: none in dark, where the edge
+       alone draws the pill at rest */
+    --badge-fill: color-mix(in oklab, var(--control-fill) var(--pill-fill-amount), transparent);
     --badge-edge: var(--control-edge);
     --badge-ring: 0 0 transparent;
     background: var(--badge-fill);
@@ -70,7 +72,7 @@
       inset 0 1px 0 var(--control-shine),
       var(--shadow-control),
       var(--badge-ring);
-    color: var(--muted-foreground);
+    color: var(--badge-foreground);
   }
 
   /* a badge that does something is a button (or a trigger rendered as one) */
@@ -95,7 +97,7 @@
   }
   .outline:is(button, a, [role='button']):hover .prefix,
   .outline[data-popup-open] .prefix {
-    color: var(--muted-foreground);
+    color: var(--badge-foreground);
   }
   /* pressed: a step past hover, at 97% (`press-scale`) while held */
   .outline:is(button, a, [role='button']):active {
@@ -123,22 +125,22 @@
     text-overflow: ellipsis;
   }
   .muted {
-    color: var(--muted-foreground);
+    color: var(--badge-foreground);
   }
-  /* "Linked to ▌ Design review": the prefix leads, in the secondary grey */
+  /* "Linked to ▌ Design review": the prefix leads, in the label's grey */
   .prefix {
     flex: none;
-    color: var(--muted-foreground);
+    color: var(--badge-foreground);
   }
   /* "Tue, Dec 15, 12:30 PM +1": the count ends the pill, kept whole when the label is cut */
   .suffix {
     flex: none;
     margin-left: var(--space-1-5);
-    color: var(--muted-foreground);
+    color: var(--badge-foreground);
   }
   .outline:is(button, a, [role='button']):hover .suffix,
   .outline[data-popup-open] .suffix {
-    color: var(--muted-foreground);
+    color: var(--badge-foreground);
   }
   /* a prefixed pill gets 80px more, so its prefix doesn't cost the name its room */
   .badge:has(> .prefix) {
