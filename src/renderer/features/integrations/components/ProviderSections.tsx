@@ -39,7 +39,7 @@ import { useAuthMethods } from '../hooks/use-auth-methods';
 import { accountMeta, calendarsOf, canSignIn, providerHealth, signInLine } from '../lib/providers';
 import styles from './IntegrationsPage.module.css';
 
-// An integration's page, under its header (Proposals/Quiet/Settings, › Google Calendar and
+// An integration's page, under its header (pages.md "Settings", › Google Calendar and
 // › Linear): what needs you, its accounts, then what they bring in. Every status comes from core
 // and its events; nothing here polls.
 

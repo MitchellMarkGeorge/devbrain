@@ -41,7 +41,7 @@ export interface NotesViewProps {
 }
 
 /**
- * The notes as the page draws them (Proposals/Quiet/Notes): grouped by when each was last edited
+ * The notes as the page draws them (pages.md "Notes"): grouped by when each was last edited
  * (the default), the plain list (Display › Grouping › None), or cards (Display › Cards). Each reads
  * its own notes and draws the empty, failed and loading states; a row or card opens its note, and
  * right-click shows its menu.

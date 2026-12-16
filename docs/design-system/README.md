@@ -2,10 +2,8 @@
 
 The design system for the DevBrain app: shadcn's components on Base UI, drawn in DevBrain's own
 "Quiet" direction ([the audit](audit-2026-12.md), [the plan](proposals/quiet/implementation-plan.md)).
-It is landing in steps: the tokens below are the system's; the components move onto them one by
-one in phase 2 of the plan, and until a component's step lands it keeps its earlier look (its
-guide says which tokens it reads). Earlier systems are in `archive/`; the history is in
-[the changelog](CHANGELOG.md).
+Every component is on it, and the [re-audit](audit-2026-12-16.md) says where each finding
+stands. Earlier systems are in `archive/`; the history is in [the changelog](CHANGELOG.md).
 
 ## Principles
 

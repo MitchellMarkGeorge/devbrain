@@ -3,7 +3,7 @@
  * the task's column on the canvas (the task, its times as the sidebar's chips, free time to take,
  * Done) and the week on a lifted panel. Interactive: click or drag on the grid, take a suggestion,
  * step the weeks, unschedule; only the task's own times move. Used by Screens/Calendar/Planning
- * and Proposals/Quiet/Schedule time.
+ * and schedule-time.md.
  */
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { EventInput } from '@fullcalendar/react';

@@ -84,7 +84,7 @@ function daysOf(range: { start: Date; end: Date }): Date[] {
 }
 
 /**
- * The calendar (`/app/$workspaceId/calendar`, Proposals/Quiet/Calendar): the header (the month,
+ * The calendar (`/app/$workspaceId/calendar`, pages.md "Calendar (week)"): the header (the month,
  * whose popover is the month; ‹ Today ›; Filter; the view's menu) over `CalendarView`, driven by
  * the URL's `view` and `date`, with the tasks due on each day beside the events, and in the week
  * and day views the time scheduled for tasks on the grid (the Filter's "Tasks" shows both), which

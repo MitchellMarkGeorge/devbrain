@@ -13,7 +13,7 @@ import { LoadError } from '@renderer/shared/components/LoadError';
 const RECENT_LIMIT = 5;
 
 /**
- * Welcome (Figma 7175:19898; with workspaces, 7285:53770; Proposals/Quiet/Onboarding): one narrow
+ * Welcome (Figma 7175:19898; with workspaces, 7285:53770; pages.md "Onboarding"): one narrow
  * column with no card. With workspaces, "Welcome back" and the recent ones as plain rows, each
  * going to its workspace, then a hairline. Then Create workspace, the window's one primary, as wide
  * as the column, and Open existing folder… under it. "What's a workspace?" is drawn disabled:

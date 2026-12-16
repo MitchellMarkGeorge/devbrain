@@ -57,11 +57,11 @@ function ProviderHeader({ provider }: { provider: Provider }) {
 }
 
 /**
- * An integration's page (`/app/$workspaceId/settings/integrations/$provider`; Proposals/Quiet/
- * Settings, › Google Calendar and › Linear): back to the index and the provider, a notice when an
- * account needs you, its accounts with their menus, then what they bring in: Google's calendars
- * and whether the calendar shows tasks; each account's sources. Several accounts of a provider
- * (work and personal) are rows here. Statuses follow `integrations.changed`, `sources.changed` and
+ * An integration's page (`/app/$workspaceId/settings/integrations/$provider`; pages.md "Settings",
+ * › Google Calendar and › Linear): back to the index and the provider, a notice when an account
+ * needs you, its accounts with their menus, then what they bring in: Google's calendars and whether
+ * the calendar shows tasks; each account's sources. Several accounts of a provider (work and
+ * personal) are rows here. Statuses follow `integrations.changed`, `sources.changed` and
  * `sync.progress`; nothing polls.
  */
 export function ProviderPage() {

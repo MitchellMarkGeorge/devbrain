@@ -1,4 +1,4 @@
-/* Create workspace (/workspaces/new; Proposals/Quiet/Onboarding): one bare form in the column */
+/* Create workspace (/workspaces/new; pages.md "Onboarding"): one bare form in the column */
 .form {
   display: flex;
   flex-direction: column;

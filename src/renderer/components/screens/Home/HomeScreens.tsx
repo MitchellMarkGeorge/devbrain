@@ -346,7 +346,7 @@ export function HomeScreen({
   greeting?: string;
 }) {
   return (
-    <ScreenFrame page="Home" {...frame}>
+    <ScreenFrame page="Home" title="Home" {...frame}>
       <HomeContent at={at} greeting={greeting} />
     </ScreenFrame>
   );
@@ -355,7 +355,7 @@ export function HomeScreen({
 /** Figma "All caught up" (7257:8792): nothing due; a meeting soon. */
 export function AllCaughtUpScreen(frame: Partial<ScreenFrameProps>) {
   return (
-    <ScreenFrame page="Home" {...frame}>
+    <ScreenFrame page="Home" title="Home" {...frame}>
       <HomePage
         summary={
           <>
@@ -375,7 +375,7 @@ export function AllCaughtUpScreen(frame: Partial<ScreenFrameProps>) {
 /** Figma "Free day" (7261:11556): nothing due and no meetings; recent notes as cards. */
 export function FreeDayScreen(frame: Partial<ScreenFrameProps>) {
   return (
-    <ScreenFrame page="Home" {...frame}>
+    <ScreenFrame page="Home" title="Home" {...frame}>
       <HomePage
         paused={false}
         summary={
@@ -396,7 +396,7 @@ export function FreeDayScreen(frame: Partial<ScreenFrameProps>) {
 /** Figma "No events" (7259:11058): today's tasks. */
 export function NoEventsScreen(frame: Partial<ScreenFrameProps>) {
   return (
-    <ScreenFrame page="Home" {...frame}>
+    <ScreenFrame page="Home" title="Home" {...frame}>
       <HomePage
         summary={
           <>
@@ -417,7 +417,7 @@ export function NoEventsScreen(frame: Partial<ScreenFrameProps>) {
 /** Figma "No tasks yet" (7257:9513): a meeting soon; the summary says there are no tasks. */
 export function NoTasksYetScreen(frame: Partial<ScreenFrameProps>) {
   return (
-    <ScreenFrame page="Home" {...frame}>
+    <ScreenFrame page="Home" title="Home" {...frame}>
       <HomePage
         summary={
           <>
@@ -435,7 +435,7 @@ export function NoTasksYetScreen(frame: Partial<ScreenFrameProps>) {
 /** Figma "No tasks or events" (7262:12053): recent projects. */
 export function NoTasksOrEventsScreen(frame: Partial<ScreenFrameProps>) {
   return (
-    <ScreenFrame page="Home" {...frame}>
+    <ScreenFrame page="Home" title="Home" {...frame}>
       <HomePage
         paused={false}
         summary="Nothing on today yet. Add a task above, or connect your calendar and Linear to bring in your work."
@@ -449,7 +449,7 @@ export function NoTasksOrEventsScreen(frame: Partial<ScreenFrameProps>) {
 /** Figma "First run" (7257:10066): a new workspace; "Get started" fills the section. */
 export function FirstRunScreen(frame: Partial<ScreenFrameProps>) {
   return (
-    <ScreenFrame page="Home" emptySidebar {...frame}>
+    <ScreenFrame page="Home" title="Home" emptySidebar {...frame}>
       <HomePage
         greeting="Welcome to SurveyMonkey"
         paused={false}

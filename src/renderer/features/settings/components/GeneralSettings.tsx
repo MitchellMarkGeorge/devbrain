@@ -181,7 +181,7 @@ function DangerZone({ workspace }: { workspace: WorkspaceInfo }) {
 
 /**
  * Settings › General, under Current workspace: the open workspace's name, colour and folder, and
- * deleting it (Proposals/Quiet/Settings, General).
+ * deleting it (pages.md "Settings", General).
  */
 export function WorkspaceSettings() {
   const workspace = useOpenWorkspace();
@@ -196,7 +196,7 @@ export function WorkspaceSettings() {
 
 /**
  * Settings › Preferences, for every workspace: the theme and time format, what DevBrain opens to,
- * and the confirmations (Proposals/Quiet/Settings, Preferences).
+ * and the confirmations (pages.md "Settings", Preferences).
  */
 export function PreferencesSettings() {
   const settings = useSettings();

@@ -1,5 +1,8 @@
 # Quiet: implementation plan
 
+> **Shipped** (closed out 16 December 2026). This plan is kept as the record; see
+> [the record's README](README.md). The **Proposals/Quiet** stories it cites were deleted in 4.6.
+
 How the "Quiet" proposal moves from Storybook into the app. It's in three parts, done in order:
 
 1. **The design system:** tokens, then the components, each with its stories and guide.
