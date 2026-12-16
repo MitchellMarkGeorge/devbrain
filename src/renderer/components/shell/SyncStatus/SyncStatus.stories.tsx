@@ -6,7 +6,7 @@ import { SyncStatus } from './SyncStatus';
 const meta = {
   title: 'Shell/SyncStatus',
   component: SyncStatus,
-  args: { state: 'synced', lastSynced: '2 min ago' },
+  args: { state: 'syncing' },
   decorators: [
     (Story) => (
       <TooltipProvider>
@@ -22,20 +22,35 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Synced: Story = {};
+/** A sync that went well says nothing: the line isn't drawn (this story is empty on purpose). */
+export const Synced: Story = { args: { state: 'synced' } };
 
-/** The seven states, in their short form; paused, offline, sync off and set up sync say the rest in a tooltip. */
+/**
+ * The seven states that need attention, in their short form; signed out, paused, offline, sync off
+ * and set up sync say the rest in a tooltip.
+ */
 export const States: Story = {
   render: () => (
     <Stack gap="3">
-      <SyncStatus state="synced" lastSynced="2 min ago" />
-      <SyncStatus state="synced" lastSynced="yesterday at 4:12 PM" />
       <SyncStatus state="syncing" />
       <SyncStatus state="error" onRetry={() => {}} />
+      <SyncStatus state="signed-out" />
       <SyncStatus state="rate-limited" retryAt="9:15 AM" />
       <SyncStatus state="offline" />
       <SyncStatus state="off" />
       <SyncStatus state="none" />
     </Stack>
   ),
+};
+
+export const StatesDark: Story = {
+  ...States,
+  name: 'States (dark)',
+  globals: { theme: 'dark' },
+};
+
+/** Reduced motion (the toolbar's Motion: Reduce): Syncing's spinner stands still. */
+export const ReducedMotion: Story = {
+  args: { state: 'syncing' },
+  globals: { motion: 'reduce' },
 };

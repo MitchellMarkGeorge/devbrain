@@ -16,6 +16,7 @@ const meta = {
       control: 'inline-radio',
       options: ['outline', 'default', 'secondary', 'destructive'],
     },
+    size: { control: 'inline-radio', options: ['default', 'sm'] },
     muted: { control: 'boolean' },
     interactive: { control: 'boolean' },
     prefix: { control: 'text' },
@@ -42,7 +43,10 @@ export const Variants: Story = {
   ),
 };
 
-/** The property pills: an icon node, a prefix, muted "+ Add" pills and an event bar */
+/**
+ * The property pills: an icon node, a prefix, muted "+ Add" pills, an event bar, and a suffix kept
+ * whole when the label is cut
+ */
 export const Properties: Story = {
   render: () => (
     <Stack gap="3">
@@ -65,11 +69,17 @@ export const Properties: Story = {
           Add start date
         </Badge>
       </Flex>
+      {/* a suffix is kept when a narrow column cuts the label */}
+      <div style={{ width: 150 }}>
+        <Badge icon={CalendarDate} suffix="+1" interactive>
+          Tue, Dec 15, 12:30 PM
+        </Badge>
+      </div>
     </Stack>
   ),
 };
 
-/** An interactive badge is a button: it brightens on hover and takes the focus ring */
+/** An interactive badge is a button: its fill and edge step up on hover, and it takes the focus ring */
 export const Interactive: Story = {
   args: { interactive: true, icon: Projects, iconColor: 'indigo', children: 'DevBrain app' },
 };
@@ -79,4 +89,24 @@ export const Truncated: Story = {
     icon: Projects,
     children: 'A project with a name far too long to fit in a single pill',
   },
+};
+
+/** The pill at 24px and, in a list row or a card, 22px (`size="sm"`) */
+export const Sizes: Story = {
+  render: () => (
+    <Flex gap="2" align="center">
+      <Badge icon={Projects} iconColor="blue">
+        Website redesign
+      </Badge>
+      <Badge size="sm" icon={Projects} iconColor="blue">
+        Website redesign
+      </Badge>
+    </Flex>
+  ),
+};
+
+/** Reduced motion: an interactive pill no longer shrinks while pressed */
+export const ReducedMotion: Story = {
+  globals: { motion: 'reduce' },
+  args: { interactive: true, icon: Projects, iconColor: 'indigo', children: 'DevBrain app' },
 };

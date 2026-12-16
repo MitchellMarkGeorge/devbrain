@@ -6,6 +6,7 @@ import {
   DetailSection,
   resolveColor,
   TaskNoteCard,
+  TaskNoteRow,
   useFormat,
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
@@ -16,10 +17,14 @@ import { tasksSummary } from '@renderer/features/notes/api/queries';
 export interface TaskNoteSectionProps {
   /** the task, as `tasks.get` returns it */
   task: Task;
-  /** the board's task sheet: the card's pills under its title, and the sheet's spacing */
+  /**
+   * the board's task sheet: the note as a `TaskNoteCard` (its pills under its title), or "+ Add a
+   * task note". Without it (the task page), a quiet `TaskNoteRow`, and nothing while there is no
+   * note: "Task note" is in the page's "+ Add" and "…" menus
+   */
   compact?: boolean;
-  /** opens the note somewhere other than its page: the task page's note sheet */
-  onOpenNote?: (id: NoteId) => void;
+  /** its heading's level: 2 on the task page, under its title (an h1); 3 in a sheet */
+  headingLevel?: 2 | 3;
 }
 
 /** A task's note: the one whose `linkedTaskId` is the task. */
@@ -32,34 +37,53 @@ export function taskNoteTasksQuery(noteId: NoteId | undefined) {
   return trpc.tasks.list.queryOptions({ filter: { noteId }, limit: 50 });
 }
 
-/**
- * The task note (the note whose `linkedTaskId` is the task): its `TaskNoteCard`, opening the note
- * (in the task page's sheet, or on its own page), or "+ Add a task note", which creates one named
- * after the task and opens it the same way.
- */
-export function TaskNoteSection({ task, compact = false, onOpenNote }: TaskNoteSectionProps) {
+/** Adds a task note: one named after the task, in its project, then opens it on its own page. */
+export function useAddTaskNote(task: Pick<Task, 'id' | 'title' | 'projectId'>) {
   const openEntity = useOpenEntity();
   const showError = useMutationErrorToast();
+  const create = useMutation({
+    ...trpc.notes.create.mutationOptions(),
+    onSuccess: (created) => openEntity({ id: created.id }),
+    onError: (error) => showError(error, 'Unable to add a task note'),
+  });
+  return {
+    add: () =>
+      create.mutate({ title: task.title, linkedTaskId: task.id, projectId: task.projectId }),
+    pending: create.isPending,
+  };
+}
+
+/**
+ * The task note (the note whose `linkedTaskId` is the task), opening the note on its own page. On
+ * the task page a quiet `TaskNoteRow` (its title and when it was edited, as a mention row), left out
+ * without a note; in the task sheet its `TaskNoteCard`, or "+ Add a task note".
+ */
+export function TaskNoteSection({ task, compact = false, headingLevel }: TaskNoteSectionProps) {
+  const openEntity = useOpenEntity();
   const { formatRelative } = useFormat('minute');
   const notes = useQuery(taskNoteQuery(task.id));
   const note = notes.data?.items[0];
   const linked = useQuery({
     ...taskNoteTasksQuery(note?.id),
-    enabled: note !== undefined,
+    enabled: compact && note !== undefined,
   });
+  const addNote = useAddTaskNote(task);
 
-  // in the sheet the page gives, else the note's own page
-  const open = (id: NoteId) => (onOpenNote ? onOpenNote(id) : openEntity({ id }));
-
-  // Add a task note: named after the task, in its project, opened as the card opens one
-  const create = useMutation({
-    ...trpc.notes.create.mutationOptions(),
-    onSuccess: (created) => open(created.id),
-    onError: (error) => showError(error, 'Unable to add a task note'),
-  });
+  if (!compact) {
+    if (!note) return null;
+    return (
+      <DetailSection spacing="page" tone="quiet" headingLevel={headingLevel} title="Task note">
+        <TaskNoteRow
+          title={note.title || 'Untitled'}
+          updated={formatRelative(note.updatedAt)}
+          onClick={() => openEntity({ id: note.id })}
+        />
+      </DetailSection>
+    );
+  }
 
   return (
-    <DetailSection spacing={compact ? 'sheet' : 'page'} title="Task note">
+    <DetailSection spacing="sheet" headingLevel={headingLevel} title="Task note">
       {note ? (
         <TaskNoteCard
           title={note.title || 'Untitled'}
@@ -67,18 +91,12 @@ export function TaskNoteSection({ task, compact = false, onOpenNote }: TaskNoteS
           project={note.project?.title}
           projectColor={resolveColor(note.project?.color, 'blue')}
           tasksSummary={tasksSummary(linked.data?.items.map((t) => t.status) ?? [])}
-          layout={compact ? 'stacked' : 'auto'}
-          onOpen={() => open(note.id)}
+          layout="stacked"
+          onOpen={() => openEntity({ id: note.id })}
         />
       ) : (
         notes.isSuccess && (
-          <AddSlot
-            size={compact ? 'default' : 'lg'}
-            disabled={create.isPending}
-            onClick={() =>
-              create.mutate({ title: task.title, linkedTaskId: task.id, projectId: task.projectId })
-            }
-          >
+          <AddSlot disabled={addNote.pending} onClick={addNote.add}>
             Add a task note
           </AddSlot>
         )

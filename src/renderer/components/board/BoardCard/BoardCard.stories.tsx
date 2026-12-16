@@ -28,7 +28,8 @@ const meta = {
   argTypes: { state: { control: 'inline-radio', options: [undefined, 'hover', 'focus'] } },
   decorators: [
     (Story) => (
-      <div style={{ width: 300 }}>
+      // a row is a grid's: drawn alone, it is in one
+      <div role="grid" aria-label="Tasks" style={{ width: 300 }}>
         <Story />
       </div>
     ),
@@ -94,6 +95,8 @@ export const ManyPills: Story = {
 };
 
 export const Hover: Story = { args: { state: 'hover' } };
+/** The task open in the sheet beside the board: lifted off its lane, as the calendar lifts its item */
+export const Open: Story = { args: { open: true } };
 export const Focus: Story = { args: { state: 'focus' } };
 
 /** Completed: the card goes darker and keeps its priority */
@@ -119,4 +122,41 @@ export const NoDueDate: Story = {
     state: 'hover',
     onDueDateChange: () => {},
   },
+};
+
+/**
+ * Rest, hover, selected (its checkbox ticked), open in the sheet (lifted off its lane), focus,
+ * then lifted and its place while dragged.
+ */
+export const States: Story = {
+  render: (args) => (
+    <div style={{ display: 'grid', gap: 12, padding: 12, background: 'var(--board-lane)' }}>
+      <BoardCard {...args} />
+      <BoardCard {...args} state="hover" onSelect={() => {}} />
+      <BoardCard {...args} selected selecting onSelect={() => {}} />
+      <BoardCard {...args} open />
+      <BoardCard {...args} state="focus" />
+      <BoardCard {...args} lifted />
+      <BoardCard {...args} placeholder />
+    </div>
+  ),
+};
+export const StatesDark: Story = { ...States, name: 'States (dark)', globals: { theme: 'dark' } };
+export const StatesLight: Story = {
+  ...States,
+  name: 'States (light)',
+  globals: { theme: 'light' },
+};
+
+/** Every card shows its priority; an undated one shows it alone on the meta line. */
+export const NoPriorityNoDate: Story = {
+  name: 'Medium priority, no date',
+  args: { task: { ...task, priority: TaskPriority.MEDIUM, dueDate: null } },
+};
+
+/** Reduced motion: a lifted card is lifted at once, with no growing or tilting. */
+export const ReducedMotion: Story = {
+  name: 'Reduced motion',
+  args: { lifted: true },
+  globals: { motion: 'reduce' },
 };

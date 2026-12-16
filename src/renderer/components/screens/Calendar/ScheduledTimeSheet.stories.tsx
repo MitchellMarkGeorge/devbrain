@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { PropertyField, PropertyList } from '../../detail/PropertyRow';
 import type { EventInput } from '@fullcalendar/react';
 import {
   ArrowRight,
@@ -7,13 +8,12 @@ import {
   Place,
   Add,
   Repeat,
-  Delete,
   Close,
+  More,
 } from '../../ui/icons';
 import { TaskPriority, TaskStatus } from '@common/types';
 import { CalendarView, calendarEventInput } from '../../calendar/CalendarView';
 import { AddSlot } from '../../detail/AddSlot';
-import { DetailRow, DetailRows } from '../../detail/DetailRow';
 import { DetailSection } from '../../detail/DetailSection';
 import { EntityPill } from '../../entities/EntityPill';
 import { PriorityIcon } from '../../entities/PriorityIcon';
@@ -24,7 +24,8 @@ import { Icon } from '../../ui/Icon';
 import { IconButton } from '../../ui/IconButton';
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/Popover';
 import { ProgressRing } from '../../ui/ProgressRing';
-import { SheetBody, SheetDivider, SheetFooter, SheetHeader, SheetItemTitle } from '../../ui/Sheet';
+import { SheetBody, SheetDivider, SheetHeader, SheetItemTitle } from '../../ui/Sheet';
+import { TaskComposerTrigger } from '../../detail/TaskComposer';
 import { CalendarScreen } from './CalendarScreen';
 import { NOW, SCHEDULED_TIME, TASKS_DUE_UNSCHEDULED, WEEK_EVENTS } from './data';
 
@@ -50,11 +51,11 @@ const body = 'var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) 
 // the Time row both sheets draw: start → end
 function TimeRow({ start, end }: { start: string; end: string }) {
   return (
-    <DetailRow label="Time">
+    <PropertyField label="Time">
       <EntityPill>{start}</EntityPill>
       <Icon icon={ArrowRight} size={12} style={{ color: 'var(--muted-foreground)' }} />
       <EntityPill>{end}</EntityPill>
-    </DetailRow>
+    </PropertyField>
   );
 }
 
@@ -79,7 +80,7 @@ function ScheduledTimes() {
     <Popover defaultOpen>
       <PopoverTrigger render={<EntityPill interactive glyph={Scheduled} />}>
         Tue, Jun 23, 10:00 AM
-        <span style={{ marginLeft: 6, color: 'var(--subtle-foreground)' }}>+1</span>
+        <span style={{ marginLeft: 6, color: 'var(--muted-foreground)' }}>+1</span>
       </PopoverTrigger>
       <PopoverContent size="auto" initialFocus={false}>
         <div
@@ -94,7 +95,7 @@ function ScheduledTimes() {
             <div
               key={time.day}
               aria-current={time.current ? 'true' : undefined}
-              style={{ ...row, background: time.current ? 'var(--accent)' : undefined }}
+              style={{ ...row, background: time.current ? 'var(--item-hover)' : undefined }}
             >
               <span
                 style={{
@@ -109,13 +110,47 @@ function ScheduledTimes() {
               <Icon icon={ArrowRight} size={12} style={{ color: 'var(--muted-foreground)' }} />
               <EntityPill interactive>{time.end}</EntityPill>
               <IconButton
-                size="xs"
+                size="sm"
                 tone="muted"
                 icon={Close}
                 label="Unschedule"
                 style={{ justifySelf: 'end', marginLeft: 'var(--space-2)' }}
               />
             </div>
+          ))}
+        </div>
+        {/* the free hours Schedule time offers: one click schedules one */}
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            padding: '0 var(--space-1) var(--space-1)',
+          }}
+        >
+          {[
+            ['Today', '11:00 AM – 12:00 PM'],
+            ['Tomorrow', '12:00 – 1:00 PM'],
+          ].map(([day, hours]) => (
+            <button
+              key={day}
+              type="button"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 'var(--space-2)',
+                minHeight: 'var(--control-md)',
+                padding: '0 var(--space-2)',
+                border: 'none',
+                borderRadius: 'var(--radius-lg)',
+                background: 'none',
+                color: 'var(--foreground)',
+                font: 'var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans)',
+              }}
+            >
+              <Icon icon={Add} size={12} style={{ color: 'var(--muted-foreground)' }} />
+              <span style={{ fontWeight: 'var(--font-weight-medium)' }}>{day}</span>
+              <span style={{ color: 'var(--muted-foreground)' }}>{hours}</span>
+            </button>
           ))}
         </div>
         <div
@@ -125,8 +160,8 @@ function ScheduledTimes() {
             borderTop: '1px solid var(--border)',
           }}
         >
-          <Button size="xs" variant="ghost" icon={Add}>
-            Schedule time…
+          <Button size="sm" variant="ghost" icon={CalendarDate}>
+            Pick on the week…
           </Button>
         </div>
       </PopoverContent>
@@ -166,27 +201,27 @@ export const ScheduledTime: Story = {
           <SheetHeader onOpenAsPage={() => undefined}>Task</SheetHeader>
           <SheetBody>
             <SheetItemTitle>{TASK}</SheetItemTitle>
-            <DetailRows>
-              <DetailRow label="Status">
+            <PropertyList>
+              <PropertyField label="Status">
                 <EntityPill glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
                   In progress
                 </EntityPill>
-              </DetailRow>
-              <DetailRow label="Priority">
+              </PropertyField>
+              <PropertyField label="Priority">
                 <EntityPill glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>
                   High
                 </EntityPill>
-              </DetailRow>
-              <DetailRow label="Dates">
+              </PropertyField>
+              <PropertyField label="Dates">
                 <EntityPill glyph={CalendarDate}>Jun 23</EntityPill>
-              </DetailRow>
-              <DetailRow label="Project">
+              </PropertyField>
+              <PropertyField label="Project">
                 <EntityPill entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }} />
-              </DetailRow>
-              <DetailRow label="Scheduled">
+              </PropertyField>
+              <PropertyField label="Scheduled">
                 <ScheduledTimes />
-              </DetailRow>
-            </DetailRows>
+              </PropertyField>
+            </PropertyList>
             <SheetDivider />
             <p style={{ margin: 0, color: 'var(--foreground)', font: body }}>
               Rotate refresh tokens on every use, and revoke the family when an old one is replayed.
@@ -196,7 +231,7 @@ export const ScheduledTime: Story = {
               glyph={<ProgressRing value={1} total={2} size={12} />}
               count="1/2"
               action={
-                <Button size="xs" icon={Add}>
+                <Button size="sm" icon={Add}>
                   Add
                 </Button>
               }
@@ -230,7 +265,7 @@ export const ScheduledTime: Story = {
   ),
 };
 
-/** An event in the same place: Date and Time first, Delete event in the footer. */
+/** An event in the same place: Date and Time first, Delete event in its "…". */
 export const AnEvent: Story = {
   name: 'An event',
   render: () => (
@@ -238,40 +273,34 @@ export const AnEvent: Story = {
       view="week"
       sheet={
         <>
-          <SheetHeader>Event</SheetHeader>
+          <SheetHeader actions={<IconButton tone="muted" icon={More} label="More actions" />}>
+            Event
+          </SheetHeader>
           <SheetBody>
             <SheetItemTitle barColor="blue">Design Review</SheetItemTitle>
-            <DetailRows>
-              <DetailRow label="Date">
+            <PropertyList>
+              <PropertyField label="Date">
                 <EntityPill glyph={CalendarDate}>Mon, Jun 22</EntityPill>
-              </DetailRow>
+              </PropertyField>
               <TimeRow start="1:00 PM" end="2:00 PM" />
-              <DetailRow label="Repeats">
+              <PropertyField label="Repeats">
                 <EntityPill glyph={Repeat}>Every week</EntityPill>
-              </DetailRow>
-              <DetailRow label="Calendar">
+              </PropertyField>
+              <PropertyField label="Calendar">
                 <EntityPill entity={{ type: 'event', title: 'Work', color: 'blue' }} />
-              </DetailRow>
-              <DetailRow label="Location">
+              </PropertyField>
+              <PropertyField label="Location">
                 <EntityPill glyph={Place}>Room 4B</EntityPill>
-              </DetailRow>
-            </DetailRows>
+              </PropertyField>
+            </PropertyList>
             <SheetDivider />
             <p style={{ margin: 0, color: 'var(--foreground)', font: body }}>
               Walk through the mockups and agree what ships in the first milestone.
             </p>
-            <DetailSection title="Event note" style={{ gap: 8 }}>
+            <DetailSection spacing="page" tone="quiet" title="Note">
               <AddSlot>Add a note</AddSlot>
             </DetailSection>
-            <DetailSection
-              title="Linked tasks"
-              count={1}
-              action={
-                <Button size="xs" icon={Add}>
-                  Add
-                </Button>
-              }
-            >
+            <DetailSection spacing="page" tone="quiet" title="Tasks" count={1}>
               <div>
                 <LinkedTaskRow
                   task={{
@@ -281,13 +310,9 @@ export const AnEvent: Story = {
                   }}
                 />
               </div>
+              <TaskComposerTrigger>Add task</TaskComposerTrigger>
             </DetailSection>
           </SheetBody>
-          <SheetFooter>
-            <Button variant="destructive-ghost" size="sm" icon={Delete}>
-              Delete event
-            </Button>
-          </SheetFooter>
         </>
       }
     >

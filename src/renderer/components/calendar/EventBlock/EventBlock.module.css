@@ -1,51 +1,65 @@
 /* A block on the day and week grid. See docs/design-system/components/EventBlock.md */
 @layer components {
+  /*
+   * An event: its calendar's colour as a soft tint over the panel (`event-tint-amount`: 16% in
+   * light, 28% in dark, where a mix toward near-black loses the hue), the colour's 3px bar at
+   * its start, 6px corners and no outline; the title 12px medium in `foreground-strong`, the time
+   * under it in the body colour, `foreground` (the secondary grey fell to 2.8:1 on some synced
+   * calendars' colours in dark). Pointed at (or its card open), the tint deepens
+   * (`event-tint-amount-hover`: 24%, 36% in dark).
+   */
   .block {
+    --event-tint: color-mix(
+      in oklab,
+      var(--event-color, var(--swatch-green)) var(--event-tint-amount),
+      var(--panel)
+    );
     display: flex;
-    gap: var(--space-2);
+    gap: var(--space-1-5);
     min-width: 0;
     min-height: 0;
-    padding: var(--space-2);
+    padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
     overflow: hidden;
-    border: 1px solid var(--border-strong);
     border-radius: var(--radius-md);
-    background: var(--muted);
-    color: var(--foreground);
+    background: var(--event-tint);
+    color: var(--foreground-strong);
     font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     text-align: left;
     cursor: pointer;
-    transition: border-color var(--duration-fast);
+    outline: none;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      box-shadow var(--duration-fast) var(--ease-out),
+      translate var(--duration-fast) var(--ease-out);
   }
-  .block:hover {
-    border-color: var(--input);
+  .block:hover,
+  .block[data-state='hover'],
+  .block[data-state='selected'] {
+    --event-tint: color-mix(
+      in oklab,
+      var(--event-color, var(--swatch-green)) var(--event-tint-amount-hover),
+      var(--panel)
+    );
+  }
+  /* its card open: lifted off the grid (`shadow-lift`, up 1px), no ring */
+  .block[data-state='selected'] {
+    translate: 0 -1px;
+    box-shadow: var(--shadow-lift);
   }
   .block:focus-visible {
-    outline: none;
-    border-color: var(--ring);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--shadow-focus);
+    transition: none;
   }
   .bar {
     flex: none;
     width: 3px;
     align-self: stretch;
-    border-radius: var(--radius-xs);
+    border-radius: var(--radius-full);
     background: var(--event-color, var(--swatch-green));
-  }
-  /* an event takes its calendar's colour: the ground 15% of it over the page (as the swatch tints
-     are), the outline 30%, 55% on hover; the title in `foreground-strong` reads on either theme.
-     `:where` keeps these at a plain class's weight, so focus and the grid's selected ring win */
-  .block:where([data-kind='event']) {
-    border-color: color-mix(in oklab, var(--event-color, var(--swatch-green)) 30%, transparent);
-    background: color-mix(in oklab, var(--event-color, var(--swatch-green)) 15%, var(--background));
-    color: var(--foreground-strong);
-  }
-  .block:hover:where([data-kind='event']:not(:focus-visible)) {
-    border-color: color-mix(in oklab, var(--event-color, var(--swatch-green)) 55%, transparent);
   }
   /* time scheduled for a task that is now completed or cancelled */
   .closedTask .title {
-    color: var(--subtle-foreground);
-    text-decoration: line-through;
+    color: var(--muted-foreground);
   }
   /* a scheduled task's status icon, in place of the bar */
   .glyph {
@@ -57,7 +71,6 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--space-0-5);
   }
   .title {
     flex: none;
@@ -71,9 +84,8 @@
     align-items: center;
     gap: var(--space-1-5);
     min-width: 0;
-    color: var(--subtle-foreground);
+    color: var(--foreground);
     font-weight: var(--font-weight-normal);
-    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
   .timeText {
@@ -90,28 +102,58 @@
     flex: none;
   }
 
-  /* focus time: a neutral bar and a dashed outline */
+  /*
+   * a task's time on the grid: on the control surface, as a task's pill in the all-day row is
+   * (`control-fill`, laid over the panel so it is opaque where items overlap, the control's
+   * hairline edge and `shadow-control`), its status in place of the bar, the title in
+   * `foreground-strong`. Pointed at: the hover fill and edge. Its card open: the hover fill and
+   * edge, lifted (`shadow-lift`)
+   */
+  .task {
+    --event-tint: linear-gradient(var(--control-fill), var(--control-fill)), var(--panel);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge),
+      var(--shadow-control);
+  }
+  .task:hover,
+  .task[data-state='hover'] {
+    --event-tint:
+      linear-gradient(var(--control-fill-hover), var(--control-fill-hover)), var(--panel);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge-hover),
+      var(--shadow-control);
+  }
+  .task[data-state='selected'] {
+    --event-tint:
+      linear-gradient(var(--control-fill-hover), var(--control-fill-hover)), var(--panel);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge-hover),
+      var(--shadow-lift);
+  }
+  .task:focus-visible {
+    box-shadow: var(--shadow-focus);
+  }
+  /* focus time: neutral, a dashed edge */
   .focus {
-    border-style: dashed;
+    background: var(--muted);
+    outline: 1px dashed var(--border-strong);
+    outline-offset: -1px;
+    color: var(--foreground);
   }
   .focus .bar {
     background: var(--muted-foreground);
   }
-  /* "maybe": dashed and faded */
+  /* "maybe": a dashed edge in its colour, faded */
   .tentative {
-    border-style: dashed;
-    opacity: 0.7;
+    outline: 1px dashed
+      color-mix(in oklab, var(--event-color, var(--swatch-green)) 50%, transparent);
+    outline-offset: -1px;
+    opacity: 0.75;
   }
 
-  /* blocks under about 40px (30 minutes and less): title and time on one line */
+  /* blocks under about 40px (30 minutes and less): the title alone, on one line */
   .compact {
     align-items: center;
-    padding: 0 var(--space-2);
-    gap: var(--space-1-5);
-  }
-  .compact .bar {
-    align-self: center;
-    height: 12px;
   }
   .compact .glyph {
     margin-top: 0;
@@ -125,24 +167,54 @@
     flex: 0 1 auto;
   }
 
-  /* an all-day event: a chip in the calendar's tile colour */
+  /*
+   * An all-day item, 22px: an event as the same tint and bar as a block (the bar 14px), spanning
+   * its days; a task due that day as a pill on the control surface with its status.
+   */
   .allDay {
+    --event-tint: color-mix(
+      in oklab,
+      var(--event-color, var(--swatch-green)) var(--event-tint-amount),
+      var(--panel)
+    );
     display: flex;
     align-items: center;
     gap: var(--space-1-5);
     min-width: 0;
     height: 22px;
-    padding: 0 var(--space-1-5);
+    padding: 0 var(--space-2) 0 3px;
     overflow: hidden;
     border-radius: var(--radius-md);
-    background: var(--chip-color);
+    background: var(--event-tint);
     color: var(--foreground-strong);
-    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    font: var(--font-weight-medium) var(--text-xs) / 1 var(--font-sans);
     cursor: pointer;
+    outline: none;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      box-shadow var(--duration-fast) var(--ease-out),
+      translate var(--duration-fast) var(--ease-out);
+  }
+  .allDay .bar {
+    align-self: center;
+    height: 14px;
+  }
+  .allDay:hover,
+  .allDay[data-state='hover'],
+  .allDay[data-state='selected'] {
+    --event-tint: color-mix(
+      in oklab,
+      var(--event-color, var(--swatch-green)) var(--event-tint-amount-hover),
+      var(--panel)
+    );
+  }
+  .allDay[data-state='selected'] {
+    translate: 0 -1px;
+    box-shadow: var(--shadow-lift);
   }
   .allDay:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--shadow-focus);
+    transition: none;
   }
   .chipTitle {
     flex: 1;
@@ -151,46 +223,52 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* on white the 900 tile would swallow dark text: the light theme uses the swatch's 15% tint */
-  @media (prefers-color-scheme: light) {
-    :root:not([data-theme='dark']) .allDay:not(.outOfOffice, .allDayTask) {
-      background: linear-gradient(var(--chip-tint), var(--chip-tint)), var(--background);
-    }
-  }
-  :root[data-theme='light'] .allDay:not(.outOfOffice, .allDayTask) {
-    background: linear-gradient(var(--chip-tint), var(--chip-tint)), var(--background);
-  }
   .outOfOffice {
     background: var(--muted);
     color: var(--muted-foreground);
   }
-  /* a task due that day: no calendar colour, its status icon in place of the bar */
-  .allDayTask {
-    box-shadow: inset 0 0 0 1px var(--border-strong);
-    background: var(--background);
-    color: var(--foreground);
+  .outOfOffice .bar {
+    background: var(--muted-foreground);
   }
-  .allDayTask:hover {
-    background: var(--accent);
+  .allDayTask {
+    padding: 0 var(--space-2) 0 6px;
+    border-radius: var(--radius-full);
+    background: var(--control-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge),
+      var(--shadow-control);
+    color: var(--foreground);
+    font-weight: var(--font-weight-normal);
+  }
+  .allDayTask:hover,
+  .allDayTask[data-state='hover'] {
+    background: var(--control-fill-hover);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge-hover),
+      var(--shadow-control);
+  }
+  .allDayTask[data-state='selected'] {
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge-hover),
+      var(--shadow-lift);
   }
   .allDayTask.closed {
-    color: var(--subtle-foreground);
-    text-decoration: line-through;
+    color: var(--muted-foreground);
   }
 
-  /* the current time across today's column */
+  /* now: a 2px line across today, an 8px dot centred on the column's start */
   .now {
     position: relative;
     width: 100%;
-    height: 1px;
+    height: 2px;
     background: var(--now-indicator);
     pointer-events: none;
   }
   .withDot::before {
     content: '';
     position: absolute;
-    left: 0;
-    top: -3.5px;
+    left: -4px;
+    top: -3px;
     width: 8px;
     height: 8px;
     border-radius: var(--radius-full);

@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { Project } from '@common/types';
 import { ipc, trpc } from '@renderer/ipc';
-import { WorkspaceRichTextEditor } from '@renderer/shared/components/WorkspaceRichTextEditor';
+import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import { writeSaveToCache, useEditorAutosave } from '@renderer/shared/hooks/use-autosave';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { isSynced } from '@renderer/features/tasks/api/queries';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import styles from './ProjectPage.module.css';
+import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
 /**
  * A project's description in the rich text editor, saved 500ms after typing stops and at once when
@@ -14,7 +15,17 @@ import styles from './ProjectPage.module.css';
  * goes to the project it was typed for. A synced project's description is its provider's: shown
  * read-only, and left out when empty.
  */
-export function ProjectDescription({ project }: { project: Project }) {
+export function ProjectDescription({
+  project,
+  fill = true,
+}: {
+  project: Project;
+  /**
+   * reaches the foot of the page, so a click below a short description types in it (the default);
+   * `false` when sections follow it, as on a task's page, so it is as tall as its text
+   */
+  fill?: boolean;
+}) {
   const showError = useMutationErrorToast();
   const createTask = useCreateTask();
   const synced = isSynced(project);
@@ -35,9 +46,10 @@ export function ProjectDescription({ project }: { project: Project }) {
   );
   if (synced && !project.description) return null;
   return (
-    <WorkspaceRichTextEditor
-      className={styles.description}
-      fill
+    <RichTextEditor
+      entityPill={WorkspaceEntityPill}
+      fill={fill}
+      className={fill ? undefined : styles.fitted}
       label="Description"
       initialValue={initialValue}
       ref={editor}

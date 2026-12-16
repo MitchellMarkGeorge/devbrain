@@ -168,7 +168,7 @@ function TypeFilter() {
   return (
     <CommandToolbar>
       <ToggleGroup
-        variant="outline"
+        variant="views"
         size="sm"
         aria-label="Result type"
         value={type}
@@ -213,3 +213,9 @@ export const SearchDialogOpen: Story = {
   args: { items: searchGroups },
   render: () => <SearchPalette defaultOpen />,
 };
+
+/**
+ * Reduced motion (the toolbar's Motion › Reduced): it appears and goes with no rise, slide or
+ * fade, and ends the same.
+ */
+export const ReducedMotion: Story = { ...SearchDialogOpen, globals: { motion: 'reduce' } };

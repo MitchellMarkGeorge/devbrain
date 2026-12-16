@@ -1,0 +1,20 @@
+/* SheetBodySkeleton: a sheet's body while its item loads. Each bar sits in a box of the line it
+   stands for, so the item arrives where its placeholders were. */
+.root {
+  display: contents;
+}
+.title {
+  display: flex;
+  align-items: center;
+  height: var(--text-xl-leading);
+}
+.line {
+  display: flex;
+  align-items: center;
+  height: var(--text-xs-leading);
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+}

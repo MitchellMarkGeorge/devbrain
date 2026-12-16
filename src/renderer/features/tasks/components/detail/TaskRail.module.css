@@ -1,0 +1,14 @@
+/* A task page's rail (a `PropertyRail`, see TaskRail.tsx): "+ Add" ending Properties */
+.add {
+  display: flex;
+}
+/* under the title, beside the rail: the parent alone */
+.parentLine {
+  display: flex;
+}
+/* the sheet's plain list (TaskPropertyList): the rows, then "+ Add" 12px under them */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}

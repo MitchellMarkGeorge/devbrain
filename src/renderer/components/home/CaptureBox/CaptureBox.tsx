@@ -1,6 +1,5 @@
 import {
   forwardRef,
-  useRef,
   useState,
   type ComponentPropsWithoutRef,
   type KeyboardEvent,
@@ -27,7 +26,10 @@ const PLACEHOLDERS: Record<CaptureKind, string> = {
   event: 'What’s happening?',
 };
 
-/** One of the box's detail pickers: an outline pill (`Badge interactive`) that opens its picker. */
+/**
+ * One of the box's detail pickers: an outline pill (`Badge interactive`) that opens its picker;
+ * `muted` while its property is unset ("No project").
+ */
 export const CaptureBoxPicker = forwardRef<HTMLElement, BadgeProps>(
   function CaptureBoxPicker(props, ref) {
     return <Badge ref={ref} variant="outline" interactive {...props} />;
@@ -47,45 +49,19 @@ function DefaultPickers({ kind }: { kind: CaptureKind }) {
   }
   return (
     <>
-      <CaptureBoxPicker icon={Projects}>No project</CaptureBoxPicker>
+      <CaptureBoxPicker icon={Projects} muted>
+        No project
+      </CaptureBoxPicker>
       {kind === 'task' && (
         <>
           <CaptureBoxPicker icon={Calendar}>Today</CaptureBoxPicker>
-          <CaptureBoxPicker icon={Flag}>Priority</CaptureBoxPicker>
+          <CaptureBoxPicker icon={Flag} muted>
+            Priority
+          </CaptureBoxPicker>
         </>
       )}
     </>
   );
-}
-
-/** Draws `text` with each recognised token marked, behind the field's own text. */
-function Highlights({ text, tokens }: { text: string; tokens: string[] }) {
-  const parts: ReactNode[] = [];
-  let rest = text;
-  let key = 0;
-  while (rest) {
-    let at = -1;
-    let token = '';
-    for (const candidate of tokens) {
-      const index = candidate ? rest.indexOf(candidate) : -1;
-      if (index !== -1 && (at === -1 || index < at)) {
-        at = index;
-        token = candidate;
-      }
-    }
-    if (at === -1) {
-      parts.push(rest);
-      break;
-    }
-    parts.push(rest.slice(0, at));
-    parts.push(
-      <mark key={key++} className={styles.token}>
-        {token}
-      </mark>,
-    );
-    rest = rest.slice(at + token.length);
-  }
-  return <>{parts}</>;
 }
 
 export interface CaptureBoxProps extends Omit<ComponentPropsWithoutRef<'div'>, 'onSubmit'> {
@@ -105,21 +81,17 @@ export interface CaptureBoxProps extends Omit<ComponentPropsWithoutRef<'div'>, '
    * for a task, calendar, time and length for an event. Defaults to the kind's empty pickers.
    */
   pickers?: ReactNode;
-  /**
-   * the parts of the text the caller recognised ("tomorrow", "#Auth Overhaul"), marked in the
-   * field; their pickers show what they filled in
-   */
-  highlights?: string[];
-  /** the primary button's label (by kind: "Add task", "Add note", "Add event") */
+  /** the primary button's label, with Enter (↵) after it (by kind: "Add task", "Add note", "Add event") */
   submitLabel?: string;
   /** the one-line tip under the box */
   tip?: ReactNode;
 }
 
 /**
- * Home's capture box: the Task / Note / Event switch, a free-text field, the
- * kind's pickers and the Add button. It holds the slot an AI prompt will take later, at the same
- * size. Recognised words in the field are marked and fill their pickers.
+ * Home's composer: what to add (Task, Note, Event, as views), a free-text field, the kind's
+ * pickers as pills and the Add button, the page's one primary. A panel of glass over the time of
+ * day's light. It holds the slot an AI prompt will take later, at the same size. The caller reads
+ * the text (a date, a time) and passes the pickers it filled.
  */
 export const CaptureBox = forwardRef<HTMLDivElement, CaptureBoxProps>(function CaptureBox(
   {
@@ -132,7 +104,6 @@ export const CaptureBox = forwardRef<HTMLDivElement, CaptureBoxProps>(function C
     onSubmit,
     placeholder,
     pickers,
-    highlights,
     submitLabel,
     tip,
     className,
@@ -142,7 +113,6 @@ export const CaptureBox = forwardRef<HTMLDivElement, CaptureBoxProps>(function C
 ) {
   const [ownValue, setOwnValue] = useState(defaultValue);
   const [ownKind, setOwnKind] = useState<CaptureKind>(defaultKind);
-  const backdrop = useRef<HTMLDivElement>(null);
   const value = valueProp ?? ownValue;
   const kind = kindProp ?? ownKind;
   const setValue = (next: string) => {
@@ -165,8 +135,8 @@ export const CaptureBox = forwardRef<HTMLDivElement, CaptureBoxProps>(function C
       <div className={styles.box}>
         <div className={styles.top}>
           <ToggleGroup
+            variant="views"
             aria-label="Create"
-            className={styles.kind}
             items={KINDS}
             value={kind}
             onValueChange={(next) => {
@@ -176,11 +146,6 @@ export const CaptureBox = forwardRef<HTMLDivElement, CaptureBoxProps>(function C
           />
         </div>
         <div className={styles.field}>
-          {highlights && highlights.length > 0 && (
-            <div ref={backdrop} className={styles.backdrop} aria-hidden>
-              <Highlights text={value} tokens={highlights} />
-            </div>
-          )}
           <input
             className={styles.input}
             value={value}
@@ -188,14 +153,11 @@ export const CaptureBox = forwardRef<HTMLDivElement, CaptureBoxProps>(function C
             aria-label={`New ${kind}`}
             onChange={(event) => setValue(event.target.value)}
             onKeyDown={handleKey}
-            onScroll={(event) => {
-              if (backdrop.current) backdrop.current.scrollLeft = event.currentTarget.scrollLeft;
-            }}
           />
         </div>
         <div className={styles.details}>
           <div className={styles.pickers}>{pickers ?? <DefaultPickers kind={kind} />}</div>
-          <Button variant="primary" size="sm" onClick={submit}>
+          <Button variant="primary" keys="↵" onClick={submit}>
             {submitLabel ?? `Add ${kind}`}
           </Button>
         </div>

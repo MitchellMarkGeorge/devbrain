@@ -1,32 +1,30 @@
 import {
-  Calendar,
   CalendarDate,
   Tasks,
   None,
   Time,
-  Projects,
   Cards,
   Checklist,
   Edited,
   List,
   Kind,
   PlainText,
+  Add,
   type IconComponent,
   Created,
 } from '@renderer/components/ui/icons';
 import type { ProjectId } from '@common/ids';
 import { listParam } from '@renderer/shared/lib/search-params';
 import {
+  Button,
   ListDisplay,
   ListFilterButton,
-  ListFilters,
-  ListStatusChip,
+  ListFilterRow,
+  PageToolbar,
   type ListFilterField,
-  ProjectGlyph,
-  useWorkspaceShell,
   type ListToolbarOption,
 } from '@renderer/components';
-import { useProjectOptions } from '@renderer/features/tasks/hooks/use-project-options';
+import { useProjectFilterField } from '@renderer/features/tasks/hooks/use-project-options';
 import {
   CLEAR_FILTERS,
   EDITED_FILTERS,
@@ -34,11 +32,13 @@ import {
   type EditedFilter,
   type TasksFilter,
   type LinkFilter,
+  type NoteGroupBy,
   type NoteSortParam,
   type NoteView,
   type NotesSearch,
   type ResolvedNotesSearch,
 } from '../../api/search';
+import styles from './NotesView.module.css';
 
 type SetSearch = (patch: Partial<NotesSearch>) => void;
 
@@ -76,6 +76,12 @@ const LAYOUTS: ListToolbarOption<NoteView>[] = [
   { value: 'card', label: 'Cards', icon: Cards },
 ];
 
+// "None" first, as every list's grouping
+const GROUP_BYS: ListToolbarOption<NoteGroupBy>[] = [
+  { value: 'none', label: 'None', icon: None },
+  { value: 'edited', label: 'Last edited', icon: Edited },
+];
+
 export const EDITED_LABELS: Record<EditedFilter, string> = {
   today: 'Today',
   week: 'Past 7 days',
@@ -83,36 +89,39 @@ export const EDITED_LABELS: Record<EditedFilter, string> = {
   older: 'Older',
 };
 
-type TypeFilter = LinkFilter | 'all';
-
-const TYPE_SCOPES: ListToolbarOption<TypeFilter>[] = [{ value: 'all', label: 'All' }];
-// standalone first: the notes that are no task's or event's
-const TYPE_OPTIONS: ListToolbarOption<TypeFilter>[] = (['none', 'task', 'event'] as const).map(
-  (link) => ({ value: link, label: LINK_LABELS[link], icon: LINK_ICONS[link] }),
-);
-
 /**
- * The fields the notes can be filtered by, with what the URL filters them to: when the note was
- * last edited, whether tasks were made from it, and its project. The project holds several
- * values, the others one. The chips (`NotesToolbarStart`) and the Filter button
- * (`NotesToolbarEnd`) both draw them. A note's type is not one of the filters: the Type chip
- * sets it.
+ * The fields the notes can be filtered by, with what the URL filters them to: the note's type
+ * (what it is linked to), when it was last edited, whether tasks were made from it, and its
+ * project. The project holds several values, the others one. The filters' row (`NotesHeader`) and
+ * the Filter button both draw them.
  */
 function useNoteFilterFields(
   resolved: ResolvedNotesSearch,
   setSearch: SetSearch,
 ): { fields: ListFilterField[]; clear: () => void } {
-  const projects = useProjectOptions();
+  const project = useProjectFilterField(resolved.project, (project) =>
+    setSearch({ project: listParam(project as (ProjectId | 'none')[]) }),
+  );
   const fields: ListFilterField[] = [
+    {
+      id: 'type',
+      label: 'Type',
+      icon: Kind,
+      // standalone first: the notes that are no task's or event's
+      options: (['none', 'task', 'event'] as const).map((link) => ({
+        value: link,
+        label: LINK_LABELS[link],
+        icon: LINK_ICONS[link],
+      })),
+      value: resolved.link,
+      onChange: (link) => setSearch({ link: link as LinkFilter | undefined }),
+    },
     {
       id: 'edited',
       label: 'Edited',
       icon: Edited,
-      options: EDITED_FILTERS.map((edited) => ({
-        value: edited,
-        label: EDITED_LABELS[edited],
-        icon: Calendar,
-      })),
+      // no glyph: the same calendar on each value said nothing the field's pencil doesn't
+      options: EDITED_FILTERS.map((edited) => ({ value: edited, label: EDITED_LABELS[edited] })),
       value: resolved.edited,
       onChange: (edited) => setSearch({ edited: edited as EditedFilter | undefined }),
     },
@@ -127,88 +136,76 @@ function useNoteFilterFields(
       value: resolved.tasks,
       onChange: (tasks) => setSearch({ tasks: tasks as TasksFilter | undefined }),
     },
-    {
-      id: 'project',
-      label: 'Project',
-      icon: Projects,
-      search: 'Search projects…',
-      options: [
-        ...projects.map((project) => ({
-          value: project.id,
-          label: project.name,
-          icon: <ProjectGlyph color={project.color} />,
-        })),
-        { value: 'none', label: 'No project', icon: None },
-      ],
-      multiple: true,
-      value: resolved.project,
-      onChange: (project) => setSearch({ project: listParam(project as (ProjectId | 'none')[]) }),
-    },
+    project,
   ];
-  // the Type chip is not one of the filters: it keeps what the URL says
-  return { fields, clear: () => setSearch({ ...CLEAR_FILTERS, link: resolved.link }) };
+  return { fields, clear: () => setSearch(CLEAR_FILTERS) };
 }
 
 /**
- * Which notes are shown: the Type chip (All by default; or the standalone notes, the task notes or
- * the event notes alone), where the other lists have Status, then a chip per filter that is set.
+ * The notes page's header, the Tasks page's way: New note as a button at the start, where the other lists have their views (notes have none), then Filter and Display at
+ * the end; under them, only while any are set, the filters as chips (`ListFilterRow`). No title:
+ * the title bar names the page.
  */
-export function NotesToolbarStart({
+export function NotesHeader({
   resolved,
   setSearch,
+  onNewNote,
 }: {
   resolved: ResolvedNotesSearch;
   setSearch: SetSearch;
+  onNewNote: () => void;
 }) {
-  const compact = useWorkspaceShell().size === 'compact';
   const { fields, clear } = useNoteFilterFields(resolved, setSearch);
-  return (
-    <>
-      <ListStatusChip<TypeFilter>
-        label="Type"
-        icon={Kind}
-        options={TYPE_SCOPES}
-        statuses={TYPE_OPTIONS}
-        value={resolved.link ?? 'all'}
-        active={resolved.link !== undefined}
-        compact={compact}
-        // All is the default, so it leaves the URL
-        onChange={(type) => setSearch({ link: type === 'all' ? undefined : type })}
-      />
-      <ListFilters fields={fields} onClear={clear} />
-    </>
+  const filtered = fields.some((field) =>
+    field.multiple ? field.value.length > 0 : field.value !== undefined,
   );
-}
-
-/** The Filter button, then how the notes are drawn: Display (List or Cards, and the sort). */
-export function NotesToolbarEnd({
-  resolved,
-  setSearch,
-}: {
-  resolved: ResolvedNotesSearch;
-  setSearch: SetSearch;
-}) {
-  const compact = useWorkspaceShell().size === 'compact';
-  const { fields, clear } = useNoteFilterFields(resolved, setSearch);
+  const list = resolved.view === 'list';
   return (
-    <>
-      <ListFilterButton fields={fields} onClear={clear} />
-      <ListDisplay
-        compact={compact}
-        layout={{
-          options: LAYOUTS,
-          value: resolved.view,
-          onChange: (view) => setSearch({ view }),
-        }}
-        sort={{
-          options: SORT_OPTIONS,
-          value: resolved.sort,
-          // a new sort takes its own natural order
-          onChange: (sort) => setSearch({ sort, dir: undefined }),
-          dir: resolved.dir,
-          onDirChange: (dir) => setSearch({ dir }),
-        }}
+    <div className={styles.header} data-filtered={filtered ? '' : undefined}>
+      <PageToolbar
+        className={styles.toolbar}
+        start={
+          <Button icon={Add} onClick={onNewNote}>
+            New note
+          </Button>
+        }
+        end={
+          <>
+            <ListFilterButton fields={fields} onClear={clear} />
+            <ListDisplay
+              compact
+              layout={{
+                options: LAYOUTS,
+                value: resolved.view,
+                onChange: (view) => setSearch({ view }),
+              }}
+              // the cards are one grid, ungrouped
+              groupBy={
+                list
+                  ? {
+                      options: GROUP_BYS,
+                      value: resolved.groupBy,
+                      // grouped by when edited is the default, so it leaves the URL
+                      onChange: (groupBy) =>
+                        setSearch({ group_by: groupBy === 'edited' ? undefined : groupBy }),
+                    }
+                  : undefined
+              }
+              sort={{
+                options: SORT_OPTIONS,
+                value: resolved.sort,
+                // a new sort takes its own natural order
+                onChange: (sort) => setSearch({ sort, dir: undefined }),
+                dir: resolved.dir,
+                onDirChange: (dir) => setSearch({ dir }),
+              }}
+            />
+          </>
+        }
       />
-    </>
+      <div className={styles.filterRow}>
+        <ListFilterRow fields={fields} onClear={clear} />
+      </div>
+    </div>
   );
 }

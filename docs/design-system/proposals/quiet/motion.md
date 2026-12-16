@@ -62,7 +62,7 @@ The three durations and two curves stay. Two durations and one curve are added.
 | The calendar's event and task cards             | as a popover, from the clicked block; the block's ring fades in                                                | 150ms `ease-out`     | 100ms   |
 | "To schedule" while dragging from it            | fades out as the drag starts, back after the drop                                                              | 100ms                | 150ms   |
 | Tooltip delay                                   | 400ms to first show, then instant between neighbours                                                           |                      |         |
-| Dialogs, the command palette                    | the scrim fades; the dialog rises 8px from 97%                                                                 | 200ms `ease-surface` | 150ms   |
+| Dialogs, the command palette                    | the backdrop fades; the dialog rises 8px from 97%                                                              | 200ms `ease-surface` | 150ms   |
 | A docked sheet                                  | the column opens and the page narrows in one move; the sheet slides its last 16px in                           | 250ms `ease-surface` | 200ms   |
 | A sheet showing another item                    | the content crossfades in place; the sheet doesn't move                                                        | 100ms                |         |
 | The selection bar                               | rises 12px from the foot as the first item is picked; then only its count changes                              | 200ms `ease-out`     | 100ms   |
@@ -86,7 +86,7 @@ The three durations and two curves stay. Two durations and one curve are added.
   place. Only a drop on the board animates, as you're watching that card.
 - **The property rail turning into pills** on a narrow page: it's a layout, not an event.
 - **Loading.** Skeletons hold the layout and pulse gently (as today); nothing animates in when
-  the data arrives.
+  the data arrives. Under reduced motion they hold still (`Skeleton.md`).
 - **Theme changes:** instant, as the system's own switch is.
 
 ## Building it: CSS, and Motion where it earns its place
@@ -103,8 +103,9 @@ in the layout, and animating something out after React has removed it.
   which is all you can see.
 - **The views' thumb and the segmented control** (2.3, 2.7): one element shared between the
   current options (`layoutId`), so no measuring.
-- **The calendar stepping** (3.4): the week leaving and the next arriving from the side time went
-  (`AnimatePresence` with the direction as `custom`).
+- **The calendar stepping** (3.4): the week leaving and the next arriving from the side time went.
+  As built, Motion's `animate` on the element around the one FullCalendar, out then in, rather
+  than `AnimatePresence` over two: one calendar keeps its scroll and isn't drawn twice.
 - **The selection bar** (2.7): it leaves after the selection is cleared and React has dropped it
   (`AnimatePresence`).
 - **Folds outside the virtualized lists** (the task page's subtasks, a sheet's sections): height to

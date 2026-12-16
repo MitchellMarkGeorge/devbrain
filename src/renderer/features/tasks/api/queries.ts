@@ -8,7 +8,7 @@ import {
   type TaskTreeItem,
 } from '@common/types';
 import { ipc, trpc } from '@renderer/ipc';
-import type { TaskListInput } from './search';
+import { taskListInput, type ResolvedTasksSearch, type TaskListInput } from './search';
 
 // The tasks page's reads, and the in-place patch its optimistic writes use
 // (docs/renderer/implementation-plan.md, "How the infinite lists work" and "Mutations").
@@ -18,6 +18,24 @@ import type { TaskListInput } from './search';
  * every paged list here: `maxPages` would drop the first pages with no way to load them again, and
  * the list stopped loading at that many (docs/renderer/implementation-plan.md).
  */
+/** How many project groups the group view asks core for at a time. */
+export const PROJECT_GROUPS_PAGE_SIZE = 20;
+
+/**
+ * The group view's project groups, a page at a time: the projects with a task the page lists
+ * (`withTasks`, the page's own filter), so none of them is empty, in the projects list's order.
+ * The view asks for the next page when the last group's heading comes into view.
+ */
+export function projectGroupsQuery(resolved: ResolvedTasksSearch, today: Date) {
+  return trpc.projects.list.infiniteQueryOptions(
+    {
+      filter: { withTasks: taskListInput(resolved, today).filter },
+      limit: PROJECT_GROUPS_PAGE_SIZE,
+    },
+    { getNextPageParam: (page) => page.nextCursor },
+  );
+}
+
 export function taskListQuery(input: TaskListInput) {
   return trpc.tasks.list.infiniteQueryOptions(input, {
     getNextPageParam: (page) => page.nextCursor,
@@ -57,6 +75,16 @@ export function groupTasksQuery(input: TaskListInput, pages: number) {
 }
 
 /**
+ * How many tasks are in focus: the open ones the Focus page holds on the day `today` starts, as it
+ * is filtered (`resolved`: its period and its filters), its In progress, To do and Overdue groups
+ * together, subtasks among them (`tasks.count`). The sidebar's figure at Focus's end.
+ */
+export function focusCountQuery(resolved: ResolvedTasksSearch, today: Date) {
+  const { filter } = taskListInput(resolved, today, { excludeClosed: true });
+  return trpc.tasks.count.queryOptions({ filter });
+}
+
+/**
  * The subtasks of a root `tasks.tree` sent alone (its `subtreeSize`), under the list's filter and
  * sort, loaded once it is expanded.
  */
@@ -73,12 +101,13 @@ export function subtasksQuery(id: TaskId) {
 }
 
 /**
- * The task as a loaded list already holds it (a board column, the list, a group or an
- * expanded subtree), for a sheet to draw at once while `tasks.get` loads the task itself.
+ * The task as a loaded list already holds it (a board column, the list, a group, an
+ * expanded subtree or the calendar's range), for a sheet to draw at once while `tasks.get` loads the task itself.
  */
 export function listedTask(queryClient: QueryClient, id: TaskId): TaskListItem | undefined {
   for (const pathKey of [
     trpc.tasks.list.pathKey(),
+    trpc.tasks.listDueBetween.pathKey(),
     trpc.tasks.tree.pathKey(),
     trpc.tasks.subtree.pathKey(),
   ]) {

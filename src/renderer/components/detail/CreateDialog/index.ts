@@ -12,6 +12,7 @@ export {
   CreateDialogTitleInput,
   createDialogVariants,
   type CreateDialogContentProps,
+  type CreateDialogDescriptionProps,
   type CreateDialogFieldProps,
   type CreateDialogFooterProps,
   type CreateDialogPropertiesProps,

@@ -24,7 +24,7 @@ function Sample({ now }: { now: Date }) {
         height: 640,
         border: '1px solid var(--border)',
         borderRadius: 'var(--radius-lg)',
-        background: 'var(--background)',
+        background: 'var(--panel)',
       }}
     >
       <HomeBackdrop now={now} style={{ alignItems: 'center', justifyContent: 'center', gap: 8 }}>
@@ -91,3 +91,12 @@ function PlayingDay() {
 
 /** A whole day in 30 seconds, from 4 AM. */
 export const Playing: Story = { render: () => <PlayingDay /> };
+
+/**
+ * Reduced motion (the `motion: reduce` toolbar global, as `prefers-reduced-motion`): the lights
+ * stand still at their resting strength, where the time of day puts them.
+ */
+export const ReducedMotion: Story = {
+  name: 'Reduced motion',
+  globals: { motion: 'reduce' },
+};

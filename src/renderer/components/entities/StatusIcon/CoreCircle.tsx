@@ -6,9 +6,10 @@ export interface CoreCircleProps extends SVGProps<SVGSVGElement> {
 }
 
 /**
- * The glyph DevBrain uses for work under way (an in-progress task, an active project): Lucide's
- * circle at the icon stroke, with a solid dot at its core, both in `currentColor`. Not a Lucide
- * icon: it stays in the circle family the other statuses use (empty circle, filled check).
+ * The glyph DevBrain uses for work under way (an in-progress task, an active project): the icon
+ * set's circle at its 1.5 stroke, with a solid dot at its core, both in `currentColor`. Drawn here,
+ * not taken from the set: it stays in the circle family the other statuses use (empty circle,
+ * filled check).
  */
 export function CoreCircle({
   size = 16,
@@ -26,7 +27,7 @@ export function CoreCircle({
       className={className}
       {...props}
     >
-      <circle cx={12} cy={12} r={10} fill="none" stroke="currentColor" strokeWidth={1.75} />
+      <circle cx={12} cy={12} r={10} fill="none" stroke="currentColor" strokeWidth={1.5} />
       <circle cx={12} cy={12} r={4.5} fill="currentColor" />
     </svg>
   );

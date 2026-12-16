@@ -8,30 +8,38 @@ drives `view` and `date`; FullCalendar's own header toolbar is off.
 
 ## Week and day
 
-A 60px gutter, then one column per day (seven for the week, one for the day):
+A 56px gutter, then one column per day (seven for the week, one for the day). The grid draws its
+structure faintly: the hour lines and a line at each day's start in `grid-line` (`foreground` at
+5% in dark, 10% in light), the weekend's columns a shade quieter (`grid-weekend`, 2%), through the all-day row as through
+the hours.
 
-- **Day headers** (40px): the weekday (12px `muted-foreground`) and the date (14px medium
-  `foreground-strong`); today's date sits on a 24px `now-indicator` disc with a white number.
-  No lines between the headers; one `border` line under them.
-- **All-day row**: "All day" in the gutter (`subtle-foreground`), `AllDayEvent` chips spanning the
-  days they cover, 4px in from the column lines, stacked in 22px rows 4px apart (32px for one row).
-  More than `maxEvents` → "+N more". A task due that day is an `AllDayEvent` task chip, under the
-  day's all-day events.
-- **Hours**: 48px each (`slotMinHeight`), the label (12px `subtle-foreground`) right-aligned 12px
-  from the gutter's edge and centred on its `border` line. The first hour's line is the all-day
-  row's, at the top of the scroller, so its label is hidden rather than cut in half. Columns are split by
-  `border` lines. Only the hour lines are drawn, though a click or drag snaps to 15 minutes.
+- **Day headers** (36px): the weekday (12px `muted-foreground`) and the date (13px medium
+  `foreground-strong`); today's date sits on a 22px red chip (`now-indicator`, 6px either side of
+  the number) with a white number, as every date picker's today does. No lines between or under
+  the headers.
+- **All-day row**: "All day" in the gutter (`muted-foreground`, right-aligned), the days' columns
+  running through it, `AllDayEvent`s spanning the days they cover, 4px in from the column lines,
+  stacked in 22px rows 4px apart (32px for one row), then each day's tasks due as pills.
+  More than `maxEvents` → "+N more". One `border` line under the row, where the hours start.
+  While its items are still being read, `allDayRows` holds it at least that many lines tall: the
+  calendar page passes the lines the row had when it was last drawn (kept per workspace), so the
+  hours don't move down when the all-day items arrive.
+- **Hours**: 48px each (`slotMinHeight`), the label (12px `muted-foreground`)
+  right-aligned 8px from the gutter's edge and centred on its line. The first hour's line is the
+  all-day row's, at the top of the scroller, so its label is hidden rather than cut in half. Only
+  the hour lines are drawn, though a click or drag snaps to 15 minutes.
 - **Events** are placed by start and end: 3px in from the column's sides, 1px clear of the slot
   above and below (2px shorter than their time), 16px at the least. Overlapping events cascade
   (FullCalendar's `slotEventOverlap`): one that starts inside another is drawn over its right part,
-  with a 1px ring in the page colour between them, and the earlier one keeps most of the column's
+  with a 1px ring in the panel's colour between them, and the earlier one keeps most of the column's
   width (20px clear at its right, where a click still creates an event), so a short meeting inside
   a long one no longer squeezes both titles to a few letters. Under 40px (30 minutes and less) they use the compact `EventBlock` (title only).
   An event or a task's time that lasts past midnight is a block on each day, each sized on its own:
   the last half hour of a day is compact, however long the whole event (the `Across midnight` story).
   A timed out-of-office event is drawn as focus time.
-- **Now**: the red `NowIndicator` (1px line, 8px dot at the left edge) in today's column, at `now`.
-  Today's column has no tint.
+- **Now**: the red `NowIndicator` (a 2px line, its 8px dot centred on the day's start line) in
+  today's column, at `now`. The gutter shows the hours alone, as a calendar's does: now's time is
+  not written there, and no hour's label steps aside for it. Today's column has no tint.
 
 The headers and all-day row stay put while the hours scroll; the view opens scrolled to a
 quarter hour above `scrollToHour`, so that hour's label shows whole under the all-day row rather
@@ -41,16 +49,17 @@ and the keyboard.
 
 ## Month
 
-A 32px row of weekday names (12px `muted-foreground`, 8px in), then five or six equal weeks of cells
-split by `border` lines (no outer frame). Each cell (6px padding) shows its date in a 24px box (14px
-medium; today on the red `now-indicator` disc, other months' days `subtle-foreground`), then up to
+A 32px row of weekday names (12px `muted-foreground`, 8px in) over a `grid-line`, then five or six
+equal weeks of cells split by `grid-line`s (no outer frame), the weekend's a shade quieter. Each
+cell (6px padding) shows its date in a 22px box (13px medium; today on the red chip, other months'
+days `muted-foreground`), then up to
 `maxEvents` (3) 20px event lines, 2px apart (in a view too short for six weeks of them, about 760px, as
 many as the cell fits, so a 640px window shows the whole month without scrolling): the calendar's `ColourBar`, the start time ("9:30",
-`subtle-foreground`) and the title (12px `foreground`, cut with "…", the whole of it in a tooltip on hover). All-day events come first, each as its
-`AllDayEvent` chip (the all-day row's, 20px here: the calendar's tile colour, its bar and the title, no time); one that
+`muted-foreground`) and the title (12px `foreground`, cut with "…", the whole of it in a tooltip on hover). All-day events come first, each as its
+`AllDayEvent` (the all-day row's, 20px here: the calendar's tint, its bar and the title, no time); one that
 spans days is one chip across them, and across each week's part of it. A task due that day is a line with its
 12px `StatusIcon` in place of the bar and no time, after the all-day events and before the timed
-ones; a completed or cancelled one is struck through in `subtle-foreground`. A timed out of office and focus time have a grey
+ones; a completed or cancelled one is struck through in `muted-foreground`. A timed out of office and focus time have a grey
 bar and a `muted-foreground` title (an all-day out of office is the neutral chip); tentative events are at 70%. More than `maxEvents` → "+2 more"
 (`muted-foreground`), which calls `onDayClick` (or opens FullCalendar's popover when there is none).
 The date is a link to the day when `onDayClick` is set.
@@ -66,6 +75,11 @@ Each event's look comes from its `extendedProps` (`CalendarViewEventProps`), whi
   dashed), `out-of-office` (a neutral chip all-day, focus time when timed).
 - `tentative`: dashed at 70%, the time line ending with "Maybe" after a gap.
 - `declined`: the whole event at 50%.
+- `suggested`: a time offered, nobody's yet: a dashed outline (`border-strong`) with nothing in it,
+  a "+", its title and its hours in `muted-foreground` (12px, the title medium); `item-hover` and
+  `foreground` when pointed at, the focus ring when focused. Give its input `interactive: true`
+  (so Tab reaches it and ↵ takes it) and `editable: false`. A click or ↵ calls `onSuggestionTake`,
+  not `onEventClick`. Schedule time draws the next free hours so ("Add time"). Timed items only.
 - `meeting`: the video icon.
 - `occurrenceOf`: drawn from a series' rule, with the series' id. The view hands that on as the
   item's `id` (to `onEventClick`, `onEventChange`) and matches `selectedEventId` against it. The
@@ -77,7 +91,11 @@ Each event's look comes from its `extendedProps` (`CalendarViewEventProps`), whi
 
 The colour is FullCalendar's: the event's own `color`, else its source's (one source per calendar); a timed event's block is tinted with it (`EventBlock`).
 A swatch name (`'green'`) or a `#rrggbb` both work. FullCalendar's own event chrome (fill, border,
-shadow) is removed; the selected event or task (`selectedEventId`) and a focused one get the `ring` outline; the selected task's time on the grid is also tinted with `ring` (18% over `muted`), so it stands out among other tasks' neutral blocks. Of a
+shadow) is removed. The selected item (`selectedEventId`: its card or sheet is open) is lifted off
+the grid, with no ring: `shadow-lift`, raised 1px, an event's tint a step deeper
+(`event-tint-amount-hover`), a task (its time on the grid or its pill on its day) in the control's
+hover fill and edge. A focused item takes the
+`focus-ring` outside a 2px gap. Of a
 repeating event only the occurrence starting at `selectedStart` is selected, not the whole series
 (the `Recurring series, one occurrence selected` story). It narrows only occurrences drawn from the
 rule (`occurrenceOf`): a moved occurrence, drawn from a row of its own at its new time, is selected by its id.
@@ -85,7 +103,7 @@ rule (`occurrenceOf`): a moved occurrence, drawn from a row of its own at its ne
 Items that start together and last as long are ordered events first, then open tasks, then
 completed and cancelled ones, then by title (`eventOrder`), so a day's open tasks are not pushed
 into "+N more" by the ones already done.
-Events are focusable and open on Enter when `onEventClick` is set. With `onEventRemove`, each selected timed item has an 18px × in its top right corner (`popover` fill, `destructive` on hover), shown on hover or focus and named by `removeLabel`; it calls `onEventRemove(event)` in place of `onEventClick`.
+Events are focusable and open on Enter when `onEventClick` is set. With `onEventRemove`, each selected timed item has an 18px × in its top right corner (`dialog` fill, `danger` on hover), shown on hover or focus and named by `removeLabel`; it calls `onEventRemove(event)` in place of `onEventClick`.
 
 ## Props
 
@@ -105,7 +123,7 @@ which selects one 15-minute slot or one day; selecting is off without it), `onDa
 **Dragging rows in.** `useCalendarDragSource(ref)` makes every `[data-calendar-drag]` row inside
 `ref`'s element draggable onto the view (a `CalendarAgendaItem` with a `dragId` is one). Over the
 grid the row is previewed as a task's hour (`CALENDAR_DRAG_MINUTES`), snapped to 15 minutes;
-`onDrop` is given the row's id and where it was let go, and the page adds what it stands for. A press that became a drag is not a click: the click that may follow it, on the row or on what was added where it was let go, is ignored.
+`onDrop` is given the row's id and where it was let go, and the page adds what it stands for. A press that became a drag is not a click: the click that may follow it, on the row or on what was added where it was let go, is ignored. Its third argument, `onDragChange(dragging)`, hears the drag start (once the press has moved 5px) and end (after the view has heard the drop): "To schedule"'s popover fades out meanwhile, so the grid under it takes the row, and comes back without closing.
 
 **Moving and resizing.** With `onEventChange`, items on the grid move (dragged, snapped to 15
 minutes) and resize by either end, timed ones by 15 minutes and all-day ones by days; without it nothing on the grid moves. An item's input
@@ -134,10 +152,11 @@ FullCalendar input.
 FullCalendar 7 draws nothing of its own look: `@fullcalendar/react/skeleton.css` lays it out, and
 every part takes its classes from a `…Class` option. `CalendarView` passes its own (`THEME` in
 `CalendarView.tsx`), all from `CalendarView.module.css` on the tokens, in place of one of
-FullCalendar's themes: the header row and its `border` divider, the all-day and hour gutters
-(`allDayHeader…`, `slotHeader…`, at least 60px), the hour lines (`slotLane`), the day columns
-(`dayLane`, a `border` line between them), the month's rows and cells (`dayRow`, `dayCell`, with
-6px of padding in its top and bottom spacers), bare event frames (`blockEvent`, `rowEvent`,
+FullCalendar's themes: the header row (no divider under it but in the month), the all-day and hour gutters
+(`allDayHeader…`, `slotHeader…`, at least 56px; `nowIndicatorHeader…` hidden), the hour
+lines (`slotLane`), the day columns (`dayLane`, a `grid-line` at each one's start, and the
+weekend's shade by its day of the week), the month's rows and cells (`dayRow`, `dayCell`, with 6px
+of padding in its top and bottom spacers), bare event frames (`blockEvent`, `rowEvent`,
 `columnEvent`) and "+N more". No rule reaches into FullCalendar's own class names, which are
 mangled and change between versions. The CSS ships in the app's bundle; FullCalendar 7 injects no
 `<style>` element and no font, so the renderer's CSP needs nothing for it.
@@ -145,5 +164,29 @@ mangled and change between versions. The CSS ships in the app's bundle; FullCale
 Differences from the old grids: the first and last hour lines have no label, the hours start right
 under the all-day row (no 8px gap above the first line), and a multi-day all-day event in the
 month is one spanning chip rather than a line each day.
+
+**Motion:** what's on the grid moves as `EventBlock` does (hover and selection at `duration-fast`).
+A new `date` or `view` that shows another range moves the view. A step moves the days alone (their
+headers, the columns' contents, all-day items, a month's day numbers and "+n more"): they slide
+12px the way time went as they fade (`duration-fast`, linear), then the new range comes in from the
+other side (`duration-normal`, `ease-out`). The hour gutter, the "All day" label and the grid's
+lines stay where they are. A change of view fades the whole view, out then in, as its layout is
+new. A date in the range shown (Today on this week) moves nothing. While the old range leaves it
+keeps its own events, so it never empties first. A step taken while it moves waits for that move
+to end (150ms at most), then moves from there: a move is never cut short, so no animation is
+cancelled, and steps taken quickly land on the last of them.
+Under reduced motion only the fades remain. There is one FullCalendar, so it is the same one
+leaving and arriving (Motion's `animate` on the element around it, setting `--step-x` and
+`--step-opacity` that the days read while the view is `data-moving`; not `AnimatePresence` over
+two): its scroll stays where it was. The `Stepping` stories have their own controls.
+
+**12px, not 11px:** the gutter's hour labels and "All day" are `text-xs` (12px), where the proposal
+draws 11px: the type scale has no 11px step, and fewer sizes read better than a smaller one.
+
+**Overlaps, still FullCalendar's:** Quiet's rule (`pages.md`) has events that start together share
+the width, and one that starts 15 minutes or more into another cascade over it, indented 40%.
+FullCalendar's `slotEventOverlap` cascades every overlap, indented by its own levels (50% for two),
+and has no option for either part; the view keeps its placement for now (the plan's open
+decisions: revisit after phase 3).
 
 **Base UI:** No Base UI part: FullCalendar.

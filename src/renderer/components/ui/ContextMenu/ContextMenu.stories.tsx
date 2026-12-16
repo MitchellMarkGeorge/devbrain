@@ -48,8 +48,8 @@ export const NoteRow: Story = {
           width: 420,
           height: 48,
           padding: '0 12px',
-          borderRadius: 'var(--radius-md)',
-          background: 'var(--row-selected)',
+          borderRadius: 'var(--radius-lg)',
+          background: 'var(--hover)',
         }}
       >
         <Flex align="center" gap="2" style={{ height: '100%' }}>
@@ -90,3 +90,9 @@ export const NoteRow: Story = {
     </ContextMenu>
   ),
 };
+
+/**
+ * Reduced motion (the toolbar's Motion › Reduced): it opens and closes with no growth, slide or
+ * fade, and ends the same.
+ */
+export const ReducedMotion: Story = { ...NoteRow, globals: { motion: 'reduce' } };

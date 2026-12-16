@@ -1,8 +1,6 @@
 // The ui components. One line per folder in this directory; keep it sorted.
 export * from './Badge';
-export * from './Breadcrumb';
 export * from './Button';
-export * from './ButtonGroup';
 export * from './Calendar';
 export * from './Card';
 export * from './Checkbox';
@@ -24,15 +22,16 @@ export * from './Logomark';
 export * from './Popover';
 export * from './Progress';
 export * from './ProgressRing';
+export * from './Radio';
 export * from './ScrollArea';
 export * from './Select';
 export * from './Separator';
 export * from './Sheet';
 export * from './Skeleton';
+export * from './Spinner';
 export * from './SwatchDot';
 export * from './SwatchPicker';
 export * from './Switch';
-export * from './Tabs';
 export * from './Textarea';
 export * from './Toast';
 export * from './ToggleGroup';

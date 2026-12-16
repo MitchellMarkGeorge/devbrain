@@ -1,14 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { TaskPage } from '@renderer/features/tasks/page/TaskPage';
-import { loadTask, parseTaskParams, sheetLoaderDeps } from '@renderer/features/tasks/api/loaders';
-import { taskPageSearchSchema } from '@renderer/features/tasks/api/search';
+import { loadTask, parseTaskParams } from '@renderer/features/tasks/api/loaders';
 
-// A task's page; a missing or deleted task is its not-found. Its task note opens in the sheet at
-// ?sheet=nte_….
+// A task's page; a missing or deleted task is its not-found. It shows no sheet: its task note
+// opens on its own page. While its loader is slow it shows the page's own skeleton.
 export const Route = createFileRoute('/app/$workspaceId/tasks/$taskId')({
   params: parseTaskParams,
-  validateSearch: taskPageSearchSchema,
-  loaderDeps: sheetLoaderDeps,
-  loader: ({ context, params, deps }) => loadTask(context, params.taskId, deps.sheet),
+  loader: ({ context, params }) => loadTask(context, params.taskId),
   component: TaskPage,
 });

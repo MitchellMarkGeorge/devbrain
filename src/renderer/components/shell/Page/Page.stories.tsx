@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Copy, Delete } from '../../ui/icons';
 import { Text } from '../../layout/Text';
-import { DemoToolbarEnd, DemoToolbarStart } from '../../lists/ListToolbar/fixtures';
+import { DemoHeader, DemoToolbarEnd } from '../../lists/ListToolbar/fixtures';
 import { DropdownMenuItem, DropdownMenuSeparator } from '../../ui/DropdownMenu';
 import { TooltipProvider } from '../../ui/Tooltip';
 import { Page, PageContent, PageFavoriteButton, PageMenuButton, PageToolbar } from './Page';
@@ -29,14 +29,11 @@ type Story = StoryObj<typeof meta>;
 
 const outline = { flex: 1, outline: '1px dashed var(--border)' };
 
-/** A list page: no actions, the toolbar row with its values at its top. */
+/** A list page: no actions, the header (views, Filter, Display) at its top. */
 export const ListPage: Story = {
   render: () => (
     <Page title="Tasks" style={outline}>
-      <PageToolbar
-        start={<DemoToolbarStart list="tasks" />}
-        end={<DemoToolbarEnd list="tasks" />}
-      />
+      <DemoHeader />
     </Page>
   ),
 };
@@ -78,10 +75,7 @@ export const DetailPage: Story = {
 export const CompactToolbar: Story = {
   render: () => (
     <Page style={outline}>
-      <PageToolbar
-        start={<DemoToolbarStart list="tasks" compact />}
-        end={<DemoToolbarEnd list="tasks" compact />}
-      />
+      <PageToolbar end={<DemoToolbarEnd list="tasks" compact />} />
     </Page>
   ),
 };
@@ -94,7 +88,18 @@ export const DocumentContent: Story = {
   render: () => (
     <Page style={outline}>
       <PageContent layout="document" style={{ outline: '1px dashed var(--border)' }}>
-        <Text tone="muted">A note, a task, Settings or Integrations: 720px, centred.</Text>
+        <Text tone="muted">A note or a task: 720px, centred.</Text>
+      </PageContent>
+    </Page>
+  ),
+};
+
+/** `settings` content: a Settings section's 640px column, centred, with room under its end. */
+export const SettingsContent: Story = {
+  render: () => (
+    <Page style={outline}>
+      <PageContent layout="settings" style={{ outline: '1px dashed var(--border)' }}>
+        <Text tone="muted">A Settings section: 640px, centred.</Text>
       </PageContent>
     </Page>
   ),

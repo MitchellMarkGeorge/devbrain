@@ -25,7 +25,8 @@ export function WorkspaceRow({ workspace }: { workspace: WorkspaceInfo }) {
       name={workspace.name}
       color={swatchOf(workspace.color)}
       detail={lastOpened(workspace)}
-      meta={`Created ${DateTime.fromMillis(workspace.createdAt).toFormat('LLL yyyy')}`}
+      // the list's label says "Created" over these
+      meta={DateTime.fromMillis(workspace.createdAt).toFormat('LLL yyyy')}
       onClick={() => navigate({ to: '/app/$workspaceId', params: { workspaceId: workspace.id } })}
     />
   );

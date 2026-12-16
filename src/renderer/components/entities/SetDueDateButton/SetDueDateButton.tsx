@@ -34,7 +34,7 @@ export function SetDueDateButton({
         render={
           <Button
             variant="ghost"
-            size="xs"
+            size="sm"
             icon={AddDate}
             aria-label="Set due date"
             className={cn(styles.button, className)}
@@ -44,7 +44,7 @@ export function SetDueDateButton({
           </Button>
         }
       />
-      <PopoverContent size="auto" align="end">
+      <PopoverContent size="auto" align="end" aria-label="Due date">
         <DatePicker
           today={now}
           onChange={(date) => {

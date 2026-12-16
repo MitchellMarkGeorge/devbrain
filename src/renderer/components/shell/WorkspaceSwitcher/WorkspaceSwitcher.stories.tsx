@@ -27,7 +27,7 @@ export const Open: Story = {
         height: 320,
         width: 'var(--sidebar-width)',
         padding: 8,
-        background: 'var(--sidebar)',
+        background: 'var(--canvas)',
       }}
     >
       <WorkspaceButton name="SurveyMonkey" color="green" defaultOpen>
@@ -35,4 +35,10 @@ export const Open: Story = {
       </WorkspaceButton>
     </div>
   ),
+};
+
+/** More workspaces than a page: "Show more…" after them loads the next page. */
+export const MoreToShow: Story = {
+  args: { hasMore: true },
+  render: Open.render,
 };

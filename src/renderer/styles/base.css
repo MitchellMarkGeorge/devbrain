@@ -25,10 +25,10 @@
     }
   }
 
-  /* The design system's text: 14px on 20px, not the reset's line-height: 1.5 */
+  /* The design system's text: 13px on 20px, not the reset's line-height: 1.5 */
   html,
   body {
-    background: var(--background);
+    background: var(--panel);
     color: var(--foreground);
     font-family: var(--font-sans);
     font-size: var(--text-sm);

@@ -3,6 +3,8 @@ export {
   datePickerStyles,
   defaultQuickPicks,
   parseNaturalDate,
+  pickerQuickPicks,
+  quickPickDay,
   type DatePickerProps,
   type DatePickerQuickPick,
 } from './DatePicker';

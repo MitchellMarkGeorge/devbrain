@@ -26,18 +26,18 @@
     margin: 0 calc(-1 * var(--space-1));
     padding: 0 var(--space-1);
     border: 0;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: none;
     cursor: pointer;
   }
   .trigger:hover,
   .trigger[data-popup-open] {
-    background: var(--accent);
+    background: var(--item-hover);
     color: var(--foreground);
   }
   .trigger:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--shadow-focus);
   }
 
   .chevron {

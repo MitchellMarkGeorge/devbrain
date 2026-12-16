@@ -27,7 +27,7 @@ export const Home: Story = { render: () => <HomeScreen /> };
 /** Figma "All caught up" (7257:8792): nothing due; a meeting soon. */
 export const AllCaughtUp: Story = { render: () => <AllCaughtUpScreen /> };
 
-/** Figma "Free day" (7261:11556): nothing coming up, so the notes just edited, as small cards. */
+/** Figma "Free day" (7261:11556): nothing coming up, so the notes just edited, as cards; no integration needs you, so the footer has no Reconnect. */
 export const FreeDay: Story = { render: () => <FreeDayScreen /> };
 
 /** Figma "No events" (7259:11058): today's tasks. */

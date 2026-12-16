@@ -13,8 +13,8 @@ const TODAY = new Date(2026, 5, 22);
 const surface = {
   display: 'inline-block',
   borderRadius: 'var(--radius-lg)',
-  background: 'var(--popover)',
-  boxShadow: '0 0 0 1px var(--edge), var(--shadow-md)',
+  background: 'var(--dialog)',
+  boxShadow: 'var(--shadow-dialog)',
   overflow: 'hidden',
 } as const;
 
@@ -103,3 +103,9 @@ export const InPopover: Story = {
     );
   },
 };
+
+/**
+ * Reduced motion (the toolbar's Motion › Reduced): it opens and closes with no growth, slide or
+ * fade, and ends the same.
+ */
+export const ReducedMotion: Story = { ...InPopover, globals: { motion: 'reduce' } };

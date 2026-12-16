@@ -5,7 +5,7 @@ import {
   ReactNodeViewRenderer,
   type ReactNodeViewProps,
 } from '@tiptap/react';
-import { Checkbox } from '@renderer/components';
+import { Checkbox } from '@renderer/components/ui/Checkbox';
 
 // a to-do as the design system's Checkbox, then its text; ticking it sets the item's `checked`
 function TaskItemNodeView({ node, editor, updateAttributes }: ReactNodeViewProps) {

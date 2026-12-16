@@ -16,7 +16,7 @@
   .item {
     display: inline-flex;
     flex: none;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     cursor: pointer;
     outline: none;
   }
@@ -24,7 +24,7 @@
     border-color: var(--muted-foreground);
   }
   .item:focus-visible {
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--shadow-focus);
   }
 
   .swatch {
@@ -35,7 +35,7 @@
     width: 20px;
     height: 20px;
     border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: var(--swatch-ground, transparent);
     color: var(--swatch-ink);
     font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);

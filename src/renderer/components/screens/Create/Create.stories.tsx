@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
-import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import { KeyScope } from '@renderer/keyboard';
 // the app's own New project styles and tile
 import project from '@renderer/features/projects/components/create/CreateProjectDialog.module.css';
-import { ProjectTile } from '@renderer/features/projects/components/colour';
+import { ProjectColourTile } from '@renderer/features/projects/components/colour';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ArrowRight, Calendar, Time, Place, Add, Repeat, Meeting, Close } from '../../ui/icons';
 import { Button } from '../../ui/Button';
@@ -22,6 +21,7 @@ import {
 } from '../../detail/CreateDialog';
 import { Dialog, DialogClose } from '../../ui/Dialog';
 import { DraftTaskList, DraftTaskRow } from '../../lists/DraftTaskRow';
+import { TaskComposer, TaskComposerTrigger } from '../../detail/TaskComposer';
 import { EntityPill } from '../../entities/EntityPill';
 import { Icon } from '../../ui/Icon';
 import { IconButton } from '../../ui/IconButton';
@@ -41,6 +41,42 @@ import {
   sampleTask,
 } from '../../lists/TaskRow/fixtures';
 import { storyDay } from '../../lib/story-dates';
+import { StoryEntityPill } from '@renderer/editor/story-host';
+
+/** "+ Add subtask" opening a `TaskComposer`, as the dialogs draw their drafted tasks' adder */
+function DraftAdder({
+  label,
+  placeholder,
+  onAdd,
+}: {
+  label: string;
+  placeholder: string;
+  onAdd: (title: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  if (!open)
+    return <TaskComposerTrigger onClick={() => setOpen(true)}>{label}</TaskComposerTrigger>;
+  return (
+    <TaskComposer
+      description={false}
+      submitVariant="default"
+      placeholder={placeholder}
+      submitLabel={label}
+      pills={
+        <>
+          <EntityPill interactive glyph={<PriorityIcon priority={TaskPriority.LOW} size={12} />}>
+            Low
+          </EntityPill>
+          <EntityPill interactive glyph={Calendar}>
+            Due date
+          </EntityPill>
+        </>
+      }
+      onSubmit={({ title }) => onAdd(title)}
+      onCancel={() => setOpen(false)}
+    />
+  );
+}
 
 const meta = {
   title: 'Screens/Create',
@@ -119,8 +155,10 @@ function Footer({ action, createMore }: { action: string; createMore?: boolean }
   const [more, setMore] = useState(false);
   return (
     <CreateDialogFooter createMore={createMore ? more : undefined} onCreateMoreChange={setMore}>
-      <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
-      <Button>{action}</Button>
+      <DialogClose render={<Button />}>Cancel</DialogClose>
+      <Button variant="primary" keys="⌘↵">
+        {action}
+      </Button>
     </CreateDialogFooter>
   );
 }
@@ -135,15 +173,13 @@ function NewTask({ expand = false, description = '' }: { expand?: boolean; descr
         <CreateDialogBody>
           <CreateDialogFields>
             <CreateDialogTitleInput placeholder="Task title" aria-label="Title" />
-            <CreateDialogDescription>
-              <RichTextEditor
-                label="Description"
-                initialValue={description}
-                compact={!expanded}
-                fill={expanded}
-                placeholder="Add description…"
-              />
-            </CreateDialogDescription>
+            <CreateDialogDescription
+              entityPill={StoryEntityPill}
+              initialValue={description}
+              compact={!expanded}
+              fill={expanded}
+              placeholder="Add description…"
+            />
           </CreateDialogFields>
           <CreateDialogProperties onMore={() => undefined}>
             <EntityPill glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}>
@@ -157,7 +193,7 @@ function NewTask({ expand = false, description = '' }: { expand?: boolean; descr
             <EntityPill glyph={Add}>Link to event or note</EntityPill>
           </CreateDialogProperties>
         </CreateDialogBody>
-        <Footer action="Create Task" createMore />
+        <Footer action="Create task" createMore />
       </CreateDialogContent>
     </Dialog>
   );
@@ -227,14 +263,12 @@ export const CreateTaskScheduled: Story = {
                 aria-label="Title"
                 defaultValue="Draft the token rotation RFC"
               />
-              <CreateDialogDescription>
-                <RichTextEditor
-                  label="Description"
-                  initialValue=""
-                  compact
-                  placeholder="Add description…"
-                />
-              </CreateDialogDescription>
+              <CreateDialogDescription
+                entityPill={StoryEntityPill}
+                initialValue=""
+                compact
+                placeholder="Add description…"
+              />
             </CreateDialogFields>
             <CreateDialogProperties onMore={() => undefined}>
               <EntityPill glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}>
@@ -253,12 +287,12 @@ export const CreateTaskScheduled: Story = {
                 <Icon icon={ArrowRight} size={12} style={{ color: 'var(--muted-foreground)' }} />
                 <EntityPill>3:00 PM</EntityPill>
                 <span style={{ marginLeft: 'auto' }}>
-                  <IconButton size="xs" tone="muted" icon={Close} label="Don’t schedule time" />
+                  <IconButton size="sm" tone="muted" icon={Close} label="Don’t schedule time" />
                 </span>
               </CreateDialogField>
             </CreateDialogFieldList>
           </CreateDialogBody>
-          <Footer action="Create Task" createMore />
+          <Footer action="Create task" createMore />
         </CreateDialogContent>
       </Dialog>
     </ScreenFrame>
@@ -281,12 +315,10 @@ export const CreateTaskWithSubtasks: Story = {
             <CreateDialogBody>
               <CreateDialogFields>
                 <CreateDialogTitleInput defaultValue="Add passkey sign-in" aria-label="Title" />
-                <CreateDialogDescription>
-                  <RichTextEditor
-                    label="Description"
-                    initialValue="Offer passkeys next to the password on web and mobile; PKCE stays the OAuth flow."
-                  />
-                </CreateDialogDescription>
+                <CreateDialogDescription
+                  entityPill={StoryEntityPill}
+                  initialValue="Offer passkeys next to the password on web and mobile; PKCE stays the OAuth flow."
+                />
               </CreateDialogFields>
               <CreateDialogProperties onMore={() => undefined}>
                 <EntityPill glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}>
@@ -302,8 +334,13 @@ export const CreateTaskWithSubtasks: Story = {
               <DraftTaskList
                 label="Subtasks"
                 count={subtasks.length}
-                placeholder="Add a subtask…"
-                onAdd={(title) => setSubtasks((s) => [...s, title])}
+                adder={
+                  <DraftAdder
+                    label="Add subtask"
+                    placeholder="Subtask title"
+                    onAdd={(title) => setSubtasks((s) => [...s, title])}
+                  />
+                }
               >
                 {subtasks.map((title) => (
                   <DraftTaskRow
@@ -314,7 +351,7 @@ export const CreateTaskWithSubtasks: Story = {
                 ))}
               </DraftTaskList>
             </CreateDialogBody>
-            <Footer action="Create Task" createMore />
+            <Footer action="Create task" createMore />
           </CreateDialogContent>
         </Dialog>
       </ScreenFrame>
@@ -339,7 +376,7 @@ export const CreateProject: Story = {
             <KeyScope name="dialog" render={<form onSubmit={(event) => event.preventDefault()} />}>
               <CreateDialogBody className={project.body}>
                 <div className={project.tile}>
-                  <ProjectTile color="#2b7fff" onChange={() => undefined} />
+                  <ProjectColourTile color="#2b7fff" onChange={() => undefined} />
                 </div>
                 <CreateDialogTitleInput defaultValue="Passkey Support" aria-label="Name" />
                 <CreateDialogProperties className={project.properties}>
@@ -351,19 +388,23 @@ export const CreateProject: Story = {
                   <EntityPill glyph={Calendar}>Start date</EntityPill>
                   <EntityPill glyph={Calendar}>Due date</EntityPill>
                 </CreateDialogProperties>
-                <RichTextEditor
+                <CreateDialogDescription
+                  entityPill={StoryEntityPill}
                   className={project.description}
                   fill
-                  label="Description"
-                  initialValue=""
                   placeholder="Write a description, a project brief, or collect ideas…"
                 />
                 <DraftTaskList
                   className={project.tasks}
                   label="Tasks"
                   count={tasks.length}
-                  placeholder="Add a task…"
-                  onAdd={(title) => setTasks((list) => [...list, title])}
+                  adder={
+                    <DraftAdder
+                      label="Add task"
+                      placeholder="Task title"
+                      onAdd={(title) => setTasks((list) => [...list, title])}
+                    />
+                  }
                 >
                   {tasks.map((title) => (
                     <DraftTaskRow
@@ -376,7 +417,7 @@ export const CreateProject: Story = {
               </CreateDialogBody>
               <CreateDialogFooter>
                 <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
-                <Button>Create Project</Button>
+                <Button>Create project</Button>
               </CreateDialogFooter>
             </KeyScope>
           </CreateDialogContent>
@@ -423,16 +464,14 @@ export const CreateEvent: Story = {
                 />
               </CreateDialogField>
             </CreateDialogFieldList>
-            <CreateDialogDescription>
-              <RichTextEditor
-                label="Description"
-                initialValue="Daily check-in while the PKCE flag rolls out to mobile."
-                compact
-                placeholder="Add description…"
-              />
-            </CreateDialogDescription>
+            <CreateDialogDescription
+              entityPill={StoryEntityPill}
+              initialValue="Daily check-in while the PKCE flag rolls out to mobile."
+              compact
+              placeholder="Add description…"
+            />
           </CreateDialogBody>
-          <Footer action="Create Event" />
+          <Footer action="Create event" />
         </CreateDialogContent>
       </Dialog>
     </ScreenFrame>

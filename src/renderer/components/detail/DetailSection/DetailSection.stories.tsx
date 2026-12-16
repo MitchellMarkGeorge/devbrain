@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskStatus } from '@common/types';
 import { LinkTo, Add } from '../../ui/icons';
 import { AddSlot } from '../AddSlot';
+import { TaskNoteRow } from '../TaskNoteRow';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { LinkedTaskRow } from '../../lists/LinkedTaskRow';
@@ -31,7 +32,7 @@ export const Subtasks: Story = {
     glyph: <ProgressRing value={3} total={4} size={12} />,
     count: '3/4',
     action: (
-      <Button size="xs" icon={Add}>
+      <Button size="sm" icon={Add}>
         Add
       </Button>
     ),
@@ -62,6 +63,48 @@ export const Subtasks: Story = {
   },
 };
 
+/**
+ * The task page's: quiet headings, as the rail names its groups. Subtasks add from an "Add
+ * subtask…" row at their foot, so the heading carries no button
+ */
+export const Quiet: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 32, width: 680 }}>
+        <Story />
+        <DetailSection spacing="page" tone="quiet" title="Task note">
+          <TaskNoteRow title="Proration working notes" updated="Yesterday" />
+        </DetailSection>
+      </div>
+    ),
+  ],
+  args: {
+    title: 'Subtasks',
+    spacing: 'page',
+    tone: 'quiet',
+    glyph: <ProgressRing value={1} total={2} size={12} />,
+    count: '1/2',
+    children: (
+      <div>
+        <LinkedTaskRow
+          task={{
+            title: 'Credit unused days on downgrade',
+            status: TaskStatus.COMPLETED,
+            dueDate: storyDay(2),
+          }}
+        />
+        <LinkedTaskRow
+          task={{
+            title: 'Charge the difference on upgrade',
+            status: TaskStatus.IN_PROGRESS,
+            dueDate: storyDay(2),
+          }}
+        />
+      </div>
+    ),
+  },
+};
+
 export const Empty: Story = {
   args: { title: 'Event note', children: <AddSlot>Add a note</AddSlot> },
 };
@@ -82,11 +125,11 @@ export const Collapsible: Story = {
     count: <Badge variant="secondary">2</Badge>,
     action: (
       <>
-        <Button size="xs" variant="ghost" icon={LinkTo}>
+        <Button size="sm" variant="ghost" icon={LinkTo}>
           Link Task
         </Button>
-        <Button size="xs" icon={Add}>
-          New Task
+        <Button size="sm" icon={Add}>
+          New task
         </Button>
       </>
     ),

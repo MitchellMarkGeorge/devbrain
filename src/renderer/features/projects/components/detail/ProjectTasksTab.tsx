@@ -1,7 +1,5 @@
-import { useCallback, useMemo } from 'react';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import type { Project } from '@common/types';
-import { trpc } from '@renderer/ipc';
 import { resolveTasksSearch, type TasksSearch } from '@renderer/features/tasks/api/search';
 import {
   TasksSearchProvider,
@@ -11,16 +9,28 @@ import {
 import { TasksView } from '@renderer/features/tasks/components/views/TasksView';
 import { projectRoute } from '../../api/route-api';
 import { projectTasksSearch } from '../../api/search';
+import { useSettings } from '@renderer/shared/hooks/use-settings';
 
 /**
- * The Tasks tab (Figma `7159:13218`): the tasks page's views (list, grouped or board, with Filter,
- * Sort and New Task) over this project's tasks. Its params live in the project page's URL beside
- * `tab`; the project is fixed, so the Filter menu has no project and New Task files the task here.
+ * The Tasks tab: the tasks page's views (list, grouped or board, with Filter and Display) over this
+ * project's tasks, the project's tabs in place of the views, and each row without its project. Its
+ * params live in the project page's URL beside `tab`; the project is fixed, so the Filter menu has
+ * no project and a task created from its empty state is filed here. A trashed project's tasks are
+ * drawn inert.
  */
-export function ProjectTasksTab({ project }: { project: Project }) {
+export function ProjectTasksTab({
+  project,
+  tabs,
+  trashed,
+}: {
+  project: Project;
+  /** the project's tabs, at the start of the header's row */
+  tabs: ReactNode;
+  trashed: boolean;
+}) {
   const search = projectRoute.useSearch();
   const navigate = projectRoute.useNavigate();
-  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
+  const settings = useSettings();
   const setSearch = useCallback(
     (patch: Partial<TasksSearch>, options: SetTasksSearchOptions = {}) => {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -49,7 +59,7 @@ export function ProjectTasksTab({ project }: { project: Project }) {
   }, [search, project.id, settings, setSearch]);
   return (
     <TasksSearchProvider value={state}>
-      <TasksView showProjectPill={false} />
+      <TasksView showProjectPill={false} views={tabs} inert={trashed} />
     </TasksSearchProvider>
   );
 }

@@ -85,7 +85,7 @@ function TaskPage({ dates }: { dates: ReactNode }) {
             glyph={<ProgressRing value={3} total={PKCE_SUBTASKS.length} size={12} />}
             count={`3/${PKCE_SUBTASKS.length}`}
             action={
-              <Button size="xs" icon={Add}>
+              <Button size="sm" icon={Add}>
                 Add
               </Button>
             }

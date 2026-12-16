@@ -7,7 +7,7 @@
     gap: var(--space-1-5);
     width: fit-content;
     max-width: 100%;
-    height: var(--control-xs);
+    height: var(--control-sm);
     font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     white-space: nowrap;
   }
@@ -23,7 +23,7 @@
   /* its key there, a gap after the provider and a step quieter */
   .detail {
     margin-left: var(--space-1-5);
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font-weight: var(--font-weight-normal);
   }
   /* an outlined pill with no fill */

@@ -6,6 +6,7 @@ import {
   Button,
   CreateDialogBody,
   CreateDialogContent,
+  CreateDialogDescription,
   CreateDialogFooter,
   CreateDialogProperties,
   CreateDialogTitleInput,
@@ -13,19 +14,23 @@ import {
   DialogClose,
   DraftTaskList,
   DraftTaskRow,
-  toast,
 } from '@renderer/components';
 import { ipc } from '@renderer/ipc';
 import { KeyScope } from '@renderer/keyboard';
 import type { ModalProps } from '@renderer/app/modals';
 import type { RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
-import { WorkspaceRichTextEditor } from '@renderer/shared/components/WorkspaceRichTextEditor';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { SWATCH_HEX } from '@renderer/shared/lib/workspace/colors';
 import { DatePill } from '@renderer/features/tasks/components/menus/pickers';
-import { ProjectTile } from '../colour';
+import {
+  TaskDraftComposer,
+  TaskDraftMeta,
+  type TaskDraft,
+} from '@renderer/features/tasks/components/create/TaskDraftComposer';
+import { ProjectColourTile } from '../colour';
 import { ProjectStatusPill } from '../ProjectStatusPill';
 import styles from './CreateProjectDialog.module.css';
+import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
 export interface CreateProjectDialogProps extends ModalProps {
   /** the project was created: the caller opens it */
@@ -49,7 +54,7 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
   const [startDate, setStartDate] = useState<Date | null>(null);
   const [dueDate, setDueDate] = useState<Date | null>(null);
   const [color, setColor] = useState(SWATCH_HEX.blue);
-  const [tasks, setTasks] = useState<string[]>([]);
+  const [tasks, setTasks] = useState<TaskDraft[]>([]);
   const [saving, setSaving] = useState(false);
   const canCreate = title.trim().length > 0 && !saving;
 
@@ -65,9 +70,8 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
         startDate: startDate ? toDateString(startDate) : undefined,
         dueDate: dueDate && toDateString(dueDate),
         color,
-        tasks: tasks.map((task) => ({ title: task })),
+        tasks,
       });
-      toast({ tone: 'success', title: 'Project created', description: project.title });
       modal.onOpenChange(false);
       onCreated?.(project.id);
     } catch (error) {
@@ -102,7 +106,7 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
         <KeyScope name="dialog" render={<form onSubmit={onSubmit} />}>
           <CreateDialogBody className={styles.body}>
             <div className={styles.tile}>
-              <ProjectTile color={color} onChange={setColor} />
+              <ProjectColourTile color={color} onChange={setColor} />
             </div>
             <CreateDialogTitleInput
               ref={titleRef}
@@ -121,11 +125,10 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
               />
               <DatePill value={dueDate} onChange={setDueDate} prefix="Due" />
             </CreateDialogProperties>
-            <WorkspaceRichTextEditor
+            <CreateDialogDescription
+              entityPill={WorkspaceEntityPill}
               className={styles.description}
               fill
-              label="Description"
-              initialValue=""
               placeholder="Write a description, a project brief, or collect ideas…"
               ref={descriptionRef}
             />
@@ -133,22 +136,31 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
               className={styles.tasks}
               label="Tasks"
               count={tasks.length}
-              placeholder="Add a task…"
-              onAdd={(text) => setTasks((list) => [...list, text])}
+              adder={
+                // the project's brief is just above: a task's title, priority and date
+                <TaskDraftComposer
+                  label="Add task"
+                  placeholder="Task title"
+                  description={false}
+                  inDialog
+                  onAdd={(draft) => setTasks((list) => [...list, draft])}
+                />
+              }
             >
-              {tasks.map((text, index) => (
+              {tasks.map((draft, index) => (
                 <DraftTaskRow
-                  key={`${index}:${text}`}
-                  title={text}
+                  key={`${index}:${draft.title}`}
+                  title={draft.title}
+                  meta={<TaskDraftMeta draft={draft} />}
                   onRemove={() => setTasks((list) => list.filter((_, i) => i !== index))}
                 />
               ))}
             </DraftTaskList>
           </CreateDialogBody>
           <CreateDialogFooter>
-            <DialogClose render={<Button variant="ghost" type="button" />}>Cancel</DialogClose>
-            <Button type="submit" disabled={!canCreate}>
-              Create Project
+            <DialogClose render={<Button type="button" />}>Cancel</DialogClose>
+            <Button type="submit" variant="primary" keys="⌘↵" disabled={!canCreate}>
+              Create project
             </Button>
           </CreateDialogFooter>
         </KeyScope>

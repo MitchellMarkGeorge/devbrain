@@ -1,8 +1,10 @@
 /* A page's pill opening its list. See docs/design-system/components/PillPopover.md */
 @layer components {
   .popover {
-    width: 340px;
+    width: var(--pill-popover-width);
     padding: var(--space-1);
+    /* its rows (LinkedTaskRow, MentionRow) are on glass: they hover with a menu item's fill */
+    --row-hover: var(--item-hover);
   }
   /* the list's heading: its name, then the actions on the right */
   .heading {

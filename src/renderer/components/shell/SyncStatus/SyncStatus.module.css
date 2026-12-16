@@ -13,11 +13,14 @@
   .main {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-1-5);
     min-width: 0;
-    padding: 6px var(--space-2);
+    /* 8px in, not the items' 10px: the footer's row leaves the line about 134px, and "Sync failed"
+       must fit beside its Retry */
+    padding: var(--space-1-5) var(--space-2);
     border: 0;
-    border-radius: var(--radius-md);
+    /* a capsule, as every control in the sidebar is */
+    border-radius: var(--radius-full);
     background: transparent;
     color: inherit;
     font: inherit;
@@ -34,7 +37,9 @@
   }
   .main:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--sidebar-ring) 50%, transparent);
+    box-shadow:
+      0 0 0 2px var(--canvas),
+      0 0 0 4px var(--focus-ring);
   }
   .icon {
     flex: none;
@@ -48,7 +53,7 @@
   /* when a paused provider can be asked again, after "Paused" */
   .retryAt {
     margin-left: var(--space-1-5);
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
   }
   /* Retry, right after "Sync failed": the line's 16px icon size, not xs's 12px */
   .retry > svg {
@@ -56,32 +61,22 @@
     height: 16px;
   }
 
-  .status[data-state='synced'] .icon {
-    color: var(--status-completed);
-  }
-  .status[data-state='syncing'] .icon {
-    animation: spin 1s linear infinite;
-  }
   .status[data-state='error'] .main {
-    color: var(--destructive);
+    /* Retry follows at once, with its own padding: 4px is room enough on this side */
+    padding-right: var(--space-1);
+    color: var(--danger);
   }
   /* nothing syncs: sources turned off, or an invitation to set up; quieter than the states that
      report on syncing */
   .status[data-state='off'],
   .status[data-state='none'] {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
+  }
+  /* an account to sign in to again: amber, what needs you, as Integrations draws "Signed out" */
+  .status[data-state='signed-out'] .main {
+    color: var(--date-today);
   }
   .status[data-state='rate-limited'] .icon {
     color: var(--date-today);
-  }
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .status[data-state='syncing'] .icon {
-      animation: none;
-    }
   }
 }

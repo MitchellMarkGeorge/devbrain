@@ -1,30 +1,43 @@
 /* Tasks drafted in a create dialog. See docs/design-system/components/DraftTaskRow.md */
 @layer components {
   /*
-   * A grid of named areas, as the list rows': the status icon, the title, and the remove button,
-   * 8px apart. Without `onRemove` the last column takes no room.
+   * A grid of named areas, as the list rows': the status icon (in a 24px slot, where the composer
+   * that adds them puts its own), the title, what was picked for it, and the remove button, 8px
+   * apart. Without `meta` or `onRemove` their columns take no room.
    */
   .row {
     display: grid;
-    grid-template-areas: 'status title remove';
-    grid-template-columns: 16px minmax(0, 1fr) auto;
+    grid-template-areas: 'status title meta remove';
+    grid-template-columns: 24px minmax(0, 1fr) auto auto;
     align-items: center;
     column-gap: var(--space-2);
     min-width: 0;
     height: var(--control-md);
     padding: 0 var(--space-1) 0 var(--space-2);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     transition: background-color var(--duration-fast);
   }
   .row:hover,
   .row[data-state='hover'] {
-    background: var(--row-selected);
+    background: var(--hover);
   }
+  /* keyboard focus: the hover fill, outlined in `focus-ring`, as a list's rows */
   .row[data-state='focus'] {
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    background: var(--hover);
+    box-shadow: inset 0 0 0 1px var(--focus-ring);
   }
   .row > svg {
     grid-area: status;
+    justify-self: center;
+  }
+  .meta {
+    grid-area: meta;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    white-space: nowrap;
   }
   .remove {
     grid-area: remove;
@@ -43,15 +56,6 @@
     flex-direction: column;
     gap: var(--space-1);
   }
-  .adder {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-  .adder > :first-child {
-    flex: 1;
-    min-width: 0;
-  }
   .heading {
     display: flex;
     align-items: center;
@@ -63,7 +67,7 @@
     font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
   .count {
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
 }

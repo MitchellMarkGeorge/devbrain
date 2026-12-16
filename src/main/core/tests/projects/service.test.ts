@@ -8,7 +8,7 @@ import { ProjectChange, ProjectService } from '../../projects/service';
 import { TaskService } from '../../tasks/service';
 import { ArchiveService, type ArchiveChange } from '../../archive/service';
 import { NoteService } from '../../notes/service';
-import { type DateString, ProjectStatus, TaskStatus } from '@common/types';
+import { type DateString, ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
 import { AlreadyArchivedError, NotArchivedError, NotFoundError } from '../../shared/errors';
 import { createDb, MIGRATIONS_PATH } from '../utils';
 import Database from 'better-sqlite3';
@@ -311,6 +311,28 @@ describe('ProjectService — listProjects', () => {
     const result = projects.listProjects({ status: ProjectStatus.ACTIVE }).items;
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe(active.id);
+  });
+
+  it('filter.withTasks returns only projects with a task matching that task filter', () => {
+    const open = projects.createProject({ title: 'Open work', dueDate: TOMORROW_DAY });
+    const done = projects.createProject({ title: 'Done work', dueDate: TOMORROW_DAY });
+    projects.createProject({ title: 'Empty', dueDate: TOMORROW_DAY });
+    tasks.createTask({ title: 'Open', projectId: open.id, status: TaskStatus.IN_PROGRESS });
+    tasks.createTask({ title: 'Done', projectId: done.id, status: TaskStatus.COMPLETED });
+    const trashed = tasks.createTask({ title: 'Trashed', projectId: done.id });
+    archive.archiveTask(trashed.id);
+    tasks.createTask({ title: 'No project' });
+
+    const titles = (withTasks: Parameters<TaskService['listTasks']>[0]) =>
+      projects
+        .listProjects({ withTasks })
+        .items.map((p) => p.title)
+        .sort();
+    expect(titles({})).toEqual(['Done work', 'Open work']);
+    expect(titles({ excludeClosed: true })).toEqual(['Open work']);
+    expect(titles({ status: TaskStatus.COMPLETED })).toEqual(['Done work']);
+    expect(titles({ projectId: [open.id] })).toEqual(['Open work']);
+    expect(titles({ projectId: open.id })).toEqual(['Open work']);
   });
 
   it('filter.dueBefore returns projects due strictly before the date', async () => {
@@ -1210,6 +1232,29 @@ describe('ProjectService — createProject with tasks', () => {
       { type: 'task', title: 'Plan', inTransaction: false },
       { type: 'task', title: 'Build', inTransaction: false },
     ]);
+  });
+
+  it('keeps each first task’s description, priority and due date', () => {
+    const project = projects.createProject({
+      title: 'Launch',
+      tasks: [
+        {
+          title: 'Plan',
+          description: 'The scope, then the dates',
+          priority: TaskPriority.HIGH,
+          dueDate: '2026-06-24' as DateString,
+        },
+        { title: 'Build', dueDate: null },
+      ],
+    });
+    const created = tasks.listTasks({ projectId: project.id }, { sortBy: 'createdAt' }).items;
+    const byTitle = new Map(created.map((task) => [task.title, task]));
+    expect(byTitle.get('Plan')).toMatchObject({
+      description: 'The scope, then the dates',
+      priority: TaskPriority.HIGH,
+      dueDate: '2026-06-24',
+    });
+    expect(byTitle.get('Build')).toMatchObject({ priority: TaskPriority.LOW, dueDate: null });
   });
 
   it('creates neither the project nor any task when a task fails', () => {

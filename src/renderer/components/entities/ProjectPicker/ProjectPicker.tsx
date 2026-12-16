@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { None, Projects } from '../../ui/icons';
+import { None } from '../../ui/icons';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -14,8 +14,8 @@ import {
   DropdownMenuTrigger,
   type DropdownMenuContentProps,
 } from '../../ui/DropdownMenu';
-import { Icon } from '../../ui/Icon';
-import { cssColor, type Swatch } from '../../types';
+import { SwatchDot } from '../../ui/SwatchDot';
+import type { Swatch } from '../../types';
 
 export interface PickerProject {
   id: string;
@@ -27,9 +27,9 @@ export interface PickerProject {
 /** The value for "No project". */
 export const NO_PROJECT = '';
 
-/** A project's folder in its colour, for a menu's icon slot. */
+/** A project's dot in its colour, for a picker's icon slot: each choice shows what it is. */
 export function ProjectGlyph({ color }: { color: PickerProject['color'] }) {
-  return <Icon icon={Projects} style={{ color: cssColor(color) }} />;
+  return <SwatchDot color={color} />;
 }
 
 interface ProjectPickerItemsBase {
@@ -38,6 +38,11 @@ interface ProjectPickerItemsBase {
   placeholder?: string;
   /** "No project" under the list; on by default */
   showNone?: boolean;
+  /**
+   * the app searches for what is typed and hasn't answered yet: the empty list says "Searching…"
+   * rather than that nothing matches
+   */
+  searching?: boolean;
 }
 
 export type ProjectPickerItemsProps = ProjectPickerItemsBase &
@@ -60,10 +65,12 @@ export type ProjectPickerItemsProps = ProjectPickerItemsBase &
  * Figma's `ProjectPicker` inside any menu popup (a `DropdownMenuContent`, or a
  * `DropdownMenuSubContent` for Filter › Project): a search, the projects with their coloured
  * folders, the current ones ticked, then "No project". The search filters the list, so wrap the
- * menu (`DropdownMenu` or `DropdownMenuSub`) in a `DropdownMenuFilter`.
+ * menu (`DropdownMenu` or `DropdownMenuSub`) in a `DropdownMenuFilter`; or the app searches for
+ * what is typed and passes what it found as `projects` (a `DropdownMenuFilter` with `filter={null}`
+ * then, and `searching` until it answers).
  */
 export function ProjectPickerItems(props: ProjectPickerItemsProps) {
-  const { projects, placeholder = 'Search projects…', showNone = true } = props;
+  const { projects, placeholder = 'Search projects…', showNone = true, searching = false } = props;
 
   const items = props.multiple ? (
     <>
@@ -128,7 +135,7 @@ export function ProjectPickerItems(props: ProjectPickerItemsProps) {
     <>
       <DropdownMenuSearch aria-label="Search projects" placeholder={placeholder} />
       <DropdownMenuList>{items}</DropdownMenuList>
-      <DropdownMenuEmpty>No projects match</DropdownMenuEmpty>
+      <DropdownMenuEmpty>{searching ? 'Searching…' : 'No projects match'}</DropdownMenuEmpty>
     </>
   );
 }
@@ -143,7 +150,7 @@ export type ProjectPickerProps = ProjectPickerItemsProps & {
   align?: DropdownMenuContentProps['align'];
 };
 
-/** A trigger and the 240px project picker it opens. */
+/** A trigger and the project picker it opens (`picker-width`, 260px). */
 export function ProjectPicker({
   trigger,
   open,

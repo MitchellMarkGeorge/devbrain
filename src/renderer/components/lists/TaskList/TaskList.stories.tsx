@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Calendar, Alert, Projects } from '../../ui/icons';
+import { Calendar, Alert, Flag, ImportExport, Projects, Status } from '../../ui/icons';
+import { SelectionBarAction } from '../SelectionBar';
 import { DropdownMenuItem, DropdownMenuSeparator } from '../../ui/DropdownMenu';
 import { GroupHeading } from '../GroupHeading';
 import { StatusIcon } from '../../entities/StatusIcon';
@@ -69,9 +70,17 @@ export const Selection: Story = {
   args: {
     defaultSelected: ['tsk_calendar_sync', 'tsk_release_notes', 'tsk_migrations'],
     floatingBar: false,
+    selectionActions: (
+      <>
+        <SelectionBarAction icon={Status} label="Status" keys="S" />
+        <SelectionBarAction icon={Flag} label="Priority" keys="P" />
+        <SelectionBarAction icon={Calendar} label="Due" keys="D" />
+        <SelectionBarAction icon={ImportExport} label="Move" keys="M" />
+      </>
+    ),
     selectionMenu: (
       <>
-        <DropdownMenuItem icon={Projects}>Move to project</DropdownMenuItem>
+        <DropdownMenuItem icon={Projects}>Change project</DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive">Move to trash</DropdownMenuItem>
       </>

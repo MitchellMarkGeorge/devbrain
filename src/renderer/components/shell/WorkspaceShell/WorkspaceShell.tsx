@@ -1,7 +1,9 @@
 import {
   forwardRef,
   useCallback,
+  useContext,
   useEffect,
+  useId,
   useImperativeHandle,
   useLayoutEffect,
   useMemo,
@@ -20,15 +22,21 @@ import { ariaKeyShortcuts, useFormatKeys } from '../../lib/platform';
 import { Inert } from '../../layout/Inert';
 import { Kbd } from '../../ui/Kbd';
 import { CaptionButtons, HistoryControls, WindowBar } from '../WindowBar';
-import { WorkspaceShellContext, type WorkspaceShellContextValue, type WindowSize } from './context';
-import { PEEK_CLOSE_DELAY, PEEK_OPEN_DELAY, windowSizeFor } from './layout';
+import {
+  PinnedShellSizesContext,
+  WorkspaceShellContext,
+  type PageSize,
+  type WorkspaceShellContextValue,
+  type WindowSize,
+} from './context';
+import { PEEK_CLOSE_DELAY, PEEK_OPEN_DELAY, pageSizeFor, windowSizeFor } from './layout';
 import { useStillPointer } from './use-still-pointer';
 import styles from './WorkspaceShell.module.css';
 
 export interface WorkspaceShellProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children'> {
   /** the app's `Sidebar`: docked at the left, or in a drawer over the page while hidden */
   sidebar: ReactNode;
-  /** the page: a `Page`, which draws its own header (or none) and scrolls, in the card under the title bar */
+  /** the page: a `Page`, which draws its own header (or none) and scrolls, in the panel under the title bar */
   children?: ReactNode;
   /** the user's choice: hide the sidebar at any size (⌘\) */
   collapsed?: boolean;
@@ -38,19 +46,21 @@ export interface WorkspaceShellProps extends Omit<ComponentPropsWithoutRef<'div'
   defaultDrawerOpen?: boolean;
   /** pin the window size instead of measuring the shell (stories, tests) */
   size?: WindowSize;
+  /** pin the page size instead of measuring the page's panel (stories, tests) */
+  pageSize?: PageSize;
   onBack?: () => void;
   onForward?: () => void;
   canGoBack?: boolean;
   canGoForward?: boolean;
-  /**
-   * the open workspace, at the title bar's start between the window's start and the sidebar toggle:
-   * a `WorkspaceButton`, opening the workspace menu
-   */
-  workspace?: ReactNode;
   /** the title bar's search field was pressed: open search (the app's ⌘K) */
   onSearch?: () => void;
   /** after the search field: the app's New menu (a `DropdownMenu` on a "+" `IconButton`) */
   create?: ReactNode;
+  /**
+   * the keys the app's keymap binds to the sidebar toggle and to search, as they are shown (from
+   * `useCommandShortcut`, so another keymap's show); ⌘\ and ⌘K by default
+   */
+  keys?: { toggleSidebar?: string; search?: string };
   /**
    * What the code that renders the shell can ask of it: the app's keymap toggles the sidebar on ⌘\
    * through it. Inside the shell, `useWorkspaceShell()` gives the same
@@ -73,10 +83,12 @@ type DrawerState = 'closed' | 'peek' | 'open';
  * The window inside a workspace, the frame every page in it shares (outside one it's an
  * `AppShell`). A CSS grid places its parts: the title bar (`WindowBar`) across the top, always
  * there, so its controls never move; under it the sidebar's column, and the page and the docked
- * sheet in a card beside it. The sidebar is docked, or hidden: its column slides shut, the card
+ * sheet in panels beside it. The sidebar is docked, or hidden: its column slides shut, the panel
  * widens, and the sidebar opens as a drawer over the page. It measures its own width and follows
- * the README's window sizes: below 1080px the sidebar rests hidden and sheets float. It binds no
- * keys: the app's keymap runs `toggleSidebar` (through `controlsRef`) on ⌘\.
+ * the README's window sizes: below 1080px the sidebar rests hidden and sheets float. It measures
+ * the page's panel too, for the page sizes a page lays itself out by (`usePageSize()`, and
+ * `data-page-size` on the panel). It binds no keys: the app's keymap runs `toggleSidebar`
+ * (through `controlsRef`) on ⌘\.
  *
  * A `Page` puts its header in the title bar, through `useWorkspaceShell().titleBarContainer`.
  * A page docks a sheet by portalling its `SheetContent` into `useWorkspaceShell().sheetContainer`:
@@ -91,14 +103,15 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
       defaultCollapsed = false,
       onCollapsedChange,
       defaultDrawerOpen = false,
-      size: sizeProp,
+      size: ownSize,
+      pageSize: ownPageSize,
       onBack,
       onForward,
       canGoBack = true,
       canGoForward = false,
-      workspace,
       onSearch,
       create,
+      keys,
       controlsRef,
       className,
       ...props
@@ -115,6 +128,9 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
     const [locationContainer, setLocationContainer] = useState<HTMLElement | null>(null);
     const formatKeys = useFormatKeys();
     const drawerPopup = useRef<HTMLDivElement>(null);
+    const pinned = useContext(PinnedShellSizesContext);
+    const sizeProp = ownSize ?? pinned.size;
+    const pageSizeProp = ownPageSize ?? pinned.pageSize;
 
     const [measured, setMeasured] = useState<WindowSize>(() => windowSizeFor(window.innerWidth));
     useLayoutEffect(() => {
@@ -128,6 +144,21 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
       return () => observer.disconnect();
     }, [sizeProp]);
     const size = sizeProp ?? measured;
+
+    // the page's panel, measured the same way: it narrows as the sidebar docks or a sheet docks
+    const page = useRef<HTMLElement>(null);
+    const [measuredPage, setMeasuredPage] = useState<PageSize>('wide');
+    useLayoutEffect(() => {
+      if (pageSizeProp || !page.current) return;
+      const el = page.current;
+      setMeasuredPage(pageSizeFor(el.getBoundingClientRect().width));
+      const observer = new ResizeObserver(([entry]) => {
+        setMeasuredPage(pageSizeFor(entry.contentRect.width));
+      });
+      observer.observe(el);
+      return () => observer.disconnect();
+    }, [pageSizeProp]);
+    const pageSize = pageSizeProp ?? measuredPage;
     const compact = size === 'compact';
 
     const [ownCollapsed, setOwnCollapsed] = useState(defaultCollapsed);
@@ -207,6 +238,7 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
       () => ({
         inShell: true,
         size,
+        pageSize,
         sidebarHidden: hidden,
         inDrawer: false,
         drawerOpen: drawer !== 'closed',
@@ -219,6 +251,7 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
         onForward,
         canGoBack,
         canGoForward,
+        toggleSidebarKeys: keys?.toggleSidebar ?? formatKeys('⌘\\'),
         sheetContainer,
         titleBarContainer,
         locationContainer,
@@ -228,6 +261,7 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
         titleBarContainer,
         locationContainer,
         size,
+        pageSize,
         hidden,
         drawer,
         toggleSidebar,
@@ -238,11 +272,14 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
         onForward,
         canGoBack,
         canGoForward,
+        keys?.toggleSidebar,
+        formatKeys,
       ],
     );
     const drawerContext = useMemo(() => ({ ...context, inDrawer: true }), [context]);
 
     const frame = useWindowFrame();
+    const searchId = useId();
 
     return (
       <WorkspaceShellContext.Provider value={context}>
@@ -259,26 +296,39 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
           >
             {/*
              * the title bar: always there, across the window, so nothing in it moves. Its start
-             * is as wide as the sidebar (the window's start, the workspace, the toggle); centred
+             * is as wide as the sidebar (the window's start, then the sidebar toggle); centred
              * on the window, back, forward, the search field showing the page's title (a
              * `Page`'s, portalled in) and New; at its end the page's actions (its header,
              * portalled in)
              */}
             <div className={styles.titleBar}>
-              <WindowBar className={styles.bar} workspace={workspace} />
+              <WindowBar className={styles.bar} />
               <div className={styles.center}>
                 <HistoryControls />
+                {/*
+                 * named by what it shows, then what it does ("Tasks Search or jump to…"): the
+                 * page's title, or the placeholder alone where there is none
+                 */}
                 <button
                   type="button"
                   className={styles.search}
-                  aria-label="Search"
+                  aria-labelledby={`${searchId}-location ${searchId}-placeholder`}
                   aria-keyshortcuts={ariaKeyShortcuts('⌘K', frame.platform)}
+                  data-testid="title-bar-search"
                   onClick={onSearch}
                 >
                   <Search className={styles.searchIcon} aria-hidden />
-                  <span ref={setLocationContainer} className={styles.location} />
-                  <span className={styles.placeholder}>Search or jump to…</span>
-                  <Kbd className={styles.searchKey}>{formatKeys('⌘K')}</Kbd>
+                  <span
+                    ref={setLocationContainer}
+                    id={`${searchId}-location`}
+                    className={styles.location}
+                  />
+                  <span id={`${searchId}-placeholder`} className={styles.placeholder}>
+                    Search or jump to…
+                  </span>
+                  <Kbd className={styles.searchKey} aria-hidden>
+                    {keys?.search ?? formatKeys('⌘K')}
+                  </Kbd>
                 </button>
                 {create}
               </div>
@@ -291,9 +341,11 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
             <Inert when={hidden} render={<div className={styles.sidebar} />}>
               {docked && sidebar}
             </Inert>
-            {/* the card: the page, which draws its own header and scrolls, and the docked sheet */}
+            {/* the panels: the page, which draws its own header and scrolls, and the docked sheet */}
             <div className={styles.body}>
-              <main className={styles.main}>{children}</main>
+              <main ref={page} data-page-size={pageSize} className={styles.main}>
+                {children}
+              </main>
               {/* a docked sheet is portalled in here; the column slides open while that sheet is open */}
               <aside ref={setSheetContainer} className={styles.sheet} />
             </div>

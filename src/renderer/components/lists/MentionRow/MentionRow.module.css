@@ -10,7 +10,7 @@
     min-width: 0;
     height: var(--control-lg);
     padding: 0 var(--space-2);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     outline: none;
     transition: background-color var(--duration-fast);
   }
@@ -19,11 +19,13 @@
   }
   .row:hover,
   .row[data-state='hover'] {
-    background: var(--row-selected);
+    background: var(--row-hover, var(--hover));
   }
+  /* keyboard focus: the hover fill, outlined in `focus-ring`, as a list's rows */
   .row:focus-visible,
   .row[data-state='focus'] {
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    background: var(--row-hover, var(--hover));
+    box-shadow: inset 0 0 0 1px var(--focus-ring);
   }
   .glyph {
     grid-area: glyph;
@@ -45,7 +47,7 @@
   }
   .time {
     grid-area: time;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;

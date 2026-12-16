@@ -14,7 +14,7 @@ The links are deliberately few, so there's always one clear place for something.
 A **project** is a goal you're working toward. A task can be in one project, and so can a note. The
 project's page brings them together, with its progress worked out from its tasks.
 
-- Put a task in a project with its **Project** property, or type `#Project` when you
+- Put a task in a project with its **Project** property, or pick one when you
   [capture it](/docs/home/#quick-capture).
 - Put a note in a project with **+ Add to project** under its title.
 
@@ -33,7 +33,7 @@ Besides those links, a task can have a **task note**, for the working notes that
 its description, and an event can have an **event note**, for the meeting's notes. Each is an
 ordinary note, named after its task or event, and linked to it:
 
-- **Add a task note** on a task's page.
+- **Task note** in **+ Add** on a task's page, or **Add task note** in its **…** menu.
 - **Add a note** on an event, to write while the meeting happens. See
   [meeting notes](/docs/calendar/#meeting-notes).
 

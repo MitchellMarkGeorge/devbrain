@@ -13,7 +13,7 @@ import { fakeNote, fakeProject, fakeTask, FakeTasks } from './fake-tasks';
 import { byText, click, eventually, startApp, stopApps } from './harness';
 
 // The trash page: its rows by tab (in the URL), Restore with its Open toast, Delete asking first
-// when the setting says so, Empty Trash with its result, and the empty state.
+// when the setting says so, Empty trash with its result, and the empty state.
 
 const WORK = 'wsp_work' as WorkspaceId;
 const TRASHED = new Date(2026, 10, 9, 9);
@@ -75,10 +75,17 @@ function trashPage(search = '', items = SAMPLE, confirm = true) {
       return [undefined, [kind.toLowerCase() as 'task']];
     });
   }
-  for (const kind of ['tasks', 'projects', 'notes']) {
+  // gone from the trash, and from its own store, so its page's `get` is not found, as core's
+  for (const kind of ['tasks', 'projects', 'notes'] as const) {
     main.routes.set(`${kind}.delete`, (args) => {
       inTrash(args.id, 'not_found');
       drop(args.id);
+      const store = main.taskStores.get(WORK);
+      const rows: { id: string }[] | undefined = store?.[kind];
+      rows?.splice(
+        rows.findIndex((item) => item.id === args.id),
+        1,
+      );
       return [{}, [kind.slice(0, -1) as 'task']];
     });
   }
@@ -143,12 +150,25 @@ const REMOVED = {
 };
 
 // the open confirmation, or null
+// a trashed item's page: its status under the title ("Trashed 3m ago"); Trash's rows have none
+const trashedStatus = (container: HTMLElement) =>
+  [...container.querySelectorAll('[role="status"]')]
+    .map((element) => element.textContent ?? '')
+    .find((text) => text.startsWith('Trashed '));
 const alert = () => document.querySelector<HTMLElement>('[role="alertdialog"]');
 
 const row = (title: string) =>
   [...document.querySelectorAll<HTMLElement>('[data-trash-id]')].find((el) =>
     el.textContent?.includes(title),
   );
+
+// the reads of a deleted item's own `get` made after its delete was sent: none, as its page had gone
+function asksAfterDelete(main: FakeMain, kind: 'tasks' | 'projects' | 'notes', id: string) {
+  const sent = main.calls.findIndex((call) => call.path === `${kind}.delete`);
+  return main.calls
+    .slice(sent + 1)
+    .filter((call) => call.path === `${kind}.get` && (call.input as { id?: unknown }).id === id);
+}
 
 describe('the trash page', () => {
   it('lists every kind, and one kind in ?tab', async () => {
@@ -181,7 +201,7 @@ describe('the trash page', () => {
     click(byText(row('Summarise sprint feedback')!, 'button', 'Restore'));
     await eventually(() => expect(main.callsTo('archive.restoreTask')).toHaveLength(1));
     await eventually(() =>
-      expect(document.body.textContent).toContain('Restored “Summarise sprint feedback”'),
+      expect(document.body.textContent).toContain('“Summarise sprint feedback” is back in'),
     );
     await eventually(() => expect(row('Summarise sprint feedback')).toBeUndefined());
     click(byText(document.body, 'button', 'Open'));
@@ -211,12 +231,10 @@ describe('the trash page', () => {
     const { main } = trashPage();
     await eventually(() => expect(row('AI Action Items')).toBeDefined());
     click(byText(row('AI Action Items')!, 'button', 'Delete'));
-    await eventually(() =>
-      expect(document.body.textContent).toContain('Delete project permanently?'),
-    );
+    await eventually(() => expect(document.body.textContent).toContain('Delete project forever?'));
     expect(document.body.textContent).toContain('Its tasks and notes are kept');
     expect(main.callsTo('projects.delete')).toHaveLength(0);
-    click(byText(document.body, 'button', 'Delete Project'));
+    click(byText(document.body, 'button', 'Delete forever'));
     await eventually(() => expect(main.callsTo('projects.delete')).toHaveLength(1));
     expect(main.callsTo('projects.delete')[0].input).toEqual({ id: 'prj_ai' });
     await eventually(() => expect(row('AI Action Items')).toBeUndefined());
@@ -235,9 +253,9 @@ describe('the trash page', () => {
       archived('tsk_kept', 'Parent with live subtasks'),
     ]);
     await eventually(() => expect(row('Sprint 14 retro')).toBeDefined());
-    click(byText(app.container, 'button', 'Empty Trash'));
+    click(byText(app.container, 'button', 'Empty trash'));
     await eventually(() => expect(document.body.textContent).toContain('Empty the trash?'));
-    click(byText(document.querySelector('[role="alertdialog"]')!, 'button', 'Empty Trash'));
+    click(byText(document.querySelector('[role="alertdialog"]')!, 'button', 'Empty trash'));
     await eventually(() => expect(main.callsTo('archive.emptyTrash')).toHaveLength(1));
     await eventually(() => expect(document.body.textContent).toContain('Deleted 3 items'));
     expect(document.body.textContent).toContain('1 task stayed');
@@ -256,10 +274,144 @@ describe('the trash page', () => {
     await eventually(() => expect(row('Summarise sprint feedback')).toBeDefined());
     click(row('Summarise sprint feedback')!);
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks/tsk_summary`));
-    await eventually(() => expect(app.text()).toContain('This task is in the trash'));
+    await eventually(() => expect(trashedStatus(app.container)).toMatch(/^Trashed /));
     expect(app.container.querySelector('[data-trashed]')?.hasAttribute('inert')).toBe(true);
     click(byText(app.container, 'button', 'Restore'));
     await eventually(() => expect(main.callsTo('archive.restoreTask')).toHaveLength(1));
+  });
+
+  it('deletes a trashed task for good from its page, after asking, and leaves the page', async () => {
+    const { app, main } = trashPage();
+    main.taskStores.set(
+      WORK,
+      new FakeTasks([
+        fakeTask('tsk_summary', 'Summarise sprint feedback', { archivedAt: TRASHED }),
+      ]),
+    );
+    await eventually(() => expect(row('Summarise sprint feedback')).toBeDefined());
+    click(row('Summarise sprint feedback')!);
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks/tsk_summary`));
+    await eventually(() => expect(trashedStatus(app.container)).toMatch(/^Trashed /));
+    click(byText(app.container, 'button', 'Delete forever'));
+    await eventually(() => expect(alert()?.textContent).toContain('Delete task forever?'));
+    expect(main.callsTo('tasks.delete')).toHaveLength(0);
+    click(byText(alert()!, 'button', 'Delete forever'));
+    await eventually(() =>
+      expect(main.callsTo('tasks.delete').map((call) => call.input)).toEqual([
+        { id: 'tsk_summary' },
+      ]),
+    );
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/trash`));
+    await eventually(() => expect(document.body.textContent).toContain('Deleted foreverSummarise'));
+    expect(asksAfterDelete(main, 'tasks', 'tsk_summary')).toEqual([]);
+  });
+
+  // The page goes before the item does: were it still drawn, the delete's refetch of what changed
+  // would ask for the item gone, a call that can only fail and that the delete waits on (its
+  // retries kept "Delete forever" on the page for seconds)
+  it('leaves a trashed note’s page before deleting it, so nothing asks for it again', async () => {
+    const { app, main } = trashPage();
+    main.taskStores.set(
+      WORK,
+      new FakeTasks([], [], [fakeNote('nte_retro', 'Sprint 14 retro', { archivedAt: TRASHED })]),
+    );
+    await eventually(() => expect(row('Sprint 14 retro')).toBeDefined());
+    click(row('Sprint 14 retro')!);
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_retro`));
+    await eventually(() => expect(trashedStatus(app.container)).toMatch(/^Trashed /));
+    click(byText(app.container, 'button', 'Delete forever'));
+    await eventually(() => expect(alert()?.textContent).toContain('Delete note forever?'));
+    click(byText(alert()!, 'button', 'Delete forever'));
+    await eventually(() => expect(main.callsTo('notes.delete')).toHaveLength(1));
+    // back in Trash when it was sent
+    expect(app.path()).toBe(`/app/${WORK}/trash`);
+    await eventually(() =>
+      expect(document.body.textContent).toContain('Deleted foreverSprint 14 retro'),
+    );
+    await eventually(() => expect(row('Sprint 14 retro')).toBeUndefined());
+    expect(asksAfterDelete(main, 'notes', 'nte_retro')).toEqual([]);
+  });
+
+  // Trash is drawn before the delete has gone through, its cached list still holding the item:
+  // the row is left out from the moment the delete is confirmed, never drawn and then taken away
+  it('comes back to Trash without ever drawing the row being deleted', async () => {
+    const { app, main } = trashPage();
+    main.taskStores.set(
+      WORK,
+      new FakeTasks([], [], [fakeNote('nte_retro', 'Sprint 14 retro', { archivedAt: TRASHED })]),
+    );
+    await eventually(() => expect(row('Sprint 14 retro')).toBeDefined());
+    click(row('Sprint 14 retro')!);
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_retro`));
+    await eventually(() => expect(trashedStatus(app.container)).toMatch(/^Trashed /));
+    const release = main.hold('notes.delete');
+    click(byText(app.container, 'button', 'Delete forever'));
+    await eventually(() => expect(alert()?.textContent).toContain('Delete note forever?'));
+    // every change to the page from here on: was the row ever there?
+    let drawn = false;
+    const watch = new MutationObserver(() => {
+      if (document.querySelector('[data-trash-id="nte_retro"]')) drawn = true;
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+    try {
+      click(byText(alert()!, 'button', 'Delete forever'));
+      await eventually(() => expect(main.callsTo('notes.delete')).toHaveLength(1));
+      // back in Trash, drawn with the other rows, while main has not yet answered
+      expect(app.path()).toBe(`/app/${WORK}/trash`);
+      await eventually(() => expect(row('AI Action Items')).toBeDefined());
+      release();
+      await eventually(() =>
+        expect(document.body.textContent).toContain('Deleted foreverSprint 14 retro'),
+      );
+    } finally {
+      watch.disconnect();
+    }
+    expect(drawn).toBe(false);
+  });
+
+  it('leaves a trashed project’s page for Projects before deleting it', async () => {
+    const { app, main } = trashPage();
+    main.taskStores.set(
+      WORK,
+      new FakeTasks([], [fakeProject('prj_ai', 'AI Action Items', { archivedAt: TRASHED })]),
+    );
+    await eventually(() => expect(row('AI Action Items')).toBeDefined());
+    click(row('AI Action Items')!);
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/prj_ai`));
+    await eventually(() => expect(trashedStatus(app.container)).toMatch(/^Trashed /));
+    click(byText(app.container, 'button', 'Delete forever'));
+    await eventually(() => expect(alert()?.textContent).toContain('Delete project forever?'));
+    click(byText(alert()!, 'button', 'Delete forever'));
+    await eventually(() => expect(main.callsTo('projects.delete')).toHaveLength(1));
+    expect(app.path()).toBe(`/app/${WORK}/projects`);
+    await eventually(() =>
+      expect(document.body.textContent).toContain('Deleted foreverAI Action Items'),
+    );
+    expect(asksAfterDelete(main, 'projects', 'prj_ai')).toEqual([]);
+  });
+
+  it('says so in Trash, where the item still is, when deleting from its page fails', async () => {
+    const { app, main } = trashPage();
+    main.taskStores.set(
+      WORK,
+      new FakeTasks([], [], [fakeNote('nte_retro', 'Sprint 14 retro', { archivedAt: TRASHED })]),
+    );
+    main.routes.set('notes.delete', () => {
+      throw FakeMain.error('internal', 'disk full');
+    });
+    await eventually(() => expect(row('Sprint 14 retro')).toBeDefined());
+    click(row('Sprint 14 retro')!);
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_retro`));
+    await eventually(() => expect(trashedStatus(app.container)).toMatch(/^Trashed /));
+    click(byText(app.container, 'button', 'Delete forever'));
+    await eventually(() => expect(alert()?.textContent).toContain('Delete note forever?'));
+    click(byText(alert()!, 'button', 'Delete forever'));
+    await eventually(() =>
+      expect(document.body.textContent).toContain('Couldn’t delete “Sprint 14 retro”'),
+    );
+    expect(app.path()).toBe(`/app/${WORK}/trash`);
+    // Trash draws the list again after the move there: the row is back once it has
+    await eventually(() => expect(row('Sprint 14 retro')).toBeDefined());
   });
 
   it('draws each row’s own fields and pills from the list', async () => {
@@ -306,7 +458,10 @@ describe('the trash page', () => {
     await eventually(() => expect(row('AI Action Items')).toBeDefined());
     click(row('AI Action Items')!);
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/prj_ai`));
-    await eventually(() => expect(app.text()).toContain('This project is in the trash'));
+    await eventually(() => expect(trashedStatus(app.container)).toMatch(/^Trashed /));
+    // under its name, as a task's page says it, not after the tabs
+    const status = app.container.querySelector('[role="status"]')!;
+    expect(status.closest('[data-testid="project-overview"]')).not.toBeNull();
     expect(app.container.querySelector('[data-trashed]')?.hasAttribute('inert')).toBe(true);
     expect(app.text()).toContain('AI Action Items');
     click(byText(app.container, 'button', 'Restore'));
@@ -326,7 +481,7 @@ describe('the trash page', () => {
     await eventually(() => expect(row('Sprint 14 retro')).toBeDefined());
     click(row('Sprint 14 retro')!);
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_retro`));
-    await eventually(() => expect(app.text()).toContain('This note is in the trash'));
+    await eventually(() => expect(trashedStatus(app.container)).toMatch(/^Trashed /));
     await eventually(() => expect(app.text()).toContain('Ship smaller pull requests.'));
     expect(app.container.querySelector('[data-trashed]')?.hasAttribute('inert')).toBe(true);
     const editor = app.container.querySelector('[role="textbox"][aria-label="Note"]');
@@ -398,7 +553,7 @@ describe('the trash page', () => {
     );
     await eventually(() => expect(row('test 5')).toBeDefined());
     click(row('test 5')!);
-    await eventually(() => expect(app.text()).toContain('This task is in the trash'));
+    await eventually(() => expect(trashedStatus(app.container)).toMatch(/^Trashed /));
     click(byText(app.container, 'button', 'Restore'));
     await eventually(() => expect(alert()?.textContent).toContain('Restore as a local copy?'));
     expect(main.callsTo('archive.restoreTask')).toHaveLength(0);
@@ -434,12 +589,10 @@ describe('the trash page', () => {
     select('Sprint 14 retro');
     await eventually(() => expect(bar()?.textContent).toContain('2 selected'));
 
-    click(byText(bar()!, 'button', 'Delete permanently'));
-    await eventually(() =>
-      expect(document.body.textContent).toContain('Delete 2 items permanently?'),
-    );
+    click(byText(bar()!, 'button', 'Delete forever'));
+    await eventually(() => expect(document.body.textContent).toContain('Delete 2 items forever?'));
     expect(main.callsTo('archive.deleteMany')).toHaveLength(0);
-    click(byText(document.querySelector('[role="alertdialog"]')!, 'button', 'Delete 2 Items'));
+    click(byText(document.querySelector('[role="alertdialog"]')!, 'button', 'Delete forever'));
     await eventually(() => expect(document.body.textContent).toContain('Deleted 2 items'));
     expect(main.callsTo('archive.deleteMany').map((call) => call.input)).toEqual([
       { taskIds: [], projectIds: ['prj_ai'], noteIds: ['nte_retro'] },
@@ -458,7 +611,7 @@ describe('the trash page', () => {
     select('AI Action Items');
     select('Sprint 14 retro');
     await eventually(() => expect(bar()?.textContent).toContain('2 selected'));
-    click(byText(bar()!, 'button', 'Delete permanently'));
+    click(byText(bar()!, 'button', 'Delete forever'));
     await eventually(() =>
       expect(document.body.textContent).toContain('Couldn’t delete the 2 items'),
     );
@@ -484,16 +637,16 @@ describe('the trash page', () => {
     expect(row('Sprint 14 retro')!.getAttribute('aria-selected')).toBe('false');
   });
 
-  it('offers Empty Trash on a tab of one kind from the first frame it draws', async () => {
+  it('offers Empty trash on a tab of one kind from the first frame it draws', async () => {
     const { app } = trashPage('?tab=tasks');
     // the loader has the whole trash too, so the button never draws off and then on
     await eventually(() => expect(row('Summarise sprint feedback')).toBeDefined());
-    expect(byText(app.container, 'button', 'Empty Trash')).toHaveProperty('disabled', false);
+    expect(byText(app.container, 'button', 'Empty trash')).toHaveProperty('disabled', false);
   });
 
-  it('says when the trash is empty, with Empty Trash off', async () => {
+  it('says when the trash is empty, with Empty trash off', async () => {
     const { app } = trashPage('', []);
     await eventually(() => expect(app.text()).toContain('Nothing in the trash'));
-    expect(byText(app.container, 'button', 'Empty Trash')).toHaveProperty('disabled', true);
+    expect(byText(app.container, 'button', 'Empty trash')).toHaveProperty('disabled', true);
   });
 });

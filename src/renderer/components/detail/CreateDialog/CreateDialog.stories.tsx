@@ -1,4 +1,3 @@
-import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
 import { Calendar, Projects, Add } from '../../ui/icons';
@@ -19,6 +18,7 @@ import {
   CreateDialogProperties,
   CreateDialogTitleInput,
 } from './CreateDialog';
+import { StoryEntityPill } from '@renderer/editor/story-host';
 
 const meta = {
   title: 'Detail/CreateDialog',
@@ -38,10 +38,18 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-function NewTask({ open, subtask }: { open?: boolean; subtask?: boolean }) {
+function NewTask({
+  open,
+  subtask,
+  description,
+}: {
+  open?: boolean;
+  subtask?: boolean;
+  description?: string;
+}) {
   return (
     <Dialog defaultOpen={open}>
-      <DialogTrigger render={<Button icon={Add} />}>New Task</DialogTrigger>
+      <DialogTrigger render={<Button icon={Add} />}>New task</DialogTrigger>
       <CreateDialogContent aria-label={subtask ? 'New subtask' : 'New task'}>
         <CreateDialogBody>
           {subtask && (
@@ -60,9 +68,7 @@ function NewTask({ open, subtask }: { open?: boolean; subtask?: boolean }) {
               placeholder={subtask ? 'Subtask title' : 'Task title'}
               aria-label="Title"
             />
-            <CreateDialogDescription>
-              <RichTextEditor label="Description" initialValue="" placeholder="Add description…" />
-            </CreateDialogDescription>
+            <CreateDialogDescription entityPill={StoryEntityPill} initialValue={description} />
           </CreateDialogFields>
           <CreateDialogProperties onMore={() => undefined}>
             <EntityPill glyph={<StatusIcon status={TaskStatus.NOT_STARTED} size={12} />}>
@@ -81,8 +87,10 @@ function NewTask({ open, subtask }: { open?: boolean; subtask?: boolean }) {
           </CreateDialogProperties>
         </CreateDialogBody>
         <CreateDialogFooter createMore={false}>
-          <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
-          <Button disabled>{subtask ? 'Create Subtask' : 'Create Task'}</Button>
+          <DialogClose render={<Button />}>Cancel</DialogClose>
+          <Button variant="primary" keys="⌘↵" disabled>
+            {subtask ? 'Create subtask' : 'Create task'}
+          </Button>
         </CreateDialogFooter>
       </CreateDialogContent>
     </Dialog>
@@ -98,8 +106,22 @@ export const Subtask: Story = { render: () => <NewTask open subtask /> };
 export const Closed: Story = { render: () => <NewTask /> };
 
 /**
- * size=document: New project, written as a page. The body (here a tile, the name and pills; the
- * app puts the description's editor and the tasks under them) scrolling above the footer.
+ * The description is the rich text editor, acting in the workspace through its host (here the
+ * stories' stand-in): "@" finds tasks, notes and events, and a link is drawn as its entity's pill.
+ */
+export const WithMentions: Story = {
+  render: () => (
+    <NewTask
+      open
+      description="Follow-up to [Implement OAuth2 PKCE flow](devbrain://task/tsk_1), from [Auth0 call notes](devbrain://note/nte_1)."
+    />
+  ),
+};
+
+/**
+ * size=document: New project, written as a page. The body (a tile, the name, pills and the
+ * description filling the room; the app puts the drafted tasks under it) scrolling above the
+ * footer.
  */
 export const Document: Story = {
   decorators: [
@@ -123,19 +145,23 @@ export const Document: Story = {
             <EntityPill glyph={Calendar}>Start date</EntityPill>
             <EntityPill glyph={Calendar}>Due date</EntityPill>
           </CreateDialogProperties>
-          <CreateDialogDescription>
-            <RichTextEditor
-              label="Description"
-              initialValue=""
-              placeholder="Write a description, a project brief, or collect ideas…"
-            />
-          </CreateDialogDescription>
+          <CreateDialogDescription
+            entityPill={StoryEntityPill}
+            fill
+            placeholder="Write a description, a project brief, or collect ideas…"
+          />
         </CreateDialogBody>
         <CreateDialogFooter>
-          <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
-          <Button disabled>Create Project</Button>
+          <DialogClose render={<Button />}>Cancel</DialogClose>
+          <Button disabled>Create project</Button>
         </CreateDialogFooter>
       </CreateDialogContent>
     </Dialog>
   ),
 };
+
+/**
+ * Reduced motion (the toolbar's Motion › Reduced): it appears and goes with no rise, slide or
+ * fade, and ends the same.
+ */
+export const ReducedMotion: Story = { ...Empty, globals: { motion: 'reduce' } };

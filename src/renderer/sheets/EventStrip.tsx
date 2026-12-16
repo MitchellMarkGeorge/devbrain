@@ -28,7 +28,7 @@ export function EventStrip({ eventRef }: EventStripProps) {
 
   const { event, start, end, cancelled, notInSeries } = instance;
   // the event's own colour, or else its calendar's
-  const color = resolveColor(event.color) ?? resolveColor(event.calendarColor, 'green');
+  const color = resolveColor(event.color) ?? resolveColor(event.calendar.color, 'green');
   const countdown = eventCountdown({ startAt: start, endAt: end, allDay: event.allDay }, format);
   const times = event.allDay
     ? 'All day'
@@ -51,7 +51,7 @@ export function EventStrip({ eventRef }: EventStripProps) {
         </span>
       </div>
       {event.meetingUrl && !cancelled && (
-        <Button size="xs" icon={Meeting} onClick={() => openUrl.mutate({ url: event.meetingUrl! })}>
+        <Button size="sm" icon={Meeting} onClick={() => openUrl.mutate({ url: event.meetingUrl! })}>
           Join
         </Button>
       )}

@@ -1,70 +1,10 @@
 /* The event sheet's own bits (Figma 7175:30140) */
-/* edited in place like the task sheet's title: the caret alone shows it's being edited */
-.titleInput {
-  width: 100%;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  /* a long title ends in "…" at the sheet's width until it is focused, rather than being cut */
-  text-overflow: ellipsis;
-  outline: none;
-}
-
 .arrow,
 .zone {
   color: var(--muted-foreground);
 }
 .zone {
   font: var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-}
-
-/* a location or meeting link edited in place, drawn as a pill until it's focused */
-.inline {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: var(--space-1-5);
-  min-width: 0;
-  height: 24px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-sm);
-  color: var(--foreground);
-  font: var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  transition: background-color var(--duration-fast);
-}
-.inline:hover,
-.inline:focus-within {
-  background: var(--accent);
-}
-.inlineGlyph {
-  flex: none;
-  color: var(--muted-foreground);
-}
-.inlineInput {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  outline: none;
-}
-.inlineInput::placeholder {
-  color: var(--muted-foreground);
-}
-
-.meeting {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--muted-foreground);
-  font: var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .calendarBar {
@@ -75,7 +15,7 @@
 .calendarBar > span {
   width: 3px;
   height: 12px;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
 }
 
 .description,
@@ -85,4 +25,34 @@
 .description [role='textbox'],
 .editor [role='textbox'] {
   min-height: 40px;
+}
+
+/* the event's actions in the header ("…", Open in Google Calendar): laid out as the header's own */
+.actions {
+  display: contents;
+}
+
+/* under the title: how soon, then Join at the line's end */
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-sm);
+}
+.countdown {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted-foreground);
+  font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+}
+/* within the hour, and while it runs: the amber Home's and the sidebar's countdowns take */
+.soon {
+  color: var(--date-today);
+}
+
+/* the rows, then "+ Add" 12px under them, as a task's sheet draws its properties */
+.properties {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }

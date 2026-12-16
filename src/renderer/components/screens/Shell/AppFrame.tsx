@@ -35,6 +35,8 @@ import {
   SidebarFooter,
   SidebarFooterActions,
   SidebarGroup,
+  SidebarHeader,
+  SidebarHint,
   SidebarItem,
 } from '../../shell/Sidebar';
 import { StatusIcon } from '../../entities/StatusIcon';
@@ -70,6 +72,12 @@ const NAV: { label: PageName; icon: typeof Home }[] = [
   { label: 'Calendar', icon: Calendar },
 ];
 
+/** The figures at the pages' end, as the app draws them on a working day. */
+const FIGURES: Partial<Record<PageName, { meta: string | number; metaLabel: string }>> = {
+  Focus: { meta: 3, metaLabel: '3 tasks in focus' },
+  Calendar: { meta: '2:30 PM', metaLabel: 'Next meeting at 2:30 PM' },
+};
+
 export const WORKSPACES: WorkspaceSummary[] = [
   { id: 'surveymonkey', name: 'SurveyMonkey', color: 'green' },
   { id: 'personal', name: 'Personal', color: 'blue' },
@@ -79,26 +87,70 @@ export const WORKSPACES: WorkspaceSummary[] = [
 export interface DemoSidebarProps {
   /** the current page */
   active?: PageName;
-  /** a first-run workspace: no Recents or Favorites yet */
+  /** a first-run workspace: nothing favorited or opened yet, so each group says what it will hold */
   empty?: boolean;
-  /** the sync line at the top of the footer */
+  /** the sync line in the footer's row (none while synced: it shows only while it needs attention) */
   sync?: SyncState;
+  /** open the workspace menu (the switcher screen) */
+  workspaceMenuOpen?: boolean;
 }
 
-/** The sidebar as every Figma screen draws it: the six pages, Recents, Favorites. */
-export function DemoSidebar({ active, empty, sync }: DemoSidebarProps) {
+/** The sample workspace at the sidebar's top, as the app draws it, opening the workspace menu. */
+export function DemoWorkspace({ menuOpen }: { menuOpen?: boolean }) {
   return (
-    <Sidebar>
+    <WorkspaceButton name="SurveyMonkey" color="green" defaultOpen={menuOpen}>
+      <WorkspaceSwitcher workspaces={WORKSPACES} current="surveymonkey" />
+    </WorkspaceButton>
+  );
+}
+
+/**
+ * The sidebar as the app draws it, for every screen: the workspace at its top, the six pages
+ * (Focus with how many tasks are in focus, Calendar with the next meeting's time), Favorites, then Recents.
+ */
+export function DemoSidebar({ active, empty, sync, workspaceMenuOpen }: DemoSidebarProps) {
+  return (
+    <Sidebar
+      header={
+        <SidebarHeader>
+          <DemoWorkspace menuOpen={workspaceMenuOpen} />
+        </SidebarHeader>
+      }
+    >
       <SidebarContent>
         <SidebarGroup>
           {NAV.map((page) => (
-            <SidebarItem key={page.label} icon={page.icon} active={active === page.label}>
+            <SidebarItem
+              key={page.label}
+              icon={page.icon}
+              active={active === page.label}
+              // as the app draws them: the tasks in focus and the next meeting (none in a new
+              // workspace)
+              {...(!empty && FIGURES[page.label])}
+            >
               {page.label}
             </SidebarItem>
           ))}
         </SidebarGroup>
-        {!empty && (
+        {empty ? (
           <>
+            <SidebarGroup label="Favorites">
+              <SidebarHint>Star a task, note or project to keep it here.</SidebarHint>
+            </SidebarGroup>
+            <SidebarGroup label="Recents">
+              <SidebarHint>What you open shows here.</SidebarHint>
+            </SidebarGroup>
+          </>
+        ) : (
+          <>
+            <SidebarGroup label="Favorites">
+              <SidebarItem icon={Projects} iconColor="amber">
+                API Gateway v2
+              </SidebarItem>
+              <SidebarItem bar="green">Sprint Planning</SidebarItem>
+              <SidebarItem icon={Notes}>Auth provider eval matrix</SidebarItem>
+              <SidebarItem icon={More}>More</SidebarItem>
+            </SidebarGroup>
             <SidebarGroup label="Recents">
               <SidebarItem icon={<StatusIcon status={TaskStatus.IN_PROGRESS} />}>
                 Implement OAuth2 PKCE flow
@@ -107,22 +159,15 @@ export function DemoSidebar({ active, empty, sync }: DemoSidebarProps) {
                 Refactor token refresh logic
               </SidebarItem>
               <SidebarItem bar="green">Mitchell / Jesse 1:1</SidebarItem>
-              <SidebarItem icon={Projects}>Auth Overhaul</SidebarItem>
+              <SidebarItem icon={Projects} iconColor="blue">
+                Auth Overhaul
+              </SidebarItem>
               <SidebarItem icon={Notes}>PKCE design notes</SidebarItem>
-            </SidebarGroup>
-            <SidebarGroup label="Favorites">
-              <SidebarItem icon={Projects}>API Gateway v2</SidebarItem>
-              <SidebarItem bar="green">Sprint Planning</SidebarItem>
-              <SidebarItem icon={Notes}>Auth provider eval matrix</SidebarItem>
-              <SidebarItem icon={More}>More</SidebarItem>
             </SidebarGroup>
           </>
         )}
       </SidebarContent>
       <SidebarFooter>
-        {sync && (
-          <SyncStatus state={sync} lastSynced="2 min ago" retryAt="9:15 AM" onRetry={() => {}} />
-        )}
         <SidebarFooterActions>
           <SidebarAction icon={Trash} label="Trash" tooltipSide="top" active={active === 'Trash'} />
           <SidebarAction
@@ -133,6 +178,7 @@ export function DemoSidebar({ active, empty, sync }: DemoSidebarProps) {
           />
           <SidebarAction icon={Help} label="Help" shortcut="?" tooltipSide="top" />
         </SidebarFooterActions>
+        {sync && <SyncStatus state={sync} retryAt="9:15 AM" onRetry={() => {}} />}
       </SidebarFooter>
     </Sidebar>
   );
@@ -171,7 +217,14 @@ export function DemoSettingsSidebar({ active }: { active: SettingsSectionName })
     </SidebarItem>
   );
   return (
-    <Sidebar aria-label="Settings" header={<SidebarItem icon={ArrowLeft}>Back to app</SidebarItem>}>
+    <Sidebar
+      aria-label="Settings"
+      header={
+        <SidebarHeader>
+          <SidebarItem icon={ArrowLeft}>Back to app</SidebarItem>
+        </SidebarHeader>
+      }
+    >
       <SidebarContent>
         <SidebarGroup label="Current workspace" collapsible={false}>
           {CURRENT_WORKSPACE.map(item)}
@@ -188,7 +241,7 @@ export function DemoSettingsSidebar({ active }: { active: SettingsSectionName })
 export function DemoCreateMenu() {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<IconButton size="sm" tone="muted" icon={Add} label="New" />} />
+      <DropdownMenuTrigger render={<IconButton tone="muted" icon={Add} label="New" />} />
       <DropdownMenuContent align="start">
         <DropdownMenuItem icon={Tasks} shortcut="c">
           New task
@@ -204,17 +257,9 @@ export function DemoCreateMenu() {
   );
 }
 
-/**
- * The title bar's workspace and New as the app fills them, for a `WorkspaceShell` in a story: the
- * sample workspace (its menu open with `workspaceMenuOpen`), and `DemoCreateMenu`.
- */
-export function demoTitleBar(workspaceMenuOpen?: boolean) {
+/** The title bar's New as the app fills it, for a `WorkspaceShell` in a story: `DemoCreateMenu`. */
+export function demoTitleBar() {
   return {
-    workspace: (
-      <WorkspaceButton name="SurveyMonkey" color="green" defaultOpen={workspaceMenuOpen}>
-        <WorkspaceSwitcher workspaces={WORKSPACES} current="surveymonkey" />
-      </WorkspaceButton>
-    ),
     create: <DemoCreateMenu />,
     onSearch: () => {},
   };
@@ -272,9 +317,18 @@ export function ScreenFrame({
   return (
     <div style={{ width, height, overflow: 'hidden', position: 'relative' }}>
       <WorkspaceShell
-        sidebar={sidebar ?? <DemoSidebar active={page} empty={emptySidebar} sync={sync} />}
+        sidebar={
+          sidebar ?? (
+            <DemoSidebar
+              active={page}
+              empty={emptySidebar}
+              sync={sync}
+              workspaceMenuOpen={workspaceMenuOpen}
+            />
+          )
+        }
         style={style}
-        {...demoTitleBar(workspaceMenuOpen)}
+        {...demoTitleBar()}
         {...props}
       >
         <Page title={title} actions={actions}>

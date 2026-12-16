@@ -131,7 +131,7 @@ describe('⌘K search', () => {
     const main = new FakeMain([workspace(WORK, 'Work')], WORK);
     const app = startApp(main, { url: `/app/${WORK}/home` });
     await eventually(() => expect(app.text()).toContain('Work recents.list'));
-    document.querySelector<HTMLElement>('button[aria-label="Search"]')?.click();
+    document.querySelector<HTMLElement>('[data-testid="title-bar-search"]')?.click();
     await eventually(() => expect(input()).not.toBeNull());
   });
 
@@ -271,50 +271,43 @@ describe('⌘K search', () => {
     await eventually(() => expect(optionTexts()).toHaveLength(4));
   });
 
-  it('shows the no-results state with New Task', async () => {
+  it('shows the no-results state with New task', async () => {
     await openSearch([]);
     type('rotation policy');
     await eventually(() =>
       expect(dialog()?.textContent).toContain('No results for “rotation policy”'),
     );
-    expect(dialog()?.textContent).toContain('New Task “rotation policy”');
+    expect(dialog()?.textContent).toContain('New task “rotation policy”');
     await eventually(() => expect(filterButton('All')?.textContent).toBe('All0'));
   });
 
   it('says a search failed, apart from finding nothing, and searches again with Retry', async () => {
-    // fail at once, without React Query's retries
-    const defaults = queryClient.getDefaultOptions();
-    queryClient.setDefaultOptions({ ...defaults, queries: { ...defaults.queries, retry: false } });
-    try {
-      const { main } = await openSearch();
-      let failing = true;
-      main.routes.set('search.search', () => {
-        if (failing) throw FakeMain.error('internal', 'The search index is unreadable');
-        return [RESULTS, []];
-      });
-      type('pkce');
-      const error = () => dialog()?.querySelector<HTMLElement>('[data-testid="search-error"]');
-      await eventually(() => expect(error()?.textContent).toContain('Search failed'));
-      expect(dialog()?.textContent).not.toContain('No results');
-      // not Recent or Go to either, as if nothing had been typed
-      expect(optionTexts()).toEqual([]);
+    const { main } = await openSearch();
+    let failing = true;
+    main.routes.set('search.search', () => {
+      if (failing) throw FakeMain.error('internal', 'The search index is unreadable');
+      return [RESULTS, []];
+    });
+    type('pkce');
+    const error = () => dialog()?.querySelector<HTMLElement>('[data-testid="search-error"]');
+    await eventually(() => expect(error()?.textContent).toContain('Search failed'));
+    expect(dialog()?.textContent).not.toContain('No results');
+    // not Recent or Go to either, as if nothing had been typed
+    expect(optionTexts()).toEqual([]);
 
-      failing = false;
-      const button = () => error()?.querySelector<HTMLButtonElement>('button');
-      // a button's label ends with a word joiner
-      expect(button()?.textContent).toContain('Retry');
-      // the search again waits: the message stays, its button saying it is under way
-      const release = main.hold('search.search');
-      button()!.click();
-      await eventually(() => expect(button()?.textContent).toContain('Retrying…'));
-      expect(dialog()?.textContent).not.toContain('Recent');
-      expect(button()?.disabled).toBe(true);
-      release();
-      await eventually(() => expect(optionTexts()).toHaveLength(4));
-      expect(error()).toBeFalsy();
-    } finally {
-      queryClient.setDefaultOptions(defaults);
-    }
+    failing = false;
+    const button = () => error()?.querySelector<HTMLButtonElement>('button');
+    // a button's label ends with a word joiner
+    expect(button()?.textContent).toContain('Retry');
+    // the search again waits: the message stays, its button saying it is under way
+    const release = main.hold('search.search');
+    button()!.click();
+    await eventually(() => expect(button()?.textContent).toContain('Retrying…'));
+    expect(dialog()?.textContent).not.toContain('Recent');
+    expect(button()?.disabled).toBe(true);
+    release();
+    await eventually(() => expect(optionTexts()).toHaveLength(4));
+    expect(error()).toBeFalsy();
   });
 
   it('keeps Recent and Go to, with no counts, while the first search runs', async () => {

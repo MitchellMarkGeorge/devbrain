@@ -13,7 +13,7 @@ import {
   session,
   shell,
 } from 'electron';
-import { IPC_EVENT_PREFIX } from '@common/ipc/constants';
+import { DRAWN_MACOS_FRAME_ARG, IPC_EVENT_PREFIX } from '@common/ipc/constants';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { config as loadEnv } from '@dotenvx/dotenvx';
@@ -217,6 +217,12 @@ function createWindow() {
     ...windowChrome(process.platform, nativeTheme),
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.cjs'),
+      // `--window-frame=macos` (the website's screenshots, e2e/screenshots): the page draws the
+      // macOS title bar with its traffic lights, whatever system it runs on. Only the drawing
+      // changes: the window, its frame and its defences are the platform's own.
+      ...(app.commandLine.getSwitchValue('window-frame') === 'macos'
+        ? { additionalArguments: [DRAWN_MACOS_FRAME_ARG] }
+        : {}),
       contextIsolation: true,
       // sandbox: true is the secure default. It requires the preload to be
       // CommonJS (built to index.cjs). The renderer reaches the main process

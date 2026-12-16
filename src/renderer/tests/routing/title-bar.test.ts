@@ -3,8 +3,8 @@ import type { WorkspaceId } from '@common/ids';
 import { FakeMain, workspace } from './fake-main';
 import { byText, click, eventually, startApp, stopApps } from './harness';
 
-// The window's title bar in a workspace: the workspace menu at its start, the search field showing
-// the page's title (and opening search), and New's menu. The sidebar keeps none of them.
+// The window's title bar in a workspace: the search field showing the page's title (and opening
+// search), and New's menu. The workspace menu is at the top of the sidebar, not in the title bar.
 
 const WORK = 'wsp_work' as WorkspaceId;
 
@@ -17,7 +17,7 @@ async function onWorkHome() {
   return { main, app };
 }
 
-const field = () => document.querySelector<HTMLElement>('button[aria-label="Search"]');
+const field = () => document.querySelector<HTMLElement>('[data-testid="title-bar-search"]');
 const dialogLabelled = (label: string) =>
   document.querySelector(`[role="dialog"][aria-label="${label}"]`);
 const menuItem = (text: string) => byText(document.body, '[role="menuitem"]', text);
@@ -30,6 +30,18 @@ describe('the title bar', () => {
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks`));
     await eventually(() => expect(field()?.textContent).toContain('Tasks'));
     expect(field()?.textContent).not.toContain('Home');
+  });
+
+  it('names the search field by the title it shows, then what it does', async () => {
+    await onWorkHome();
+    // the name aria-labelledby gives: the texts of the elements it lists, in order
+    const name = () =>
+      (field()?.getAttribute('aria-labelledby') ?? '')
+        .split(' ')
+        .map((id) => document.getElementById(id)?.textContent ?? '')
+        .join(' ');
+    await eventually(() => expect(name()).toBe('Home Search or jump to…'));
+    expect(field()?.getAttribute('aria-label')).toBeNull();
   });
 
   it('names the window after the page, following it', async () => {
@@ -70,23 +82,28 @@ describe('the title bar', () => {
     // their keys, as typed: c and n alone, not Shift and the letter
     expect(menuItem('New task')?.textContent).toMatch(/c$/);
     expect(menuItem('New note')?.textContent).toMatch(/n$/);
+    // the menu is named; an item's key is its aria-keyshortcuts, not part of its name
+    expect(document.querySelector('[role="menu"]')?.getAttribute('aria-label')).toBe('New');
+    expect(menuItem('New task')?.getAttribute('aria-keyshortcuts')).toBe('c');
     click(menuItem('New task'));
     await eventually(() => expect(dialogLabelled('New task')).not.toBeNull());
     expect(main.callsTo('notes.create')).toHaveLength(0);
   });
 
-  it('opens the workspace menu from the workspace at its start', async () => {
+  it('opens the workspace menu from the workspace at the top of the sidebar', async () => {
     await onWorkHome();
-    click(document.querySelector('[aria-label="Workspace: Work"]'));
+    const sidebar = document.querySelector('nav[aria-label="Main"]')!;
+    click(sidebar.querySelector('[aria-label="Workspace: Work"]'));
     await eventually(() => expect(menuItem('New workspace…')).not.toBeNull());
     expect(document.body.textContent).toContain('Home');
   });
 
-  it('leaves the sidebar without the workspace menu, search or New', async () => {
+  it('keeps the workspace out of the title bar, and search and New out of the sidebar', async () => {
     await onWorkHome();
     const sidebar = document.querySelector('nav[aria-label="Main"]')!;
-    expect(sidebar.querySelector('[aria-label^="Workspace:"]')).toBeNull();
-    expect(sidebar.querySelector('[aria-label="Search"]')).toBeNull();
-    expect(sidebar.querySelector('[aria-label="New note"]')).toBeNull();
+    expect(document.querySelectorAll('[aria-label^="Workspace:"]')).toHaveLength(1);
+    expect(sidebar.querySelector('[aria-label^="Workspace:"]')).not.toBeNull();
+    expect(sidebar.querySelector('[data-testid="title-bar-search"]')).toBeNull();
+    expect(sidebar.querySelector('[aria-label="New"]')).toBeNull();
   });
 });

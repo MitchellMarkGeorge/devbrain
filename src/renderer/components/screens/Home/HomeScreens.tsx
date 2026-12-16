@@ -33,7 +33,7 @@ import { sampleNote } from '../../notes/NoteCard/fixtures';
 import { HomeMeetingRow } from '../../home/HomeRow';
 import { SAMPLE_MEETINGS } from '../../home/HomeRow/fixtures';
 
-const TIP = 'Type “tomorrow” or “#Auth Overhaul” and the details fill in. Press Enter to add.';
+const TIP = 'Type a day, like “tomorrow”, and the date fills in. Press Enter to add.';
 
 const TASKS: TaskRowData[] = [
   sampleTask({
@@ -41,7 +41,7 @@ const TASKS: TaskRowData[] = [
     title: 'Refactor token refresh logic',
     status: TaskStatus.IN_PROGRESS,
     priority: TaskPriority.HIGH,
-    dueDate: storyDay(-4),
+    dueDate: storyDay(0),
     external: sampleLinear('ENG-131'),
     project: sampleProject('Auth Overhaul', 'blue'),
   }),
@@ -49,7 +49,7 @@ const TASKS: TaskRowData[] = [
     id: 'tsk_audit' as TaskId,
     title: 'Audit token storage',
     priority: TaskPriority.HIGH,
-    dueDate: storyDay(-3),
+    dueDate: storyDay(0),
     external: sampleLinear('ENG-118'),
     project: sampleProject('Auth Overhaul', 'blue'),
   }),
@@ -66,10 +66,13 @@ const TASKS: TaskRowData[] = [
   }),
 ];
 
+// the summary's words that stand out take its 15px
+const INHERIT = { fontSize: 'inherit', lineHeight: 'inherit' };
+
 /** The words of the summary sentence that stand out. */
 function Strong({ children }: { children: ReactNode }) {
   return (
-    <Text tone="strong" weight="medium">
+    <Text tone="strong" weight="medium" style={INHERIT}>
       {children}
     </Text>
   );
@@ -97,41 +100,55 @@ function HomePage({
   return (
     <HomeBackdrop now={at ?? now}>
       <PageContent layout="home">
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <Logomark size="md" style={{ width: 48, marginBottom: 20 }} />
-          <Heading level={1}>{greeting}</Heading>
-          <Text tone="muted" align="center" style={{ marginTop: 10, maxWidth: 680 }}>
-            {summary}
+        {/* the header, the composer, the section and the footer, 32px apart */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              textAlign: 'center',
+            }}
+          >
+            <Logomark size="md" style={{ width: 44, marginBottom: 20 }} />
+            <Heading level={1} variant="greeting">
+              {greeting}
+            </Heading>
+            <Text
+              tone="muted"
+              align="center"
+              style={{ marginTop: 12, maxWidth: 600, fontSize: 15, lineHeight: '24px' }}
+            >
+              {summary}
+            </Text>
+          </div>
+          <CaptureBox tip={tip} />
+          {/* one section: what comes up soonest, or else what you just did */}
+          <div>{children}</div>
+          <Text
+            size="xs"
+            tone="muted"
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 12,
+            }}
+          >
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              Press <Kbd>⌘K</Kbd> to search.
+            </span>
+            {paused && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                Google Calendar paused
+                <Button variant="ghost" size="sm" icon={Reload}>
+                  Reconnect
+                </Button>
+              </span>
+            )}
           </Text>
         </div>
-        <CaptureBox tip={tip} style={{ marginTop: 28 }} />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 32, marginTop: 28 }}>
-          {/* one section: what comes due soonest, or else the note just edited */}
-          {children}
-        </div>
-        <Text
-          size="xs"
-          tone="subtle"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 10,
-            marginTop: 32,
-          }}
-        >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            Press <Kbd>⌘K</Kbd> to search.
-          </span>
-          {paused && (
-            <>
-              <span>Google Calendar paused</span>
-              <Button variant="ghost" size="xs" icon={Reload}>
-                Reconnect
-              </Button>
-            </>
-          )}
-        </Text>
       </PageContent>
     </HomeBackdrop>
   );
@@ -139,7 +156,7 @@ function HomePage({
 
 function Meetings() {
   return (
-    <HomeSection title="Meetings" link="Calendar" more="1 more meeting today">
+    <HomeSection title="Meetings" count={4} link="Calendar" more="1 more meeting today">
       {SAMPLE_MEETINGS.map((meeting, i) => (
         <HomeMeetingRow
           key={meeting.title}
@@ -152,18 +169,31 @@ function Meetings() {
   );
 }
 
-function Tasks({ count = 6, projects = true }: { count?: number; projects?: boolean }) {
-  const shown = projects ? TASKS : TASKS.map((task) => ({ ...task, project: null }));
-  const more = count - shown.length;
+/** What is due today, with every overdue task counted under the rows in the overdue red. */
+function Tasks({ count = 4, overdue = 2 }: { count?: number; overdue?: number }) {
+  const more = count - TASKS.length;
   return (
     <HomeSection
-      title="Tasks"
-      link={`All ${count} tasks`}
-      more={more > 0 ? `${more} more ${more === 1 ? 'task' : 'tasks'} today` : undefined}
+      title="Due today"
+      count={count}
+      link="Focus"
+      more={
+        <>
+          {more > 0 && `${more} more due today`}
+          {more > 0 && overdue > 0 && ' · '}
+          {overdue > 0 && (
+            <Text size="xs" tone="overdue">
+              {overdue} {overdue === 1 ? 'task' : 'tasks'} overdue
+            </Text>
+          )}
+        </>
+      }
     >
-      {shown.map((task) => (
-        <TaskRow key={task.id} task={task} compact />
-      ))}
+      <div role="grid" aria-label="Due today">
+        {TASKS.map((task) => (
+          <TaskRow key={task.id} task={task} compact />
+        ))}
+      </div>
     </HomeSection>
   );
 }
@@ -173,7 +203,6 @@ function NotesCards() {
     <HomeSection title="Recent notes" link="All notes">
       <HomeCards>
         <NoteCard
-          size="sm"
           note={sampleNote({
             title: 'PKCE design notes',
             updatedAt: storyAgo(60 * 24),
@@ -182,7 +211,6 @@ function NotesCards() {
           })}
         />
         <NoteCard
-          size="sm"
           note={sampleNote({
             title: 'Sprint 15 planning',
             updatedAt: storyAgo(60 * 24),
@@ -190,7 +218,6 @@ function NotesCards() {
           })}
         />
         <NoteCard
-          size="sm"
           note={sampleNote({
             title: 'Architecture ADR #4 — PKCE',
             updatedAt: storyAgo(60 * 24 * 3),
@@ -294,8 +321,12 @@ export function HomeContent({ at, greeting }: { at?: Date; greeting?: string }) 
       greeting={greeting}
       summary={
         <>
-          <Strong>Sprint Planning</Strong> starts in 12 minutes. You have <Strong>6 tasks</Strong>{' '}
-          today, and <Text tone="overdue">2 are overdue</Text>.
+          <Strong>Sprint Planning</Strong> starts in 12 minutes. You have <Strong>4 tasks</Strong>{' '}
+          due today, and{' '}
+          <Text tone="overdue" style={INHERIT}>
+            2 tasks are overdue
+          </Text>
+          .
         </>
       }
     >
@@ -315,7 +346,7 @@ export function HomeScreen({
   greeting?: string;
 }) {
   return (
-    <ScreenFrame page="Home" {...frame}>
+    <ScreenFrame page="Home" title="Home" {...frame}>
       <HomeContent at={at} greeting={greeting} />
     </ScreenFrame>
   );
@@ -324,12 +355,14 @@ export function HomeScreen({
 /** Figma "All caught up" (7257:8792): nothing due; a meeting soon. */
 export function AllCaughtUpScreen(frame: Partial<ScreenFrameProps>) {
   return (
-    <ScreenFrame page="Home" {...frame}>
+    <ScreenFrame page="Home" title="Home" {...frame}>
       <HomePage
         summary={
           <>
-            <Text tone="onTrack">Nothing’s due today</Text>. <Strong>Sprint Planning</Strong> starts
-            in 12 minutes, and you closed 3 tasks today.
+            <Text tone="onTrack" style={INHERIT}>
+              Nothing’s due today
+            </Text>
+            . <Strong>Sprint Planning</Strong> starts in 12 minutes, and you closed 3 tasks today.
           </>
         }
       >
@@ -342,12 +375,15 @@ export function AllCaughtUpScreen(frame: Partial<ScreenFrameProps>) {
 /** Figma "Free day" (7261:11556): nothing due and no meetings; recent notes as cards. */
 export function FreeDayScreen(frame: Partial<ScreenFrameProps>) {
   return (
-    <ScreenFrame page="Home" {...frame}>
+    <ScreenFrame page="Home" title="Home" {...frame}>
       <HomePage
+        paused={false}
         summary={
           <>
-            <Text tone="onTrack">Your day is clear</Text>: nothing due and no meetings. Your next
-            meeting is tomorrow at 9:30.
+            <Text tone="onTrack" style={INHERIT}>
+              Your day is clear
+            </Text>
+            : nothing due and no meetings. Your next meeting is tomorrow at 9:30.
           </>
         }
       >
@@ -360,12 +396,15 @@ export function FreeDayScreen(frame: Partial<ScreenFrameProps>) {
 /** Figma "No events" (7259:11058): today's tasks. */
 export function NoEventsScreen(frame: Partial<ScreenFrameProps>) {
   return (
-    <ScreenFrame page="Home" {...frame}>
+    <ScreenFrame page="Home" title="Home" {...frame}>
       <HomePage
         summary={
           <>
-            You have <Strong>6 tasks</Strong> today, and <Text tone="overdue">2 are overdue</Text>.
-            There are no meetings today.
+            You have <Strong>4 tasks</Strong> due today, and{' '}
+            <Text tone="overdue" style={INHERIT}>
+              2 tasks are overdue
+            </Text>
+            . There are no meetings today.
           </>
         }
       >
@@ -378,7 +417,7 @@ export function NoEventsScreen(frame: Partial<ScreenFrameProps>) {
 /** Figma "No tasks yet" (7257:9513): a meeting soon; the summary says there are no tasks. */
 export function NoTasksYetScreen(frame: Partial<ScreenFrameProps>) {
   return (
-    <ScreenFrame page="Home" {...frame}>
+    <ScreenFrame page="Home" title="Home" {...frame}>
       <HomePage
         summary={
           <>
@@ -396,7 +435,7 @@ export function NoTasksYetScreen(frame: Partial<ScreenFrameProps>) {
 /** Figma "No tasks or events" (7262:12053): recent projects. */
 export function NoTasksOrEventsScreen(frame: Partial<ScreenFrameProps>) {
   return (
-    <ScreenFrame page="Home" {...frame}>
+    <ScreenFrame page="Home" title="Home" {...frame}>
       <HomePage
         paused={false}
         summary="Nothing on today yet. Add a task above, or connect your calendar and Linear to bring in your work."
@@ -410,7 +449,7 @@ export function NoTasksOrEventsScreen(frame: Partial<ScreenFrameProps>) {
 /** Figma "First run" (7257:10066): a new workspace; "Get started" fills the section. */
 export function FirstRunScreen(frame: Partial<ScreenFrameProps>) {
   return (
-    <ScreenFrame page="Home" emptySidebar {...frame}>
+    <ScreenFrame page="Home" title="Home" emptySidebar {...frame}>
       <HomePage
         greeting="Welcome to SurveyMonkey"
         paused={false}

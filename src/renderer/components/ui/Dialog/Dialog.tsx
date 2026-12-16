@@ -55,13 +55,13 @@ export interface DialogContentProps
  * The dialog over a black/50 backdrop.
  * ```tsx
  * <Dialog>
- *   <DialogTrigger render={<Button />}>New Task</DialogTrigger>
+ *   <DialogTrigger render={<Button />}>New task</DialogTrigger>
  *   <DialogContent size="form">
  *     <DialogHeader><DialogTitle>New task</DialogTitle></DialogHeader>
  *     …fields…
  *     <DialogFooter>
- *       <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
- *       <Button>Create Task</Button>
+ *       <DialogClose render={<Button />}>Cancel</DialogClose>
+ *       <Button variant="primary">Create task</Button>
  *     </DialogFooter>
  *   </DialogContent>
  * </Dialog>
@@ -88,7 +88,7 @@ export function DialogContent({
         {showClose && (
           <BaseDialog.Close
             className={styles.close}
-            render={<IconButton size="xs" icon={Close} label="Close" tooltip={false} />}
+            render={<IconButton icon={Close} label="Close" tooltip={false} />}
           />
         )}
       </BaseDialog.Popup>

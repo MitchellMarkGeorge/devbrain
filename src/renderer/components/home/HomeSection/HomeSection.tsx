@@ -1,53 +1,50 @@
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { ArrowRight } from '../../ui/icons';
 import { cn } from '../../lib/cn';
-import { Icon } from '../../ui/Icon';
+import { Button } from '../../ui/Button';
 import styles from './HomeSection.module.css';
 
 export interface HomeSectionProps extends Omit<ComponentPropsWithoutRef<'section'>, 'title'> {
-  /** the header, a menu label: "Meetings", "Tasks", "Recent notes", "Get started" */
+  /** the section's name: "Meetings", "Tasks", "Recent notes", "Get started" */
   title: ReactNode;
-  /** the link at the right of the header: "All 6 tasks", "Calendar", "All notes" */
+  /** how many there are in all, after the name: today's meetings or tasks */
+  count?: number;
+  /** the ghost link at the end of the header, to the section's page: "Calendar", "All tasks" */
   link?: ReactNode;
-  /** where the link goes; renders an `<a>` */
-  href?: string;
   onLinkClick?: () => void;
   /** the line under the rows for what didn't fit: "3 more tasks today" */
   more?: ReactNode;
-  /** the rows (at most three), or a row of three small `NoteCard`s */
+  /** the rows (at most three), or a row of three `NoteCard`s (`HomeCards`) */
   children: ReactNode;
 }
 
 /**
- * One of Home's sections (at most two show): a 12px menu-label header with an optional
- * "All … →" link, up to three rows, and an "N more …" line for the rest.
+ * Home's one section: its name and count, a ghost link to its page at the end ("Calendar →"),
+ * then its rows, which hang out to the column's edge as a list's do, so their text lines up with
+ * the name, and an "N more …" line for the rest.
  */
 export const HomeSection = forwardRef<HTMLElement, HomeSectionProps>(function HomeSection(
-  { title, link, href, onLinkClick, more, className, children, ...props },
+  { title, count, link, onLinkClick, more, className, children, ...props },
   ref,
 ) {
-  const linkContent = (
-    <>
-      {link}
-      <Icon icon={ArrowRight} size={12} />
-    </>
-  );
   return (
     <section ref={ref} className={cn(styles.section, className)} {...props}>
       <header className={styles.header}>
         <h2 className={styles.title}>{title}</h2>
-        {link != null &&
-          (href ? (
-            <a className={styles.link} href={href} onClick={onLinkClick}>
-              {linkContent}
-            </a>
-          ) : (
-            <button type="button" className={styles.link} onClick={onLinkClick}>
-              {linkContent}
-            </button>
-          ))}
+        {count != null && <span className={styles.count}>{count}</span>}
+        {link != null && (
+          <Button
+            variant="ghost"
+            size="sm"
+            trailingIcon={ArrowRight}
+            className={styles.link}
+            onClick={onLinkClick}
+          >
+            {link}
+          </Button>
+        )}
       </header>
-      {children}
+      <div className={styles.rows}>{children}</div>
       {more != null && <p className={styles.more}>{more}</p>}
     </section>
   );
@@ -55,7 +52,7 @@ export const HomeSection = forwardRef<HTMLElement, HomeSectionProps>(function Ho
 
 export type HomeCardsProps = ComponentPropsWithoutRef<'div'>;
 
-/** Small `NoteCard`s three across, 12px apart: Recent notes when it is Home's first section. */
+/** The Notes page's `NoteCard`s three across, 12px apart, in line with the column: Recent notes. */
 export const HomeCards = forwardRef<HTMLDivElement, HomeCardsProps>(function HomeCards(
   { className, ...props },
   ref,

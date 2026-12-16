@@ -1,31 +1,26 @@
 import { useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import { Sort, Failed, Time, Delete } from '@renderer/components/ui/icons';
+import type { ArchivedEntity } from '@common/types';
+import { Delete } from '@renderer/components/ui/icons';
 import {
   Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
   EmptyIllustration,
   EmptyState,
   PageContent,
   PageToolbar,
   ToggleGroup,
-  useWorkspaceShell,
   Page,
 } from '@renderer/components';
 import { KeyScope, useListCommands } from '@renderer/keyboard';
 import { trashListQuery } from '../api/queries';
 import { TRASH_TABS, trashEntityType, type TrashTab } from '../api/search';
 import { TrashList, type TrashListHandle } from '../components/TrashList';
+import { TrashLoading } from '../components/TrashLoading';
 import { TrashSelectionBar } from '../components/TrashSelectionBar';
-import { useTrashActions } from '../hooks/use-trash-actions';
+import { useDeletingIds, useTrashActions } from '../hooks/use-trash-actions';
 import styles from '../components/TrashPage.module.css';
+import { LoadError } from '@renderer/shared/components/LoadError';
 
 const trashRoute = getRouteApi('/app/$workspaceId/trash');
 
@@ -49,7 +44,7 @@ const EMPTY: Record<TrashTab, { title: string; description: string }> = {
 /**
  * Trash (`/app/$workspaceId/trash`, Figma `7159:11875`): what was moved to the trash, newest
  * first, by kind in `?tab`. Each row restores, deletes for good or opens its item; rows selected
- * together are restored or deleted from the selection bar; Empty Trash deletes them all
+ * together are restored or deleted from the selection bar; Empty trash deletes them all
  * (docs/deleting.md).
  */
 export function TrashPage() {
@@ -57,19 +52,23 @@ export function TrashPage() {
   const navigate = trashRoute.useNavigate();
   const tab = search.tab ?? 'all';
   const actions = useTrashActions();
-  const { size } = useWorkspaceShell();
   const list = useInfiniteQuery(trashListQuery(trashEntityType(search.tab)));
-  const items = list.data?.pages.flatMap((page) => page.items) ?? [];
+  // less the rows being deleted for good: an item's page comes back here before its delete is
+  // sent, and the list still has it until the delete's refetch lands
+  const deleting = useDeletingIds();
+  const listed = (page: { items: readonly ArchivedEntity[] }) =>
+    page.items.filter((item) => !deleting.has(item.id));
+  const items = list.data?.pages.flatMap(listed) ?? [];
   // the selected rows, by id: those still listed count (a restored or deleted one leaves the list)
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const selectedItems = items.filter((item) => selected.has(item.id));
   const listedSelection = new Set(selectedItems.map((item) => item.id));
-  // Empty Trash empties every kind, so it is offered whenever anything is in the trash: rows in
+  // Empty trash empties every kind, so it is offered whenever anything is in the trash: rows in
   // this tab say so at once, else the whole trash's first page (which the loader primes, so the
   // button draws in its state from the first frame)
   const anything = useInfiniteQuery({ ...trashListQuery('all'), enabled: tab !== 'all' });
   const trashHasItems =
-    items.length > 0 || (anything.data?.pages.some((page) => page.items.length > 0) ?? false);
+    items.length > 0 || (anything.data?.pages.some((page) => listed(page).length > 0) ?? false);
   // the list keys (↑ ↓ Home End, ↵ to open, `x` and Esc to select), the list's own. Its scope is
   // ambient, so they work on arriving at the page, wherever focus was left outside another region
   const listRef = useRef<TrashListHandle>(null);
@@ -80,6 +79,7 @@ export function TrashPage() {
       <PageToolbar
         start={
           <ToggleGroup
+            variant="views"
             aria-label="Show"
             value={tab}
             onValueChange={(value) => {
@@ -97,55 +97,23 @@ export function TrashPage() {
           />
         }
         end={
-          <>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="outline"
-                    icon={Sort}
-                    value="Date trashed"
-                    hideValue={size === 'compact'}
-                  >
-                    Sort
-                  </Button>
-                }
-              />
-              <DropdownMenuContent width="sm" align="end">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>Sort by</DropdownMenuLabel>
-                  <DropdownMenuRadioGroup value="trashed">
-                    <DropdownMenuRadioItem value="trashed" icon={Time}>
-                      Date trashed
-                    </DropdownMenuRadioItem>
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <Button
-              variant="outline"
-              icon={Delete}
-              disabled={!trashHasItems}
-              onClick={() => actions.empty()}
-            >
-              Empty Trash
-            </Button>
-          </>
+          <Button icon={Delete} disabled={!trashHasItems} onClick={() => actions.empty()}>
+            Empty trash
+          </Button>
         }
       />
       <PageContent layout="list" data-testid="page" data-tab={tab}>
         {list.isError && items.length === 0 ? (
           // the trash couldn't be read: why, and Retry, as the other lists do
-          <EmptyState
-            icon={Failed}
+          <LoadError
             title="The trash couldn’t be loaded"
             description="Something went wrong reading this workspace’s trash."
-            action={
-              <Button size="sm" onClick={() => list.refetch()}>
-                Retry
-              </Button>
-            }
+            onRetry={() => void list.refetch()}
+            retrying={list.isFetching}
           />
+        ) : list.isPending ? (
+          // read for a moment by the loader; slower, the rows' skeleton under the header
+          <TrashLoading />
         ) : list.data && items.length === 0 ? (
           <EmptyState illustration={<EmptyIllustration name="bin" />} {...EMPTY[tab]} />
         ) : (
@@ -178,7 +146,11 @@ export function TrashPage() {
             <TrashSelectionBar
               items={selectedItems}
               actions={actions}
-              onClear={() => setSelected(new Set())}
+              onClear={() => {
+                setSelected(new Set());
+                // the bar is going: focus back to the list's focused row
+                listRef.current?.moveFocus(0);
+              }}
             />
           </div>
         )}

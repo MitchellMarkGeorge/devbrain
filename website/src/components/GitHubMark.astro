@@ -1,8 +1,8 @@
 ---
 /**
- * GitHub's mark, which Lucide no longer draws (it dropped brand icons): the same path as the app's
+ * GitHub's mark, which the icon set doesn't draw: the same path as the app's
  * `MARKS.github` (src/renderer/components/entities/ProviderLogo/marks.tsx), in the text's colour.
- * Decorative, like the Lucide icons beside it: the text next to it names GitHub.
+ * Decorative, like the icons beside it: the text next to it names GitHub.
  */
 interface Props {
   size?: number;
@@ -12,7 +12,7 @@ const { size = 16 } = Astro.props;
 ---
 
 <svg
-  class="lucide"
+  class="glyph"
   xmlns="http://www.w3.org/2000/svg"
   width={size}
   height={size}

@@ -5,7 +5,7 @@ import { Stack } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import { Button } from '../../ui/Button';
 import { Sheet, SheetBody, SheetContent, SheetHeader, SheetItemTitle } from '../../ui/Sheet';
-import { useWorkspaceShell } from './context';
+import { usePageSize, useWindowSize, useWorkspaceShell } from './context';
 import { DropdownMenuItem, DropdownMenuSeparator } from '../../ui/DropdownMenu';
 import { Heading } from '../../layout/Heading';
 import { Page, PageContent, PageFavoriteButton, PageMenuButton, PageToolbar } from '../Page';
@@ -41,6 +41,18 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * The sizes the page reads: the window's (`useWindowSize()`) and the page's own
+ * (`usePageSize()`), which narrows as the sidebar docks or a sheet docks beside it.
+ */
+function Sizes() {
+  return (
+    <Text tone="muted" data-testid="sizes">
+      Window: {useWindowSize()} · Page: {usePageSize()}
+    </Text>
+  );
+}
+
 function Frame({
   width,
   height,
@@ -53,10 +65,13 @@ function Frame({
           <Page title="Tasks">
             <PageToolbar start={<Text tone="muted">Toolbar</Text>} />
             <PageContent>
-              <Text tone="subtle">
-                Page content. Press ⌘\ to show or hide the sidebar; while it’s hidden, point at the
-                toggle or the window’s left edge to peek at it.
-              </Text>
+              <Stack gap="2" align="start">
+                <Text tone="subtle">
+                  Page content. Press ⌘\ to show or hide the sidebar; while it’s hidden, point at
+                  the toggle or the window’s left edge to peek at it.
+                </Text>
+                <Sizes />
+              </Stack>
             </PageContent>
           </Page>
         </ShellWithKeys>
@@ -72,6 +87,13 @@ function Frame({
  */
 export const Wide: Story = { render: () => <Frame width={1440} height={720} /> };
 
+/** The same in dark: the page's panel lifted off the black canvas by its 1px edge and shadow. */
+export const WideDark: Story = {
+  name: 'Wide (dark)',
+  render: () => <Frame width={1440} height={720} />,
+  globals: { theme: 'dark' },
+};
+
 const LONG_LIST = manyTasks(1000);
 
 /**
@@ -86,16 +108,8 @@ export const ListPage: Story = {
       <WorkspaceShell sidebar={<DemoSidebar active="Tasks" />} {...demoTitleBar()}>
         <Page title="Tasks">
           <PageToolbar
-            start={
-              <Button variant="outline" value="Open">
-                Filter
-              </Button>
-            }
-            end={
-              <Button variant="outline" value="Priority">
-                Sort
-              </Button>
-            }
+            start={<Button value="Open">Filter</Button>}
+            end={<Button value="Priority">Sort</Button>}
           />
           <PageContent layout="list">
             <TaskList tasks={LONG_LIST} />
@@ -152,9 +166,7 @@ export const Entering: Story = {
     const [key, setKey] = useState(0);
     return (
       <Stack gap="2" align="start" style={{ padding: 16 }}>
-        <Button variant="outline" onClick={() => setKey((n) => n + 1)}>
-          Replay
-        </Button>
+        <Button onClick={() => setKey((n) => n + 1)}>Replay</Button>
         <Frame key={key} width={1280} height={640} />
       </Stack>
     );
@@ -175,6 +187,18 @@ export const Hidden: Story = {
  * at the drawer; clicking the toggle pins it open.
  */
 export const Compact: Story = { render: () => <Frame width={960} height={640} /> };
+
+/**
+ * Page sizes: the shell measures the page's panel as it measures the window. In a 1,100px window
+ * the docked sidebar leaves the page under `page-wide` (940px), so it is narrow; hiding the
+ * sidebar (⌘\) widens it to wide, while the window stays medium.
+ */
+export const PageSizes: Story = { render: () => <Frame width={1100} height={640} /> };
+
+/** The page size pinned (`pageSize`), as stories and tests do instead of sizing the frame. */
+export const PageNarrow: Story = {
+  render: () => <Frame width={1440} height={640} pageSize="narrow" />,
+};
 
 /** Compact with the drawer pinned open over the page and the backdrop behind. */
 export const CompactDrawer: Story = {
@@ -251,6 +275,7 @@ function DockedSheetPage({
           The sheet docks in a column at the right: the page narrows as it opens, and widens again
           once it has slid out.
         </Text>
+        <Sizes />
       </Stack>
       {/* the column is there from the shell's first commit; the sheet waits for it */}
       {sheetContainer && (
@@ -283,9 +308,32 @@ function SheetFrame({ defaultOpen = false }: { defaultOpen?: boolean }) {
 
 /**
  * A sheet docked beside the page (wide and medium windows): the page portals it into the shell's
- * column, which opens while it's there. The sheet slides in from the right; the column follows its
- * content, so it opens and shuts at once.
+ * column, which opens while it's there. The column opening is the page narrowing, in one move
+ * (`duration-slow` in, `duration-medium` out, `ease-surface`); the sheet is a second panel beside
+ * the page's.
  */
 export const DockedSheet: Story = {
   render: () => <SheetFrame />,
+};
+
+/** The sheet open: two panels, 8px apart, on the canvas. */
+export const DockedSheetOpen: Story = {
+  name: 'Docked sheet, open',
+  render: () => <SheetFrame defaultOpen />,
+};
+
+export const DockedSheetOpenDark: Story = {
+  name: 'Docked sheet, open (dark)',
+  render: () => <SheetFrame defaultOpen />,
+  globals: { theme: 'dark' },
+};
+
+/**
+ * Reduced motion (the toolbar's Motion: Reduced, as under `prefers-reduced-motion`): opening and
+ * closing the sheet changes the column's width at once, to the same end state.
+ */
+export const DockedSheetReducedMotion: Story = {
+  name: 'Docked sheet, reduced motion',
+  render: () => <SheetFrame />,
+  globals: { motion: 'reduce' },
 };

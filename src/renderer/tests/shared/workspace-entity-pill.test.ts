@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider, notifyManager } from '@tanstack/react-query';
 import { TaskStatus } from '@common/types';
 import { RichTextEditor } from '@renderer/editor/RichTextEditor';
+import { EditorHostProvider } from '@renderer/editor/EditorHostProvider';
 import { trpc } from '@renderer/ipc';
 import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
@@ -30,12 +31,15 @@ async function render(onOpenEntity = vi.fn(), value = 'See [Old title](devbrain:
       createElement(
         QueryClientProvider,
         { client: queryClient },
-        createElement(RichTextEditor, {
-          initialValue: value,
-          label: 'Note',
-          entityPill: WorkspaceEntityPill,
-          onOpenEntity,
-        }),
+        createElement(
+          EditorHostProvider,
+          { host: { onOpenEntity } },
+          createElement(RichTextEditor, {
+            initialValue: value,
+            label: 'Note',
+            entityPill: WorkspaceEntityPill,
+          }),
+        ),
       ),
     );
   });

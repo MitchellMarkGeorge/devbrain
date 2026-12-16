@@ -4,6 +4,7 @@ import { createMemoryHistory } from '@tanstack/react-router';
 import { expect, vi } from 'vitest';
 import type { InitialLoadContext } from '@common/ipc/types';
 import { WindowFrameProvider, type Platform } from '@renderer/components/lib/platform';
+import { PinnedShellSizesContext, type PageSize, type WindowSize } from '@renderer/components';
 import { events, ipc, queryClient, queryInvalidator, trpc } from '@renderer/ipc';
 import { seedQueryCache } from '@renderer/ipc/initial-load-context';
 import { createAppRouter, followOutsideChanges, type AppRouter } from '@renderer/app/router';
@@ -23,6 +24,16 @@ export interface StartOptions {
   splashMinimumMs?: number;
   /** the window's platform, macOS by default */
   platform?: Platform;
+  /**
+   * The page's size, pinned in the shell; measured by default, which every box answers 1024 wide
+   * (below), so `wide`
+   */
+  pageSize?: PageSize;
+  /**
+   * The window's size, pinned in the shell; measured by default, which makes it `compact` (a
+   * sheet floats over the page). `wide` docks a sheet beside the page.
+   */
+  windowSize?: WindowSize;
 }
 
 export interface App {
@@ -39,7 +50,8 @@ export interface App {
 
 // happy-dom lays nothing out, so every box measures 0×0 and a virtualized list (TaskList, a
 // board column) draws no rows. Every element measures as a 1024×768 window instead: the lists
-// draw the rows in view, and the shell is compact, as it was at 0 wide.
+// draw the rows in view, the window is compact, as it was at 0 wide, and the page is wide
+// (`startApp`'s `pageSize` pins it).
 const WINDOW = { x: 0, y: 0, top: 0, left: 0, width: 1024, height: 768, right: 1024, bottom: 768 };
 for (const prototype of [Element.prototype, HTMLElement.prototype]) {
   prototype.getBoundingClientRect = function getBoundingClientRect() {
@@ -87,10 +99,14 @@ export function startApp(main: FakeMain, options: StartOptions): App {
     root.render(
       <QueryClientProvider client={queryClient}>
         <WindowFrameProvider value={{ platform: options.platform ?? 'macos', controls: 'system' }}>
-          <AppWindow
-            router={router}
-            devBrainAvailable={initialLoadContext?.devBrainAvailable ?? true}
-          />
+          <PinnedShellSizesContext.Provider
+            value={{ pageSize: options.pageSize, size: options.windowSize }}
+          >
+            <AppWindow
+              router={router}
+              devBrainAvailable={initialLoadContext?.devBrainAvailable ?? true}
+            />
+          </PinnedShellSizesContext.Provider>
         </WindowFrameProvider>
       </QueryClientProvider>,
     );

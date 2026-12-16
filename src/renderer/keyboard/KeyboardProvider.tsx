@@ -14,6 +14,7 @@ import { usePlatform, type Platform } from '@renderer/components/lib/platform';
 import { CommandRegistry, type Command, type CommandArgs } from './commands';
 import { KeyDispatcher, type KeyboardState } from './dispatcher';
 import type { Keymap } from './keymap';
+import { commandShortcut } from './shortcuts';
 import { UndoStack, type Undoable } from './undo';
 
 interface KeyboardContextValue {
@@ -174,4 +175,20 @@ export function useRunCommand(): (commandId: string, args?: CommandArgs) => bool
 /** The active keymap. */
 export function useKeymap(): Keymap {
   return useKeyboard().keymap;
+}
+
+/**
+ * The keys `commandId` is bound to in the current mode, as a button shows them beside its label
+ * (`C`, `S`, `⌘↵`): a lone letter in capitals, as the buttons draw keys. A menu item shows them as
+ * typed (`{ as: 'menu' }`: `c`, `f`, so a letter never reads as Shift and the letter). Undefined
+ * when it has none.
+ */
+export function useCommandShortcut(
+  commandId: string,
+  options: { as?: 'button' | 'menu' } = {},
+): string | undefined {
+  const { keymap, platform } = useKeyboard();
+  const { mode } = useKeyboardState();
+  const upperCaseKeys = options.as !== 'menu';
+  return commandShortcut({ ...keymap, upperCaseKeys }, commandId, mode, platform);
 }

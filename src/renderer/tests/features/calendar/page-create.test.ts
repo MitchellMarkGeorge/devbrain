@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { CalendarId } from '@common/ids';
-import { TaskStatus } from '@common/types';
 import {
   defaultCalendar,
   defaultDurationMinutes,
@@ -8,15 +7,9 @@ import {
   draftFromSelection,
   meetingUrlOf,
 } from '@renderer/features/calendar/components/create/CreateEventDialog';
-import {
-  agendaItems,
-  upNext,
-} from '@renderer/features/calendar/components/panel/CalendarSidePanel';
-import { fakeTask } from '../../routing/fake-tasks';
-import { WORK, event, id } from '../../fixtures/calendar';
-import { parseDateString } from '@common/dates';
+import { WORK } from '../../fixtures/calendar';
 
-// What the New event dialog starts with, and the agenda's order.
+// What the New event dialog starts with.
 
 const at = (hour: number, minute = 0, day = 24) => new Date(2026, 5, day, hour, minute);
 
@@ -63,64 +56,5 @@ describe('a new event’s range', () => {
     expect(meetingUrlOf('')).toBeUndefined();
     expect(meetingUrlOf('meet.example.com/pkce-sync')).toBe('https://meet.example.com/pkce-sync');
     expect(meetingUrlOf('javascript:alert(1)')).toBeNull();
-  });
-});
-
-describe('the agenda', () => {
-  it('lists the day’s all-day events, then the rest by start, a series expanded, then tasks due', () => {
-    const standup = event({
-      id: id('evt_standup'),
-      title: 'Standup',
-      startAt: at(9, 30, 22),
-      endAt: at(9, 45, 22),
-      recurrenceRule: 'RRULE:FREQ=DAILY',
-    });
-    const review = event({ id: id('evt_review'), title: 'Review', startAt: at(13), endAt: at(14) });
-    const course = event({
-      id: id('evt_course'),
-      title: 'Course',
-      allDay: true,
-      startDate: parseDateString('2026-06-24'),
-      endDate: parseDateString('2026-06-25'),
-      startAt: new Date(2026, 5, 24),
-      endAt: new Date(2026, 5, 25),
-    });
-    const tomorrow = event({
-      id: id('evt_t'),
-      title: 'Tomorrow',
-      startAt: at(8, 0, 25),
-      endAt: at(9, 0, 25),
-    });
-    const task = fakeTask('tsk_guide', 'Write guide', { status: TaskStatus.NOT_STARTED });
-    const items = agendaItems([review, standup, course, tomorrow], [task], new Date(2026, 5, 24));
-    expect(
-      items.map((item) => (item.kind === 'event' ? item.occurrence.event.title : item.task.title)),
-    ).toEqual(['Course', 'Standup', 'Review', 'Write guide']);
-    const occurrence = items[1];
-    expect(occurrence.kind === 'event' && occurrence.occurrence.start).toEqual(at(9, 30));
-  });
-
-  it('puts the meeting in progress up next, else the next to start, never an all-day one', () => {
-    const standup = event({
-      id: id('evt_standup'),
-      title: 'Standup',
-      startAt: at(9, 30),
-      endAt: at(9, 45),
-    });
-    const review = event({ id: id('evt_review'), title: 'Review', startAt: at(13), endAt: at(14) });
-    const course = event({
-      id: id('evt_course'),
-      title: 'Course',
-      allDay: true,
-      startDate: parseDateString('2026-06-24'),
-      endDate: parseDateString('2026-06-25'),
-      startAt: new Date(2026, 5, 24),
-      endAt: new Date(2026, 5, 25),
-    });
-    const items = agendaItems([review, standup, course], [], new Date(2026, 5, 24));
-    expect(upNext(items, at(9))?.event.title).toBe('Standup');
-    expect(upNext(items, at(9, 40))?.event.title).toBe('Standup');
-    expect(upNext(items, at(9, 45))?.event.title).toBe('Review');
-    expect(upNext(items, at(14))).toBeUndefined();
   });
 });

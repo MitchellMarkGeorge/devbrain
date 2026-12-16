@@ -1,9 +1,0 @@
-/* the card being dragged leaves its place empty in its column, while its preview follows the
-   pointer (or the arrow keys) */
-.dragging {
-  opacity: 0;
-}
-.preview {
-  box-shadow: var(--shadow-md);
-  cursor: grabbing;
-}

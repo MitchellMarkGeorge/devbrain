@@ -18,13 +18,15 @@ export interface MentionsSectionProps extends Omit<
   mentions: Mention[];
   /** opens a row's source */
   onOpen?: (mention: Mention) => void;
-  /** how many rows before "Show n more"; 5 by default */
+  /** how many rows before "Show n more"; 5 by default, 3 when `tone="quiet"` */
   limit?: number;
 }
 
 /**
  * "Mentioned in" in a sheet: a collapsible `DetailSection`, folded to its heading line by default
- * (`defaultOpen` opens it), with the count as a badge, over a `MentionList`.
+ * (`defaultOpen` opens it), with the count as a badge, over a `MentionList`. On the task page
+ * (`tone="quiet"`) it is open and doesn't fold, its heading quiet with the count as plain text, as
+ * the page's Subtasks and Task note are, showing the first 3 rows.
  */
 export function MentionsSection({
   mentions,
@@ -33,15 +35,22 @@ export function MentionsSection({
   defaultOpen = false,
   ...props
 }: MentionsSectionProps) {
+  const quiet = props.tone === 'quiet';
   return (
     <DetailSection
-      collapsible
+      collapsible={!quiet}
       defaultOpen={defaultOpen}
       title="Mentioned in"
-      count={mentions.length > 0 ? <Badge variant="secondary">{mentions.length}</Badge> : undefined}
+      count={
+        mentions.length === 0 ? undefined : quiet ? (
+          mentions.length
+        ) : (
+          <Badge variant="secondary">{mentions.length}</Badge>
+        )
+      }
       {...props}
     >
-      <MentionList mentions={mentions} onOpen={onOpen} limit={limit} />
+      <MentionList mentions={mentions} onOpen={onOpen} limit={limit ?? (quiet ? 3 : undefined)} />
     </DetailSection>
   );
 }

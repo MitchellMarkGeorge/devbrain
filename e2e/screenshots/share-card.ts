@@ -19,28 +19,25 @@ const read = (relative: string) => fs.readFile(path.join(REPO_ROOT, relative));
 const dataUrl = (bytes: Buffer, type: string) => `data:${type};base64,${bytes.toString('base64')}`;
 
 async function shareCardHtml(screenshotPath: string): Promise<string> {
-  const [tokens, logomark, inter400, inter600, screenshot] = await Promise.all([
+  const [tokens, logomark, inter, screenshot] = await Promise.all([
     read('src/renderer/styles/tokens.css'),
     read('src/renderer/assets/devbrain-logomark.svg'),
-    read('node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2'),
-    read('node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2'),
+    // the app's Inter: the variable font, its weights and optical sizes in one file
+    read('node_modules/@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2'),
     fs.readFile(screenshotPath),
   ]);
-  const font = (weight: number, bytes: Buffer) =>
-    `@font-face { font-family: 'Inter'; font-weight: ${weight};
-       src: url(${dataUrl(bytes, 'font/woff2')}) format('woff2'); }`;
   return `<!doctype html>
 <html data-theme="dark">
 <head>
 <meta charset="utf-8">
 <style>
 ${tokens.toString()}
-${font(400, inter400)}
-${font(600, inter600)}
+@font-face { font-family: 'Inter'; font-weight: 100 900;
+  src: url(${dataUrl(inter, 'font/woff2')}) format('woff2-variations'); }
 * { box-sizing: border-box; margin: 0; }
 html, body { width: ${SHARE_WIDTH}px; height: ${SHARE_HEIGHT}px; overflow: hidden; }
 body {
-  background: var(--background);
+  background: var(--panel);
   color: var(--foreground-strong);
   font-family: 'Inter', sans-serif;
   position: relative;

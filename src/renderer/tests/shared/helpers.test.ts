@@ -85,6 +85,7 @@ describe('eventEntityRef', () => {
       timeZone: null,
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
       exdates: [],
+      overrideStarts: [],
       external: null,
       ...extra,
     }) as unknown as Event;
@@ -142,13 +143,17 @@ describe('instanceSummary', () => {
       seriesId: null,
       originalStartAt: null,
       color: null,
+      calendar: { id: 'cal_work', name: 'Work', color: '#22c55e' },
+      exdates: [],
+      overrideStarts: [],
+      external: null,
       ...extra,
     }) as unknown as Event;
 
   it("keeps a series' start, and a one-off's drops", () => {
     expect(
       instanceSummary({ event: event(), start: JUN_9, end: JUN_9, cancelled: false }, JUN_9),
-    ).toMatchObject({ originalStart: JUN_9 });
+    ).toMatchObject({ originalStart: JUN_9, color: '#22c55e' });
     expect(
       instanceSummary(
         { event: event({ recurrenceRule: null }), start: START, end: START, cancelled: false },
@@ -199,14 +204,14 @@ describe('mutationErrorCopy', () => {
     });
   });
 
-  it('keeps an internal error generic', () => {
+  it('keeps an internal error generic, leading with what failed', () => {
     expect(mutationErrorCopy(new Error('boom'))).toEqual({
       title: 'Something went wrong',
-      description: undefined,
+      description: 'Try again.',
     });
     expect(mutationErrorCopy(failure('internal', 'secret detail'), 'Couldn’t save')).toEqual({
-      title: 'Something went wrong',
-      description: 'Couldn’t save',
+      title: 'Couldn’t save',
+      description: 'Something went wrong. Try again.',
     });
   });
 
@@ -260,11 +265,10 @@ describe('summarizeSync', () => {
     expect(summarizeSync([source({ status: IntegrationStatus.DISABLED })], true, NOW)).toBeNull();
   });
 
-  it('says when the last run finished', () => {
+  it('says a sync that went well is synced', () => {
     const earlier = source({ sourceId: 'src_2' as never, lastSyncedAt: new Date(2026, 6, 1, 7) });
     expect(summarizeSync([source(), earlier], true, NOW)).toEqual({
       state: 'synced',
-      lastSyncedAt: new Date(2026, 6, 1, 8, 58),
       retryAt: null,
     });
   });
@@ -280,8 +284,12 @@ describe('summarizeSync', () => {
       state: 'rate-limited',
       retryAt: new Date(2026, 6, 1, 9, 15),
     });
-    expect(
-      summarizeSync([source({ status: IntegrationStatus.NEEDS_REAUTH })], true, NOW)?.state,
-    ).toBe('error');
+    const signedOut = source({ status: IntegrationStatus.NEEDS_REAUTH });
+    expect(summarizeSync([signedOut], true, NOW)).toMatchObject({
+      state: 'signed-out',
+      provider: signedOut.provider,
+    });
+    // a failure is worse than an account to sign in to again
+    expect(summarizeSync([signedOut, failed], true, NOW)?.state).toBe('error');
   });
 });

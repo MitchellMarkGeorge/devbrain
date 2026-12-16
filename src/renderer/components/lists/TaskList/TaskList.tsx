@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -21,7 +22,7 @@ import type { PickableStatus } from '../../entities/StatusMenu';
 import type { SettablePriority } from '@common/types';
 import type { OpenableEntity } from '../../entities/EntityPill';
 import { isSynced } from '../../types';
-import { TaskRow, treeOf, type TaskRowData, type TaskRowTree } from '../TaskRow';
+import { TaskRow, treeOf, type TaskRowData, type TaskRowProps, type TaskRowTree } from '../TaskRow';
 import styles from './TaskList.module.css';
 
 /** One group of a grouped list: its heading, then its rows (none while `collapsed`). */
@@ -106,21 +107,36 @@ export interface TaskListBaseProps extends Omit<
   showParent?: boolean;
   /** shows each row's linked event or note pill (the default); `false` in the sheet's Subtasks */
   showLink?: boolean;
+  /** shows a synced task's key on each row (the default); `false` in a task sheet's Subtasks */
+  showKey?: boolean;
   /** shows the SelectionBar while rows are selected; `false` leaves it to the page */
   selectionBar?: boolean;
   /** the bar sticks to the bottom of the scrolling list (default); `false` puts it under the rows */
   floatingBar?: boolean;
+  /** the list's actions in the SelectionBar (`SelectionBarAction`s: Status, Priority, Due, Move) */
+  selectionActions?: ReactNode;
   /** the "more" menu's items in the SelectionBar */
   selectionMenu?: ReactNode;
   onStatusChange?: (task: TaskRowData, status: PickableStatus) => void;
   /** sets a task's priority from its row's `PriorityMenu`; left out, rows draw the icon alone */
   onPriorityChange?: (task: TaskRowData, priority: SettablePriority) => void;
+  /** the keys that open a row's status and priority menus ("S", "P"), for its glyphs' tooltips */
+  menuKeys?: TaskRowProps['menuKeys'];
   /** opens a task: a click on its row, or Enter */
   onOpen?: (task: TaskRowData) => void;
   /** opens what a row's pill points at: its parent task, linked event or note, or project */
   onOpenEntity?: (entity: OpenableEntity) => void;
   /** sets a due date on a task without one (its row's "Set due date") */
   onDueDateChange?: (task: TaskRowData, date: Date) => void;
+  /**
+   * the ids of rows leaving the list (completed in a view that hides done tasks, moved to trash):
+   * each stays listed while its height closes up, then `onLeft` is called for the page to drop it
+   * from the data. The virtualizer measures it shrinking, so the rows below follow it up.
+   */
+  leaving?: string[];
+  onLeft?: (task: TaskRowData) => void;
+  /** the ids of rows just added (quick add, created): each opens to its height as it fades in */
+  entering?: string[];
 }
 
 /** `tasks` for a flat list or `groups` for a grouped one: one of the two, never both. */
@@ -157,6 +173,8 @@ export interface TaskListHandle {
   clearSelection(): void;
   /** opens the focused row's status menu; a synced task's status has none */
   openStatusMenu(): void;
+  /** opens the focused row's priority menu; a synced task's priority has none */
+  openPriorityMenu(): void;
 }
 
 // One row of the flat list, with an `id` unique in the list: a task's own id, or its group's id
@@ -228,18 +246,25 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
     showProject,
     showParent,
     showLink,
+    showKey,
     selectionBar = true,
     floatingBar = true,
     compact = false,
+    selectionActions,
     selectionMenu,
     onStatusChange,
     onPriorityChange,
+    menuKeys,
     onOpen,
     onOpenEntity,
     onDueDateChange,
+    leaving,
+    onLeft,
+    entering,
     className,
     style,
     onFocus,
+    onBlur,
     ...props
   },
   ref,
@@ -276,6 +301,9 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
     const entry = entries[taskEntries[menuOpenAt]];
     return entry?.kind === 'task' ? entry.id : null;
   });
+
+  // the row whose priority menu is open (the P key), by task id
+  const [priorityMenuOpenId, setPriorityMenuOpenId] = useState<string | null>(null);
 
   // Every heading sticks to the top as it reaches it, the next one covering it. The heading of the
   // group at the top of the view stays drawn, ahead of the drawn rows, so it stays stuck even
@@ -424,13 +452,53 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
         const task = id ? taskAt(indexOfId(id)) : undefined;
         if (id && task && !isSynced(task)) setMenuOpenId(id);
       },
+      openPriorityMenu: () => {
+        const id = current();
+        const task = id ? taskAt(indexOfId(id)) : undefined;
+        if (id && task && !isSynced(task)) setPriorityMenuOpenId(id);
+      },
     };
+  });
+
+  // The row that has focus, and its place among the rows. When it leaves the list with focus
+  // still on it (trashed, moved out by a filter), focus goes on to the row now in its place,
+  // rather than to the window's body, where the list's keys and a screen reader lose it.
+  const withFocus = useRef<{ id: string; position: number } | null>(null);
+  useLayoutEffect(() => {
+    const last = withFocus.current;
+    if (!last) return;
+    const position = taskEntries.indexOf(indexOfId(last.id));
+    if (position >= 0) {
+      last.position = position;
+      return;
+    }
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    withFocus.current = null;
+    if (taskEntries.length === 0) return;
+    focusTask(entries[taskEntries[Math.min(last.position, taskEntries.length - 1)]].id);
   });
 
   // tabbing into the list while its focused row is scrolled away brings that row back
   function handleFocus(event: FocusEvent<HTMLDivElement>) {
     onFocus?.(event);
     if (event.target === event.currentTarget && focusedId) focusTask(focusedId);
+    const id = rowWithFocus(rows.current, event.target);
+    withFocus.current = id ? { id, position: taskEntries.indexOf(indexOfId(id)) } : null;
+  }
+
+  // Focus leaving for somewhere else forgets the row. Leaving for nowhere is a click on nothing,
+  // unless the row has gone from the page: then it was removed with focus on it
+  function handleBlur(event: FocusEvent<HTMLDivElement>) {
+    onBlur?.(event);
+    const left = event.target;
+    if (event.relatedTarget && event.currentTarget.contains(event.relatedTarget)) return;
+    if (event.relatedTarget) withFocus.current = null;
+    else {
+      setTimeout(() => {
+        if (left.isConnected) withFocus.current = null;
+      });
+    }
   }
 
   const isSelectedAt = (index: number) => {
@@ -455,6 +523,7 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
         // one tab stop: the focused row, or the list while that row is scrolled away
         tabIndex: focusedDrawn || !focusedId ? -1 : 0,
         onFocus: handleFocus,
+        onBlur: handleBlur,
         ...props,
       }}
     >
@@ -514,6 +583,8 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
               state={states?.[taskIndex]}
               menuOpen={menuOpenId === id}
               onMenuOpenChange={(open) => setMenuOpenId(open ? id : null)}
+              priorityMenuOpen={priorityMenuOpenId === id}
+              onPriorityMenuOpenChange={(open) => setPriorityMenuOpenId(open ? id : null)}
               tree={tree}
               subtasksShown={subtasksShown?.(task)}
               onSubtasksShownChange={
@@ -522,14 +593,19 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
               showProject={showProject}
               showParent={showParent}
               showLink={showLink}
+              showKey={showKey}
               onSelect={(shift) => range.toggle(id, shift)}
               onStatusChange={onStatusChange && ((status) => onStatusChange(task, status))}
+              menuKeys={menuKeys}
               onPriorityChange={
                 onPriorityChange && ((priority) => onPriorityChange(task, priority))
               }
               onOpen={onOpen && (() => onOpen(task))}
               onOpenEntity={onOpenEntity}
               onDueDateChange={onDueDateChange && ((date) => onDueDateChange(task, date))}
+              leaving={leaving?.includes(id)}
+              onLeft={onLeft && (() => onLeft(task))}
+              entering={entering?.includes(id)}
             />
           );
         })}
@@ -540,6 +616,7 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
           count={count}
           floating={floatingBar}
           className={styles.bar}
+          actions={selectionActions}
           more={selectionMenu}
           onClear={() => {
             setSelected(new Set());

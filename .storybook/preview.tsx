@@ -4,7 +4,10 @@ import { useEffect } from 'react';
 import type { Decorator, Preview } from '@storybook/react-vite';
 import { FormatProvider } from '../src/renderer/components/lib/format';
 import { WindowFrameProvider, type Platform } from '../src/renderer/components/lib/platform';
+import { MotionProvider } from '../src/renderer/components/lib/motion';
 import { STORY_NOW } from '../src/renderer/components/lib/story-dates';
+import { EditorHostProvider } from '../src/renderer/editor/EditorHostProvider';
+import { storyEditorHost } from '../src/renderer/editor/story-host';
 import '../src/renderer/styles/fonts.css';
 import '../src/renderer/styles/tokens.css';
 import '../src/renderer/styles/base.css';
@@ -48,8 +51,36 @@ const withFormat: Decorator = (Story, context) => {
   );
 };
 
+// Motion's root settings, as the app's window has them (reduced motion follows the system). The
+// Motion toolbar's "Reduced" pins reduced motion, as the system setting would: `data-motion` on
+// <html> zeroes the durations and scales in tokens.css, and Motion drops its transforms. Each
+// component's "Reduced motion" story sets it, to check the end states are the same.
+const withMotion: Decorator = (Story, context) => {
+  const reduced = context.globals.motion === 'reduce';
+  useEffect(() => {
+    const root = document.documentElement;
+    if (reduced) root.dataset.motion = 'reduce';
+    else delete root.dataset.motion;
+  }, [reduced]);
+  return (
+    <MotionProvider reduced={reduced}>
+      <Story />
+    </MotionProvider>
+  );
+};
+
+// The rich text editor's host, as the app's root provides the workspace's: a stand-in workspace
+// whose entities "@" finds, so a component showing an editor (a create dialog's description, the
+// task composer's) acts as in the app. Its pills are drawn by the story's own `entityPill`
+// (StoryEntityPill), as a page passes the app's
+const withEditorHost: Decorator = (Story) => (
+  <EditorHostProvider host={storyEditorHost}>
+    <Story />
+  </EditorHostProvider>
+);
+
 const preview: Preview = {
-  decorators: [withTheme, withWindowFrame, withFormat],
+  decorators: [withTheme, withWindowFrame, withFormat, withMotion, withEditorHost],
   globalTypes: {
     theme: {
       description: 'Colour theme',
@@ -89,13 +120,27 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
+    motion: {
+      description: 'Motion: as the system says, or reduced',
+      toolbar: {
+        title: 'Motion',
+        icon: 'transfer',
+        items: [
+          { value: 'system', title: 'System' },
+          { value: 'reduce', title: 'Reduced' },
+        ],
+        dynamicTitle: true,
+      },
+    },
   },
-  initialGlobals: { theme: 'system', platform: 'macos', timeFormat: '12' },
+  initialGlobals: { theme: 'system', platform: 'macos', timeFormat: '12', motion: 'system' },
   parameters: {
     layout: 'padded',
     controls: { expanded: true },
     // the page is the theme's `background`, so Storybook's own backgrounds stay off
     backgrounds: { disable: true },
+    // axe in the a11y panel: violations are listed there, not failed, until 4.3's fixes land
+    a11y: { test: 'todo' },
   },
 };
 

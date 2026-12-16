@@ -1,5 +1,8 @@
 # Quiet: implementation plan
 
+> **Shipped** (closed out 16 December 2026). This plan is kept as the record; see
+> [the record's README](README.md). The **Proposals/Quiet** stories it cites were deleted in 4.6.
+
 How the "Quiet" proposal moves from Storybook into the app. It's in three parts, done in order:
 
 1. **The design system:** tokens, then the components, each with its stories and guide.
@@ -48,6 +51,17 @@ outright, with no switch or flag and no two looks side by side.
   `main` early shrinks every later merge. The switch of `icons.ts` to Hugeicons is on the branch.
 - **The branch stays green:** the same checks as `main` on every pull request into it, so it can
   be run and dog-fooded at any point.
+- **Stacked pull requests, one step each, so each is easy to review.** A session's series is a
+  stack: its first pull request targets `redesign/quiet`, and each next one targets the branch
+  below it (`<branch>-2` on `<branch>`, and so on), so every pull request shows only its own
+  step's diff. Never point a whole series at `redesign/quiet` at once. Merge bottom to top; after
+  each merge, retarget the next pull request to `redesign/quiet` (deleting the merged branch does
+  it) before merging it, so nothing lands only in the branch below. Merge, never rebase.
+- **Website screenshots wait for the end.** No pull request in phases 1–4 carries
+  `website/src/assets/screenshots/*` or `website/public/og.png`: every series retook them and
+  they conflicted on every merge. They're retaken once, in 4.6, before the branch merges into
+  `main`. A pull request still carries its website code and docs changes (a drawn copy of an app
+  glyph or palette, a user-doc line for a renamed feature); only the captures wait.
 - **Landing it:** after phase 4's review (4.6), one pull request from `redesign/quiet` into `main`,
   merged as a merge commit so each step's history stays readable. Then delete the branch.
 
@@ -74,8 +88,10 @@ leave the app rendering:
 **1.1 Surfaces and text.**
 
 - **Surfaces:** canvas `black` / `neutral-100`; panel `neutral-950` / `white`; overlay (glass),
-  `neutral-900` at 88%; dialog `neutral-900` / `white`; scrim.
-- **Text tiers:** strong, body, muted (`neutral-200/300/400` dark, `neutral-900/700/600` light).
+  `neutral-900` at 88%; dialog `neutral-900` / `white`; backdrop.
+- **Text tiers:** strong, body, muted (`neutral-200/300/400` dark, `neutral-900/800/600` light).
+  Light's body is `neutral-800`, not the proposal's `neutral-700`: the user chose it so long text
+  (notes, task descriptions) sits clearly above muted text (landed in 1.3).
   Light's muted is `neutral-600`, not `neutral-500`: found in phase 0, `neutral-500` measures
   4.26–4.38:1 on `neutral-100` (muted, secondary, accent, the sidebar's fill, the light canvas) and
   on a hovered row, under AA (F3 had measured it only on white, 4.74:1). Moving the canvas to
@@ -84,6 +100,11 @@ leave the app rendering:
 - `npm run contrast` (`scripts/check_contrast.mts`) must pass, with the allowlist entries this
   step fixes removed.
 - Keep the old names as aliases of the new ones for this pull request only. 1.3 removes them.
+  As landed: `popover` aliases the opaque `dialog`, not `overlay`, until 2.5 adds the blur; light
+  `sidebar-accent` is black 5%, as `neutral-100` vanished on the new canvas; light
+  `segment-foreground` takes `muted-foreground` (`foreground` at 60% fell under AA); light `edge`
+  and `row-selected` are drawn from `neutral-950`, so lines and the hover tint don't lighten with
+  body text.
 
 **1.2 The control surface and the accent.**
 
@@ -96,9 +117,13 @@ leave the app rendering:
   overdue date) is 4.29–4.38:1 on `neutral-100` and a hovered row; use `red-700` there. The
   in-progress status glyph, `amber-600`, is 2.88:1 on a hovered row, under the 3:1 a glyph needs;
   use `amber-700` in light. Remove their allowlist entries.
-- **The rest:** primary (inverted neutral) and on-primary; danger and danger-tint; checkbox edge
+- **The rest:** primary (inverted neutral) and on-primary; on-accent; danger and danger-tint; checkbox edge
   and hover edge; switch off and thumb; the sidebar's current item and its edge; group-band mix.
 - **Today and now:** `--now-indicator` (red-600) stays as it is, for today and the now-line.
+- As landed: shadcn's `accent` (a hover grey) is renamed `item-hover` with the same value, so the
+  name is the blue's; only red _text_ moved to `red-700` (red glyphs stay `red-600`, which passes
+  3:1); and the step adds tokens only: the sidebar's chip, `ring` and the segmented control keep
+  today's look until their phase 2 step.
 
 **1.3 Type, size and radius.**
 
@@ -109,12 +134,21 @@ leave the app rendering:
 - **Radii:** the concentric set 6 / 8 / 12 / 16 plus capsule (**F5**).
 - Drop the aliases from 1.1. Remove tokens that hold the same value for the same reason
   (**F15**'s list).
+- As landed: the aliases from 1.1 and 1.2 go and their uses are renamed (the text tiers keep their
+  names); `sidebar-ring`, `control-xs`, `control-2xs` and `radius-sm` merge into `ring`,
+  `control-sm` and `radius-md`; `text-body` (14/20) keeps the editor's running text at 14px;
+  `control-lg` steps down to 32 with the others; dark's in-progress and completed glyphs take the
+  proposal's `amber-500` and `green-600`; light's body text becomes `neutral-800` (see 1.1).
+  `card`/`muted` and `secondary`/`item-hover` stay separate: they match in dark but not in light, so
+  **F15**'s merge doesn't hold for them.
 
 **1.4 Motion.** Add `duration-instant` (80ms), `duration-medium` (200ms) and `ease-move` to
 `tokens.json` beside the existing three durations and two curves, and to the reduced-motion block
 ([motion](motion.md), "Tokens"). Have `npm run tokens` also write the durations and curves into
 `tokens.ts` (seconds and Bézier arrays) for Motion. Add `motion` as a dependency, with one
-`MotionConfig reducedMotion="user"` and `LazyMotion` (`domMax`) at the root.
+`MotionConfig reducedMotion="user"` and `LazyMotion` (`domMax`) at the root. As landed: the durations and curves are a `motion` family in
+`tokens.json`; the root is `MotionProvider` (`components/lib/motion.tsx`, in the app's window and
+Storybook's preview), with `LazyMotion strict`, so components draw `m.*`.
 
 **1.5 Icons: Hugeicons** ([icons](icons.md); decided, Phosphor Regular the fallback). It was
 tried across every Quiet story (`STORYBOOK_ICONS=hugeicons`) and chosen for its rounded corners and
@@ -171,13 +205,12 @@ every state the proposal shows), and its guide. Proposal references are in **bol
   footer's actions), 30px rows, a 16px icon in the label's colour (with Hugeicons' 1.5 line, a smaller or dimmer icon reads faint), groups parted by 20px of space.
   Pointing at a row is a step under the current page's chip in both themes.
 - **A figure at an item's end** (`SidebarItem`'s new `meta`): quiet, 12px, tabular, never a
-  badge. Only one tone takes colour: `live` (the accent, with a breathing dot that stops under
-  reduced motion). Zero draws nothing.
+  badge, never in colour. Zero draws nothing.
 - **Favorites and Recents:** Favorites before Recents, both collapsible; their chevron and "+"
   show on hover. An empty Recents says "What you open shows here."
 - **The meeting card** (`SidebarUpNext`, new): above the footer, a raised card drawn like the
   page's cards (fill, faint edge, slight drop): the event's colour bar, its title, "in 8 min ·
-  9:30", and Join. It rises in at 200ms and is the only card the slot ever holds.
+  9:30", and Join (a default button). It rises in at 200ms and is the only card the slot ever holds.
 - **Sync status:** shown only while it needs attention.
 - **Settings:** settings has its own sidebar (Back to app, Current workspace, All workspaces),
   drawn the same way (`QuietSettingsSidebar`).
@@ -198,7 +231,7 @@ for everything a click acts on that isn't a row.
 
 - **Fields:** `ui/Input`, `ui/Textarea`, `ui/Field`, `ui/Select` (a default button with a chevron,
   opening a menu).
-- **Selection controls:** `ui/Checkbox` (subdued edge, checked in the primary's ink), the radio,
+- **Selection controls:** `ui/Checkbox` (subdued edge, checked in the accent, the mark `on-accent`), the radio,
   `ui/Switch` (28×16, accent when on).
 - **Swatches:** `ui/SwatchPicker`.
 
@@ -209,11 +242,14 @@ for everything a click acts on that isn't a row.
 - Pickers: `entities/StatusMenu`, `PriorityMenu`, `ProjectPicker`, `ui/DatePicker`,
   `ui/DateRangePicker`. Search first; the current value checked; today as the red chip.
 - `entities/EntityHoverCard` (task and event).
+- `item-hover` (shadcn's `accent`, renamed in 1.2) moves to white 6% / black 5% here, with the
+  overlays on glass.
 - Reference: **Building blocks**, "Menus", "Pickers", "Hover cards", "Date range".
 
 **2.6 Dialogs, sheets, toasts, the palette**
 
-- `ui/Dialog`, `ui/ConfirmDialog`, `detail/CreateDialog`: opaque, 16px corners, a scrim. A
+- `ui/Dialog`, `ui/ConfirmDialog`, `detail/CreateDialog`: opaque, 16px corners, a backdrop. They (and
+  `ui/Command`) move from `radius-xl`, 12px since 1.3, to `radius-2xl`. A
   destructive action is tinted, never solid.
 - `ui/Sheet`: the docked card, 44px header, properties as value buttons with a hover chevron
   (`detail/PropertyRow`).
@@ -228,22 +264,23 @@ for everything a click acts on that isn't a row.
 - `lists/TaskRow`:
   - Title, then pills for its source key, subtask count (the toggle) and parent; link and project
     at the end.
-  - Priority shows only when it's high (**F9**).
+  - Priority always shown, on every row (changed after review: **F9** had it only when high).
   - Date coloured when it's today or overdue.
   - Subtasks under their parent with tree guides.
   - A compact form without the link pill (for Home).
 - `lists/ProjectRow`: folder in its colour, name, Linear pill, status pill (dropped under a status
   group), progress ring plus percent, date.
 - `lists/NoteRow`: one line, the preview after the title; link and project pills; edited time.
-- `lists/GroupHeading`: an inset neutral band with the colour only on its glyph (**F11**); its "+"
-  is optional (none for date groups).
+- `lists/GroupHeading`: an inset neutral band with the colour only on its glyph (**F11**; a tint of
+  the group's colour was tried after review and dropped); its "+" is optional (none for date groups).
 - `lists/ListToolbar`: views as plain words, the current one on the control surface; Filter and
   Display at the end; the filters that are set on a row of their own, as chips (**F7**).
 - `lists/SelectionBar`: a floating glass capsule. One component; each list passes its own actions
   (tasks S/P/D/M; projects S/D/F; notes M/F/⌘⌫).
 - `board/BoardColumn`, `board/BoardCard`: a column is a lane (a faint step off the panel) with a
   header, its cards and a "+ Add task" ghost row (no dashed slot), 272–340px wide; a card is the task row folded
-  into a rectangle a step above the lane, with the checkbox at its top right; Completed can fold to
+  into a rectangle a step above the lane, with the checkbox at its top right and its priority always
+  shown (changed after review); Completed can fold to
   a strip. The drag keeps today's mechanics (dnd-kit) with the new look: the card lifted and tilted,
   its place a faint copy, the target column tinted with a chip naming the sort.
 - `notes/NoteCard`, `projects/ProjectCard`: rectangles with the field's fill and edge.
@@ -321,6 +358,13 @@ compared side by side.
 - **Empty states:** "No open tasks" (checklist) and "No tasks match these filters" (filter).
 - **Board** (Display › Board): the columns and cards from 2.7, selection and the bar, dragging,
   Completed folded (whether it folds by default is a setting decision).
+- **Carried over from 2.7:**
+  - The header moves to `ToggleGroup variant="views"` and `ListFilterRow` (from `ListStatusChip` and the one-line
+    `ListFilters`, which then go); "Upcoming" is a new scope, a page and data change.
+  - The selection bar's actions show their keys once the keymap binds them (S/P/D/M).
+  - The board: cards moving over together on a drop (Motion `layout` on the drawn cards, with the
+    page's sort); the page passes each column's `count`, folds Completed (by default or not, as
+    above) and gives the column its "…" `menu`.
 - **Reference:** **Proposals/Quiet/Tasks** and **Proposals/Quiet/Board** (all stories).
 
 **3.2 Task page and task sheet** (`features/tasks/page/TaskPage`, `sheets/TaskSheet`)
@@ -340,7 +384,10 @@ compared side by side.
 - **Layout:** centred; the logomark; a 36px greeting; the summary sentence; the time-of-day light
   at full strength.
 - **Composer:** `HomeCapture` keeps its anatomy, redrawn:
-  - Task / Note / Event as views;
+  - Task / Note / Event as views (`ToggleGroup variant="views"`). Remove `CaptureBox.module.css`'s
+    `.box .kind` overrides and the `capture-switch-*` tokens with it: since 2.3 the control draws
+    its own sliding thumb, and those rules still fill the chosen item, so until then the composer
+    shows a doubled thumb that jumps while the real one slides;
   - a 15px input;
   - property pills;
   - Add task as the page's one primary button;
@@ -439,6 +486,10 @@ compared side by side.
   and a loader that primes the integration's queries. Add the route to the routing tests.
 - **Website:** check the user docs that describe connecting Linear and Google Calendar, and update
   their screenshots.
+- **Delete the old components:** once 3.8 and 3.9 no longer use them, delete
+  `integrations/IntegrationCard` (with `IntegrationCardAlert` and `IntegrationSwitchLabel`),
+  `SourceRow` and `AccountStatus`, and their guides. 2.9 left them in place because the feature
+  still imported them.
 
 **3.10 Focus, Search, Trash, Onboarding** (Focus's route, `features/search`, `trash`, `onboarding`)
 
@@ -451,15 +502,17 @@ compared side by side.
 
 **3.11 The app sidebar's figures and card** (`layouts/workspace/AppSidebar`) _(after 3.4 and 3.10)_
 
-- **Focus:** how many tasks are in focus, from the query the Focus page reads; while a session runs,
-  its clock in the figure's place (`live`), ticking once a second without re-rendering the
-  sidebar's other items.
+- **Focus:** how many tasks are in focus, from the query the Focus page reads. (There are no
+  Focus sessions, so no running clock.)
 - **Calendar:** the next meeting's start today (the user's time format); nothing once the day's
   meetings are over. Tasks carries no figure: it would only repeat the page's own count.
 - **The meeting card:** from 15 minutes before an event with a conference link until it starts.
   Join opens the link; clicking the card opens the event's sheet. Events without a link don't
   show one.
 - **New:** the same create commands as ⌘N and Home's composer.
+- **The sync line's `lastSyncedAt`:** since 2.2 the sidebar draws nothing for a sync that went well,
+  so nothing reads `SyncSummary.lastSyncedAt` (`shared/lib/sync-state.ts`). Decide here whether
+  anything should; if not, drop it.
 - Cover in a new `tests/layouts/workspace` (mirroring the folder): the figures follow their queries (a task added to focus updates
   Focus), the card appears and goes at its times (fake timers), and nothing shows on a quiet day.
 
@@ -542,7 +595,8 @@ calendar's sheet column), and anything found while building that the proposal di
   as the record, with a note that it shipped.
 - Update the Figma file (`w9WtYAUXkkzqKIMAzFo08I`) from the code, and resync the Claude
   design-system page (CLAUDE.md, "Design system").
-- Final `npm run website:screenshots`, and the website's `npm run check` and `npm run build`.
+- Final `npm run website:screenshots` (the only time in the redesign the captures are retaken;
+  check the home page's crops), and the website's `npm run check` and `npm run build`.
 
 ---
 
@@ -568,8 +622,8 @@ calendar's sheet column), and anything found while building that the proposal di
 - **The new integration route (3.9):** new loaders and tests.
 - **Icons (1.5):** about 220 files change; a wrong match is easy to miss in a diff. The per-area
   pull requests and the side-by-side review sheet are the guard.
-- **The sidebar's live figures (3.11):** a clock and a timed card in a component on every page;
-  keep the tick inside the figure so the rest of the sidebar never re-renders.
+- **The sidebar's live figures (3.11):** a minute clock and a timed card in a component on every
+  page; keep the tick inside the figure so the rest of the sidebar never re-renders.
 - **36px rows (2.7):** a denser list everywhere. `--row-height` keeps 40px as the comfortable
   value, so a density setting can be added later without touching the rows.
 
@@ -581,5 +635,9 @@ calendar's sheet column), and anything found while building that the proposal di
 - **Focus's figure:** a plain count of what's left, or "2 of 5" once some are done today (before
   3.11; proposed: the plain count).
 - **A collapsed icon rail** for narrow windows: a shell change, not in this plan.
+- **The calendar's overlap layout:** events that start together sharing the width, and a 40%
+  cascade for one that starts inside another, needs overriding FullCalendar's placement (its
+  `slotEventOverlap` cascades every overlap at its own levels' indent). 2.10 kept FullCalendar's
+  layout; revisit after phase 3.
 - **The integrations directory:** whether a "Browse integrations" tile page is wanted once there
   are many (after 3.8).

@@ -9,7 +9,7 @@ export function applyTheme(nativeTheme: Pick<NativeTheme, 'themeSource'>, theme:
   nativeTheme.themeSource = theme;
 }
 
-// --background in the theme the window shows now, painted before the page has loaded
+// --panel in the theme the window shows now, painted before the page has loaded
 export function windowBackground(nativeTheme: Pick<NativeTheme, 'shouldUseDarkColors'>): string {
   return nativeTheme.shouldUseDarkColors ? WINDOW_BACKGROUND.dark : WINDOW_BACKGROUND.light;
 }

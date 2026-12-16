@@ -40,18 +40,18 @@ function ShowToasts({ toasts }: { toasts: ToastOptions[] }) {
 
 const renderTrash = Trash.render as () => ReactNode;
 
-/** Figma "Trash — delete permanently confirm" (7285:53046). */
+/** Figma "Trash — delete permanently confirm" (7285:53046), as it now reads: "forever". */
 export const TrashDeleteConfirm: Story = {
-  name: 'Trash — delete permanently confirm',
+  name: 'Trash — delete forever confirm',
   render: () => (
     <ScreenWindow>
       {renderTrash()}
       <ConfirmDialog
         defaultOpen
-        title="Delete note permanently?"
+        title="Delete note forever?"
         description="“Sprint 14 retro” will be removed from the trash for good, along with its links to tasks and events."
         irreversible
-        actionLabel="Delete Note"
+        actionLabel="Delete note"
       />
     </ScreenWindow>
   ),
@@ -71,9 +71,7 @@ export const DisconnectConfirm: Story = {
             <Heading level={1} style={{ flex: 1 }}>
               Integrations
             </Heading>
-            <Button variant="outline" icon={Add}>
-              Connect Account
-            </Button>
+            <Button icon={Add}>Connect Account</Button>
           </div>
         </PageContent>
       </ScreenFrame>

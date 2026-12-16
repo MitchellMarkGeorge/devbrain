@@ -5,11 +5,13 @@
     align-items: center;
     gap: var(--space-0-5);
     padding: var(--space-1);
-    border: 1px solid var(--edge);
-    border-radius: var(--radius-lg);
-    background: var(--popover);
-    color: var(--popover-foreground);
-    box-shadow: var(--shadow-md);
+    /* an overlay, as a menu is: glass, 12px corners round 8px buttons 4px in */
+    border: none;
+    border-radius: var(--radius-xl);
+    background: var(--overlay);
+    backdrop-filter: blur(24px) saturate(1.5);
+    color: var(--foreground);
+    box-shadow: var(--shadow-overlay);
   }
   .separator {
     flex: none;
@@ -29,7 +31,7 @@
     height: var(--control-sm);
     padding: 0;
     border: 0;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     background: transparent;
     color: var(--muted-foreground);
     cursor: pointer;
@@ -41,18 +43,18 @@
     flex: none;
   }
   .button:hover {
-    background: var(--accent);
+    background: var(--item-hover);
     color: var(--foreground);
   }
   /* a pressed mark, or the button whose menu is open */
   .button[data-pressed],
   .button[data-popup-open] {
-    background: var(--accent);
+    background: var(--item-hover);
     color: var(--foreground);
   }
   .button:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--shadow-focus);
   }
   .button[data-disabled] {
     opacity: 0.5;
@@ -62,7 +64,7 @@
   .block {
     padding: 0 10px;
     color: var(--foreground);
-    font: var(--font-weight-medium) 13px / var(--text-sm-leading) var(--font-sans);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
   .chevron {
     color: var(--muted-foreground);
@@ -71,7 +73,7 @@
   .letter {
     margin-top: -3px;
     color: var(--foreground);
-    font: var(--font-weight-medium) 15px / 1 var(--font-sans);
+    font: var(--font-weight-medium) var(--text-md) / 1 var(--font-sans);
   }
   .colourBar {
     position: absolute;

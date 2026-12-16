@@ -198,13 +198,15 @@ routes` regenerates it without a build.
 `createAppRouter({ history, context })` makes the router; `main.tsx` calls it once with
 `createHashHistory()`, and the tests with memory history. Context:
 `{ queryClient, trpc, ipc, splashMinimumMs }`.
-Options: `defaultPreload: 'intent'`, `defaultPreloadStaleTime: 0`, `defaultPendingMs: 150` with
-`PagePending`, `NotFoundPage`, `RouteErrorPage`, `scrollRestoration: true` and
+Options: `defaultPreload: 'intent'`, `defaultPreloadStaleTime: 0`, no pending pages (every
+loader is `loadPage`; routing.md, "Loading"), `NotFoundPage`,
+`RouteErrorPage`, `scrollRestoration: true` and
 `scrollToTopSelectors` set to the page's scroller on a new page (pages scroll inside `WorkspaceShell`,
 not the window: a Home or document page in its `PageContent`, a list page in its list; routing.md,
 "Scrolling"). `followOutsideChanges` moves the window on changes to the open workspace that come from
 no navigation (a delete or close → `/onboarding`; another workspace opened elsewhere → its link).
-`refetchOnWindowFocus` is off on the query client.
+`refetchOnWindowFocus` and `retry` are off on the query client: main reports every change, and a
+read from main that failed fails again (`src/renderer/ipc/index.ts`).
 
 ### Root route (`__root.tsx`)
 
@@ -453,8 +455,10 @@ reported as a `task` change, so both columns refetch.
 
 - **Group by status or priority**: a fixed set of groups (three statuses; three priorities), each
   filtered by that value.
-- **Group by project**: the groups come from `projects.list` (itself an infinite query), plus "No
-  project" (`projectId: null`). A group's task query only **mounts while the group is on screen and
+- **Group by project**: the groups come from `projects.list` with `withTasks` (the page's own task
+  filter), an infinite query of the projects that have tasks to show, so no group is empty; the
+  last group's heading coming into view loads the next page, and "No project" (`projectId: null`)
+  follows the last. A group's task query only **mounts while the group is on screen and
   expanded**, because the group view is virtualized. So a workspace with 40 projects runs the
   queries for the five groups in view, not 40. The heading's done/total comes from `projects.stats`
   (one per visible group, or from the list once P1 lands), not from loading the whole group.
@@ -1302,8 +1306,10 @@ without it; the rest have a renderer-side workaround noted above. Each follows `
   the loaded rows until the first search answers, "Searching…" rather than "no matches" until it
   has, the first row highlighted so Enter picks it. A searched row draws as a loaded one, its
   title's matches in bold; each picker leaves out what it can't offer from `entity` (closed tasks,
-  subtasks, synced parents). Project pickers load every open project (`projects.list`'s
-  `excludeCompleted`, page after page) and keep the menu's own filter.
+  subtasks, synced parents). Project pickers do the same over the first page of open projects
+  (`projects.list`'s `excludeCompleted`), leaving completed ones out of what search finds. A
+  list's Project filter offers every project, completed ones too (their tasks are still there to
+  filter to), and names its chosen projects by reading each (`projects.get`).
 - **R2 (later): `entities.summaries(ids)`** batch route if notes with many pills make per-pill
   `get` queries noticeable.
 

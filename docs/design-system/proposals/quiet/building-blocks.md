@@ -75,10 +75,11 @@ would hold them). Every colour is a Tailwind step, or white or black at an opaci
 | `accent`                   | `blue-500` (5.3:1 on the panel)               | `blue-600` (5.2:1 on white)                   |
 | `focus`                    | 2px of the panel, then 2px of the accent      | the same                                      |
 | `check-edge` / `-hover`    | `neutral-600` (2.5:1) / `neutral-500` (4.2:1) | `neutral-400` (2.6:1) / `neutral-500` (4.7:1) |
+| `on-accent`                | `white` (a check or dot on the accent)        | `white`                                       |
 | `switch-off` / `-thumb`    | white 14% / `neutral-200`                     | black 14% / `white`                           |
 | `dialog`                   | `neutral-900`, opaque                         | `white`                                       |
 | `dialog-shadow`            | ring white 6%, highlight white 4%, black 70%  | ring black 8%, black 28%                      |
-| `scrim`                    | black 55%                                     | black 25%                                     |
+| `backdrop`                 | black 55%                                     | black 25%                                     |
 
 ### The control surface's variants
 
@@ -171,9 +172,9 @@ radio its round twin.
   hover and focus (4.2:1 and 4.7:1, over the 3:1 WCAG asks of a control's boundary). In a list the
   checkbox only shows on a pointed-at, focused or selected row, so it is at full strength whenever
   it is there to be found; a settings checkbox always has its label beside it.
-- **Checked, mixed or chosen is the primary's ink,** not the accent (`neutral-200` with a
-  `neutral-950` mark in dark, `neutral-900` with a white one in light): a 12px check, a dash, a 6px
-  dot. A selected row's tint already says it in colour; the box needn't say it again.
+- **Checked, mixed or chosen takes the accent,** as a switch that's on: `accent` (`blue-500` in
+  dark, `blue-600` in light) with a white mark (`on-accent`): a 12px check, a dash, a 6px dot. The
+  accent means chosen, and a checked box is chosen.
 - **In a list** the checkbox sits in a 16px strip before the status, 8px from the row's edge (it
   stays in its column when a subtask steps in), and shows on a pointed-at, focused or selected
   row, then on every row once any is selected (story **Tasks — quiet, selected**).
@@ -189,14 +190,15 @@ grey), the switch at the end.
 ## Dialogs (`ui/Dialog`, `ui/ConfirmDialog`, the create dialogs)
 
 - **The surface:** opaque `dialog` with 16px corners, 20px padding, `dialog-shadow`, over a
-  `scrim`; centred on the window, hanging 160px from its top (create dialogs 140px), as today.
+  `backdrop`; centred on the window, hanging 160px from its top (create dialogs 140px), as today.
 - **Inside:** the title (15px semibold) and what it means (13px, secondary grey); the body; then
   the actions at the end of the last row: Cancel (default), then the action. No footer band:
   space separates them.
-- **Only what can't be undone is confirmed** ("Delete 3 tasks forever?" from Trash). A reversible
-  action, as moving to Trash, happens at once and offers Undo in a toast. A confirmation's action
-  is the destructive button tinted at rest (`danger-tint`, the red edge), never solid red, with
-  ↵ as its key.
+- **What can't be undone is confirmed** ("Delete 3 tasks forever?" from Trash). Moving to Trash
+  is confirmed while "Ask before moving to trash" is on (its default, so you can stop yourself),
+  with the primary button, as nothing is lost; either way it offers Undo in a toast. A destructive
+  confirmation's action is the destructive button tinted at rest (`danger-tint`, the red edge),
+  never solid red, and takes no ↵.
 - **The create dialog** is 560px: the title as a large borderless field (17px medium), a quiet
   description field, the properties as 24px pills on the control surface (unset ones in the
   secondary grey, "Link"), then "Create more" (a switch) at the start of the last row and Cancel
@@ -217,7 +219,9 @@ The overlay as a 40px capsule, like the selection bar, at the window's bottom ri
 toasts stack upwards 8px apart, so they never meet the selection bar at the bottom centre. Each
 is an icon in its state's colour (done in `status-completed`, failed in `danger`, working in the
 secondary grey), what happened, one small default button with its keys ("Undo ⌘Z", "Retry") and
-a ghost close.
+a ghost close. One line of title; a wrapped one takes 12px corners as one with a description does.
+Toasts with an action, and errors, stay 8s; the rest 5s. When to toast, and how one reads:
+`Toast.md`.
 
 ## Sheets (`ui/Sheet`, `sheets/TaskSheet`, `NoteSheet`, `EventSheet`)
 
@@ -242,7 +246,7 @@ floats over the page instead, as today, with the overlay's shadow.
 ⌘K (stories **Tasks — quiet, ⌘K**, dark and light):
 
 - **The surface:** a dialog's (opaque, 16px corners, the dialog's shadow), 600px wide, hanging
-  120px from the window's top over the scrim, centred on the window.
+  120px from the window's top over the backdrop, centred on the window.
 - **The search first:** a 52px field with no box, 15px text, the search icon and an "Esc" key at
   its end.
 - **The scopes** (All, Tasks, Notes, Projects, Events) as plain words under it, the current one on
@@ -288,8 +292,9 @@ the direction:
   create, and those synced from Linear, show up here."); **one action**, a default button with its
   keys ("New task C", "Clear filters").
 - **Filters that match nothing** keep their chips in the header, so the reason is in view.
-- **An empty group** is one quiet line in place of its rows, in line with the titles: "No tasks in
-  ML Platform" and a ghost "+ Add task".
+- **An empty group** is left out of a grouped list (decided in the 4.4 review: no list drew the
+  proposed "No tasks in ML Platform" row, so it was removed); a board's empty column says so in
+  one quiet line.
 - **⌘K with nothing found** shows the `search` drawing at 64 × 52 and says so ("No results for
   “rotate keys”"), then still offers what can be done with the query, the first highlighted.
 

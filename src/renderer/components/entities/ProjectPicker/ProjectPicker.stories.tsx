@@ -59,3 +59,22 @@ export const Multiple: Story = {
     );
   },
 };
+
+/** The app searching for what was typed, which hasn't answered: "Searching…", not "No match". */
+export const Searching: Story = {
+  render: () => (
+    <ProjectPicker
+      projects={[]}
+      searching
+      defaultOpen
+      value="auth"
+      trigger={<Button icon={Projects}>Auth Overhaul</Button>}
+    />
+  ),
+};
+
+/**
+ * Reduced motion (the toolbar's Motion › Reduced): it opens and closes with no growth, slide or
+ * fade, and ends the same.
+ */
+export const ReducedMotion: Story = { ...Single, globals: { motion: 'reduce' } };

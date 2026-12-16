@@ -40,13 +40,14 @@ import { ipc, trpc } from '@renderer/ipc';
 import { KeyScope } from '@renderer/keyboard';
 import type { ModalProps } from '@renderer/app/modals';
 import type { RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
-import { WorkspaceRichTextEditor } from '@renderer/shared/components/WorkspaceRichTextEditor';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { defaultDueDate } from '@renderer/shared/lib/task-defaults';
 import { toDateString } from '@common/dates';
 import { DayPill, TimePill } from '@renderer/features/calendar/components/pickers';
 import { onDay } from '@renderer/features/calendar/lib/planning';
 import { DatePill, PriorityPill, ProjectPill, StatusPill } from '../menus/pickers';
+import { TaskDraftComposer, TaskDraftMeta, type TaskDraft } from './TaskDraftComposer';
+import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
 /** Time scheduled for the task being made: a stretch of the calendar to work on it in. */
 export interface ScheduledDraft {
@@ -65,7 +66,7 @@ function nextHour(now: Date): ScheduledDraft {
 
 /** Where the dialog was opened from, filling in its properties. */
 export interface CreateTaskDefaults {
-  /** ⌘K's "New Task" with what was searched */
+  /** ⌘K's "New task" with what was searched */
   title?: string;
   status?: TaskStatus;
   priority?: SettablePriority;
@@ -135,7 +136,7 @@ export function CreateTaskDialog({
   const projectId = picked ? (picked.project?.id ?? null) : (defaults.projectId ?? null);
   const project = picked ? picked.project : (defaultProject.data ?? null);
   const [scheduled, setScheduled] = useState<ScheduledDraft | null>(defaults.scheduled ?? null);
-  const [subtasks, setSubtasks] = useState<string[]>([]);
+  const [subtasks, setSubtasks] = useState<TaskDraft[]>([]);
   const [showSubtasks, setShowSubtasks] = useState(false);
   const [createMore, setCreateMore] = useState(false);
   // laid out as a page (Expand), with room for the description
@@ -172,7 +173,7 @@ export function CreateTaskDialog({
             linkedNoteId: defaults.linkedNoteId,
           });
       for (const subtask of subtasks) {
-        await ipc.tasks.createSubtask.mutate({ parentTaskId: task.id, title: subtask });
+        await ipc.tasks.createSubtask.mutate({ parentTaskId: task.id, ...subtask });
       }
       if (scheduled) {
         try {
@@ -248,26 +249,22 @@ export function CreateTaskDialog({
                 value={title}
                 onChange={(event) => setTitle(event.currentTarget.value)}
               />
-              <CreateDialogDescription>
-                {/* keyed by the tasks made: "Create more" starts the next with an empty one */}
-                <WorkspaceRichTextEditor
-                  key={made}
-                  label="Description"
-                  initialValue=""
-                  // collapsed, a table's controls fit the dialog's narrow margins
-                  compact={!expanded}
-                  // expanded, it fills the page under the properties
-                  fill={expanded}
-                  placeholder="Add description…"
-                  ref={descriptionRef}
-                />
-              </CreateDialogDescription>
+              {/* keyed by the tasks made: "Create more" starts the next with an empty one */}
+              <CreateDialogDescription
+                entityPill={WorkspaceEntityPill}
+                key={made}
+                // collapsed, a table's controls fit the dialog's narrow margins
+                compact={!expanded}
+                // expanded, it fills the page under the properties
+                fill={expanded}
+                ref={descriptionRef}
+              />
             </CreateDialogFields>
             <CreateDialogProperties
               more={
                 <DropdownMenu>
                   <DropdownMenuTrigger
-                    render={<IconButton size="xs" tone="muted" icon={More} label="More fields" />}
+                    render={<IconButton size="sm" tone="muted" icon={More} label="More fields" />}
                   />
                   <DropdownMenuContent align="end" width="sm">
                     <DropdownMenuItem disabled={showStart} onClick={() => setShowStart(true)}>
@@ -336,7 +333,7 @@ export function CreateTaskDialog({
                   />
                   <span style={{ marginLeft: 'auto' }}>
                     <IconButton
-                      size="xs"
+                      size="sm"
                       tone="muted"
                       icon={Close}
                       label="Don’t schedule time"
@@ -350,13 +347,23 @@ export function CreateTaskDialog({
               <DraftTaskList
                 label="Subtasks"
                 count={subtasks.length}
-                placeholder="Add a subtask…"
-                onAdd={(text) => setSubtasks((list) => [...list, text])}
+                adder={
+                  // the dialog's description is just above: a subtask's title, priority and date
+                  <TaskDraftComposer
+                    label="Add subtask"
+                    placeholder="Subtask title"
+                    description={false}
+                    inDialog
+                    defaults={{ dueDate: dueDate ? toDateString(dueDate) : null }}
+                    onAdd={(draft) => setSubtasks((list) => [...list, draft])}
+                  />
+                }
               >
-                {subtasks.map((text, index) => (
+                {subtasks.map((draft, index) => (
                   <DraftTaskRow
-                    key={`${index}:${text}`}
-                    title={text}
+                    key={`${index}:${draft.title}`}
+                    title={draft.title}
+                    meta={<TaskDraftMeta draft={draft} />}
                     onRemove={() => setSubtasks((list) => list.filter((_, i) => i !== index))}
                   />
                 ))}
@@ -364,9 +371,9 @@ export function CreateTaskDialog({
             )}
           </CreateDialogBody>
           <CreateDialogFooter createMore={createMore} onCreateMoreChange={setCreateMore}>
-            <DialogClose render={<Button variant="ghost" type="button" />}>Cancel</DialogClose>
-            <Button type="submit" disabled={!canCreate}>
-              {parent ? 'Create Subtask' : 'Create Task'}
+            <DialogClose render={<Button type="button" />}>Cancel</DialogClose>
+            <Button type="submit" variant="primary" keys="⌘↵" disabled={!canCreate}>
+              {parent ? 'Create subtask' : 'Create task'}
             </Button>
           </CreateDialogFooter>
         </KeyScope>

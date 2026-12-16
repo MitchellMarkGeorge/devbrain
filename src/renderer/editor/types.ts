@@ -1,10 +1,11 @@
 import type { ComponentType } from 'react';
-import type { TaskStatus, OriginalStart } from '@common/types';
-import type { Swatch } from '@renderer/components';
+import type { NoteId, ProjectId } from '@common/ids';
+import type { TaskStatus, OriginalStart, MentionSourceId } from '@common/types';
+import type { Swatch } from '@renderer/components/ui/SwatchPicker';
 
-// What the editor gets from the app. The editor never imports IPC, React Query or the router: a
-// page renders WorkspaceRichTextEditor (src/renderer/shared/components), which passes the app's;
-// Storybook and tests pass their own.
+// What the editor gets from the app. The editor never imports IPC, React Query or the router: the
+// app provides its host through EditorHostProvider (WorkspaceEditorHostProvider, at the window's
+// root); Storybook and tests provide their own.
 
 export type EditorEntityType = 'task' | 'project' | 'note' | 'event';
 
@@ -79,4 +80,33 @@ export interface EditorHost {
   // text when there is some. The task is only made, not linked in the text. Without it the slash
   // menu has no Task.
   openNewTask?: (title?: string) => void;
+}
+
+/**
+ * Where a task made from an editor's text goes: the project of the page it was written on, and
+ * the note it was written in (`tasks.linkedNoteId`, so the note lists it).
+ */
+export interface NewTaskOptions {
+  projectId?: ProjectId | null;
+  linkedNoteId?: NoteId;
+}
+
+/**
+ * Opens the New task dialog for an editor's "/task", filled in with the editor's project and note
+ * and, when the line had text, that text as the title: the tasks feature's `useCreateTask()`.
+ */
+export type OpenNewTaskDialog = (options: {
+  defaults: NewTaskOptions & { title?: string };
+}) => void;
+
+/** What one editor tells its provider, to be given its host (EditorHostProvider). */
+export interface EditorHostOptions {
+  // the task, project, note or event whose text this is: "@" leaves it out, as nothing mentions
+  // itself. None for an item not created yet (a create dialog's description), which then has no
+  // Turn into task: the task would be made at once, before the item it belongs in
+  ownerId?: MentionSourceId;
+  // where a task made from the editor goes (Turn into task, "/task"): the page's project, its note
+  newTaskOptions?: NewTaskOptions;
+  // opens New task for "/task"; without it there is no "/task"
+  openNewTaskDialog?: OpenNewTaskDialog;
 }

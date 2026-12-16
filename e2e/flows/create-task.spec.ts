@@ -33,7 +33,7 @@ test('new task: a table in the description, Expand into a page and back, then cr
   // it grows into the page's 800px (animated), the footer on its bottom edge all the way
   await expect.poll(async () => (await dialog.boundingBox())!.width).toBe(800);
   const box = (await dialog.boundingBox())!;
-  const create = (await dialog.getByRole('button', { name: 'Create Task' }).boundingBox())!;
+  const create = (await dialog.getByRole('button', { name: 'Create task' }).boundingBox())!;
   expect(box.y + box.height - (create.y + create.height)).toBeLessThan(32);
   // the editor fills the page under the properties (its fill), down to 24px above the footer
   const filled = (await text.boundingBox())!;
@@ -43,7 +43,7 @@ test('new task: a table in the description, Expand into a page and back, then cr
 
   await dialog.getByRole('button', { name: 'Collapse' }).click();
   await expect(dialog.getByRole('cell', { name: 'Desktop' })).toBeVisible();
-  await dialog.getByRole('button', { name: 'Create Task' }).click();
+  await dialog.getByRole('button', { name: 'Create task' }).click();
   await expect(dialog).toBeHidden();
   await expect(window.getByRole('main').getByText('Compare the clients')).toBeVisible();
 });

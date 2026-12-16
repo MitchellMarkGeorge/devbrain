@@ -653,6 +653,17 @@ describe('TaskService — listTasks', () => {
     expect(result[0].id).toBe(early.id);
   });
 
+  it('countTasks counts every task the filter matches, past any page', async () => {
+    for (let i = 0; i < 5; i++) tasks.createTask({ title: `Late ${i}`, dueDate: YESTERDAY_DAY });
+    tasks.createTask({ title: 'Later', dueDate: NEXT_WEEK_DAY });
+    const done = tasks.createTask({ title: 'Done', dueDate: YESTERDAY_DAY });
+    tasks.updateStatus(done.id, TaskStatus.COMPLETED);
+    const overdue = { dueBefore: TOMORROW_DAY, excludeClosed: true };
+    expect(tasks.listTasks(overdue, undefined, { limit: 2 }).items).toHaveLength(2);
+    expect(tasks.countTasks(overdue)).toBe(5);
+    expect(tasks.countTasks()).toBe(7);
+  });
+
   it('filter.dueAfter returns tasks due strictly after the date', async () => {
     const late = tasks.createTask({
       title: 'Late',
@@ -797,6 +808,37 @@ describe('TaskService — listTasks', () => {
     const result = tasks.listTasks({ status: TaskStatus.IN_PROGRESS }).items;
     const ids = result.map((t) => t.id);
     expect(ids).not.toContain(task.id);
+  });
+});
+
+describe('TaskService — listDueBetween', () => {
+  it('lists every task due in the days from start up to end, by due date, unpaged', () => {
+    const start = '2026-06-22' as DateString;
+    const end = '2026-06-29' as DateString;
+    tasks.createTask({ title: 'Before', dueDate: '2026-06-21' as DateString });
+    tasks.createTask({ title: 'On the end', dueDate: end });
+    tasks.createTask({ title: 'Undated' });
+    const late = tasks.createTask({ title: 'Last day', dueDate: '2026-06-28' as DateString });
+    const done = tasks.createTask({
+      title: 'Done first day',
+      dueDate: start,
+      status: TaskStatus.COMPLETED,
+    });
+    const trashed = tasks.createTask({ title: 'Trashed', dueDate: start });
+    archive.archiveTask(trashed.id);
+    // more than a page of tasks.list's, all in one read
+    for (let i = 0; i < 210; i++) {
+      tasks.createTask({ title: `Mid ${i}`, dueDate: '2026-06-25' as DateString });
+    }
+
+    const listed = tasks.listDueBetween(start, end);
+    expect(listed).toHaveLength(212);
+    expect(listed[0].id).toBe(done.id);
+    expect(listed.at(-1)!.id).toBe(late.id);
+    expect(listed.map((t) => t.title)).not.toContain('Before');
+    expect(listed.map((t) => t.title)).not.toContain('On the end');
+    // with the list's details, as tasks.list returns them
+    expect(listed[0]).toHaveProperty('project');
   });
 });
 
@@ -1756,6 +1798,66 @@ describe('TaskService — undated tasks', () => {
     expect(await ids({ dueBefore: toDateString(new Date()) })).toEqual([before.id]);
     expect(await ids({ dueAfter: TOMORROW_DAY })).toEqual([after.id]);
     expect(await ids({ dueOn: TOMORROW_DAY })).toEqual([on.id]);
+  });
+
+  it('filter.upcoming returns the open tasks due after today', async () => {
+    const today = toDateString(new Date());
+    const tomorrow = await dated('Tomorrow', TOMORROW_DAY);
+    const nextWeek = await dated('Next week', NEXT_WEEK_DAY);
+    await dated('Today', today);
+    await dated('Yesterday', YESTERDAY_DAY);
+    await undated('No date');
+    const done = await dated('Done next week', NEXT_WEEK_DAY);
+    tasks.updateStatus(done.id, TaskStatus.COMPLETED);
+    const cancelled = await dated('Cancelled tomorrow', TOMORROW_DAY);
+    tasks.updateStatus(cancelled.id, TaskStatus.CANCELLED);
+
+    const ids = (filter: Parameters<TaskService['listTasks']>[0]) =>
+      tasks
+        .listTasks(filter, { sortBy: 'dueDate', direction: 'asc' }, { limit: 200 })
+        .items.map((t) => t.id);
+
+    expect(ids({ upcoming: { today } })).toEqual([tomorrow.id, nextWeek.id]);
+    // a due filter narrows it rather than replacing its bound: "this week" starts yesterday
+    expect(ids({ upcoming: { today }, dueAfter: YESTERDAY_DAY, dueBefore: NEXT_WEEK_DAY })).toEqual(
+      [tomorrow.id],
+    );
+  });
+
+  it('counts with the same filters it lists with: upcoming, and several statuses', async () => {
+    const today = toDateString(new Date());
+    await dated('Tomorrow', TOMORROW_DAY);
+    await dated('Next week', NEXT_WEEK_DAY);
+    await dated('Today', today);
+    const done = await dated('Done next week', NEXT_WEEK_DAY);
+    tasks.updateStatus(done.id, TaskStatus.COMPLETED);
+    const started = await dated('Started tomorrow', TOMORROW_DAY);
+    tasks.updateStatus(started.id, TaskStatus.IN_PROGRESS);
+
+    const listed = (filter: Parameters<TaskService['listTasks']>[0]) =>
+      tasks.listTasks(filter, undefined, { limit: 200 }).items.length;
+    for (const filter of [
+      { upcoming: { today } },
+      { status: [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED] },
+      { upcoming: { today }, status: [TaskStatus.IN_PROGRESS] },
+    ]) {
+      expect(tasks.countTasks(filter)).toBe(listed(filter));
+    }
+    expect(tasks.countTasks({ upcoming: { today } })).toBe(3);
+    expect(tasks.countTasks({ upcoming: { today }, status: [TaskStatus.IN_PROGRESS] })).toBe(1);
+  });
+
+  it('filter.status takes several statuses', async () => {
+    const started = tasks.createTask({ title: 'Started', status: TaskStatus.IN_PROGRESS });
+    const done = tasks.createTask({ title: 'Done', status: TaskStatus.COMPLETED });
+    tasks.createTask({ title: 'Not started', status: TaskStatus.NOT_STARTED });
+    const ids = tasks
+      .listTasks({ status: [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED] }, undefined, {
+        limit: 200,
+      })
+      .items.map((t) => t.id);
+    expect(ids.sort()).toEqual([started.id, done.id].sort());
+    expect(tasks.listTasks({ status: [] }).items).toEqual([]);
   });
 
   it('filter.noDueDate returns only the undated tasks', async () => {

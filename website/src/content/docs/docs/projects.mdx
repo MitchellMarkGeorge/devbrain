@@ -19,23 +19,27 @@ shows how far along it is.
 Show your projects as a **List** or as **Cards**, from **Display** in the toolbar. Each shows its colour, status, progress (the
 share of its tasks completed) and its due date, or the day it was completed.
 
-- **Status** is Active by default, so projects that are not started, on hold or completed are
-  hidden until you pick **All** or that status.
+- The views at the top choose which projects show: **Active** (the default), **Not started**,
+  **On hold**, **Completed** or **All**. In the list, **All** groups the projects by status;
+  to list them without groups, set **Group by** to **None** in **Display**.
 - The **Filter** button, beside **Display**, narrows the list further:
   - **Due**: **Overdue** (past its due date and not completed), **This week**, **This month** or
     **No due date**. This week is today and the next six days; this month is today and the next 29.
   - **Source**: **Local** or **Synced** from Linear.
 - **Sort by** in **Display**: **Due date** (the default, soonest first, projects with no due date
   last), **Status**, **Last updated** or **Created**.
-- Right-click a project to open it, favourite it or move it to the trash. In the list, select
-  several to change their status or favourite them together.
+- Right-click a project to open it, change its status or due date, favourite it or move it to the
+  trash. In the list, select
+  several to change their status or due date, favourite them, or move them to the trash together,
+  from the bar at the bottom.
 
 ## Creating a project
 
 Choose **New project** in the title bar's **+** menu. The dialog is laid out like the project's
 overview: pick its colour from the folder at the top, give it a name, a status and start and due
 dates, then write its description, a brief or your first ideas, as you would on the project's
-page. Under it, list tasks to create in the project. **Create Project** opens the new project.
+page. Under it, **+ Add task** lists tasks to create in the project, each with its own priority
+and due date. **Create project** opens the new project.
 
 You can also turn a task into a project: **Convert to project** in the task's **…** menu. Its
 subtasks become the project's tasks.
@@ -53,36 +57,40 @@ tasks in the trash don't count, and a project with no tasks is at 0%.
 
 <DocsScreenshot
   page="project"
-  alt="A project's Overview: name, status, dates and time left, its description, and a side panel with progress by status and the project's notes"
+  alt="A project's Overview: its name and description, its status, dates and progress beside them, and the tasks up next"
   focusX={0.2}
 />
 
-The page has three tabs.
+The page has three tabs at the top: **Overview**, **Tasks** and **Notes**.
 
 ### Overview
 
-The project as a document: its name, status, **start → due** dates with the time left ("12 days
-left", "2 days overdue"), what mentions it ("2 mentions", see
-[Mentioned in](/docs/notes/#mentioned-in)), and its description. The description is the body of the
-page: write what the project is for, what done looks like and what you've decided, so you can
-pick it back up later.
+The project as a document: its name and its description, the body of the page. Write what the
+project is for, what done looks like and what you've decided, so you can pick it back up later.
+Under it, **Up next** lists its open tasks, those in progress first; **Notes**, the three you
+edited last; and **Mentioned in**, what mentions it (see
+[Mentioned in](/docs/notes/#mentioned-in)). **All tasks** and **All notes** open their tabs.
 
-On the right, **Progress** shows the percentage and how many tasks are Completed, In progress, Not
-started and overdue; click a line to see those tasks in the Tasks tab, or **+** to add a task to
-the project. **Notes** lists the project's latest notes, with a **+** for a new one.
+Beside it, as on a task's page, its properties: its status, start and due dates (the due date
+turns red once it's passed), and its progress, the share of its tasks completed ("3 of 12 · 25%");
+click it to see the tasks. When some tasks are overdue, **Overdue** says how many; click it to see
+them. A project from Linear has a **Linear** section: a link to it there, and when it last synced. **+ Add** adds a date it doesn't have yet, and on a
+project with no tasks, **Move tasks here** shows your tasks that aren't in any project.
 
-Click the coloured folder to change the project's colour. A new, empty project has a **Move Tasks
-Here** button under Progress, which shows your tasks that aren't in any project.
+In a narrow window these sit under the name as a row of pills instead. Click the coloured folder
+to change the project's colour.
 
 ### Tasks
 
-The project's tasks, with everything the [Tasks page](/docs/tasks/#the-tasks-page) has: the list
-(grouped or not) and the board, filters and sorting. It's grouped by status at first, and **New
-Task** files the task in this project.
+The project's tasks, completed ones too, with everything the
+[Tasks page](/docs/tasks/#the-tasks-page) has: the list (grouped or not) and the board, filters and
+sorting, and selecting several to change them together. It's grouped by status at first. **New
+task** in the project's **…** menu files a task in this project.
 
 ### Notes
 
-The project's notes as cards, most recently edited first, with **New Note**.
+The project's notes as a list, most recently edited first, with **New note**. Select several to move
+them to another project, favourite them or move them to the trash together.
 
 ### The project's … menu
 
@@ -93,7 +101,7 @@ The project's notes as cards, most recently edited first, with **New Note**.
 
 - A task: its **Project** property, or **Move** with several selected.
 - A note: **+ Add to project** under its title.
-- From [Home](/docs/home/#quick-capture): type `#Project name` in the capture box.
+- From [Home](/docs/home/#quick-capture): pick it in the capture box's **Project** picker.
 
 ## Deleting a project
 

@@ -35,7 +35,7 @@ export const Range: Story = {
   },
 };
 
-/** A range across weeks: its ends on `secondary`, the days between as `accent` squares */
+/** A range across weeks: its ends on `secondary`, the days between as `item-hover` squares */
 export const RangeAcrossWeeks: Story = {
   render: (args) => {
     const [range, setRange] = useState<DateRange | undefined>({
@@ -45,6 +45,22 @@ export const RangeAcrossWeeks: Story = {
     return <Calendar {...args} mode="range" selected={range} onSelect={setRange} />;
   },
 };
+
+/**
+ * Today inside a range: it keeps its red chip with the white number on the band (a red number on
+ * the band's fill was under 4.5:1)
+ */
+export const TodayInRange: Story = {
+  render: (args) => {
+    const [range, setRange] = useState<DateRange | undefined>({
+      from: new Date(2026, 5, 19),
+      to: new Date(2026, 5, 25),
+    });
+    return <Calendar {...args} mode="range" selected={range} onSelect={setRange} />;
+  },
+};
+
+export const TodayInRangeLight: Story = { ...TodayInRange, globals: { theme: 'light' } };
 
 /** A range that starts and ends on the same day */
 export const OneDayRange: Story = {
@@ -64,14 +80,33 @@ export const OnCard: Story = {
         display: 'inline-block',
         padding: 12,
         borderRadius: 'var(--radius-lg)',
-        background: 'var(--popover)',
-        boxShadow: '0 0 0 1px var(--edge), var(--shadow-md)',
+        background: 'var(--dialog)',
+        boxShadow: 'var(--shadow-dialog)',
       }}
     >
       <Calendar today={TODAY} defaultMonth={TODAY} mode="single" selected={new Date(2026, 5, 24)} />
     </div>
   ),
 };
+
+/** Today chosen: the red chip keeps, with a red ring around it */
+export const TodaySelected: Story = {
+  args: { variant: 'picker', mode: 'single', selected: TODAY },
+};
+
+/**
+ * The week a view shows, on a band (`band`): the calendar page's month popover. Today keeps its
+ * chip; a click picks a day without filling it
+ */
+export const Band: Story = {
+  args: {
+    mode: 'single',
+    band: { from: new Date(2026, 5, 22), to: new Date(2026, 5, 28) },
+  },
+};
+
+/** The same in the light theme */
+export const BandLight: Story = { ...Band, globals: { theme: 'light' } };
 
 /** The date pickers' layout: ‹ June 2026 › with the month centred */
 export const Picker: Story = {
@@ -98,3 +133,9 @@ export const PickerTwoMonths: Story = {
     );
   },
 };
+
+/**
+ * Reduced motion (the toolbar's Motion › Reduced): it opens and closes with no growth, slide or
+ * fade, and ends the same.
+ */
+export const ReducedMotion: Story = { ...Picker, globals: { motion: 'reduce' } };

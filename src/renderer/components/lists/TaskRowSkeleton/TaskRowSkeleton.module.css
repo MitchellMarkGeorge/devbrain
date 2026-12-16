@@ -44,7 +44,7 @@
   }
   .line {
     height: 12px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
   }
   .pill {
     height: 20px;

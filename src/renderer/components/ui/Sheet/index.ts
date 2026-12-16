@@ -6,10 +6,10 @@ export {
   SheetContent,
   SheetDescription,
   SheetDivider,
-  SheetFooter,
   SheetHeader,
   SheetItemHead,
   SheetItemTitle,
+  SheetItemTitleInput,
   SheetTitle,
   SheetTrigger,
   sheetVariants,
@@ -17,5 +17,6 @@ export {
   type SheetContentProps,
   type SheetHeaderProps,
   type SheetItemTitleProps,
+  type SheetItemTitleInputProps,
   type SheetProps,
 } from './Sheet';

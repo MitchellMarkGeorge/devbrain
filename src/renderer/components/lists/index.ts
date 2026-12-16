@@ -10,7 +10,6 @@ export * from './NoteList';
 export * from './NoteRow';
 export * from './ProjectList';
 export * from './ProjectRow';
-export * from './QuickAddRow';
 export * from './SelectionBar';
 export * from './TaskList';
 export * from './TaskRow';

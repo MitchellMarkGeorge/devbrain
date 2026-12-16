@@ -1,0 +1,25 @@
+/*
+ * a trashed item's status under its title: the group band behind just its text, as quiet as the
+ * lines beside it ("Subtask of", "Edited …"), with only the can in the danger colour; set apart
+ * without the capsule of a pill, which would ask to be clicked
+ */
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  width: fit-content;
+  min-width: 0;
+  padding: var(--space-0-5) var(--space-2) var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-md);
+  background: var(--group-band);
+  color: var(--muted-foreground);
+  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+}
+.icon {
+  flex: none;
+  color: var(--danger);
+}
+/* Delete forever: a destructive ghost in the title bar's quiet grey until pointed at */
+.delete:not(:hover, :active) {
+  color: var(--muted-foreground);
+}

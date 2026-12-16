@@ -18,31 +18,56 @@ the same name, and builds only on the groups listed before it:
    groups above.
 4. **Feature groups** (`shell/`, `lists/`, `board/`, `detail/`, `editor/`, `calendar/`, `home/`,
    `projects/`, `notes/`, `integrations/`, `settings/`, `onboarding/`): the pieces of one area of
-   the app. They use everything above, and another feature group's component when they compose it
-   (`ProjectHeader` shows the `detail/` `DateRange`).
+   the app. They use everything above, and another feature group's component when they compose it.
 
 ESLint enforces steps 2 and 3 (`eslint.config.js`); stories may import anything.
 
-| Folder          | Storybook    | Components                                                                                                                                                                                                                                               |
-| --------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `layout/`       | Layout       | Text, Heading, Flex, Stack, Grid, Box, VisuallyHidden, Inert                                                                                                                                                                                             |
-| `ui/`           | UI           | Button, IconButton, ButtonGroup, Input, Textarea, Field, Checkbox, Switch, ToggleGroup, Tabs, Select, SwatchPicker                                                                                                                                       |
-|                 |              | DropdownMenu, ContextMenu, Command, Calendar, DatePicker, DateRangePicker                                                                                                                                                                                |
-|                 |              | Tooltip, Popover, Dialog, ConfirmDialog, Sheet, Toast                                                                                                                                                                                                    |
-|                 |              | Card, Badge, Kbd, Separator, Skeleton (and the card skeletons), Progress, ProgressRing, Breadcrumb, EmptyState (and EmptyIllustration), ScrollArea, Icon, ColourBar, SwatchDot, Logomark                                                                 |
-| `entities/`     | Entities     | StatusIcon, PriorityIcon, HealthIcon, ProjectStatusIcon, StatusMenu, PriorityMenu, ProjectPicker, EntityPill, EntityHoverCard (and PillHoverCard), SourcePill, SyncedBadge, ProviderLogo, ProviderTile, WorkspaceTile                                    |
-| `shell/`        | Shell        | AppShell, WorkspaceShell, WindowBar, Sidebar, WorkspaceSwitcher, SyncStatus, Page, CardGrid, VirtualCardGrid                                                                                                                                             |
-| `lists/`        | Lists        | ListRow, TaskRow, TaskList, NoteList, NoteRow, ProjectList, ProjectRow, TrashRow, LinkedTaskRow, MentionRow, MentionList, QuickAddRow, DraftTaskRow, TaskRowSkeleton, GroupHeading, SelectionBar, ListToolbar (ListStatusChip, ListFilters, ListDisplay) |
-| `board/`        | Board        | BoardCard, BoardColumn                                                                                                                                                                                                                                   |
-| `detail/`       | Detail       | PropertyRow, DetailRow, DetailSection, MentionsSection (and MentionsPill), PillPopover, DateRange, TaskNoteCard, AddSlot, CarriedTasksLine, CreateDialog                                                                                                 |
-| `editor/`       | Editor       | EditorContent, FormatToolbar, LinkToolbar, TurnIntoMenu, ColourMenu, SlashMenu, MentionMenu, Callout, CodeBlock, TableHandle, TableMenu, TableToolbar, TableSizePicker                                                                                   |
-| `calendar/`     | Calendar     | CalendarView, EventBlock, CalendarAgenda, CalendarUpNext                                                                                                                                                                                                 |
-| `home/`         | Home         | CaptureBox, HomeBackdrop, HomeRow, HomeSection (and HomeCards), SetupRow                                                                                                                                                                                 |
-| `projects/`     | Projects     | ProjectCard, ProjectHeader                                                                                                                                                                                                                               |
-| `notes/`        | Notes        | NoteCard                                                                                                                                                                                                                                                 |
-| `integrations/` | Integrations | IntegrationCard, AccountStatus, SourceRow                                                                                                                                                                                                                |
-| `settings/`     | Settings     | SettingsGroup                                                                                                                                                                                                                                            |
-| `onboarding/`   | Onboarding   | WorkspaceListItem                                                                                                                                                                                                                                        |
+**Components never reach the app themselves.** No component imports IPC (`@renderer/ipc`), the
+router, React Query or the app's code (`features`, `shared`, `sheets`, `app`, `layouts`), and
+neither does `src/renderer/editor`. They are still DevBrain's components, not a
+neutral kit: what needs the workspace reaches them through a context the app provides once, at
+the window's root, and the component reads it like any other:
+
+- the date formats and the time format: `FormatProvider` (`lib/format.tsx`), `useFormat()`;
+- an entity pill's hover card: `PillHoverCardsProvider` (`entities/EntityHoverCard`), filled by
+  the app's `PillCardsProvider`;
+- the rich text editor's host ("@" search, opening links and items, Turn into task):
+  `EditorHostProvider` (`src/renderer/editor`), filled by the app's
+  `WorkspaceEditorHostProvider`. A component that shows a description renders `RichTextEditor`
+  itself (`CreateDialogDescription`, `TaskComposer`'s description) and takes the editor's few
+  props of its own (`ownerId`, `newTaskOptions`, `openNewTaskDialog`, `placeholder`, `compact`,
+  `fill`) as ordinary props, with `entityPill`, which draws its pills (the app passes
+  `WorkspaceEntityPill`, stories `StoryEntityPill`); it never takes the editor as a slot. The editor imports components
+  from their folders, not this barrel, which would import it back.
+
+Each has a default outside its provider, so a component never crashes without one; Storybook's
+preview provides each (`.storybook/preview.tsx`; the editor's over a stand-in workspace,
+`editor/story-host.tsx`). A slot stays a slot where callers genuinely put different things in it
+(a `Page`'s `actions`). What a click does stays a prop, even
+where every page passes the same thing: a row's or card's `onOpen` (a page, a sheet or a link) and
+its pills' `onOpenEntity` (the app's `useOpenEntity()`), a "Mentioned in" row's `onOpen`. Context
+is for what the editor and every date need, not for callbacks a page can pass.
+
+| Folder          | Storybook    | Components                                                                                                                                                                                                                                                                                                          |
+| --------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layout/`       | Layout       | Text, Heading, Flex, Stack, Grid, Box, VisuallyHidden, Inert                                                                                                                                                                                                                                                        |
+| `ui/`           | UI           | Button, IconButton, Input, Textarea, Field, Checkbox, Radio (and RadioGroup), Switch, ToggleGroup, Select, SwatchPicker                                                                                                                                                                                             |
+|                 |              | DropdownMenu, ContextMenu, Command, Calendar, DatePicker, DateRangePicker                                                                                                                                                                                                                                           |
+|                 |              | Tooltip, Popover, Dialog, ConfirmDialog, Sheet, Toast                                                                                                                                                                                                                                                               |
+|                 |              | Card, Badge, Kbd, Separator, Skeleton, Spinner, Progress, ProgressRing, EmptyState (and EmptyIllustration), ScrollArea, Icon, ColourBar, SwatchDot, Logomark                                                                                                                                                        |
+| `entities/`     | Entities     | StatusIcon, PriorityIcon, HealthIcon, ProjectStatusIcon, StatusMenu, PriorityMenu, ProjectPicker, EntityPill, EntityHoverCard (and PillHoverCard), SourcePill, SyncedBadge, ProviderLogo, ProviderTile, WorkspaceTile                                                                                               |
+| `shell/`        | Shell        | AppShell, WorkspaceShell, WindowBar, Sidebar, WorkspaceSwitcher, SyncStatus, Page, CardGrid, VirtualCardGrid                                                                                                                                                                                                        |
+| `lists/`        | Lists        | ListRow (and ListRowSkeleton), TaskRow, TaskList, NoteList, NoteRow, ProjectList, ProjectRow, TrashRow (each with its skeleton), LinkedTaskRow, MentionRow, MentionList, DraftTaskRow, TaskRowSkeleton, GroupHeading, SelectionBar (SelectionBarAction), ListToolbar (ListFilterRow, ListFilterButton, ListDisplay) |
+| `board/`        | Board        | BoardCard, BoardColumn                                                                                                                                                                                                                                                                                              |
+| `detail/`       | Detail       | PropertyRow, DetailSection, MentionsSection (and MentionsPill), PillPopover, DateRange, TaskNoteCard, AddSlot, CarriedTasksLine, CreateDialog                                                                                                                                                                       |
+| `editor/`       | Editor       | EditorContent, FormatToolbar, LinkToolbar, TurnIntoMenu, ColourMenu, SlashMenu, MentionMenu, Callout, CodeBlock, TableHandle, TableMenu, TableToolbar, TableSizePicker                                                                                                                                              |
+| `calendar/`     | Calendar     | CalendarView, EventBlock, CalendarCard, CalendarAgenda                                                                                                                                                                                                                                                              |
+| `home/`         | Home         | CaptureBox, HomeBackdrop, HomeRow, HomeSection (and HomeCards), SetupRow                                                                                                                                                                                                                                            |
+| `projects/`     | Projects     | ProjectCard                                                                                                                                                                                                                                                                                                         |
+| `notes/`        | Notes        | NoteCard (and NoteCardSkeleton)                                                                                                                                                                                                                                                                                     |
+| `integrations/` | Integrations | IntegrationRow, AccountRow (and AddAccountRow), Status, IntegrationNotice                                                                                                                                                                                                                                           |
+| `settings/`     | Settings     | SettingsGroup (SettingsSection, SettingsRow), ThemePicker                                                                                                                                                                                                                                                           |
+| `onboarding/`   | Onboarding   | WorkspaceListItem                                                                                                                                                                                                                                                                                                   |
 
 Also here:
 
@@ -144,11 +169,13 @@ outside `components/` imports from the barrel (`import { Button } from '../compo
 - **Icons come from `ui/icons.ts`**, under DevBrain's names (`Projects`, `Filter`, `Delete`),
   never from an icon set directly: a change of set then touches that one file. Add an icon there
   under a name saying what it means; give a glyph a second name when it means something else in
-  another place. They're Lucide today, drawn at stroke 1.75 via `Icon`
+  another place. They're Hugeicons' stroke rounded set, drawn at its 1.5 stroke via `Icon`
   (`<Icon icon={Projects} size={12} />`). Components that take an icon accept an `IconSource`: one
   of those icons (`icon={Projects}`) or a node, drawn with `renderIcon(icon, size)`.
-- **Focus** is shadcn's ring: `border-color: var(--ring)` and
-  `box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent)` on `:focus-visible`.
+- **Focus** is `shadow-focus` on `:focus-visible` (2px of the panel, then 2px of the accent,
+  outside the edge) for the components moved to Quiet (the buttons, segmented controls and pills);
+  the rest keep shadcn's ring until their step: `border-color: var(--ring)` and
+  `box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent)`.
 - **Theme.** Colours come from tokens, which switch with the theme on their own. A rule that must
   differ by theme (rare) is written twice, so it follows both the system setting and a pinned
   `data-theme` (what Storybook's toggle sets):

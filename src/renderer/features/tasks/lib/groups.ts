@@ -9,15 +9,15 @@ import {
   focusPeriodSince,
   periodLabel,
   PRIORITY_OF,
-  STATUS_OF,
+  statusesOf,
   type ResolvedTasksSearch,
   type TaskFilter,
 } from '../api/search';
 import { DUE_FILTER_LABELS } from '../components/views/TasksToolbar';
 
 // The group view's groups (docs/renderer/implementation-plan.md, "How the infinite lists work" ›
-// The group view): a fixed set for status, priority and due date, the workspace's projects (and
-// "No project") for project. Each has the filter its own `tasks.list` adds to the page's.
+// The group view): a fixed set for status, priority and due date, the projects with tasks the
+// page lists, paged by core (and "No project"), for project. Each has the filter its own `tasks.list` adds to the page's.
 
 /** What a group's heading draws, besides its counts. */
 export interface GroupLook {
@@ -52,26 +52,16 @@ export interface TaskGroupDef {
   projectId?: ProjectId;
 }
 
+// the status grouping's order: what you are working on first (the board's columns keep the
+// workflow's order, Not started first)
 const STATUSES = [
-  TaskStatus.NOT_STARTED,
   TaskStatus.IN_PROGRESS,
+  TaskStatus.NOT_STARTED,
   TaskStatus.COMPLETED,
   TaskStatus.CANCELLED,
 ];
 // No priority last: only synced tasks have it, so it is usually empty and drops out
 const PRIORITIES = [TaskPriority.HIGH, TaskPriority.MEDIUM, TaskPriority.LOW, TaskPriority.NONE];
-
-/** The statuses the page's status filter lets through, in order. */
-export function statusesFor(resolved: ResolvedTasksSearch): TaskStatus[] {
-  switch (resolved.status) {
-    case 'open':
-      return [TaskStatus.NOT_STARTED, TaskStatus.IN_PROGRESS];
-    case 'all':
-      return [TaskStatus.NOT_STARTED, TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED];
-    default:
-      return [STATUS_OF[resolved.status]];
-  }
-}
 
 const DUE_BUCKETS = [
   { key: 'overdue', label: 'Overdue' },
@@ -105,12 +95,17 @@ export const focusGroupId = (bucket: FocusBucket) => `focus:${bucket}`;
  */
 export const PRIMED_GROUPS = 12;
 
+/**
+ * The view's groups. Grouped by project, `projects` are the project groups loaded so far
+ * (`projectGroupsQuery`); while `moreProjects` are to come, "No project", which goes last, waits.
+ */
 export function groupDefs(
   resolved: ResolvedTasksSearch,
   today: Date,
   projects: readonly Project[],
+  moreProjects = false,
 ): TaskGroupDef[] {
-  const defs = groupingDefs(resolved, today, projects);
+  const defs = groupingDefs(resolved, today, projects, moreProjects);
   if (resolved.scope !== 'focus') return defs;
   // On the Focus page, a task added under a heading must be in the period to show there: due
   // today, unless the group dates it itself.
@@ -123,6 +118,7 @@ function groupingDefs(
   resolved: ResolvedTasksSearch,
   today: Date,
   projects: readonly Project[],
+  moreProjects: boolean,
 ): TaskGroupDef[] {
   switch (resolved.groupBy) {
     case 'focus': {
@@ -144,15 +140,13 @@ function groupingDefs(
       }));
     }
     case 'status':
-      return statusesFor(resolved)
-        .filter((status) => STATUSES.includes(status))
-        .map((status) => ({
-          id: `status:${status}`,
-          label: TASK_STATUS_LABELS[status],
-          look: { icon: 'status', status },
-          filter: { status, excludeClosed: undefined },
-          defaults: { status },
-        }));
+      return STATUSES.filter((status) => statusesOf(resolved).includes(status)).map((status) => ({
+        id: `status:${status}`,
+        label: TASK_STATUS_LABELS[status],
+        look: { icon: 'status', status },
+        filter: { status, excludeClosed: undefined },
+        defaults: { status },
+      }));
     case 'priority':
       // filtered to some priorities: a group for each of those only
       return PRIORITIES.filter(
@@ -180,7 +174,7 @@ function groupingDefs(
         ];
       }
       // Earlier holds closed tasks: no group when the status filter lets none through
-      const closed = statusesFor(resolved).some(
+      const closed = statusesOf(resolved).some(
         (status) => status === TaskStatus.COMPLETED || status === TaskStatus.CANCELLED,
       );
       return DUE_BUCKETS.filter(({ key }) => key !== 'earlier' || closed).map(({ key, label }) => ({
@@ -219,7 +213,7 @@ function groupingDefs(
             projectId: project.id,
           }),
         ),
-        ...(chosen.length === 0 || chosen.includes('none') ? [none] : []),
+        ...(!moreProjects && (chosen.length === 0 || chosen.includes('none')) ? [none] : []),
       ];
     }
   }

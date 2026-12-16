@@ -4,7 +4,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Calendar, Alert, Time, Notes, Projects, Minus } from '../../ui/icons';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { StatusIcon } from '../../entities/StatusIcon';
-import { GroupHeading } from './GroupHeading';
+import { GroupHeading, GroupHeadingSkeleton } from './GroupHeading';
 
 const meta = {
   title: 'Lists/GroupHeading',
@@ -29,12 +29,19 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-/** "+" shows while the band is hovered or holds focus. */
+/** The "+" at the band's end adds a task to the group; date groups leave it out. */
 export const WithAdd: Story = { args: { onAddTask: () => {} } };
+
+/** A group that is only a date (the notes' Today, Yesterday): no glyph, and no "+". */
+export const DateOnly: Story = {
+  render: () => (
+    <GroupHeading label="Yesterday" icon={null} count={3} onCollapsedChange={() => {}} />
+  ),
+};
 
 /**
  * One heading per way the list groups: project, status, priority, due date, linked event or note.
- * A group with a colour tints its band; Not started, No priority, This week and a note stay neutral.
+ * Every band is the same neutral fill; a group's colour is only on its 14px glyph or bar.
  */
 export const Kinds: Story = {
   render: () => (
@@ -82,3 +89,32 @@ export const Collapsible: Story = {
 };
 
 export const Collapsed: Story = { args: { collapsed: true, onCollapsedChange: () => {} } };
+
+/** The kinds in dark and light, for side-by-side checks. */
+export const KindsDark: Story = {
+  name: 'Kinds (dark)',
+  globals: { theme: 'dark' },
+  render: Kinds.render,
+};
+export const KindsLight: Story = {
+  name: 'Kinds (light)',
+  globals: { theme: 'light' },
+  render: Kinds.render,
+};
+
+/** Reduced motion: the chevron turns at once as the group folds. */
+export const ReducedMotion: Story = {
+  ...Collapsible,
+  name: 'Reduced motion',
+  globals: { motion: 'reduce' },
+};
+
+/** `GroupHeadingSkeleton`: the band while a grouped list loads, its glyph, label and count as bars */
+export const Skeleton: Story = {
+  render: () => (
+    <div style={{ display: 'flex', flexDirection: 'column', width: 480 }}>
+      <GroupHeadingSkeleton labelWidth={88} />
+      <GroupHeadingSkeleton labelWidth={72} />
+    </div>
+  ),
+};

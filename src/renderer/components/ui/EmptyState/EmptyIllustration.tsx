@@ -5,18 +5,24 @@ import styles from './EmptyIllustration.module.css';
 /** The drawings, named by the object drawn: a page picks the one for what it lists. */
 export type EmptyIllustrationName =
   | 'checklist'
+  | 'focus'
   | 'pages'
   | 'box'
   | 'calendar'
   | 'bin'
   | 'search'
   | 'filter'
-  | 'broken-page';
+  | 'broken-page'
+  | 'warning';
 
 export interface EmptyIllustrationProps extends Omit<ComponentPropsWithoutRef<'svg'>, 'name'> {
-  /** `checklist` for tasks, `pages` for notes, `box` for projects, `bin` for the trash */
+  /** `checklist` for tasks, `focus` for Focus, `pages` for notes, `box` for projects, `bin` for the trash */
   name: EmptyIllustrationName;
+  /** `default`: 80 x 64, on a page; `sm`: 64 x 52, in a dialog (⌘K with nothing found) */
+  size?: 'default' | 'sm';
 }
+
+const SIZES = { default: [80, 64], sm: [64, 52] } as const;
 
 const CX = 40;
 const COS = 0.866;
@@ -74,6 +80,25 @@ function Checklist() {
         <path d="M-3 0H11" />
         <circle cx={-10} cy={9} r={3} />
         <path d="M-3 9H9" />
+      </Plate>
+    </>
+  );
+}
+
+/**
+ * Focus's target (the sidebar's Focus icon) lying on the stack of sheets: its ring, the four
+ * ticks of a sight, and the bullseye dashed, as nothing is in it.
+ */
+function Focus() {
+  const cy = 38;
+  return (
+    <>
+      <Plate w={36} h={36} cy={cy} faint />
+      <Plate w={36} h={36} z={5} cy={cy} faint />
+      <Plate w={36} h={36} z={10} cy={cy}>
+        <circle r={11} />
+        <circle r={5} className={cn(styles.faint, styles.dashed)} />
+        <path d="M0 -16V-12.5M0 12.5V16M-16 0H-12.5M12.5 0H16" />
       </Plate>
     </>
   );
@@ -209,8 +234,28 @@ function BrokenPage() {
   );
 }
 
+/**
+ * A warning sign standing over the stack of sheets, their rows dashed: what was there couldn't be
+ * read. Drawn as `Filter` is, the sign upright over the sheets.
+ */
+function Warning() {
+  const cy = 43;
+  return (
+    <>
+      <Plate w={36} h={36} cy={cy} faint />
+      <Plate w={36} h={36} z={5} cy={cy}>
+        <path d="M-11 -2H11M-11 5H11M-11 12H11" className={cn(styles.faint, styles.dashed)} />
+      </Plate>
+      <path d="M40 6L52.5 28H27.5Z" className={styles.surface} />
+      <path d="M40 13.5V20" />
+      <circle cx={40} cy={24} r={1} className={styles.solid} />
+    </>
+  );
+}
+
 const DRAWINGS: Record<EmptyIllustrationName, () => ReactNode> = {
   checklist: Checklist,
+  focus: Focus,
   pages: Pages,
   box: Box,
   calendar: CalendarSheet,
@@ -218,19 +263,27 @@ const DRAWINGS: Record<EmptyIllustrationName, () => ReactNode> = {
   search: Search,
   filter: Filter,
   'broken-page': BrokenPage,
+  warning: Warning,
 };
 
 /**
- * The drawing of an `EmptyState`: one object in outline, 80 x 64, in `muted-foreground`. It is
+ * The drawing of an `EmptyState`: one object in outline, 80 x 64 (64 x 52 at `sm`), in
+ * `muted-foreground`, its lines 1.5px at either size. It is
  * decoration (hidden from assistive technology); the title beside it says what is empty.
  */
-export function EmptyIllustration({ name, className, ...props }: EmptyIllustrationProps) {
+export function EmptyIllustration({
+  name,
+  size = 'default',
+  className,
+  ...props
+}: EmptyIllustrationProps) {
   const Drawing = DRAWINGS[name];
+  const [width, height] = SIZES[size];
   return (
     <svg
       viewBox="0 0 80 64"
-      width={80}
-      height={64}
+      width={width}
+      height={height}
       aria-hidden
       className={cn(styles.illustration, className)}
       {...props}

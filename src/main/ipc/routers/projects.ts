@@ -8,10 +8,12 @@ import {
   type ProjectListItem,
   type ProjectStats,
   ProjectStatus,
+  settablePrioritySchema,
 } from '@common/types';
 import { wsProcedure } from '../procedures';
 import { t } from '../trpc';
 import { zId, zPageFields } from '../zod';
+import { taskFilterSchema } from './tasks';
 
 // The workspace's active projects; list returns each with its task counts (`stats`). A synced project is read-only: its writes fail with
 // external_read_only.
@@ -34,6 +36,8 @@ export const projectsRouter = t.router({
             status: status.optional(),
             excludeCompleted: z.boolean().optional(),
             origin: z.enum(['local', 'external']).optional(),
+            // the projects with a task matching this filter: the task view's project groups
+            withTasks: taskFilterSchema.optional(),
           })
           .optional(),
         sort: z
@@ -70,7 +74,17 @@ export const projectsRouter = t.router({
         color: hexColorSchema.optional(),
         status: status.optional(),
         // the project's first tasks, created with it, all or none
-        tasks: z.array(z.object({ title })).max(100).optional(),
+        tasks: z
+          .array(
+            z.object({
+              title,
+              description: z.string().optional(),
+              priority: settablePrioritySchema.optional(),
+              dueDate: dateStringSchema.nullable().optional(),
+            }),
+          )
+          .max(100)
+          .optional(),
       }),
     )
     .mutation(({ ctx, input }): Project => ctx.workspace.projects.createProject(input)),

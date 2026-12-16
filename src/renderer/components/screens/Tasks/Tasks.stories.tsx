@@ -3,11 +3,12 @@ import { TaskStatus } from '@common/types';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Projects } from '../../ui/icons';
 import { Board, BoardColumn } from '../../board/BoardColumn';
-import { DemoToolbarEnd, DemoToolbarStart } from '../../lists/ListToolbar/fixtures';
+import { DemoHeader } from '../../lists/ListToolbar/fixtures';
 import { GroupHeading } from '../../lists/GroupHeading';
-import { SelectionBar } from '../../lists/SelectionBar';
+import { SelectionBar, SelectionBarAction } from '../../lists/SelectionBar';
+import { Calendar as DueIcon, Flag, ImportExport, Status as StatusGlyph } from '../../ui/icons';
 import { TaskList } from '../../lists/TaskList';
-import { PageContent, PageToolbar } from '../../shell/Page';
+import { PageContent } from '../../shell/Page';
 import { ScreenFrame } from '../Shell/AppFrame';
 import { BOARD, GROUPS, LIST_TASKS } from './data';
 
@@ -34,15 +35,10 @@ function TasksFrame({
 }) {
   return (
     <ScreenFrame page="Tasks" title="Tasks">
-      <PageToolbar
-        start={<DemoToolbarStart list="tasks" status={filter === 'All' ? 'all' : undefined} />}
-        end={
-          <DemoToolbarEnd
-            list="tasks"
-            layout={view === 'board' ? 'board' : 'list'}
-            groupBy={groupBy ? groupBy.toLowerCase() : undefined}
-          />
-        }
+      <DemoHeader
+        view={filter === 'All' ? 'all' : 'open'}
+        layout={view === 'board' ? 'board' : 'list'}
+        groupBy={groupBy ? groupBy.toLowerCase() : undefined}
       />
       {/* positioned, for the pinned selection bar */}
       <PageContent layout="list" style={{ position: 'relative' }}>
@@ -71,6 +67,14 @@ function PinnedSelectionBar({ count, onClear }: { count: number; onClear: () => 
         count={count}
         floating={false}
         style={{ pointerEvents: 'auto' }}
+        actions={
+          <>
+            <SelectionBarAction icon={StatusGlyph} label="Status" keys="S" />
+            <SelectionBarAction icon={Flag} label="Priority" keys="P" />
+            <SelectionBarAction icon={DueIcon} label="Due" keys="D" />
+            <SelectionBarAction icon={ImportExport} label="Move" keys="M" />
+          </>
+        }
         onClear={onClear}
       />
     </div>

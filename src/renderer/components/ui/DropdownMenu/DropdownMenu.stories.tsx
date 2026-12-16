@@ -152,7 +152,7 @@ function SortMenu(props: { defaultOpen?: boolean }) {
   const [showCompleted, setShowCompleted] = useState(true);
   return (
     <DropdownMenu {...props}>
-      <DropdownMenuTrigger render={<Button variant="outline" icon={SortOrder} value="Due date" />}>
+      <DropdownMenuTrigger render={<Button icon={SortOrder} value="Due date" />}>
         Sort
       </DropdownMenuTrigger>
       <DropdownMenuContent width="sm">
@@ -186,7 +186,7 @@ function ControlsMenu({ defaultOpen }: { defaultOpen?: boolean }) {
     setPriorities((all) => (checked ? [...all, value] : all.filter((other) => other !== value)));
   return (
     <DropdownMenu defaultOpen={defaultOpen}>
-      <DropdownMenuTrigger render={<Button variant="outline">Filter</Button>} />
+      <DropdownMenuTrigger render={<Button>Filter</Button>} />
       <DropdownMenuContent width="sm" align="start">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Priority</DropdownMenuLabel>
@@ -251,7 +251,7 @@ export const Picker: Story = {
   render: (args) => (
     <DropdownMenuFilter>
       <DropdownMenu {...args}>
-        <DropdownMenuTrigger render={<Button variant="outline">Link a task</Button>} />
+        <DropdownMenuTrigger render={<Button>Link a task</Button>} />
         <DropdownMenuContent width="lg">
           <DropdownMenuSearch aria-label="Search tasks" placeholder="Link a task…" />
           <DropdownMenuList>
@@ -269,3 +269,9 @@ export const Picker: Story = {
     </DropdownMenuFilter>
   ),
 };
+
+/**
+ * Reduced motion (the toolbar's Motion › Reduced): it opens and closes with no growth, slide or
+ * fade, and ends the same.
+ */
+export const ReducedMotion: Story = { ...TaskActions, globals: { motion: 'reduce' } };

@@ -38,7 +38,7 @@ export const Page = forwardRef<HTMLDivElement, PageProps>(function Page(
   ref,
 ) {
   const { titleBarContainer, locationContainer } = useWorkspaceShell();
-  // in a shell, the page is the card under the title bar, actions or not
+  // in a shell, the page is the panel under the title bar, actions or not
   const inShell = titleBarContainer !== null;
   // the window's title (Electron's, for the Window menu and Mission Control) follows the page's
   useEffect(() => {
@@ -69,7 +69,6 @@ export interface PageFavoriteButtonProps {
 export function PageFavoriteButton({ favorite, onFavoriteChange }: PageFavoriteButtonProps) {
   return (
     <IconButton
-      size="sm"
       tone="muted"
       icon={Favorite}
       label={favorite ? 'Remove from favorites' : 'Add to favorites'}
@@ -93,9 +92,7 @@ export interface PageMenuButtonProps {
 export function PageMenuButton({ children, open, defaultOpen, onOpenChange }: PageMenuButtonProps) {
   return (
     <DropdownMenu open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
-      <DropdownMenuTrigger
-        render={<IconButton size="sm" tone="muted" icon={More} label="More actions" />}
-      />
+      <DropdownMenuTrigger render={<IconButton tone="muted" icon={More} label="More actions" />} />
       <DropdownMenuContent align="end">{children}</DropdownMenuContent>
     </DropdownMenu>
   );
@@ -129,17 +126,19 @@ export const PageToolbar = forwardRef<HTMLDivElement, PageToolbarProps>(function
 export const pageContentVariants = cva(styles.content, {
   variants: {
     /**
-     * `list`: rows 16px in from the sides (Tasks, Trash). `grid`: cards 24px in (Notes cards,
+     * `list`: rows 8px in from the sides (Tasks, Focus, Notes, Trash). `grid`: cards 24px in (Notes cards,
      * Projects). Both fill the height and scroll nothing themselves: the list or grid in them does.
      * `home`: Home's 800px column (`home-max-width`), centred across the page and, where it fits,
-     * down it. `document`: a note, a task, Settings and Integrations: a 720px column
-     * (`content-max-width`) centred 48px under the header. Both are the page's scroller.
+     * down it. `document`: a note or a task: a 720px column (`content-max-width`) centred 48px
+     * under the header. `settings`: a Settings section's 640px column (`settings-max-width`), the
+     * same way, with room under its last card. All three are the page's scroller.
      */
     layout: {
       list: styles.list,
       grid: styles.grid,
       home: styles.home,
       document: styles.document,
+      settings: styles.settings,
     },
   },
   defaultVariants: { layout: 'list' },
@@ -165,7 +164,7 @@ export const PAGE_SCROLLER_SELECTOR = '[data-slot="page"] [data-scroll-viewport]
  * The page under its header and toolbar, filling the height left. Workspace pages use the full
  * width; document pages cap their column and centre it (README "Page widths"), so on a wide window
  * the margins grow. `list` and `grid` pass the height on to the list or grid in them, which
- * scrolls itself. `home` and `document` keep their own height and are the page's scroller: a
+ * scrolls itself. `home`, `document` and `settings` keep their own height and are the page's scroller: a
  * `ScrollArea` whose scrollbar is drawn over the page's right edge, its scrolling element carrying
  * `data-slot="page-scroll"`. The class and props go on the area; its padding and column are inside
  * it. A `fill` document's column reaches the foot of the page.
@@ -174,7 +173,7 @@ export const PageContent = forwardRef<HTMLDivElement, PageContentProps>(function
   { layout, fill = false, className, children, ...props },
   ref,
 ) {
-  if (layout === 'document' || layout === 'home') {
+  if (layout === 'document' || layout === 'home' || layout === 'settings') {
     return (
       <ScrollArea
         ref={ref}

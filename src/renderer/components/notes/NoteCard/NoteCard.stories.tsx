@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Grid } from '../../layout/Grid';
 import { HomeCards } from '../../home/HomeSection';
 import { NoteCard } from './NoteCard';
+import { NoteCardSkeleton } from './NoteCardSkeleton';
 import { SAMPLE_NOTES, sampleNote } from './fixtures';
 
 const meta = {
@@ -13,7 +14,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Without a project or link: the preview up to three lines, 144px */
+/** Without a project or link: the preview up to three lines, then when it was edited; 140px */
 export const Default: Story = {
   decorators: [
     (Story) => (
@@ -24,7 +25,7 @@ export const Default: Story = {
   ],
 };
 
-/** The Notes card view: ends with the linked event or task, else the project; two lines, 156px */
+/** Ends with the linked event or task (else the project) and when it was edited */
 export const WithLink: Story = {
   decorators: Default.decorators,
   args: { note: SAMPLE_NOTES[0] },
@@ -36,25 +37,13 @@ export const Empty: Story = {
   args: { note: sampleNote({ title: 'Kickoff agenda' }) },
 };
 
-/** Home's small card: 86px, one line of title and one of preview, no pill */
-export const Small: Story = {
-  decorators: [
-    (Story) => (
-      <div style={{ width: 259 }}>
-        <Story />
-      </div>
-    ),
-  ],
-  args: { size: 'sm', note: SAMPLE_NOTES[0] },
-};
-
-/** Home's Recent notes as its first section: three small cards in a `HomeCards` row */
+/** Home's Recent notes: three cards in a `HomeCards` row */
 export const HomeRow: Story = {
   render: () => (
-    <div style={{ width: 800 }}>
+    <div style={{ width: 720 }}>
       <HomeCards>
         {SAMPLE_NOTES.map((note) => (
-          <NoteCard key={note.title} note={note} size="sm" />
+          <NoteCard key={note.title} note={note} />
         ))}
       </HomeCards>
     </div>
@@ -70,6 +59,37 @@ export const NotesCardView: Story = {
           <NoteCard key={note.title} note={note} />
         ))}
         <NoteCard note={sampleNote({ title: 'Untitled idea', preview: 'Menu bar quick add?' })} />
+      </Grid>
+    </div>
+  ),
+};
+
+export const CardViewDark: Story = {
+  ...NotesCardView,
+  name: 'Notes card view (dark)',
+  globals: { theme: 'dark' },
+};
+export const CardViewLight: Story = {
+  ...NotesCardView,
+  name: 'Notes card view (light)',
+  globals: { theme: 'light' },
+};
+
+/** Reduced motion: the edge lifts on hover at once. */
+export const ReducedMotion: Story = {
+  ...Default,
+  name: 'Reduced motion',
+  globals: { motion: 'reduce' },
+};
+
+/** `NoteCardSkeleton`: a card while the notes load, at the card's height, beside a loaded one. */
+export const Loading: Story = {
+  render: () => (
+    <div style={{ maxWidth: 840 }}>
+      <Grid minColumnWidth="240px" gap="3">
+        <NoteCardSkeleton />
+        <NoteCardSkeleton />
+        <NoteCard note={SAMPLE_NOTES[0]} />
       </Grid>
     </div>
   ),

@@ -21,6 +21,16 @@ export interface PopoverContentProps
   align?: BasePopover.Positioner.Props['align'];
   sideOffset?: number;
   alignOffset?: number;
+  /**
+   * what it is placed beside, in place of its trigger: an element (the calendar's clicked block,
+   * for its card), a ref, or a virtual element
+   */
+  anchor?: BasePopover.Positioner.Props['anchor'];
+  /**
+   * what it stays inside, flipping to the anchor's other side and shifting along it to keep in:
+   * the window by default; the calendar keeps an item's card on the calendar, clear of a sheet
+   */
+  collisionBoundary?: BasePopover.Positioner.Props['collisionBoundary'];
 }
 
 /**
@@ -38,6 +48,8 @@ export function PopoverContent({
   align = 'start',
   sideOffset = 4,
   alignOffset,
+  anchor,
+  collisionBoundary,
   className,
   ...props
 }: PopoverContentProps) {
@@ -48,6 +60,8 @@ export function PopoverContent({
         align={align}
         sideOffset={sideOffset}
         alignOffset={alignOffset}
+        anchor={anchor}
+        collisionBoundary={collisionBoundary}
         className={styles.positioner}
         data-light-dismiss=""
       >

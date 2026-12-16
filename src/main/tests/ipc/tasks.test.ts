@@ -193,6 +193,16 @@ describe('tasks', () => {
     });
   });
 
+  it('counts the tasks a filter matches, as the list would list them', async () => {
+    for (const title of ['One', 'Two', 'Three']) {
+      dataOf(await mutate('tasks.create', { title, dueDate: '2026-11-02' }));
+    }
+    dataOf(await mutate('tasks.create', { title: 'Later', dueDate: '2026-11-20' }));
+    const due = dataOf(await call<number>('tasks.count', { filter: { dueBefore: '2026-11-03' } }));
+    expect(due).toBe(3);
+    expect(dataOf(await call<number>('tasks.count', {}))).toBe(4);
+  });
+
   it('creates, reads, lists by page and edits a task, returning task in changed', async () => {
     const created = await mutate<Task>('tasks.create', { title: ' Write tests ', dueDate: DUE });
     expect(created).toMatchObject({

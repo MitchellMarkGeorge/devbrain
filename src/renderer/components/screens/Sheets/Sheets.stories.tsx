@@ -1,11 +1,21 @@
 import { useRef, type ReactNode } from 'react';
 import { TaskPriority, TaskStatus } from '@common/types';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CalendarDate, Time, Projects, Place, Add, Repeat, Meeting } from '../../ui/icons';
+import { CalendarDate, Time, Place, Repeat, Meeting, More, OpenIn } from '../../ui/icons';
 import { AddSlot } from '../../detail/AddSlot';
 import { Button } from '../../ui/Button';
-import { DetailRow, DetailRows, ReadOnlyRow } from '../../detail/DetailRow';
 import { DetailSection } from '../../detail/DetailSection';
+import {
+  PropertyAddMenu,
+  PropertyField,
+  PropertyList,
+  PropertyValue,
+  TASK_ADD_ITEMS,
+} from '../../detail/PropertyRow';
+import { TaskComposerTrigger } from '../../detail/TaskComposer';
+import { TaskNoteRow } from '../../detail/TaskNoteRow';
+import { IconButton } from '../../ui/IconButton';
+import { Stack } from '../../layout/Flex';
 import { EntityPill } from '../../entities/EntityPill';
 import { LinkedTaskRow, type LinkedTaskRowData } from '../../lists/LinkedTaskRow';
 import { PriorityIcon } from '../../entities/PriorityIcon';
@@ -21,7 +31,6 @@ import {
 } from '../../ui/Sheet';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { SourcePill } from '../../entities/SourcePill';
-import { TaskNoteCard } from '../../detail/TaskNoteCard';
 import { MentionsSection } from '../../detail/MentionsSection';
 import { SAMPLE_MENTIONS } from '../../lists/MentionRow/fixtures';
 import { TooltipProvider } from '../../ui/Tooltip';
@@ -36,15 +45,37 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** The docked sheet alone: the 380px column on the right of a 1024px-tall window. */
-function SheetColumn({ name, children }: { name: string; children: ReactNode }) {
+function SheetColumn({
+  name,
+  actions,
+  openAsPage = true,
+  children,
+}: {
+  name: string;
+  /** before "…": a synced event's Open in Google Calendar */
+  actions?: ReactNode;
+  /** ⤢: an item with a page (an event has none) */
+  openAsPage?: boolean;
+  children: ReactNode;
+}) {
   const column = useRef<HTMLDivElement>(null);
   return (
     <TooltipProvider>
-      <div style={{ display: 'flex', height: 1024, background: 'var(--background)' }}>
+      <div style={{ display: 'flex', height: 1024, background: 'var(--panel)' }}>
         <div ref={column} style={{ position: 'relative', width: 'var(--sheet-width)' }} />
         <Sheet open>
           <SheetContent container={column}>
-            <SheetHeader onOpenAsPage={() => undefined}>{name}</SheetHeader>
+            <SheetHeader
+              actions={
+                <>
+                  {actions}
+                  <IconButton tone="muted" icon={More} label="More actions" />
+                </>
+              }
+              onOpenAsPage={openAsPage ? () => undefined : undefined}
+            >
+              {name}
+            </SheetHeader>
             <SheetBody>{children}</SheetBody>
           </SheetContent>
         </Sheet>
@@ -64,197 +95,230 @@ function Paragraph({ children }: { children: ReactNode }) {
   return <p style={{ margin: 0, fontSize: 14, lineHeight: '20px' }}>{children}</p>;
 }
 
-function Subtasks({ canAdd = true }: { canAdd?: boolean }) {
+const PROPERTIES_LOCAL = (
+  <PropertyList>
+    <PropertyField label="Status">
+      <EntityPill interactive glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
+        In progress
+      </EntityPill>
+    </PropertyField>
+    <PropertyField label="Priority">
+      <EntityPill interactive glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>
+        High
+      </EntityPill>
+    </PropertyField>
+    <PropertyField label="Start">
+      <EntityPill interactive glyph={CalendarDate}>
+        Jun 15
+      </EntityPill>
+    </PropertyField>
+    <PropertyField label="Due">
+      <EntityPill interactive glyph={CalendarDate}>
+        Jun 24
+      </EntityPill>
+    </PropertyField>
+    <PropertyField label="Project">
+      <EntityPill interactive entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }} />
+    </PropertyField>
+    <PropertyField label="Event">
+      <EntityPill
+        interactive
+        entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
+      />
+    </PropertyField>
+  </PropertyList>
+);
+
+function QuietSubtasks({ canAdd = true }: { canAdd?: boolean }) {
   return (
     <DetailSection
+      spacing="page"
+      tone="quiet"
       title="Subtasks"
       glyph={<ProgressRing value={3} total={4} size={12} />}
       count="3/4"
-      action={
-        canAdd && (
-          <Button size="xs" icon={Add}>
-            Add
-          </Button>
-        )
-      }
     >
       <div>
         {SUBTASKS.map((t) => (
           <LinkedTaskRow key={t.title} task={t} onOpen={() => undefined} />
         ))}
       </div>
+      {canAdd && <TaskComposerTrigger>Add subtask</TaskComposerTrigger>}
     </DetailSection>
   );
 }
 
 /**
- * Tasks board – task sheet (7175:31599), the sheet alone: a local task, every value a pill, and
- * what mentions it folded at the end
+ * Tasks board – task sheet, the sheet alone: a local task as its page in one column. The rail's
+ * rows as one plain list (only what is set, then "+ Add"), the description, then the page's quiet
+ * sections: Subtasks adding from their foot, Task note as the page's row, Mentioned in. The
+ * header's "…" is the task page's menu, with Add to favorites first.
  */
 export const TaskSheet: Story = {
   name: 'Tasks board – task sheet',
   render: () => (
     <SheetColumn name="Task">
       <SheetItemTitle>Implement OAuth2 PKCE flow</SheetItemTitle>
-      <DetailRows>
-        <DetailRow label="Status">
-          <EntityPill glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
-            In progress
-          </EntityPill>
-        </DetailRow>
-        <DetailRow label="Priority">
-          <EntityPill glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>
-            High
-          </EntityPill>
-        </DetailRow>
-        <DetailRow label="Dates">
-          <EntityPill glyph={CalendarDate}>Jun 15 – Jun 24</EntityPill>
-        </DetailRow>
-        <DetailRow label="Project">
-          <EntityPill entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }} />
-        </DetailRow>
-        <DetailRow label="Event">
-          <EntityPill entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }} />
-        </DetailRow>
-      </DetailRows>
+      <Stack gap="3">
+        {PROPERTIES_LOCAL}
+        <div>
+          <PropertyAddMenu
+            items={TASK_ADD_ITEMS.filter((i) =>
+              ['schedule', 'parent', 'pull-request'].includes(i.key),
+            )}
+          />
+        </div>
+      </Stack>
       <SheetDivider />
       <Paragraph>
         Replace the implicit-flow handoff with PKCE for every first-party client, on web and mobile.
         S256 challenge, 96-character code verifier, 10-minute auth code lifetime.
       </Paragraph>
-      <Subtasks />
-      <DetailSection title="Task note" style={{ gap: 8 }}>
-        <TaskNoteCard
-          title="Implement OAuth2 PKCE flow"
-          tasksSummary="2 tasks, 1 in progress"
-          updated="2h ago"
-          layout="stacked"
-        />
+      <QuietSubtasks />
+      <DetailSection spacing="page" tone="quiet" title="Task note">
+        <TaskNoteRow title="Implement OAuth2 PKCE flow" updated="2h ago" />
       </DetailSection>
-      <MentionsSection mentions={SAMPLE_MENTIONS} />
+      <MentionsSection mentions={SAMPLE_MENTIONS} tone="quiet" spacing="page" />
     </SheetColumn>
   ),
 };
 
-/** The task sheet for a Linear task: the source line under the title, Linear's values as read-only rows */
+/**
+ * The task sheet for a Linear task: its key first among the properties and when it synced last;
+ * Linear's values as words, the project and link still pills; no keys on its subtask rows
+ */
 export const TaskSheetLinear: Story = {
   name: 'Task sheet – synced from Linear',
   render: () => (
     <SheetColumn name="Task">
-      <SheetItemHead>
-        <SheetItemTitle>Implement OAuth2 PKCE flow</SheetItemTitle>
+      <SheetItemTitle>Implement OAuth2 PKCE flow</SheetItemTitle>
+      <Stack gap="3">
+        <PropertyList>
+          <PropertyField label="Linear">
+            <SourcePill>ENG-124</SourcePill>
+          </PropertyField>
+          <PropertyField label="Status">
+            <PropertyValue glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
+              In Review
+            </PropertyValue>
+          </PropertyField>
+          <PropertyField label="Priority">
+            <PropertyValue glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>
+              Urgent
+            </PropertyValue>
+          </PropertyField>
+          <PropertyField label="Due">
+            <PropertyValue glyph={CalendarDate}>Jun 24</PropertyValue>
+          </PropertyField>
+          <PropertyField label="Project">
+            <EntityPill
+              interactive
+              entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }}
+            />
+          </PropertyField>
+          <PropertyField label="Event">
+            <EntityPill
+              interactive
+              entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
+            />
+          </PropertyField>
+          <PropertyField label="Synced">
+            <PropertyValue>3 min ago</PropertyValue>
+          </PropertyField>
+        </PropertyList>
         <div>
-          <SourcePill>ENG-124</SourcePill>
+          <PropertyAddMenu items={TASK_ADD_ITEMS.filter((i) => i.key === 'schedule')} />
         </div>
-      </SheetItemHead>
-      <DetailRows>
-        <ReadOnlyRow
-          label="Status"
-          glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />}
-        >
-          In Review
-        </ReadOnlyRow>
-        <ReadOnlyRow
-          label="Priority"
-          glyph={<PriorityIcon priority={TaskPriority.HIGH} size={14} />}
-        >
-          Urgent
-        </ReadOnlyRow>
-        <ReadOnlyRow label="Due date" glyph={CalendarDate}>
-          Jun 24
-        </ReadOnlyRow>
-        <ReadOnlyRow label="Project" glyph={Projects} glyphColor="var(--swatch-blue)">
-          Auth Overhaul
-        </ReadOnlyRow>
-        <DetailRow label="Event">
-          <EntityPill entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }} />
-        </DetailRow>
-      </DetailRows>
+      </Stack>
       <SheetDivider />
       <Paragraph>
         Replace the implicit-flow handoff with PKCE for every first-party client, on web and mobile.
         S256 challenge, 96-character code verifier, 10-minute auth code lifetime.
       </Paragraph>
-      <Subtasks canAdd={false} />
-      <DetailSection title="Task note" style={{ gap: 8 }}>
-        <TaskNoteCard
-          title="Implement OAuth2 PKCE flow"
-          project="Auth Overhaul"
-          projectColor="blue"
-          tasksSummary="2 tasks, 1 in progress"
-          updated="2h ago"
-          layout="stacked"
-        />
+      <QuietSubtasks canAdd={false} />
+      <DetailSection spacing="page" tone="quiet" title="Task note">
+        <TaskNoteRow title="Implement OAuth2 PKCE flow" updated="2h ago" />
       </DetailSection>
+      <MentionsSection mentions={SAMPLE_MENTIONS} tone="quiet" spacing="page" />
     </SheetColumn>
   ),
 };
 
-function MeetingValue() {
+/** Under an event's title: how soon (amber within the hour), and Join at the line's end */
+function EventLine({ when, soon = false }: { when: string; soon?: boolean }) {
   return (
-    <>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 24 }}>
       <span
         style={{
           flex: 1,
-          minWidth: 0,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-          color: 'var(--muted-foreground)',
-          fontSize: 14,
+          color: soon ? 'var(--date-today)' : 'var(--muted-foreground)',
+          font: 'var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans)',
         }}
       >
-        meet.google.com/qvx-ptdm-kca
+        {when}
       </span>
-      <Button size="xs" icon={Meeting}>
+      <Button size="sm" icon={Meeting}>
         Join
       </Button>
-    </>
+    </div>
   );
 }
 
-/** Calendar week – event sheet (7175:30140), the sheet alone: a local event */
+/**
+ * Calendar week – event sheet, the sheet alone: a local event. How soon and Join under its title;
+ * its properties as one list, only what is set and "+ Add"; its Note and Tasks as the page's quiet
+ * sections, adding from their foot. Delete event is in "…".
+ */
 export const EventSheet: Story = {
   name: 'Calendar week – event sheet',
+  parameters: { now: new Date(2026, 5, 22, 12, 40) },
   render: () => (
-    <SheetColumn name="Event">
-      <SheetItemTitle barColor="blue">Design Review</SheetItemTitle>
-      <DetailRows>
-        <DetailRow label="Date">
-          <EntityPill glyph={CalendarDate}>Mon, Jun 22</EntityPill>
-        </DetailRow>
-        <DetailRow label="Time">
-          <EntityPill glyph={Time}>1:00 – 2:00 PM (EDT)</EntityPill>
-        </DetailRow>
-        <DetailRow label="Repeats">
-          <EntityPill glyph={Repeat}>Every week</EntityPill>
-        </DetailRow>
-        <DetailRow label="Calendar">
-          <EntityPill entity={{ type: 'event', title: 'Work', color: 'blue' }} />
-        </DetailRow>
-        <DetailRow label="Location">
-          <EntityPill glyph={Place}>Room 4B</EntityPill>
-        </DetailRow>
-        <DetailRow label="Meeting">
-          <MeetingValue />
-        </DetailRow>
-      </DetailRows>
+    <SheetColumn name="Event" openAsPage={false}>
+      <SheetItemHead>
+        <SheetItemTitle barColor="blue">Design Review</SheetItemTitle>
+        <EventLine when="In 20m" soon />
+      </SheetItemHead>
+      <Stack gap="3">
+        <PropertyList>
+          <PropertyField label="Date">
+            <EntityPill interactive glyph={CalendarDate}>
+              Mon, Jun 22
+            </EntityPill>
+          </PropertyField>
+          <PropertyField label="Time">
+            <EntityPill interactive glyph={Time}>
+              1:00 PM
+            </EntityPill>
+            <EntityPill interactive>2:00 PM</EntityPill>
+          </PropertyField>
+          <PropertyField label="Repeats">
+            <EntityPill interactive glyph={Repeat}>
+              Every week
+            </EntityPill>
+          </PropertyField>
+          <PropertyField label="Calendar">
+            <EntityPill interactive entity={{ type: 'event', title: 'Work', color: 'blue' }} />
+          </PropertyField>
+          <PropertyField label="Location">
+            <EntityPill interactive glyph={Place}>
+              Room 4B
+            </EntityPill>
+          </PropertyField>
+          <PropertyField label="Meeting">
+            <EntityPill interactive glyph={Meeting}>
+              meet.google.com/qvx-ptdm-kca
+            </EntityPill>
+          </PropertyField>
+        </PropertyList>
+      </Stack>
       <SheetDivider />
       <Paragraph>
         Walk through the user interface mockups and agree what ships in the first revamp milestone.
       </Paragraph>
-      <DetailSection title="Event note" style={{ gap: 8 }}>
+      <DetailSection spacing="page" tone="quiet" title="Note">
         <AddSlot>Add a note</AddSlot>
       </DetailSection>
-      <DetailSection
-        title="Linked tasks"
-        count={2}
-        action={
-          <Button size="xs" icon={Add}>
-            Add
-          </Button>
-        }
-      >
+      <DetailSection spacing="page" tone="quiet" title="Tasks" count={2}>
         <div>
           <LinkedTaskRow
             task={{
@@ -271,58 +335,59 @@ export const EventSheet: Story = {
             }}
           />
         </div>
+        <TaskComposerTrigger>Add task</TaskComposerTrigger>
       </DetailSection>
     </SheetColumn>
   ),
 };
 
-/** The event sheet for a Google Calendar event: the source line under the title and read-only rows */
+/**
+ * The event sheet for a Google Calendar event: read-only words, and Open in Google Calendar in the
+ * header where ⤢ would be; its Note and Tasks are DevBrain's, so they still invite
+ */
 export const EventSheetGoogle: Story = {
   name: 'Event sheet – Google Calendar',
   render: () => (
-    <SheetColumn name="Event">
+    <SheetColumn
+      name="Event"
+      openAsPage={false}
+      actions={<IconButton tone="muted" icon={OpenIn} label="Open in Google Calendar" />}
+    >
       <SheetItemHead>
         <SheetItemTitle barColor="indigo">Engineering All-hands</SheetItemTitle>
-        <div>
-          <SourcePill provider="google-calendar">Google Calendar</SourcePill>
-        </div>
+        <EventLine when="In 4d" />
       </SheetItemHead>
-      <DetailRows>
-        <ReadOnlyRow label="Date" glyph={CalendarDate}>
-          Fri, Jun 26
-        </ReadOnlyRow>
-        <ReadOnlyRow label="Time" glyph={Time}>
-          11:00 AM – 12:00 PM (EDT)
-        </ReadOnlyRow>
-        <ReadOnlyRow label="Repeats" glyph={Repeat}>
-          Every 2 weeks
-        </ReadOnlyRow>
-        <ReadOnlyRow label="Calendar" glyph={<CalendarBar color="var(--swatch-indigo)" />}>
-          Engineering
-        </ReadOnlyRow>
-        <ReadOnlyRow label="Location" glyph={Place}>
-          Atrium, 4th floor
-        </ReadOnlyRow>
-        <DetailRow label="Meeting">
-          <MeetingValue />
-        </DetailRow>
-      </DetailRows>
+      <PropertyList>
+        <PropertyField label="Date">
+          <PropertyValue glyph={CalendarDate}>Fri, Jun 26</PropertyValue>
+        </PropertyField>
+        <PropertyField label="Time">
+          <PropertyValue glyph={Time}>11:00 AM – 12:00 PM (EDT)</PropertyValue>
+        </PropertyField>
+        <PropertyField label="Repeats">
+          <PropertyValue glyph={Repeat}>Every 2 weeks</PropertyValue>
+        </PropertyField>
+        <PropertyField label="Calendar">
+          <PropertyValue glyph={<CalendarBar color="var(--swatch-indigo)" />}>
+            Engineering
+          </PropertyValue>
+        </PropertyField>
+        <PropertyField label="Location">
+          <PropertyValue glyph={Place}>Atrium, 4th floor</PropertyValue>
+        </PropertyField>
+        <PropertyField label="Meeting">
+          <PropertyValue glyph={Meeting}>meet.google.com/abc-defg-hij</PropertyValue>
+        </PropertyField>
+      </PropertyList>
       <SheetDivider />
       <Paragraph>
         Roadmap update, team news and open Q&amp;A. Post questions in #eng-allhands beforehand.
       </Paragraph>
-      <DetailSection title="Event note" style={{ gap: 8 }}>
+      <DetailSection spacing="page" tone="quiet" title="Note">
         <AddSlot>Add a note</AddSlot>
       </DetailSection>
-      <DetailSection
-        title="Linked tasks"
-        action={
-          <Button size="xs" icon={Add}>
-            Add
-          </Button>
-        }
-      >
-        <AddSlot>Link a task</AddSlot>
+      <DetailSection spacing="page" tone="quiet" title="Tasks">
+        <TaskComposerTrigger>Add task</TaskComposerTrigger>
       </DetailSection>
     </SheetColumn>
   ),

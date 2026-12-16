@@ -23,7 +23,7 @@
     display: grid;
     flex: 1;
     place-items: center;
-    height: var(--control-xs);
+    height: var(--control-sm);
     border-radius: var(--radius-md);
     color: var(--segment-foreground);
     cursor: pointer;
@@ -34,7 +34,7 @@
   }
   .alignment[data-highlighted] {
     color: var(--foreground);
-    box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--shadow-focus);
   }
   .alignment[data-checked] {
     background: var(--segment-thumb);

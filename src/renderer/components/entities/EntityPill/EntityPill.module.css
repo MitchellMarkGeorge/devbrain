@@ -3,17 +3,12 @@
   .pill {
     flex-shrink: 0;
   }
-  /* project colours are the swatch 500 steps; in light they darken so green and amber keep 3:1 */
-  @media (prefers-color-scheme: light) {
-    :root:not([data-theme='dark']) .project > svg {
-      filter: brightness(0.72);
-    }
-  }
-  :root[data-theme='light'] .project > svg {
-    filter: brightness(0.72);
-  }
-  /* an event no longer on the calendar (cancelled, or removed by sync): dimmed, until pointed at */
-  .cancelled:not(:hover) {
+  /*
+   * an event no longer on the calendar (cancelled, or removed by sync): its calendar's bar dimmed
+   * until pointed at. Never the whole pill: at 60% its label fell under 4.5:1. The label stays in
+   * the pill's secondary grey, struck through when cancelled (below)
+   */
+  .cancelled:not(:hover) > [data-slot='colour-bar'] {
     opacity: 0.6;
   }
   .arrow {
@@ -23,7 +18,7 @@
      `subtle-foreground` (the title is medium), lifting with it when pointed at */
   .day {
     margin-left: var(--space-1-5);
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font-weight: var(--font-weight-normal);
   }
   .pill:hover .day,
@@ -34,5 +29,74 @@
      series no longer has it) is only dimmed, as nobody cancelled it */
   .cancelled:not([data-unscheduled]) .title {
     text-decoration: line-through;
+  }
+
+  /*
+   * a due date's tone: the label and glyph in `date-overdue` or `date-today`, pointed at or open
+   * too (the badge lifts a label to `foreground-strong` then). A rule wherever a due date shows
+   */
+  .pill[data-tone='overdue'],
+  .pill[data-tone='overdue'] :is(span, svg),
+  .pill[data-tone='overdue']:is(button, a, [role='button']):hover :is(span, svg),
+  .pill[data-tone='overdue'][data-popup-open] :is(span, svg) {
+    color: var(--date-overdue);
+  }
+  .pill[data-tone='today'],
+  .pill[data-tone='today'] :is(span, svg),
+  .pill[data-tone='today']:is(button, a, [role='button']):hover :is(span, svg),
+  .pill[data-tone='today'][data-popup-open] :is(span, svg) {
+    color: var(--date-today);
+  }
+
+  /*
+   * A SplitPill: the group is the capsule (the control surface, drawn once), its two buttons sit on
+   * it with no surface of their own and step up when pointed at, parted by a hairline of the
+   * control's edge
+   */
+  .split {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: stretch;
+    isolation: isolate;
+    border-radius: var(--radius-full);
+    background: var(--control-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge),
+      inset 0 1px 0 var(--control-shine),
+      var(--shadow-control);
+  }
+  .split > [data-slot='badge'] {
+    --badge-fill: transparent;
+    --badge-edge: transparent;
+    box-shadow: var(--badge-ring);
+  }
+  .split > [data-slot='badge']:is(:hover, [data-popup-open]) {
+    --badge-fill: var(--control-fill-hover);
+  }
+  /* pressed, a button fills a step further but doesn't shrink: the capsule stays one shape */
+  .split > [data-slot='badge']:active {
+    --badge-fill: var(--control-fill-pressed);
+    scale: none;
+  }
+  .split > [data-slot='badge']:has(~ [data-slot='badge']) {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .split > [data-slot='badge'] ~ [data-slot='badge'] {
+    border-left: 1px solid var(--control-edge);
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+  .split > :focus-visible {
+    position: relative;
+    z-index: 1;
+  }
+  /* the chevron: its glyph alone, a little narrower than a pill's padding */
+  .chevron {
+    gap: 0;
+    padding: 0 var(--space-1-5) 0 var(--space-1);
+  }
+  .chevron > span:empty {
+    display: none;
   }
 }

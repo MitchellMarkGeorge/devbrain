@@ -13,36 +13,31 @@
     align-items: center;
     gap: var(--space-2);
     justify-self: start;
-    color: var(--callout-colour);
+    color: var(--foreground-strong);
     font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     user-select: none;
   }
-
-  /* the swatch 500 steps darken in light so amber and green keep 3:1 on the page, as project icons do */
-  @media (prefers-color-scheme: light) {
-    :root:not([data-theme='dark']) .title {
-      filter: brightness(0.72);
-    }
-  }
-  :root[data-theme='light'] .title {
-    filter: brightness(0.72);
+  /* the kind's colour is on its bar and its icon (`glyphColor`), never its name: the swatch as
+     text fell to 2.1:1 on white */
+  .chevron {
+    color: var(--muted-foreground);
   }
 
   .trigger {
     margin: 0 calc(-1 * var(--space-1));
     padding: 0 var(--space-1);
     border: 0;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: none;
     cursor: pointer;
   }
   .trigger:hover,
   .trigger[data-popup-open] {
-    background: var(--accent);
+    background: var(--item-hover);
   }
   .trigger:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--shadow-focus);
   }
 
   .chevron {

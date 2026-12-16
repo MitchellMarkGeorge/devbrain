@@ -1,6 +1,6 @@
 /*
- * An icon-only button: Button's look at a square size (see Button.module.css), plus a muted tone
- * for icons that rest in `muted-foreground` (panel headers, the sidebar, row actions).
+ * An icon-only button: Button's look as a circle of its height (see Button.module.css), plus a
+ * muted tone for icons that rest in `muted-foreground` on a surface (panel headers, the sidebar).
  */
 @layer components {
   .iconButton > svg {
@@ -12,6 +12,6 @@
   .muted:hover,
   .muted[data-popup-open],
   .muted[aria-pressed='true'] {
-    color: var(--foreground);
+    color: var(--foreground-strong);
   }
 }

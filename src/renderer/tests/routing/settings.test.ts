@@ -43,8 +43,8 @@ const settingsNav = () => document.querySelector<HTMLElement>('nav[aria-label="S
 describe('the settings', () => {
   it('show a section a page, and another from their sidebar', async () => {
     const { app } = settingsPage();
-    await eventually(() => expect(app.text()).toContain('Workspace name'));
-    expect(app.text()).toContain('Danger zone');
+    await eventually(() => expect(control('Workspace name')).toBeDefined());
+    expect(app.text()).toContain('Delete workspace');
     // the preferences are every workspace's, on a page of their own
     expect(app.text()).not.toContain('Appearance');
     click(byText(settingsNav(), 'a', 'Calendar'));
@@ -88,6 +88,29 @@ describe('the settings', () => {
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/settings/integrations`));
   });
 
+  it('draw their sidebar at once beside a section still loading, which shows its own loading state', async () => {
+    const { main, app } = settingsPage('/tasks');
+    await eventually(() => expect(document.querySelector('nav[aria-label="Main"]')).not.toBeNull());
+    const release = main.hold('integrations.list');
+    const navigation = app.router.navigate({
+      to: '/app/$workspaceId/settings/integrations',
+      params: { workspaceId: WORK },
+    });
+    await eventually(() =>
+      expect(app.container.querySelector('[data-testid="integrations-loading"]')).not.toBeNull(),
+    );
+    // the settings' sidebar, not the app's with the last page still marked
+    expect(settingsNav()).not.toBeNull();
+    expect(document.querySelector('nav[aria-label="Main"]')).toBeNull();
+    // the section's own frame: its title and every integration's name, before anything is read
+    expect(app.text()).toContain('Linear');
+    release();
+    await navigation;
+    await eventually(() =>
+      expect(app.container.querySelector('[data-testid="integrations-loading"]')).toBeNull(),
+    );
+  });
+
   it('go Back to app, to the page they were opened from', async () => {
     const { app } = settingsPage('/tasks');
     // the sidebar footer's Settings icon, named by its label
@@ -126,9 +149,9 @@ describe('the settings', () => {
 
   it('sets the confirmations and the time format in Preferences', async () => {
     const { main } = settingsPage('/settings/preferences');
-    await eventually(() => expect(control('Ask before deleting permanently')).toBeDefined());
-    click(control('Ask before deleting permanently')!);
-    click(byText(control('Time format')!, 'button', '24-hour'));
+    await eventually(() => expect(control('Ask before deleting forever')).toBeDefined());
+    click(control('Ask before deleting forever')!);
+    click(byText(control('Time format')!, 'button', '24 hour'));
     await eventually(() =>
       expect(setCalls(main)).toEqual([
         { path: 'settings.general.confirmBeforeDeleting', value: false },
@@ -170,11 +193,11 @@ describe('the settings', () => {
 
   it('deletes the workspace once its name is typed, then goes to onboarding', async () => {
     const { main, app } = settingsPage();
-    await eventually(() => expect(app.text()).toContain('Delete Workspace'));
-    click(byText(app.container, 'button', 'Delete Workspace'));
+    await eventually(() => expect(app.text()).toContain('Delete workspace'));
+    click(byText(app.container, 'button', 'Delete workspace'));
     const dialog = () => document.querySelector('[role="alertdialog"]')!;
     await eventually(() => expect(dialog().textContent).toContain('Type “Work” to confirm'));
-    const action = byText(dialog(), 'button', 'Delete Workspace')!;
+    const action = byText(dialog(), 'button', 'Delete workspace')!;
     expect(action.hasAttribute('disabled') || action.hasAttribute('data-disabled')).toBe(true);
     const input = dialog().querySelector('input')!;
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
@@ -199,10 +222,10 @@ describe('the settings', () => {
       },
       ['settings'],
     ]);
-    await eventually(() => expect(app.text()).toContain('Reset Settings'));
-    click(byText(app.container, 'button', 'Reset Settings'));
+    await eventually(() => expect(app.text()).toContain('Reset settings'));
+    click(byText(app.container, 'button', 'Reset settings'));
     await eventually(() => expect(document.body.textContent).toContain('Reset settings?'));
-    click(byText(document.querySelector('[role="alertdialog"]')!, 'button', 'Reset Settings'));
+    click(byText(document.querySelector('[role="alertdialog"]')!, 'button', 'Reset settings'));
     await eventually(() => expect(main.callsTo('settings.reset')).toHaveLength(1));
     await eventually(() => expect(document.body.textContent).toContain('Settings reset'));
   });
@@ -235,8 +258,8 @@ describe('the settings', () => {
 
   it('says the workspace is deleted from this computer, as the platform names it', async () => {
     const { app } = settingsPage('/settings/general', 'linux');
-    await eventually(() => expect(app.text()).toContain('Delete Workspace'));
-    click(byText(app.container, 'button', 'Delete Workspace'));
+    await eventually(() => expect(app.text()).toContain('Delete workspace'));
+    click(byText(app.container, 'button', 'Delete workspace'));
     await eventually(() =>
       expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(
         'Everything in Work is deleted from this computer:',
@@ -244,7 +267,7 @@ describe('the settings', () => {
     );
   });
 
-  it('imports tasks and shows what was left out, with View Tasks', async () => {
+  it('imports tasks and shows what was left out, with View tasks', async () => {
     const { main, app } = settingsPage('/settings/import-export');
     const summary: TaskImportSummary = {
       created: 42,
@@ -257,11 +280,11 @@ describe('the settings', () => {
     };
     main.routes.set('transfer.importTasks', () => [summary, ['task']]);
     await eventually(() => expect(app.text()).toContain('Import tasks'));
-    click(byText(app.container, 'button', 'Choose File'));
+    click(byText(app.container, 'button', 'Choose file'));
     await eventually(() => expect(document.body.textContent).toContain('Imported 42 tasks'));
     expect(document.body.textContent).toContain('2 rows were skipped.');
     expect(document.body.textContent).toContain('Row 30');
-    click(byText(document.body, 'button', 'View Tasks'));
+    click(byText(document.body, 'button', 'View tasks'));
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks`));
   });
 
@@ -269,7 +292,7 @@ describe('the settings', () => {
     const { main, app } = settingsPage('/settings/import-export');
     main.routes.set('transfer.importNotes', () => [null, []]);
     await eventually(() => expect(app.text()).toContain('Import notes'));
-    click(byText(app.container, 'button', 'Choose Files'));
+    click(byText(app.container, 'button', 'Choose files'));
     await eventually(() => expect(main.callsTo('transfer.importNotes')).toHaveLength(1));
     expect(document.body.textContent).not.toContain('Imported');
   });

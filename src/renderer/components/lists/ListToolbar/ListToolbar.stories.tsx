@@ -1,17 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority } from '@common/types';
-import { PageToolbar } from '../../shell/Page';
 import { TooltipProvider } from '../../ui/Tooltip';
-import {
-  DemoToolbarEnd,
-  DemoToolbarStart,
-  type DemoToolbarEndProps,
-  type DemoToolbarStartProps,
-} from './fixtures';
+import { useState } from 'react';
+import { Projects as ProjectsIcon } from '../../ui/icons';
+import { ProjectGlyph } from '../../entities/ProjectPicker';
+import { ListFilterButton } from './ListToolbar';
+import { DemoHeader, type DemoHeaderProps } from './fixtures';
 
 /*
- * The list pages' toolbar: `ListStatusChip`, `ListFilters` and `ListDisplay` in a `PageToolbar`,
- * over sample choices (`fixtures.tsx`). Every control works.
+ * The list pages' header: the views (`ToggleGroup variant="views"`), then `ListFilterButton` and
+ * `ListDisplay` in a `PageToolbar`, and under it, only while filters are set, `ListFilterRow`; over
+ * sample choices (`fixtures.tsx`). Every control works.
  */
 
 const meta = {
@@ -25,22 +24,16 @@ type Story = StoryObj<typeof meta>;
 function Toolbar({
   width = 1100,
   height = 80,
-  start,
-  end,
-}: {
+  ...header
+}: DemoHeaderProps & {
   width?: number;
   /** room under the row for an open menu */
   height?: number;
-  start: DemoToolbarStartProps;
-  end?: Partial<DemoToolbarEndProps>;
 }) {
   return (
     <TooltipProvider>
-      <div style={{ width, minHeight: height, paddingTop: 16, background: 'var(--background)' }}>
-        <PageToolbar
-          start={<DemoToolbarStart {...start} />}
-          end={<DemoToolbarEnd list={start.list} compact={start.compact} {...end} />}
-        />
+      <div style={{ width, minHeight: height, paddingTop: 16, background: 'var(--panel)' }}>
+        <DemoHeader {...header} />
       </div>
     </TooltipProvider>
   );
@@ -48,16 +41,8 @@ function Toolbar({
 
 const FILTERED = { priority: [String(TaskPriority.HIGH)], source: 'external' };
 
-/** Nothing filtered: the Status chip, and the Filter icon button and Display at the end. */
-export const Tasks: Story = { render: () => <Toolbar start={{ list: 'tasks' }} /> };
-
-/**
- * Two filters set: each is a chip after Status, its value opening the field's values and its ×
- * removing it. "Clear", at the row's end before the Filter button, removes both.
- */
-export const Filtered: Story = {
-  render: () => <Toolbar start={{ list: 'tasks', filters: FILTERED }} />,
-};
+/** Nothing filtered: the views, and Filter and Display at the end. */
+export const Tasks: Story = { render: () => <Toolbar /> };
 
 /**
  * The Filter menu over fields that hold several values, "any of these": a field's item names two
@@ -69,108 +54,142 @@ export const SeveralValuesMenu: Story = {
   render: () => (
     <Toolbar
       height={640}
-      start={{
-        list: 'tasks',
-        filters: {
-          priority: [String(TaskPriority.HIGH), String(TaskPriority.MEDIUM)],
-          project: ['Auth Overhaul', 'API Gateway v2', 'none'],
-        },
+      filters={{
+        priority: [String(TaskPriority.HIGH), String(TaskPriority.MEDIUM)],
+        project: ['Auth Overhaul', 'API Gateway v2', 'none'],
       }}
-      end={{ open: 'filter' }}
+      open="filter"
     />
   ),
-};
-
-/**
- * Three filters set, one holding two values: a chip each after Status, in the fields' order. A chip's value opens its field's values straight away; its × removes the filter.
- */
-export const Chips: Story = {
-  render: () => (
-    <Toolbar
-      height={320}
-      start={{
-        list: 'tasks',
-        filters: {
-          priority: [String(TaskPriority.HIGH), String(TaskPriority.MEDIUM)],
-          due: 'week',
-          project: ['Auth Overhaul', 'API Gateway v2'],
-        },
-      }}
-    />
-  ),
-};
-
-/** The Status chip's menu: the scopes, then each status alone. */
-export const StatusMenu: Story = {
-  render: () => <Toolbar height={360} start={{ list: 'tasks', open: 'status' }} />,
 };
 
 /** The Filter menu: an item for each field, showing what it is filtered to and opening its values. */
 export const FilterMenu: Story = {
-  render: () => (
-    <Toolbar height={640} start={{ list: 'tasks', filters: FILTERED }} end={{ open: 'filter' }} />
-  ),
-};
-
-/**
- * Every filter set, in a page too narrow for them: the row stays one line. The chips that fit are
- * drawn, and "+3" after them counts the rest; its menu has those fields.
- */
-export const ManyFilters: Story = {
-  render: () => (
-    <Toolbar
-      width={760}
-      height={120}
-      start={{
-        list: 'tasks',
-        filters: {
-          priority: [String(TaskPriority.NONE)],
-          due: 'overdue',
-          source: 'external',
-          project: ['User Interface Revamp'],
-        },
-      }}
-    />
-  ),
+  render: () => <Toolbar height={640} filters={FILTERED} open="filter" />,
 };
 
 /** Display: the layout, the grouping, and the sort with its direction. */
 export const Display: Story = {
-  render: () => <Toolbar height={260} start={{ list: 'tasks' }} end={{ open: true }} />,
+  render: () => <Toolbar height={260} open />,
 };
 
 /** The board orders and groups itself: Display names the layout and says why. */
 export const Board: Story = {
-  render: () => (
-    <Toolbar
-      height={200}
-      start={{ list: 'tasks', status: 'all' }}
-      end={{ layout: 'board', open: true }}
-    />
-  ),
+  render: () => <Toolbar height={200} view="all" layout="board" open />,
 };
 
-/** A narrow window: Status and Display drop their values, which leaves the chips more room. */
-export const Compact: Story = {
-  render: () => <Toolbar width={640} start={{ list: 'tasks', filters: FILTERED, compact: true }} />,
-};
-
-/** Projects: Due and Source, neither with a search row; no grouping. */
+/** Projects: their views; Due and Source, neither with a search row; no grouping. */
 export const Projects: Story = {
-  render: () => <Toolbar start={{ list: 'projects' }} end={{ layout: 'cards' }} />,
+  render: () => <Toolbar list="projects" layout="cards" />,
+};
+
+function Header({ filters }: { filters?: Record<string, string | string[]> }) {
+  return (
+    <TooltipProvider>
+      <div style={{ width: 1100, minHeight: 120, padding: 16, background: 'var(--panel)' }}>
+        <DemoHeader filters={filters} />
+      </div>
+    </TooltipProvider>
+  );
+}
+
+/**
+ * The Quiet header (`ToggleGroup variant="views"`, then Filter and Display): the views as plain words, the current
+ * one on the control surface, which slides to the one chosen. No counts; nothing filtered, so no
+ * second row.
+ */
+export const QuietHeader: Story = { name: 'Quiet header', render: () => <Header /> };
+export const QuietHeaderLight: Story = {
+  name: 'Quiet header (light)',
+  globals: { theme: 'light' },
+  render: () => <Header />,
 };
 
 /**
- * Notes have no status: their chip is the Type (All, or the standalone, task or event notes alone).
- * One filter is set: Clear is there too.
+ * Filters set: a row of their own under the views (`ListFilterRow`), a chip each (the field's
+ * icon and name, a thin line, the value's glyph and **High**, then its ×), then "+ Filter" and
+ * "Clear". The row wraps rather than hiding chips.
  */
-export const Notes: Story = {
-  render: () => <Toolbar start={{ list: 'notes', filters: { project: ['Auth Overhaul'] } }} />,
+export const QuietFiltered: Story = {
+  name: 'Quiet header, filtered',
+  render: () => <Header filters={FILTERED} />,
+};
+export const QuietFilteredDark: Story = {
+  name: 'Quiet header, filtered (dark)',
+  globals: { theme: 'dark' },
+  render: () => <Header filters={FILTERED} />,
+};
+export const QuietFilteredLight: Story = {
+  name: 'Quiet header, filtered (light)',
+  globals: { theme: 'light' },
+  render: () => <Header filters={FILTERED} />,
 };
 
-/** The filtered toolbar on the dark theme. */
-export const FilteredDark: Story = {
-  ...Filtered,
-  name: 'Filtered — dark',
-  globals: { theme: 'dark' },
+/** Reduced motion: the views' surface moves to the one chosen at once. */
+export const ReducedMotion: Story = {
+  ...QuietFiltered,
+  name: 'Reduced motion',
+  globals: { motion: 'reduce' },
+};
+
+const EVERY_KIND = {
+  priority: [String(TaskPriority.HIGH), String(TaskPriority.MEDIUM)],
+  due: 'overdue',
+  source: 'external',
+  project: ['Auth Overhaul', 'API Gateway v2', 'AI Action Items'],
+};
+
+/**
+ * A chip for each kind of field: the field's icon and name, the line, then the value's words, with
+ * no glyph of the value's own ("High, Medium", "Overdue", "Synced", "Auth Overhaul +2").
+ */
+export const Chips: Story = {
+  render: () => <Header filters={EVERY_KIND} />,
+};
+export const ChipsLight: Story = {
+  name: 'Chips (light)',
+  globals: { theme: 'light' },
+  render: () => <Header filters={EVERY_KIND} />,
+};
+
+const SEARCHED = ['Auth Overhaul', 'API Gateway v2', 'Analytics', 'Admin Console'];
+
+/**
+ * A field whose search the app answers (`query`, `onQueryChange`): the menu shows `options` as
+ * given, here the projects whose names start with what is typed, the one filtered to kept first.
+ * Typing "zz" finds nothing; `searching` would say "Searching…" until the app answers.
+ */
+export const AppSearch: Story = {
+  render: function AppSearch() {
+    const [query, setQuery] = useState('');
+    const [value, setValue] = useState<string[]>(['Auth Overhaul']);
+    const found = SEARCHED.filter((name) => name.toLowerCase().startsWith(query.toLowerCase()));
+    const options = [...value, ...found.filter((name) => !value.includes(name))];
+    return (
+      <div style={{ minHeight: 420, padding: 16, display: 'flex', justifyContent: 'flex-end' }}>
+        <ListFilterButton
+          defaultOpen
+          onClear={() => setValue([])}
+          fields={[
+            {
+              id: 'project',
+              label: 'Project',
+              icon: ProjectsIcon,
+              search: 'Search projects…',
+              query,
+              onQueryChange: setQuery,
+              options: options.map((name) => ({
+                value: name,
+                label: name,
+                icon: <ProjectGlyph color="blue" />,
+              })),
+              multiple: true,
+              value,
+              onChange: setValue,
+            },
+          ]}
+        />
+      </div>
+    );
+  },
 };

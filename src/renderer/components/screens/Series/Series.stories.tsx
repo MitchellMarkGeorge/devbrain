@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
+import { PropertyField, PropertyList, PropertyValue } from '../../detail/PropertyRow';
 import type { EventId, NoteId } from '@common/ids';
 import { TaskStatus, type Mention } from '@common/types';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -6,7 +7,6 @@ import { CalendarDate, Time, Add, Repeat, Meeting as MeetingIcon } from '../../u
 import { AddSlot } from '../../detail/AddSlot';
 import { CarriedTasksLine } from '../../detail/CarriedTasksLine';
 import { Button } from '../../ui/Button';
-import { DetailRow, DetailRows, ReadOnlyRow } from '../../detail/DetailRow';
 import { DetailSection } from '../../detail/DetailSection';
 import { EntityPill } from '../../entities/EntityPill';
 import { LinkedTaskRow, type LinkedTaskRowData } from '../../lists/LinkedTaskRow';
@@ -51,7 +51,7 @@ function SheetColumn({ children }: { children: ReactNode }) {
   const column = useRef<HTMLDivElement>(null);
   return (
     <TooltipProvider>
-      <div style={{ display: 'flex', height: 1024, background: 'var(--background)' }}>
+      <div style={{ display: 'flex', height: 1024, background: 'var(--panel)' }}>
         <div ref={column} style={{ position: 'relative', width: 'var(--sheet-width)' }} />
         <Sheet open>
           <SheetContent container={column}>
@@ -150,7 +150,7 @@ function Quiet({ children }: { children: ReactNode }) {
       style={{
         margin: 0,
         padding: '6px 0',
-        color: 'var(--subtle-foreground)',
+        color: 'var(--muted-foreground)',
         fontSize: 'var(--text-sm)',
       }}
     >
@@ -161,7 +161,7 @@ function Quiet({ children }: { children: ReactNode }) {
 
 function JoinRow() {
   return (
-    <DetailRow label="Meeting">
+    <PropertyField label="Meeting">
       <span
         style={{
           flex: 1,
@@ -175,10 +175,10 @@ function JoinRow() {
       >
         meet.google.com/qvx-ptdm-kca
       </span>
-      <Button size="xs" icon={MeetingIcon}>
+      <Button size="sm" icon={MeetingIcon}>
         Join
       </Button>
-    </DetailRow>
+    </PropertyField>
   );
 }
 
@@ -195,13 +195,13 @@ function Row({
   children: ReactNode;
 }) {
   return google ? (
-    <ReadOnlyRow label={label} glyph={glyph}>
-      {children}
-    </ReadOnlyRow>
+    <PropertyField label={label}>
+      <PropertyValue glyph={glyph}>{children}</PropertyValue>
+    </PropertyField>
   ) : (
-    <DetailRow label={label}>
+    <PropertyField label={label}>
       <EntityPill glyph={glyph}>{children}</EntityPill>
-    </DetailRow>
+    </PropertyField>
   );
 }
 
@@ -254,7 +254,7 @@ function MeetingSheet({ initial, google = false }: MeetingSheetProps) {
           </div>
         )}
       </SheetItemHead>
-      <DetailRows>
+      <PropertyList>
         <Row google={google} label="Date" glyph={CalendarDate}>
           {longDay.format(meeting.startAt)}
         </Row>
@@ -265,7 +265,7 @@ function MeetingSheet({ initial, google = false }: MeetingSheetProps) {
           Every week on Tuesday
         </Row>
         <JoinRow />
-      </DetailRows>
+      </PropertyList>
       <SheetDivider />
       {meeting.cancelled ? (
         <Quiet>This meeting was cancelled.</Quiet>
@@ -288,7 +288,7 @@ function MeetingSheet({ initial, google = false }: MeetingSheetProps) {
             title="Linked tasks"
             count={linked.length || undefined}
             action={
-              <Button size="xs" icon={Add} onClick={addTask}>
+              <Button size="sm" icon={Add} onClick={addTask}>
                 Add
               </Button>
             }

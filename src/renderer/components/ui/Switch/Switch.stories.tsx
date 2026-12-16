@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { userEvent, within } from 'storybook/test';
 import { Stack } from '../../layout/Flex';
 import { Switch } from './Switch';
 
@@ -26,4 +27,24 @@ export const States: Story = {
       <Switch aria-label="Without a label" defaultChecked />
     </Stack>
   ),
+};
+
+/** Pointed at while off: the track's edge steps up from `check-edge-hover` to `muted-foreground` */
+export const Hover: Story = {
+  play: async ({ canvasElement }) => {
+    await userEvent.hover(within(canvasElement).getByRole('switch'));
+  },
+};
+
+/** Focused from the keyboard */
+export const Focus: Story = {
+  args: { defaultChecked: true },
+  play: async () => {
+    await userEvent.tab();
+  },
+};
+
+/** Reduced motion: the thumb moves and the track turns the accent at once, with no slide */
+export const ReducedMotion: Story = {
+  globals: { motion: 'reduce' },
 };

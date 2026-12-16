@@ -1,11 +1,27 @@
 import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CalendarDate, Time, Repeat, Meeting } from '../icons';
+import { CalendarDate, Time, Repeat, Meeting, More, Favorite, Delete, Restore } from '../icons';
 import { Flex, Stack } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import { Button } from '../Button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '../DropdownMenu';
+import { IconButton } from '../IconButton';
 import { Icon } from '../Icon';
-import { Sheet, SheetBody, SheetContent, SheetHeader, SheetItemTitle, SheetTrigger } from './Sheet';
+import {
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetHeader,
+  SheetItemTitle,
+  SheetItemTitleInput,
+  SheetTrigger,
+} from './Sheet';
 
 const meta = {
   title: 'UI/Sheet',
@@ -83,3 +99,112 @@ export const Overlay: Story = {
 };
 
 export const OverlayOpen: Story = { ...Overlay, args: { defaultOpen: true } };
+
+/**
+ * Reduced motion (the toolbar's Motion › Reduced): it appears and goes with no rise, slide or
+ * fade, and ends the same.
+ */
+export const ReducedMotion: Story = { ...OverlayOpen, globals: { motion: 'reduce' } };
+
+/** The header alone, in a docked column, for the header stories. */
+function HeaderExample({ children }: { children: React.ReactNode }) {
+  const column = useRef<HTMLDivElement>(null);
+  return (
+    <div style={{ display: 'flex', justifyContent: 'flex-end', height: 280 }}>
+      <div ref={column} style={{ position: 'relative', width: 'var(--sheet-width)' }} />
+      <Sheet open>
+        <SheetContent container={column}>
+          {children}
+          <SheetBody>
+            <SheetItemTitle>Implement OAuth2 PKCE flow</SheetItemTitle>
+          </SheetBody>
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}
+
+/**
+ * The title edited in place (`SheetItemTitleInput`): a long one wraps onto more lines at the
+ * sheet's width, as the page's title does, rather than ending in "…".
+ */
+export const LongTitle: Story = {
+  name: 'Body – a long title, edited in place',
+  render: () => {
+    const column = useRef<HTMLDivElement>(null);
+    return (
+      <div style={{ display: 'flex', justifyContent: 'flex-end', height: 280 }}>
+        <div ref={column} style={{ position: 'relative', width: 'var(--sheet-width)' }} />
+        <Sheet open>
+          <SheetContent container={column}>
+            <SheetHeader>Task</SheetHeader>
+            <SheetBody>
+              <SheetItemTitle>
+                <SheetItemTitleInput
+                  aria-label="Title"
+                  defaultValue="Ship proration for mid-cycle plan changes, with the invoice preview"
+                />
+              </SheetItemTitle>
+            </SheetBody>
+          </SheetContent>
+        </Sheet>
+      </div>
+    );
+  },
+};
+
+/**
+ * The header's `actions`: the item's "…" menu between its name and "open as page", the page's own
+ * menu with Add to favorites first.
+ */
+export const HeaderActions: Story = {
+  name: 'Header – the item’s “…” menu',
+  render: () => (
+    <HeaderExample>
+      <SheetHeader
+        onOpenAsPage={() => undefined}
+        actions={
+          <DropdownMenu defaultOpen modal={false}>
+            <DropdownMenuTrigger
+              render={<IconButton tone="muted" icon={More} label="More actions" />}
+            />
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem icon={Favorite}>Add to favorites</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem icon={Delete} variant="destructive">
+                Move to trash
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        }
+      >
+        Task
+      </SheetHeader>
+    </HeaderExample>
+  ),
+};
+
+/** A trashed item's header: Delete forever and Restore as its `actions`, as its page's title bar. */
+export const HeaderTrashed: Story = {
+  name: 'Header – a trashed item',
+  render: () => (
+    <HeaderExample>
+      <SheetHeader
+        onOpenAsPage={() => undefined}
+        actions={
+          <>
+            <Button size="sm" variant="destructive-ghost" icon={Delete}>
+              Delete forever
+            </Button>
+            <Button size="sm" icon={Restore}>
+              Restore
+            </Button>
+          </>
+        }
+      >
+        Task
+      </SheetHeader>
+    </HeaderExample>
+  ),
+  globals: { theme: 'dark' },
+};

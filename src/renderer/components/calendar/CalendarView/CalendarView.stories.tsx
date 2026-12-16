@@ -136,6 +136,28 @@ export const Selected: Story = {
 };
 
 /** Weeks starting on Sunday, on the 24-hour clock */
+/**
+ * Times offered (`suggested`): a dashed outline with a "+", among the week's events. A click, or ↵
+ * with one focused, calls `onSuggestionTake`; Schedule time draws the next free hours so.
+ */
+export const Suggested: Story = {
+  args: {
+    events: [
+      ...inputs(WEEK_EVENTS),
+      ...[at(22, 11), at(23, 12)].map((start, index) => ({
+        id: `suggested-${index}`,
+        title: 'Add time',
+        start,
+        end: new Date(start.getTime() + 60 * 60_000),
+        editable: false,
+        interactive: true,
+        extendedProps: { suggested: true },
+      })),
+    ],
+    onSuggestionTake: () => {},
+  },
+};
+
 export const SundayFirst24Hour: Story = {
   name: 'Sunday first, 24-hour clock',
   args: { firstDay: 0, timeFormat: '24' },
@@ -169,6 +191,7 @@ type EventFields = Partial<Omit<Event, keyof AllDayDates>> &
 const event = (fields: EventFields & Pick<Event, 'id' | 'title' | 'startAt' | 'endAt'>) =>
   ({
     calendarId: WORK.id,
+    calendar: { id: WORK.id, name: WORK.name, color: WORK.color },
     description: null,
     allDay: false,
     startDate: null,
@@ -178,6 +201,7 @@ const event = (fields: EventFields & Pick<Event, 'id' | 'title' | 'startAt' | 'e
     recurrenceRule: null,
     seriesId: null,
     originalStartAt: null,
+    overrideStarts: [],
     status: EventStatus.CONFIRMED,
     response: null,
     kind: EventKind.DEFAULT,
@@ -335,4 +359,52 @@ function MovingItems(args: CalendarViewProps) {
 export const Moving: Story = {
   args: { events: MOVABLE },
   render: (args) => <MovingItems {...args} />,
+};
+
+const STEP_DAYS = { day: 1, week: 7, month: 30 } as const;
+
+function SteppingView(args: CalendarViewProps) {
+  const [date, setDate] = useState(args.date);
+  const [view, setView] = useState(args.view ?? 'week');
+  const step = (by: number) =>
+    setDate((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + by * STEP_DAYS[view]));
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 8 }}>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button type="button" onClick={() => step(-1)}>
+          Previous
+        </button>
+        <button type="button" onClick={() => setDate(args.date)}>
+          Today
+        </button>
+        <button type="button" onClick={() => step(1)}>
+          Next
+        </button>
+        {(['day', 'week', 'month'] as const).map((v) => (
+          <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)}>
+            {v}
+          </button>
+        ))}
+      </div>
+      <div style={{ flex: 1, minHeight: 0 }}>
+        <CalendarView {...args} date={date} view={view} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Stepping: the days slide 12px the way time went as they fade (100ms), and the next range comes
+ * from the other side (150ms, ease-out); Today within the range shown moves nothing. Changing the
+ * view only fades.
+ */
+export const Stepping: Story = {
+  render: (args) => <SteppingView {...args} />,
+};
+
+/** Reduced motion (the `motion: reduce` toolbar global): a step only fades */
+export const SteppingReducedMotion: Story = {
+  name: 'Stepping (reduced motion)',
+  render: (args) => <SteppingView {...args} />,
+  globals: { motion: 'reduce' },
 };

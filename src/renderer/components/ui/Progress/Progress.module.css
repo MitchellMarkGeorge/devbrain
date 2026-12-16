@@ -11,7 +11,7 @@
     width: 100%;
     overflow: hidden;
     border-radius: var(--radius-full);
-    background: var(--input);
+    background: var(--progress-track);
   }
   .indicator {
     display: block;

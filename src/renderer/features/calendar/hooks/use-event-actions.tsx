@@ -107,7 +107,7 @@ export function useEventActions() {
             if (!open && !chosen) options.onNotSaved?.();
             props.onOpenChange(open);
           }}
-          title="Change a recurring event"
+          title={`Change “${series.title}”?`}
           description={`${series.title} repeats ${repeats}. Which events should change${
             options.summary ? ` to ${options.summary}` : ''
           }?`}
@@ -140,12 +140,14 @@ export function useEventActions() {
         'Its event note is kept and no longer linked to an event. Linked tasks stay as they are.';
       const occurrence = seriesOccurrenceOf(target);
       if (!occurrence) {
+        // always asked: an event has no trash to come back from, and "Ask before deleting
+        // forever" is about the trash
         const ok = await confirm({
-          kind: 'delete',
-          title: `Delete ${target.event.title}?`,
+          kind: 'always',
+          title: `Delete “${target.event.title}”?`,
           description,
           irreversible: true,
-          actionLabel: 'Delete Event',
+          actionLabel: 'Delete event',
         });
         if (ok) await del('all');
         return;
@@ -161,8 +163,9 @@ export function useEventActions() {
       modals.open((props) => (
         <ScopeDialog
           {...props}
-          title={`Delete ${series.title}?`}
-          description={`${description} This can’t be undone.`}
+          title={`Delete “${series.title}”?`}
+          description={description}
+          irreversible
           choices={deleteScopes(series.recurrenceRule)}
           describe={(scope) =>
             scope === 'this'
@@ -171,7 +174,7 @@ export function useEventActions() {
                 ? `${day} and every later ${series.title}.`
                 : `Every ${series.title} in the series.`
           }
-          actionLabel="Delete Event"
+          actionLabel="Delete event"
           destructive
           onChoose={(scope) => del(scope)}
         />
@@ -180,5 +183,15 @@ export function useEventActions() {
     [confirm, modals, seriesOf, showDeleteError],
   );
 
-  return { edit, remove };
+  // stars the event (a series as a whole, a synced one too), as a task's or note's "…" does
+  const showFavoriteError = useMutationErrorToast('Couldn’t change the favorite');
+  const setFavorite = useCallback(
+    (event: Pick<Event, 'id'>, favorite: boolean) =>
+      void ipc.events.setFavorite
+        .mutate({ id: event.id, favorite })
+        .catch((error: unknown) => showFavoriteError(error)),
+    [showFavoriteError],
+  );
+
+  return { edit, remove, setFavorite };
 }

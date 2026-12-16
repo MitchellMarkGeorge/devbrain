@@ -1,9 +1,16 @@
 import { readFileSync, writeFileSync } from 'node:fs';
+import { toHex } from './lib/colour.mts';
 
 /**
  * Writes src/renderer/styles/tokens.css from docs/design-system/tokens.json, the token source
  * shared with the published design system page, and src/renderer/styles/tokens.ts with the pixel
- * sizes as numbers, for code that lays out in pixels. Run with `npm run tokens`.
+ * sizes as numbers, for code that lays out in pixels, and the durations and curves for Motion. Run with `npm run tokens`.
+ *
+ * The palette is Tailwind v4's, written as Tailwind defines it, in `oklch()` (some steps are
+ * outside sRGB and show their full colour on a wide-gamut screen), and every mix is `in oklab`.
+ * Only the window's colours for the main process (src/common/theme.ts) are written as hex, as
+ * Electron's `backgroundColor` and Windows' `titleBarOverlay` take nothing else: the oklch colour
+ * clipped to sRGB, which is the hex Tailwind publishes for each step.
  */
 
 type Themed = string | { dark: string; light?: string };
@@ -20,6 +27,12 @@ interface Tokens {
   shadow: { tokens: Token[] };
   size: { tokens: Token[] };
   zIndex: { tokens: Token[] };
+  motion: {
+    durations: { name: string; value: string; usage: string }[];
+    easings: { name: string; value: [number, number, number, number]; usage: string }[];
+    scales: { name: string; value: number; reduced: number; usage: string }[];
+    distances: { name: string; value: string; reduced: string; usage: string }[];
+  };
 }
 
 const SOURCE = 'docs/design-system/tokens.json';
@@ -28,18 +41,24 @@ const WINDOW_OUTPUT = 'src/common/theme.ts';
 const LENGTHS_OUTPUT = 'src/renderer/styles/tokens.ts';
 const DOMAIN = /^(status|priority|health|date|now|swatch|syntax)-/;
 // the colour tokens the OAuth loopback's browser pages use (src/main/core/integrations/oauth/pages.ts)
-const BROWSER_PAGE_TOKENS = ['background', 'foreground', 'foreground-strong', 'muted-foreground'];
+const BROWSER_PAGE_TOKENS = ['panel', 'foreground', 'foreground-strong', 'muted-foreground'];
 
 const tokens = JSON.parse(readFileSync(SOURCE, 'utf8')) as Tokens;
 
 const NAMES = new Set(tokens.color.tokens.map((t) => t.name));
+// a name given twice (a palette step added again in a merge) would write two declarations
+const twice = tokens.color.tokens.filter(
+  (t, i, all) => all.findIndex((u) => u.name === t.name) < i,
+);
+if (twice.length)
+  throw new Error(`Colour tokens named twice: ${twice.map((t) => t.name).join(', ')}`);
 
 /**
  * A token's CSS value. `{name}` is another token; `{name} / 10%` (or a CSS colour such as
  * `black / 50%`) is that colour at an opacity, as Tailwind's `border-foreground/10` is, written as
- * `color-mix(in srgb, var(--name) 10%, transparent)`: the same colour at 10% alpha. Mixing with
- * transparent only scales the alpha; srgb (Tailwind mixes in oklab) skips a round trip through
- * another space, so the colour comes out exactly (oklab is a level off for saturated reds).
+ * Tailwind writes it, `color-mix(in oklab, var(--name) 10%, transparent)`: the same colour at 10%
+ * alpha. Mixing with transparent only scales the alpha (the mix is premultiplied), so the space
+ * does not change the colour; oklab keeps every mix in the code in one space.
  */
 function resolve(value: Themed, theme: 'dark' | 'light'): string {
   const raw = typeof value === 'string' ? value : (value[theme] ?? value.dark);
@@ -52,7 +71,7 @@ function resolve(value: Themed, theme: 'dark' | 'light'): string {
   const recipe = /^(?:\{(.+)\}|([a-z]+)) \/ (\d+(?:\.\d+)?)%$/.exec(raw);
   if (recipe) {
     const [, name, keyword, percent] = recipe;
-    return `color-mix(in srgb, ${name ? ref(name) : keyword} ${percent}%, transparent)`;
+    return `color-mix(in oklab, ${name ? ref(name) : keyword} ${percent}%, transparent)`;
   }
   return raw;
 }
@@ -66,8 +85,9 @@ function override(usage: string): string {
   return ` /* overrides shadcn ${shadcn[1].trim()} */`;
 }
 
+// the raw steps: Tailwind's oklch colours, and black and white, which Tailwind writes as hex
 const palette = tokens.color.tokens.filter(
-  (t) => typeof t.value === 'string' && t.value.startsWith('#'),
+  (t) => typeof t.value === 'string' && /^(#|oklch\()/.test(t.value),
 );
 const rest = tokens.color.tokens.filter((t) => !palette.includes(t));
 const domain = rest.filter((t) => DOMAIN.test(t.name));
@@ -85,17 +105,17 @@ const lines: string[] = [
  * Dark is the first theme. The light theme (shadcn's neutral light theme) applies when
  * prefers-color-scheme is light, which the app sets from its theme setting, or when
  * data-theme='light' is set on <html>; data-theme='dark' pins dark. Every colour is a
- * Tailwind v4 colour.
+ * Tailwind v4 colour, in oklch as Tailwind defines it, and every mix is in oklab.
  *
  *   1. Palette  --neutral-*, --red-*, ...    raw Tailwind steps; components never use these
- *   2. Theme    --background, --primary, ... shadcn's variables, per theme
+ *   2. Theme    --canvas, --panel, --primary, ... per theme
  *   3. Domain   --status-*, --priority-*, --swatch-*, --syntax-*: DevBrain meanings
  *
  * See docs/design-system/README.md.
  */`,
   '',
   ':root {',
-  '  /* 1. Palette: Tailwind v4, hex of its oklch values */',
+  '  /* 1. Palette: Tailwind v4, its oklch values */',
   ...palette.map((t) => `  --${t.name}: ${t.value as string};`),
   '',
   '  /* Typography */',
@@ -103,12 +123,22 @@ const lines: string[] = [
   ...(
     [
       ['xs', 12, 16],
-      ['sm', 14, 20],
+      // UI text: rows, menus, controls, the sidebar (audit F6); running text in the editor keeps base
+      ['sm', 13, 20],
+      // running text: a note's or a description's body in the editor
+      ['body', 14, 20],
+      // a dialog's title, the command palette's field, the Home composer's input
+      ['md', 15, 20],
       ['base', 16, 24],
       ['lg', 18, 28],
       ['xl', 20, 28],
       ['2xl', 24, 32],
       ['3xl', 30, 36],
+      // titles by job: a page's or a detail's, Home's greeting
+      ['title-page', 28, 36],
+      ['title-greeting', 36, 44],
+      // a create dialog's title, typed in a large borderless field
+      ['title-field', 17, 24],
     ] as const
   ).flatMap(([name, size, leading]) => [
     `  --text-${name}: ${size}px;`,
@@ -118,7 +148,6 @@ const lines: string[] = [
   '  --font-weight-medium: 500;',
   '  --font-weight-semibold: 600;',
   '  --tracking-tight: -0.025em;',
-  '  --tracking-widest: 0.1em;',
 ];
 
 for (const [family, title] of [
@@ -135,22 +164,24 @@ for (const [family, title] of [
   }
 }
 
+// a usage note's first clause, as the line's comment
+const note = (usage: string) => usage.split(/[:.(]/)[0].trim().toLowerCase();
+
 lines.push(
   '',
   '  /* Motion */',
-  '  --duration-fast: 100ms; /* hover, press */',
-  '  --duration-normal: 150ms; /* menus, popovers, tooltips */',
-  '  --duration-slow: 250ms; /* dialogs, sheets, toasts */',
-  '  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* menus, popovers, tooltips */',
-  // ease-out-cubic: halfway at a fifth of the time, so a large surface's motion reads; --ease-out
-  // is nearly done by then, which suits small popups but makes a sheet or a dialog look like a snap
-  '  --ease-surface: cubic-bezier(0.33, 1, 0.68, 1); /* dialogs, sheets, toasts, sidebar */',
+  ...tokens.motion.durations.map((t) => `  --${t.name}: ${t.value}; /* ${note(t.usage)} */`),
+  ...tokens.motion.easings.map(
+    (t) => `  --${t.name}: cubic-bezier(${t.value.join(', ')}); /* ${note(t.usage)} */`,
+  ),
+  ...[...tokens.motion.scales, ...tokens.motion.distances].map(
+    (t) => `  --${t.name}: ${t.value}; /* ${note(t.usage)} */`,
+  ),
   '',
   '  /* 3. Domain colours that do not change with the theme */',
   ...domain
     .filter((t) => typeof t.value === 'string')
     .map((t) => `  --${t.name}: ${resolve(t.value, 'dark')};`),
-  '  --platform-github: var(--neutral-200);',
   '}',
 );
 
@@ -191,14 +222,25 @@ lines.push(
   ...themeBlock('light', ":root[data-theme='light']"),
 );
 
+// Reduced motion: every duration 0ms, every scale 1 and every distance 0, from the system's setting, or pinned with
+// `data-motion='reduce'` on <html> (Storybook's Motion toolbar sets it, for the stories' checks)
+const reduced = (indent: string) => [
+  ...tokens.motion.durations.map((t) => `${indent}--${t.name}: 0ms;`),
+  ...[...tokens.motion.scales, ...tokens.motion.distances].map(
+    (t) => `${indent}--${t.name}: ${t.reduced};`,
+  ),
+];
 lines.push(
   '',
   '@media (prefers-reduced-motion: reduce) {',
   '  :root {',
-  '    --duration-fast: 0ms;',
-  '    --duration-normal: 0ms;',
-  '    --duration-slow: 0ms;',
+  ...reduced('    '),
   '  }',
+  '}',
+  '',
+  "/* reduced motion, pinned with data-motion='reduce' */",
+  ":root[data-motion='reduce'] {",
+  ...reduced('  '),
   '}',
   '',
 );
@@ -208,16 +250,18 @@ console.log(`Wrote ${OUTPUT}`);
 
 // The window's colours in each theme, as hex, and the title bar's height: the main process paints
 // the background before the page loads, and on Windows draws the system's window controls in the
-// title bar's colour and height
-const hexes = new Map(palette.map((t) => [t.name, t.value as string]));
+// title bar's colour and height. Electron takes only hex, so a palette step's oklch is clipped to
+// sRGB (`toHex`), as an sRGB screen shows it.
+const hexes = new Map(palette.map((t) => [t.name, toHex(t.value as string)]));
 function hex(name: string, themeName: 'dark' | 'light'): string {
   const token = tokens.color.tokens.find((t) => t.name === name);
   if (!token) throw new Error(`No colour token ${name}`);
   const raw =
     typeof token.value === 'string' ? token.value : (token.value[themeName] ?? token.value.dark);
+  // an alias is followed to the palette colour it ends at (`background` is `panel`, `neutral-950`)
   const alias = /^\{(.+)\}$/.exec(raw);
-  const value = alias ? hexes.get(alias[1]) : raw;
-  if (!value?.startsWith('#')) throw new Error(`${name} is not a palette colour in ${themeName}`);
+  const value = alias ? (hexes.get(alias[1]) ?? hex(alias[1], themeName)) : raw;
+  if (!value.startsWith('#')) throw new Error(`${name} is not a palette colour in ${themeName}`);
   return value;
 }
 
@@ -232,10 +276,10 @@ writeFileSync(
   `// GENERATED by scripts/generate_tokens.mts from ${SOURCE}:
 // edit the JSON and run \`npm run tokens\`.
 
-// --background in each theme, which the window shows before the page has painted
+// --panel in each theme, which the window shows before the page has painted
 export const WINDOW_BACKGROUND = {
-  dark: '${hex('background', 'dark')}',
-  light: '${hex('background', 'light')}',
+  dark: '${hex('panel', 'dark')}',
+  light: '${hex('panel', 'light')}',
 } as const;
 
 // --foreground in each theme: the symbols on the window controls Windows draws over the page
@@ -244,11 +288,11 @@ export const WINDOW_FOREGROUND = {
   light: '${hex('foreground', 'light')}',
 } as const;
 
-// --sidebar in each theme: the colour of the WorkspaceShell's title bar, which the window controls
+// --canvas in each theme: the colour of the WorkspaceShell's title bar, which the window controls
 // Windows draws over its right end take as their background
 export const TITLE_BAR_BACKGROUND = {
-  dark: '${hex('sidebar', 'dark')}',
-  light: '${hex('sidebar', 'light')}',
+  dark: '${hex('canvas', 'dark')}',
+  light: '${hex('canvas', 'light')}',
 } as const;
 
 // --title-bar-height in pixels: how tall the window controls the system draws are (Windows), and
@@ -296,6 +340,20 @@ ${pixels('spacing')}
 /** The size tokens in pixels: \`SIZE['row-height']\` is \`var(--row-height)\`. */
 export const SIZE = {
 ${pixels('size')}
+} as const;
+
+/**
+ * The durations in seconds, for Motion: \`DURATION['duration-medium']\` is \`var(--duration-medium)\`.
+ * Motion's own reduced-motion setting (\`MotionConfig reducedMotion="user"\`) stands in for the
+ * stylesheet's, which sets them to 0ms.
+ */
+export const DURATION = {
+${tokens.motion.durations.map((t) => `  '${t.name}': ${parseFloat(t.value) / 1000},`).join('\n')}
+} as const;
+
+/** The curves as Bézier arrays, for Motion: \`EASE['ease-move']\` is \`var(--ease-move)\`. */
+export const EASE = {
+${tokens.motion.easings.map((t) => `  '${t.name}': [${t.value.join(', ')}],`).join('\n')}
 } as const;
 `,
 );

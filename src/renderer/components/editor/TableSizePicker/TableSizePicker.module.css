@@ -9,10 +9,10 @@
     grid-template-columns: repeat(8, 18px);
     gap: 3px;
     padding: 2px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
   }
   .grid[data-keyboard] {
-    box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--shadow-focus);
   }
   .square {
     width: 18px;
@@ -25,11 +25,11 @@
       border-color var(--duration-fast);
   }
   .square[data-on] {
-    border-color: color-mix(in oklab, var(--swatch-blue) 60%, transparent);
-    background: var(--swatch-blue-tint);
+    border-color: color-mix(in oklab, var(--accent) 60%, transparent);
+    background: var(--accent-tint);
   }
   .square[data-on][data-header] {
-    background: color-mix(in oklab, var(--swatch-blue) 30%, transparent);
+    background: color-mix(in oklab, var(--accent) 30%, transparent);
   }
   .size {
     margin-top: var(--space-2);

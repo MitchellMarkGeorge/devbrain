@@ -6,16 +6,15 @@
     border: 1px solid var(--edge);
     border-radius: var(--radius-lg);
     background: var(--card);
-    color: var(--card-foreground);
+    color: var(--foreground);
     transition: background-color var(--duration-fast);
   }
   .card:hover {
-    background: var(--accent);
+    background: var(--item-hover);
   }
   /* keyboard focus on the title rings the whole card */
   .card:has(.title:focus-visible) {
-    border-color: var(--ring);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+    box-shadow: var(--shadow-focus);
   }
 
   /* one row, like a task row: icon, title, then pills and the edit time on the right */
@@ -71,7 +70,7 @@
   }
   .time {
     flex: none;
-    color: var(--subtle-foreground);
+    color: var(--muted-foreground);
     font-size: var(--text-xs);
     line-height: var(--text-xs-leading);
     font-variant-numeric: tabular-nums;

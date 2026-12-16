@@ -3,6 +3,8 @@ import {
   useContext,
   type ComponentProps,
   type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
   type RefObject,
 } from 'react';
 import { Drawer } from '@base-ui/react/drawer';
@@ -10,6 +12,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { Expand, Close } from '../icons';
 import { cn, mergeClassName } from '../../lib/cn';
 import { usePlatform } from '../../lib/platform';
+import { tabbables, tabLeaves } from '../../lib/tabbable';
 import { IconButton } from '../IconButton';
 import { ScrollArea, type ScrollAreaProps } from '../ScrollArea';
 import { cssColor, type Swatch } from '../../types';
@@ -38,7 +41,8 @@ export interface SheetProps extends Drawer.Root.Props {
 
 /**
  * The details panel for a task or an event. Docked, it doesn't trap focus or close on outside
- * clicks (the page beside it stays usable); as an `overlay` it is modal. It doesn't close on a
+ * clicks (the page beside it stays usable), and Tab past its last control wraps to its header;
+ * as an `overlay` it is modal. It doesn't close on a
  * swipe, so a drag in it selects text: ×, Esc or the page's Back close it.
  * ```tsx
  * <Sheet open={open} onOpenChange={setOpen}>
@@ -80,10 +84,25 @@ export function SheetContent({
   container,
   className,
   children,
+  onKeyDown,
   ...props
 }: SheetContentProps) {
   const variant = useContext(SheetVariantContext);
   const platform = usePlatform();
+  // Docked, the sheet is non-modal and opened from the URL, with no trigger to go back to: Tab
+  // past its last control would land back in its middle. It wraps to its first (the header's)
+  // instead; Shift+Tab still leaves for the page, and Esc closes it.
+  const wrapTab: SheetContentProps['onKeyDown'] = (event) => {
+    onKeyDown?.(event);
+    if (variant !== 'docked' || event.defaultPrevented || event.key !== 'Tab') return;
+    if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+    const popup = event.currentTarget;
+    if (!tabLeaves(popup, event.target as Element, false)) return;
+    const first = tabbables(popup)[0];
+    if (!first) return;
+    event.preventDefault();
+    first.focus();
+  };
   return (
     <Drawer.Portal container={container}>
       {variant === 'overlay' && <Drawer.Backdrop className={styles.backdrop} />}
@@ -98,6 +117,7 @@ export function SheetContent({
           // no swipe to dismiss: a drag across the sheet selects its text (× and Esc close it)
           data-base-ui-swipe-ignore=""
           className={mergeClassName(sheetVariants({ variant, size }), className)}
+          onKeyDown={wrapTab}
           {...props}
         >
           {children}
@@ -108,28 +128,35 @@ export function SheetContent({
 }
 
 export interface SheetHeaderProps extends Omit<ComponentProps<'div'>, 'title'> {
+  /**
+   * the item's own actions, between the name and "open as page": its "…" menu (a
+   * `DropdownMenu` on a muted `IconButton`), or a trashed item's Delete forever and Restore
+   */
+  actions?: ReactNode;
   /** shows the "open as page" button */
   onOpenAsPage?: () => void;
 }
 
 /**
- * The 48px bar at the top: the panel's name ("Task", "Event"), then "open as page" and close
- * icon buttons. It stays put while the body scrolls.
+ * The 44px bar at the top (`sheet-header-height`): the panel's name ("Task", "Event"), then the
+ * item's `actions`, "open as page" and close, 28px icon buttons. It stays put while the body
+ * scrolls.
  */
-export function SheetHeader({ onOpenAsPage, className, children, ...props }: SheetHeaderProps) {
+export function SheetHeader({
+  actions,
+  onOpenAsPage,
+  className,
+  children,
+  ...props
+}: SheetHeaderProps) {
   return (
     <div className={cn(styles.header, className)} {...props}>
       <SheetTitle>{children}</SheetTitle>
+      {actions}
       {onOpenAsPage && (
-        <IconButton
-          size="xs"
-          tone="muted"
-          icon={Expand}
-          label="Open as page"
-          onClick={onOpenAsPage}
-        />
+        <IconButton tone="muted" icon={Expand} label="Open as page" onClick={onOpenAsPage} />
       )}
-      <Drawer.Close render={<IconButton size="xs" tone="muted" icon={Close} label="Close" />} />
+      <Drawer.Close render={<IconButton tone="muted" icon={Close} label="Close" />} />
     </div>
   );
 }
@@ -161,14 +188,6 @@ export function SheetBody({ className, children, ...props }: SheetBodyProps) {
   );
 }
 
-/**
- * A band under the body that stays put while the body scrolls: the one action that ends the item
- * shown (an event's Delete event), as a small `destructive-ghost` button.
- */
-export function SheetFooter({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn(styles.footer, className)} {...props} />;
-}
-
 export interface SheetItemTitleProps extends ComponentProps<'h2'> {
   /** an event's calendar colour, drawn as a 3px bar before the title */
   barColor?: Swatch | string;
@@ -191,6 +210,39 @@ export function SheetItemTitle({
       {barColor && <span className={styles.itemBar} aria-hidden />}
       {children}
     </h2>
+  );
+}
+
+export type SheetItemTitleInputProps = Omit<ComponentProps<'textarea'>, 'rows'>;
+
+/**
+ * The title edited in place, inside a `SheetItemTitle`: a field that reads as the title (no box,
+ * no ring: the caret alone shows it's being edited) and wraps a long title onto more lines, as the
+ * page's title does, rather than cutting it at the sheet's width. It grows with its text
+ * (`field-sizing: content`). One line of text: Enter doesn't break the line (the `onKeyDown` given
+ * still runs, to save), and a pasted line break becomes a space.
+ */
+export function SheetItemTitleInput({
+  className,
+  onKeyDown,
+  onChange,
+  ...props
+}: SheetItemTitleInputProps) {
+  return (
+    <textarea
+      rows={1}
+      className={cn(styles.itemTitleInput, className)}
+      onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
+        if (event.key === 'Enter') event.preventDefault();
+        onKeyDown?.(event);
+      }}
+      onChange={(event) => {
+        const field = event.currentTarget;
+        if (/[\r\n]/.test(field.value)) field.value = field.value.replace(/[\r\n]+/g, ' ');
+        onChange?.(event);
+      }}
+      {...props}
+    />
   );
 }
 

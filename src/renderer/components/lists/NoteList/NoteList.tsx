@@ -3,18 +3,21 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
   type ComponentPropsWithoutRef,
   type FocusEvent,
   type ForwardedRef,
   type ReactElement,
+  type ReactNode,
   type Ref,
 } from 'react';
+import { defaultRangeExtractor, type Range } from '@tanstack/react-virtual';
 import type { NoteListItem } from '@common/types';
 import { cn } from '../../lib/cn';
 import { paddingBefore, useVirtualList } from '../../lib/virtual';
-import { SIZE } from '@renderer/styles/tokens';
+import { SIZE, SPACING } from '@renderer/styles/tokens';
 import { rowWithFocus, useRangeSelection } from '../../lib/selection';
 import { ScrollArea } from '../../ui/ScrollArea';
 import type { OpenableEntity } from '../../entities/EntityPill';
@@ -24,11 +27,30 @@ import styles from './NoteList.module.css';
 /** A row of the list: core's `NoteListItem` as it is, or the fields a `NoteRow` reads and its id. */
 export type NoteListRow = NoteRowData & Pick<NoteListItem, 'id'>;
 
+/** One group of a grouped list: its heading, then its notes (none while `collapsed`). */
+export interface NoteListGroup<Note extends NoteListRow = NoteListRow> {
+  /** identifies the group (its date bucket) */
+  id: string;
+  /** the heading row: a `GroupHeading` */
+  heading: ReactNode;
+  notes: Note[];
+  /** leaves the group's rows out of the list; the heading stays */
+  collapsed?: boolean;
+  /** a row after the group's notes while it has more to load: "Show more" */
+  footer?: ReactNode;
+}
+
 export interface NoteListProps<Note extends NoteListRow = NoteListRow> extends Omit<
   ComponentPropsWithoutRef<'div'>,
   'children'
 > {
-  notes: Note[];
+  /** the rows of a flat list; leave out for a grouped one */
+  notes?: Note[];
+  /**
+   * the groups of a grouped list, each its heading then its rows, in the one virtualized list,
+   * the current group's heading stuck to the top; give `notes` or `groups`, not both
+   */
+  groups?: NoteListGroup<Note>[];
   /** how many notes there are in all, loaded or not (`aria-rowcount`); the loaded ones by default */
   rowCount?: number;
   /** called when the last rendered row comes within `endReachedThreshold` rows of the end */
@@ -47,6 +69,31 @@ export interface NoteListProps<Note extends NoteListRow = NoteListRow> extends O
   /** the focused row's id, when controlled; the first row by default */
   focusedId?: string;
   onFocusedIdChange?: (id: string) => void;
+}
+
+// One row of the list, with an `id` unique in it: a note's own id, or its group's id for a heading
+// (`group:…`) and a footer (`footer:…`)
+type Entry<Note> =
+  | { kind: 'note'; id: string; note: Note }
+  | { kind: 'heading'; id: string; group: NoteListGroup<Note & NoteListRow>; first: boolean }
+  | { kind: 'footer'; id: string; group: NoteListGroup<Note & NoteListRow> };
+
+// the list's rows: the flat list's notes, or each group's heading, its notes unless collapsed, and
+// its footer
+function entriesOf<Note extends NoteListRow>(
+  notes: Note[] | undefined,
+  groups: NoteListGroup<Note>[] | undefined,
+): Entry<Note>[] {
+  const rows = (list: Note[]): Entry<Note>[] =>
+    list.map((note) => ({ kind: 'note', id: note.id as string, note }));
+  if (!groups) return rows(notes ?? []);
+  return groups.flatMap((group, i) => [
+    { kind: 'heading', id: `group:${group.id}`, group, first: i === 0 } as Entry<Note>,
+    ...(group.collapsed ? [] : rows(group.notes)),
+    ...(group.footer != null && !group.collapsed
+      ? [{ kind: 'footer', id: `footer:${group.id}`, group } as Entry<Note>]
+      : []),
+  ]);
 }
 
 /**
@@ -70,7 +117,8 @@ export interface NoteListHandle<Note extends NoteListRow = NoteListRow> {
 /**
  * A virtualized list of `NoteRow`s: the Notes page's list view over every note in a workspace. It
  * is its own scroller, filling the height its container gives it, and draws only the rows in view
- * (and about ten either side); rows are `row-height`. Rows select as `TaskList`'s do: a checkbox on
+ * (and about ten either side); rows are `row-height`. With `groups`, headings and rows share the
+ * one list and the current group's heading sticks to the top, as in a grouped `TaskList`. Rows select as `TaskList`'s do: a checkbox on
  * hover and focus, on every row while anything is selected, and selected rows next to each other
  * join into one block. The page draws the `SelectionBar`. Focus and selection are kept as note
  * ids, so they survive a row scrolling out of view, and the list is one tab stop. Each row carries
@@ -78,7 +126,8 @@ export interface NoteListHandle<Note extends NoteListRow = NoteListRow> {
  */
 function NoteListInner<Note extends NoteListRow>(
   {
-    notes,
+    notes: flatNotes,
+    groups,
     rowCount,
     onEndReached,
     endReachedThreshold,
@@ -96,6 +145,16 @@ function NoteListInner<Note extends NoteListRow>(
   }: NoteListProps<Note>,
   ref: ForwardedRef<NoteListHandle<Note>>,
 ) {
+  const entries = useMemo(() => entriesOf(flatNotes, groups), [flatNotes, groups]);
+  // the notes, in list order: the rows focus moves over and a range selects across
+  const notes = useMemo(
+    () => entries.flatMap((entry) => (entry.kind === 'note' ? [entry.note] : [])),
+    [entries],
+  );
+  const headingIndexes = useMemo(
+    () => entries.flatMap((entry, i) => (entry.kind === 'heading' ? [i] : [])),
+    [entries],
+  );
   const listRef = useRef<HTMLDivElement>(null);
   const [focusedState, setFocusedState] = useState<string | undefined>(undefined);
   const [selectedState, setSelectedState] = useState<string[]>(defaultSelected);
@@ -108,9 +167,10 @@ function NoteListInner<Note extends NoteListRow>(
   // the rows' ids in order, for selecting ranges (a Shift-click, Shift+↓)
   const rowIds = notes.map((item) => item.id as string);
   const range = useRangeSelection(rowIds, selected, setSelected);
+  // whether the entry at `index` is a selected note's row
   const isSelectedAt = (index: number) => {
-    const note = notes[index];
-    return note !== undefined && selected.has(note.id);
+    const entry = entries[index];
+    return entry?.kind === 'note' && selected.has(entry.id);
   };
   const count = notes.filter((note) => selected.has(note.id)).length;
   const indexOfId = useCallback(
@@ -122,14 +182,38 @@ function NoteListInner<Note extends NoteListRow>(
   const chosenId = indexOfId(wanted) >= 0 ? wanted : undefined;
   const focusedId = chosenId ?? notes[0]?.id;
 
+  // Every heading sticks to the top as it reaches it, the next one covering it. The heading of the
+  // group at the top of the view stays drawn, ahead of the drawn rows, so it stays stuck even once
+  // its own place has scrolled far above them (as `TaskList`'s)
+  const rangeExtractor = useCallback(
+    (range: Range) => {
+      let active = -1;
+      for (const index of headingIndexes) if (index <= range.startIndex) active = index;
+      const indexes = defaultRangeExtractor(range);
+      return active >= 0 && !indexes.includes(active) ? [active, ...indexes] : indexes;
+    },
+    [headingIndexes],
+  );
+
   const virtualizer = useVirtualList({
     scrollerRef: listRef,
-    count: notes.length,
-    estimateSize: () => SIZE['row-height'],
-    getItemKey: (index) => notes[index].id,
+    count: entries.length,
+    // a row is row-height; a heading is group-height and the space-0-5 under it, with the
+    // group-gap above all but the first; each is measured as it draws all the same
+    estimateSize: (index) => {
+      const entry = entries[index];
+      if (entry.kind !== 'heading') return SIZE['row-height'];
+      const heading = SIZE['group-height'] + SPACING['space-0-5'];
+      return entry.first ? heading : heading + SIZE['group-gap'];
+    },
+    getItemKey: (index) => entries[index].id,
+    rangeExtractor: groups ? rangeExtractor : undefined,
+    // the stuck heading covers the list's top, so a row focused with ↑ comes in below it
+    scrollPaddingStart: groups ? SIZE['group-height'] + SPACING['space-0-5'] : 0,
     onEndReached,
     endReachedThreshold,
   });
+  const entryIndexOf = (id: string) => entries.findIndex((entry) => entry.id === id);
 
   // the rows drawn right now, by note id; a row asked to take focus before it is drawn waits in
   // pendingFocus until scrollToIndex brings it in
@@ -151,7 +235,7 @@ function NoteListInner<Note extends NoteListRow>(
 
   function focusNote(id: string) {
     setFocused(id);
-    const index = indexOfId(id);
+    const index = entryIndexOf(id);
     const row = rows.current.get(id);
     if (index >= 0) virtualizer.scrollToIndex(index, { align: 'auto' });
     if (row) row.focus({ preventScroll: true });
@@ -216,7 +300,7 @@ function NoteListInner<Note extends NoteListRow>(
   }
 
   const items = virtualizer.getVirtualItems();
-  const focusedDrawn = items.some((item) => notes[item.index]?.id === focusedId);
+  const focusedDrawn = items.some((item) => entries[item.index]?.id === focusedId);
 
   return (
     <ScrollArea
@@ -227,7 +311,7 @@ function NoteListInner<Note extends NoteListRow>(
       viewportProps={{
         role: 'grid',
         'aria-multiselectable': true,
-        'aria-rowcount': rowCount ?? notes.length,
+        'aria-rowcount': rowCount ?? entries.length,
         tabIndex: focusedDrawn || !focusedId ? -1 : 0,
         onFocus: handleFocus,
         ...props,
@@ -238,8 +322,26 @@ function NoteListInner<Note extends NoteListRow>(
         style={{ height: virtualizer.getTotalSize(), paddingTop: paddingBefore(items) }}
       >
         {items.map((item) => {
-          const note = notes[item.index];
-          if (!note) return null;
+          const entry = entries[item.index];
+          if (!entry) return null;
+          if (entry.kind !== 'note') {
+            return (
+              <div
+                key={item.key}
+                ref={virtualizer.measureElement}
+                data-index={item.index}
+                role="row"
+                aria-rowindex={item.index + 1}
+                data-gap={entry.kind === 'heading' && !entry.first ? '' : undefined}
+                className={entry.kind === 'heading' ? styles.heading : styles.footer}
+              >
+                <div role="gridcell">
+                  {entry.kind === 'heading' ? entry.group.heading : entry.group.footer}
+                </div>
+              </div>
+            );
+          }
+          const { note } = entry;
           const id = note.id;
           const on = isSelectedAt(item.index);
           return (

@@ -24,7 +24,8 @@ const LEVELS: Record<TaskPriority, number> = {
   [TaskPriority.NONE]: 0,
 };
 
-// three rising bars on a 24px grid, bottoms aligned at y=20
+// three rising bars on a 24px grid, bottoms aligned at y=20, their ends fully rounded like the
+// icon set's
 const BARS = [
   { x: 4, height: 7 },
   { x: 10.25, height: 11.5 },
@@ -36,6 +37,11 @@ export interface PriorityIconProps {
   /** 16px in rows (the default), 12px inside pills */
   size?: number;
   className?: string;
+  /**
+   * hidden from screen readers: the icon sits beside its own name ("High" in a pill or a menu
+   * item), which would otherwise be read twice
+   */
+  decorative?: boolean;
 }
 
 /**
@@ -46,18 +52,26 @@ export interface PriorityIconProps {
  * Unlabelled in rows (it still names itself to screen readers); inside a Badge with its word on
  * detail pages.
  */
-export function PriorityIcon({ priority, size = 16, className }: PriorityIconProps) {
+export function PriorityIcon({
+  priority,
+  size = 16,
+  className,
+  decorative = false,
+}: PriorityIconProps) {
   const level = LEVELS[priority];
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      role="img"
+      role={decorative ? undefined : 'img'}
+      aria-hidden={decorative || undefined}
       aria-label={
-        priority === TaskPriority.NONE
-          ? PRIORITY_LABELS[priority]
-          : `${PRIORITY_LABELS[priority]} priority`
+        decorative
+          ? undefined
+          : priority === TaskPriority.NONE
+            ? PRIORITY_LABELS[priority]
+            : `${PRIORITY_LABELS[priority]} priority`
       }
       className={cn(priorityIconVariants({ priority }), className)}
     >
@@ -68,7 +82,7 @@ export function PriorityIcon({ priority, size = 16, className }: PriorityIconPro
           y={20 - bar.height}
           width={3.5}
           height={bar.height}
-          rx={1.25}
+          rx={1.75}
           className={i < level ? styles.filled : styles.track}
         />
       ))}

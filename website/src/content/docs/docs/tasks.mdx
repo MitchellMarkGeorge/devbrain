@@ -27,8 +27,7 @@ Cancelled closes a task without completing it: it doesn't count toward a project
 ## Creating tasks
 
 - **New task** in the title bar's **+** menu, or press the key <kbd>c</kbd> anywhere.
-- On [Home](/docs/home/#quick-capture), type one line such as `Fix the login redirect tomorrow
-#Website`.
+- On [Home](/docs/home/#quick-capture), type one line such as `Fix the login redirect tomorrow`.
 - The **+** on a group's heading or a board column, which fills in that group's status, priority or
   project for you.
 - From what you're writing in a note or a description: type **<kbd>/</kbd>task** to open **New
@@ -36,7 +35,8 @@ Cancelled closes a task without completing it: it doesn't count toward a project
   (see [Tasks from a note](/docs/notes/#tasks-from-a-note)).
 
 The **New task** dialog has the **Title**, a description, and buttons for the status, priority, due
-date and project. Its **…** button adds a start date, a list of subtasks to create with it, or
+date and project. Its **…** button adds a start date, subtasks to create with it (**+ Add
+subtask**, each with its own priority and due date), or
 [time on the calendar](#scheduling-time) to work on it (**Schedule time**).
 Press <kbd>Enter</kbd> in the title, or <kbd>⌘ Enter</kbd> (<kbd>Ctrl Enter</kbd>) anywhere, to
 create it. Turn on **Create more** to keep the dialog open for the next one. To write
@@ -50,9 +50,10 @@ due date.
 
 ### Picking dates
 
-A date picker has quick picks (**Today**, **Tomorrow**, and **Next week**, a week from today), a
-calendar, and a field
-that reads what you type: "tomorrow", "next fri", "Jun 30".
+A date picker starts with a field that reads what you type: "tomorrow", "next fri", "Jun 30". Under
+it are quick picks, each with the day it lands on: **Today**, **Tomorrow**, **This weekend** (the
+coming Saturday, offered Monday to Thursday) and **Next week** (a week from today). Then the
+calendar.
 
 ## A task's page
 
@@ -60,29 +61,42 @@ Click a task in a list to open its page.
 
 <DocsScreenshot
   page="task"
-  alt="A task's page: its title, a row of properties (status, priority, due date, project, the time scheduled for it, linked note, pull request, how many items mention it), its description, and three subtasks with a progress ring"
+  alt="A task's page: its title, its description and three subtasks with a progress ring, and beside them its properties (status, priority, due date, project, the time scheduled for it) and what it's linked to (a note and a pull request)"
   focusX={0.4}
 />
 
-- **The title**: click to edit; <kbd>Enter</kbd> saves and <kbd>Esc</kbd> puts it back.
-- **The properties** under it: click any to change it. **+ Add** adds a **Parent task**, an
-  **Event or note**, or a **Pull request**. When notes or other items mention the task, the links
-  line ends with how many ("3 mentions"); click it to see them (see
-  [Mentioned in](/docs/notes/#mentioned-in)).
-- **Schedule time**, among the properties: the time you've put on the calendar for the task (see
-  [Scheduling time](#scheduling-time)).
+- **The title**: click to edit; <kbd>Enter</kbd> saves and <kbd>Esc</kbd> puts it back. Under it,
+  for a subtask, **Subtask of** its parent task.
+- **The properties**, beside the page: its status, then only what's set (priority, start and due
+  dates, project, the time scheduled for it), and under **Linked** the event or note it's linked
+  to and its pull request. Click one to change it, or to open what it links to (the project, the
+  event or note, the parent, the pull request); change those from the **…** menu. **+ Add** at the bottom adds the rest: a
+  **Priority**, a **Due date** or **Start date**, a **Project**, **Schedule time**, a **Parent
+  task**, an **Event or note**, a **Pull request** or a **Task note**. The time scheduled is the time you've put on
+  the calendar for the task (see [Scheduling time](#scheduling-time)).
+- In a narrow window, the properties are rows of pills under
+  the title instead, the second row saying what it's connected to (**Linked to**, **Subtask of**).
 - **The description**, saved as you type.
-- **Subtasks**, with a ring showing how many are completed. **Add** creates one.
-- **Task note**: **Add a task note** makes a note named after the task, for the working notes that
-  don't belong in the description, and opens it beside the task.
+- **Subtasks**, with a ring showing how many are completed. **+ Add subtask** at the end of the list
+  opens a small form: the title, a description, and its priority and due date (low, and the
+  task's due date, until you change them). Press <kbd>Enter</kbd> to add it; the form stays open
+  for the next, and <kbd>Esc</kbd> closes it.
+- **Task note**: the task's note, when it has one. Click it to open the note.
+  **Task note** in **+ Add**, or **Add task note** in the **…** menu, makes a note named after the
+  task, for the working notes that don't belong in the description, and opens it.
+- **Mentioned in**: the notes and other items that mention the task, when any do (see
+  [Mentioned in](/docs/notes/#mentioned-in)).
 
 The title bar's **…** menu has the rest:
 
 - **Convert to project**: the task becomes a project, its subtasks become the project's tasks and
   its task note moves to the project. The task itself goes to the trash.
 - **Schedule time…**: puts time for the task on the calendar.
-- **Link to event or note…**
-- **Make subtask of…**, or **Make top-level task** for a subtask.
+- **Add task note**, while it has none.
+- **Change project…**
+- **Link to…** an event or note, or **Change link…** and **Remove link**
+- **Make subtask of…**, or **Change parent task…** and **Make top-level task** for a subtask.
+- **Edit pull request…** and **Remove pull request**, once it has one.
 - **Duplicate** (<kbd>⌘D</kbd>): a copy, "Copy of …", with its subtasks.
 - **Copy as Markdown**
 - **Move to trash** (<kbd>⌘⌫</kbd>)
@@ -93,14 +107,16 @@ A due date says when a task is due. Scheduled time says when you'll work on it: 
 [calendar](/docs/calendar/#time-scheduled-for-a-task) set aside for the task. The two are
 separate, and a task can have several stretches, on any days.
 
-- **Schedule time** among the task's properties (or **Schedule time…** in the **…** menu) opens
-  the week in a dialog, where you can see what's free and click or drag to
+- **+ Add › Schedule time** among the task's properties (or **Schedule time…** in the **…** menu) opens
+  **Schedule time**: the week beside the task's times and its free hours, where you can see what's
+  free, take the next free hour, pick a time, or click or drag to
   [schedule time](/docs/calendar/#time-scheduled-for-a-task) for that task.
 - Once time is scheduled, the property shows the next stretch ("Fri, Nov 27, 11:00 AM", and "+2"
   when there are others). Click it to list every time, with its day. Change a start or an end
-  there, or remove a time with its **×**. **Schedule time…** opens the week to add more, and
+  there, or remove a time with its **×**. Under them are the next free hour today and the first
+  tomorrow: click one to schedule it. **Pick on the week…** opens the week to add more, and
   **Show on calendar** opens the calendar at the next time. To move a time to another day, drag it
-  on the calendar.
+  on the week.
 - In task lists, a task with time still to come shows it in its row: the next day and start time,
   and "+2" when more follow. Point at it to see every time and how long they add up to. Click it
   to open the calendar on that week, with the task beside it at that time.
@@ -112,7 +128,7 @@ the time is kept in DevBrain and nothing is sent to Linear.
 ### Subtasks
 
 A subtask is a task in its own right: it has its own page, status, priority and dates, and can have
-subtasks of its own. Add one from the parent's **Subtasks** section, or move an existing task under
+subtasks of its own. Add one from **+ Add subtask** in the parent's **Subtasks**, or move an existing task under
 another with **Make subtask of…**. A subtask is in its parent's project and shares the parent's
 linked event or note.
 
@@ -127,8 +143,8 @@ meetings of the last week and the next four, each with its day (Tue, Jun 23): a
 repeating event is listed once for each of its meetings, so you pick the one the task is for. Or
 search: a repeating event found by search links one of its meetings, today's, or else the latest
 before today, or else the next. The link shows as a pill on the task, naming the meeting for a
-repeating event by its day ("Weekly 1:1 Jun 16"); click it to open the event or note, or to change or remove
-the link.
+repeating event by its day ("Weekly 1:1 Jun 16"); click it to open the event or note. To change or
+remove the link, use the task's **…** menu (or, in a task's sheet, the menu the link opens).
 
 The note or event sees the link too: an event's sheet lists its **Linked tasks**, and a note shows
 the tasks made from it (see [Notes](/docs/notes/#tasks-from-a-note)).
@@ -136,13 +152,27 @@ the tasks made from it (see [Notes](/docs/notes/#tasks-from-a-note)).
 ### Pull requests
 
 Add a pull request's link with **+ Add › Pull request**. A GitHub link shows as `repo#123`; click
-it to **Open pull request**, **Edit link…** or **Remove pull request**. It's a link only: DevBrain
+it to open the pull request. **Edit pull request…** and **Remove pull request** are in the task's
+**…** menu. It's a link only: DevBrain
 doesn't read the pull request's state from GitHub.
 
 ## The Tasks page
 
-The toolbar says which tasks are shown on the left (**Status** and your filters) and
-how they're drawn on the right (**Display**).
+The views at the top say which tasks are shown:
+
+- **Open**: the tasks you haven't finished.
+- **Upcoming**: the open tasks due after today.
+- **Completed**: the tasks you've finished.
+- **All**: every task. With **Show completed tasks** on in [Settings › Tasks](/docs/settings/#tasks),
+  the page opens on All; otherwise on Open.
+
+**Filter**, at the end of the row, narrows a view further: by status, priority, due date, source,
+whether time is scheduled, and project. The filters you set show under the views, one each; click
+one to change it, its **×** to remove it, or **Clear** to remove them all. **Display**, beside
+**Filter**, says how the tasks are drawn.
+
+<kbd>⌘Z</kbd> takes back a change of status, priority, due date or project. When the change takes a
+task out of the view (completing one on **Open**, say), a message says so, with **Undo**.
 
 ### Layouts
 
@@ -160,7 +190,10 @@ how they're drawn on the right (**Display**).
 - **Board**: a column for each status. Drag a card to another column to change its status, or pick
   it up with <kbd>Space</kbd>, move it with <kbd>←</kbd> <kbd>→</kbd> and drop it
   with <kbd>Space</kbd>. Clicking a card opens it in a sheet beside the board, so you keep your place;
-  so does <kbd>Enter</kbd> on a card you've moved to with the arrow keys.
+  so does <kbd>Enter</kbd> on a card you've moved to with the arrow keys. Tick a card's box, or press
+  <kbd>x</kbd> on it, to select it; the bar at the bottom changes every selected task at once.
+  **Fold** in the Completed column's **…** menu folds it to a narrow strip, so the open columns get
+  the room; click the strip to open it again. A card dropped on the strip is completed.
 
 <DocsScreenshot
   page="board"
@@ -186,10 +219,15 @@ within it.
   you completed during it (today, or since the week began when the period is this week). It
   starts collapsed: click its heading to open it.
 
-The **Period** chip at the start of the toolbar says the Focus period and its days, and changes
-it for now: the next 7 days (today and the six after), the next 14 days, or this week, from its
-first day to its last. Midweek, the days already past only hold what you completed. Focus opens on the **Focus period** set in
+The period is at the start of the toolbar, with its days beside it: **Next 7 days**, **Next 14
+days** or **This week**. Choose another to change it for now: the next 7 days (today and the six after), the next 14 days, or this week, from its
+first day to its last. Midweek, the days already past only hold what you completed. Focus opens on the **Period** set in
 [Settings › Tasks](/docs/settings/#tasks).
+
+The number beside **Focus** in the sidebar is how many tasks are in focus: In progress, To do and
+Overdue together. It counts Focus as you've set it, so changing the period or adding a filter
+changes it, and it stays that way while you're on other pages. There's no number when nothing is
+open.
 
 A task due after the period isn't in Focus, and neither is one with no due date, unless it has
 time scheduled within the period. A task late by more than one period isn't either. They stay on
@@ -197,8 +235,8 @@ the Tasks page. A task you add on Focus is due today, so it shows there.
 
 <DocsScreenshot
   page="focus"
-  alt="The Focus page: the Period chip set to the next 7 days, then In progress with its tasks, To do, Overdue with a task that was due two days ago, and Completed, collapsed"
-  caption="Focus. The Period chip says which days it covers, and Overdue holds what slipped from the days before them."
+  alt="The Focus page: the period set to the next 7 days, then In progress with its tasks, To do, Overdue with a task that was due two days ago, and Completed, collapsed"
+  caption="Focus. The period says which days it covers, and Overdue holds what slipped from the days before them."
   focusX={0.2}
 />
 
@@ -207,8 +245,8 @@ task. One in the same group as its parent is listed under it. One in another gro
 subtask you haven't started under a task you have, is listed there on its own, with its parent's
 name on it. A new subtask takes its parent's due date, so it starts out on Focus with it.
 
-The period decides which tasks are on Focus, so it has no Status chip, and cancelled tasks are
-never on it. It has the other filters and the sort of the Tasks page, kept apart from it, so
+The period decides which tasks are on Focus, so it has neither the Tasks page's views nor its
+status filter, and cancelled tasks are never on it. It has the other filters and the sort of the Tasks page, kept apart from it, so
 filtering Focus to one project leaves Tasks as it was. In **Display**, **Group by** arranges the
 same tasks another way (by project, status, priority or due date, with **Focus** the one it
 starts with, or **None** for one list), and **Board** shows them as a board, with what you've completed in its Completed
@@ -218,7 +256,10 @@ column.
 
 Issues assigned to you in Linear appear as tasks, with their key (such as **ENG-124**) on them.
 They're **read-only**: their title, description, status, priority, dates and project come from
-Linear, and Linear's own status name (such as "In Review") is shown. Change them in Linear; **Open
+Linear, and Linear's own status name (such as "In Review") is shown. On the task's page they're
+plain text rather than buttons; its project still opens with a click, and **+ Add** offers only
+what's yours: **Schedule time** and an **Event or note**. Beside the page, **Linear** shows its
+issue (click the key to open it in Linear) and when it last synced. Change them in Linear; **Open
 in Linear** is in the **…** menu.
 
 You can still link them to notes and events, give them a task note, and favourite them.
@@ -240,10 +281,11 @@ you delete it. Nothing is emptied automatically.
 
 - **Restore** puts an item back where it was, with what went to the trash with it. A subtask or
   note you'd moved to the trash on its own before stays there; restore it separately.
-- **Delete** (**Delete permanently**) removes it for good. Deleting a task deletes its subtasks;
+- **Delete** (**Delete forever**) removes it for good. Deleting a task deletes its subtasks;
   its task note is kept.
-- **Empty Trash** deletes everything in it.
-- Open a trashed item to read it; restore it to change it.
+- **Empty trash** deletes everything in it.
+- Open a trashed item to read it. Its page has **Restore** and **Delete forever** at the top;
+  restore it to change it.
 
 Items in the trash aren't [searched](/docs/search/). Tasks synced from Linear can't be trashed:
 they leave when they leave Linear, or when you [disconnect](/docs/integrations/#disconnecting).

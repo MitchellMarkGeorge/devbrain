@@ -1,205 +1,300 @@
-import { useEffect } from 'react';
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { ChevronDown, Time, Add } from '@renderer/components/ui/icons';
-import type { Provider, SourceSyncStatus } from '@common/types';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Link, useParams } from '@tanstack/react-router';
+import {
+  INTEGRATION_KIND_LABELS,
+  INTEGRATION_KINDS,
+  AuthType,
+  PLANNED_INTEGRATIONS,
+  PROVIDER_INFO,
+  Provider,
+  type Integration,
+  type IntegrationKind,
+} from '@common/types';
 import {
   Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-  Heading,
-  Icon,
-  IntegrationCard,
-  PageContent,
-  ProviderTile,
-  Page,
+  Inert,
+  Input,
+  IntegrationRow,
+  SettingsGroup,
+  SettingsSection,
+  Skeleton,
+  Status,
+  Text,
+  ToggleGroup,
+  useFormat,
 } from '@renderer/components';
-import { events, trpc } from '@renderer/ipc';
-import { useMap } from '@renderer/shared/hooks/use-map';
-import { IntegrationAccount } from '../components/IntegrationAccount';
-import { menuLine, providerDescription, PROVIDERS, type ProviderEntry } from '../lib/providers';
-import { useAuthMethods } from '../hooks/use-auth-methods';
+import { Restore, Search } from '@renderer/components/ui/icons';
+import { trpc } from '@renderer/ipc';
+import { SettingsSectionPage } from '@renderer/features/settings/components/SettingsSectionPage';
 import { useConnecting, useIntegrationFlows } from '../hooks/use-integration-flows';
+import { accountsLine, PROVIDER_SLUGS, providerHealth } from '../lib/providers';
 import styles from '../components/IntegrationsPage.module.css';
+import { LoadError } from '@renderer/shared/components/LoadError';
 
-/**
- * How far each running source's sync has got, from `sync.progress`: items applied, by source id.
- * A source's count is dropped once it is no longer running.
- */
-function useSyncProgress(statuses: readonly SourceSyncStatus[]): ReadonlyMap<string, number> {
-  const { map: itemsAppliedBySource, set: setItemsApplied, retain } = useMap<string, number>();
-  useEffect(
-    () =>
-      events.on('sync.progress', ({ sourceId, itemsApplied }) =>
-        setItemsApplied(sourceId, itemsApplied),
-      ),
-    [setItemsApplied],
-  );
-  const running = new Set(statuses.filter((s) => s.running).map((s) => s.sourceId as string));
-  // adjusted while rendering, behind the check, as `useMap` says
-  if ([...itemsAppliedBySource.keys()].some((id) => !running.has(id))) {
-    retain((id) => running.has(id));
-  }
-  return itemsAppliedBySource;
-}
+type View = 'all' | 'connected';
 
-/** "Connect Account": the providers, GitHub coming later (Figma `7165:13363`). */
-function ConnectMenu({
-  onConnect,
-  disabled,
-}: {
-  onConnect: (p: Provider) => void;
-  disabled: boolean;
-}) {
-  const methods = useAuthMethods();
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button variant="outline" icon={Add} trailingIcon={ChevronDown} disabled={disabled}>
-            Connect Account
-          </Button>
-        }
-      />
-      <DropdownMenuContent align="end" className={styles.connectMenu}>
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>Connect an account</DropdownMenuLabel>
-          {PROVIDERS.map((entry) => (
-            <DropdownMenuItem
-              key={entry.tile}
-              className={styles.menuItem}
-              disabled={entry.provider === null}
-              onClick={() => entry.provider && onConnect(entry.provider)}
-            >
-              <span className={styles.menuEntry}>
-                <ProviderTile provider={entry.tile} size={24} />
-                <span className={styles.menuText}>
-                  <span>{entry.name}</span>
-                  <span className={styles.menuLine}>{menuLine(entry, methods)}</span>
-                </span>
-                {entry.provider === null && <ComingLater />}
-              </span>
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
+/** A row of the index: a provider DevBrain connects, or one still to come. */
+type Entry =
+  | { type: 'provider'; provider: Provider; name: string; kind: IntegrationKind; blurb: string }
+  | { type: 'planned'; id: string; name: string; kind: IntegrationKind; blurb: string };
 
-function ComingLater() {
-  return (
-    <span className={styles.comingLater}>
-      <Icon icon={Time} size={12} />
-      Coming later
-    </span>
-  );
-}
+/** The providers DevBrain has a tile for, among those still to come. */
+const PLANNED_TILES: readonly string[] = ['github'];
 
-/** No account yet (Figma `7165:14142`): every provider, each with Connect. */
-function ProviderList({
-  onConnect,
-  disabled,
-}: {
-  onConnect: (p: Provider) => void;
-  disabled: boolean;
-}) {
-  const methods = useAuthMethods();
-  return (
-    <div className={styles.providerList}>
-      {PROVIDERS.map((entry: ProviderEntry) => (
-        <div key={entry.tile} className={styles.providerRow}>
-          <ProviderTile provider={entry.tile} />
-          <div className={styles.providerText}>
-            <span className={styles.providerName}>{entry.name}</span>
-            <span className={styles.menuLine}>{providerDescription(entry, methods)}</span>
-          </div>
-          {entry.provider === null ? (
-            <ComingLater />
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              icon={Add}
-              disabled={disabled}
-              aria-label={`Connect ${entry.name}`}
-              onClick={() => entry.provider && onConnect(entry.provider)}
-            >
-              Connect
-            </Button>
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
+const ENTRIES: readonly Entry[] = [
+  ...(Object.values(Provider) as Provider[]).map((provider) => ({
+    type: 'provider' as const,
+    provider,
+    ...PROVIDER_INFO[provider],
+  })),
+  ...PLANNED_INTEGRATIONS.map((planned) => ({ type: 'planned' as const, ...planned })),
+];
 
 /**
  * Integrations (`/app/$workspaceId/settings/integrations`, a section of the settings under Current
- * workspace; Figma `7164:13117`): the workspace's connected
- * accounts, each with its sources, and Connect Account. Statuses follow `integrations.changed`,
- * `sources.changed` and `sync.progress` (the invalidator refetches on the first two); nothing polls.
+ * workspace; pages.md "Settings", Integrations): each integration once, connected or not, in
+ * groups by what it brings in. A row says whose it is and how it's doing, or what it brings and
+ * Connect, and opens the integration's page, where its accounts are; one that needs you carries
+ * its fix (Reconnect). All / Connected and the search narrow it, on the client: there are
+ * few rows. Statuses follow `integrations.changed` and `sources.changed`; nothing polls.
  */
+// the section's lead, under its title
+const INTEGRATIONS_LEAD =
+  'Your meetings and issues, brought into this workspace and kept in sync. They’re read-only here.';
+
 export function IntegrationsPage() {
-  const integrations = useSuspenseQuery(trpc.integrations.list.queryOptions()).data;
+  // read by the loader for a moment at most: until the accounts and how each provider connects
+  // have arrived, the page with its rows held
+  const list = useQuery(trpc.integrations.list.queryOptions());
+  const providers = useQuery(trpc.integrations.providers.queryOptions());
+  // a failed first read: the section's header over its error, Retry reading what failed again
+  const failed = [list, providers].filter((query) => query.data === undefined && query.isError);
+  if (failed.length > 0) {
+    return (
+      <SettingsSectionPage title="Integrations" description={INTEGRATIONS_LEAD}>
+        <LoadError
+          title="Your integrations couldn’t be loaded"
+          onRetry={() => failed.forEach((query) => void query.refetch())}
+          retrying={failed.some((query) => query.isFetching)}
+        />
+      </SettingsSectionPage>
+    );
+  }
+  if (list.data === undefined || providers.data === undefined) return <IntegrationsLoading />;
+  return <IntegrationsIndex integrations={list.data} />;
+}
+
+function IntegrationsIndex({ integrations }: { integrations: Integration[] }) {
+  const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   const statuses = useQuery(trpc.sync.status.queryOptions()).data ?? [];
-  const calendars = useQuery({
-    ...trpc.calendars.list.queryOptions(),
-    enabled: integrations.length > 0,
-  }).data;
-  const workspace = useQuery(trpc.workspaces.current.queryOptions()).data;
-  const progress = useSyncProgress(statuses);
+  const format = useFormat('minute');
   const flows = useIntegrationFlows();
   const connecting = useConnecting();
-  const empty = integrations.length === 0;
+  const [view, setView] = useState<View>('all');
+  const [query, setQuery] = useState('');
+
+  const accountsOf = (provider: Provider): Integration[] =>
+    integrations.filter((integration) => integration.provider === provider);
+  const connected = ENTRIES.filter(
+    (entry) => entry.type === 'provider' && accountsOf(entry.provider).length > 0,
+  );
+  const needle = query.trim().toLowerCase();
+  const shown = ENTRIES.filter(
+    (entry) =>
+      (view === 'all' || connected.includes(entry)) && entry.name.toLowerCase().includes(needle),
+  );
+
+  // one primary on the page: the first row that needs you (in the order drawn) has it, the rest
+  // are default buttons
+  let primaryTaken = false;
+  const row = (entry: Entry) => {
+    if (entry.type === 'planned') {
+      return (
+        <IntegrationRow
+          key={entry.name}
+          data-integration={entry.name}
+          name={entry.name}
+          provider={PLANNED_TILES.includes(entry.id) ? (entry.id as 'github') : undefined}
+          description={entry.blurb}
+          state="later"
+        />
+      );
+    }
+    const { provider } = entry;
+    const accounts = accountsOf(provider);
+    const link = (
+      <Link
+        to="/app/$workspaceId/settings/integrations/$provider"
+        params={{ workspaceId, provider }}
+      />
+    );
+    if (accounts.length === 0) {
+      return (
+        <IntegrationRow
+          key={provider}
+          data-integration={entry.name}
+          name={entry.name}
+          provider={PROVIDER_SLUGS[provider]}
+          description={entry.blurb}
+          state="available"
+          action={
+            <Button
+              size="sm"
+              // which one: the page lists several "Connect"s
+              aria-label={`Connect ${entry.name}`}
+              disabled={connecting}
+              onClick={() => flows.connect(provider)}
+            >
+              Connect
+            </Button>
+          }
+          render={link}
+        />
+      );
+    }
+    const health = providerHealth({
+      accounts,
+      statuses,
+      now: format.now,
+      relative: format.formatRelative,
+      time: format.formatTime,
+    });
+    const needs = health.needs;
+    const primary = needs != null && !primaryTaken;
+    if (needs) primaryTaken = true;
+    return (
+      <IntegrationRow
+        key={provider}
+        data-integration={entry.name}
+        name={entry.name}
+        provider={PROVIDER_SLUGS[provider]}
+        description={accountsLine(accounts)}
+        status={<Status tone={health.tone}>{health.text}</Status>}
+        action={
+          needs && (
+            <Button
+              variant={primary ? 'primary' : 'default'}
+              size="sm"
+              icon={needs.authType === AuthType.API_KEY ? undefined : Restore}
+              disabled={connecting}
+              onClick={() => flows.reconnect(needs)}
+            >
+              {needs.authType === AuthType.API_KEY ? 'Update key…' : 'Reconnect'}
+            </Button>
+          )
+        }
+        render={link}
+      />
+    );
+  };
 
   return (
-    <Page title="Settings">
-      <PageContent layout="document" data-testid="page">
-        <div className={styles.page}>
-          <div className={styles.intro}>
-            <div className={styles.introText}>
-              <Heading level={1}>Integrations</Heading>
-              <p className={styles.lead}>
-                {empty
-                  ? 'Connect an account to bring its tasks and events into DevBrain. Synced items are read-only in DevBrain.'
-                  : `Accounts connected to the ${workspace?.name ?? ''} workspace. Each account can be used for one or more sources. Synced items are read-only in DevBrain.`}
-              </p>
-            </div>
-            {!empty && <ConnectMenu onConnect={flows.connect} disabled={connecting} />}
-          </div>
-          {empty ? (
-            <ProviderList onConnect={flows.connect} disabled={connecting} />
-          ) : (
-            <>
-              {integrations.map((integration) => (
-                <IntegrationAccount
-                  key={integration.id}
-                  integration={integration}
-                  statuses={statuses}
-                  progress={progress}
-                  calendars={calendars ?? []}
-                  flows={flows}
-                  locked={connecting}
-                />
-              ))}
-              <IntegrationCard
-                provider="github"
-                name="GitHub"
-                state="coming-later"
-                meta="Pull requests and branches for linked tasks"
-              />
-              <p className={styles.footnote}>
-                Turning an account off pauses all of its sources; turning it back on picks up where
-                it left off. Mirrored items stay as they are until you disconnect.
-              </p>
-            </>
-          )}
+    <SettingsSectionPage title="Integrations" description={INTEGRATIONS_LEAD}>
+      <div className={styles.indexBar}>
+        <ToggleGroup
+          variant="views"
+          aria-label="Show"
+          value={view}
+          onValueChange={(next) => setView(next as View)}
+          items={[
+            { value: 'all', label: 'All' },
+            {
+              value: 'connected',
+              label: 'Connected',
+              count: connected.length > 0 ? connected.length : undefined,
+            },
+          ]}
+        />
+        <div className={styles.search}>
+          <Input
+            icon={Search}
+            aria-label="Search integrations"
+            placeholder="Search integrations"
+            value={query}
+            onChange={(event) => setQuery(event.currentTarget.value)}
+          />
         </div>
-      </PageContent>
-    </Page>
+      </div>
+      {shown.length === 0 ? (
+        <Text tone="muted" render={<p className={styles.none} />}>
+          {view === 'connected' && needle === ''
+            ? 'Nothing connected yet. Pick an integration under All to connect it.'
+            : `No integrations match “${query.trim()}”.`}
+        </Text>
+      ) : (
+        INTEGRATION_KINDS.map((kind) => {
+          const rows = shown.filter((entry) => entry.kind === kind);
+          if (rows.length === 0) return null;
+          return (
+            <SettingsSection key={kind} title={INTEGRATION_KIND_LABELS[kind]}>
+              <SettingsGroup>{rows.map(row)}</SettingsGroup>
+            </SettingsSection>
+          );
+        })
+      )}
+    </SettingsSectionPage>
+  );
+}
+
+/**
+ * The index while its accounts are read (`IntegrationsPage`'s loading state): the page itself, with what needs
+ * nothing read drawn for real (the title, All and Connected, the search, each integration's group,
+ * tile, name and line), and only each row's status and action held as a placeholder, so nothing
+ * moves when they arrive.
+ */
+export function IntegrationsLoading() {
+  return (
+    <SettingsSectionPage title="Integrations" description={INTEGRATIONS_LEAD}>
+      {/* drawn as on the page and held until it arrives: inert, not disabled, so they keep their look */}
+      <Inert render={<div className={styles.indexBar} />}>
+        <ToggleGroup
+          variant="views"
+          aria-label="Show"
+          value="all"
+          items={[
+            { value: 'all', label: 'All' },
+            { value: 'connected', label: 'Connected' },
+          ]}
+        />
+        <div className={styles.search}>
+          <Input icon={Search} aria-label="Search integrations" placeholder="Search integrations" />
+        </div>
+      </Inert>
+      <div aria-busy data-testid="integrations-loading" className={styles.pending}>
+        {INTEGRATION_KINDS.map((kind) => {
+          const rows = ENTRIES.filter((entry) => entry.kind === kind);
+          if (rows.length === 0) return null;
+          return (
+            <SettingsSection key={kind} title={INTEGRATION_KIND_LABELS[kind]}>
+              <SettingsGroup>
+                {rows.map((entry) =>
+                  entry.type === 'planned' ? (
+                    <IntegrationRow
+                      key={entry.name}
+                      name={entry.name}
+                      provider={
+                        PLANNED_TILES.includes(entry.id) ? (entry.id as 'github') : undefined
+                      }
+                      description={entry.blurb}
+                      state="later"
+                    />
+                  ) : (
+                    <IntegrationRow
+                      key={entry.provider}
+                      name={entry.name}
+                      provider={PROVIDER_SLUGS[entry.provider]}
+                      description={entry.blurb}
+                      state="available"
+                      action={<Skeleton shape="circle" width={72} height={24} />}
+                    />
+                  ),
+                )}
+              </SettingsGroup>
+            </SettingsSection>
+          );
+        })}
+      </div>
+    </SettingsSectionPage>
   );
 }

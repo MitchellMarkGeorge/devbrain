@@ -1,7 +1,6 @@
 import {
   Calendar,
   Scheduled,
-  DateRange,
   NotScheduled,
   Priority,
   Circle,
@@ -14,29 +13,25 @@ import {
   Projects,
   Board,
   List,
-  Add,
   type IconComponent,
   Created,
 } from '@renderer/components/ui/icons';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import {
-  Button,
   ListDisplay,
   ListFilterButton,
-  ListFilters,
-  ListStatusChip,
-  ProjectGlyph,
+  ListFilterRow,
+  PageToolbar,
   PriorityIcon,
   StatusIcon,
+  ToggleGroup,
   useFormat,
   useWorkspaceShell,
   type ListFilterField,
   type ListToolbarOption,
 } from '@renderer/components';
 import type { AppSettings } from '@common/types';
-import { trpc } from '@renderer/ipc';
-import { useCreateTask } from '../../hooks/use-create-task';
-import { useProjectOptions } from '../../hooks/use-project-options';
+import { useProjectFilterField } from '../../hooks/use-project-options';
 import { useTasksSearch } from '../../hooks/use-tasks-search';
 import styles from './TasksView.module.css';
 import { listParam } from '@renderer/shared/lib/search-params';
@@ -50,7 +45,9 @@ import {
   PRIORITY_OF,
   resolveTasksSearch,
   SORTS,
+  STATUS_FILTERS,
   STATUS_OF,
+  STATUS_SCOPES,
   type DueFilter,
   type GroupBy,
   type PriorityFilter,
@@ -59,14 +56,20 @@ import {
   type ScheduledFilter,
   type SortParam,
   type StatusFilter,
+  type StatusScope,
   type TasksSearch,
 } from '../../api/search';
+import { useSettings } from '@renderer/shared/hooks/use-settings';
 
 type SetSearch = (patch: Partial<TasksSearch>) => void;
 
-export const STATUS_FILTER_LABELS: Record<StatusFilter, string> = {
+export const STATUS_SCOPE_LABELS: Record<StatusScope, string> = {
   open: 'Open',
+  upcoming: 'Upcoming',
+  completed: 'Completed',
   all: 'All',
+};
+export const STATUS_FILTER_LABELS: Record<StatusFilter, string> = {
   not_started: 'Not started',
   in_progress: 'In progress',
   completed: 'Completed',
@@ -119,16 +122,10 @@ const GROUP_BY_ICONS: Record<GroupBy, IconComponent> = {
   due: Calendar,
 };
 
-// the scopes that span several statuses, then each status alone
-const STATUS_SCOPES: ListToolbarOption<StatusFilter>[] = (['open', 'all'] as const).map(
-  (status) => ({ value: status, label: STATUS_FILTER_LABELS[status] }),
-);
-const STATUS_OPTIONS: ListToolbarOption<StatusFilter>[] = (
-  ['not_started', 'in_progress', 'completed', 'cancelled'] as const
-).map((status) => ({
+// the views, as plain words
+const VIEW_OPTIONS = STATUS_SCOPES.map((status) => ({
   value: status,
-  label: STATUS_FILTER_LABELS[status],
-  icon: <StatusIcon status={STATUS_OF[status]} />,
+  label: STATUS_SCOPE_LABELS[status],
 }));
 
 const SORT_OPTIONS: ListToolbarOption<SortParam>[] = SORTS.map((sort) => ({
@@ -155,18 +152,37 @@ const LAYOUTS: ListToolbarOption<'list' | 'board'>[] = [
 ];
 
 /**
- * The fields the tasks can be filtered by, with what the URL filters them to: priority, due,
- * source, scheduled and project. Priority and project hold several values, the others one. A project's
- * Tasks tab has its project fixed: no Project filter. The chips (`TasksToolbarStart`) and the
- * Filter button (`TasksToolbarEnd`) both draw them.
+ * The fields the tasks can be filtered by, with what the URL filters them to: status (within the
+ * view; not on the Focus page, whose period decides), priority, due, source, scheduled and project.
+ * Status, priority and project hold several values, the others one. A project's Tasks tab has its
+ * project fixed: no Project filter. The filters' row (`TasksHeader`) and the Filter button
+ * (`TasksToolbarEnd`) both draw them.
  */
 function useTaskFilterFields(
   resolved: ResolvedTasksSearch,
   setSearch: SetSearch,
 ): { fields: ListFilterField[]; clear: () => void } {
-  const { search, project: fixedProject } = useTasksSearch();
-  const projects = useProjectOptions();
-  const fields: ListFilterField[] = [
+  const { project: fixedProject } = useTasksSearch();
+  const project = useProjectFilterField(resolved.project, (project) =>
+    setSearch({ project: listParam(project as ProjectFilter[]) }),
+  );
+  const fields: ListFilterField[] = [];
+  if (resolved.scope !== 'focus') {
+    fields.push({
+      id: 'status',
+      label: 'Status',
+      icon: Status,
+      options: STATUS_FILTERS.map((status) => ({
+        value: status,
+        label: STATUS_FILTER_LABELS[status],
+        icon: <StatusIcon status={STATUS_OF[status]} decorative />,
+      })),
+      multiple: true,
+      value: resolved.statuses,
+      onChange: (statuses) => setSearch({ statuses: listParam(statuses as StatusFilter[]) }),
+    });
+  }
+  fields.push(
     {
       id: 'priority',
       label: 'Priority',
@@ -174,7 +190,7 @@ function useTaskFilterFields(
       options: PRIORITY_FILTERS.map((priority) => ({
         value: priority,
         label: PRIORITY_FILTER_LABELS[priority],
-        icon: <PriorityIcon priority={PRIORITY_OF[priority]} />,
+        icon: <PriorityIcon priority={PRIORITY_OF[priority]} decorative />,
       })),
       multiple: true,
       value: resolved.priority,
@@ -188,6 +204,8 @@ function useTaskFilterFields(
         value: due,
         label: DUE_FILTER_LABELS[due],
         icon: DUE_ICONS[due],
+        // overdue in its tone, in the Filter menus
+        color: due === 'overdue' ? 'var(--status-overdue)' : undefined,
       })),
       value: resolved.due,
       onChange: (due) => setSearch({ due: due as DueFilter | undefined }),
@@ -214,37 +232,20 @@ function useTaskFilterFields(
       value: resolved.scheduled,
       onChange: (scheduled) => setSearch({ scheduled: scheduled as ScheduledFilter | undefined }),
     },
-  ];
-  if (!fixedProject) {
-    fields.push({
-      id: 'project',
-      label: 'Project',
-      icon: Projects,
-      search: 'Search projects…',
-      options: [
-        ...projects.map((project) => ({
-          value: project.id,
-          label: project.name,
-          icon: <ProjectGlyph color={project.color} />,
-        })),
-        { value: 'none', label: 'No project', icon: None },
-      ],
-      multiple: true,
-      value: resolved.project,
-      onChange: (project) => setSearch({ project: listParam(project as ProjectFilter[]) }),
-    });
-  }
+  );
+  if (!fixedProject) fields.push(project);
 
-  // the Status chip is not one of the filters: it keeps what the URL says
-  return { fields, clear: () => setSearch({ ...CLEAR_FILTERS, status: search.status }) };
+  // the view is not one of the filters: Clear keeps it
+  return { fields, clear: () => setSearch(CLEAR_FILTERS) };
 }
 
 /**
- * Which tasks the Focus page holds: the Period chip, where the tasks page has Status, with the
- * period's days beside it, then a chip per filter that is set. The page opens on the Focus period
- * setting (Settings › Tasks); the chip changes it for this page, in its URL.
+ * Which tasks the Focus page holds: its period as views in plain words (Next 7 days, Next 14 days,
+ * This week), where the tasks page has Open, Upcoming, Completed and All, with the period's days
+ * beside them. The page opens on the Focus period setting (Settings › Tasks); a view changes it for
+ * this page, in its URL.
  */
-function FocusToolbarStart({
+function FocusViews({
   resolved,
   setSearch,
 }: {
@@ -253,90 +254,115 @@ function FocusToolbarStart({
 }) {
   const compact = useWorkspaceShell().size === 'compact';
   const { now } = useFormat();
-  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
+  const settings = useSettings();
   const defaultPeriod = settings.tasks.focusPeriod;
-  const { fields, clear } = useTaskFilterFields(resolved, setSearch);
   const { period } = resolved.focusPeriod;
   return (
     <>
-      <ListStatusChip
-        label="Period"
-        icon={DateRange}
-        options={FOCUS_PERIOD_OPTIONS}
+      <ToggleGroup
+        variant="views"
+        aria-label="Period"
         value={period}
-        active={period !== defaultPeriod}
-        compact={compact}
+        items={FOCUS_PERIOD_OPTIONS}
         // the default leaves the URL, so it goes on following the setting
-        onChange={(value) => setSearch({ period: value === defaultPeriod ? undefined : value })}
+        onValueChange={(value: string) => {
+          const next = value as FocusPeriodSetting;
+          setSearch({ period: next === defaultPeriod ? undefined : next });
+        }}
       />
       {!compact && (
         <span className={styles.period} data-testid="focus-period-days">
           {focusPeriodLabel(now, resolved.focusPeriod)}
         </span>
       )}
-      <ListFilters fields={fields} onClear={clear} />
     </>
   );
 }
 
-/**
- * Which tasks are shown: the Status chip (Open or All, or one status; the default follows "Show
- * completed tasks"), then a chip per filter that is set. On the Focus page, its period instead.
- */
-export function TasksToolbarStart(props: { resolved: ResolvedTasksSearch; setSearch: SetSearch }) {
-  return props.resolved.scope === 'focus' ? (
-    <FocusToolbarStart {...props} />
-  ) : (
-    <StatusToolbarStart {...props} />
-  );
-}
-
-function StatusToolbarStart({
+/** Which tasks the tasks page holds: Open, Upcoming, Completed, All. */
+function StatusViews({
   resolved,
   setSearch,
 }: {
   resolved: ResolvedTasksSearch;
   setSearch: SetSearch;
 }) {
-  const compact = useWorkspaceShell().size === 'compact';
-  const settings = useSuspenseQuery(trpc.settings.get.queryOptions()).data;
-  // the status the page shows with none in the URL: Open, or All with completed tasks shown
+  const settings = useSettings();
+  // the view the page shows with none in the URL: Open, or All with completed tasks shown
   const defaultStatus = resolveTasksSearch({}, settings).status;
-  const { fields, clear } = useTaskFilterFields(resolved, setSearch);
-
   return (
-    <>
-      <ListStatusChip
-        icon={Status}
-        options={STATUS_SCOPES}
-        statuses={STATUS_OPTIONS}
-        value={resolved.status}
-        active={resolved.status !== defaultStatus}
-        compact={compact}
+    <ToggleGroup
+      variant="views"
+      aria-label="View"
+      items={VIEW_OPTIONS}
+      value={resolved.status}
+      onValueChange={(status) =>
         // the default leaves the URL, so it goes on following the setting
-        onChange={(status) => setSearch({ status: status === defaultStatus ? undefined : status })}
-      />
-      <ListFilters fields={fields} onClear={clear} />
-    </>
+        setSearch({ status: status === defaultStatus ? undefined : (status as StatusScope) })
+      }
+    />
   );
 }
 
 /**
- * The Filter button, which adds and changes the filters, then how the tasks are drawn: Display (List or Board; in the list, the grouping and the sort). On a
- * project's Tasks tab, New Task too, which files the task in the project; elsewhere the title
- * bar's New creates one.
+ * The views' header, the tasks page's and the Focus page's alike: which tasks are shown, as views in
+ * plain words (the tasks page's Open, Upcoming, Completed, All; the Focus page's periods, with
+ * their days), then Filter and Display at the end; under them, only while any are set, the
+ * filters as chips (`ListFilterRow`). No title: the title bar names the page.
+ */
+export function TasksHeader({
+  resolved,
+  setSearch,
+  views,
+}: {
+  resolved: ResolvedTasksSearch;
+  setSearch: SetSearch;
+  /** in place of the views: a project's tabs, on its Tasks tab */
+  views?: ReactNode;
+}) {
+  const { fields, clear } = useTaskFilterFields(resolved, setSearch);
+  const filtered = fields.some((field) =>
+    field.multiple ? field.value.length > 0 : field.value !== undefined,
+  );
+  return (
+    <div className={styles.header} data-filtered={filtered ? '' : undefined}>
+      <PageToolbar
+        className={styles.toolbar}
+        start={
+          views ??
+          (resolved.scope === 'focus' ? (
+            <FocusViews resolved={resolved} setSearch={setSearch} />
+          ) : (
+            <StatusViews resolved={resolved} setSearch={setSearch} />
+          ))
+        }
+        end={<TasksToolbarEnd resolved={resolved} setSearch={setSearch} quiet />}
+      />
+      <div className={styles.filterRow}>
+        <ListFilterRow fields={fields} onClear={clear} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The Filter button, which adds and changes the filters, then how the tasks are drawn: Display
+ * (List or Board; in the list, the grouping and the sort). The title bar's New creates a task; on
+ * a project's Tasks tab, the project's "…" menu and the empty state file one in the project.
  */
 export function TasksToolbarEnd({
   resolved,
   setSearch,
+  quiet = false,
 }: {
   resolved: ResolvedTasksSearch;
   setSearch: SetSearch;
+  /** the Quiet header's: Display is its label alone */
+  quiet?: boolean;
 }) {
-  const compact = useWorkspaceShell().size === 'compact';
+  const compact = useWorkspaceShell().size === 'compact' || quiet;
   const { search, project: fixedProject } = useTasksSearch();
   const focus = resolved.scope === 'focus';
-  const createTask = useCreateTask();
   const board = resolved.view === 'board';
   // within one project, grouping by project makes one group; Focus is the Focus page's grouping
   // alone, where it comes first and None last
@@ -398,15 +424,6 @@ export function TasksToolbarEnd({
         }
         note={board ? 'The board groups tasks by status.' : undefined}
       />
-      {fixedProject && (
-        <Button
-          variant="outline"
-          icon={Add}
-          onClick={() => createTask({ defaults: { projectId: fixedProject } })}
-        >
-          New Task
-        </Button>
-      )}
     </>
   );
 }

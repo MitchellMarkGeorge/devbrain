@@ -1,5 +1,7 @@
 import { EditorContent as TiptapEditorContent, useEditor, type Editor } from '@tiptap/react';
-import { cn, EditorContent, toast } from '@renderer/components';
+import { cn } from '@renderer/components/lib/cn';
+import { EditorContent } from '@renderer/components/editor/EditorContent';
+import { toast } from '@renderer/components/ui/Toast';
 import { Placeholder } from '@tiptap/extensions';
 import { closeHistory } from '@tiptap/pm/history';
 import { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
@@ -16,7 +18,8 @@ import type { MarkdownProblem } from './markdown/extension';
 import { EntityMenu } from './suggestion/entity-menu';
 import { SlashMenu } from './suggestion/slash-menu';
 import { TableControls } from './TableControls';
-import type { EditorHost, EntityLinkPill } from './types';
+import { useEditorHost } from './EditorHostProvider';
+import type { EditorHostOptions, EntityLinkPill } from './types';
 import '@renderer/styles/tiptap.css';
 import styles from './RichTextEditor.module.css';
 
@@ -33,15 +36,19 @@ import styles from './RichTextEditor.module.css';
  * - A text from outside (a sync, a reattach) is loaded through the editor's handle, its `ref`
  *   (`RichTextEditorHandle.load`), which `onChange` doesn't hear either. In the app
  *   `useEditorAutosave` does it, for a change its content query reports (docs/editor.md).
- * - Links open through `onOpenUrl` (safe http/https only), with ⌘/Ctrl-click while editing and a
- *   plain click when read-only. Entity pills open through `onOpenEntity`.
+ * - What it can't do itself comes from the nearest EditorHostProvider (the app's, at the window's
+ *   root): "@" search, Turn into task, "/task", and opening links (safe http/https only, with
+ *   ⌘/Ctrl-click while editing and a plain click when read-only) and entity pills. Its own props
+ *   say what the provider needs to know: `ownerId`, `newTaskOptions`, `openNewTaskDialog`. Outside
+ *   a provider those do nothing.
  * - A page sizes it through `--editor-min-height` (a CSS variable on a container: the text's
  *   minimum, 120px if none) and `fill`, never by styling its insides (docs/editor.md).
- * - Each entity link is drawn by `entityPill`, which finds its entity (the app's reads React
- *   Query); without one, a pill shows the label stored in the markdown.
+ * - Each entity link is drawn by its `entityPill` prop, which finds its entity (the app's
+ *   `WorkspaceEntityPill` reads React Query); without one, a pill shows the label stored in the
+ *   markdown.
  */
 
-export interface RichTextEditorProps extends EditorHost {
+export interface RichTextEditorProps extends EditorHostOptions {
   // the text it starts with, read once
   initialValue: string;
   onChange?: (markdown: string) => void;
@@ -58,11 +65,11 @@ export interface RichTextEditorProps extends EditorHost {
   // text's minimum height is the container's `--editor-min-height` (120px if it sets none).
   fill?: boolean;
   className?: string;
+  // draws each entity link: finds the entity and draws it with EditorEntityPill (the app's
+  // WorkspaceEntityPill); fixed for the editor's life. Without one, a pill shows its stored label
+  entityPill?: EntityLinkPill;
   // the editor, for a toolbar or tests
   onReady?: (editor: Editor) => void;
-  // draws each entity link: it finds the entity and draws it with EditorEntityPill. Read once,
-  // when the editor is made, like the placeholder.
-  entityPill?: EntityLinkPill;
 }
 
 /** What a page does with its editor, through its `ref`. */
@@ -105,12 +112,15 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
       compact = false,
       fill = false,
       className,
-      onReady,
       entityPill,
-      ...host
+      onReady,
+      ownerId,
+      newTaskOptions,
+      openNewTaskDialog,
     }: RichTextEditorProps,
     ref,
   ) {
+    const host = useEditorHost({ ownerId, newTaskOptions, openNewTaskDialog });
     // built once: the placeholder and the entity pill are fixed for an editor's life
     const [extensions] = useState(() => [
       ...createDocumentExtensions({
@@ -182,8 +192,9 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
       onReady?.(editor);
     }, [editor, onReady]);
 
-    // A text the layer could not read is shown as plain text, read-only, and one it could not
-    // write keeps its last saved text (DocumentMarkdown): either way the user is told once.
+    // A text the layer could not read is shown as plain text, read-only, and says so above it for
+    // as long as it is shown (a state of the note, not an event). One it could not write keeps its
+    // last saved text (DocumentMarkdown), and that failure is an error toast.
     const [problem, setProblem] = useState(() => editor.storage.documentMarkdown.problem);
     useEffect(() => {
       const storage = editor.storage.documentMarkdown;
@@ -193,7 +204,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
       };
     }, [editor]);
     useEffect(() => {
-      if (problem) toast({ tone: 'error', timeout: 0, ...PROBLEM_TOASTS[problem] });
+      if (problem === 'unsaveable') toast({ tone: 'error', ...PROBLEM_TOASTS.unsaveable });
     }, [problem]);
 
     const canEdit = editable && problem !== 'unreadable';
@@ -203,6 +214,12 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
 
     return (
       <EditorHostContext.Provider value={host}>
+        {problem === 'unreadable' && (
+          <p role="status" className={styles.notice} data-testid="editor-unreadable">
+            <span className={styles.noticeTitle}>{PROBLEM_TOASTS.unreadable.title}.</span>{' '}
+            {PROBLEM_TOASTS.unreadable.description}
+          </p>
+        )}
         <EditorContent
           className={cn(styles.host, fill && styles.fill, className)}
           data-readonly={canEdit ? undefined : ''}

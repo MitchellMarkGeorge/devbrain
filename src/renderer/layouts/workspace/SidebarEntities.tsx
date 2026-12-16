@@ -2,7 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { More, Notes, Projects } from '@renderer/components/ui/icons';
-import type { StampedEntity } from '@common/types';
+import type { Event, StampedEntity } from '@common/types';
 import {
   resolveColor,
   SidebarGroup,
@@ -13,6 +13,7 @@ import {
   useFormat,
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
+import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { entityLink, eventEntityRef } from '@renderer/shared/lib/entities';
 import { hasConnectedIntegration, summarizeSync } from '@renderer/shared/lib/sync-state';
 
@@ -29,13 +30,10 @@ const MORE = 50;
  */
 function EntityItem({ item }: { item: StampedEntity<'viewedAt'> | StampedEntity<'favoritedAt'> }) {
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
-  const { now } = useFormat('minute');
-  // a series opens on its next meeting
-  const link = entityLink(
-    workspaceId,
-    item.entityType === 'events' ? eventEntityRef(item.entity, now) : { id: item.entity.id },
-  );
+  // an event reads the clock, in an item of its own: the others never re-render on the minute
+  if (item.entityType === 'events') return <EventItem event={item.entity} />;
   // every stamped entity has a page; an id of none would stay an item that goes nowhere
+  const link = entityLink(workspaceId, { id: item.entity.id });
   const render = link ? <Link {...link} /> : undefined;
   switch (item.entityType) {
     case 'tasks':
@@ -56,20 +54,37 @@ function EntityItem({ item }: { item: StampedEntity<'viewedAt'> | StampedEntity<
           {item.entity.title || 'Untitled'}
         </SidebarItem>
       );
-    case 'events':
-      return (
-        <SidebarItem bar={resolveColor(item.entity.color, 'blue')} render={render}>
-          {item.entity.title}
-        </SidebarItem>
-      );
   }
 }
 
-/** The five entities viewed last; none in a new workspace, which shows no group. */
+/** A recent or favorite event, linked to its day; a series to its next meeting, so it reads the clock. */
+function EventItem({ event }: { event: Event }) {
+  const { workspaceId } = useParams({ from: '/app/$workspaceId' });
+  const { now } = useFormat('minute');
+  const link = entityLink(workspaceId, eventEntityRef(event, now));
+  return (
+    <SidebarItem
+      bar={resolveColor(event.color, 'blue')}
+      render={link ? <Link {...link} /> : undefined}
+    >
+      {event.title}
+    </SidebarItem>
+  );
+}
+
+/** The five entities viewed last; in a new workspace, what the group will hold. */
 export function SidebarRecents() {
   const recents = useQuery(trpc.recents.list.queryOptions({ limit: SHOWN }));
   const items = recents.data?.items ?? [];
-  if (items.length === 0) return null;
+  if (!recents.data) return null;
+  if (items.length === 0) {
+    // nothing opened yet: the group says what it will hold
+    return (
+      <SidebarGroup label="Recents">
+        <SidebarHint>What you open shows here.</SidebarHint>
+      </SidebarGroup>
+    );
+  }
   return (
     <SidebarGroup label="Recents">
       {items.map((item) => (
@@ -117,11 +132,11 @@ function subscribeOnline(listener: () => void) {
 }
 
 /**
- * The sync line at the start of the footer's row, for every source that syncs. While none does it
+ * The sync line after the footer's actions, for every source that syncs. While none does it
  * says "Sync off" if an integration is connected (its sources turned off) and invites to "Set up
- * sync" if none is; it shows nothing until `sync.status` first answers. Kept fresh by the
+ * sync" if none is; it shows nothing until `sync.status` first answers, nor while a sync went well. Kept fresh by the
  * invalidator (`sources.changed`, `sync.progress`). Its line opens Integrations; Retry runs
- * `sync.now`.
+ * `sync.now`. Signed out opens the provider's own page, where Reconnect is.
  */
 export function SidebarSync() {
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
@@ -129,7 +144,10 @@ export function SidebarSync() {
   const format = useFormat('minute');
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine);
   const status = useQuery(trpc.sync.status.queryOptions());
-  const syncNow = useMutation(trpc.sync.now.mutationOptions());
+  const syncNow = useMutation({
+    ...trpc.sync.now.mutationOptions(),
+    onError: useMutationErrorToast('Couldn’t sync'),
+  });
   const openIntegrations = () =>
     navigate({ to: '/app/$workspaceId/settings/integrations', params: { workspaceId } });
   // nothing until the first answer, so a workspace that syncs never flashes "Set up sync"
@@ -139,14 +157,20 @@ export function SidebarSync() {
     const state = hasConnectedIntegration(status.data) ? 'off' : 'none';
     return <SyncStatus state={state} onOpen={openIntegrations} />;
   }
+  const { provider } = summary;
   return (
     <SyncStatus
       state={summary.state}
-      lastSynced={
-        summary.lastSyncedAt ? format.formatRelative(summary.lastSyncedAt).toLowerCase() : undefined
-      }
       retryAt={summary.retryAt ? format.formatTime(summary.retryAt) : undefined}
-      onOpen={openIntegrations}
+      onOpen={
+        provider
+          ? () =>
+              navigate({
+                to: '/app/$workspaceId/settings/integrations/$provider',
+                params: { workspaceId, provider },
+              })
+          : openIntegrations
+      }
       onRetry={() => syncNow.mutate(undefined)}
     />
   );

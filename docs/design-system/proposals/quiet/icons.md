@@ -32,12 +32,8 @@ Lucide on the left, Hugeicons on the right, in the proposal's own screens:
 
 ![An event's card](icons-card.png)
 
-To see it anywhere in Storybook, run it with `STORYBOOK_ICONS=hugeicons npm run storybook`. That
-points `lucide-react` at a shim (`screens/Proposals/hugeicons/lucide-shim.ts`), which re-exports
-Lucide but draws each icon that has a Hugeicons counterpart with it (about 75 of them, mapped by
-hand and checked side by side) at Hugeicons' 1.5 stroke. Every screen changes, the real shell's own
-icons included, and no component's code does. Without the variable, Storybook and the app are
-unchanged.
+The trial ran across Storybook through a shim that stood in for `lucide-react`; it was removed when
+the app moved to Hugeicons (`components/ui/icons.ts`), and every story now draws with them.
 
 ## What stays DevBrain's own
 

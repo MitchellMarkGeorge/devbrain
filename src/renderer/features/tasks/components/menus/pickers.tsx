@@ -5,7 +5,6 @@ import {
   DatePicker,
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuFilter,
   DropdownMenuTrigger,
   EntityPill,
   NO_PROJECT,
@@ -22,7 +21,8 @@ import {
   TASK_STATUS_LABELS,
   useFormat,
 } from '@renderer/components';
-import { toPickerProject, useOpenProjects } from '../../hooks/use-project-options';
+import { toPickerProject, useProjectChoices } from '../../hooks/use-project-options';
+import { PickerSearchFilter } from '@renderer/features/search/components/picker-search';
 
 // A task's properties as pills that open their pickers (Figma 7175:28012, 7175:28582): the create
 // dialog's property bar, and anywhere else a property is a pill. Each is controlled: it shows
@@ -38,7 +38,7 @@ export function StatusPill({
   disabled?: boolean;
 }) {
   const pill = (
-    <EntityPill interactive={!disabled} glyph={<StatusIcon status={value} size={12} />}>
+    <EntityPill interactive={!disabled} glyph={<StatusIcon status={value} size={12} decorative />}>
       {TASK_STATUS_LABELS[value]}
     </EntityPill>
   );
@@ -50,18 +50,34 @@ export function PriorityPill({
   value,
   onChange,
   disabled,
+  defaultOpen,
+  onOpenChange,
 }: {
   value: TaskPriority;
   onChange: (priority: SettablePriority) => void;
   disabled?: boolean;
+  /** opens its menu as it mounts: a property just added from "+ Add" */
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const pill = (
-    <EntityPill interactive={!disabled} glyph={<PriorityIcon priority={value} size={12} />}>
+    <EntityPill
+      interactive={!disabled}
+      glyph={<PriorityIcon priority={value} size={12} decorative />}
+    >
       {PRIORITY_LABELS[value]}
     </EntityPill>
   );
   if (disabled) return pill;
-  return <PriorityMenu priority={value} onPriorityChange={onChange} trigger={pill} />;
+  return (
+    <PriorityMenu
+      priority={value}
+      onPriorityChange={onChange}
+      trigger={pill}
+      defaultOpen={defaultOpen}
+      onOpenChange={onOpenChange}
+    />
+  );
 }
 
 /** A date as a pill ("Jun 26", or `placeholder` while unset), opening the date picker. */
@@ -71,6 +87,9 @@ export function DatePill({
   placeholder = 'Due date',
   prefix,
   disabled,
+  tone,
+  defaultOpen = false,
+  onOpenChange,
 }: {
   value: Date | null;
   onChange: (date: Date | null) => void;
@@ -78,11 +97,25 @@ export function DatePill({
   /** quiet words before the date: "Due", "Starts" */
   prefix?: ReactNode;
   disabled?: boolean;
+  /** a due date's tone (`dueTone`): its label and glyph in `date-overdue` or `date-today` */
+  tone?: 'today' | 'overdue';
+  /** opens its picker as it mounts: a property just added from "+ Add" */
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(defaultOpen);
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
   const { now, formatDate } = useFormat();
   const pill = (
-    <EntityPill interactive={!disabled} glyph={Calendar} prefix={value ? prefix : undefined}>
+    <EntityPill
+      interactive={!disabled}
+      glyph={Calendar}
+      tone={value ? tone : undefined}
+      prefix={value ? prefix : undefined}
+    >
       {value ? formatDate(value) : placeholder}
     </EntityPill>
   );
@@ -90,7 +123,7 @@ export function DatePill({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger render={pill} />
-      <PopoverContent size="auto" align="start">
+      <PopoverContent size="auto" align="start" aria-label={placeholder}>
         <DatePicker
           value={value ?? undefined}
           today={now}
@@ -122,6 +155,8 @@ export function ProjectPill({
   onChange,
   disabled,
   placeholder = 'Project',
+  defaultOpen = false,
+  onOpenChange,
 }: {
   value: ProjectSummary | null;
   /** the project picked, as a summary to draw until the task or note is read again; null for none */
@@ -129,9 +164,15 @@ export function ProjectPill({
   disabled?: boolean;
   /** the "+" pill's words while there is no project: "Project", "Add to project" */
   placeholder?: string;
+  /** opens its picker as it mounts: a property just added from "+ Add" */
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const projects = useOpenProjects();
+  const [open, setOpenState] = useState(defaultOpen);
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
   const pill = value ? (
     <EntityPill
       interactive={!disabled}
@@ -148,20 +189,39 @@ export function ProjectPill({
   );
   if (disabled) return pill;
   return (
-    <DropdownMenuFilter autoHighlight>
+    <PickerSearchFilter>
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger render={pill} />
-        <DropdownMenuContent width="lg" align="start">
-          <ProjectPickerItems
-            projects={projects.map(toPickerProject)}
-            value={value?.id ?? NO_PROJECT}
-            onValueChange={(id) => {
-              onChange(projects.find((project) => project.id === id) ?? null);
+        <DropdownMenuContent width="lg" align="start" aria-label="Project">
+          <ProjectPillItems
+            value={value}
+            onPick={(project) => {
+              onChange(project);
               setOpen(false);
             }}
           />
         </DropdownMenuContent>
       </DropdownMenu>
-    </DropdownMenuFilter>
+    </PickerSearchFilter>
+  );
+}
+
+// the pill's menu: the projects it offers, loaded as it opens, and what search finds
+function ProjectPillItems({
+  value,
+  onPick,
+}: {
+  value: ProjectSummary | null;
+  onPick: (project: ProjectSummary | null) => void;
+}) {
+  const { projects, searching } = useProjectChoices();
+  return (
+    <ProjectPickerItems
+      projects={projects.map(toPickerProject)}
+      searching={searching}
+      value={value?.id ?? NO_PROJECT}
+      // a row of the menu drawn here
+      onValueChange={(id) => onPick(projects.find((project) => project.id === id) ?? null)}
+    />
   );
 }

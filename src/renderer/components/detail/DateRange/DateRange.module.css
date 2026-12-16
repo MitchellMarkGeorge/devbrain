@@ -9,13 +9,6 @@
   .arrow {
     color: var(--muted-foreground);
   }
-  /* a due date's tone colours its calendar glyph; the label stays muted like every pill label */
-  .today > svg {
-    color: var(--date-today);
-  }
-  .overdue > svg {
-    color: var(--date-overdue);
-  }
   /* the picker (a DatePicker or DateRangePicker) draws its own insets */
   .picker {
     overflow: hidden;

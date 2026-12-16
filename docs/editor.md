@@ -6,24 +6,40 @@ descriptions, and read-only synced descriptions. It is built on [TipTap](https:/
 markdown out.
 
 ```tsx
-// in a page: the editor acting in the open workspace (shared/components/WorkspaceRichTextEditor.tsx),
-// saved as it is typed and following changes from outside (shared/hooks/use-autosave.ts)
+// in a page: saved as it is typed and following changes from outside (shared/hooks/use-autosave.ts),
+// acting in the open workspace through the host the window's root provides
 const { initialValue, editor, onChange } = useEditorAutosave(task.description ?? '', (markdown) =>
   ipc.tasks.update.mutate({ id: task.id, description: markdown }),
 );
-<WorkspaceRichTextEditor
+<RichTextEditor
   label="Description"
   initialValue={initialValue}
   ref={editor}
   onChange={onChange}
+  ownerId={task.id}
+  newTaskOptions={{ projectId: task.projectId }}
+  openNewTaskDialog={createTask}
 />;
 ```
 
-- `WorkspaceRichTextEditor` is `RichTextEditor` with the app's pills and actions: its pills are
-  `WorkspaceEntityPill`, "@" searches the open workspace and links open through `workspace.openUrl`
-  (`useWorkspaceEditorHost`), and a pill opens its entity where it lives (`useOpenEntity`; an event
-  on its day). Every page's editor is one; Storybook and the editor's tests render
-  `RichTextEditor` with their own.
+- **Its host.** What the editor can't do itself (`EditorHost` in `editor/types.ts`: "@" search,
+  opening a pill or a link, Turn into task, "/task") comes from the nearest `EditorHostProvider` (`editor/EditorHostProvider.tsx`), through React context,
+  as the date formats do. The root layout (`app/Root.tsx`) holds the workspace's,
+  `WorkspaceEditorHostProvider` (`shared/components`), around the dialogs as well as the pages: "@"
+  searches the open workspace and links open through
+  `workspace.openUrl` (`useWorkspaceEditorHost`), and a pill opens its entity where it lives
+  (`useOpenEntity`; an event on its day). So every editor acts the same, a page's or a
+  design-system component's (`CreateDialogDescription`, `TaskComposer`'s description), and none
+  takes the editor as a slot.
+- The provider's `host` is one host, or a function making each editor's from the editor's own
+  props: `ownerId` (the item whose text it is), `newTaskOptions` (where a task made from it goes)
+  and `openNewTaskDialog` (the "/task" opener). The editor calls it again only when those change.
+  Turn into task needs an `ownerId`: a create dialog's description has none, as the task would be
+  made before the item it belongs in.
+- Outside a provider an editor has a bare host: "@" finds nothing, a click on a pill or a link does nothing, and there is no Turn into task or
+  "/task". Storybook wraps every story in a provider over a stand-in workspace
+  (`editor/story-host.tsx`, `.storybook/preview.tsx`); the editor's tests wrap the editor in one
+  with a fake host.
 - **Sizing it.** A page sizes the editor through what the editor offers, never by styling its
   insides (`.ProseMirror`, `[contenteditable]`, its wrappers): such a selector also reaches the
   node views in the text, whose parts are `contenteditable="false"`. The text is at least
@@ -33,11 +49,15 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   column's room, so a click anywhere under the text starts typing there (a note's page, the
   project page's description, New project, an expanded New task). `compact` draws a table's controls
   minimal, for a small space.
-- Each entity link is drawn by `RichTextEditor`'s `entityPill`, a component given
+- Each entity link is drawn by the editor's `entityPill` prop, a component given
   `{ type, id, label }`. It finds the entity and draws it with the editor's `EditorEntityPill`:
   the current title, or the stored label while it is unknown; a deleted or trashed one keeps its
   label, drawn as missing. The editor sets it on its entity link extension when it is made
-  (`EntityLinkView.configure`), so it is read once, like the placeholder.
+  (`EntityLinkView.configure`), so it is read once, like the placeholder. Pages pass
+  `WorkspaceEntityPill`; a design-system component that draws an editor (`CreateDialogDescription`,
+  `TaskComposer`) takes `entityPill` as a prop and passes it on, and stories pass
+  `StoryEntityPill` (`editor/story-host.tsx`). Without one, a pill shows the label stored in the
+  markdown.
 - `WorkspaceEntityPill` reads its entity with `useEditorEntity` (`shared/hooks`): a `useQuery` on
   `tasks.get`, `projects.get`, `notes.get` or `events.get`, the same cache the entity's own page
   reads. It loads the entity the first time it is drawn, and draws again when core reports it
@@ -100,10 +120,10 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   note in its project, a project's or task's description puts it in that project. The rest of the
   line's text, if any, is its title; the `/task` is removed and the text left as it is: nothing is
   linked in the note. A page passes the dialog to its editor
-  (`WorkspaceRichTextEditor`'s `openNewTaskDialog`, the tasks feature's `useCreateTask()`, which
+  (`RichTextEditor`'s `openNewTaskDialog`, the tasks feature's `useCreateTask()`, which
   `shared` doesn't import); without it the menu has no Task. `@` searches
   tasks, notes and events, as the `MentionMenu` shows them (a project link in a note still reads
-  as a pill), leaving out the item whose text it is (`WorkspaceRichTextEditor`'s `ownerId`):
+  as a pill), leaving out the item whose text it is (`RichTextEditor`'s `ownerId`):
   nothing mentions itself, and core ignores such a link if one is pasted in. The `/` and `@` menus
   are drawn in a `SuggestionPopup` (`suggestion.tsx`), a Base UI popover like every other popup in
   the app: in the body, at `--z-overlay`, so above any dialog or sheet the editor is in (a menu
@@ -653,12 +673,13 @@ The layer must never lose a note, whatever it is given:
 
 - **Reading throws** (`codec.read` catches it): the text is shown as it is written, a line of a
   paragraph each, with no source map (`unreadable`). `RichTextEditor` keeps that editor
-  read-only and says so in a toast; `saveMarkdown()` gives the text as loaded, so its file is
+  read-only and says so in a quiet notice above it, for as long as it is shown (a state of the
+  text, not an event, so not a toast); `saveMarkdown()` gives the text as loaded, so its file is
   untouched.
 - **Keeping throws** (`codec.writeKeeping` catches it): the whole document is written in the
   editor's spelling (`whole: 'error'`).
 - **Writing throws altogether** (`editor.saveMarkdown` catches it): it gives what it gave last, so
-  nothing new is stored over the last good text, and a toast says the change wasn't saved. The
+  nothing new is stored over the last good text, and an error toast says the change wasn't saved. The
   next save that works clears it.
 
 `editor.storage.documentMarkdown.problem` is `unreadable`, `unsaveable` or null, and `onProblem`

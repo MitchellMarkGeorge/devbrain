@@ -1,5 +1,6 @@
 /* The window outside a workspace. See docs/design-system/components/AppShell.md */
 @layer components {
+  /* the canvas, as a WorkspaceShell's window: the strip, then the panel inset 8px from its edges */
   .screen {
     position: relative;
     display: flex;
@@ -7,9 +8,47 @@
     width: 100%;
     height: 100%;
     min-height: 0;
-    overflow-y: auto;
-    background: var(--background);
+    overflow: hidden;
+    background: var(--canvas);
     color: var(--foreground);
+  }
+  /*
+   * The content's panel: on `panel`, lifted off the canvas by `shadow-panel` with `radius-xl`
+   * corners and no border, as a WorkspaceShell draws the page (F4). It scrolls inside itself
+   */
+  .panel {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0 var(--space-2) var(--space-2);
+    overflow-y: auto;
+    border-radius: var(--radius-xl);
+    background: var(--panel);
+    box-shadow: var(--shadow-panel);
+  }
+  /*
+   * plain (onboarding): no panel; the window is the page's colour edge to edge, the strip included,
+   * so the column stands on its own
+   */
+  .screen[data-surface='plain'] {
+    background: var(--panel);
+  }
+  .screen[data-surface='plain'] .panel,
+  .screen[data-surface='plain'][data-platform='linux'] .panel {
+    margin: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  /* plain: the mark sits closer to the title, so it reads as the title's, not above the page */
+  .screen[data-surface='plain'] .title {
+    margin-top: var(--space-6);
+  }
+  /* on Linux the system's title bar is above the window, so there is no strip over the panel */
+  .screen[data-platform='linux'] .panel {
+    margin-top: var(--space-2);
   }
   .titleBar {
     display: flex;
@@ -56,6 +95,14 @@
     margin: var(--space-2) 0 0;
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  /* the way back, in the panel's top left corner, as Linear's and Typeform's onboarding place it */
+  /* 16px in, under the window's controls, which sit 16px in too */
+  .back {
+    position: absolute;
+    top: var(--space-3);
+    left: var(--space-4);
+    z-index: 1;
   }
   .footer {
     display: flex;

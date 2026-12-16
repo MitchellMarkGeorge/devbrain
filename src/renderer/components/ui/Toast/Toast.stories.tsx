@@ -25,9 +25,16 @@ type Story = StoryObj<typeof meta>;
 const examples = {
   trash: () =>
     toast({
-      title: 'Task moved to trash',
-      description: '“Ship the onboarding flow” and 3 subtasks.',
-      action: { label: 'Undo', onClick: () => undefined },
+      tone: 'success',
+      title: 'Moved to trash',
+      description: 'Ship the onboarding flow',
+      action: { label: 'Undo', keys: '⌘Z', onClick: () => undefined },
+    }),
+  // a title that wraps, with no description: measured, it takes the 12px corners
+  wrapped: () =>
+    toast({
+      title: 'Couldn’t move “Ship proration for mid-cycle plan changes” to its new project',
+      tone: 'error',
     }),
   success: () =>
     toast({ tone: 'success', title: 'Synced with Linear', description: '12 tasks updated.' }),
@@ -79,7 +86,18 @@ export const Success: Story = {
   args: { children: null },
   render: () => <ShowOnMount show={examples.success} />,
 };
+/** A title that wraps with no description takes the overlay's 12px corners, not the capsule's. */
+export const Wrapped: Story = {
+  args: { children: null },
+  render: () => <ShowOnMount show={examples.wrapped} />,
+};
 export const Error: Story = {
   args: { children: null },
   render: () => <ShowOnMount show={examples.error} />,
 };
+
+/**
+ * Reduced motion (the toolbar's Motion › Reduced): it appears and goes with no rise, slide or
+ * fade, and ends the same.
+ */
+export const ReducedMotion: Story = { ...Undo, globals: { motion: 'reduce' } };

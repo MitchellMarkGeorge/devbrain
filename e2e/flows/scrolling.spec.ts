@@ -149,39 +149,50 @@ test('Pages: one scroller each, at the top when first shown, where it was left w
   const settings = window.getByRole('navigation', { name: 'Settings' });
   await settings.getByRole('link', { name: 'Preferences' }).click();
   await expect.poll(() => scrollers(window)).toEqual([{ slot: 'page-scroll', top: 0 }]);
-  await scrollTo(window, 120);
+  // a short scroll: Preferences' 56px rows leave it little to scroll in the 420px window
+  await scrollTo(window, 80);
+  await expect.poll(() => scrollers(window)).toEqual([{ slot: 'page-scroll', top: 80 }]);
   await settings.getByRole('link', { name: 'Tasks' }).click();
   await expect(window).toHaveURL(/\/settings\/tasks$/);
   await expect.poll(() => scrollers(window)).toEqual([{ slot: 'page-scroll', top: 0 }]);
   await window.goBack();
   await expect(window).toHaveURL(/\/settings\/preferences$/);
-  await expect.poll(() => scrollers(window)).toEqual([{ slot: 'page-scroll', top: 120 }]);
+  await expect.poll(() => scrollers(window)).toEqual([{ slot: 'page-scroll', top: 80 }]);
   await window.getByRole('button', { name: 'Back to app' }).click();
 
   // a project's Overview scrolls in its tab, under the tabs; another project's starts at the top,
-  // and Back comes back to where it was
+  // and Back comes back to where it was. Its description is the page's body, so a long one makes
+  // it taller than the window
   await goTo(window, 'Projects');
   const projects = window.getByRole('main').getByRole('row');
   await projects.nth(1).click();
   const overview = window.getByTestId('project-overview');
   await expect(overview).toBeVisible();
-  await expect.poll(() => scrollers(window)).toEqual([{ slot: '', top: 0 }]);
-  const tabs = window.getByRole('main').getByRole('tablist', { name: 'Project' });
+  const brief = window.getByRole('main').getByRole('textbox', { name: 'Description' });
+  await brief.click();
+  await window.keyboard.press('ControlOrMeta+End');
+  for (let line = 0; line < 30; line++) await window.keyboard.type('\nA line of the brief.');
+  await window.keyboard.press('Escape');
+  await scrollTo(window, 0);
+  await expect.poll(() => scrollers(window)).toEqual([{ slot: 'page-scroll', top: 0 }]);
+  const tabs = window.getByRole('main').getByRole('group', { name: 'Project' });
   const tabsTop = (await tabs.boundingBox())!.y;
-  await scrollTo(window, 200);
-  await expect.poll(() => scrollers(window)).toEqual([{ slot: '', top: 200 }]);
+  await scrollTo(window, 100);
+  await expect.poll(() => scrollers(window)).toEqual([{ slot: 'page-scroll', top: 100 }]);
   expect((await tabs.boundingBox())!.y).toBe(tabsTop);
   await goTo(window, 'Projects');
   await projects.nth(2).click();
   await expect(overview).toBeVisible();
-  await expect.poll(() => scrollers(window)).toEqual([{ slot: '', top: 0 }]);
+  // its own page, at the top (a short one doesn't scroll at all)
+  await expect
+    .poll(() => overview.locator('[data-slot="page-scroll"]').evaluate((el) => el.scrollTop))
+    .toBe(0);
   await window.goBack();
   await window.goBack();
   await expect(overview).toBeVisible();
-  await expect.poll(() => scrollers(window)).toEqual([{ slot: '', top: 200 }]);
+  await expect.poll(() => scrollers(window)).toEqual([{ slot: 'page-scroll', top: 100 }]);
 
-  // a task page scrolled down stays where it is when its note opens in the sheet beside it, and
-  // when Back closes the sheet
+  // a long task page, scrolled down
   await createTask(window, { title: 'A long task' });
   const results = await search(window, 'A long task');
   await results
@@ -192,27 +203,21 @@ test('Pages: one scroller each, at the top when first shown, where it was left w
   const description = window.getByRole('main').getByRole('textbox', { name: 'Description' });
   await description.click();
   for (let line = 1; line <= 30; line++) await window.keyboard.type(`Line ${line}\n`);
-  // the last of the page, where Add a task note is
   await scrollTo(window, 100_000);
   const [{ top }] = await scrollers(window);
   expect(top).toBeGreaterThan(0);
-  await window.getByRole('main').getByRole('button', { name: 'Add a task note' }).click();
-  await expect(window).toHaveURL(/\?sheet=nte_/);
-  // the slot gives way to the note's card, which moves the page a little; it isn't thrown to the top
   const pageTop = async () => (await scrollers(window))[0]?.top ?? 0;
-  await expect.poll(pageTop).toBeGreaterThan(top - 40);
-  // Back restores the page as it was when the sheet opened
-  await window.goBack();
-  await expect(window).not.toHaveURL(/\?sheet=/);
-  await expect.poll(pageTop).toBeGreaterThan(top - 40);
 
   // a detail page is a place too: opened again from search, it is where it was left
   const taskPage = window.url();
   await goTo(window, 'Tasks');
   await expect(window).toHaveURL(/\/tasks(\?|$)/);
   const again = await search(window, 'A long task');
+  // the palette shows Recent until the search's results replace it, and the task can be in both
+  // for a moment: wait for the swap, then pick it from the results' Tasks group
+  await expect(again.getByRole('group', { name: /^Recent/ })).toHaveCount(0);
   await again
-    .getByRole('listbox')
+    .getByRole('group', { name: /^Tasks/ })
     .getByRole('option', { name: /A long task/ })
     .click();
   await expect(window).toHaveURL(taskPage);

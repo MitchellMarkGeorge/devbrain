@@ -156,6 +156,21 @@ const listEntries: Keymap['entries'] = [
     label: 'Clear selection',
   },
   { scope: 'list', keys: 's', command: 'row.openStatusMenu', group: LISTS, label: 'Change status' },
+  {
+    scope: 'list',
+    keys: 'p',
+    command: 'row.openPriorityMenu',
+    group: LISTS,
+    label: 'Change priority',
+  },
+  { scope: 'list', keys: 'd', command: 'row.openDueMenu', group: LISTS, label: 'Change due date' },
+  {
+    scope: 'list',
+    keys: 'm',
+    command: 'row.openProjectMenu',
+    group: LISTS,
+    label: 'Change project',
+  },
   ...[1, 2, 3].map((status) => ({
     scope: 'list' as const,
     keys: String(status),
@@ -249,6 +264,53 @@ const boardEntries: Keymap['entries'] = [
     group: BOARD,
     label: 'Not started / in progress / completed',
   })),
+  { scope: 'board', keys: 'x', command: 'board.toggleSelect', group: BOARD, label: 'Select' },
+  // as the list's: Shift+↓ ↑ and Shift+j k select as they move down the column; held, they go on
+  ...(
+    [
+      ['shift+arrowdown', 'board.extendDown'],
+      ['shift+arrowup', 'board.extendUp'],
+      ['shift+j', 'board.extendDown'],
+      ['shift+k', 'board.extendUp'],
+    ] as const
+  ).map(([keys, command]) => ({
+    scope: 'board' as const,
+    keys,
+    command,
+    group: BOARD,
+    label: 'Select down / up',
+    repeat: true,
+  })),
+  { scope: 'board', keys: 'mod+a', command: 'board.selectAll', group: BOARD, label: 'Select all' },
+  {
+    scope: 'board',
+    keys: 'escape',
+    command: 'board.clearSelection',
+    group: BOARD,
+    label: 'Clear selection',
+  },
+  {
+    scope: 'board',
+    keys: 's',
+    command: 'row.openStatusMenu',
+    group: BOARD,
+    label: 'Change status',
+  },
+  {
+    scope: 'board',
+    keys: 'p',
+    command: 'row.openPriorityMenu',
+    group: BOARD,
+    label: 'Change priority',
+  },
+  { scope: 'board', keys: 'd', command: 'row.openDueMenu', group: BOARD, label: 'Change due date' },
+  {
+    scope: 'board',
+    keys: 'm',
+    command: 'row.openProjectMenu',
+    group: BOARD,
+    label: 'Change project',
+  },
   { scope: 'board', keys: 'f', command: 'row.favorite', group: BOARD, label: 'Favorite' },
   {
     scope: 'board',
@@ -323,12 +385,13 @@ const calendarEntries: Keymap['entries'] = [
 ];
 
 /**
- * Keys components handle themselves, for the shortcuts dialog: FullCalendar opens a focused event
- * on ↵, dnd-kit moves a picked-up card on the board (`useBoardSensors`), and the New dialogs,
- * search and the title fields of pages and sheets read their own keydowns.
+ * Keys components handle themselves, for the shortcuts dialog: FullCalendar opens a focused
+ * event's card on ↵ (and the card its sheet), dnd-kit moves a picked-up card on the board
+ * (`useBoardSensors`), and the New dialogs, search and the title fields of pages and sheets read
+ * their own keydowns.
  */
 const listedKeys: Keymap['listed'] = [
-  { group: CALENDAR, label: 'Open the focused event', keys: ['enter'] },
+  { group: CALENDAR, label: 'Open the focused event’s card, then its sheet', keys: ['enter'] },
   { group: BOARD, label: 'Pick up a card, or drop it', keys: ['space'] },
   {
     group: BOARD,
@@ -380,6 +443,8 @@ export const defaultKeymap: Keymap = {
     { scope: 'global', keys: 'mod+z', command: 'app.undo', group: EVERYWHERE },
     // registered by a detail page whose menu has Duplicate (the task page; the note page's too)
     { scope: 'global', keys: 'mod+d', command: 'page.duplicate', group: EVERYWHERE },
+    // the same pages' Move to trash; a list's or board's ⌘⌫ (their scopes) trashes their rows
+    { scope: 'global', keys: 'mod+backspace', command: 'page.trash', group: EVERYWHERE },
     ...listEntries,
     ...boardEntries,
     ...calendarEntries,

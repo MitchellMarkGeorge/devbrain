@@ -1,16 +1,31 @@
-/* A note's page (Figma 7158:16387): the title, "Edited …" under it, the pills, then the body */
+/*
+ * A note's page (pages.md "Note page"): the document alone in a 680px column, a task
+ * page's content column without its rail. The title, "Edited …" under it, the pills (its project
+ * first), then the body
+ */
+.column {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--detail-content-max-width);
+  margin: 0 auto;
+}
 .head {
   display: flex;
   flex-direction: column;
 }
 .edited {
-  margin-top: var(--space-0-5);
+  margin-top: var(--space-1-5);
 }
 .pills {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: var(--space-1-5);
   margin-top: var(--space-4);
+}
+.pills:empty {
+  display: none;
 }
 /* the text takes the rest of the page (`PageContent fill`), so a click below it starts typing */
 .body {
@@ -19,22 +34,27 @@
   flex-direction: column;
   margin-top: var(--space-8);
 }
-/* the tasks popover's "Show more", past its first hundred */
+/* the tasks popover's "Show more" (a small ghost Button), past its first hundred: at the list's start */
 .more {
   align-self: flex-start;
-  height: var(--control-sm);
   margin-top: var(--space-1);
-  padding: 0 var(--space-2);
-  border: 0;
-  background: none;
-  color: var(--subtle-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  cursor: pointer;
 }
-.more:hover {
-  color: var(--foreground);
+
+/*
+ * NotePageLoading: the page while it loads. Each bar sits in a box of the line it stands for (the
+ * title's, "Edited …"'s, the text's), so nothing moves when the note arrives.
+ */
+.pendingTitle {
+  display: flex;
+  align-items: center;
+  height: var(--text-title-page-leading);
 }
-/* a trashed note's notice over the page, as far above the title as the task page's */
-.trashed {
-  margin-bottom: var(--space-8);
+.pendingEdited {
+  display: flex;
+  align-items: center;
+  height: var(--text-xs-leading);
+  margin-top: var(--space-1-5);
+}
+.pendingLines {
+  gap: var(--space-2-5);
 }

@@ -7,7 +7,7 @@ test('first run: Welcome, then Create workspace, lands on Home', async ({ devbra
   const { window } = await devbrain.launch();
 
   await expect(window.getByText('Welcome to DevBrain')).toBeVisible();
-  await window.getByRole('button', { name: 'Create Workspace' }).click();
+  await window.getByRole('button', { name: 'Create workspace' }).click();
 
   await expect(window.getByRole('heading', { name: 'Create a workspace' })).toBeVisible();
   await createWorkspace(window, 'Personal');

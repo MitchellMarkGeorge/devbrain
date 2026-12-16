@@ -9,19 +9,31 @@
     font: var(--font-weight-semibold) var(--text-2xl) / var(--text-2xl-leading) var(--font-sans);
     outline: none;
   }
+  .titlePage {
+    font: var(--font-weight-semibold) var(--text-title-page) / var(--text-title-page-leading)
+      var(--font-sans);
+    letter-spacing: -0.01em;
+  }
   .titleLg {
     font: var(--font-weight-semibold) var(--text-3xl) / var(--text-3xl-leading) var(--font-sans);
     letter-spacing: -0.01em;
   }
-  .title:empty::before {
+  /* an editable title's field, inside its heading: the heading's width, so all of it takes a click */
+  .titleField {
+    display: block;
+    outline: none;
+  }
+  .title:empty::before,
+  .titleField:empty::before {
     content: attr(data-placeholder);
-    color: var(--subtle-foreground);
+    color: var(--placeholder-foreground);
     pointer-events: none;
   }
 
   .content {
     color: var(--foreground);
-    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    /* running text stays 14px; the UI around it is 13px (text-sm) */
+    font: var(--font-weight-normal) var(--text-body) / var(--text-body-leading) var(--font-sans);
     overflow-wrap: break-word;
     outline: none;
   }
@@ -52,8 +64,8 @@
     line-height: var(--text-base-leading);
   }
   .content :where(h4, h5, h6) {
-    font-size: var(--text-sm);
-    line-height: var(--text-sm-leading);
+    font-size: var(--text-body);
+    line-height: var(--text-body-leading);
   }
   .content :where(ul, ol) {
     padding-left: 20px;
@@ -84,15 +96,15 @@
   .content mark {
     padding: 0 2px;
     border-radius: var(--radius-xs);
-    background: var(--accent);
+    background: var(--item-hover);
     color: inherit;
   }
-  /* inline code: mono on `accent`, 13px in the line's height. (The `font` shorthand can't take
+  /* inline code: mono on `item-hover`, 13px in the line's height. (The `font` shorthand can't take
      `inherit` for the line height, so the family and size are set apart.) */
   .content :not(pre) > code {
     padding: 1px var(--space-1);
-    border-radius: var(--radius-sm);
-    background: var(--accent);
+    border-radius: var(--radius-md);
+    background: var(--item-hover);
     color: var(--foreground-strong);
     font-family: var(--font-mono);
     font-size: 13px;
@@ -207,7 +219,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: color-mix(in oklab, var(--destructive) 12%, transparent);
+    background: color-mix(in oklab, var(--danger) 12%, transparent);
     pointer-events: none;
   }
   /* the cells a drag selects (Tiptap's `selectedCell`) */
@@ -215,7 +227,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: color-mix(in oklab, var(--swatch-blue) 15%, transparent);
+    background: var(--accent-tint);
     pointer-events: none;
   }
 
@@ -252,7 +264,7 @@
     transform: rotate(45deg);
   }
   .content [data-type='details'] > button:hover {
-    background: var(--accent);
+    background: var(--item-hover);
     color: var(--foreground);
   }
   .content [data-type='details'] > div {
@@ -289,7 +301,7 @@
   /* a selected block (a divider, a section), and the caret between two blocks */
   .content :global(.ProseMirror-selectednode):not(span) {
     border-radius: var(--radius-md);
-    outline: 2px solid color-mix(in oklab, var(--ring) 50%, transparent);
+    outline: 2px solid var(--focus-ring);
   }
   .content :global(.ProseMirror-gapcursor)::after {
     border-top-color: var(--foreground);
@@ -304,14 +316,14 @@
     content: attr(data-placeholder);
     float: left;
     height: 0;
-    color: var(--subtle-foreground);
+    color: var(--placeholder-foreground);
     pointer-events: none;
   }
 
   /* the text selection; `data-selection` draws it in pictures of the editor */
   .content ::selection,
   .content [data-selection] {
-    background: color-mix(in oklab, var(--swatch-blue) 35%, transparent);
+    background: color-mix(in oklab, var(--accent) 35%, transparent);
   }
   .content [data-selection] {
     border-radius: 1px;

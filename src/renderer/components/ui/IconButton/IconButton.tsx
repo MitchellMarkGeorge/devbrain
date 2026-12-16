@@ -8,16 +8,16 @@ import styles from './IconButton.module.css';
 
 export const iconButtonVariants = cva(styles.iconButton, {
   variants: {
-    /** `muted` rests in `muted-foreground` and lifts to `foreground` on hover or while open */
+    /**
+     * `muted` rests in `muted-foreground` and lifts to `foreground` on hover or while open, whatever
+     * the variant (a ghost icon button already does)
+     */
     tone: { default: undefined, muted: styles.muted },
   },
   defaultVariants: { tone: 'default' },
 });
 
-const SIZES = { default: 'icon', sm: 'icon-sm', xs: 'icon-xs' } satisfies Record<
-  string,
-  ButtonSize
->;
+const SIZES = { default: 'icon', sm: 'icon-sm' } satisfies Record<string, ButtonSize>;
 
 export interface IconButtonProps
   extends
@@ -27,7 +27,7 @@ export interface IconButtonProps
   icon: IconSource;
   /** what the button does ("Close", "More actions"): its accessible name and its tooltip */
   label: string;
-  /** `default` 32px, `sm` 28px (editor toolbar, selection bar), `xs` 24px (sidebar, panel headers) */
+  /** a circle: `default` 28px (a 14px icon), `sm` 24px (a 12px icon: the sidebar, panel headers, rows) */
   size?: keyof typeof SIZES;
   /**
    * The tooltip naming the button: its `label` by default, other content, or `false` for none
@@ -38,8 +38,9 @@ export interface IconButtonProps
 }
 
 /**
- * A button that is only an icon. It always has a name: `label` is read out and shown in a tooltip.
- * `ghost` by default, as icon buttons are in toolbars, panel headers and rows. Use it as a Base UI
+ * A button that is only an icon: a circle of a button's height. It always has a name: `label` is
+ * read out and shown in a tooltip. `ghost` by default, as icon buttons are in toolbars, panel
+ * headers and rows; `default` puts it on the control surface (the title bar's sidebar toggle). Use it as a Base UI
  * trigger through `render`: `<Menu.Trigger render={<IconButton icon={More} label="More" />} />`.
  */
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(

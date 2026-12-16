@@ -1,7 +1,8 @@
 import { Select as BaseSelect } from '@base-ui/react/select';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { Check, ChevronDown } from '../icons';
-import { mergeClassName } from '../../lib/cn';
+import { cn, mergeClassName } from '../../lib/cn';
+import { buttonVariants } from '../Button';
 import {
   DropdownMenuSeparator,
   menuItemVariants,
@@ -11,14 +12,21 @@ import {
   type DropdownMenuContentProps,
 } from '../DropdownMenu';
 import { Icon, renderIcon, type IconSource } from '../Icon';
+import { SIZE } from '@renderer/styles/tokens';
 import styles from './Select.module.css';
 
 /** Picks one value from a list (sort and option pickers). Pass `items` to label the value. */
 export const Select = BaseSelect.Root;
 export const SelectGroup = BaseSelect.Group;
 
+/** The trigger is a default `Button` (the control surface, a capsule) with a chevron at its end. */
 export const selectTriggerVariants = cva(styles.trigger, {
-  variants: { size: { default: undefined, sm: styles.sizeSm } },
+  variants: {
+    size: {
+      default: buttonVariants({ variant: 'default' }),
+      sm: cn(buttonVariants({ variant: 'default', size: 'sm' }), styles.sizeSm),
+    },
+  },
   defaultVariants: { size: 'default' },
 });
 
@@ -27,7 +35,10 @@ export interface SelectTriggerProps
   placeholder?: string;
 }
 
-/** The field: the chosen value (or the placeholder) and a down chevron (Figma's `Select`). */
+/**
+ * A default button showing the chosen value (or the placeholder), with a down chevron at its end;
+ * it opens the choices as a menu.
+ */
 export function SelectTrigger({
   size,
   placeholder,
@@ -42,7 +53,7 @@ export function SelectTrigger({
     >
       {children ?? <BaseSelect.Value className={styles.value} placeholder={placeholder} />}
       <BaseSelect.Icon className={styles.icon}>
-        <Icon icon={ChevronDown} />
+        <Icon icon={ChevronDown} size={SIZE['icon-sm']} />
       </BaseSelect.Icon>
     </BaseSelect.Trigger>
   );

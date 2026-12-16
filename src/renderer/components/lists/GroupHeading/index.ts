@@ -1,1 +1,6 @@
-export { GroupHeading, type GroupHeadingProps } from './GroupHeading';
+export {
+  GroupHeading,
+  GroupHeadingSkeleton,
+  type GroupHeadingProps,
+  type GroupHeadingSkeletonProps,
+} from './GroupHeading';

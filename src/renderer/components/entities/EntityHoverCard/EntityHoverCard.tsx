@@ -9,6 +9,7 @@ import { PreviewCard } from '@base-ui/react/preview-card';
 import { DateTime } from 'luxon';
 import { Scheduled, Time, Notes, Projects, Place, Repeat } from '../../ui/icons';
 import {
+  ProjectStatus,
   TaskStatus,
   type Event,
   type ExternalRef,
@@ -43,6 +44,8 @@ import {
   resolveColor,
   subtasksDoneLabel,
   isClosed,
+  dateTone,
+  dueTone,
 } from '../../types';
 import styles from './EntityHoverCard.module.css';
 
@@ -268,11 +271,20 @@ function usePartsOf(entity: HoverCardEntity): Parts {
       return {
         pills: (
           <>
-            <EntityPill glyph={<ProjectStatusIcon status={entity.status} size={12} />}>
+            <EntityPill glyph={<ProjectStatusIcon status={entity.status} size={12} decorative />}>
               {PROJECT_STATUS_LABELS[entity.status]}
             </EntityPill>
             {entity.dueDate && (
-              <EntityPill glyph={Time}>{dueText(entity.dueDate, format)}</EntityPill>
+              <EntityPill
+                glyph={Time}
+                tone={dateTone(
+                  entity.dueDate,
+                  format.now,
+                  entity.status === ProjectStatus.COMPLETED,
+                )}
+              >
+                {dueText(entity.dueDate, format)}
+              </EntityPill>
             )}
           </>
         ),
@@ -287,11 +299,13 @@ function usePartsOf(entity: HoverCardEntity): Parts {
       return {
         pills: (
           <>
-            <EntityPill glyph={<PriorityIcon priority={entity.priority} size={12} />}>
+            <EntityPill glyph={<PriorityIcon priority={entity.priority} size={12} decorative />}>
               {PRIORITY_LABELS[entity.priority]}
             </EntityPill>
             {entity.dueDate && (
-              <EntityPill glyph={Time}>{dueText(entity.dueDate, format)}</EntityPill>
+              <EntityPill glyph={Time} tone={dueTone(entity.status, entity.dueDate, format.now)}>
+                {dueText(entity.dueDate, format)}
+              </EntityPill>
             )}
             {progress && (
               <EntityPill

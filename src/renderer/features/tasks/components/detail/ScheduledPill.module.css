@@ -1,9 +1,3 @@
-/* how many other times the task has, after the one the pill names */
-.more {
-  margin-left: var(--space-1-5);
-  color: var(--subtle-foreground);
-}
-
 /* every time the task has, a row each: its columns line up down the list */
 .list {
   display: grid;
@@ -18,11 +12,11 @@
   align-items: center;
   min-height: var(--control-md);
   padding: 0 var(--space-1) 0 var(--space-2);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
 }
 /* the time the task's sheet was opened at, on the calendar */
 .row[aria-current] {
-  background: var(--accent);
+  background: var(--item-hover);
 }
 .dayName {
   margin-right: var(--space-2);
@@ -36,6 +30,40 @@
 .remove {
   justify-self: end;
   margin-left: var(--space-2);
+}
+/* the free hours to take, under the times: a glyph, the day, the hours */
+.free {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--space-1) var(--space-1);
+}
+.freeRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-md);
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-lg);
+  background: none;
+  color: var(--foreground);
+  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  text-align: start;
+  cursor: default;
+}
+.freeRow:hover {
+  background: var(--item-hover);
+}
+.freeRow:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+.freeRow .dayName {
+  margin-right: 0;
+}
+.freeHours {
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
 }
 .footer {
   display: flex;

@@ -12,7 +12,7 @@ import type {
   TaskSummary,
   OriginalStart,
 } from '@common/types';
-import { resolveColor } from '../../types';
+import { glyphColor, resolveColor } from '../../types';
 import { useFormat } from '../../lib/format';
 import styles from './EntityPill.module.css';
 
@@ -57,6 +57,12 @@ export interface EntityPillProps extends Omit<
   entity?: PillEntity;
   /** a property value's own glyph (status, priority, date, progress, "+"): replaces the entity's */
   glyph?: IconSource;
+  /**
+   * a due date's tone (`dueTone`, `dateTone`): `overdue` draws the label and glyph in
+   * `date-overdue`, `today` in `date-today`, pointed at or not. Every due date takes its tone
+   * wherever it is shown
+   */
+  tone?: 'today' | 'overdue';
 }
 
 function glyphOf(entity: PillEntity): IconSource {
@@ -103,13 +109,13 @@ function EventLabel({ entity }: { entity: Extract<PillEntity, { type: 'event' }>
 }
 
 /**
- * The outlined pill every relation and property uses (rows, the property rows of detail pages,
- * note headers). A button that opens the linked item; pointing at it fills it with
- * `pill-fill-hover` and lifts the label from `muted-foreground` to `foreground`.
- * Wrap it in an EntityHoverCard trigger for the preview.
+ * The pill every relation and property uses (rows, the property rows of detail pages, note
+ * headers): a capsule on the control surface, `size="sm"` (22px) in rows and cards. A button that
+ * opens the linked item; pointing at it steps its fill and edge up and lifts the label from
+ * `muted-foreground` to `foreground-strong`. Wrap it in an EntityHoverCard trigger for the preview.
  */
 export const EntityPill = forwardRef<HTMLElement, EntityPillProps>(function EntityPill(
-  { entity, glyph, className, children, ...props },
+  { entity, glyph, tone, className, children, ...props },
   ref,
 ) {
   const { formatDate } = useFormat();
@@ -132,17 +138,13 @@ export const EntityPill = forwardRef<HTMLElement, EntityPillProps>(function Enti
       interactive
       muted
       icon={glyph ?? (entity && glyphOf(entity))}
-      iconColor={projectColor}
+      iconColor={glyphColor(projectColor)}
       data-entity={type}
       data-cancelled={cancelled || undefined}
       data-unscheduled={unscheduled || undefined}
+      data-tone={tone}
       aria-label={eventName}
-      className={cn(
-        styles.pill,
-        projectColor && styles.project,
-        cancelled && styles.cancelled,
-        className,
-      )}
+      className={cn(styles.pill, cancelled && styles.cancelled, className)}
       {...props}
     >
       {children ?? (entity?.type === 'event' ? <EventLabel entity={entity} /> : entity?.title)}

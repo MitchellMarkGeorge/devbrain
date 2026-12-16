@@ -3,18 +3,18 @@
     padding: var(--box-padding, 0);
   }
   .surfaceBackground {
-    background: var(--background);
+    background: var(--panel);
   }
   .surfaceCard {
     background: var(--card);
-    color: var(--card-foreground);
+    color: var(--foreground);
   }
   .surfaceMuted {
     background: var(--muted);
   }
   .surfacePopover {
-    background: var(--popover);
-    color: var(--popover-foreground);
+    background: var(--dialog);
+    color: var(--foreground);
   }
 
   .radiusMd {

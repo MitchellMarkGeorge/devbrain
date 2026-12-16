@@ -63,3 +63,9 @@ export const TruncatedName: Story = {
 export const WithShortcut: Story = {
   args: { content: 'Tasks', shortcut: 'g t', defaultOpen: true },
 };
+
+/**
+ * Reduced motion (the toolbar's Motion › Reduced): it opens and closes with no growth, slide or
+ * fade, and ends the same.
+ */
+export const ReducedMotion: Story = { ...Open, globals: { motion: 'reduce' } };

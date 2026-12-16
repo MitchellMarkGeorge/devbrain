@@ -47,7 +47,7 @@ export const Raised: Story = {
         gap: 8,
         padding: 12,
         borderRadius: 'var(--radius-lg)',
-        background: 'var(--popover)',
+        background: 'var(--dialog)',
         boxShadow: '0 0 0 1px var(--edge)',
       }}
     >

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   Calendar,
+  CalendarDate,
   ChevronsDownUp,
   Priority,
   ChevronsUpDown,
@@ -13,6 +14,7 @@ import {
   Delete,
 } from '@renderer/components/ui/icons';
 import type { ProjectId } from '@common/ids';
+import { fromDateString } from '@common/dates';
 import type {
   SettablePriority,
   SubtaskListItem,
@@ -21,29 +23,37 @@ import type {
   TaskStatus,
 } from '@common/types';
 import {
-  defaultQuickPicks,
-  DropdownMenuFilter,
+  DatePicker,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   NO_PROJECT,
+  pickerQuickPicks,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   PriorityMenuContent,
   ProjectPickerItems,
+  quickPickDay,
+  SelectionBarAction,
   StatusMenuContent,
   useFormat,
 } from '@renderer/components';
+import { useCommandShortcut, type ListPicker } from '@renderer/keyboard';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
-import { useProjectOptions } from '../../hooks/use-project-options';
+import { toPickerProject, useProjectChoices } from '../../hooks/use-project-options';
+import { usePickDate } from '../../hooks/use-pick-date';
+import { canLinkTask, useSetTaskLink } from '../detail/TaskProperties';
+import { TaskLinkSubmenu } from '../detail/TaskLinkPicker';
 import { isSynced } from '../../api/queries';
 import type { TaskActions } from '../../hooks/use-task-actions';
+import { PickerSearchFilter } from '@renderer/features/search/components/picker-search';
 
 // The tasks pages' menus (Figma 7175:24999), built from DropdownMenu parts: the row's right-click
 // menu, and the submenus the selection bar shares with it. They work in a DropdownMenu and a
 // ContextMenu alike (a context menu's parts are the dropdown's).
-
-const TRASH = '⌘⌫';
 
 /** Status › */
 export function StatusSubmenu({
@@ -85,20 +95,42 @@ export function PrioritySubmenu({
   );
 }
 
-/** The quick dates (Today, Tomorrow, Next week) and "No date", as a date submenu's items. */
-export function DateItems({ onPick }: { onPick: (date: Date | null) => void }) {
+/**
+ * A date submenu's items: the date picker's quick picks (Today, Tomorrow, This weekend, Next week),
+ * each with the day it lands on; "Pick a date…", which opens the date picker itself where the menu
+ * was; and "No date".
+ */
+export function DateItems({
+  label,
+  value,
+  onPick,
+}: {
+  /** what is being set, naming the picker "Pick a date…" opens: "Due date", "Start date" */
+  label: string;
+  /** the date set now, chosen in the picker's month */
+  value?: Date | null;
+  onPick: (date: Date | null) => void;
+}) {
   const { now } = useFormat();
+  const pickDate = usePickDate();
   return (
     <>
-      {defaultQuickPicks(now).map((pick) => (
+      {pickerQuickPicks(now).map((pick) => (
         <DropdownMenuItem
-          key={String(pick.label)}
-          icon={Calendar}
+          key={pick.date.toISOString()}
+          icon={pick.icon ?? Calendar}
+          meta={quickPickDay(pick.date, now)}
           onClick={() => onPick(pick.date)}
         >
           {pick.label}
         </DropdownMenuItem>
       ))}
+      <DropdownMenuItem
+        icon={CalendarDate}
+        onClick={(event) => pickDate(event.currentTarget, { label, value, onPick })}
+      >
+        Pick a date…
+      </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem icon={None} onClick={() => onPick(null)}>
         No date
@@ -110,10 +142,12 @@ export function DateItems({ onPick }: { onPick: (date: Date | null) => void }) {
 /** Start date › or Due date › */
 export function DateSubmenu({
   label,
+  value,
   disabled,
   onPick,
 }: {
-  label: ReactNode;
+  label: string;
+  value?: Date | null;
   disabled?: boolean;
   onPick: (date: Date | null) => void;
 }) {
@@ -122,14 +156,56 @@ export function DateSubmenu({
       <DropdownMenuSubTrigger icon={Calendar} disabled={disabled}>
         {label}
       </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent width="sm">
-        <DateItems onPick={onPick} />
+      <DropdownMenuSubContent>
+        <DateItems label={label} value={value} onPick={onPick} />
       </DropdownMenuSubContent>
     </DropdownMenuSub>
   );
 }
 
-/** The project picker's items (a search, the projects, "No project"), for a menu or submenu. */
+/**
+ * A selection bar's "Due date" (D): the date picker for every selected item at once, open while
+ * `picker` is "due", its "Clear" removing the date.
+ */
+export function DueDateAction({
+  picker,
+  onPickerChange,
+  onPick,
+}: {
+  picker: ListPicker | null;
+  onPickerChange: (picker: ListPicker | null) => void;
+  onPick: (date: Date | null) => void;
+}) {
+  const keys = useCommandShortcut('row.openDueMenu');
+  const { now } = useFormat();
+  const open = picker === 'due';
+  const pick = (date: Date | null) => {
+    onPick(date);
+    onPickerChange(null);
+  };
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => onPickerChange(next ? 'due' : open ? null : picker)}
+    >
+      <PopoverTrigger
+        render={<SelectionBarAction icon={Calendar} label="Due date" keys={keys} />}
+      />
+      <PopoverContent size="auto" side="top" align="start" sideOffset={8} aria-label="Due date">
+        <DatePicker
+          today={now}
+          onChange={(date) => pick(date ?? null)}
+          onClear={() => pick(null)}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/**
+ * The project picker's items (a search, the projects, "No project"), for a menu or submenu in a
+ * `PickerSearchFilter`: the first page of open projects, and what search finds as the user types.
+ */
 export function ProjectItems({
   projectId,
   onPick,
@@ -137,20 +213,21 @@ export function ProjectItems({
   projectId: ProjectId | null | undefined;
   onPick: (projectId: ProjectId | null) => void;
 }) {
-  const projects = useProjectOptions();
+  const { projects, searching } = useProjectChoices();
   return (
     <ProjectPickerItems
-      projects={projects}
+      projects={projects.map(toPickerProject)}
+      searching={searching}
       value={projectId === undefined ? undefined : (projectId ?? NO_PROJECT)}
       onValueChange={(value) => onPick(value === NO_PROJECT ? null : (value as ProjectId))}
     />
   );
 }
 
-/** Move › (a project) */
+/** Change project › */
 export function ProjectSubmenu({
   projectId,
-  label = 'Move to project',
+  label = 'Change project',
   disabled,
   onPick,
 }: {
@@ -160,7 +237,7 @@ export function ProjectSubmenu({
   onPick: (projectId: ProjectId | null) => void;
 }) {
   return (
-    <DropdownMenuFilter autoHighlight>
+    <PickerSearchFilter>
       <DropdownMenuSub>
         <DropdownMenuSubTrigger icon={Projects} disabled={disabled}>
           {label}
@@ -169,7 +246,7 @@ export function ProjectSubmenu({
           <ProjectItems projectId={projectId} onPick={onPick} />
         </DropdownMenuSubContent>
       </DropdownMenuSub>
-    </DropdownMenuFilter>
+    </PickerSearchFilter>
   );
 }
 
@@ -185,11 +262,14 @@ export interface TaskMenuItemsProps {
 
 /**
  * A task's menu (right-click on a row or card): Open, Status ›, Priority ›, Start date ›, Due
- * date ›, Favorite, Open parent task, Open project, Move to trash. A synced task's mirrored fields
- * are drawn disabled.
+ * date ›, Change project ›, Link to ›, Favorite, Open parent task, Open project, Move to trash. A
+ * synced task's mirrored fields are drawn disabled.
  */
 export function TaskMenuItems({ task, actions, onOpen, subtasks }: TaskMenuItemsProps) {
   const openEntity = useOpenEntity();
+  const setLink = useSetTaskLink(task);
+  const favoriteKeys = useCommandShortcut('row.favorite', { as: 'menu' });
+  const trashKeys = useCommandShortcut('row.trash', { as: 'menu' });
   const synced = isSynced(task);
   const tasks = [task];
   return (
@@ -219,16 +299,28 @@ export function TaskMenuItems({ task, actions, onOpen, subtasks }: TaskMenuItems
       />
       <DateSubmenu
         label="Start date"
+        value={task.startDate && fromDateString(task.startDate)}
         disabled={synced}
         onPick={(date) => actions.setStartDate(task, date)}
       />
       <DateSubmenu
         label="Due date"
+        value={task.dueDate && fromDateString(task.dueDate)}
         disabled={synced}
         onPick={(date) => actions.setDueDate(tasks, date)}
       />
+      <ProjectSubmenu
+        projectId={task.projectId}
+        disabled={synced}
+        onPick={(projectId) => actions.setProject(tasks, projectId)}
+      />
+      {canLinkTask(task) && <TaskLinkSubmenu task={task} onPick={(link) => void setLink(link)} />}
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={Favorite} shortcut="f" onClick={() => actions.toggleFavorite(tasks)}>
+      <DropdownMenuItem
+        icon={Favorite}
+        shortcut={favoriteKeys}
+        onClick={() => actions.toggleFavorite(tasks)}
+      >
         {task.favoritedAt ? 'Unfavorite' : 'Favorite'}
       </DropdownMenuItem>
       {task.parentTask && (
@@ -250,7 +342,7 @@ export function TaskMenuItems({ task, actions, onOpen, subtasks }: TaskMenuItems
       <DropdownMenuSeparator />
       <DropdownMenuItem
         icon={Delete}
-        shortcut={TRASH}
+        shortcut={trashKeys}
         variant="destructive"
         disabled={synced}
         onClick={() => actions.trash(tasks)}

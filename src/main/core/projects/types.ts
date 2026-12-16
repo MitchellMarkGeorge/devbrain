@@ -1,4 +1,5 @@
 import type { DateString, ProjectStatus } from '@common/types';
+import type { CreateTaskOptions, TaskFilterOptions } from '../tasks/types';
 
 export interface CreateProjectOptions {
   title: string;
@@ -9,7 +10,7 @@ export interface CreateProjectOptions {
   color?: string;
   status?: ProjectStatus;
   // the project's first tasks, created with it in one transaction, in this order
-  tasks?: { title: string }[];
+  tasks?: Pick<CreateTaskOptions, 'title' | 'description' | 'priority' | 'dueDate'>[];
 }
 
 // A field left out is kept; null clears one the model allows to be empty.
@@ -36,6 +37,9 @@ export interface ProjectFilterOptions {
   excludeCompleted?: boolean;
   // external: synced from an integration; local: everything else, detached projects included
   origin?: 'local' | 'external';
+  // the projects with a task matching this task filter: the task view's project groups, none of
+  // them empty
+  withTasks?: TaskFilterOptions;
   // health?: ProjectHealth;
 }
 

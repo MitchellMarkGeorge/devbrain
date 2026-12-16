@@ -41,7 +41,7 @@ test('new project: write its description with the editor’s menus, then create 
   const title = dialog.getByRole('button', { name: 'Note callout: change kind' });
   expect((await title.boundingBox())!.height).toBeLessThan(32);
 
-  await dialog.getByRole('button', { name: 'Create Project' }).click();
+  await dialog.getByRole('button', { name: 'Create project' }).click();
   await expect(dialog).toBeHidden();
   const main = window.getByRole('main');
   await expect(main.getByRole('heading', { name: 'Why' })).toBeVisible();
@@ -55,4 +55,45 @@ test('new project: write its description with the editor’s menus, then create 
   expect(text.y + text.height).toBeGreaterThan(foot.y + foot.height - 66);
   await window.mouse.click(text.x + 40, foot.y + foot.height - 80);
   await expect(pageDescription).toBeFocused();
+});
+
+test('a project’s rail sits beside the work on a wide page, and is pill rows under its name on a narrow one', async ({
+  devbrain,
+}) => {
+  const { app, window } = await devbrain.launch();
+  await createWorkspace(window, 'Personal');
+  await goTo(window, 'Projects');
+  await chooseNew(window, 'New project');
+  const dialog = window.getByRole('dialog', { name: 'New project' });
+  await dialog.getByRole('textbox', { name: 'Name' }).fill('Passkey Support');
+  await dialog.getByRole('button', { name: 'Create project' }).click();
+  await expect(dialog).toBeHidden();
+
+  const main = window.getByRole('main');
+  const rail = main.getByRole('complementary', { name: 'Project details' });
+  const pills = main.getByRole('group', { name: 'Properties' });
+  const description = main.getByRole('textbox', { name: 'Description' });
+  const beside = async () =>
+    (await rail.boundingBox())!.x > (await description.boundingBox())!.x + 400;
+
+  // the default window (1200px) with the sidebar docked: a 952px page, over page-wide (940px)
+  await expect(main).toHaveAttribute('data-page-size', 'wide');
+  await expect.poll(beside).toBe(true);
+  await expect(pills).toBeHidden();
+
+  // a narrower window leaves the page under it: the rail goes, and its properties are the pill
+  // rows under the name, over the description
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0].setContentSize(1100, 800);
+  });
+  await expect(main).toHaveAttribute('data-page-size', 'narrow');
+  await expect(rail).toBeHidden();
+  await expect(pills).toBeVisible();
+  expect((await pills.boundingBox())!.y).toBeLessThan((await description.boundingBox())!.y);
+
+  // hiding the sidebar widens the page again, in the same window
+  await window.getByRole('button', { name: 'Hide sidebar' }).click();
+  await expect(main).toHaveAttribute('data-page-size', 'wide');
+  await expect.poll(beside).toBe(true);
+  await expect(pills).toBeHidden();
 });

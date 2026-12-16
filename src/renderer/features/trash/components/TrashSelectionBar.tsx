@@ -1,5 +1,5 @@
 import { Restore, Delete } from '@renderer/components/ui/icons';
-import { Button, SelectionBar } from '@renderer/components';
+import { SelectionBar, SelectionBarAction } from '@renderer/components';
 import type { TrashActions, TrashEntry } from '../hooks/use-trash-actions';
 import styles from './TrashPage.module.css';
 
@@ -12,7 +12,7 @@ export interface TrashSelectionBarProps {
 
 /**
  * The selection bar over Trash's rows, as the other lists' (Figma `7424:38163`): the count, then
- * Restore and Delete permanently for every selected item, and clear. Both are shown, so it has no
+ * Restore and Delete forever for every selected item, and clear. Both are shown, so it has no
  * "more" menu. Deleting asks once for them all (when `confirmBeforeDeleting` is on). Each is one
  * call, all or nothing (`archive.restoreMany`, `archive.deleteMany`): the selection clears once it
  * has gone through, and stays as it was when it fails.
@@ -32,22 +32,16 @@ export function TrashSelectionBar({ items, actions, onClear }: TrashSelectionBar
         showMore={false}
         actions={
           <>
-            <Button
-              variant="ghost"
-              size="sm"
+            <SelectionBarAction
               icon={Restore}
               onClick={() => actions.restoreAll(items).then(done)}
-            >
-              Restore
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
+              label="Restore"
+            />
+            <SelectionBarAction
               icon={Delete}
               onClick={() => actions.removeAll(items).then(done)}
-            >
-              Delete permanently
-            </Button>
+              label="Delete forever"
+            />
           </>
         }
       />

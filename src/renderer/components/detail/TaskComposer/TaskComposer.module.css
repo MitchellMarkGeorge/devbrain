@@ -1,0 +1,97 @@
+/* The inline composer that adds a task. See docs/design-system/components/TaskComposer.md */
+@layer components {
+  /* a card on the list, drawn by the card recipe (as a board card): white in light, as its pills */
+  .composer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-2-5) var(--space-3) var(--space-2-5) var(--space-2);
+    border-radius: var(--radius-xl);
+    background: var(--board-card);
+    box-shadow:
+      inset 0 0 0 1px var(--board-card-edge),
+      var(--shadow-board-card);
+  }
+  /* the icon in a 24px slot, where the rows' status icons are */
+  .icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    color: inherit;
+  }
+  .titleRow {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .title {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    outline: none;
+    color: var(--foreground-strong);
+    /* the description's body size, medium: never smaller than the text under it */
+    font: var(--font-weight-medium) var(--text-body) / var(--text-body-leading) var(--font-sans);
+  }
+  .title::placeholder {
+    color: var(--placeholder-foreground);
+  }
+  /* the description's editor, under the title's text (32px in), one line until it grows */
+  .description {
+    min-width: 0;
+    margin-left: 32px;
+    --editor-min-height: 0;
+  }
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-1);
+    margin-left: 32px;
+  }
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1-5);
+  }
+  .actions {
+    display: flex;
+    gap: var(--space-1-5);
+    margin-left: auto;
+  }
+
+  /* the row it opens from */
+  .trigger {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    min-height: var(--row-height);
+    padding: 0 var(--space-3) 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: none;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast),
+      color var(--duration-fast);
+  }
+  .trigger:hover {
+    background: var(--hover);
+    color: var(--foreground);
+  }
+  /* a row of the list it ends: the rows' focus, the hover fill and a 1px focus-ring line */
+  .trigger:focus-visible {
+    outline: none;
+    background: var(--hover);
+    box-shadow: inset 0 0 0 1px var(--focus-ring);
+  }
+}

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { defaultQuickPicks, parseNaturalDate } from '@renderer/components';
+import {
+  defaultQuickPicks,
+  parseNaturalDate,
+  pickerQuickPicks,
+  quickPickDay,
+} from '@renderer/components';
 
 // The DatePicker's field, read with chrono. Today is Tuesday 17 Nov 2026.
 
@@ -40,5 +45,33 @@ describe('defaultQuickPicks', () => {
     ['the end of a month', new Date(2026, 11, 28), [day(11, 28), day(11, 29), day(0, 4, 2027)]],
   ])('picks today, tomorrow and a week on, from %s', (_, today, dates) => {
     expect(defaultQuickPicks(today).map((pick) => pick.date)).toEqual(dates);
+  });
+});
+
+describe('pickerQuickPicks', () => {
+  it.each([
+    ['a Tuesday', TODAY, ['Today', 'Tomorrow', 'This weekend', 'Next week'], day(10, 21)],
+    [
+      'a Thursday',
+      new Date(2026, 10, 19),
+      ['Today', 'Tomorrow', 'This weekend', 'Next week'],
+      day(10, 21),
+    ],
+    ['a Friday', new Date(2026, 10, 20), ['Today', 'Tomorrow', 'Next week'], undefined],
+    ['a Saturday', new Date(2026, 10, 21), ['Today', 'Tomorrow', 'Next week'], undefined],
+    ['a Sunday', new Date(2026, 10, 22), ['Today', 'Tomorrow', 'Next week'], undefined],
+  ])('offers the weekend only before Friday, from %s', (_, today, labels, weekend) => {
+    const picks = pickerQuickPicks(today);
+    expect(picks.map((pick) => pick.label)).toEqual(labels);
+    expect(picks.find((pick) => pick.label === 'This weekend')?.date).toEqual(weekend);
+  });
+});
+
+describe('quickPickDay', () => {
+  it('names a day within the week by its weekday, and a later one by its date', () => {
+    expect(quickPickDay(day(10, 17), TODAY)).toBe('Tue');
+    expect(quickPickDay(day(10, 21), TODAY)).toBe('Sat');
+    expect(quickPickDay(day(10, 23), TODAY)).toBe('Mon');
+    expect(quickPickDay(day(10, 24), TODAY)).toBe('Nov 24');
   });
 });

@@ -3,9 +3,9 @@ import { Add } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { CardGrid } from '../../shell/CardGrid';
 import { EmptyIllustration, EmptyState } from '../../ui/EmptyState';
-import { PageContent, PageToolbar } from '../../shell/Page';
-import { NoteCardSkeleton, Skeleton } from '../../ui/Skeleton';
-import { DemoToolbarEnd, DemoToolbarStart } from '../../lists/ListToolbar/fixtures';
+import { PageContent } from '../../shell/Page';
+import { NoteCardSkeleton } from '../../notes/NoteCard';
+import { NotesHeader } from '../Notes/notesScreen';
 import { TaskRow } from '../../lists/TaskRow';
 import { ScreenFrame } from '../Shell/AppFrame';
 import { FIGMA_TASKS, TasksToolbar } from '../Shell/fixtures';
@@ -30,7 +30,7 @@ export const TasksEmpty: Story = {
           description="Tasks you add, and Linear issues assigned to you, show up here."
           action={
             <Button size="sm" icon={Add}>
-              New Task
+              New task
             </Button>
           }
         />
@@ -39,19 +39,11 @@ export const TasksEmpty: Story = {
   ),
 };
 
-/** Figma "Notes (cards) — loading" (7175:36096): six card skeletons; the count's place pulses in the toolbar. */
+/** The notes as cards while they load: six card skeletons under the header. */
 export const NotesLoading: Story = {
   render: () => (
     <ScreenFrame page="Notes" title="Notes">
-      <PageToolbar
-        start={<DemoToolbarStart list="notes" />}
-        end={
-          <>
-            <Skeleton shape="circle" width={44} height={12} />
-            <DemoToolbarEnd list="notes" layout="cards" />
-          </>
-        }
-      />
+      <NotesHeader layout="cards" />
       <PageContent layout="grid" aria-busy>
         <CardGrid gap="md">
           {Array.from({ length: 6 }, (_, i) => (
@@ -69,9 +61,11 @@ export const SyncFailed: Story = {
     <ScreenFrame page="Tasks" title="Tasks" sync="error">
       <TasksToolbar />
       <PageContent layout="list">
-        {FIGMA_TASKS.filter((t) => t.id !== 'tsk_mobile').map((task) => (
-          <TaskRow key={task.id} task={task} />
-        ))}
+        <div role="grid" aria-label="Tasks">
+          {FIGMA_TASKS.filter((t) => t.id !== 'tsk_mobile').map((task) => (
+            <TaskRow key={task.id} task={task} />
+          ))}
+        </div>
       </PageContent>
     </ScreenFrame>
   ),

@@ -7,3 +7,8 @@ export {
   type BoardColumnTask,
   type BoardProps,
 } from './BoardColumn';
+export {
+  BoardColumnSkeleton,
+  type BoardCardSkeletonSpec,
+  type BoardColumnSkeletonProps,
+} from './BoardColumnSkeleton';

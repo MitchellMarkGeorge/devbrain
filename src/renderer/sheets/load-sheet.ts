@@ -11,18 +11,11 @@ import {
   taskNoteQuery,
   taskNoteTasksQuery,
 } from '@renderer/features/tasks/components/sections/TaskNoteSection';
-import { isSynced, subtasksQuery } from '@renderer/features/tasks/api/queries';
+import { subtasksQuery } from '@renderer/features/tasks/api/queries';
 import { carriedFrom, carriedTasksQuery } from './EventCarriedTasks';
 import { eventTasksQuery } from './EventLinkedTasks';
 import { eventNoteQuery } from './EventNoteSection';
 import { asksInstance, eventTargetOf, occurrenceStartOf } from './event-target';
-
-/**
- * How long a navigation waits for its sheet's reads. They are local and take a frame or two; one
- * that lasts longer no longer holds the page back, and the sheet draws its own loading state.
- * Under the router's `defaultPendingMs`, so waiting for a sheet never shows the page as pending.
- */
-export const SHEET_LOAD_WAIT_MS = 100;
 
 /** The route's sheet params, as its loader depends on them. */
 export interface SheetToLoad {
@@ -32,35 +25,33 @@ export interface SheetToLoad {
 }
 
 /**
- * Primes what the sheet of a page draws from, in the page's loader: the item, and what each of
- * its sections reads. The router shows the page as it was (the sheet closed, or on the item
- * before) until the loader is done, so the sheet draws whole on its first frame: no skeleton, and
- * no section arriving after the others and moving them.
+ * Primes what the sheet of a page draws from, in the page's loader, beside the page's own reads
+ * (`loadPage`, which waits for them both `PAGE_LOAD_WAIT_MS` at most): the item, and what each of
+ * its sections reads. The router shows the page as it was (the sheet closed, or on the item before)
+ * until then, so the sheet usually draws whole on its first frame: no skeleton, and no section
+ * arriving after the others and moving them. A slower read opens the sheet on its own loading
+ * state (`SheetBodySkeleton`).
  *
  * It only primes React Query's cache; the sheet's content still reads its own data, with the same
- * queries, and loads it itself when this was not run or gave up waiting. Never fails: an item
- * that is gone, or a read that fails, is the sheet's to show.
+ * queries. Never fails: an item that is gone, or a read that fails, is the sheet's to show.
  */
-export async function loadSheet(context: RouterContext, { id, originalStart }: SheetToLoad) {
+export async function primeSheet(context: RouterContext, { id, originalStart }: SheetToLoad) {
   if (!id) return;
   const reads = isId('task', id)
-    ? loadTaskSheet(context, id)
+    ? primeTaskSheet(context, id)
     : isId('note', id)
-      ? loadNoteSheet(context, id)
+      ? primeNoteSheet(context, id)
       : isId('timeBlock', id)
-        ? loadTimeSheet(context, id)
+        ? primeTimeSheet(context, id)
         : isId('event', id)
-          ? loadEventSheet(context, id, originalStart)
+          ? primeEventSheet(context, id, originalStart)
           : Promise.resolve();
-  await Promise.race([
-    reads.catch(noop),
-    new Promise((resolve) => setTimeout(resolve, SHEET_LOAD_WAIT_MS)),
-  ]);
+  await reads.catch(noop);
 }
 
-// `TaskSheet`: the task, its link's pill, a synced task's project, its subtasks, its note's card
+// `TaskSheet`: the task, its link's and its parent's pills, its subtasks, its note's card
 // and what mentions it
-async function loadTaskSheet(context: RouterContext, id: TaskId) {
+async function primeTaskSheet(context: RouterContext, id: TaskId) {
   const { queryClient, trpc } = context;
   const prime = primer(context);
   // alongside the task, as they don't depend on it
@@ -73,31 +64,39 @@ async function loadTaskSheet(context: RouterContext, id: TaskId) {
     prime(mentionsQuery(id)),
   ]);
   const task = await prime(trpc.tasks.get.queryOptions({ id }));
+  // the properties block (`TaskPropertyList`): its link's pill (the meeting it names, or the
+  // note) and its parent's
   await Promise.allSettled([
     sections,
-    primeLinks(context, { linkedNoteId: task.linkedNoteId }),
-    task.linkedEventId && prime(trpc.events.get.queryOptions({ id: task.linkedEventId })),
-    isSynced(task) &&
-      task.projectId &&
-      prime(trpc.projects.get.queryOptions({ id: task.projectId })),
+    primeLinks(context, {
+      linkedNoteId: task.linkedNoteId,
+      linkedEventId: task.linkedEventId,
+      linkedEventOriginalStart: task.linkedEventOriginalStart,
+      linkedTaskId: task.parentTaskId,
+    }),
   ]);
 }
 
 // `ScheduledTimeSheet`: the time, then its task's sheet
-async function loadTimeSheet(context: RouterContext, id: TimeBlockId) {
+async function primeTimeSheet(context: RouterContext, id: TimeBlockId) {
   const block = await primer(context)(context.trpc.timeBlocks.get.queryOptions({ id }));
-  await loadTaskSheet(context, block.taskId);
+  await primeTaskSheet(context, block.taskId);
 }
 
-// `NoteSheet`: the note and its markdown, the occurrence over it (its strip and "‹ Event") and
-// what mentions it
-async function loadNoteSheet(context: RouterContext, id: NoteId) {
+// `NoteSheet`: the note and its markdown, the occurrence over it (its strip and "‹ Event"), and
+// its pills: the task it links to, the tasks made from it and what mentions it
+async function primeNoteSheet(context: RouterContext, id: NoteId) {
   const prime = primer(context);
   // alongside the note, as they don't depend on it
-  const sections = Promise.allSettled([prime(noteContentQuery(id)), prime(mentionsQuery(id))]);
+  const sections = Promise.allSettled([
+    prime(noteContentQuery(id)),
+    prime(mentionsQuery(id)),
+    context.queryClient.infiniteQuery({ ...noteTasksQuery(id), staleTime: 'static' }),
+  ]);
   const note = await prime(context.trpc.notes.get.queryOptions({ id }));
   await Promise.allSettled([
     sections,
+    note.linkedTaskId && prime(context.trpc.tasks.get.queryOptions({ id: note.linkedTaskId })),
     note.linkedEventId &&
       prime(
         eventInstanceQuery({
@@ -110,12 +109,12 @@ async function loadNoteSheet(context: RouterContext, id: NoteId) {
 
 // `EventSheet`: the event, the instance of it shown (as `EventSheetTarget` works it out), an
 // occurrence row's series, and that instance's note, tasks, mentions and carried tasks
-async function loadEventSheet(
+async function primeEventSheet(
   context: RouterContext,
   id: EventId,
   originalStart: string | undefined,
 ) {
-  const { queryClient, trpc } = context;
+  const { trpc } = context;
   const prime = primer(context);
   const now = new Date();
   const event = await prime(trpc.events.get.queryOptions({ id }));
@@ -127,11 +126,7 @@ async function loadEventSheet(
   const eventRef = eventRefOf(target);
   const occurrence = seriesOccurrenceOf(target);
   await Promise.allSettled([
-    prime(eventNoteQuery(eventRef)).then((notes) => {
-      const note = notes.items[0];
-      // its card's "2 tasks, 1 in progress"
-      return note && queryClient.infiniteQuery({ ...noteTasksQuery(note.id), staleTime: 'static' });
-    }),
+    prime(eventNoteQuery(eventRef)),
     prime(eventTasksQuery(eventRef)),
     prime(mentionsQuery(eventRef.eventId, eventRef.originalStart)),
     occurrence &&

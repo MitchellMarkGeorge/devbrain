@@ -61,6 +61,68 @@ describe('the sidebar', () => {
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks/tsk_oauth`));
   });
 
+  it('puts Favorites before Recents, and says what Recents will hold while nothing is opened', async () => {
+    const main = new FakeMain([workspace(WORK, 'Work')], WORK);
+    main.routes.set('recents.list', () => [{ items: [], nextCursor: null }, []]);
+    startApp(main, { url: `/app/${WORK}/home` });
+    await eventually(() => expect(sidebar()?.textContent).toContain('What you open shows here.'));
+    const text = sidebar().textContent!;
+    expect(text.indexOf('Favorites')).toBeLessThan(text.indexOf('Recents'));
+  });
+
+  it('opens the workspace menu from the workspace at its top', async () => {
+    await onWorkHome();
+    expect(sidebar().querySelector('[aria-label="Workspace: Work"]')).not.toBeNull();
+  });
+
+  it('names the open workspace however far down the list it is, and pages the menu', async () => {
+    // more than a page of the list holds, and the open one created last
+    const many = Array.from({ length: 60 }, (_, index) =>
+      workspace(`wsp_w${index}`, `Workspace ${index}`),
+    );
+    const main = new FakeMain([...many, workspace('wsp_last', 'Last')], 'wsp_last' as WorkspaceId);
+    const app = startApp(main, { url: '/app/wsp_last/home' });
+    await eventually(() => expect(app.text()).toContain('Last recents.list'));
+    const button = sidebar().querySelector('[aria-label="Workspace: Last"]');
+    expect(button).not.toBeNull();
+    click(button);
+    // the first page, then the next as asked
+    const item = (name: string) => byText(document.body, '[role="menuitemradio"]', name);
+    await eventually(() => expect(item('Workspace 19')).not.toBeNull());
+    expect(item('Workspace 20')).toBeNull();
+    click(byText(document.body, '[role="menuitem"]', 'Show more…'));
+    await eventually(() => expect(item('Workspace 20')).not.toBeNull());
+    expect(main.callsTo('workspaces.list')).toHaveLength(2);
+  });
+
+  it('says nothing of a sync that went well', async () => {
+    let fake: FakeMain | undefined;
+    await onWorkHome((main) => {
+      fake = main;
+      main.routes.set('sync.status', () => [
+        [
+          {
+            sourceId: 'src_tasks',
+            integrationId: 'int_linear',
+            provider: Provider.LINEAR,
+            sourceType: SourceType.TASKS,
+            status: IntegrationStatus.CONNECTED,
+            enabled: true,
+            running: false,
+            lastSyncedAt: new Date(),
+            lastError: null,
+            retryAt: null,
+          },
+        ],
+        [],
+      ]);
+    });
+    await eventually(() => expect(fake!.callsTo('sync.status').length).toBeGreaterThan(0));
+    expect(sidebar().querySelector('[role="status"]')).toBeNull();
+    expect(sidebar().textContent).not.toContain('Set up sync');
+    expect(sidebar().textContent).not.toContain('Synced');
+  });
+
   it('opens the keyboard shortcuts from Help', async () => {
     await onWorkHome();
     const help = sidebar().querySelector<HTMLButtonElement>('button[aria-label="Help"]');

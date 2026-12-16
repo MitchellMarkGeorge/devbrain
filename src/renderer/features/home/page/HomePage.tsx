@@ -12,7 +12,8 @@ import {
   Logomark,
   PageContent,
   Skeleton,
-  Stack,
+  HomeRowSkeleton,
+  HomeSection,
   Text,
   useFormat,
   Page,
@@ -23,7 +24,7 @@ import { keyLabels } from '@renderer/keyboard/keys';
 import { HomeCapture } from '../components/HomeCapture';
 import { HomeSectionView } from '../components/HomeSections';
 import { useHomeData } from '../api/queries';
-import { pausedIntegration, summarizeHome, type SummaryPart } from '../lib/summary';
+import { pausedProviders, summarizeHome, type SummaryPart } from '../lib/summary';
 import styles from './Home.module.css';
 
 const PROVIDER_NAMES: Record<Provider, string> = {
@@ -58,20 +59,27 @@ export function HomePage() {
               <Logomark size="md" className={styles.logomark} />
               {summary ? (
                 <>
-                  <Heading level={1}>{summary.greeting}</Heading>
+                  <Heading level={1} variant="greeting">
+                    {summary.greeting}
+                  </Heading>
                   <Text tone="muted" align="center" className={styles.summary}>
                     <Summary parts={summary.summary} />
                   </Text>
                 </>
               ) : (
-                <>
-                  <Skeleton height={36} width={280} />
-                  <Skeleton height={20} width={420} className={styles.summary} />
-                </>
+                // each bar in a box of its line's height, so the words land where it was
+                <div aria-busy data-testid="home-loading" className={styles.pendingHeader}>
+                  <div className={styles.pendingGreeting}>
+                    <Skeleton height={32} width={320} />
+                  </div>
+                  <div className={`${styles.summary} ${styles.pendingSummary}`}>
+                    <Skeleton height={14} width={420} />
+                  </div>
+                </div>
               )}
             </header>
             <HomeCapture firstRun={summary?.isNew ?? false} />
-            <div className={styles.section}>
+            <div>
               {home.isError ? (
                 <EmptyState
                   icon={Failed}
@@ -86,11 +94,12 @@ export function HomePage() {
               ) : summary ? (
                 summary.section && <HomeSectionView section={summary.section} />
               ) : (
-                <Stack gap="3">
-                  {[0, 1, 2].map((row) => (
-                    <Skeleton key={row} height={20} width={row % 2 ? '60%' : '80%'} />
+                // the section as it will be: its heading, then three rows on HomeRow's frame
+                <HomeSection aria-hidden title={<Skeleton width={72} height={12} />}>
+                  {[200, 260, 180].map((width) => (
+                    <HomeRowSkeleton key={width} titleWidth={width} />
                   ))}
-                </Stack>
+                </HomeSection>
               )}
             </div>
             <HomeFooter />
@@ -118,35 +127,44 @@ function Summary({ parts }: { parts: readonly SummaryPart[] }) {
   );
 }
 
-/** "Press ⌘K to search", and "Google Calendar paused" and Reconnect when one needs signing in. */
+/**
+ * "Press ⌘K to search.", and, only while an account needs signing in again, "Google Calendar
+ * paused" with a ghost Reconnect (Add task stays the page's one primary). Reconnect goes to that
+ * integration's page, or to Integrations when more than one needs you.
+ */
 function HomeFooter() {
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   const navigate = useNavigate();
   const integrations = useQuery(trpc.integrations.list.queryOptions()).data;
-  const paused = integrations && pausedIntegration(integrations);
+  const paused = integrations ? pausedProviders(integrations) : [];
   const search = keyLabels('mod+k', usePlatform())[0];
   return (
-    <Text size="xs" tone="subtle" className={styles.footer}>
-      <span className={styles.search}>
+    <Text size="xs" tone="muted" render={<footer />} className={styles.footer}>
+      <span>
         Press <Kbd>{search}</Kbd> to search.
       </span>
-      {paused && (
-        <>
-          <span>{PROVIDER_NAMES[paused.provider]} paused</span>
+      {paused.length > 0 && (
+        <span>
+          {paused.map((provider) => PROVIDER_NAMES[provider]).join(' and ')} paused
           <Button
             variant="ghost"
-            size="xs"
+            size="sm"
             icon={Reload}
             onClick={() =>
-              navigate({
-                to: '/app/$workspaceId/settings/integrations',
-                params: { workspaceId },
-              })
+              paused.length === 1
+                ? navigate({
+                    to: '/app/$workspaceId/settings/integrations/$provider',
+                    params: { workspaceId, provider: paused[0] },
+                  })
+                : navigate({
+                    to: '/app/$workspaceId/settings/integrations',
+                    params: { workspaceId },
+                  })
             }
           >
             Reconnect
           </Button>
-        </>
+        </span>
       )}
     </Text>
   );

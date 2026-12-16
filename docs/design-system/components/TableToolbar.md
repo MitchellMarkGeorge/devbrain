@@ -1,11 +1,11 @@
 # TableToolbar
 
-The two bars of a table in the note editor, drawn as the `FormatToolbar`'s `popover` strip (the `edge` outline, 10px corners, `shadow-md`, 28px buttons). The editor positions them; they draw.
+The two bars of a table in the note editor, drawn as the `FormatToolbar`'s overlay strip (`overlay` glass, `shadow-overlay`, no outline, 12px corners, 24px buttons with 8px corners). The editor positions them; they draw.
 
 **`TableToolbar`**, under the table's bottom right corner while you work in it (pointed at, or the caret in it), 4px under the bar that adds a row, its right edge on the table's:
 
-- **Header row**, a text button (13px medium) with a 22×12 switch: on (the track in `primary`, the thumb right) while the first row is the header. Turning it off keeps the row as a normal one; a Markdown table without a header is written with an empty one.
-- the size, columns × rows ("4 × 5"), in 12px mono `subtle-foreground`;
+- **Header row**, a text button (13px medium) with a 22×12 switch: on (the track in `primary`, the thumb right) while the first row is the header, off on `switch-off`. Turning it off keeps the row as a normal one; a Markdown table without a header is written with an empty one.
+- the size, columns × rows ("4 × 5"), in 12px mono `muted-foreground`;
 - **Copy as Markdown** and **Delete table**. Delete table turns red while pointed at, and the editor tints every cell red with it.
 
 It hides while text is selected, when the format toolbar is up.

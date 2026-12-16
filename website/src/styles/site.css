@@ -21,7 +21,7 @@
 
 html,
 body {
-  background: var(--background);
+  background: var(--panel);
   color: var(--foreground);
   font-family: var(--font-sans);
   font-size: var(--text-base);
@@ -94,17 +94,17 @@ kbd {
 }
 
 .button:hover {
-  background: var(--accent);
+  background: var(--item-hover);
 }
 
 .button.primary {
   border-color: transparent;
   background: var(--primary);
-  color: var(--primary-foreground);
+  color: var(--on-primary);
 }
 
 .button.primary:hover {
-  background: color-mix(in srgb, var(--primary) 85%, transparent);
+  background: color-mix(in oklab, var(--primary) 85%, transparent);
 }
 
 .button[aria-disabled='true'] {
@@ -125,7 +125,7 @@ kbd {
 /* A raised surface, as the app's cards: filled one step above the page, with the edge outline */
 .card {
   background: var(--card);
-  color: var(--card-foreground);
+  color: var(--foreground);
   border: 1px solid var(--edge);
   border-radius: var(--radius-xl);
 }
@@ -181,7 +181,7 @@ kbd {
   height: 6px;
   border-radius: var(--radius-full);
   background: var(--status-completed);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--status-completed) 25%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--status-completed) 25%, transparent);
 }
 
 /* A heading drawn from the strongest text to the muted one */
@@ -212,7 +212,7 @@ kbd {
   opacity: 0;
   background: radial-gradient(
     400px circle at var(--spot-x, 50%) var(--spot-y, 50%),
-    color-mix(in srgb, var(--foreground) 8%, transparent),
+    color-mix(in oklab, var(--foreground) 8%, transparent),
     transparent 60%
   );
   transition: opacity var(--duration-slow);
@@ -270,8 +270,8 @@ kbd {
   line-height: var(--text-lg-leading);
 }
 
-/* Lucide's icons (@lucide/astro, the set the app draws with) sit on the text's baseline */
-.lucide {
+/* icons (Icon.astro, the app's set) and the GitHub mark sit on the text's baseline */
+.glyph {
   flex: none;
   display: inline-block;
   vertical-align: -3px;

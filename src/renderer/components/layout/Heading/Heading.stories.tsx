@@ -10,7 +10,7 @@ const meta = {
     level: { control: 'inline-radio', options: [1, 2, 3, 4, 5, 6] },
     variant: {
       control: 'select',
-      options: [undefined, 'page', 'document', 'title', 'section', 'label'],
+      options: [undefined, 'greeting', 'page', 'document', 'title', 'section', 'label'],
     },
   },
 } satisfies Meta<typeof Heading>;
@@ -23,6 +23,9 @@ export const Default: Story = {};
 export const Variants: Story = {
   render: () => (
     <Stack gap="4">
+      <Heading level={1} variant="greeting">
+        Home’s greeting · 36px
+      </Heading>
       <Heading level={1}>Page title · 30px</Heading>
       <Heading level={2}>Document title · 24px</Heading>
       <Heading level={3}>Dialog and card title · 16px</Heading>

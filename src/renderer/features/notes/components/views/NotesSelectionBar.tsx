@@ -1,33 +1,46 @@
 import { Projects, Favorite, Delete } from '@renderer/components/ui/icons';
 import type { NoteListItem } from '@common/types';
 import {
-  Button,
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuFilter,
-  DropdownMenuItem,
   DropdownMenuTrigger,
   SelectionBar,
+  SelectionBarAction,
 } from '@renderer/components';
+import { useCommandShortcut, type ListPicker } from '@renderer/keyboard';
 import { ProjectItems } from '@renderer/features/tasks/components/menus/TaskMenus';
 import type { NoteActions } from '../../hooks/use-note-actions';
 import styles from './NotesView.module.css';
+import { PickerSearchFilter } from '@renderer/features/search/components/picker-search';
 
 export interface NotesSelectionBarProps {
   /** the selected notes, loaded */
   notes: NoteListItem[];
   actions: NoteActions;
   onClear: () => void;
+  /** the picker that is open (Move's, from its button or `m`), and the change of it */
+  picker: ListPicker | null;
+  onPickerChange: (picker: ListPicker | null) => void;
 }
 
 const ABOVE = { side: 'top', align: 'start', sideOffset: 8 } as const;
 
 /**
- * The selection bar over the notes list, as the tasks list's (Figma `7424:38163`): the count,
- * then Move (to a project), Favorite and Move to trash for every selected note, and clear. A
- * note has no status, priority or due date, so those aren't offered.
+ * The selection bar over the notes list, as the tasks list's (pages.md "Notes", "two
+ * selected"): the count, then Move (to a project; `m` opens it), Favorite (`f`) and Trash (⌘⌫) for
+ * every selected note, each with its key, and clear. All three are shown, so it has no "more"
+ * menu. A note has no status, priority or due date, so those aren't offered.
  */
-export function NotesSelectionBar({ notes, actions, onClear }: NotesSelectionBarProps) {
+export function NotesSelectionBar({
+  notes,
+  actions,
+  onClear,
+  picker,
+  onPickerChange,
+}: NotesSelectionBarProps) {
+  const moveKeys = useCommandShortcut('row.openProjectMenu');
+  const favoriteKeys = useCommandShortcut('row.favorite');
+  const trashKeys = useCommandShortcut('row.trash');
   const allFavorites = notes.every((note) => note.favoritedAt);
   return (
     <div className={styles.bar}>
@@ -37,44 +50,44 @@ export function NotesSelectionBar({ notes, actions, onClear }: NotesSelectionBar
         floating={false}
         aria-label="Selected notes"
         onClear={onClear}
+        showMore={false}
         actions={
           <>
-            <DropdownMenuFilter autoHighlight>
-              <DropdownMenu>
-                <DropdownMenuTrigger render={<Button variant="ghost" size="sm" icon={Projects} />}>
-                  Move
-                </DropdownMenuTrigger>
-                <DropdownMenuContent {...ABOVE} width="lg">
+            <PickerSearchFilter>
+              <DropdownMenu
+                open={picker === 'project'}
+                onOpenChange={(open) =>
+                  onPickerChange(open ? 'project' : picker === 'project' ? null : picker)
+                }
+              >
+                <DropdownMenuTrigger
+                  render={<SelectionBarAction icon={Projects} label="Move" keys={moveKeys} />}
+                />
+                <DropdownMenuContent {...ABOVE} width="lg" aria-label="Project">
                   <ProjectItems
                     projectId={undefined}
                     onPick={(id) => actions.setProject(notes, id)}
                   />
                 </DropdownMenuContent>
               </DropdownMenu>
-            </DropdownMenuFilter>
-            <Button
-              variant="ghost"
-              size="sm"
+            </PickerSearchFilter>
+            <SelectionBarAction
               icon={Favorite}
+              keys={favoriteKeys}
               onClick={() => actions.toggleFavorite(notes)}
-            >
-              {allFavorites ? 'Unfavorite' : 'Favorite'}
-            </Button>
+              label={allFavorites ? 'Unfavorite' : 'Favorite'}
+            />
+            <SelectionBarAction
+              icon={Delete}
+              keys={trashKeys}
+              onClick={() => {
+                actions.trash(notes).then((moved) => {
+                  if (moved) onClear();
+                });
+              }}
+              label="Trash"
+            />
           </>
-        }
-        more={
-          <DropdownMenuItem
-            icon={Delete}
-            shortcut="⌘⌫"
-            variant="destructive"
-            onClick={() => {
-              actions.trash(notes).then((moved) => {
-                if (moved) onClear();
-              });
-            }}
-          >
-            Move to trash
-          </DropdownMenuItem>
         }
       />
     </div>

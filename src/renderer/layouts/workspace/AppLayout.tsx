@@ -1,10 +1,10 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Outlet, useParams, useRouter, useRouterState } from '@tanstack/react-router';
 import { WorkspaceShell, type WorkspaceShellControls } from '@renderer/components';
 import { useOpenSearch } from '@renderer/features/search/hooks/use-open-search';
+import { useCommandShortcut } from '@renderer/keyboard';
 import { AppSidebar } from './AppSidebar';
 import { CreateMenu } from './CreateMenu';
-import { WorkspaceMenu } from './WorkspaceMenu';
 import { SettingsSidebar } from './SettingsSidebar';
 import { useTransferCommands } from '@renderer/features/settings/hooks/use-transfers';
 import { useAppCommands } from './hooks/use-app-commands';
@@ -15,8 +15,9 @@ import { usePageSearches } from '@renderer/app/page-searches';
 import { PillCardsProvider } from '@renderer/shared/components/PillCards';
 
 /**
- * Every page in a workspace: the shell with the sidebar; in its title bar the workspace menu, back
- * and forward on the router's history, search (the field opens it, as ⌘K does) and New; the app-wide commands (from the keys and the app menu), import and export
+ * Every page in a workspace: the shell with the sidebar (the workspace menu at its top); in its
+ * title bar back and forward on the router's history, search (the field opens it, as ⌘K does) and
+ * New; the app-wide commands (from the keys and the app menu), import and export
  * (for the app menu), and the page. Each page declares its own title and actions (its `Page`'s), so
  * the layout holds nothing of the page's; it gives the pills in the page's rows their hover cards
  * (`PillCardsProvider`). While the settings are open the sidebar is
@@ -29,7 +30,13 @@ export function AppLayout() {
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   // the page shown, once loaded (not one still loading, nor a /settings about to redirect)
   const shown = useRouterState({ select: (state) => state.resolvedLocation ?? state.location });
-  const inSettings = shown.pathname.startsWith(`/app/${workspaceId}/settings`);
+  const settingsPath = `/app/${workspaceId}/settings`;
+  const inSettings = shown.pathname.startsWith(settingsPath);
+  // the sidebar follows where the window is going, so the settings' sidebar is there while a
+  // section's page is still loading (its own loading state beside it), and the app's is back as
+  // soon as Back to app is chosen
+  const goingTo = useRouterState({ select: (state) => state.location.pathname });
+  const settingsSidebar = goingTo.startsWith(settingsPath);
   // the last page outside the settings, for Back to app (Home when they were opened first)
   const lastPage = useRef<string | null>(null);
   useEffect(() => {
@@ -53,6 +60,13 @@ export function AppLayout() {
   // pinned: the dialog is what the user turned to, and it shouldn't open over a sheet left open.
   // Before paint, so the two never show together
   const modalShown = useModalShown();
+  // the keys the shell shows for its toggle and search, as the keymap binds them
+  const toggleSidebarKeys = useCommandShortcut('sidebar.toggle');
+  const searchKeys = useCommandShortcut('search.open');
+  const keys = useMemo(
+    () => ({ toggleSidebar: toggleSidebarKeys, search: searchKeys }),
+    [toggleSidebarKeys, searchKeys],
+  );
   useLayoutEffect(() => {
     if (modalShown) shell.current?.closeDrawer();
   }, [modalShown]);
@@ -60,7 +74,11 @@ export function AppLayout() {
     <WorkspaceShell
       controlsRef={shell}
       sidebar={
-        inSettings ? <SettingsSidebar onBack={backToApp} /> : <AppSidebar searchOf={searchOf} />
+        settingsSidebar ? (
+          <SettingsSidebar onBack={backToApp} />
+        ) : (
+          <AppSidebar searchOf={searchOf} />
+        )
       }
       onBack={() => {
         if (position.canGoBack) router.history.back();
@@ -70,9 +88,9 @@ export function AppLayout() {
       }}
       canGoBack={position.canGoBack}
       canGoForward={position.canGoForward}
-      workspace={<WorkspaceMenu />}
       onSearch={openSearch}
       create={<CreateMenu />}
+      keys={keys}
     >
       <PillCardsProvider>
         <Outlet />

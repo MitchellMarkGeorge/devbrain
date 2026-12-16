@@ -39,14 +39,17 @@ export function toasts(window: Page): Locator {
 export async function createWorkspace(window: Page, name: string): Promise<void> {
   const form = window.getByRole('form', { name: 'Create workspace' });
   if (!(await form.isVisible())) {
-    await window.getByRole('button', { name: 'Create Workspace' }).click();
+    await window.getByRole('button', { name: 'Create workspace' }).click();
   }
   await form.getByRole('textbox', { name: 'Workspace name' }).fill(name);
-  await form.getByRole('button', { name: 'Create Workspace' }).click();
+  await form.getByRole('button', { name: 'Create workspace' }).click();
   await expect(window.getByRole('heading', { name: `Welcome to ${name}` })).toBeVisible();
 }
 
-/** The workspace switcher's button, in the title bar: "Workspace: <name>". */
+/**
+ * The workspace switcher's button, at the top of the app's sidebar: "Workspace: <name>". Settings'
+ * sidebar has none (Back to app is in its place).
+ */
 export function workspaceButton(window: Page): Locator {
   return window.getByRole('button', { name: /^Workspace: / });
 }
@@ -64,8 +67,13 @@ export async function createProject(window: Page, name: string): Promise<void> {
   await chooseNew(window, 'New project');
   const dialog = window.getByRole('dialog', { name: 'New project' });
   await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
-  await dialog.getByRole('button', { name: 'Create Project' }).click();
-  await expect(window.getByRole('main').getByRole('heading', { name: 'Name' })).toHaveText(name);
+  await dialog.getByRole('button', { name: 'Create project' }).click();
+  await expect(
+    window
+      .getByRole('main')
+      .getByRole('heading', { level: 1 })
+      .getByRole('textbox', { name: 'Name' }),
+  ).toHaveText(name);
 }
 
 export interface NewTask {
@@ -91,13 +99,13 @@ export async function createTask(window: Page, task: NewTask): Promise<void> {
     await window.getByRole('menuitemradio', { name: task.project, exact: true }).click();
     await expect(dialog.getByRole('button', { name: task.project, exact: true })).toBeVisible();
   }
-  await dialog.getByRole('button', { name: 'Create Task' }).click();
+  await dialog.getByRole('button', { name: 'Create task' }).click();
   await expect(dialog).toBeHidden();
 }
 
 /** A task's row in a task list. */
 export function taskRow(scope: Locator, title: string): Locator {
-  // a row is named by everything in it: its status, title, project, priority and due date
+  // a row is named by its title (its due date describes it); found by the title's text
   return scope
     .getByRole('row')
     .filter({ has: scope.page().getByText(title, { exact: true }) })

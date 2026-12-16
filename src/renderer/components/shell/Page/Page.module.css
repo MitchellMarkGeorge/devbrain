@@ -13,8 +13,8 @@
   }
 
   /*
-   * In a shell the page is a card under the title bar, its actions (if any) up in the bar: a toolbar
-   * at the card's top keeps 12px clear of its edge, whether the page has actions or not
+   * In a shell the page is a panel under the title bar, its actions (if any) up in the bar: a toolbar
+   * at the panel's top keeps 12px clear of its edge, whether the page has actions or not
    */
   .page[data-in-shell] .toolbar {
     padding-top: var(--space-3);
@@ -82,8 +82,9 @@
     flex-direction: column;
     min-height: 0;
   }
+  /* the rows' bands and fills 8px in from the panel's edges, as the Quiet list draws them */
   .list {
-    padding: 0 var(--space-4) var(--space-6);
+    padding: 0 var(--space-2) var(--space-6);
   }
   .grid {
     padding: 0 var(--space-6) var(--space-6);
@@ -115,6 +116,13 @@
   }
   .document > .column {
     max-width: var(--content-max-width);
+  }
+  /* a Settings section: a narrower column, and room under its last card */
+  .settings {
+    padding: var(--space-12) var(--space-6) var(--space-16);
+  }
+  .settings > .column {
+    max-width: var(--settings-max-width);
   }
   /* a `fill` document: the column at least the area's height (less its padding), a flex column */
   .fill {

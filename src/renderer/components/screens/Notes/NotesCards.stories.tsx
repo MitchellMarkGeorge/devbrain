@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { DemoToolbarEnd, DemoToolbarStart } from '../../lists/ListToolbar/fixtures';
 import { NoteCard } from '../../notes/NoteCard';
 import { CardGrid } from '../../shell/CardGrid';
-import { PageContent, PageToolbar } from '../../shell/Page';
+import { PageContent } from '../../shell/Page';
 import { ScreenFrame } from '../Shell/AppFrame';
 import { NOTES } from './data';
+import { NotesHeader } from './notesScreen';
 
 const meta = {
   title: 'Screens/Notes/NotesCards',
@@ -15,13 +15,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 function NotesCardsScreen({ width, height }: { width?: number; height?: number }) {
-  const compact = width != null && width < 1080;
   return (
     <ScreenFrame page="Notes" title="Notes" width={width} height={height}>
-      <PageToolbar
-        start={<DemoToolbarStart list="notes" compact={compact} />}
-        end={<DemoToolbarEnd list="notes" compact={compact} layout="cards" />}
-      />
+      <NotesHeader layout="cards" />
       {/* three across, two in a compact window */}
       <PageContent layout="grid">
         <CardGrid gap="md">
@@ -34,7 +30,7 @@ function NotesCardsScreen({ width, height }: { width?: number; height?: number }
   );
 }
 
-/** Figma "Notes (cards)" (7158:12276) */
+/** Display › Cards, as Quiet draws it: title, three lines of the note, its link or project, when. */
 export const Cards: Story = { render: () => <NotesCardsScreen /> };
 
 /** Figma "Notes cards — two columns below ~800px of content" (7608:58920), a 960×640 window */

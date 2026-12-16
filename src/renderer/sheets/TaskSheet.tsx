@@ -1,52 +1,38 @@
 import { useState, type KeyboardEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDate, Projects } from '@renderer/components/ui/icons';
 import type { TaskId, TimeBlockId } from '@common/ids';
-import { fromDateString } from '@common/dates';
 import type { Task, TaskListItem, TimeBlock } from '@common/types';
 import {
-  DetailRow,
-  DetailRows,
-  EntityPill,
-  PRIORITY_LABELS,
-  PillHoverCard,
-  PriorityIcon,
-  PROVIDER_LABELS,
-  providerOf,
-  ReadOnlyRow,
-  resolveColor,
+  Inert,
   SheetBody,
   SheetDivider,
   SheetHeader,
   SheetItemHead,
   SheetItemTitle,
-  Skeleton,
-  Stack,
-  StatusIcon,
-  SourcePill,
-  TASK_STATUS_LABELS,
+  SheetItemTitleInput,
   Text,
-  useFormat,
 } from '@renderer/components';
+import { SheetBodySkeleton } from './SheetBodySkeleton';
 import { ipc, trpc } from '@renderer/ipc';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
+import type { SheetId } from '@renderer/shared/lib/sheet';
 import type { SheetNavigation } from './types';
 import { ItemMentionsSection } from '@renderer/shared/components/ItemMentions';
-import {
-  DatePill,
-  PriorityPill,
-  ProjectPill,
-  StatusPill,
-} from '@renderer/features/tasks/components/menus/pickers';
 import { isSynced, listedTask } from '@renderer/features/tasks/api/queries';
 import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions';
 import styles from './TaskSheet.module.css';
 import { TaskDescription } from '@renderer/features/tasks/components/sections/TaskDescription';
 import { TaskNoteSection } from '@renderer/features/tasks/components/sections/TaskNoteSection';
-import { ScheduledPill } from '@renderer/features/tasks/components/detail/ScheduledPill';
+import { TaskPropertyList } from '@renderer/features/tasks/components/detail/TaskPropertyList';
 import { TaskSubtasksSection } from '@renderer/features/tasks/components/sections/TaskSubtasksSection';
+import { TaskDetailMenu } from '@renderer/features/tasks/components/detail/TaskDetailMenu';
+import { TaskParentLine } from '@renderer/features/tasks/components/detail/TaskRail';
+import type { AddingProperty } from '@renderer/features/tasks/components/detail/TaskProperties';
+import { useTrashActions } from '@renderer/features/trash/hooks/use-trash-actions';
+import { useConfirmRestore } from '@renderer/shared/hooks/use-confirm-restore';
+import { TrashedActions, TrashedStatus } from '@renderer/shared/components/Trashed';
 
 export interface TaskSheetProps {
   taskId: TaskId;
@@ -61,6 +47,9 @@ export interface TaskSheetProps {
   sheet: SheetNavigation;
 }
 
+// what a task's sheet lists first, as its skeleton names them
+const TASK_PROPERTIES = ['Status', 'Priority', 'Due'] as const;
+
 /**
  * A task in the sheet beside a page (`?sheet=tsk_…`, Figma `7175:31599`): the board, a note's
  * page and the calendar draw it in their `EntitySheet`. Its ⤢ opens the task's page.
@@ -74,35 +63,89 @@ export function TaskSheet({ taskId, block, onUnschedule, sheet }: TaskSheetProps
     ...trpc.tasks.get.queryOptions({ id: taskId }),
     placeholderData: () => listedTask(queryClient, taskId),
   });
+  // a property being added from "…" or "+ Add": its picker opens on its row
+  const [adding, setAdding] = useState<AddingProperty>(null);
+  const task = query.data;
 
   return (
     <>
-      <SheetHeader onOpenAsPage={query.data ? () => openEntity({ id: taskId }) : undefined}>
+      <SheetHeader
+        actions={task && <TaskSheetActions task={task} sheet={sheet} onAdd={setAdding} />}
+        onOpenAsPage={task ? () => openEntity({ id: taskId }) : undefined}
+      >
         Task
       </SheetHeader>
       <SheetBody>
-        {query.data ? (
+        {task ? (
           <TaskSheetBody
-            task={query.data}
+            task={task}
             block={block}
             onUnschedule={onUnschedule}
             sheet={sheet}
+            adding={adding}
+            onAddingChange={setAdding}
           />
         ) : query.isError ? (
           <Text tone="muted">
             {ipcErrorCode(query.error) === 'not_found'
-              ? 'This task was deleted, or moved to the trash.'
+              ? 'This task was deleted.'
               : 'This task couldn’t be loaded.'}
           </Text>
         ) : (
-          <Stack gap="3" aria-busy>
-            <Skeleton height={20} width="70%" />
-            <Skeleton height={16} width="50%" />
-            <Skeleton height={16} width="60%" />
-          </Stack>
+          <SheetBodySkeleton properties={TASK_PROPERTIES} />
         )}
       </SheetBody>
     </>
+  );
+}
+
+/**
+ * The header's actions: the task page's "…" menu, with Add to favorites first (the sheet has no
+ * star); for a task in the trash, Delete forever and Restore, as its page's title bar has them.
+ */
+function TaskSheetActions({
+  task,
+  sheet,
+  onAdd,
+}: {
+  task: TaskListItem;
+  sheet: SheetNavigation;
+  onAdd: (property: AddingProperty) => void;
+}) {
+  const actions = useTaskActions();
+  const confirmRestore = useConfirmRestore();
+  const trashActions = useTrashActions();
+  const showError = useMutationErrorToast();
+  if (task.archivedAt !== null) {
+    // one sync moved to the trash comes back detached, after asking
+    const restore = async () => {
+      if (!(await confirmRestore([task]))) return;
+      ipc.archive.restoreTask
+        .mutate({ id: task.id })
+        .catch((error: unknown) => showError(error, 'Couldn’t restore the task'));
+    };
+    // gone for good: its entry is replaced, so Back doesn't return to a deleted task
+    const deleteForever = async () => {
+      if (await trashActions.remove({ ...task, entityType: 'tasks' })) {
+        sheet.close({ replace: true });
+      }
+    };
+    return (
+      <TrashedActions onRestore={() => void restore()} onDelete={() => void deleteForever()} />
+    );
+  }
+  return (
+    <TaskDetailMenu
+      task={task}
+      pageKeys={false}
+      favorite={{
+        value: task.favoritedAt !== null,
+        onChange: (favorite) => actions.setFavorite([task], favorite),
+      }}
+      onAdd={onAdd}
+      // to the trash, then closed: Back shows it again, in the trash, as its page would
+      onTrash={() => void actions.trash([task]).then((done) => done && sheet.close())}
+    />
   );
 }
 
@@ -124,8 +167,6 @@ export function ScheduledTimeSheet({ blockId, sheet }: ScheduledTimeSheetProps) 
   const query = useQuery({
     ...trpc.timeBlocks.get.queryOptions({ id: blockId }),
     enabled: !removing,
-    // a removed time is gone for good
-    retry: (failures, error) => ipcErrorCode(error) !== 'not_found' && failures < 3,
   });
   // Removing it is for good, as deleting an event is. The task is untouched; the sheet closes, its
   // entry replaced so Back doesn't return to it.
@@ -160,10 +201,7 @@ export function ScheduledTimeSheet({ blockId, sheet }: ScheduledTimeSheetProps) 
               : 'This time couldn’t be loaded.'}
           </Text>
         ) : (
-          <Stack gap="3" aria-busy>
-            <Skeleton height={20} width="70%" />
-            <Skeleton height={16} width="50%" />
-          </Stack>
+          <SheetBodySkeleton properties={TASK_PROPERTIES} />
         )}
       </SheetBody>
     </>
@@ -175,7 +213,10 @@ function SheetTitle({ task }: { task: Task }) {
   const [title, setTitle] = useState(task.title);
   const showError = useMutationErrorToast('Couldn’t rename the task');
   const rename = useMutation(trpc.tasks.update.mutationOptions({ onError: (e) => showError(e) }));
-  if (isSynced(task)) return <SheetItemTitle>{task.title}</SheetItemTitle>;
+  // a synced task's title is its provider's; one in the trash is read-only until it is restored
+  if (isSynced(task) || task.archivedAt !== null) {
+    return <SheetItemTitle>{task.title}</SheetItemTitle>;
+  }
   const save = () => {
     const next = title.trim();
     if (next && next !== task.title) rename.mutate({ id: task.id, title: next });
@@ -183,13 +224,12 @@ function SheetTitle({ task }: { task: Task }) {
   };
   return (
     <SheetItemTitle>
-      <input
-        className={styles.titleInput}
+      <SheetItemTitleInput
         aria-label="Title"
         value={title}
         onChange={(event) => setTitle(event.currentTarget.value)}
         onBlur={save}
-        onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
+        onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
           if (event.key === 'Enter') event.currentTarget.blur();
           if (event.key === 'Escape' && title !== task.title) {
             event.stopPropagation();
@@ -201,158 +241,73 @@ function SheetTitle({ task }: { task: Task }) {
   );
 }
 
-// the linked event or note, as a pill that opens it: an event in this sheet where the page's sheet
-// shows events (the calendar), else in the calendar's
-function LinkRow({ task, sheet }: { task: Task; sheet: SheetNavigation }) {
-  const openEntity = useOpenEntity();
-  const event = useQuery({
-    ...trpc.events.get.queryOptions({ id: task.linkedEventId! }),
-    enabled: task.linkedEventId !== null,
-  });
-  const note = useQuery({
-    ...trpc.notes.get.queryOptions({ id: task.linkedNoteId! }),
-    enabled: task.linkedNoteId !== null,
-  });
-  if (task.linkedEventId && event.data) {
-    const linked = event.data;
-    return (
-      <DetailRow label="Event">
-        <EntityPill
-          interactive
-          entity={{ type: 'event', title: linked.title, color: linked.color }}
-          onClick={() =>
-            sheet.accepts(linked.id)
-              ? sheet.show(linked.id)
-              : openEntity({ id: linked.id, startAt: linked.startAt })
-          }
-        />
-      </DetailRow>
-    );
-  }
-  // notes.get reads a note in the trash too; a link to one isn't shown
-  if (task.linkedNoteId && note.data && note.data.archivedAt === null) {
-    const linked = note.data;
-    return (
-      <DetailRow label="Note">
-        <EntityPill
-          interactive
-          entity={{ type: 'note', title: linked.title || 'Untitled' }}
-          onClick={() => openEntity({ id: linked.id })}
-        />
-      </DetailRow>
-    );
-  }
-  return null;
-}
-
-/** The sheet's body for a loaded task. */
+/**
+ * The sheet's body for a loaded task: its page in one column. The title (and a subtask's parent,
+ * or for a task in the trash when it went there), the properties as one plain list, the
+ * description, then the page's quiet sections: Subtasks (adding from their foot), Task note, and
+ * Mentioned in. A task in the trash is shown read-only until it is restored. What it links to,
+ * its parent and its subtasks open in the same sheet where the page's sheet shows them.
+ */
 function TaskSheetBody({
   task,
   block,
   onUnschedule,
   sheet,
+  adding,
+  onAddingChange,
 }: {
   task: TaskListItem;
   block?: TimeBlock;
   onUnschedule?: () => void;
   sheet: SheetNavigation;
+  adding: AddingProperty;
+  onAddingChange: (adding: AddingProperty) => void;
 }) {
   const actions = useTaskActions();
-  const { formatDate } = useFormat('minute');
-  const synced = isSynced(task);
-  const external = task.external;
-  const project = useQuery({
-    ...trpc.projects.get.queryOptions({ id: task.projectId! }),
-    enabled: synced && task.projectId !== null,
+  const openEntity = useOpenEntity();
+  const trashed = task.archivedAt !== null;
+  const parentQuery = useQuery({
+    ...trpc.tasks.get.queryOptions({ id: task.parentTaskId! }),
+    enabled: task.parentTaskId !== null,
   });
+  const parent = parentQuery.data
+    ? { id: parentQuery.data.id, title: parentQuery.data.title, status: parentQuery.data.status }
+    : null;
+  // in this sheet where its page's sheet shows that kind (`accepts` reads the id's prefix)
+  const open = (target: Parameters<typeof openEntity>[0]) =>
+    'id' in target && sheet.accepts(target.id as SheetId)
+      ? sheet.show(target.id as SheetId)
+      : openEntity(target);
+  const properties = {
+    task,
+    parent,
+    actions,
+    adding,
+    onAddingChange,
+    scheduledAt: block && onUnschedule ? { id: block.id, onUnschedule } : undefined,
+    onOpen: open,
+  };
 
   return (
     <>
       <SheetItemHead>
         <SheetTitle key={`${task.id}:${task.title}`} task={task} />
-        {synced && external && (
-          <div>
-            <PillHoverCard target={{ type: 'source', title: task.title, external }}>
-              <SourcePill provider={providerOf(external)}>
-                {external.key || PROVIDER_LABELS[providerOf(external) ?? 'linear']}
-              </SourcePill>
-            </PillHoverCard>
-          </div>
+        {trashed && task.archivedAt ? (
+          <TrashedStatus archivedAt={task.archivedAt} />
+        ) : (
+          <TaskParentLine {...properties} />
         )}
       </SheetItemHead>
-      <DetailRows>
-        {synced ? (
-          <>
-            <ReadOnlyRow label="Status" glyph={<StatusIcon status={task.status} size={14} />}>
-              {external?.statusLabel ?? TASK_STATUS_LABELS[task.status]}
-            </ReadOnlyRow>
-            <ReadOnlyRow
-              label="Priority"
-              glyph={<PriorityIcon priority={task.priority} size={14} />}
-            >
-              {external?.priorityLabel ?? PRIORITY_LABELS[task.priority]}
-            </ReadOnlyRow>
-            {task.dueDate && (
-              <ReadOnlyRow label="Due date" glyph={CalendarDate}>
-                {formatDate(task.dueDate)}
-              </ReadOnlyRow>
-            )}
-            {project.data && (
-              <ReadOnlyRow
-                label="Project"
-                glyph={Projects}
-                glyphColor={resolveColor(project.data.color, 'blue')}
-              >
-                {project.data.title}
-              </ReadOnlyRow>
-            )}
-          </>
-        ) : (
-          <>
-            <DetailRow label="Status">
-              <StatusPill value={task.status} onChange={(s) => actions.setStatus([task], s)} />
-            </DetailRow>
-            <DetailRow label="Priority">
-              <PriorityPill
-                value={task.priority}
-                onChange={(p) => actions.setPriority([task], p)}
-              />
-            </DetailRow>
-            <DetailRow label="Dates">
-              <DatePill
-                value={task.startDate ? fromDateString(task.startDate) : null}
-                placeholder="Start date"
-                prefix="Starts"
-                onChange={(date) => actions.setStartDate(task, date)}
-              />
-              <DatePill
-                value={task.dueDate ? fromDateString(task.dueDate) : null}
-                prefix="Due"
-                onChange={(date) => actions.setDueDate([task], date)}
-              />
-            </DetailRow>
-            <DetailRow label="Project">
-              <ProjectPill
-                value={task.project}
-                onChange={(project) => actions.setProject([task], project?.id ?? null)}
-              />
-            </DetailRow>
-          </>
-        )}
-        <DetailRow label="Scheduled">
-          <ScheduledPill
-            task={task}
-            selected={block && onUnschedule ? { id: block.id, onUnschedule } : undefined}
-          />
-        </DetailRow>
-        <LinkRow task={task} sheet={sheet} />
-      </DetailRows>
-      <SheetDivider />
-      {/* edited in place, as on the task page */}
-      <TaskDescription key={task.id} task={task} className={styles.description} />
-      <TaskSubtasksSection task={task} compact />
-      <TaskNoteSection task={task} compact />
-      <ItemMentionsSection targetId={task.id} />
+      {/* inert while trashed: shown, not editable; Restore is in the header */}
+      <Inert when={trashed} data-trashed={trashed ? '' : undefined}>
+        <TaskPropertyList {...properties} />
+        <SheetDivider />
+        {/* edited in place, as on the task page */}
+        <TaskDescription key={task.id} task={task} className={styles.description} />
+        <TaskSubtasksSection task={task} quiet={!trashed} sheet onOpenTask={(id) => open({ id })} />
+        <TaskNoteSection task={task} />
+        <ItemMentionsSection targetId={task.id} page />
+      </Inert>
     </>
   );
 }

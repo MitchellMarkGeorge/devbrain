@@ -22,8 +22,12 @@ export function Splash() {
     select: (state) => workspaceIdOfPage(state.location.pathname),
   });
   const version = useQuery(trpc.app.version.queryOptions());
-  const list = useQuery(trpc.workspaces.list.queryOptions());
-  const name = list.data?.items.find((workspace) => workspace.id === workspaceId)?.name;
+  // read as the open starts (openWorkspaceOf); none for a URL that names no workspace
+  const name = useQuery({
+    ...trpc.workspaces.get.queryOptions({ id: workspaceId! }),
+    enabled: workspaceId !== null,
+    retry: false,
+  }).data?.name;
   const opening = name ? `Opening ${name}…` : 'Opening workspace…';
   return (
     <AppShell

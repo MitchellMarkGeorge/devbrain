@@ -53,6 +53,7 @@ export function useConfirmRestore(): (items: readonly RestoreEntry[]) => Promise
             title={removed.length === 1 ? 'Restore as a local copy?' : 'Restore as local copies?'}
             description={restoreDetachDescription(removed, items.length)}
             actionLabel="Restore"
+            tone="primary"
             onConfirm={() => {
               confirmed = true;
             }}

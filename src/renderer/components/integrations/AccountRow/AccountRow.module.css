@@ -1,0 +1,82 @@
+/* An account on an integration's page. See docs/design-system/components/AccountRow.md */
+@layer components {
+  .row,
+  .add {
+    --settings-divider-start: calc(var(--space-4) + 32px + var(--space-3));
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  }
+  .row {
+    min-height: 60px;
+  }
+  /* the initial in a circle on the muted fill; an account turned off takes the secondary grey */
+  .avatar {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-full);
+    background: var(--muted);
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-sm) / 1 var(--font-sans);
+    text-transform: uppercase;
+  }
+  .off {
+    color: var(--muted-foreground);
+  }
+  .text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .description {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+
+  /* "+ Add another account": 48px, the secondary grey, brighter and on the hover fill when pointed at */
+  .add {
+    width: 100%;
+    min-height: 48px;
+    border: none;
+    background: none;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    text-align: left;
+    cursor: pointer;
+    outline: none;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out);
+  }
+  .add:hover {
+    background: var(--hover);
+    color: var(--foreground-strong);
+  }
+  .add:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--focus-ring);
+    transition: none;
+  }
+  .addIcon {
+    display: inline-flex;
+    flex: none;
+    justify-content: center;
+    width: 32px;
+  }
+}

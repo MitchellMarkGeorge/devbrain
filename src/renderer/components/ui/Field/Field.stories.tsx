@@ -49,3 +49,8 @@ export const Validation: Story = {
     </Stack>
   ),
 };
+
+/** Reduced motion: nothing in a field moves; its focus ring appears at once */
+export const ReducedMotion: Story = {
+  globals: { motion: 'reduce' },
+};

@@ -1,92 +1,293 @@
-/* Schedule time for a task: the week's grid in a dialog. It restyles the Dialog popup's own
-   padding, gap, width and place (a page's class wins over a component's: components/README.md). A
-   dialog hangs 160px from the window's top, which suits a short form; this one is most of the
-   window's height, so it sits in the middle, an even margin around it */
+/* Schedule time for a task: the app's frame in small (docs/design-system/proposals/quiet/
+   schedule-time.md). The task's column on the canvas, as the sidebar is; the week on a lifted
+   panel, as a page is. It restyles the Dialog popup's padding, width, fill and place (a page's
+   class wins over a component's: components/README.md). A dialog hangs 160px from the window's
+   top, which suits a short form; this one is most of the window, so it sits in the middle */
 .dialog {
   top: 50%;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  /* a picker's width and 48px: a row's day, its hours and × or + on one line */
+  grid-template-columns: calc(var(--picker-width) + var(--space-12)) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 0;
-  width: min(1040px, calc(100vw - 64px));
+  width: min(1200px, calc(100vw - var(--space-8)));
   max-width: none;
-  height: min(720px, calc(100vh - 64px));
+  height: min(800px, calc(100vh - var(--space-8)));
   max-height: none;
-  padding: 0;
+  /* the week's panel inset on the canvas, as the app's page is */
+  padding: var(--space-2) var(--space-2) var(--space-2) 0;
   overflow: hidden;
-  transform: translate(-50%, -50%);
+  background: var(--canvas);
+  translate: -50% -50%;
   transform-origin: center;
 }
 /* drawn already open (`useModals`), it opens the same way (see Dialog) */
 @starting-style {
   .dialog {
-    transform: translate(-50%, calc(-50% + 8px)) scale(0.96);
+    translate: -50% calc(-50% + var(--dialog-shift));
   }
 }
 .dialog[data-starting-style],
 .dialog[data-ending-style] {
-  transform: translate(-50%, calc(-50% + 8px)) scale(0.96);
+  translate: -50% calc(-50% + var(--dialog-shift));
 }
-.header,
-.footer {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-}
-.header {
-  border-bottom: 1px solid var(--border);
-}
-.footer {
-  border-top: 1px solid var(--border);
-}
-.task {
-  flex: 1;
-  min-width: 0;
+
+/* ---------- the task's column ---------- */
+.side {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-4);
+  min-height: 0;
+  padding: var(--space-3) var(--space-3) var(--space-2);
+  overflow-y: auto;
 }
-.label {
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+}
+/* where focus starts when the dialog opens with a pointer: no ring, as nothing was chosen */
+.head:focus {
+  outline: none;
+}
+.eyebrow {
   color: var(--muted-foreground);
   font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
 }
-.titleRow {
+.task {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--foreground-strong);
+  font: var(--font-weight-semibold) var(--text-md) / var(--text-md-leading) var(--font-sans);
+}
+.task > :first-child {
+  flex: none;
+  margin-top: 4px;
+}
+.taskTitle {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.taskMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin-top: var(--space-0-5);
+  color: var(--muted-foreground);
+  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+}
+.taskMeta:empty {
+  display: none;
+}
+
+/* a section under a hairline: its label, then its rows */
+.section {
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 var(--space-2);
+  color: var(--muted-foreground);
+  font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+}
+/* the total, at the label's end */
+.labelCount {
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+.empty {
+  display: flex;
+  align-items: center;
+  height: var(--control-md);
+  padding: 0 var(--space-2);
+  color: var(--muted-foreground);
+  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+}
+
+/* a time is a card, as its block is on the week (the panel's fill, a control's edge, lifted); a
+   free hour is the same card dashed and empty, as it is drawn on the week. Two lines each: the
+   day, then the hours; at the end × (on hover or focus) or +. The cards stand 6px apart */
+.section {
+  gap: var(--space-1-5);
+}
+.time,
+.free,
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-lg);
+}
+/* a task's block on the week, exactly: the control's fill over the panel, its edge, its drop */
+.time {
+  background: linear-gradient(var(--control-fill), var(--control-fill)), var(--panel);
+  box-shadow:
+    inset 0 0 0 1px var(--control-edge),
+    var(--shadow-control);
+}
+.time:hover {
+  background: linear-gradient(var(--control-fill-hover), var(--control-fill-hover)), var(--panel);
+  box-shadow:
+    inset 0 0 0 1px var(--control-edge-hover),
+    var(--shadow-control);
+}
+/* its week shown: lifted, as a selected item is on the week */
+.time[aria-current] {
+  background: linear-gradient(var(--control-fill-hover), var(--control-fill-hover)), var(--panel);
+  box-shadow:
+    inset 0 0 0 1px var(--control-edge-hover),
+    var(--shadow-lift);
+}
+.time[data-past] {
+  opacity: 0.6;
+}
+.free {
+  border: 1px dashed var(--border-strong);
+}
+.free:hover,
+.row:hover {
+  background: var(--item-hover);
+}
+.rowButton {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) var(--space-4);
+  align-items: center;
+  column-gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-1-5) var(--space-2-5);
+  border: none;
+  border-radius: var(--radius-lg);
+  background: none;
+  color: var(--foreground);
+  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  text-align: start;
+  white-space: nowrap;
+  cursor: default;
+}
+.rowButton:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+/* "Pick a time…": a plain row under the cards, a control's height */
+.row .rowButton {
+  height: var(--control-md);
+  padding: 0 var(--space-2-5);
+}
+.glyph {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  color: var(--muted-foreground);
+}
+.glyph[data-open] {
+  rotate: 180deg;
+}
+.day,
+.freeDay {
+  grid-column: 1;
+  overflow: hidden;
+  color: var(--foreground-strong);
+  font-weight: var(--font-weight-medium);
+  text-overflow: ellipsis;
+}
+.freeDay {
+  color: var(--foreground);
+}
+.hours,
+.hoursMuted {
+  grid-column: 1;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+}
+/* a time's ×, in the place of a free hour's +, on hover or focus */
+.remove {
+  position: absolute;
+  right: var(--space-1-5);
+  opacity: 0;
+}
+.time:hover .remove,
+.time:focus-within .remove {
+  opacity: 1;
+}
+.rowText {
+  grid-column: 1;
+  color: var(--muted-foreground);
+}
+
+/* "Pick a time…" open: the day, then the start → the end and Add, on the rows' edge */
+.form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1-5);
+  padding: 0 var(--space-1) var(--space-1) var(--space-2-5);
+}
+.formTimes {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  gap: var(--space-1);
+}
+.arrow {
+  color: var(--muted-foreground);
+}
+.formAdd {
+  margin-left: auto;
+}
+
+/* Done, at the column's foot */
+.foot {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 var(--space-2);
+}
+
+/* ---------- the week ---------- */
+/* on the panel, lifted off the canvas as the app's page is */
+.week {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--panel);
+  box-shadow: var(--shadow-panel);
+}
+/* the calendar page's header: the month (its popover is the month), ‹ Today ›; then how to add
+   time on the grid, clear of the dialog's × */
+.nav {
+  flex: none;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-width: 0;
+  padding: var(--space-2) var(--space-12) var(--space-2) var(--space-4);
 }
-.title {
-  min-width: 0;
+.hint {
+  margin-left: auto;
   overflow: hidden;
-  color: var(--foreground-strong);
-  font: var(--font-weight-medium) var(--text-base) / var(--text-base-leading) var(--font-sans);
+  color: var(--muted-foreground);
+  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.month {
-  flex: none;
-  color: var(--foreground);
-  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-}
-.steps {
-  flex: none;
-  display: flex;
 }
 .grid {
   flex: 1;
   min-height: 0;
-}
-.hint {
-  flex: 1;
-  min-width: 0;
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-}
-.count {
-  flex: none;
-  color: var(--subtle-foreground);
-  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-  font-variant-numeric: tabular-nums;
 }

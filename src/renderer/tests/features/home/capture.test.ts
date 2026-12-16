@@ -1,36 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import type { ProjectId } from '@common/ids';
 import { eventMinutes, eventStart, parseCapture } from '@renderer/features/home/lib/capture';
 
-// The capture box's parser: a date, a time (events) and a #project out of the text, the rest the
-// title. Today is Tuesday 10 Nov 2026.
+// The capture box's parser: a date and (events) a time out of the text, the rest the title. Today
+// is Tuesday 10 Nov 2026.
 
 const TODAY = new Date(2026, 10, 10);
 const day = (month: number, date: number, year = 2026) => new Date(year, month, date);
-const PROJECTS = [
-  { id: 'prj_auth' as ProjectId, title: 'Auth Overhaul' },
-  { id: 'prj_auth2' as ProjectId, title: 'Auth' },
-  { id: 'prj_gw' as ProjectId, title: 'API Gateway v2' },
-];
-const parse = (text: string, times = false) =>
-  parseCapture(text, { today: TODAY, projects: PROJECTS, times });
+const parse = (text: string, times = false) => parseCapture(text, { today: TODAY, times });
 
 describe('parseCapture', () => {
-  it('reads Figma’s example: a date and a project', () => {
-    expect(parse('Write rollout plan for PKCE tomorrow #Auth Overhaul')).toEqual({
+  it('reads a date out of the title', () => {
+    expect(parse('Write rollout plan for PKCE tomorrow')).toEqual({
       title: 'Write rollout plan for PKCE',
       date: day(10, 11),
-      project: PROJECTS[0],
-      highlights: ['tomorrow', '#Auth Overhaul'],
+    });
+  });
+
+  it('leaves a "#" alone: projects are picked, not typed', () => {
+    expect(parse('Audit #Auth Overhaul storage')).toEqual({
+      title: 'Audit #Auth Overhaul storage',
     });
   });
 
   it('leaves plain text alone', () => {
     expect(parse('Refactor token refresh logic')).toEqual({
       title: 'Refactor token refresh logic',
-      highlights: [],
     });
-    expect(parse('   ')).toEqual({ title: '', highlights: [] });
+    expect(parse('   ')).toEqual({ title: '' });
   });
 
   it.each([
@@ -50,13 +46,12 @@ describe('parseCapture', () => {
     const parsed = parse(`Ship it ${phrase}`);
     expect(parsed.date).toEqual(date);
     expect(parsed.title).toBe('Ship it');
-    expect(parsed.highlights).toEqual([phrase]);
   });
 
   it('takes "on", "by" and "due" with the date', () => {
     expect(parse('Send invoice by friday')).toMatchObject({
       title: 'Send invoice',
-      highlights: ['by friday'],
+      date: day(10, 13),
     });
     expect(parse('Demo on Jul 1, then rest')).toMatchObject({
       title: 'Demo, then rest',
@@ -79,32 +74,10 @@ describe('parseCapture', () => {
     expect(parse('Upgrade to v12 3').date).toBeUndefined();
   });
 
-  it('matches the longest project title after #, as a whole word, in any case', () => {
-    expect(parse('Audit #auth overhaul storage')).toMatchObject({
-      title: 'Audit storage',
-      project: PROJECTS[0],
-      highlights: ['#auth overhaul'],
-    });
-    expect(parse('Audit #Auth tokens').project).toEqual(PROJECTS[1]);
-    expect(parse('Audit #Authentication').project).toBeUndefined();
-    expect(parse('Audit #Unknown').title).toBe('Audit #Unknown');
-    expect(parse('Issue#Auth').project).toBeUndefined();
-  });
-
-  it('keeps a project title that reads as a date out of the date', () => {
-    const projects = [{ id: 'prj_fri' as ProjectId, title: 'Launch friday' }];
-    expect(parseCapture('Prep #Launch friday', { today: TODAY, projects })).toMatchObject({
-      title: 'Prep',
-      project: projects[0],
-    });
-    expect(parseCapture('Prep #Launch friday', { today: TODAY, projects }).date).toBeUndefined();
-  });
-
   it('takes the day of a date with a time for a task', () => {
     expect(parse('Retro tomorrow at 10:30am')).toEqual({
       title: 'Retro',
       date: day(10, 11),
-      highlights: ['tomorrow at 10:30am'],
     });
   });
 
@@ -112,7 +85,6 @@ describe('parseCapture', () => {
     expect(parse('Report due friday')).toMatchObject({
       title: 'Report',
       date: day(10, 13),
-      highlights: ['due friday'],
     });
   });
 
@@ -121,7 +93,6 @@ describe('parseCapture', () => {
     expect(parse('Design sync at 3pm', true)).toEqual({
       title: 'Design sync',
       time: 15 * 60,
-      highlights: ['at 3pm'],
     });
   });
 
@@ -140,12 +111,10 @@ describe('parseCapture', () => {
   });
 
   it('reads a day and a time together', () => {
-    expect(parse('Retro tomorrow at 10:30am #API Gateway v2', true)).toEqual({
+    expect(parse('Retro tomorrow at 10:30am', true)).toEqual({
       title: 'Retro',
       date: day(10, 11),
       time: 10 * 60 + 30,
-      project: PROJECTS[2],
-      highlights: ['tomorrow at 10:30am', '#API Gateway v2'],
     });
   });
 
@@ -154,7 +123,6 @@ describe('parseCapture', () => {
       title: 'Standup with design',
       date: day(10, 11),
       time: 15 * 60,
-      highlights: ['tomorrow', 'at 3pm'],
     });
   });
 

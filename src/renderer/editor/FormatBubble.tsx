@@ -5,13 +5,9 @@ import { useEditorState } from '@tiptap/react';
 import { BubbleMenu } from '@tiptap/react/menus';
 import { useEffect, useRef, useState } from 'react';
 import { safeExternalUrl } from '@common/safe-url';
-import {
-  BLOCK_TYPES,
-  FormatToolbar,
-  LinkToolbar,
-  TurnIntoMenu,
-  type FormatMark,
-} from '@renderer/components';
+import { BLOCK_TYPES, TurnIntoMenu } from '@renderer/components/editor/TurnIntoMenu';
+import { FormatToolbar, type FormatMark } from '@renderer/components/editor/FormatToolbar';
+import { LinkToolbar } from '@renderer/components/editor/LinkToolbar';
 import { applyBlockType, currentBlockType } from './block-types';
 import {
   FORMAT_TOOLBAR_KEY,

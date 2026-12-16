@@ -11,18 +11,16 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from 'react';
+import { DropdownMenu } from '@renderer/components/ui/DropdownMenu';
 import {
-  DropdownMenu,
   TableAddButton,
-  TableCellToolbar,
   TableHandle,
   TableInsertButton,
-  TableMenu,
-  TableToolbar,
-  toast,
-  type TableAlignment,
   type TableAxis,
-} from '@renderer/components';
+} from '@renderer/components/editor/TableHandle';
+import { TableCellToolbar, TableToolbar } from '@renderer/components/editor/TableToolbar';
+import { TableMenu, type TableAlignment } from '@renderer/components/editor/TableMenu';
+import { toast } from '@renderer/components/ui/Toast';
 import { setTableDanger } from './extensions/table-controls';
 import * as tables from './table-commands';
 import styles from './TableControls.module.css';
@@ -329,6 +327,8 @@ export function TableControls({ editor, minimal = false }: { editor: Editor; min
       title,
       action: {
         label: 'Undo',
+        // the editor's own undo key, which takes back the same change
+        keys: '⌘Z',
         // only while nothing else has changed, so Undo takes back this and nothing more
         onClick: () => {
           if (!editor.isDestroyed && editor.state.doc === doc) editor.commands.undo();
@@ -606,7 +606,7 @@ export function TableControls({ editor, minimal = false }: { editor: Editor; min
             onCopy={() => {
               const markdown = tables.tableMarkdown(editor, info.pos);
               navigator.clipboard.writeText(markdown).then(
-                () => toast({ title: 'Copied as Markdown' }),
+                () => toast({ tone: 'success', title: 'Copied as Markdown' }),
                 () => toast({ title: 'Couldn’t copy the table', tone: 'error' }),
               );
             }}

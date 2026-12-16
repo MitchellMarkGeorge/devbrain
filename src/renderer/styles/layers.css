@@ -11,6 +11,7 @@
  * - unlayered: everything else (features, sheets, layouts, shared, the editor), so a page's plain
  *   class overrides a component's, whatever the order the stylesheets load in.
  *
- * src/renderer/components/README.md ("Rules") says how to use them.
+ * src/renderer/components/README.md ("Rules") says how to use them. Storybook declares the order
+ * again in .storybook/preview-head.html, ahead of every stylesheet its static build emits.
  */
 @layer reset, vendor, components, overrides;

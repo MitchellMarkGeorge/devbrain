@@ -1,30 +1,81 @@
 /* A card of settings rows. See docs/design-system/components/SettingsGroup.md */
 @layer components {
+  /*
+   * The card: the field's fill and the control's edge (an inset ring) with its seat, 12px corners.
+   * Its rows (SettingsRow here, IntegrationRow and AccountRow from integrations/) are parted by a
+   * hairline inset from the card's sides; a row moves the line's start past its tile with
+   * `--settings-divider-start`. The first and last rows take the card's corners, so a row's hover
+   * fill stays inside them.
+   */
   .group {
-    padding: 0;
-    gap: 0;
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--radius-xl);
+    background: var(--field-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--control-edge),
+      var(--shadow-control);
   }
+  .group > * {
+    position: relative;
+  }
+  .group > * + *::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: var(--space-4);
+    left: var(--settings-divider-start, var(--space-4));
+    border-top: 1px solid var(--border);
+    pointer-events: none;
+  }
+  .group > :first-child {
+    border-top-left-radius: inherit;
+    border-top-right-radius: inherit;
+  }
+  .group > :last-child {
+    border-bottom-left-radius: inherit;
+    border-bottom-right-radius: inherit;
+  }
+
+  /* a row: 56px, its label and what it does, then its value and control at the end */
   .row {
     display: flex;
     align-items: center;
     gap: var(--space-4);
-    /* 62px with a label and a description (Figma's SettingsRow) */
-    min-height: var(--row-height);
-    padding: var(--space-3) var(--space-4);
-    border-top: 1px solid var(--border);
+    min-height: 56px;
+    padding: var(--space-2) var(--space-4);
   }
-  .row:first-child {
-    border-top: 0;
+  .compact {
+    min-height: 44px;
+    gap: var(--space-3);
+  }
+  .stacked {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding-block: var(--space-3);
+  }
+  .stacked .control {
+    display: block;
+    margin-top: var(--space-3);
+  }
+  .leading {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
   }
   .text {
     flex: 1;
     min-width: 0;
-    display: grid;
-    gap: var(--space-0-5);
+    display: flex;
+    flex-direction: column;
   }
   .label {
     color: var(--foreground-strong);
-    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  .danger .label {
+    color: var(--danger);
   }
   .description {
     color: var(--muted-foreground);
@@ -43,6 +94,7 @@
     white-space: nowrap;
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    font-variant-numeric: tabular-nums;
   }
   .control {
     flex: none;
@@ -51,7 +103,7 @@
     gap: var(--space-2);
   }
 
-  /* a section-heading above its group */
+  /* a group: its name in the secondary grey, 4px in, then its card 8px under it */
   .section {
     display: flex;
     flex-direction: column;
@@ -59,16 +111,17 @@
   }
   .sectionHeader {
     display: grid;
-    gap: var(--space-1);
+    gap: var(--space-0-5);
+    margin-left: var(--space-1);
   }
   .sectionTitle {
     margin: 0;
-    color: var(--foreground-strong);
-    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    color: var(--muted-foreground);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
   .sectionDescription {
     margin: 0;
     color: var(--muted-foreground);
-    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
 }

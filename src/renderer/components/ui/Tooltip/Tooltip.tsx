@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip';
 import { mergeClassName } from '../../lib/cn';
-import { Kbd } from '../Kbd';
+import { useFormatKeys } from '../../lib/platform';
 import styles from './Tooltip.module.css';
 
 /** Shares the open delay between tooltips: wrap the app (or a toolbar) once. */
@@ -45,7 +45,10 @@ export interface TooltipProps extends Omit<BaseTooltip.Root.Props, 'children'> {
   content: ReactNode;
   /** the element it describes; rendered as the trigger */
   children: ReactElement;
-  /** the action's key, after the text in a `Kbd`: "g t" */
+  /**
+   * the action's keys, after the text in the secondary grey ("C", "⌘\\"). Written as on macOS: a
+   * string reads "Ctrl+…" on Windows and Linux.
+   */
   shortcut?: ReactNode;
   side?: TooltipContentProps['side'];
   align?: TooltipContentProps['align'];
@@ -60,9 +63,27 @@ export function Tooltip({ content, shortcut, children, side, align, ...props }: 
     <BaseTooltip.Root {...props}>
       <BaseTooltip.Trigger render={children} />
       <TooltipContent side={side} align={align}>
-        {content}
-        {shortcut != null && <Kbd className={styles.kbd}>{shortcut}</Kbd>}
+        <TooltipLabel content={content} shortcut={shortcut} />
       </TooltipContent>
     </BaseTooltip.Root>
+  );
+}
+
+/**
+ * What a `Tooltip` says, for one built from its parts: a menu's trigger that has a tooltip too
+ * (`<TooltipRoot>`, the menu with `<TooltipTrigger render={button} />` as its trigger, and
+ * `<TooltipContent><TooltipLabel content="Status" shortcut="S" /></TooltipContent>`).
+ */
+export function TooltipLabel({ content, shortcut }: Pick<TooltipProps, 'content' | 'shortcut'>) {
+  const formatKeys = useFormatKeys();
+  return (
+    <>
+      {content}
+      {shortcut != null && (
+        <span className={styles.keys}>
+          {typeof shortcut === 'string' ? formatKeys(shortcut) : shortcut}
+        </span>
+      )}
+    </>
   );
 }

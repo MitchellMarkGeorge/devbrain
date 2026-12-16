@@ -1,65 +1,54 @@
-/* One of Home's sections. See docs/design-system/components/HomeSection.md */
+/* Home's one section. See docs/design-system/components/HomeSection.md */
 @layer components {
   .section {
     display: flex;
     flex-direction: column;
     min-width: 0;
   }
-  /* 26px: the 16px label, then 10px to the first row */
+  /* 28px: the name in the title colour, its count quieter, the ghost link at the end */
   .header {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding-bottom: 10px;
+    height: var(--control-md);
+    margin-bottom: var(--space-1);
   }
   .title {
     min-width: 0;
     margin: 0;
     overflow: hidden;
-    color: var(--muted-foreground);
-    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .count {
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  /* the link's label lines up with the rows' right edge, its capsule hanging out as they do */
   .link {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: var(--space-1);
+    margin-right: calc(var(--space-2) * -1);
     margin-left: auto;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-xs);
-    background: transparent;
-    color: var(--muted-foreground);
-    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    text-decoration: none;
-    cursor: pointer;
-    transition: color var(--duration-fast);
   }
-  .link:hover {
-    color: var(--foreground);
-  }
-  .link:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
-  }
-  /*
-   * "3 more tasks today": 32px, lined up with the rows' titles (a HomeRow's 16px padding, its 16px
-   * glyph and the 10px gap after it).
-   */
-  .more {
+  /* the rows hang 8px out to each side, so their text lines up with the column */
+  .rows {
     display: flex;
-    align-items: center;
-    height: var(--control-md);
+    flex-direction: column;
+    margin: 0 calc(var(--space-2) * -1);
+  }
+  .more {
     margin: 0;
-    padding-left: calc(var(--space-4) + 16px + 10px);
+    padding: var(--space-1) var(--space-2) 0;
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
+  /* the cards keep to the column */
   .cards {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-3);
+    margin: 0 var(--space-2);
   }
 }
