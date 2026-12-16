@@ -11,7 +11,7 @@ its weight. Muted text went from `neutral-400` to `neutral-500` (4.2:1,
 from 7.7:1): a deliberate exception to AA, held to 3:1 on every surface, and the placeholder's
 grey in dark; a pill's label, prefix and suffix got their own `badge-foreground`, `neutral-400` in dark, a step above it. A pill has no fill at rest in dark (`pill-fill-amount`): its
 edge alone draws it, and the title bar's search field follows it: no fill, its title in the pill's
-grey, ⌘K with no fill. `primary` and the switch's thumb went to `neutral-300`.
+grey. Its ⌘K is a plain hint with no fill in both themes, 8px from the field's end. `primary` and the switch's thumb went to `neutral-300`.
 
 An overdue date, which a list repeats down its rows, is `red-400` at 80%, the rest `neutral-500`.
 
