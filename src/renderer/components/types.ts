@@ -101,7 +101,7 @@ export function cssColor(color: Swatch | string | null | undefined): string | un
  * keep the 3:1 a glyph needs on white. Every coloured glyph takes its colour through this.
  */
 export function glyphColor(color: string | undefined): string | undefined {
-  return color && `color-mix(in srgb, ${color} var(--entity-glyph-amount), black)`;
+  return color && `color-mix(in oklab, ${color} var(--entity-glyph-amount), black)`;
 }
 
 /**

@@ -2,6 +2,16 @@
 
 How DevBrain's design system got here. The [README](README.md) describes the system as it is.
 
+## December 2026: OKLCH
+
+The palette is stored as Tailwind v4 defines it, in `oklch()`, rather than as hex, and every
+family the tokens use is there in full (red, orange, amber, lime, green, emerald, sky, blue,
+indigo, violet, pink and neutral, 50 to 950). Steps outside sRGB now show in full on a wide-gamut
+screen; an sRGB screen shows them as before. Every `color-mix()` (the tokens' opacities and the
+board card's lift, the components' tints, hovers and edges, and the website's) mixes `in oklab`
+rather than `in srgb`. Hex is generated only for the native window (`src/common/theme.ts`), and
+`npm run contrast` reads oklch and oklab and measures each colour clipped to sRGB.
+
 ## December 2026: Quiet, phase 1 (tokens)
 
 The tokens of the "Quiet" direction ([audit](audit-2026-12.md),

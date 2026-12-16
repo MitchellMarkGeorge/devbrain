@@ -22,10 +22,10 @@
     fill: currentColor;
   }
   .faint {
-    stroke: color-mix(in srgb, currentColor 45%, transparent);
+    stroke: color-mix(in oklab, currentColor 45%, transparent);
   }
   .solid.faint {
-    fill: color-mix(in srgb, currentColor 45%, transparent);
+    fill: color-mix(in oklab, currentColor 45%, transparent);
     stroke: none;
   }
   .dashed {

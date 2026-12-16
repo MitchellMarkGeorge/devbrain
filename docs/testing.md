@@ -9,13 +9,15 @@ lowest layer that can see it; the end-to-end tests cover only what needs every p
 | Main and IPC | `src/main/tests` (`ipc/`, `runtime/`)                        | Vitest, with an Electron mock             | `npm test`    |
 | Migrations   | `src/main/core/tests/db/migrations.test.ts`                  | Vitest: a database seeded at an older one | `npm test`    |
 | Renderer     | `src/renderer/tests` (`routing/`, `features/`, `editor/`, …) | Vitest and happy-dom, with a fake main    | `npm test`    |
+| Scripts      | `scripts/tests`                                              | Vitest, in Node                           | `npm test`    |
 | End to end   | `e2e/flows`                                                  | Playwright, the built app under Electron  | `npm run e2e` |
 
 `npm test` runs Vitest on Electron's Node (`scripts/vitest.mts`), so core's tests load the same
-better-sqlite3 build as the app. Each test runs in the environment its code runs in, as two Vitest
-projects (`vitest.config.ts`): `node` for `src/main` and `src/common`, and `renderer` for
-`src/renderer`, in happy-dom (a DOM in Node, so nothing needs a browser). `npm test -- --project
-renderer` runs one. The renderer's route tests (`src/renderer/tests/routing`) run the
+better-sqlite3 build as the app. Each test runs in the environment its code runs in, as three Vitest
+projects (`vitest.config.ts`): `node` for `src/main` and `src/common`, `renderer` for
+`src/renderer`, in happy-dom (a DOM in Node, so nothing needs a browser), and `scripts` for the
+build scripts' own code in `scripts/tests` (the token generator's colour maths). `npm test --
+--project renderer` runs one. The renderer's route tests (`src/renderer/tests/routing`) run the
 real route tree over a fake main; [routing.md](renderer/routing.md) says what they cover.
 
 One core test needs a real browser: the OAuth Finishing page's

@@ -348,7 +348,7 @@
   .selected .block.block,
   .selected .chip.chip {
     --event-tint: color-mix(
-      in srgb,
+      in oklab,
       var(--event-color, var(--swatch-green)) var(--event-tint-amount-hover),
       var(--panel)
     );

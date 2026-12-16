@@ -10,7 +10,7 @@
    */
   .block {
     --event-tint: color-mix(
-      in srgb,
+      in oklab,
       var(--event-color, var(--swatch-green)) var(--event-tint-amount),
       var(--panel)
     );
@@ -36,7 +36,7 @@
   .block[data-state='hover'],
   .block[data-state='selected'] {
     --event-tint: color-mix(
-      in srgb,
+      in oklab,
       var(--event-color, var(--swatch-green)) var(--event-tint-amount-hover),
       var(--panel)
     );
@@ -145,7 +145,8 @@
   }
   /* "maybe": a dashed edge in its colour, faded */
   .tentative {
-    outline: 1px dashed color-mix(in srgb, var(--event-color, var(--swatch-green)) 50%, transparent);
+    outline: 1px dashed
+      color-mix(in oklab, var(--event-color, var(--swatch-green)) 50%, transparent);
     outline-offset: -1px;
     opacity: 0.75;
   }
@@ -172,7 +173,7 @@
    */
   .allDay {
     --event-tint: color-mix(
-      in srgb,
+      in oklab,
       var(--event-color, var(--swatch-green)) var(--event-tint-amount),
       var(--panel)
     );
@@ -202,7 +203,7 @@
   .allDay[data-state='hover'],
   .allDay[data-state='selected'] {
     --event-tint: color-mix(
-      in srgb,
+      in oklab,
       var(--event-color, var(--swatch-green)) var(--event-tint-amount-hover),
       var(--panel)
     );

@@ -12,7 +12,7 @@
     background: color-mix(in oklab, var(--tile) 14%, transparent);
     /* its colour as a glyph draws it (`entity-glyph-amount`: darker on white, so green and amber
        keep 3:1) */
-    color: color-mix(in srgb, var(--tile) var(--entity-glyph-amount), black);
+    color: color-mix(in oklab, var(--tile) var(--entity-glyph-amount), black);
     outline: none;
   }
   button.tile {

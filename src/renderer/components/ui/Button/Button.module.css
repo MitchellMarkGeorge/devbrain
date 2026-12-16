@@ -107,7 +107,7 @@
     --button-fill: var(--primary-hover);
   }
   .primary .keys {
-    color: color-mix(in srgb, var(--on-primary) 70%, transparent);
+    color: color-mix(in oklab, var(--on-primary) 70%, transparent);
   }
 
   /*

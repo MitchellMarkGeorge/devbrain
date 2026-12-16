@@ -13,15 +13,15 @@
      * its shadow. Its edge is its own and only just there (not the pills' 7%, which on a card this
      * size reads as an outline), so the shadow and the fill do the lifting, as in light.
      */
-    --lane: color-mix(in srgb, var(--white) 2.5%, transparent);
-    --card: color-mix(in srgb, var(--white) 4.5%, var(--panel));
-    --card-hover: color-mix(in srgb, var(--white) 6.5%, var(--panel));
-    --card-edge: color-mix(in srgb, var(--white) 2.5%, transparent);
-    --card-edge-hover: color-mix(in srgb, var(--white) 4.5%, transparent);
+    --lane: color-mix(in oklab, var(--white) 2.5%, transparent);
+    --card: color-mix(in oklab, var(--white) 4.5%, var(--panel));
+    --card-hover: color-mix(in oklab, var(--white) 6.5%, var(--panel));
+    --card-edge: color-mix(in oklab, var(--white) 2.5%, transparent);
+    --card-edge-hover: color-mix(in oklab, var(--white) 4.5%, transparent);
     --card-drop:
-      inset 0 1px 0 color-mix(in srgb, var(--white) 3%, transparent),
-      0 1px 2px color-mix(in srgb, black 45%, transparent),
-      0 2px 6px -1px color-mix(in srgb, black 35%, transparent);
+      inset 0 1px 0 color-mix(in oklab, var(--white) 3%, transparent),
+      0 1px 2px color-mix(in oklab, black 45%, transparent),
+      0 2px 6px -1px color-mix(in oklab, black 35%, transparent);
     position: relative;
     display: flex;
     flex: 1;
@@ -32,14 +32,14 @@
   }
   /* light mirrors it: a grey lane on the white panel, white cards lifted by a hairline and a drop */
   :root[data-theme='light'] .board {
-    --lane: color-mix(in srgb, var(--neutral-900) 3.5%, transparent);
+    --lane: color-mix(in oklab, var(--neutral-900) 3.5%, transparent);
     --card: var(--white);
     --card-hover: var(--white);
     --card-edge: var(--control-edge);
     --card-edge-hover: var(--control-edge-hover);
     --card-drop:
-      0 1px 2px color-mix(in srgb, black 6%, transparent),
-      0 2px 8px -2px color-mix(in srgb, black 6%, transparent);
+      0 1px 2px color-mix(in oklab, black 6%, transparent),
+      0 2px 8px -2px color-mix(in oklab, black 6%, transparent);
   }
 
   /* ---------- a column: a lane with its header, its cards and "+ Add task" ---------- */

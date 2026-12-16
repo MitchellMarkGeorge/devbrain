@@ -1,9 +1,16 @@
 import { readFileSync, writeFileSync } from 'node:fs';
+import { toHex } from './lib/colour.mts';
 
 /**
  * Writes src/renderer/styles/tokens.css from docs/design-system/tokens.json, the token source
  * shared with the published design system page, and src/renderer/styles/tokens.ts with the pixel
  * sizes as numbers, for code that lays out in pixels, and the durations and curves for Motion. Run with `npm run tokens`.
+ *
+ * The palette is Tailwind v4's, written as Tailwind defines it, in `oklch()` (some steps are
+ * outside sRGB and show their full colour on a wide-gamut screen), and every mix is `in oklab`.
+ * Only the window's colours for the main process (src/common/theme.ts) are written as hex, as
+ * Electron's `backgroundColor` and Windows' `titleBarOverlay` take nothing else: the oklch colour
+ * clipped to sRGB, which is the hex Tailwind publishes for each step.
  */
 
 type Themed = string | { dark: string; light?: string };
@@ -39,13 +46,19 @@ const BROWSER_PAGE_TOKENS = ['panel', 'foreground', 'foreground-strong', 'muted-
 const tokens = JSON.parse(readFileSync(SOURCE, 'utf8')) as Tokens;
 
 const NAMES = new Set(tokens.color.tokens.map((t) => t.name));
+// a name given twice (a palette step added again in a merge) would write two declarations
+const twice = tokens.color.tokens.filter(
+  (t, i, all) => all.findIndex((u) => u.name === t.name) < i,
+);
+if (twice.length)
+  throw new Error(`Colour tokens named twice: ${twice.map((t) => t.name).join(', ')}`);
 
 /**
  * A token's CSS value. `{name}` is another token; `{name} / 10%` (or a CSS colour such as
  * `black / 50%`) is that colour at an opacity, as Tailwind's `border-foreground/10` is, written as
- * `color-mix(in srgb, var(--name) 10%, transparent)`: the same colour at 10% alpha. Mixing with
- * transparent only scales the alpha; srgb (Tailwind mixes in oklab) skips a round trip through
- * another space, so the colour comes out exactly (oklab is a level off for saturated reds).
+ * Tailwind writes it, `color-mix(in oklab, var(--name) 10%, transparent)`: the same colour at 10%
+ * alpha. Mixing with transparent only scales the alpha (the mix is premultiplied), so the space
+ * does not change the colour; oklab keeps every mix in the code in one space.
  */
 function resolve(value: Themed, theme: 'dark' | 'light'): string {
   const raw = typeof value === 'string' ? value : (value[theme] ?? value.dark);
@@ -58,7 +71,7 @@ function resolve(value: Themed, theme: 'dark' | 'light'): string {
   const recipe = /^(?:\{(.+)\}|([a-z]+)) \/ (\d+(?:\.\d+)?)%$/.exec(raw);
   if (recipe) {
     const [, name, keyword, percent] = recipe;
-    return `color-mix(in srgb, ${name ? ref(name) : keyword} ${percent}%, transparent)`;
+    return `color-mix(in oklab, ${name ? ref(name) : keyword} ${percent}%, transparent)`;
   }
   return raw;
 }
@@ -72,8 +85,9 @@ function override(usage: string): string {
   return ` /* overrides shadcn ${shadcn[1].trim()} */`;
 }
 
+// the raw steps: Tailwind's oklch colours, and black and white, which Tailwind writes as hex
 const palette = tokens.color.tokens.filter(
-  (t) => typeof t.value === 'string' && t.value.startsWith('#'),
+  (t) => typeof t.value === 'string' && /^(#|oklch\()/.test(t.value),
 );
 const rest = tokens.color.tokens.filter((t) => !palette.includes(t));
 const domain = rest.filter((t) => DOMAIN.test(t.name));
@@ -91,7 +105,7 @@ const lines: string[] = [
  * Dark is the first theme. The light theme (shadcn's neutral light theme) applies when
  * prefers-color-scheme is light, which the app sets from its theme setting, or when
  * data-theme='light' is set on <html>; data-theme='dark' pins dark. Every colour is a
- * Tailwind v4 colour.
+ * Tailwind v4 colour, in oklch as Tailwind defines it, and every mix is in oklab.
  *
  *   1. Palette  --neutral-*, --red-*, ...    raw Tailwind steps; components never use these
  *   2. Theme    --canvas, --panel, --primary, ... per theme
@@ -101,7 +115,7 @@ const lines: string[] = [
  */`,
   '',
   ':root {',
-  '  /* 1. Palette: Tailwind v4, hex of its oklch values */',
+  '  /* 1. Palette: Tailwind v4, its oklch values */',
   ...palette.map((t) => `  --${t.name}: ${t.value as string};`),
   '',
   '  /* Typography */',
@@ -236,8 +250,9 @@ console.log(`Wrote ${OUTPUT}`);
 
 // The window's colours in each theme, as hex, and the title bar's height: the main process paints
 // the background before the page loads, and on Windows draws the system's window controls in the
-// title bar's colour and height
-const hexes = new Map(palette.map((t) => [t.name, t.value as string]));
+// title bar's colour and height. Electron takes only hex, so a palette step's oklch is clipped to
+// sRGB (`toHex`), as an sRGB screen shows it.
+const hexes = new Map(palette.map((t) => [t.name, toHex(t.value as string)]));
 function hex(name: string, themeName: 'dark' | 'light'): string {
   const token = tokens.color.tokens.find((t) => t.name === name);
   if (!token) throw new Error(`No colour token ${name}`);

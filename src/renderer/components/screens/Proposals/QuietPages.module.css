@@ -80,12 +80,12 @@
     flex-direction: column;
     padding: var(--space-2);
     border-radius: 14px;
-    background: color-mix(in srgb, var(--panel) 72%, transparent);
+    background: color-mix(in oklab, var(--panel) 72%, transparent);
     backdrop-filter: blur(24px) saturate(1.4);
     box-shadow:
       inset 0 0 0 1px var(--control-edge),
       inset 0 1px 0 var(--control-shine),
-      0 16px 40px -20px color-mix(in srgb, black 45%, transparent);
+      0 16px 40px -20px color-mix(in oklab, black 45%, transparent);
   }
   .kind {
     display: inline-flex;
@@ -353,7 +353,7 @@
     opacity: 1;
   }
   .row:is(:hover, [data-state]) [data-pill] {
-    --control-fill: color-mix(in srgb, var(--control-fill-hover) 70%, transparent);
+    --control-fill: color-mix(in oklab, var(--control-fill-hover) 70%, transparent);
   }
   .glyph {
     display: inline-flex;
@@ -465,7 +465,7 @@
     background: var(--segment);
   }
   .bar > span:last-child {
-    --segment: color-mix(in srgb, var(--foreground) 12%, transparent);
+    --segment: color-mix(in oklab, var(--foreground) 12%, transparent);
   }
   .stat {
     display: flex;

@@ -78,12 +78,12 @@
   /* pointing at a row is a step under the current page's chip, in both themes */
   .item:hover,
   .item[data-hover] {
-    background: color-mix(in srgb, var(--white) 3.5%, transparent);
+    background: color-mix(in oklab, var(--white) 3.5%, transparent);
     color: var(--foreground);
   }
   :root[data-theme='light'] .item:hover,
   :root[data-theme='light'] .item[data-hover] {
-    background: color-mix(in srgb, black 3.5%, transparent);
+    background: color-mix(in oklab, black 3.5%, transparent);
   }
   .item:focus-visible {
     outline: none;

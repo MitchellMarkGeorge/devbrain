@@ -104,7 +104,7 @@ kbd {
 }
 
 .button.primary:hover {
-  background: color-mix(in srgb, var(--primary) 85%, transparent);
+  background: color-mix(in oklab, var(--primary) 85%, transparent);
 }
 
 .button[aria-disabled='true'] {
@@ -181,7 +181,7 @@ kbd {
   height: 6px;
   border-radius: var(--radius-full);
   background: var(--status-completed);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--status-completed) 25%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--status-completed) 25%, transparent);
 }
 
 /* A heading drawn from the strongest text to the muted one */
@@ -212,7 +212,7 @@ kbd {
   opacity: 0;
   background: radial-gradient(
     400px circle at var(--spot-x, 50%) var(--spot-y, 50%),
-    color-mix(in srgb, var(--foreground) 8%, transparent),
+    color-mix(in oklab, var(--foreground) 8%, transparent),
     transparent 60%
   );
   transition: opacity var(--duration-slow);

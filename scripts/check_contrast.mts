@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { blend, converter, formatHex, wcagContrast, type Rgb } from 'culori';
+import { clip, resolveColour } from './lib/colour.mts';
 
 const toRgb = converter('rgb');
 
@@ -13,8 +14,10 @@ const toRgb = converter('rgb');
  * - non-text (3:1, WCAG 1.4.11): what marks a control's state or focus (`ring`, `primary`) and the
  *   small glyphs that carry a status (`status-*`, `priority-high`, `health-*`).
  *
- * `var()` and `color-mix(in srgb, X N%, transparent)` are resolved as the generator writes them;
- * culori parses, blends and measures the colours (its `wcagContrast` is WCAG 2's ratio). A
+ * `var()`, `oklch()` and `color-mix(in oklab, …)` are resolved as the generator writes them
+ * (scripts/lib/colour.mts), and each colour is measured clipped to sRGB: what an sRGB screen shows,
+ * and the conservative case for a wide-gamut one, which shows the palette's few out-of-sRGB steps
+ * with more chroma. culori blends and measures the colours (its `wcagContrast` is WCAG 2's ratio). A
  * translucent surface (the hovered row) is drawn over the page, a translucent foreground over its
  * surface. Pairs that fail and have a planned fix are listed in KNOWN_FAILURES, each with the step
  * that fixes it: they are reported but don't fail the run, so it fails only on a new pair. A known
@@ -99,20 +102,20 @@ const DERIVED: Record<string, string> = {
     SWATCHES.flatMap((s) => [
       [
         `event-${s}`,
-        `color-mix(in srgb, var(--swatch-${s}) var(--event-tint-amount), var(--panel))`,
+        `color-mix(in oklab, var(--swatch-${s}) var(--event-tint-amount), var(--panel))`,
       ],
       [
         `event-${s}-hover`,
-        `color-mix(in srgb, var(--swatch-${s}) var(--event-tint-amount-hover), var(--panel))`,
+        `color-mix(in oklab, var(--swatch-${s}) var(--event-tint-amount-hover), var(--panel))`,
       ],
     ]),
   ),
   ...Object.fromEntries(
     Object.entries(GOOGLE_EVENT_COLOURS).flatMap(([g, hex]) => [
-      [`event-${g}`, `color-mix(in srgb, ${hex} var(--event-tint-amount), var(--panel))`],
+      [`event-${g}`, `color-mix(in oklab, ${hex} var(--event-tint-amount), var(--panel))`],
       [
         `event-${g}-hover`,
-        `color-mix(in srgb, ${hex} var(--event-tint-amount-hover), var(--panel))`,
+        `color-mix(in oklab, ${hex} var(--event-tint-amount-hover), var(--panel))`,
       ],
     ]),
   ),
@@ -120,14 +123,14 @@ const DERIVED: Record<string, string> = {
   ...Object.fromEntries(
     SWATCHES.map((s) => [
       `glyph-${s}`,
-      `color-mix(in srgb, var(--swatch-${s}) var(--entity-glyph-amount), black)`,
+      `color-mix(in oklab, var(--swatch-${s}) var(--entity-glyph-amount), black)`,
     ]),
   ),
   // IntegrationNotice: the tone at 9% (amber, what needs you); `info` is the field's fill
-  'notice-warning': 'color-mix(in srgb, var(--warning) 9%, transparent)',
-  'notice-danger': 'color-mix(in srgb, var(--danger) 9%, transparent)',
+  'notice-warning': 'color-mix(in oklab, var(--warning) 9%, transparent)',
+  'notice-danger': 'color-mix(in oklab, var(--danger) 9%, transparent)',
   // a pill on a filled row steps up (ListRow: `control-fill-hover` at 70%)
-  'row-pill': 'color-mix(in srgb, var(--control-fill-hover) 70%, transparent)',
+  'row-pill': 'color-mix(in oklab, var(--control-fill-hover) 70%, transparent)',
 };
 
 interface Check {
@@ -365,71 +368,8 @@ function themes(css: string): Record<Theme, Map<string, string>> {
   };
 }
 
-/** Splits `a, b, c` at its top-level commas (not those inside parentheses). */
-function args(list: string): string[] {
-  const parts: string[] = [];
-  let depth = 0;
-  let start = 0;
-  for (let i = 0; i < list.length; i++) {
-    if (list[i] === '(') depth++;
-    else if (list[i] === ')') depth--;
-    else if (list[i] === ',' && depth === 0) {
-      parts.push(list.slice(start, i).trim());
-      start = i + 1;
-    }
-  }
-  parts.push(list.slice(start).trim());
-  return parts;
-}
-
-/** A mix's percentage, written as `N%` or as a `var()` holding one (`event-tint-amount`). */
-function percent(value: string, vars: Map<string, string>): number {
-  const ref = /^var\(--([\w-]+)\)$/.exec(value);
-  if (ref) {
-    const next = vars.get(ref[1]);
-    if (next === undefined) throw new Error(`--${ref[1]} is not defined`);
-    return percent(next.trim(), vars);
-  }
-  const n = /^(\d+(?:\.\d+)?)%$/.exec(value);
-  if (!n) throw new Error(`can't read the percentage ${value}`);
-  return Number(n[1]);
-}
-
-/**
- * A token's colour: `var()` is followed to its value; `color-mix(in srgb, X N%, transparent)` is X
- * at N% of its alpha (as the generator writes `{token} / N%`), and `color-mix(in srgb, X N%, Y)` X
- * and Y mixed N% to (100 - N)% in sRGB, as CSS mixes them (N may be a `var()`, as the event tints'
- * `event-tint-amount`); anything else is parsed by culori.
- */
-function resolve(value: string, vars: Map<string, string>): Rgb {
-  const v = value.replace(/\/\*.*?\*\//g, '').trim();
-  const ref = /^var\(--([\w-]+)\)$/.exec(v);
-  if (ref) {
-    const next = vars.get(ref[1]);
-    if (next === undefined) throw new Error(`--${ref[1]} is not defined`);
-    return resolve(next, vars);
-  }
-  const mix = /^color-mix\(in srgb,([\s\S]+)\)$/.exec(v);
-  if (mix) {
-    const [first, second] = args(mix[1]);
-    const split = /^([\s\S]+?)\s+((?:\d+(?:\.\d+)?%)|(?:var\(--[\w-]+\)))$/.exec(first);
-    if (!split || second === undefined) throw new Error(`can't resolve ${v}`);
-    const colour = resolve(split[1], vars);
-    const amount = percent(split[2], vars) / 100;
-    if (second === 'transparent') return { ...colour, alpha: (colour.alpha ?? 1) * amount };
-    const other = resolve(second, vars);
-    if (!opaque(colour) || !opaque(other)) throw new Error(`can't mix translucent colours: ${v}`);
-    return {
-      mode: 'rgb',
-      r: colour.r * amount + other.r * (1 - amount),
-      g: colour.g * amount + other.g * (1 - amount),
-      b: colour.b * amount + other.b * (1 - amount),
-    };
-  }
-  const colour = toRgb(v);
-  if (!colour) throw new Error(`can't resolve ${v}`);
-  return colour;
-}
+/** A token's colour as an sRGB screen shows it: resolved, then clipped to sRGB. */
+const resolve = (value: string, vars: Map<string, string>): Rgb => clip(resolveColour(value, vars));
 
 /** `top` drawn over the opaque `under`. */
 const over = (top: Rgb, under: Rgb): Rgb => toRgb(blend([under, top]));

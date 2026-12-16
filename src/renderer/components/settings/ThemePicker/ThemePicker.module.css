@@ -94,7 +94,7 @@
   }
   .dark .panel {
     fill: var(--neutral-950);
-    stroke: color-mix(in srgb, var(--white) 8%, transparent);
+    stroke: color-mix(in oklab, var(--white) 8%, transparent);
   }
   .light {
     --line: var(--neutral-700);
@@ -104,6 +104,6 @@
   }
   .light .panel {
     fill: var(--white);
-    stroke: color-mix(in srgb, var(--black) 6%, transparent);
+    stroke: color-mix(in oklab, var(--black) 6%, transparent);
   }
 }

@@ -43,7 +43,7 @@
     flex: none;
     /* its colour as a glyph draws one (`entity-glyph-amount`: darker on white, so green and
        amber keep 3:1) */
-    color: color-mix(in srgb, var(--project-color) var(--entity-glyph-amount), black);
+    color: color-mix(in oklab, var(--project-color) var(--entity-glyph-amount), black);
   }
   .name {
     min-width: 0;

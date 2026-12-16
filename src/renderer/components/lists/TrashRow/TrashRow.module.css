@@ -5,7 +5,7 @@
   }
   /* its colour as a glyph draws one (`entity-glyph-amount`) */
   .folder[data-coloured] {
-    color: color-mix(in srgb, var(--project-color) var(--entity-glyph-amount), black);
+    color: color-mix(in oklab, var(--project-color) var(--entity-glyph-amount), black);
   }
   /* a note's excerpt reads a step smaller in Trash */
   .excerpt {

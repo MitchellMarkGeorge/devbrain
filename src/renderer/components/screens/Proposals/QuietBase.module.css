@@ -14,21 +14,21 @@
     --q-panel-radius: var(--radius-xl);
     --q-inset: 8px;
     --q-float-shadow:
-      0 0 0 1px color-mix(in srgb, var(--white) 6%, transparent),
-      0 8px 24px -6px color-mix(in srgb, black 55%, transparent),
-      0 2px 6px color-mix(in srgb, black 30%, transparent);
-    --q-glass: color-mix(in srgb, var(--neutral-900) 78%, transparent);
+      0 0 0 1px color-mix(in oklab, var(--white) 6%, transparent),
+      0 8px 24px -6px color-mix(in oklab, black 55%, transparent),
+      0 2px 6px color-mix(in oklab, black 30%, transparent);
+    --q-glass: color-mix(in oklab, var(--neutral-900) 78%, transparent);
     --q-band: 4%;
     /* the focus ring: a gap in the panel's colour, then the accent at full strength */
     --q-focus: 0 0 0 2px var(--panel), 0 0 0 4px var(--focus-ring);
     /* an overlay's item, on glass (the design system's `item-hover` moves to this in phase 2) */
-    --q-item-hover: color-mix(in srgb, var(--white) 6%, transparent);
-    --q-segment-track: color-mix(in srgb, var(--white) 4%, transparent);
-    --q-segment-thumb: color-mix(in srgb, var(--white) 8%, transparent);
+    --q-item-hover: color-mix(in oklab, var(--white) 6%, transparent);
+    --q-segment-track: color-mix(in oklab, var(--white) 4%, transparent);
+    --q-segment-thumb: color-mix(in oklab, var(--white) 8%, transparent);
 
     /* where the components still differ until phase 2: the sidebar's hover, lines, focus */
-    --sidebar-accent: color-mix(in srgb, var(--white) 5%, transparent);
-    --border: color-mix(in srgb, var(--white) 7%, transparent);
+    --sidebar-accent: color-mix(in oklab, var(--white) 5%, transparent);
+    --border: color-mix(in oklab, var(--white) 7%, transparent);
     --ring: var(--focus-ring);
 
     height: 100%;
@@ -36,16 +36,16 @@
 
   :root[data-theme='light'] .quiet {
     --q-float-shadow:
-      0 0 0 1px color-mix(in srgb, black 8%, transparent),
-      0 8px 24px -6px color-mix(in srgb, black 16%, transparent),
-      0 2px 6px color-mix(in srgb, black 6%, transparent);
-    --q-glass: color-mix(in srgb, var(--white) 78%, transparent);
+      0 0 0 1px color-mix(in oklab, black 8%, transparent),
+      0 8px 24px -6px color-mix(in oklab, black 16%, transparent),
+      0 2px 6px color-mix(in oklab, black 6%, transparent);
+    --q-glass: color-mix(in oklab, var(--white) 78%, transparent);
     --q-band: 5%;
-    --q-item-hover: color-mix(in srgb, black 5%, transparent);
-    --q-segment-track: color-mix(in srgb, black 5%, transparent);
+    --q-item-hover: color-mix(in oklab, black 5%, transparent);
+    --q-segment-track: color-mix(in oklab, black 5%, transparent);
     --q-segment-thumb: var(--white);
-    --sidebar-accent: color-mix(in srgb, black 5%, transparent);
-    --border: color-mix(in srgb, black 6%, transparent);
+    --sidebar-accent: color-mix(in oklab, black 5%, transparent);
+    --border: color-mix(in oklab, black 6%, transparent);
   }
 
   /*

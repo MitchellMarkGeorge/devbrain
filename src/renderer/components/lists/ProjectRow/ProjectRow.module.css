@@ -6,7 +6,7 @@
   /* its colour as a glyph draws one (`entity-glyph-amount`: darker on white, so green and amber
      keep 3:1) */
   .folder[data-coloured] {
-    color: color-mix(in srgb, var(--project-color) var(--entity-glyph-amount), black);
+    color: color-mix(in oklab, var(--project-color) var(--entity-glyph-amount), black);
   }
   /* its tasks done: the ring, then the percent, in a 72px column so the rings line up */
   .progress {

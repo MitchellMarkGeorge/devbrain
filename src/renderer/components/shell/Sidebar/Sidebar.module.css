@@ -307,7 +307,7 @@
   /* an entity's colour as a glyph draws it (`entity-glyph-amount`: darker on white, so green and
      amber folders keep 3:1) */
   .itemIcon[data-coloured] {
-    color: color-mix(in srgb, var(--item-icon-color) var(--entity-glyph-amount), black);
+    color: color-mix(in oklab, var(--item-icon-color) var(--entity-glyph-amount), black);
   }
   /* an event's ColourBar, centred in the 16px icon slot */
   .itemBar {
