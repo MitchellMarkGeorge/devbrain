@@ -31,9 +31,23 @@ export interface ContextMenuTriggerProps extends BaseContextMenu.Trigger.Props {
 /**
  * The area that opens the menu on right-click (or long press): a list, a board, a row. It draws no
  * element of its own: `render` is the area, `<ContextMenuTrigger render={<TaskRow … />} />`.
+ *
+ * An area over many items (a list's region, a board) finds the item under the pointer in its
+ * `onContextMenu`, and calls `event.preventDefault()` where there is none (the space between and
+ * below the rows): the menu then doesn't open, rather than opening empty.
  */
-export function ContextMenuTrigger(props: ContextMenuTriggerProps) {
-  return <BaseContextMenu.Trigger {...props} />;
+export function ContextMenuTrigger({ onContextMenu, ...props }: ContextMenuTriggerProps) {
+  return (
+    <BaseContextMenu.Trigger
+      {...props}
+      onContextMenu={(event) => {
+        onContextMenu?.(event);
+        // Base UI opens the menu whatever `preventDefault` said: it skips its handler only when
+        // asked through its own call
+        if (event.defaultPrevented) event.preventBaseUIHandler();
+      }}
+    />
+  );
 }
 
 export type ContextMenuContentProps = Omit<DropdownMenuContentProps, 'side' | 'sideOffset'>;
