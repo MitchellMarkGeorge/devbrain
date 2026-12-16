@@ -402,7 +402,7 @@
     outline: none;
     box-shadow: var(--shadow-focus);
   }
-  /* you declined */
+  /* you declined, or the item is only there to plan around (`muted`) */
   .declined {
     opacity: 0.5;
   }

@@ -14,7 +14,12 @@ import { isSynced } from '@renderer/components/types';
  * due date) or onto the hours (time scheduled there); a synced task's due date is its provider's,
  * so it only goes onto the hours. It is a day, never resized.
  */
-export function toTaskInput(task: TaskListItem & { dueDate: string }): EventInput {
+export function toTaskInput(
+  task: Pick<TaskListItem, 'id' | 'title' | 'status'> & {
+    dueDate: string;
+    external?: TaskListItem['external'];
+  },
+): EventInput {
   const props: CalendarViewEventProps = {
     kind: 'task',
     status: task.status,

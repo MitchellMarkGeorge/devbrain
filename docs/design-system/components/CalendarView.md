@@ -75,6 +75,7 @@ Each event's look comes from its `extendedProps` (`CalendarViewEventProps`), whi
   dashed), `out-of-office` (a neutral chip all-day, focus time when timed).
 - `tentative`: dashed at 70%, the time line ending with "Maybe" after a gap.
 - `declined`: the whole event at 50%.
+- `muted`: drawn as `declined` (50%), for an item that is only there to plan around: Schedule time draws other tasks' time so, beside the task's own, lifted.
 - `meeting`: the video icon.
 - `occurrenceOf`: drawn from a series' rule, with the series' id. The view hands that on as the
   item's `id` (to `onEventClick`, `onEventChange`) and matches `selectedEventId` against it. The

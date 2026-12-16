@@ -90,6 +90,11 @@ export interface CalendarViewEventProps {
   tentative?: boolean;
   /** you declined: dimmed */
   declined?: boolean;
+  /**
+   * there to plan around, not the point of the view: dimmed as a declined event is, without
+   * saying you declined it (Schedule time draws other tasks' time so)
+   */
+  muted?: boolean;
   /** the event has a meeting link: the video icon */
   meeting?: boolean;
   /**
@@ -425,7 +430,11 @@ export function CalendarView({
             selectedTime === undefined ||
             event.start?.getTime() === selectedTime)) ||
           hints.selectionId === selectedEventId);
-      return cn(styles.event, hints.declined && styles.declined, selected && styles.selected);
+      return cn(
+        styles.event,
+        (hints.declined || hints.muted) && styles.declined,
+        selected && styles.selected,
+      );
     },
     [selectedEventId, selectedTime],
   );

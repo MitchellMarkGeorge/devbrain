@@ -1,18 +1,23 @@
-/* Schedule time for a task: the week's grid in a dialog. It restyles the Dialog popup's own
-   padding, gap, width and place (a page's class wins over a component's: components/README.md). A
-   dialog hangs 160px from the window's top, which suits a short form; this one is most of the
-   window's height, so it sits in the middle, an even margin around it */
+/* Schedule time for a task: the app's frame in small (docs/design-system/proposals/quiet/
+   schedule-time.md). The task's column on the canvas, as the sidebar is; the week on a lifted
+   panel, as a page is. It restyles the Dialog popup's padding, width, fill and place (a page's
+   class wins over a component's: components/README.md). A dialog hangs 160px from the window's
+   top, which suits a short form; this one is most of the window, so it sits in the middle */
 .dialog {
   top: 50%;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  /* a picker's width and 48px: a time's day, its hours and × on one line */
+  grid-template-columns: calc(var(--picker-width) + var(--space-12)) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 0;
-  width: min(1040px, calc(100vw - 64px));
+  width: min(1200px, calc(100vw - var(--space-8)));
   max-width: none;
-  height: min(720px, calc(100vh - 64px));
+  height: min(800px, calc(100vh - var(--space-8)));
   max-height: none;
-  padding: 0;
+  /* the week's panel inset on the canvas, as the app's page is */
+  padding: var(--space-2) var(--space-2) var(--space-2) 0;
   overflow: hidden;
+  background: var(--canvas);
   translate: -50% -50%;
   transform-origin: center;
 }
@@ -26,61 +31,183 @@
 .dialog[data-ending-style] {
   translate: -50% calc(-50% + var(--dialog-shift));
 }
-/* no bands: the header and footer are parted from the calendar by space alone, as Dialog's are */
-.header,
-.footer {
-  flex: none;
+
+/* ---------- the task's column ---------- */
+.side {
   display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4);
+  flex-direction: column;
+  gap: var(--space-6);
+  min-height: 0;
+  padding: var(--space-3) var(--space-3) var(--space-2);
+  overflow-y: auto;
+}
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+}
+.eyebrow {
+  color: var(--muted-foreground);
+  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
 }
 .task {
-  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--foreground-strong);
+  font: var(--font-weight-semibold) var(--text-md) / var(--text-md-leading) var(--font-sans);
+}
+.task > :first-child {
+  flex: none;
+  margin-top: 4px;
+}
+.taskTitle {
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+.taskMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin-top: var(--space-0-5);
+  color: var(--muted-foreground);
+  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+}
+.taskMeta:empty {
+  display: none;
+}
+
+.section {
   display: flex;
   flex-direction: column;
   gap: var(--space-0-5);
 }
+/* a group's label, as the sidebar's (Favorites, Recents) */
 .label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  height: var(--sidebar-label-height);
+  margin: 0;
+  padding: 0 var(--space-2);
   color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
 }
-.titleRow {
+.labelCount {
+  color: var(--foreground);
+}
+.empty {
+  display: flex;
+  align-items: center;
+  height: var(--control-md);
+  padding: 0 var(--space-2);
+  color: var(--muted-foreground);
+  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+}
+
+/* a time: the sidebar's current page chip (a step lighter than the canvas, a hairline, a slight
+   drop), as it's lifted on the week. One line on one grid: a glyph, the day, the hours; × floats
+   in at its end on hover or focus */
+.chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-lg);
+  background: var(--nav-current);
+  box-shadow: var(--shadow-nav-current);
+}
+.chip[data-past] {
+  opacity: 0.6;
+}
+.chipButton {
+  display: grid;
+  flex: 1;
+  grid-template-columns: var(--space-4) 64px minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-2);
+  min-width: 0;
+  height: var(--control-md);
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-lg);
+  background: none;
+  color: var(--foreground);
+  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  text-align: start;
+  white-space: nowrap;
+  cursor: default;
+}
+.chipButton:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+.glyph {
+  color: var(--muted-foreground);
+}
+.day {
+  overflow: hidden;
+  color: var(--foreground-strong);
+  font-weight: var(--font-weight-medium);
+  text-overflow: ellipsis;
+}
+.hours {
+  overflow: hidden;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+}
+.remove {
+  position: absolute;
+  right: var(--space-1);
+  opacity: 0;
+}
+.chip:hover .remove,
+.chip:focus-within .remove {
+  opacity: 1;
+}
+
+/* Done, at the column's foot */
+.foot {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 var(--space-2);
+}
+
+/* ---------- the week ---------- */
+/* on the panel, lifted off the canvas as the app's page is */
+.week {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--panel);
+  box-shadow: var(--shadow-panel);
+}
+/* the calendar page's header: the month (its popover is the month), ‹ Today ›; then how to add
+   time on the grid, clear of the dialog's × */
+.nav {
+  flex: none;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-width: 0;
+  padding: var(--space-2) var(--space-12) var(--space-2) var(--space-4);
 }
-.title {
-  min-width: 0;
+.hint {
+  margin-left: auto;
   overflow: hidden;
-  color: var(--foreground-strong);
-  font: var(--font-weight-medium) var(--text-base) / var(--text-base-leading) var(--font-sans);
+  color: var(--muted-foreground);
+  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.month {
-  flex: none;
-  color: var(--foreground);
-  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-}
-.steps {
-  flex: none;
-  display: flex;
 }
 .grid {
   flex: 1;
   min-height: 0;
-}
-.hint {
-  flex: 1;
-  min-width: 0;
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-}
-.count {
-  flex: none;
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
 }

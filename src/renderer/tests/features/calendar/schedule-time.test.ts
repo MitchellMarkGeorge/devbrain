@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import type { TaskId } from '@common/ids';
+import { TaskStatus } from '@common/types';
+import { scheduleItems, shortDay } from '@renderer/features/calendar/lib/schedule-time';
+
+// What Schedule time draws on its week: only the task's own times move, other tasks' time is
+// dimmed, and the task's due day is its chip in the all-day row.
+
+const TASK = 'tsk_mine' as TaskId;
+const at = (hour: number) => new Date(2026, 11, 15, hour);
+const event = { id: 'evt_1', title: 'Standup', start: at(9), end: at(10), extendedProps: {} };
+const mine = {
+  id: 'tbk_1',
+  title: 'Mine',
+  start: at(10),
+  end: at(11),
+  extendedProps: { kind: 'task', selectionId: TASK },
+};
+const theirs = {
+  id: 'tbk_2',
+  title: 'Theirs',
+  start: at(13),
+  end: at(14),
+  extendedProps: { kind: 'task', selectionId: 'tsk_other' },
+};
+
+describe('scheduleItems', () => {
+  it('leaves the task’s own times as they are, so they move and resize', () => {
+    const [item] = scheduleItems([mine], TASK, undefined);
+    expect(item).toBe(mine);
+  });
+
+  it('fixes events and other tasks’ time in place, other tasks’ dimmed', () => {
+    const [fixedEvent, fixedTime] = scheduleItems([event, theirs], TASK, undefined);
+    expect(fixedEvent).toMatchObject({ id: 'evt_1', editable: false });
+    expect(fixedEvent.extendedProps).not.toHaveProperty('muted');
+    expect(fixedTime).toMatchObject({ id: 'tbk_2', editable: false });
+    expect(fixedTime.extendedProps).toMatchObject({ muted: true, selectionId: 'tsk_other' });
+  });
+
+  it('puts the task’s due day first, as a chip that doesn’t move', () => {
+    const task = {
+      id: TASK,
+      title: 'Mine',
+      status: TaskStatus.IN_PROGRESS,
+      dueDate: '2026-12-16' as never,
+      external: null,
+    };
+    const [due, ...rest] = scheduleItems([mine], TASK, task);
+    expect(due).toMatchObject({ id: TASK, allDay: true, start: '2026-12-16', editable: false });
+    expect(rest).toEqual([mine]);
+    expect(scheduleItems([mine], TASK, { ...task, dueDate: null })).toEqual([mine]);
+  });
+});
+
+describe('shortDay', () => {
+  const now = new Date(2026, 11, 15, 22, 30);
+
+  it('says today and tomorrow by name', () => {
+    expect(shortDay(new Date(2026, 11, 15, 9), now)).toBe('Today');
+    expect(shortDay(new Date(2026, 11, 16, 0, 5), now)).toBe('Tomorrow');
+  });
+
+  it('gives a day this month its weekday, and one in another month its month', () => {
+    expect(shortDay(new Date(2026, 11, 22, 9), now)).toBe('Tue 22');
+    expect(shortDay(new Date(2027, 0, 4, 9), now)).toBe('Jan 4');
+    expect(shortDay(new Date(2026, 11, 14, 9), now)).toBe('Mon 14');
+  });
+});
