@@ -195,7 +195,12 @@ test('website screenshots', async ({ devbrain }) => {
   await window.getByRole('button', { name: /^Acme Last opened/ }).click();
   await expect(window.getByRole('button', { name: 'Workspace: Acme' })).toBeVisible();
 
-  await window.context().clock.setFixedTime(shown);
+  // The clock is installed, not fixed: `setFixedTime` also stops the time Motion animates by, so
+  // anything that animates in (the selection bar, a sheet, a popover) would stay at its first
+  // frame. Installed, it starts at `shown` and runs; each page sets it back to `shown` before it
+  // opens, so every capture still shows the same moment.
+  const clock = window.context().clock;
+  await clock.install({ time: shown });
   await window.reload();
   await expect(window.getByRole('button', { name: 'Workspace: Acme' })).toBeVisible();
 
@@ -222,6 +227,7 @@ test('website screenshots', async ({ devbrain }) => {
       document.documentElement.dataset.theme = name;
     }, theme);
     for (const page of PAGES) {
+      await clock.setSystemTime(shown);
       await page.open(window);
       // the pointer out of the way, so nothing shows a hover
       await window.mouse.move(WIDTH - 1, HEIGHT - 1);

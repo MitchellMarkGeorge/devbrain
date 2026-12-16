@@ -13,10 +13,10 @@ const markPaths = readFileSync(svgPath, 'utf8')
   .trim();
 
 // The icon, drawn on a 48-unit tile, flat: the mark in one light neutral (neutral-200) on a
-// rounded square in the app's dark ground (#111111), with no gradient, light, rim or shadow. The
+// rounded square in the dark panel's neutral-950 (#0a0a0a), with no gradient, light, rim or shadow. The
 // mark is square (viewBox 40 by 40) and spans 26 of the tile's 48 units.
 const tile = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="100%" height="100%">
-  <rect width="48" height="48" rx="10.8" fill="#111111"/>
+  <rect width="48" height="48" rx="10.8" fill="#0a0a0a"/>
   <svg x="11" y="11" width="26" height="26" viewBox="0 0 40 40">
     <g fill="#e5e5e5">${markPaths}</g>
   </svg>
