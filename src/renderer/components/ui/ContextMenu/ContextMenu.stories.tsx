@@ -20,6 +20,7 @@ import {
   ContextMenuSubContent,
   ContextMenuSubTrigger,
   ContextMenuTrigger,
+  ItemContextMenu,
 } from './ContextMenu';
 
 const meta = {
@@ -88,6 +89,47 @@ export const NoteRow: Story = {
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>
+  ),
+};
+
+/**
+ * A list whose rows each have their own menu (`ItemContextMenu`): right-click a row for its menu;
+ * the space below the rows opens none.
+ */
+export const ListRows: Story = {
+  render: () => (
+    <Flex direction="column" gap="1" style={{ width: 420, height: 240 }}>
+      {['Q3 planning notes', 'Launch checklist', 'Interview questions'].map((title) => (
+        <ItemContextMenu
+          key={title}
+          render={
+            <div
+              style={{
+                height: 40,
+                padding: '0 12px',
+                borderRadius: 'var(--radius-lg)',
+                background: 'var(--hover)',
+              }}
+            >
+              <Flex align="center" style={{ height: '100%' }}>
+                <Text tone="strong">{title}</Text>
+              </Flex>
+            </div>
+          }
+          menu={
+            <>
+              <ContextMenuItem icon={OpenExternal} shortcut="↵">
+                Open {title}
+              </ContextMenuItem>
+              <ContextMenuSeparator />
+              <ContextMenuItem icon={Delete} variant="destructive">
+                Move to trash
+              </ContextMenuItem>
+            </>
+          }
+        />
+      ))}
+    </Flex>
   ),
 };
 

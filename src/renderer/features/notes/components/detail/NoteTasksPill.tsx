@@ -5,9 +5,7 @@ import type { NoteId, TaskId } from '@common/ids';
 import { TaskStatus, type TaskListItem } from '@common/types';
 import {
   Button,
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuTrigger,
+  ItemContextMenu,
   LinkedTaskRow,
   PillPopover,
   ProgressRing,
@@ -38,10 +36,8 @@ export function NoteTasksPill({ noteId, onNewTask, onOpenTask }: NoteTasksPillPr
     () => query.data?.pages.flatMap((page) => page.items) ?? [],
     [query.data],
   );
-  const byId = useMemo(() => new Map(tasks.map((t) => [t.id as string, t])), [tasks]);
   const actions = useTaskActions();
   const [open, setOpen] = useState(false);
-  const [menuTask, setMenuTask] = useState<TaskListItem | null>(null);
 
   // the sheet or the create dialog takes over from the popover
   const openTask = (id: TaskId) => {
@@ -80,47 +76,33 @@ export function NoteTasksPill({ noteId, onNewTask, onOpenTask }: NoteTasksPillPr
         </Button>
       }
     >
-      <ContextMenu>
-        <ContextMenuTrigger
-          render={<div data-testid="note-tasks" />}
-          onContextMenu={(event) => {
-            const row = (event.target as Element).closest<HTMLElement>('[data-task-id]');
-            const found = row ? (byId.get(row.dataset.taskId ?? '') ?? null) : null;
-            setMenuTask(found);
-            if (!found) event.preventDefault();
-          }}
-        >
-          {tasks.map((task) => (
-            <LinkedTaskRow
-              key={task.id}
-              data-task-id={task.id}
-              task={task}
-              onStatusChange={(status) => actions.setStatus([task], status)}
-              onOpen={() => openTask(task.id)}
-            />
-          ))}
-          {query.hasNextPage && (
-            <Button
-              size="sm"
-              variant="ghost"
-              className={styles.more}
-              disabled={query.isFetchingNextPage}
-              onClick={() => query.fetchNextPage()}
-            >
-              Show more
-            </Button>
-          )}
-        </ContextMenuTrigger>
-        <ContextMenuContent>
-          {menuTask && (
-            <TaskMenuItems
-              task={byId.get(menuTask.id) ?? menuTask}
-              actions={actions}
-              onOpen={() => openTask(menuTask.id)}
-            />
-          )}
-        </ContextMenuContent>
-      </ContextMenu>
+      <div data-testid="note-tasks">
+        {tasks.map((task) => (
+          <ItemContextMenu
+            key={task.id}
+            menu={<TaskMenuItems task={task} actions={actions} onOpen={() => openTask(task.id)} />}
+            render={
+              <LinkedTaskRow
+                data-task-id={task.id}
+                task={task}
+                onStatusChange={(status) => actions.setStatus([task], status)}
+                onOpen={() => openTask(task.id)}
+              />
+            }
+          />
+        ))}
+        {query.hasNextPage && (
+          <Button
+            size="sm"
+            variant="ghost"
+            className={styles.more}
+            disabled={query.isFetchingNextPage}
+            onClick={() => query.fetchNextPage()}
+          >
+            Show more
+          </Button>
+        )}
+      </div>
     </PillPopover>
   );
 }

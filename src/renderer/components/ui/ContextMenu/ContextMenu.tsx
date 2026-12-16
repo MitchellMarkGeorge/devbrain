@@ -1,3 +1,4 @@
+import type { ReactElement, ReactNode } from 'react';
 import { ContextMenu as BaseContextMenu } from '@base-ui/react/context-menu';
 import { mergeClassName } from '../../lib/cn';
 import {
@@ -31,22 +32,35 @@ export interface ContextMenuTriggerProps extends BaseContextMenu.Trigger.Props {
 /**
  * The area that opens the menu on right-click (or long press): a list, a board, a row. It draws no
  * element of its own: `render` is the area, `<ContextMenuTrigger render={<TaskRow … />} />`.
- *
- * An area over many items (a list's region, a board) finds the item under the pointer in its
- * `onContextMenu`, and calls `event.preventDefault()` where there is none (the space between and
- * below the rows): the menu then doesn't open, rather than opening empty.
  */
-export function ContextMenuTrigger({ onContextMenu, ...props }: ContextMenuTriggerProps) {
+export function ContextMenuTrigger(props: ContextMenuTriggerProps) {
+  return <BaseContextMenu.Trigger {...props} />;
+}
+
+export interface ItemContextMenuProps {
+  /**
+   * The item: a row or a card. As a trigger's `render`, it must take a ref and spread its props
+   * onto its element.
+   */
+  render: ReactElement;
+  /** the item's menu items, drawn only while the menu is open; with none, the item has no menu */
+  menu?: ReactNode;
+  /** the menu's width (`ContextMenuContent`'s) */
+  width?: ContextMenuContentProps['width'];
+}
+
+/**
+ * One item with its own right-click menu: a list's row, a board's card. Each item of a list is its
+ * own trigger, so a right-click between or below them opens nothing. With no `menu` it draws
+ * `render` as it is.
+ */
+export function ItemContextMenu({ render, menu, width }: ItemContextMenuProps) {
+  if (menu == null || menu === false) return render;
   return (
-    <BaseContextMenu.Trigger
-      {...props}
-      onContextMenu={(event) => {
-        onContextMenu?.(event);
-        // Base UI opens the menu whatever `preventDefault` said: it skips its handler only when
-        // asked through its own call
-        if (event.defaultPrevented) event.preventBaseUIHandler();
-      }}
-    />
+    <ContextMenu>
+      <ContextMenuTrigger render={render} />
+      <ContextMenuContent width={width}>{menu}</ContextMenuContent>
+    </ContextMenu>
   );
 }
 

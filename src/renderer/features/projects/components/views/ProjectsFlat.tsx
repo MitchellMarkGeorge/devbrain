@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { ProjectCard, VirtualCardGrid } from '@renderer/components';
+import { ItemContextMenu, ProjectCard, VirtualCardGrid } from '@renderer/components';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { isSynced } from '@renderer/features/tasks/api/queries';
 import { today } from '@renderer/features/tasks/api/loaders';
@@ -9,7 +9,7 @@ import { projectListInput, type ResolvedProjectsSearch } from '../../api/search'
 import { useProjectActions } from '../../hooks/use-project-actions';
 import { ProjectStatusPill } from '../ProjectStatusPill';
 import { ProjectListFrame } from './ProjectListFrame';
-import { ProjectsContextMenu } from './ProjectsContextMenu';
+import { ProjectMenuItems } from './ProjectMenuItems';
 import { ProjectsEmptyState, ProjectsErrorState, ProjectsLoading } from './ProjectsStates';
 import styles from './ProjectsView.module.css';
 
@@ -54,11 +54,7 @@ export function ProjectsFlat({ resolved, filtered, onClearFilters }: ProjectsFla
     return <ProjectListFrame projects={projects} onEndReached={onEndReached} />;
   }
   return (
-    <ProjectsContextMenu
-      projects={projects}
-      actions={actions}
-      render={<div className={styles.region} />}
-    >
+    <div className={styles.region}>
       <VirtualCardGrid
         gap="md"
         items={projects}
@@ -67,24 +63,29 @@ export function ProjectsFlat({ resolved, filtered, onClearFilters }: ProjectsFla
         onEndReached={onEndReached}
         aria-label="Projects"
         renderItem={(project) => (
-          <ProjectCard
-            project={project}
-            stats={project.stats}
-            data-project-id={project.id}
-            // its name is the button that opens it, stretched over the card; the status pill
-            // beside it is a control of its own (a click in its menu, which React bubbles through
-            // the portal, reaches no handler that opens the project)
-            onOpen={() => openEntity({ id: project.id })}
-            statusPill={
-              <ProjectStatusPill
-                status={project.status}
-                disabled={isSynced(project)}
-                onChange={(status) => actions.setStatus(project, status)}
+          <ItemContextMenu
+            menu={<ProjectMenuItems project={project} actions={actions} />}
+            render={
+              <ProjectCard
+                project={project}
+                stats={project.stats}
+                data-project-id={project.id}
+                // its name is the button that opens it, stretched over the card; the status pill
+                // beside it is a control of its own (a click in its menu, which React bubbles through
+                // the portal, reaches no handler that opens the project)
+                onOpen={() => openEntity({ id: project.id })}
+                statusPill={
+                  <ProjectStatusPill
+                    status={project.status}
+                    disabled={isSynced(project)}
+                    onChange={(status) => actions.setStatus(project, status)}
+                  />
+                }
               />
             }
           />
         )}
       />
-    </ProjectsContextMenu>
+    </div>
   );
 }

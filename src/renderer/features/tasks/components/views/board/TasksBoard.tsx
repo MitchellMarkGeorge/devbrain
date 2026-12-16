@@ -5,9 +5,7 @@ import type { TaskId } from '@common/ids';
 import { TaskStatus, type TaskListItem } from '@common/types';
 import {
   Board,
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuTrigger,
+  ItemContextMenu,
   DropdownMenuItem,
   TASK_STATUS_LABELS,
   useFormat,
@@ -134,7 +132,6 @@ export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksB
   const byId = new Map<string, TaskListItem>();
   for (const column of placed) for (const task of column.tasks) byId.set(task.id, task);
 
-  const [menuTask, setMenuTask] = useState<TaskListItem | null>(null);
   const [dragging, setDragging] = useState<TaskListItem | null>(null);
   const sensors = useBoardSensors();
 
@@ -270,106 +267,101 @@ export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksB
           if (task && status && task.status !== status) actions.setStatus([task], status);
         }}
       >
-        <ContextMenu>
-          <ContextMenuTrigger
-            render={<KeyScope name="board" ambient commands={keys} render={<Board />} />}
-            onContextMenu={(event) => {
-              const card = (event.target as Element).closest<HTMLElement>('[data-task-id]');
-              const task = card ? (byId.get(card.dataset.taskId ?? '') ?? null) : null;
-              setMenuTask(task);
-              if (!task) event.preventDefault();
-            }}
-          >
-            {placed.map(({ status, query, tasks, count }) => (
-              <DroppableColumn
-                key={status}
-                status={status}
-                tasks={tasks}
-                count={count}
-                // folded, a card dropped on the strip still completes its task
-                folded={status === TaskStatus.COMPLETED && completedFolded}
-                onFoldedChange={
-                  status === TaskStatus.COMPLETED
-                    ? (folded) => setCompletedFolded(folded)
-                    : undefined
-                }
-                menu={
-                  <>
-                    {status !== TaskStatus.COMPLETED && status !== TaskStatus.CANCELLED && (
-                      <DropdownMenuItem
-                        icon={Add}
-                        onClick={() => createTask({ defaults: { status, projectId } })}
-                      >
-                        Add task
-                      </DropdownMenuItem>
-                    )}
+        <KeyScope name="board" ambient commands={keys} render={<Board />}>
+          {placed.map(({ status, query, tasks, count }) => (
+            <DroppableColumn
+              key={status}
+              status={status}
+              tasks={tasks}
+              count={count}
+              // folded, a card dropped on the strip still completes its task
+              folded={status === TaskStatus.COMPLETED && completedFolded}
+              onFoldedChange={
+                status === TaskStatus.COMPLETED ? (folded) => setCompletedFolded(folded) : undefined
+              }
+              menu={
+                <>
+                  {status !== TaskStatus.COMPLETED && status !== TaskStatus.CANCELLED && (
                     <DropdownMenuItem
-                      icon={Checklist}
-                      disabled={tasks.length === 0}
-                      onClick={() =>
-                        setSelectedIds((selected) => [
-                          ...new Set([...selected, ...tasks.map((task) => task.id)]),
-                        ])
-                      }
+                      icon={Add}
+                      onClick={() => createTask({ defaults: { status, projectId } })}
                     >
-                      Select all
+                      Add task
                     </DropdownMenuItem>
-                    {status === TaskStatus.COMPLETED && (
-                      <DropdownMenuItem
-                        icon={ChevronsDownUp}
-                        onClick={() => setCompletedFolded(true)}
-                      >
-                        Fold
-                      </DropdownMenuItem>
-                    )}
-                  </>
-                }
-                // shown over the column while a card from another is dragged over it
-                dropLabel={`Moves to ${TASK_STATUS_LABELS[status]}, ${SORT_PHRASES[resolved.sort]}`}
-                handle={(handle) => {
-                  if (handle) columnHandles.current.set(status, handle);
-                  else columnHandles.current.delete(status);
-                }}
-                add={status !== TaskStatus.COMPLETED && status !== TaskStatus.CANCELLED}
-                onAdd={() => createTask({ defaults: { status, projectId } })}
-                onOpen={(task) => onOpen(task.id as TaskId)}
-                onDueDateChange={(task, date) => {
-                  const full = byId.get(task.id);
-                  if (full) actions.setDueDate([full], date);
-                }}
-                onEndReached={() => {
-                  if (query.hasNextPage && !query.isFetchingNextPage) query.fetchNextPage();
-                }}
-                renderCard={(card, task) => (
-                  <DraggableCard
-                    {...card}
-                    selected={selectedIds.includes(task.id)}
-                    open={task.id === openId}
-                    selecting={selectedIds.length > 0}
-                    onSelect={(range) => toggle(status, task.id, range)}
-                    showProject={showProjectPill}
-                    onOpenEntity={openEntity}
-                    // the sheet's task and subtasks start loading before the click
-                    onPointerEnter={() => prefetchTaskSheet(queryClient, task.id as TaskId)}
-                    onFocus={() => {
-                      lastCard.current = { status, id: task.id };
-                      prefetchTaskSheet(queryClient, task.id as TaskId);
-                    }}
+                  )}
+                  <DropdownMenuItem
+                    icon={Checklist}
+                    disabled={tasks.length === 0}
+                    onClick={() =>
+                      setSelectedIds((selected) => [
+                        ...new Set([...selected, ...tasks.map((task) => task.id)]),
+                      ])
+                    }
+                  >
+                    Select all
+                  </DropdownMenuItem>
+                  {status === TaskStatus.COMPLETED && (
+                    <DropdownMenuItem
+                      icon={ChevronsDownUp}
+                      onClick={() => setCompletedFolded(true)}
+                    >
+                      Fold
+                    </DropdownMenuItem>
+                  )}
+                </>
+              }
+              // shown over the column while a card from another is dragged over it
+              dropLabel={`Moves to ${TASK_STATUS_LABELS[status]}, ${SORT_PHRASES[resolved.sort]}`}
+              handle={(handle) => {
+                if (handle) columnHandles.current.set(status, handle);
+                else columnHandles.current.delete(status);
+              }}
+              add={status !== TaskStatus.COMPLETED && status !== TaskStatus.CANCELLED}
+              onAdd={() => createTask({ defaults: { status, projectId } })}
+              onOpen={(task) => onOpen(task.id as TaskId)}
+              onDueDateChange={(task, date) => {
+                const full = byId.get(task.id);
+                if (full) actions.setDueDate([full], date);
+              }}
+              onEndReached={() => {
+                if (query.hasNextPage && !query.isFetchingNextPage) query.fetchNextPage();
+              }}
+              renderCard={(card, task) => {
+                const full = byId.get(task.id);
+                return (
+                  <ItemContextMenu
+                    menu={
+                      full && (
+                        <TaskMenuItems
+                          task={full}
+                          actions={actions}
+                          onOpen={() => openEntity({ id: task.id })}
+                        />
+                      )
+                    }
+                    render={
+                      <DraggableCard
+                        {...card}
+                        selected={selectedIds.includes(task.id)}
+                        open={task.id === openId}
+                        selecting={selectedIds.length > 0}
+                        onSelect={(range) => toggle(status, task.id, range)}
+                        showProject={showProjectPill}
+                        onOpenEntity={openEntity}
+                        // the sheet's task and subtasks start loading before the click
+                        onPointerEnter={() => prefetchTaskSheet(queryClient, task.id as TaskId)}
+                        onFocus={() => {
+                          lastCard.current = { status, id: task.id };
+                          prefetchTaskSheet(queryClient, task.id as TaskId);
+                        }}
+                      />
+                    }
                   />
-                )}
-              />
-            ))}
-          </ContextMenuTrigger>
-          <ContextMenuContent>
-            {menuTask && (
-              <TaskMenuItems
-                task={byId.get(menuTask.id) ?? menuTask}
-                actions={actions}
-                onOpen={() => openEntity({ id: menuTask.id })}
-              />
-            )}
-          </ContextMenuContent>
-        </ContextMenu>
+                );
+              }}
+            />
+          ))}
+        </KeyScope>
         {/* the card under the pointer: drawn over everything, so a column's scroll can't clip it */}
         <DragOverlay dropAnimation={dropAnimation()}>
           {dragging && <DragPreview task={dragging} showProject={showProjectPill} />}

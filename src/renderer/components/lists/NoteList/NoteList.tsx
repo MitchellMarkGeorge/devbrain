@@ -22,6 +22,7 @@ import { rowWithFocus, useRangeSelection } from '../../lib/selection';
 import { ScrollArea } from '../../ui/ScrollArea';
 import type { OpenableEntity } from '../../entities/EntityPill';
 import { NoteRow, type NoteRowData } from '../NoteRow';
+import { ItemContextMenu } from '../../ui/ContextMenu';
 import styles from './NoteList.module.css';
 
 /** A row of the list: core's `NoteListItem` as it is, or the fields a `NoteRow` reads and its id. */
@@ -57,6 +58,11 @@ export interface NoteListProps<Note extends NoteListRow = NoteListRow> extends O
   onEndReached?: () => void;
   /** default 20 */
   endReachedThreshold?: number;
+  /**
+   * the items of a row's right-click menu (`ContextMenuItem`s), drawn only while it is open; each
+   * row is its own trigger, so the space between and below them has none
+   */
+  rowMenu?: (note: Note) => ReactNode;
   /** opens a note: a click on its row, or Enter */
   onOpen?: (note: Note) => void;
   /** opens what a row's pill points at: its linked task or event, or its project */
@@ -122,7 +128,7 @@ export interface NoteListHandle<Note extends NoteListRow = NoteListRow> {
  * hover and focus, on every row while anything is selected, and selected rows next to each other
  * join into one block. The page draws the `SelectionBar`. Focus and selection are kept as note
  * ids, so they survive a row scrolling out of view, and the list is one tab stop. Each row carries
- * `data-note-id`, for a page's right-click menu to find its note.
+ * `data-note-id`, and is the trigger of its own right-click menu (`rowMenu`).
  */
 function NoteListInner<Note extends NoteListRow>(
   {
@@ -131,6 +137,7 @@ function NoteListInner<Note extends NoteListRow>(
     rowCount,
     onEndReached,
     endReachedThreshold,
+    rowMenu,
     onOpen,
     onOpenEntity,
     focusedId: focusedIdProp,
@@ -345,28 +352,33 @@ function NoteListInner<Note extends NoteListRow>(
           const id = note.id;
           const on = isSelectedAt(item.index);
           return (
-            <NoteRow
+            <ItemContextMenu
               key={item.key}
-              ref={(el) => {
-                virtualizer.measureElement(el);
-                if (el) rows.current.set(id, el);
-                else rows.current.delete(id);
-              }}
-              data-index={item.index}
-              data-note-id={id}
-              aria-rowindex={item.index + 1}
-              note={note}
-              tabIndex={id === focusedId ? 0 : -1}
-              onFocus={() => {
-                if (id !== chosenId) setFocused(id);
-              }}
-              selected={on}
-              selecting={count > 0}
-              joinPrev={on && isSelectedAt(item.index - 1)}
-              joinNext={on && isSelectedAt(item.index + 1)}
-              onSelect={(shift) => range.toggle(id, shift)}
-              onOpen={onOpen && (() => onOpen(note))}
-              onOpenEntity={onOpenEntity}
+              menu={rowMenu?.(note)}
+              render={
+                <NoteRow
+                  ref={(el) => {
+                    virtualizer.measureElement(el);
+                    if (el) rows.current.set(id, el);
+                    else rows.current.delete(id);
+                  }}
+                  data-index={item.index}
+                  data-note-id={id}
+                  aria-rowindex={item.index + 1}
+                  note={note}
+                  tabIndex={id === focusedId ? 0 : -1}
+                  onFocus={() => {
+                    if (id !== chosenId) setFocused(id);
+                  }}
+                  selected={on}
+                  selecting={count > 0}
+                  joinPrev={on && isSelectedAt(item.index - 1)}
+                  joinNext={on && isSelectedAt(item.index + 1)}
+                  onSelect={(shift) => range.toggle(id, shift)}
+                  onOpen={onOpen && (() => onOpen(note))}
+                  onOpenEntity={onOpenEntity}
+                />
+              }
             />
           );
         })}

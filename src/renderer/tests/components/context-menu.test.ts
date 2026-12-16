@@ -1,18 +1,13 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { act, createElement, type MouseEvent as ReactMouseEvent } from 'react';
+import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuTrigger,
-} from '@renderer/components/ui/ContextMenu';
+import { ContextMenuItem, ItemContextMenu } from '@renderer/components/ui/ContextMenu';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-// An area over many items opens the menu on an item, and not at all on the space between them,
-// where its `onContextMenu` calls `preventDefault`.
+// Each item of a list is its own trigger: a right-click on a row opens that row's menu, and one on
+// the space around the rows opens none.
 
 let container: HTMLDivElement;
 let root: Root;
@@ -28,49 +23,57 @@ afterEach(() => {
   container.remove();
 });
 
-function draw() {
+function draw(rows: { name: string; menu: boolean }[]) {
   act(() =>
     root.render(
       createElement(
-        ContextMenu,
-        null,
-        createElement(
-          ContextMenuTrigger,
-          {
-            render: createElement('div', { 'data-testid': 'region' }),
-            onContextMenu: (event: ReactMouseEvent) => {
-              if (!(event.target as Element).closest('[data-row]')) event.preventDefault();
-            },
-          },
-          createElement('div', { 'data-row': '' }, 'Row'),
+        'div',
+        { 'data-testid': 'list', style: { height: 400 } },
+        rows.map(({ name, menu }) =>
+          createElement(ItemContextMenu, {
+            key: name,
+            render: createElement('div', { 'data-row': name }, name),
+            menu: menu ? createElement(ContextMenuItem, null, `Open ${name}`) : undefined,
+          }),
         ),
-        createElement(ContextMenuContent, null, createElement(ContextMenuItem, null, 'Open')),
       ),
     ),
   );
 }
 
-const rightClick = (element: Element) =>
+async function rightClick(element: Element) {
   act(() => {
     element.dispatchEvent(
       new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 }),
     );
   });
+  await act(async () => {});
+}
 
 const menu = () => document.body.querySelector('[role="menu"]');
+const row = (name: string) => container.querySelector(`[data-row="${name}"]`)!;
 
-describe('ContextMenuTrigger', () => {
-  it('opens the menu on an item', async () => {
-    draw();
-    rightClick(container.querySelector('[data-row]')!);
-    await act(async () => {});
-    expect(menu()).not.toBeNull();
+describe('ItemContextMenu', () => {
+  it("opens the right-clicked item's own menu", async () => {
+    draw([
+      { name: 'First', menu: true },
+      { name: 'Second', menu: true },
+    ]);
+    await rightClick(row('Second'));
+    const items = [...menu()!.querySelectorAll('[role="menuitem"]')].map((el) => el.textContent);
+    expect(items).toEqual(['Open Second']);
   });
 
-  it("doesn't open where its onContextMenu called preventDefault", async () => {
-    draw();
-    rightClick(container.querySelector('[data-testid="region"]')!);
-    await act(async () => {});
+  it('opens nothing on the space around the items', async () => {
+    draw([{ name: 'First', menu: true }]);
+    await rightClick(container.querySelector('[data-testid="list"]')!);
+    expect(menu()).toBeNull();
+  });
+
+  it('draws an item with no menu as it is', async () => {
+    draw([{ name: 'First', menu: false }]);
+    expect(row('First').parentElement?.dataset.testid).toBe('list');
+    await rightClick(row('First'));
     expect(menu()).toBeNull();
   });
 });

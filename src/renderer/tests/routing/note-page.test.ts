@@ -465,14 +465,14 @@ describe('the note page', () => {
     expect(main.callsTo('tasks.list').length).toBeGreaterThan(0);
   });
 
-  it('opens a task’s menu on a right-click of its row, the list itself being the right-click area', async () => {
+  it('opens a task’s menu on a right-click of its row, the row itself being the right-click area', async () => {
     const { main } = notePage();
     const list = await openTasks();
     const row = list.querySelector('[data-task-id="tsk_pkce"]')!;
     rightClick(row);
     const favorite = await menuItem('Favorite');
-    // the trigger is the popover's list, not a wrapper of its own around it
-    expect(list.hasAttribute('data-popup-open')).toBe(true);
+    // the trigger is the row, not a wrapper of its own around it
+    expect(row.hasAttribute('data-popup-open')).toBe(true);
     click(favorite);
     await eventually(() =>
       expect(main.callsTo('tasks.setFavorite').map((call) => call.input)).toEqual([

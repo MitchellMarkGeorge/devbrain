@@ -1,15 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import type { TaskId } from '@common/ids';
-import type { TaskListItem, TaskTreeItem } from '@common/types';
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuTrigger,
-  TaskList,
-  type TaskListGroup,
-  type TaskListHandle,
-} from '@renderer/components';
+import type { TaskTreeItem } from '@common/types';
+import { TaskList, type TaskListGroup, type TaskListHandle } from '@renderer/components';
 import { KeyScope, useCommandShortcut, useListCommands, type ListPicker } from '@renderer/keyboard';
 import { parentsIn, subtasksShown, visibleRows, withSubtrees } from '../../lib/tree';
 import { subtreeQuery } from '../../api/queries';
@@ -65,7 +58,7 @@ const subtreeRowsOf = (results: readonly { data?: TaskTreeItem[] }[]) =>
 /**
  * A `TaskList` as the tasks pages mount it: in an ambient `list` key scope with the list keys
  * (open, status, favorite, trash, on the selection or the focused row), which work on arriving at
- * the page, wherever focus was left outside another region; the row's right-click menu, and the
+ * the page, wherever focus was left outside another region; each row's right-click menu, and the
  * selection bar over its bottom. Status changes from a row are optimistic.
  *
  * Its rows are core's tree, each subtask under its parent. A parent shows or hides its subtasks
@@ -80,8 +73,6 @@ export function TaskListFrame(props: TaskListFrameProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   // the selection bar's picker that is open: its button's, or its key's (S P D M)
   const [picker, setPicker] = useState<ListPicker | null>(null);
-  // the task whose row was right-clicked: the context menu is drawn for it
-  const [contextMenuTask, setContextMenuTask] = useState<TaskListItem | null>(null);
   // what the user chose for each parent, by id: its subtasks shown (true) or hidden (false). A
   // parent with no entry has its default (`subtasksShown`)
   const {
@@ -210,71 +201,60 @@ export function TaskListFrame(props: TaskListFrameProps) {
     onOpenEntity: openEntity,
     onDueDateChange: (task: { id: string }, date: Date) =>
       actions.setDueDate(taskRowsFor([task]), date),
+    rowMenu: (task: { id: string }) => {
+      const row = rowsById.get(task.id);
+      if (!row) return null;
+      const shown = subtasksShownFor(task.id);
+      return (
+        <TaskMenuItems
+          task={row}
+          actions={actions}
+          onOpen={() => openEntity({ id: task.id })}
+          subtasks={
+            shown === undefined
+              ? undefined
+              : { shown, onToggle: () => setSubtasksShown(task.id, !shown) }
+          }
+        />
+      );
+    },
   };
 
   return (
-    <ContextMenu>
-      <ContextMenuTrigger
-        render={<div className={styles.region} />}
-        onContextMenu={(event) => {
-          const row = (event.target as Element).closest<HTMLElement>('[data-task-id]');
-          const task = row ? (rowsById.get(row.dataset.taskId ?? '') ?? null) : null;
-          setContextMenuTask(task);
-          if (!task) event.preventDefault();
-        }}
-      >
-        {/* the bar is outside the list's key scope: keys on its buttons (↵ on Clear) are theirs */}
-        <KeyScope name="list" ambient commands={keys} render={<div className={styles.region} />}>
-          {/*
-           * The router keeps a list's place under its scroller's place in the DOM, unless it is
-           * named; the grouped list's scroller is where the plain list's is, so each is named and
-           * never takes the other's place (docs/renderer/routing.md, "Scrolling")
-           */}
-          {groups ? (
-            <TaskList
-              {...sharedListProps}
-              data-scroll-restoration-id="grouped-task-list"
-              groups={groups.map((group, i) => ({ ...group, tasks: visibleLists[i] }))}
-              selecting={selectedIds.length > 0}
-            />
-          ) : (
-            <TaskList
-              {...sharedListProps}
-              data-scroll-restoration-id="task-list"
-              tasks={visibleLists[0]}
-            />
-          )}
-        </KeyScope>
-        <TasksSelectionBar
-          tasks={taskRowsFor(selectedIds.map((id) => ({ id })))}
-          actions={actions}
-          picker={picker}
-          onPickerChange={setPicker}
-          onClear={() => {
-            setSelectedIds([]);
-            // the bar is going: focus back to the list's focused row
-            listRef.current?.moveFocus(0);
-          }}
-        />
-      </ContextMenuTrigger>
-      <ContextMenuContent>
-        {contextMenuTask && (
-          <TaskMenuItems
-            task={rowsById.get(contextMenuTask.id) ?? contextMenuTask}
-            actions={actions}
-            onOpen={() => openEntity({ id: contextMenuTask.id })}
-            subtasks={
-              parentIds.has(contextMenuTask.id)
-                ? {
-                    shown: subtasksShownFor(contextMenuTask.id) ?? false,
-                    onToggle: () =>
-                      setSubtasksShown(contextMenuTask.id, !subtasksShownFor(contextMenuTask.id)),
-                  }
-                : undefined
-            }
+    <div className={styles.region}>
+      {/* the bar is outside the list's key scope: keys on its buttons (↵ on Clear) are theirs */}
+      <KeyScope name="list" ambient commands={keys} render={<div className={styles.region} />}>
+        {/*
+         * The router keeps a list's place under its scroller's place in the DOM, unless it is
+         * named; the grouped list's scroller is where the plain list's is, so each is named and
+         * never takes the other's place (docs/renderer/routing.md, "Scrolling")
+         */}
+        {groups ? (
+          <TaskList
+            {...sharedListProps}
+            data-scroll-restoration-id="grouped-task-list"
+            groups={groups.map((group, i) => ({ ...group, tasks: visibleLists[i] }))}
+            selecting={selectedIds.length > 0}
+          />
+        ) : (
+          <TaskList
+            {...sharedListProps}
+            data-scroll-restoration-id="task-list"
+            tasks={visibleLists[0]}
           />
         )}
-      </ContextMenuContent>
-    </ContextMenu>
+      </KeyScope>
+      <TasksSelectionBar
+        tasks={taskRowsFor(selectedIds.map((id) => ({ id })))}
+        actions={actions}
+        picker={picker}
+        onPickerChange={setPicker}
+        onClear={() => {
+          setSelectedIds([]);
+          // the bar is going: focus back to the list's focused row
+          listRef.current?.moveFocus(0);
+        }}
+      />
+    </div>
   );
 }

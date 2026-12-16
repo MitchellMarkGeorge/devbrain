@@ -531,6 +531,17 @@ describe('the list view', () => {
 });
 
 describe('a row’s menu', () => {
+  it('opens a row’s menu on the row, and none on the space below the rows', async () => {
+    tasksPage();
+    await eventually(() => expect(row('Plan the launch')).toBeDefined());
+    rightClick(row('Plan the launch')!.closest('[role="grid"]'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    rightClick(row('Plan the launch')!);
+    await menuItem('Favorite');
+    expect(document.querySelector('[data-popup-open]')).toBe(row('Plan the launch'));
+  });
+
   it('offers the date picker’s quick picks, and the picker itself from “Pick a date…”', async () => {
     const { main } = tasksPage();
     await eventually(() => expect(row('Plan the launch')).toBeDefined());

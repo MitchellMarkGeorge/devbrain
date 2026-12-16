@@ -4,7 +4,7 @@ import { ProjectList, type ProjectListGroup, type ProjectListHandle } from '@ren
 import { KeyScope, useListCommands, type ListPicker } from '@renderer/keyboard';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { useProjectActions } from '../../hooks/use-project-actions';
-import { ProjectsContextMenu } from './ProjectsContextMenu';
+import { ProjectMenuItems } from './ProjectMenuItems';
 import { PROJECT_PICKERS, ProjectsSelectionBar } from './ProjectsSelectionBar';
 import styles from './ProjectsView.module.css';
 
@@ -19,7 +19,7 @@ export type ProjectListFrameProps = {
 /**
  * A `ProjectList` as the projects page mounts it, as the tasks pages mount theirs
  * (`TaskListFrame`): in an ambient `list` key scope with the list keys (↵ open, S status, D due, F
- * favorite, ⌘⌫ trash, on the selection or the focused row), the right-click menu, and the selection
+ * favorite, ⌘⌫ trash, on the selection or the focused row), each row's right-click menu, and the selection
  * bar floating over its bottom. Flat, or grouped by status (the All view), where a row leaves its
  * status pill out as its heading names it.
  */
@@ -58,14 +58,11 @@ export function ProjectListFrame({ projects, groups, onEndReached }: ProjectList
     onSelectedChange: setSelected,
     onOpen: (project: ProjectListItem) => openEntity({ id: project.id }),
     onEndReached,
+    rowMenu: (project: ProjectListItem) => <ProjectMenuItems project={project} actions={actions} />,
   };
 
   return (
-    <ProjectsContextMenu
-      projects={listed}
-      actions={actions}
-      render={<div className={styles.region} />}
-    >
+    <div className={styles.region}>
       {/* the bar is outside the list's key scope: keys on its buttons (↵ on Clear) are theirs */}
       <KeyScope name="list" ambient commands={keys} render={<div className={styles.region} />}>
         {groups ? (
@@ -90,6 +87,6 @@ export function ProjectListFrame({ projects, groups, onEndReached }: ProjectList
           list.current?.moveFocus(0);
         }}
       />
-    </ProjectsContextMenu>
+    </div>
   );
 }

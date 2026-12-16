@@ -21,6 +21,7 @@ import { SIZE, SPACING } from '@renderer/styles/tokens';
 import { rowWithFocus, useRangeSelection } from '../../lib/selection';
 import { ScrollArea } from '../../ui/ScrollArea';
 import { ProjectRow, type ProjectRowData } from '../ProjectRow';
+import { ItemContextMenu } from '../../ui/ContextMenu';
 import styles from './ProjectList.module.css';
 
 /**
@@ -62,6 +63,11 @@ export interface ProjectListProps<Project extends ProjectListRow = ProjectListRo
   onEndReached?: () => void;
   /** default 20 */
   endReachedThreshold?: number;
+  /**
+   * the items of a row's right-click menu (`ContextMenuItem`s), drawn only while it is open; each
+   * row is its own trigger, so the space between and below them has none
+   */
+  rowMenu?: (project: Project) => ReactNode;
   /** opens a project: a click on its row, or Enter */
   onOpen?: (project: Project) => void;
   /** the selected rows' ids, when controlled */
@@ -123,8 +129,8 @@ function entriesOf<Project extends ProjectListRow>(
  * its rows in the one list and sticks to the top as `TaskList`'s do. Rows select as `TaskList`'s do: a checkbox on hover and focus, on every row while
  * anything is selected, and selected rows next to each other join into one block. The page draws
  * the `SelectionBar`. Focus and selection are kept as project ids, so they survive a row scrolling
- * out of view, and the list is one tab stop. Each row carries `data-project-id`, for a page's
- * right-click menu to find its project.
+ * out of view, and the list is one tab stop. Each row carries `data-project-id`, and is the
+ * trigger of its own right-click menu (`rowMenu`).
  */
 function ProjectListInner<Project extends ProjectListRow>(
   {
@@ -134,6 +140,7 @@ function ProjectListInner<Project extends ProjectListRow>(
     rowCount,
     onEndReached,
     endReachedThreshold,
+    rowMenu,
     onOpen,
     focusedId: focusedIdProp,
     onFocusedIdChange,
@@ -347,29 +354,34 @@ function ProjectListInner<Project extends ProjectListRow>(
           const { project, id } = entry;
           const on = isSelectedAt(item.index);
           return (
-            <ProjectRow
+            <ItemContextMenu
               key={item.key}
-              ref={(el) => {
-                virtualizer.measureElement(el);
-                if (el) rows.current.set(id, el);
-                else rows.current.delete(id);
-              }}
-              data-index={item.index}
-              data-project-id={id}
-              aria-rowindex={item.index + 1}
-              project={project}
-              stats={project.stats}
-              showStatus={showStatus}
-              tabIndex={id === focusedId ? 0 : -1}
-              onFocus={() => {
-                if (id !== chosenId) setFocused(id);
-              }}
-              selected={on}
-              selecting={count > 0}
-              joinPrev={on && isSelectedAt(item.index - 1)}
-              joinNext={on && isSelectedAt(item.index + 1)}
-              onSelect={(shift) => range.toggle(id, shift)}
-              onOpen={onOpen && (() => onOpen(project))}
+              menu={rowMenu?.(project)}
+              render={
+                <ProjectRow
+                  ref={(el) => {
+                    virtualizer.measureElement(el);
+                    if (el) rows.current.set(id, el);
+                    else rows.current.delete(id);
+                  }}
+                  data-index={item.index}
+                  data-project-id={id}
+                  aria-rowindex={item.index + 1}
+                  project={project}
+                  stats={project.stats}
+                  showStatus={showStatus}
+                  tabIndex={id === focusedId ? 0 : -1}
+                  onFocus={() => {
+                    if (id !== chosenId) setFocused(id);
+                  }}
+                  selected={on}
+                  selecting={count > 0}
+                  joinPrev={on && isSelectedAt(item.index - 1)}
+                  joinNext={on && isSelectedAt(item.index + 1)}
+                  onSelect={(shift) => range.toggle(id, shift)}
+                  onOpen={onOpen && (() => onOpen(project))}
+                />
+              }
             />
           );
         })}

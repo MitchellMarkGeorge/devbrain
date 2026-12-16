@@ -13,6 +13,8 @@ export {
   ContextMenuSubContent,
   ContextMenuSubTrigger,
   ContextMenuTrigger,
+  ItemContextMenu,
   type ContextMenuContentProps,
   type ContextMenuTriggerProps,
+  type ItemContextMenuProps,
 } from './ContextMenu';

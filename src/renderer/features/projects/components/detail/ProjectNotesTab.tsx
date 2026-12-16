@@ -4,9 +4,6 @@ import { Add } from '@renderer/components/ui/icons';
 import type { NoteListItem, Project } from '@common/types';
 import {
   Button,
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuTrigger,
   EmptyIllustration,
   EmptyState,
   Inert,
@@ -76,8 +73,6 @@ function ProjectNotesList({ project, onNewNote }: { project: Project; onNewNote:
   const actions = useNoteActions();
   const openEntity = useOpenEntity();
   const list = useRef<NoteListHandle<NoteListItem>>(null);
-  // the note whose row was right-clicked: the menu is drawn for it
-  const [menuNote, setMenuNote] = useState<NoteListItem | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const selectedNotes = notes.filter((note) => selected.includes(note.id));
   // the selection bar's picker that is open: its button's, or its key's (M)
@@ -115,53 +110,40 @@ function ProjectNotesList({ project, onNewNote }: { project: Project; onNewNote:
   }
 
   return (
-    <ContextMenu>
-      <ContextMenuTrigger
-        render={<div className={styles.region} />}
-        onContextMenu={(event) => {
-          const row = (event.target as Element).closest<HTMLElement>('[data-note-id]');
-          const note = row ? (byId.get(row.dataset.noteId ?? '') ?? null) : null;
-          setMenuNote(note);
-          if (!note) event.preventDefault();
-        }}
-      >
-        {/* the bar is outside the list's key scope: keys on its buttons (↵ on Clear) are theirs */}
-        <KeyScope name="list" ambient commands={keys} render={<div className={styles.region} />}>
-          <NoteList
-            ref={list}
-            notes={rows}
-            aria-label="Notes"
-            data-scroll-restoration-id="project-note-list"
-            selected={selected}
-            onSelectedChange={setSelected}
-            onOpen={open}
-            onOpenEntity={openEntity}
-            onEndReached={() => {
-              if (query.hasNextPage && !query.isFetchingNextPage) query.fetchNextPage();
-            }}
-          />
-        </KeyScope>
-        <NotesSelectionBar
-          notes={selectedNotes}
-          actions={actions}
-          picker={picker}
-          onPickerChange={setPicker}
-          onClear={() => {
-            setSelected([]);
-            // the bar is going: focus back to the list's focused row
-            list.current?.moveFocus(0);
+    <div className={styles.region}>
+      {/* the bar is outside the list's key scope: keys on its buttons (↵ on Clear) are theirs */}
+      <KeyScope name="list" ambient commands={keys} render={<div className={styles.region} />}>
+        <NoteList
+          ref={list}
+          notes={rows}
+          aria-label="Notes"
+          data-scroll-restoration-id="project-note-list"
+          selected={selected}
+          onSelectedChange={setSelected}
+          onOpen={open}
+          onOpenEntity={openEntity}
+          rowMenu={(row) => {
+            const note = byId.get(row.id);
+            return (
+              note && <NoteMenuItems note={note} actions={actions} onOpen={() => open(note)} />
+            );
+          }}
+          onEndReached={() => {
+            if (query.hasNextPage && !query.isFetchingNextPage) query.fetchNextPage();
           }}
         />
-      </ContextMenuTrigger>
-      <ContextMenuContent>
-        {menuNote && (
-          <NoteMenuItems
-            note={byId.get(menuNote.id) ?? menuNote}
-            actions={actions}
-            onOpen={() => open(menuNote)}
-          />
-        )}
-      </ContextMenuContent>
-    </ContextMenu>
+      </KeyScope>
+      <NotesSelectionBar
+        notes={selectedNotes}
+        actions={actions}
+        picker={picker}
+        onPickerChange={setPicker}
+        onClear={() => {
+          setSelected([]);
+          // the bar is going: focus back to the list's focused row
+          list.current?.moveFocus(0);
+        }}
+      />
+    </div>
   );
 }

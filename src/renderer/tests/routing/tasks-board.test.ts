@@ -93,21 +93,27 @@ async function pickedUp(title: string) {
 }
 
 describe('the board', () => {
-  it('opens a card’s menu on a right-click, the board itself being the right-click area', async () => {
+  it('opens a card’s menu on a right-click, the card itself being the right-click area', async () => {
     const { main } = board();
     await eventually(() => expect(card('Build the page')).toBeDefined());
     rightClick(card('Build the page')!);
     const favorite = await menuItem('Favorite');
-    // one element is the board, its key scope and the right-click area: the columns are its own
-    const trigger = document.querySelector('[data-popup-open]')!;
-    expect(trigger.getAttribute('data-key-scope')).toBe('board');
-    expect(trigger.querySelectorAll(':scope > section[aria-label]')).toHaveLength(2);
+    expect(document.querySelector('[data-popup-open]')).toBe(card('Build the page'));
     click(favorite);
     await eventually(() =>
       expect(main.callsTo('tasks.setFavorite').map((call) => call.input)).toEqual([
         { id: 'tsk_build', favorite: true },
       ]),
     );
+  });
+
+  it('opens no menu on a right-click of the space around the cards', async () => {
+    board();
+    await eventually(() => expect(card('Build the page')).toBeDefined());
+    rightClick(document.querySelector('[data-key-scope="board"]'));
+    rightClick(document.querySelector('section[aria-label="In progress"]'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(document.querySelector('[role="menu"]')).toBeNull();
   });
 
   it('shows the open statuses as columns, each with its tasks', async () => {
