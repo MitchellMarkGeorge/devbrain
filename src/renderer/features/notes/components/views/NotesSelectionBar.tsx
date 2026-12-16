@@ -26,7 +26,7 @@ export interface NotesSelectionBarProps {
 const ABOVE = { side: 'top', align: 'start', sideOffset: 8 } as const;
 
 /**
- * The selection bar over the notes list, as the tasks list's (Proposals/Quiet/Notes, "two
+ * The selection bar over the notes list, as the tasks list's (pages.md "Notes", "two
  * selected"): the count, then Move (to a project; `m` opens it), Favorite (`f`) and Trash (⌘⌫) for
  * every selected note, each with its key, and clear. All three are shown, so it has no "more"
  * menu. A note has no status, priority or due date, so those aren't offered.

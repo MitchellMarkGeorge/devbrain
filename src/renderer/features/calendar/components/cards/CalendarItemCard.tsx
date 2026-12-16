@@ -73,7 +73,7 @@ export interface CalendarItemCardProps {
 }
 
 /**
- * The card a click on the calendar opens beside what was clicked (Proposals/Quiet/Calendar, "an
+ * The card a click on the calendar opens beside what was clicked (pages.md "Calendar (week)", "an
  * event's card", "a task's card"): a `CalendarCard` in a `Popover` anchored to the block. A look,
  * not a sheet: it has no URL param and no history entry. It keeps focus while open (Base UI's
  * `modal="trap-focus"`: Tab goes round its buttons), as it has no trigger to give it back to;

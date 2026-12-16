@@ -4,7 +4,7 @@ import { SettingSelect, SettingSwitch, SettingToggle, type Option } from './cont
 import { useSetSetting } from '../hooks/use-set-setting';
 import { useSettings } from '@renderer/shared/hooks/use-settings';
 
-// Settings › Tasks and › Calendar (Proposals/Quiet/Settings): each row writes its one setting
+// Settings › Tasks and › Calendar (pages.md "Settings"): each row writes its one setting
 // through `settings.set`, optimistically.
 
 type Tasks = AppSettings['tasks'];

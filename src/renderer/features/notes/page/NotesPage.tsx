@@ -6,7 +6,7 @@ import { NotesHeader } from '../components/views/NotesToolbar';
 import { NotesView } from '../components/views/NotesViews';
 
 /**
- * The notes page (`/app/$workspaceId/notes`, Proposals/Quiet/Notes): the header (New note, Filter
+ * The notes page (`/app/$workspaceId/notes`, pages.md "Notes"): the header (New note, Filter
  * and Display, the filters that are set) over the notes grouped by when they were last edited, the
  * plain list or the cards, each reading its state from the URL.
  */

@@ -16,7 +16,7 @@ import type { Swatch } from '../../types';
 import { DemoSettingsSidebar, ScreenFrame, type SettingsSectionName } from '../Shell/AppFrame';
 
 /*
- * Settings as the app draws it (Proposals/Quiet/Settings is the design). The settings' sidebar
+ * Settings as the app draws it (pages.md "Settings" is the design). The settings' sidebar
  * takes the app's place: Back to app, then the sections the open workspace owns (Current
  * workspace) apart from those every workspace shares (All workspaces). A section's page is a 640px
  * column, 48px down (`PageContent layout="settings"`): its 24px title, what it covers 6px under it,

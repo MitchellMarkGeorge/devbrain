@@ -29,7 +29,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * The notes page as Quiet draws it (Proposals/Quiet/Notes): New note, Filter and Display in the
+ * The notes page as Quiet draws it (pages.md "Notes"): New note, Filter and Display in the
  * header, then the notes grouped by when they were last edited, one 36px row each.
  */
 export const NotesList: Story = {

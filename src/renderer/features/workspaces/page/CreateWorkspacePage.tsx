@@ -18,7 +18,7 @@ import { useHistoryPosition } from '@renderer/shared/hooks/use-history-position'
 import styles from './CreateWorkspacePage.module.css';
 
 /**
- * Create workspace (`/workspaces/new`, Figma 7175:20087; Proposals/Quiet/Onboarding): a page of its
+ * Create workspace (`/workspaces/new`, Figma 7175:20087; pages.md "Onboarding"): a page of its
  * own, from Welcome and from the workspace menu: the workspace's tile in place of the mark, then
  * one bare form in the narrow column (a name, a colour, Create workspace as wide as it). Creating
  * goes to the new workspace, in place of this page in the history, which opens it under the

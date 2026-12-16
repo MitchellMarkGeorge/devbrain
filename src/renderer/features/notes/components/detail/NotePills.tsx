@@ -108,7 +108,7 @@ function AddLinkPill({
 }
 
 /**
- * The pills under a note's title (Proposals/Quiet/Notes, "Note"): its project (or "+ Add to
+ * The pills under a note's title (pages.md "Note page"): its project (or "+ Add to
  * project"); the task or event it belongs to; its tasks (a ring and "1/3", opening them in a
  * popover); what mentions it ("4 mentions"); and "+ Link". The note's page and its sheet draw the
  * same row, except that a sheet showing the note's event above the pills (its meeting card) leaves

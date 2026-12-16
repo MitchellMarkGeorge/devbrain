@@ -1,0 +1,10 @@
+<!--
+  The cascade layers' order, before any stylesheet. layers.css declares it too (imported first by
+  preview.tsx), but a static build emits some components' stylesheets ahead of the preview's, and
+  the first mention of a layer fixes its place: without this, `reset` outranks `components` there
+  and components lose their margins and `display` (Home drew both logomarks). The app's build
+  needs nothing: its entry stylesheet starts with layers.css.
+-->
+<style>
+  @layer reset, vendor, components, overrides;
+</style>

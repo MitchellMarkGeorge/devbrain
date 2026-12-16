@@ -53,7 +53,7 @@ const ENTRIES: readonly Entry[] = [
 
 /**
  * Integrations (`/app/$workspaceId/settings/integrations`, a section of the settings under Current
- * workspace; Proposals/Quiet/Settings, Integrations): each integration once, connected or not, in
+ * workspace; pages.md "Settings", Integrations): each integration once, connected or not, in
  * groups by what it brings in. A row says whose it is and how it's doing, or what it brings and
  * Connect, and opens the integration's page, where its accounts are; one that needs you carries
  * its fix (Reconnect). All / Connected and the search narrow it, on the client: there are

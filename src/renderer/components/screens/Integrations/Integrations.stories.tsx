@@ -26,7 +26,7 @@ import { PageContent } from '../../shell/Page';
 import { DemoSettingsSidebar, ScreenFrame } from '../Shell/AppFrame';
 
 /*
- * Settings › Integrations in two levels (Proposals/Quiet/Settings): an index listing each
+ * Settings › Integrations in two levels (pages.md "Settings"): an index listing each
  * integration once, in groups by what it brings in, and a page for each, with its accounts and
  * what it brings in, as the app draws them (features/integrations): the settings' 640px column, All /
  * Connected and the search over the index, and "‹ Integrations" back from a page.

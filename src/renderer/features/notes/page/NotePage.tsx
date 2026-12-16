@@ -35,7 +35,7 @@ import { NotePageLoading } from './NotePageLoading';
 import { LoadError } from '@renderer/shared/components/LoadError';
 
 /**
- * A note's page (`/app/$workspaceId/notes/$noteId`, Proposals/Quiet/Notes "Note"): the document
+ * A note's page (`/app/$workspaceId/notes/$noteId`, pages.md "Note page"): the document
  * alone in a 680px column. The title (renamed as it's left), "Edited …", the pills (its project, its
  * link, the tasks made from it, what mentions it, each list in a popover, and "+ Link"), then the
  * body in the rich text editor (saved as you type).

@@ -57,7 +57,7 @@
   font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
 }
 
-/* the index (Proposals/Quiet/Settings, Integrations): All / Connected, and the search at the end */
+/* the index (pages.md "Settings", Integrations): All / Connected, and the search at the end */
 .indexBar {
   display: flex;
   align-items: center;

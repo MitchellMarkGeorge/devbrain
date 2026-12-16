@@ -59,7 +59,7 @@ export interface ToScheduleProps {
 }
 
 /**
- * "To schedule n" (Proposals/Quiet/Calendar): a header button whose popover lists every open task
+ * "To schedule n" (pages.md "Calendar (week)"): a header button whose popover lists every open task
  * waiting for time, by when it's due, with the app's task search (any open task it finds). A row is dragged onto the grid, which gives
  * the task an hour where it's let go (the page's `onDrop`): the popover fades out while the drag is
  * on, so the grid under it takes the row, and comes back after the drop without closing. A click
