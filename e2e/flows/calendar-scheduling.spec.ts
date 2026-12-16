@@ -160,28 +160,20 @@ test('tasks: schedule time for a task in the dialog, and unschedule it there', a
   // a click on empty grid schedules an hour for the task
   const grid = (await dialog.locator('[data-view="week"]').boundingBox())!;
   await window.mouse.click(grid.x + grid.width * 0.6, grid.y + grid.height * 0.6);
-  // the bar's total names it
-  const total = dialog.getByTestId('schedule-time-count');
-  await expect(total).toHaveText('1 hr scheduled');
+  await expect(dialog.getByTestId('schedule-time-block')).toHaveCount(1);
   // its time on the grid (the all-day row's chip with its name is its due day, which stays put)
   const time = dialog.locator('[data-view="week"]').getByText('Write release notes').last();
   await expect(time).toBeVisible();
-  // its own time moves: dragged down an hour, its row under the total names the new hours
-  await total.click();
-  const chip = window.getByTestId('schedule-time-block');
+  // its own time moves: dragged down an hour, its row in the column names the new hours
+  const chip = dialog.getByTestId('schedule-time-block');
   const before = await chip.textContent();
-  await window.keyboard.press('Escape');
-  await expect(chip).toBeHidden();
   const box = (await time.boundingBox())!;
   await window.mouse.move(box.x + box.width / 2, box.y + 6);
   await window.mouse.down();
   await window.mouse.move(box.x + box.width / 2, box.y + 30, { steps: 4 });
   await window.mouse.move(box.x + box.width / 2, box.y + 54, { steps: 4 });
   await window.mouse.up();
-  await total.click();
   await expect(chip).not.toHaveText(before!);
-  await window.keyboard.press('Escape');
-  await expect(chip).toBeHidden();
   // the task's pill, behind the dialog, names the time and keeps its list shut
   await expect(window.getByTestId('task-scheduled')).not.toHaveText('Schedule time');
   await expect(window.getByTestId('scheduled-times')).toBeHidden();
@@ -192,7 +184,7 @@ test('tasks: schedule time for a task in the dialog, and unschedule it there', a
   await expect(dialog).toContainText('Nothing scheduled');
 
   await window.mouse.click(grid.x + grid.width * 0.4, grid.y + grid.height * 0.5);
-  await expect(total).toHaveText('1 hr scheduled');
+  await expect(dialog.getByTestId('schedule-time-block')).toHaveCount(1);
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(dialog).toBeHidden();
   // the page behind is the task's still, its property now naming the time
@@ -207,7 +199,7 @@ test('tasks: schedule time for a task in the dialog, and unschedule it there', a
   await window.getByRole('main').getByRole('button', { name: 'Add property' }).click();
   await window.getByRole('menuitem', { name: 'Schedule time' }).click();
   await window.mouse.click(grid.x + grid.width * 0.4, grid.y + grid.height * 0.5);
-  await expect(total).toHaveText('1 hr scheduled');
+  await expect(dialog.getByTestId('schedule-time-block')).toHaveCount(1);
   await expect(window.getByTestId('scheduled-times')).toBeHidden();
 });
 
@@ -237,15 +229,13 @@ test('tasks: schedule time from the calendar card, then a free hour from the key
   await expect(dialog).toContainText('Write release notes');
   await expect(card).toBeHidden();
   expect(window.url()).toBe(url);
-  // the next free hour today, drawn on the week: one click takes it
-  const total = dialog.getByTestId('schedule-time-count');
-  await dialog.locator('[data-view="week"]').getByText('Add time').first().click();
-  await expect(total).toHaveText('1 hr scheduled');
+  // the next free hour today, one click
+  await dialog.getByTestId('schedule-time-free').first().click();
+  await expect(dialog.getByTestId('schedule-time-block')).toHaveCount(1);
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(dialog).toBeHidden();
 
-  // from the task's page with the keyboard: "…", Schedule time…, then ↵ opens the task's times
-  // with the next free hour ready, and ↵ again takes it
+  // from the task's page with the keyboard: "…", Schedule time…, then ↵ takes the next free hour
   await goTo(window, 'Tasks');
   await window.getByRole('main').getByText('Write release notes', { exact: true }).click();
   await expect(window).toHaveURL(/\/tasks\/tsk_/);
@@ -254,18 +244,13 @@ test('tasks: schedule time from the calendar card, then a free hour from the key
   await window.getByRole('menuitem', { name: 'Schedule time…' }).focus();
   await window.keyboard.press('Enter');
   await expect(dialog).toBeVisible();
-  await expect(total).toBeFocused();
+  await expect(dialog.getByTestId('schedule-time-free').first()).toBeFocused();
   await window.keyboard.press('Enter');
-  await expect(window.getByTestId('schedule-time-free').first()).toBeFocused();
-  await window.keyboard.press('Enter');
-  await expect(window.getByTestId('schedule-time-block')).toHaveCount(2);
+  await expect(dialog.getByTestId('schedule-time-block')).toHaveCount(2);
   // ⌫ on a time's row unschedules it
-  await window.getByTestId('schedule-time-block').first().getByRole('button').first().focus();
+  await dialog.getByTestId('schedule-time-block').first().getByRole('button').first().focus();
   await window.keyboard.press('Backspace');
-  await expect(window.getByTestId('schedule-time-block')).toHaveCount(1);
-  // Esc shuts the list, then the dialog
-  await window.keyboard.press('Escape');
-  await expect(window.getByTestId('schedule-time-block')).toBeHidden();
+  await expect(dialog.getByTestId('schedule-time-block')).toHaveCount(1);
   await window.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 });

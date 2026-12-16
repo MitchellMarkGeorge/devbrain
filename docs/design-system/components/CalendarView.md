@@ -75,7 +75,6 @@ Each event's look comes from its `extendedProps` (`CalendarViewEventProps`), whi
   dashed), `out-of-office` (a neutral chip all-day, focus time when timed).
 - `tentative`: dashed at 70%, the time line ending with "Maybe" after a gap.
 - `declined`: the whole event at 50%.
-- `muted`: drawn as `declined` (50%), for an item that is only there to plan around: Schedule time draws other tasks' time so, beside the task's own, lifted.
 - `suggested`: a time offered, nobody's yet: a dashed outline (`border-strong`) with nothing in it,
   a "+", its title and its hours in `muted-foreground` (12px, the title medium); `item-hover` and
   `foreground` when pointed at, the focus ring when focused. Give its input `interactive: true`

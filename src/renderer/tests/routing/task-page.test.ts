@@ -171,9 +171,11 @@ describe('the task page', () => {
     click(document.querySelector('button[aria-label="More actions"]'));
     click(await menuItem('Schedule time…'));
     const dialog = () => document.querySelector<HTMLElement>('[data-testid="schedule-time"]');
-    // the bar totals the task's time
+    // the column lists the time as a row, its total in the label
+    const times = () => dialog()?.querySelectorAll('[data-testid="schedule-time-block"]').length;
     const count = () => dialog()?.querySelector('[data-testid="schedule-time-count"]')?.textContent;
-    await eventually(() => expect(count()).toBe('1 min scheduled'));
+    await eventually(() => expect(times()).toBe(1));
+    expect(count()).toBe('1 min');
     const remove = () => dialog()!.querySelector<HTMLElement>('[data-event-remove]');
     await eventually(() => expect(remove()?.getAttribute('aria-label')).toBe('Unschedule'));
 
@@ -183,12 +185,13 @@ describe('the task page', () => {
         { id: 'tbk_today' },
       ]),
     );
-    await eventually(() => expect(count()).toBe('Nothing scheduled'));
+    await eventually(() => expect(times()).toBe(0));
+    expect(dialog()!.textContent).toContain('Nothing scheduled yet');
     // the dialog stays open, for more time to be added
     expect(dialog()).not.toBeNull();
   });
 
-  it('lists every time under the dialog’s total, and a time’s row shows its week', async () => {
+  it('lists every time in the dialog’s column, and a time’s row shows its week', async () => {
     const main = mainWith(store());
     // three weeks on: not on the week the dialog opens on
     const later = new Date(Date.now() + 21 * 86_400_000);
@@ -207,21 +210,17 @@ describe('the task page', () => {
     click(document.querySelector('button[aria-label="More actions"]'));
     click(await menuItem('Schedule time…'));
     const dialog = () => document.querySelector<HTMLElement>('[data-testid="schedule-time"]');
-    // the total opens the task's times, in any week
-    const total = () => dialog()?.querySelector<HTMLElement>('[data-testid="schedule-time-count"]');
-    await eventually(() => expect(total()?.textContent).toBe('1 hr 30 min scheduled'));
-    click(total() ?? null);
-    const chip = () => document.querySelector<HTMLElement>('[data-testid="schedule-time-block"]');
+    const chip = () => dialog()?.querySelector<HTMLElement>('[data-testid="schedule-time-block"]');
     await eventually(() => expect(chip()?.textContent).toContain('10:00 AM – 11:30 AM'));
+    expect(dialog()!.querySelector('[data-testid="schedule-time-count"]')!.textContent).toBe(
+      '1 hr 30 min',
+    );
     // on the week shown, nothing of it: its block is drawn once its week is
     const block = () => dialog()!.querySelector('[data-view="week"] [data-event-remove]');
     expect(block()).toBeNull();
     click(chip()!.querySelector('button'));
     await eventually(() => expect(block()).not.toBeNull());
-    // the list shut over the week; open again, the row is marked
-    await eventually(() => expect(chip()).toBeNull());
-    click(total() ?? null);
-    await eventually(() => expect(chip()?.getAttribute('aria-current')).toBe('true'));
+    expect(chip()!.getAttribute('aria-current')).toBe('true');
   });
 
   it('schedules a free hour from the dialog, a picked time, and unschedules with ⌫', async () => {
@@ -231,18 +230,9 @@ describe('the task page', () => {
     click(document.querySelector('button[aria-label="More actions"]'));
     click(await menuItem('Schedule time…'));
     const dialog = () => document.querySelector<HTMLElement>('[data-testid="schedule-time"]');
-    // the total opens the ways to add time without the grid
-    await eventually(() =>
-      expect(dialog()?.querySelector('[data-testid="schedule-time-count"]')?.textContent).toBe(
-        'Nothing scheduled',
-      ),
-    );
-    click(dialog()!.querySelector('[data-testid="schedule-time-count"]'));
-    const list = () => document.querySelector<HTMLElement>('[aria-label="Scheduled times"]');
-    await eventually(() => expect(list()?.textContent).toContain('Nothing scheduled yet'));
     // tomorrow always has one (today's may be over): an hour, from 9 AM on
     const free = () => [
-      ...list()!.querySelectorAll<HTMLElement>('[data-testid="schedule-time-free"]'),
+      ...dialog()!.querySelectorAll<HTMLElement>('[data-testid="schedule-time-free"]'),
     ];
     await eventually(() => expect(free().length).toBeGreaterThan(0));
     const tomorrow = free().at(-1)!;
@@ -257,8 +247,8 @@ describe('the task page', () => {
     expect(input.startAt.getDate()).toBe(new Date(Date.now() + 86_400_000).getDate());
 
     // Pick a time…: the day, the start and the end, then Add
-    click(byText(list()!, 'button', 'Pick a time…'));
-    const pick = () => list()!.querySelector<HTMLElement>('[data-testid="schedule-time-pick"]');
+    click(byText(dialog()!, 'button', 'Pick a time…'));
+    const pick = () => dialog()!.querySelector<HTMLElement>('[data-testid="schedule-time-pick"]');
     await eventually(() => expect(pick()).not.toBeNull());
     expect(pick()!.querySelector('[aria-label^="Start time"]')).not.toBeNull();
     click(byText(pick()!, 'button', 'Add'));
@@ -267,7 +257,7 @@ describe('the task page', () => {
 
     // ⌫ on a time's row unschedules it, as its × does
     const chip = () =>
-      list()!.querySelector<HTMLElement>('[data-testid="schedule-time-block"] button');
+      dialog()!.querySelector<HTMLElement>('[data-testid="schedule-time-block"] button');
     await eventually(() => expect(chip()).not.toBeNull());
     chip()!.focus();
     chip()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true }));

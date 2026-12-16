@@ -147,14 +147,14 @@ These keys work as soon as the page opens, without a click into the list.
 
 ### Schedule time (the dialog)
 
-| Action                                 | Keyboard today                                                                                                                                     | Level |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| Schedule the next free hour            | Opened from the keyboard, focus starts on the total: ↵ opens the task's times, the next free hour focused; ↵ again                                 | Key   |
-| Schedule another free hour, or a time  | In the total's popover: Tab to it, ↵; Pick a time…: Tab through the day, start and end pills, then Add. On the week: Tab to a dashed "Add time", ↵ | Tab   |
-| Show a scheduled time's week           | The total, ↵; Tab to its row, ↵                                                                                                                    | Tab   |
-| Unschedule a time                      | In the total's popover: ⌫ on its row; or Tab to its ×                                                                                              | Key   |
-| Today, the week before and after       | `t`, ← →, anywhere in the dialog                                                                                                                   | Key   |
-| Move or resize the task's time on grid | Drag (only the task's own times move); or unschedule it and pick the time anew                                                                     | Mouse |
+| Action                                 | Keyboard today                                                                                                        | Level |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ----- |
+| Schedule the next free hour            | Opened from the keyboard, focus starts on it: ↵                                                                       | Key   |
+| Schedule another free hour, or a time  | Tab to its card (or its dashed slot on the week), ↵; Pick a time…: Tab through the day, start and end pills, then Add | Tab   |
+| Show a scheduled time's week           | Tab to its card, ↵                                                                                                    | Tab   |
+| Unschedule a time                      | ⌫ on its card; orTab to its ×                                                                                         | Key   |
+| Today, the week before and after       | `t`, ← →, anywhere in the dialog                                                                                      | Key   |
+| Move or resize the task's time on grid | Drag (only the task's own times move); or unschedule it and pick the time anew                                        | Mouse |
 
 ### Home
 

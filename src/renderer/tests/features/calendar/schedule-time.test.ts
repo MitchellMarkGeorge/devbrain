@@ -36,12 +36,11 @@ describe('scheduleItems', () => {
     expect(item).toBe(mine);
   });
 
-  it('fixes events and other tasks’ time in place, other tasks’ dimmed', () => {
+  it('fixes events and other tasks’ time in place, drawn as they are', () => {
     const [fixedEvent, fixedTime] = scheduleItems([event, theirs], TASK, undefined);
     expect(fixedEvent).toMatchObject({ id: 'evt_1', editable: false });
-    expect(fixedEvent.extendedProps).not.toHaveProperty('muted');
     expect(fixedTime).toMatchObject({ id: 'tbk_2', editable: false });
-    expect(fixedTime.extendedProps).toMatchObject({ muted: true, selectionId: 'tsk_other' });
+    expect(fixedTime.extendedProps).toEqual(theirs.extendedProps);
   });
 
   it('puts the task’s due day first, as a chip that doesn’t move', () => {

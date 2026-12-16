@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type RefObject } from 'react';
+import { useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Add, ArrowRight, ChevronDown, Close } from '@renderer/components/ui/icons';
 import type { TaskId, TimeBlockId } from '@common/ids';
@@ -12,9 +12,6 @@ import {
   DialogDescription,
   Icon,
   IconButton,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
   SourcePill,
   StatusIcon,
   durationText,
@@ -48,21 +45,20 @@ export interface ScheduleTimeDialogProps extends ModalProps {
 
 /**
  * Schedule time for one task, over whatever page asked (a task's Scheduled pill, its menu's
- * Schedule time…, the calendar card's Schedule): one panel, the week at its full width. Over it a
- * bar: the task and when it's due, then its total (a popover of every time scheduled for it, in
- * any week, and the ways to add time without the grid) and Done. Under the bar the calendar's own
- * header, then the week: the events and other tasks' time (dimmed) to plan around, the day the task
- * is due in the all-day row, and the next free hours as dashed "Add time" items, each a click to
- * take. A click on empty grid schedules an hour and a drag what was dragged; the task's own times
- * are lifted, move and resize, and have a × that unschedules them. Nothing else on the week moves.
- * Done, × and Esc close it: every change was made as it happened.
+ * Schedule time…, the calendar card's Schedule): the app's frame in small. On the canvas, the
+ * task's column: the task, every time scheduled for it (in any week) as a card, free hours to
+ * take as dashed cards, and Done. On a lifted panel, the week under the calendar's own header, with the events and other
+ * tasks' time (dimmed) to plan around and the day the task is due in the all-day row. A click on
+ * empty grid schedules an hour and a drag what was dragged; the task's own times are lifted, move
+ * and resize, and have a × that unschedules them. Nothing else on the week moves. Done, × and Esc
+ * close it: every change was made as it happened.
  */
 export function ScheduleTimeDialog({ taskId, day, ...modal }: ScheduleTimeDialogProps) {
   // opened from the keyboard (↵ on the pill, the menu item or Schedule, its focus ring showing):
-  // focus starts on the total, so ↵ opens the times with the next free hour ready and ↵ again
-  // schedules it. Opened with a pointer, on the task's heading, so nothing shows a ring
+  // focus starts on the next free hour, so ↵ again schedules it. Opened with a pointer, on the
+  // task's heading, so nothing in the column shows its × or a ring
   const [fromKeyboard] = useState(() => openedFromKeyboard());
-  const total = useRef<HTMLButtonElement>(null);
+  const firstFree = useRef<HTMLButtonElement>(null);
   const head = useRef<HTMLDivElement>(null);
   return (
     <Dialog {...modal}>
@@ -70,15 +66,18 @@ export function ScheduleTimeDialog({ taskId, day, ...modal }: ScheduleTimeDialog
         className={styles.dialog}
         aria-label="Schedule time"
         data-testid="schedule-time"
-        initialFocus={() => (fromKeyboard ? (total.current ?? true) : head.current)}
+        initialFocus={() => (fromKeyboard ? (firstFree.current ?? true) : head.current)}
       >
         <KeyScope name="dialog">
-          <ScheduleTime taskId={taskId} day={day} total={total} head={head} />
+          <ScheduleTime taskId={taskId} day={day} firstFree={firstFree} head={head} />
         </KeyScope>
       </DialogContent>
     </Dialog>
   );
 }
+
+/** Under this window width the dialog (the window less 32px) is under 1,000px: Monday to Friday. */
+const WORK_WEEK_BELOW = 1032;
 
 /** Whether what had focus as the dialog opened shows its keyboard focus ring. */
 function openedFromKeyboard(): boolean {
@@ -93,13 +92,13 @@ function openedFromKeyboard(): boolean {
 function ScheduleTime({
   taskId,
   day,
-  total,
+  firstFree,
   head,
 }: {
   taskId: TaskId;
   day?: Date;
-  /** the total's button, where focus starts when opened from the keyboard */
-  total: RefObject<HTMLButtonElement>;
+  /** the first free hour's row, where focus starts when opened from the keyboard */
+  firstFree: RefObject<HTMLButtonElement>;
   /** the task's heading, where it starts otherwise */
   head: RefObject<HTMLDivElement>;
 }) {
@@ -113,15 +112,13 @@ function ScheduleTime({
   const [date, setDate] = useState(day ?? now);
   // the time whose row was chosen last: its week is shown
   const [current, setCurrent] = useState<TimeBlockId | null>(null);
-  // the popover of the task's times, from its total
-  const [timesOpen, setTimesOpen] = useState(false);
-  const firstFree = useRef<HTMLButtonElement>(null);
-  const free = useFreeTime();
+  const narrow = useNarrowWindow();
 
   const options = settings
     ? rangeOptionsOf(settings, 'week')
     : { firstDay: 1 as const, hideWeekends: false };
-  const shown = visibleRange('week', date, options);
+  const hideWeekends = options.hideWeekends || narrow;
+  const shown = visibleRange('week', date, { ...options, hideWeekends });
   // the events and every task's scheduled time; what is due has no place on a grid of hours
   const { events } = useCalendarItems(calendars, shown, false, true);
 
@@ -129,18 +126,14 @@ function ScheduleTime({
   // each stays where it was let go until the rows read after its save are drawn
   const { pending, track } = usePendingMoves();
   const moveTask = useMoveTask(track);
+  // the free hours offered: cards in the column, and dashed on the week where they are
+  const free = useFreeTime();
   const items = useMemo(
     () => [
       ...withPendingMoves(scheduleItems(events, taskId, task), pending),
-      // the next free hours, each a click (or ↵) to take
       ...suggestedInputs(free),
     ],
     [events, taskId, task, pending, free],
-  );
-  const blocks = blocksQuery.data;
-  const minutes = (blocks ?? []).reduce(
-    (sum, block) => sum + (block.endAt.getTime() - block.startAt.getTime()) / 60_000,
-    0,
   );
 
   const add = (start: Date, end: Date) => {
@@ -171,51 +164,27 @@ function ScheduleTime({
 
   return (
     <KeyScope name="calendar" commands={calendarCommands({ today, step })}>
-      <div className={styles.bar}>
+      <div className={styles.side}>
         <TaskHead
           headRef={head}
           task={task}
           failed={taskQuery.isError}
           onRetry={() => void taskQuery.refetch()}
         />
-        <div className={styles.barEnd}>
-          <Popover open={timesOpen} onOpenChange={setTimesOpen}>
-            <PopoverTrigger
-              ref={total}
-              render={<Button variant="ghost" trailingIcon={ChevronDown} />}
-              data-testid="schedule-time-count"
-            >
-              {blocks === undefined
-                ? 'Scheduled'
-                : minutes > 0
-                  ? `${durationText(minutes)} scheduled`
-                  : 'Nothing scheduled'}
-            </PopoverTrigger>
-            <PopoverContent
-              size="auto"
-              align="end"
-              aria-label="Scheduled times"
-              className={styles.times}
-              // the next free hour is ready for ↵; with none, the popup itself
-              initialFocus={() => firstFree.current ?? true}
-            >
-              <ScheduledTimes
-                blocks={blocks}
-                failed={blocksQuery.isError}
-                retrying={blocksQuery.isFetching}
-                onRetry={() => void blocksQuery.refetch()}
-                current={current}
-                onShow={(block) => {
-                  setCurrent(block.id);
-                  setDate(block.startAt);
-                  // its week is under the popover
-                  setTimesOpen(false);
-                }}
-                onUnschedule={(block) => unschedule(block.id)}
-              />
-              <FreeTime free={free} firstRef={firstFree} onAdd={add} />
-            </PopoverContent>
-          </Popover>
+        <ScheduledTimes
+          blocks={blocksQuery.data}
+          failed={blocksQuery.isError}
+          retrying={blocksQuery.isFetching}
+          onRetry={() => void blocksQuery.refetch()}
+          current={current}
+          onShow={(block) => {
+            setCurrent(block.id);
+            setDate(block.startAt);
+          }}
+          onUnschedule={(block) => unschedule(block.id)}
+        />
+        <FreeTime free={free} firstRef={firstFree} onAdd={add} />
+        <div className={styles.foot}>
           <DialogClose render={<Button variant="primary" />}>Done</DialogClose>
         </div>
       </div>
@@ -239,7 +208,7 @@ function ScheduleTime({
             date={date}
             events={items}
             firstDay={options.firstDay}
-            hideWeekends={options.hideWeekends}
+            hideWeekends={hideWeekends}
             timeFormat={settings?.general.timeFormat}
             selectedEventId={taskId}
             onSelect={schedule}
@@ -257,7 +226,7 @@ function ScheduleTime({
   );
 }
 
-/** The task, as the bar's title: its status and title, then its key and when it's due. */
+/** The task, as the column's title: its status and title, then its key and when it's due. */
 function TaskHead({
   headRef,
   task,
@@ -277,6 +246,7 @@ function TaskHead({
   return (
     // where focus starts when the dialog opens with a pointer
     <div ref={headRef} className={styles.head} tabIndex={-1}>
+      <span className={styles.eyebrow}>Schedule time</span>
       {/* a heading, not the dialog's title: the dialog is named "Schedule time" */}
       <h2 className={styles.task}>
         {task && <StatusIcon status={task.status} size={14} />}
@@ -297,9 +267,10 @@ function TaskHead({
 }
 
 /**
- * Every time scheduled for the task, soonest first, whatever its week: each a plain row (its day,
- * then its hours). Choosing one shows its week (and shuts the popover over it), and its row keeps
- * the hover; its × unschedules it.
+ * Every time scheduled for the task, soonest first, whatever its week: each a card (its day, then
+ * its hours under it), as its block is lifted on the week. Choosing one shows its week and marks
+ * the card; its × unschedules it.
+ * The total is at the label's end.
  */
 function ScheduledTimes({
   blocks,
@@ -320,10 +291,17 @@ function ScheduledTimes({
 }) {
   const format = useFormat('minute');
   const sorted = [...(blocks ?? [])].sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
+  const total = sorted.reduce(
+    (sum, block) => sum + (block.endAt.getTime() - block.startAt.getTime()) / 60_000,
+    0,
+  );
   return (
     <section className={styles.section} aria-labelledby="schedule-time-scheduled">
       <h3 className={styles.label} id="schedule-time-scheduled">
         Scheduled
+        <span className={styles.labelCount} data-testid="schedule-time-count">
+          {blocks === undefined ? '' : total > 0 ? durationText(total) : ''}
+        </span>
       </h3>
       {failed && blocks === undefined && (
         <LoadError
@@ -376,8 +354,9 @@ function ScheduledTimes({
 }
 
 /**
- * Time to add: the next free hour today (it takes ↵: focus starts there as the
- * popover opens) and the first tomorrow, each one click; then "Pick a time…", which
+ * Time to add: the next free hour today (it takes ↵: focus starts there when the dialog was
+ * opened from the keyboard) and the first tomorrow, each a dashed card (as it is
+ * drawn on the week) and one click; then "Pick a time…", which
  * opens the day, the start and the end as pills and Add. A day with no hour left offers none.
  */
 function FreeTime({
@@ -398,7 +377,7 @@ function FreeTime({
         Add time
       </h3>
       {free.map((hour, index) => (
-        <div key={hour.day} className={styles.row}>
+        <div key={hour.day} className={styles.free}>
           <button
             ref={index === 0 ? firstRef : undefined}
             type="button"
@@ -495,3 +474,18 @@ function PickTime({
 
 /** "Tomorrow" after "Due" as "tomorrow"; a date ("Dec 16") as it is, as the calendar card says it */
 const dueWords = (text: string) => (/^[A-Z][a-z]{2} \d/.test(text) ? text : text.toLowerCase());
+
+/** Whether the window is too narrow for the week's seven days in the dialog. */
+function useNarrowWindow(): boolean {
+  return useSyncExternalStore(subscribeNarrow, isNarrow, () => false);
+}
+const NARROW_QUERY = `(max-width: ${WORK_WEEK_BELOW - 1}px)`;
+function isNarrow(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia(NARROW_QUERY).matches;
+}
+function subscribeNarrow(onChange: () => void): () => void {
+  if (typeof window.matchMedia !== 'function') return () => {};
+  const query = window.matchMedia(NARROW_QUERY);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}

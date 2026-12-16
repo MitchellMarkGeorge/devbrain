@@ -9,7 +9,7 @@ import { toTaskInput } from '@renderer/shared/lib/calendar';
 
 /**
  * What the week draws, from the calendar's inputs: the events and other tasks' time stay where
- * they are (other tasks' dimmed, `muted`), the task's own times move and resize, and the day the
+ * they are, drawn as the calendar draws them, the task's own times move and resize, and the day the
  * task is due is its chip in the all-day row, which doesn't move either (its due date is changed
  * from the task).
  */
@@ -19,14 +19,9 @@ export function scheduleItems(
   task: Pick<Task, 'id' | 'title' | 'status' | 'dueDate' | 'external'> | undefined,
 ): EventInput[] {
   const items = inputs.map((input) => {
-    const props = input.extendedProps as { selectionId?: string; kind?: string } | undefined;
+    const props = input.extendedProps as { selectionId?: string } | undefined;
     if (props?.selectionId === taskId) return input;
-    const muted = props?.kind === 'task';
-    return {
-      ...input,
-      editable: false,
-      ...(muted && { extendedProps: { ...input.extendedProps, muted: true } }),
-    };
+    return { ...input, editable: false };
   });
   if (!task?.dueDate) return items;
   const due = toTaskInput({ ...task, dueDate: task.dueDate });

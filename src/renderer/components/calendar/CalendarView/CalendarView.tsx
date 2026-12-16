@@ -91,11 +91,6 @@ export interface CalendarViewEventProps {
   /** you declined: dimmed */
   declined?: boolean;
   /**
-   * there to plan around, not the point of the view: dimmed as a declined event is, without
-   * saying you declined it (Schedule time draws other tasks' time so)
-   */
-  muted?: boolean;
-  /**
    * a time offered, nobody's yet: a dashed outline with a "+" (Schedule time draws the next free
    * hours so). Give its input `interactive: true` and `editable: false`: a click, or ↵ with it
    * focused, calls `onSuggestionTake` in place of `onEventClick`
@@ -439,11 +434,7 @@ export function CalendarView({
             selectedTime === undefined ||
             event.start?.getTime() === selectedTime)) ||
           hints.selectionId === selectedEventId);
-      return cn(
-        styles.event,
-        (hints.declined || hints.muted) && styles.declined,
-        selected && styles.selected,
-      );
+      return cn(styles.event, hints.declined && styles.declined, selected && styles.selected);
     },
     [selectedEventId, selectedTime],
   );

@@ -61,42 +61,48 @@ unschedules it.
 - **Still a dialog, as large as the window allows:** the window less 16px all round, at most
   1200 × 800, in the middle (as today). One for every opener, on the week of the task's next time
   (else today's; from the calendar, the week the calendar shows).
-- **One panel, the week at its full width** (revised three times, see "Decided"): no column
-  beside the week.
-  - **A bar over the week:** the task as the title (its status and title, 15px semibold, on one
-    line), then a synced task's key and when it's due in the secondary grey. At the bar's end, its
-    total as a ghost button ⌄ ("5h scheduled", or "Nothing scheduled") and **Done**; the dialog's
-    × after them. A hairline under the bar.
+- **The app's own frame, small** (revised after the first review): the task's column sits on the
+  `canvas`, as the app's sidebar does, and the week on a `panel` inset 8px and lifted
+  (`shadow-panel`, `radius-xl`), as the app's page is. The first draft put both on the dialog's
+  fill, so in light the column ran straight into the white grid. Now the two read apart in both
+  themes, with no line or band between them.
+  - **The task's column** (308px: a picker's width and 48px, so a time fits on one line): a muted
+    "Schedule time", then the task as the title (its status and title, 15px semibold,
+    `DialogTitle`) and a quiet line under it: a synced task's key and when it's due.
+    Then two sections, each under a hairline and a small label (**Scheduled**, its total at the
+    label's end; **Add time**), and **Done** at the foot.
+  - **Each time is a card** (revised three times: two-line rows of different shapes, then the
+    sidebar's chip with a glyph on every row, then plain rows): drawn as its block is on the week
+    (`control-fill` over the panel, `control-edge`, `shadow-control`), with the day
+    ("Tomorrow", "Wed 24", "Tue 30") and the hours under it in the secondary grey, and × at its
+    end on hover or focus. **A free hour is the same card, dashed and empty,** with "+" at its
+    end, as it is drawn on the week. "Pick a time…" is a plain row under them, with ⌄.
   - **The week**, under the calendar page's own header in its order: the month as a button ⌄ (its
-    popover is the month, the week on a band), then ‹ Today ›; at the header's end, "Click or
-    drag to add time" in the secondary grey.
-  - **The next free hours are on the week itself:** today's and tomorrow's, each a dashed outline
-    with a "+", "Add time" and its hours (`CalendarView`'s `suggested` hint). A click takes one.
-  - **The total opens the task's times** (a popover, 304px): two sections under small labels,
-    the second under a hairline. Every row is plain text, one line on one grid: the day
-    ("Tomorrow", "Wed 24", "Tue 30"), the hours with tabular numbers, then what the row does at
-    its end: × on a time (on hover or focus), "+" on a free hour, ⌄ on "Pick a time…".
+    popover is the month, the week on a band), then ‹ Today ›, then "Click or drag to add time"
+    in the secondary grey. The dialog's × at the top right.
 - **What's the task's own is told apart:**
   - its times are lifted, as the calendar draws a selected item (`shadow-lift`, `selectedEventId`),
     each with its × on hover or focus;
-  - **other tasks' time is dimmed** (50%, as a declined event): taken, but not this task's;
+  - **other tasks' time is drawn as the calendar draws it:** flat, where this task's is lifted
+    (it was dimmed to 50% at first; the user found the dimming odd, so it went);
   - **the day it's due is in the all-day row,** as its pill, so you plan before it (today's dialog
     leaves every due date off).
-- **Scheduled**, in the total's popover, lists every time the task has, in any week, soonest
-  first: the day in the strong text colour, medium, then the hours. A free hour is a step quieter
-  (regular weight, its hours in the secondary grey), as it isn't the task's yet. Every row has a
-  list row's hover (`item-hover`). A time's row shows its week (the popover shuts over it) and
-  keeps the hover while that week is shown; its × unschedules it. A past time is dimmed. The
-  total is the time ("5h", "3h 30m"), not the blocks. With none: "Nothing scheduled yet".
-- **Add time**, under it, offers what the week draws dashed, from the free time (9 AM to 6 PM, clear of events and every task's
+- **Scheduled** lists every time the task has, in any week, soonest first, each a card. Pointed
+  at, the card takes its block's hover; chosen, it shows its week and is lifted (`shadow-lift`),
+  as the selected block is. Its × unschedules it. A past time is dimmed. The label's end totals
+  the time ("5h", "3h 30m"), not the blocks. With none: "Nothing yet".
+- **Add time** offers, from the week's free time (9 AM to 6 PM, clear of events and every task's
   time, on the quarter hour):
   - **the next free hour today** ("Today 11:00 AM – 12:00 PM"), which takes ↵;
   - **the first free hour tomorrow;**
   - **Pick a time…**, which opens the day, the start and the end as pills (the same date and time
     pickers as elsewhere) and Add.
+  - **The two free hours are on the week too,** as dashed "Add time" items where they fall
+    (`CalendarView`'s `suggested` hint): a click there takes one, and the dashed card in the
+    column and the dashed slot on the week read as the same thing.
   - A busy week is where this pays: the free hour is found for you.
 - **Click or drag on the week** adds time, as today: a click an hour, a drag what's dragged. The
-  new time is lifted with the others and added to the total.
+  new time is lifted with the others and listed.
 - **Only the task's own times move** (decided by the user): each is dragged to another hour or day,
   or resized from its end, as on the calendar, and saved as it's let go. The week's events and
   other tasks' time are there to plan around and stay where they are: they don't move or resize,
@@ -104,9 +110,9 @@ unschedules it.
 - **Done** is the one primary. Every change is saved as it's made, so ×, Esc and Done all just
   close.
 
-| Its times, from the total, light            | That week's time, shown                         | Pick a time…, light                          |
-| ------------------------------------------- | ----------------------------------------------- | -------------------------------------------- |
-| ![Its times](schedule-time-times-light.png) | ![Another week](schedule-time-another-week.png) | ![Pick a time](schedule-time-pick-light.png) |
+| Several times, one next week          | That week's time, shown                         | Pick a time…, light                          |
+| ------------------------------------- | ----------------------------------------------- | -------------------------------------------- |
+| ![Several](schedule-time-several.png) | ![Another week](schedule-time-another-week.png) | ![Pick a time](schedule-time-pick-light.png) |
 
 | Adding by drag (Thursday, mid-drag) | Adding by click (Wednesday 3 PM)    | Unscheduling: a row's ×, the grid's ×         |
 | ----------------------------------- | ----------------------------------- | --------------------------------------------- |
@@ -145,23 +151,21 @@ closed, it stays where it was.
 
 ### 960 × 640
 
-The dialog is 928 × 608. The bar and the calendar's header take 96px, and with no column the week
-has the dialog's whole width: all seven days at about 125px each, where the column left room for
-five. So the work week under 1,000px (decided earlier, question 4) is no longer needed; the week
-follows the calendar's own Hide weekends setting.
+The dialog is 928 × 608. Its header and footer are gone into the side column, so the grid has all
+but its 52px header: 8 AM to 5 PM shows. **Under 1,000px the week shows Monday to Friday** (as
+the calendar's Hide weekends does), so each day keeps about 120px; seven would leave 85px and cut
+every title. A weekend time stays in the list, and its row shows its week whole (question 4).
 
 ### The keyboard
 
 You can schedule without the mouse:
 
-- Opened from the keyboard (↵ on the pill, the menu item or Schedule), focus starts on **the
-  total**: ↵ opens the task's times with the next free hour focused, and ↵ again schedules it
-  ([capture](schedule-time-keyboard.png)). Opened with a pointer, the task's heading takes focus,
-  so nothing shows a ring (`initialFocus` as a function of how it opened).
-- **Tab** goes on through: Done, ×, the month, ‹ Today ›, then the free hours drawn on the week
-  (each takes ↵). In the popover: each time's row and its ×, the free hours, Pick a time… (its
-  day, start, end and Add).
-- **On a time's focused row:** ⌫ unschedules it, as its × does.
+- Opened from the keyboard (↵ on the pill, the menu item or Schedule), focus starts on **the next
+  free hour**, so ↵ again schedules it ([capture](schedule-time-keyboard.png)). Opened with a
+  pointer, the dialog itself takes focus (`initialFocus` as a function of how it opened).
+- **Tab** goes on through: the other suggestion, Pick a time… (its day, start, end and Add), each
+  time's row and its ×, the month, ‹ Today ›, the times on the grid, Done and ×.
+- **On a focused time** (its row or its block): ⌫ unschedules it, as its × does.
 - **T** today's week, **← →** the week before and after: the calendar's own keys, in the dialog's
   key scope. Esc closes.
 
@@ -169,9 +173,10 @@ You can schedule without the mouse:
 
 ## What it reuses, and what Part B adds
 
-Nothing new in tokens or icons: `picker-width` and `space-8` for the popover, `border` for the
-bar's and the sections' hairlines, `border-strong` for a free hour's dashed outline, `shadow-lift`
-and `item-hover` as the calendar and lists use them, and the icons `Calendar`, `ChevronDown`,
+Nothing new in tokens or icons: `picker-width` and `space-12` for the column, `canvas`, `panel`,
+`shadow-panel` and `radius-xl` for the frame, `border` for the sections' hairlines, `control-fill`,
+`control-edge` and `shadow-control` for a time's card (a task's block's own), `border-strong` for a
+free hour's dashes, `shadow-lift` and `item-hover` as the calendar and lists use them, and the icons `Scheduled`, `Time`, `Calendar`, `ChevronDown`,
 `ChevronLeft`, `ChevronRight`, `Close`, `Add` from `ui/icons.ts`.
 
 Part B, as stacked PRs once this is approved:
@@ -219,15 +224,17 @@ panel beside a schedule:
   the section's end.
 
 So the chips, the per-row glyphs and the sidebar's label style went. The rows are text on one
-grid, the sections sit under hairlines, and each row's action (×, +) is at its end. "Free time"
-became "Add time", as "Pick a time…" is under it too.
+grid, the sections sit under hairlines, the total is at the Scheduled label's end, and each row's
+action (×, +) is at its end. "Free time" became "Add time", as "Pick a time…" is under it too.
 
-Asked what pushing it further would do, the user then chose **no column at all**: the task in a
-bar over the week, its total opening the list of times, and the next free hours drawn on the week.
-What it gives: the week at the dialog's full width (seven days at 960 × 640), one surface, and
-nothing borrowed from the app's frame. What it costs: time in another week is behind the total
-until it's opened, and the free hours are only on the grid while this week is shown (the popover
-has them always). Decision 4 (Monday to Friday under 1,000px) lapsed with the column.
+Two more rounds followed. First the user asked what pushing it further would do, and chose **no
+column**: the task in a bar over a full-width week, the times in a popover from a total, and the
+next free hours drawn on the week as dashed items. That was built, then looked at in the app, and
+the user asked for **the column back, with cards for the scheduled times**. So the column stands,
+and from the no-column build it keeps two things: the dashed "Add time" items on the week, and
+`CalendarView`'s `suggested` hint that draws them. Decision 5 was reversed in the same round:
+other tasks' time is no longer dimmed (the `muted` hint is gone); the task's own times are told
+apart by being lifted, and by their ×.
 
 ## Questions for the user
 
