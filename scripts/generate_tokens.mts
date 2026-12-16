@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { toHex } from './lib/colour.mts';
+import { formatHex } from 'culori';
+import { clip, resolveColour } from './lib/colour.mts';
 
 /**
  * Writes src/renderer/styles/tokens.css from docs/design-system/tokens.json, the token source
@@ -251,18 +252,14 @@ console.log(`Wrote ${OUTPUT}`);
 // The window's colours in each theme, as hex, and the title bar's height: the main process paints
 // the background before the page loads, and on Windows draws the system's window controls in the
 // title bar's colour and height. Electron takes only hex, so a palette step's oklch is clipped to
-// sRGB (`toHex`), as an sRGB screen shows it.
-const hexes = new Map(palette.map((t) => [t.name, toHex(t.value as string)]));
+// sRGB (`clip`), as an sRGB screen shows it.
+// A token that is a mix (dark's `foreground`, between two steps) is mixed first, as the page mixes it.
 function hex(name: string, themeName: 'dark' | 'light'): string {
-  const token = tokens.color.tokens.find((t) => t.name === name);
-  if (!token) throw new Error(`No colour token ${name}`);
-  const raw =
-    typeof token.value === 'string' ? token.value : (token.value[themeName] ?? token.value.dark);
-  // an alias is followed to the palette colour it ends at (`background` is `panel`, `neutral-950`)
-  const alias = /^\{(.+)\}$/.exec(raw);
-  const value = alias ? (hexes.get(alias[1]) ?? hex(alias[1], themeName)) : raw;
-  if (!value.startsWith('#')) throw new Error(`${name} is not a palette colour in ${themeName}`);
-  return value;
+  if (!NAMES.has(name)) throw new Error(`No colour token ${name}`);
+  const vars = new Map(tokens.color.tokens.map((t) => [t.name, resolve(t.value, themeName)]));
+  const colour = clip(resolveColour(`var(--${name})`, vars));
+  if ((colour.alpha ?? 1) < 1) throw new Error(`${name} is not an opaque colour in ${themeName}`);
+  return formatHex(colour);
 }
 
 const titleBarToken = tokens.size.tokens.find((t) => t.name === 'title-bar-height');

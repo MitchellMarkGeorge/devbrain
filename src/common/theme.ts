@@ -33,8 +33,8 @@ export const BROWSER_PAGE_COLOURS = {
   dark: {
     panel: '#0a0a0a',
     foreground: '#d4d4d4',
-    'foreground-strong': '#e5e5e5',
-    'muted-foreground': '#a1a1a1',
+    'foreground-strong': '#d4d4d4',
+    'muted-foreground': '#737373',
   },
   light: {
     panel: '#ffffff',
