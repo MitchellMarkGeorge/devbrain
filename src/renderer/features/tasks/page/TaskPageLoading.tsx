@@ -49,7 +49,7 @@ export function TaskPageLoading() {
               <aside className={styles.rail}>
                 <PropertyRail density="compact">
                   <PropertyGroup label="Properties">
-                    <PropertyList values="plain">
+                    <PropertyList values="plain" names="hidden">
                       {RAIL.map(([label, width]) => (
                         <PropertyField key={label} label={label}>
                           <Skeleton shape="circle" width={width} height={16} />

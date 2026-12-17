@@ -9,6 +9,13 @@
   flex-direction: column;
   gap: var(--space-3);
 }
+/* between the card's groups of values: a hairline 6px from each (the group's own gap is 12px) */
+.rule {
+  height: 1px;
+  margin: calc(-1 * var(--space-1-5)) 0;
+  border: 0;
+  background: var(--border);
+}
 /* "+ Add" ending Properties (and the sheet's list) */
 .add {
   display: flex;

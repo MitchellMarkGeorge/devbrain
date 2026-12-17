@@ -1,7 +1,9 @@
 import {
   Children,
+  createContext,
   forwardRef,
   isValidElement,
+  useContext,
   type ComponentPropsWithoutRef,
   type ReactNode,
 } from 'react';
@@ -121,18 +123,32 @@ export interface PropertyAddMenuProps {
   items: PropertyRowAddItem[];
   /** called with the picked item's `key` */
   onAdd?: (key: string) => void;
+  /** its words: "Add" by default; "More" where it ends a list that offers the rest in its rows */
+  label?: string;
+  /** its glyph: `Add` by default */
+  glyph?: IconSource;
+  /** what it is read as: "Add property" by default */
+  'aria-label'?: string;
 }
 
 /**
  * "+ Add": a muted pill opening a menu of the properties still unset. Ends a `PropertyRow`'s first
  * line, and a task page's rail. Nothing while every property is set.
  */
-export function PropertyAddMenu({ items, onAdd }: PropertyAddMenuProps) {
+export function PropertyAddMenu({
+  items,
+  onAdd,
+  label = 'Add',
+  glyph = Add,
+  'aria-label': ariaLabel = 'Add property',
+}: PropertyAddMenuProps) {
   if (items.length === 0) return null;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<EntityPill glyph={Add} aria-label="Add property" />}>
-        Add
+      <DropdownMenuTrigger
+        render={<EntityPill glyph={glyph} aria-label={ariaLabel} data-empty="" />}
+      >
+        {label}
       </DropdownMenuTrigger>
       <DropdownMenuContent width="sm">
         {items.map((item) => (
@@ -230,7 +246,16 @@ export interface PropertyListProps extends ComponentPropsWithoutRef<'dl'> {
    * stack of chips. A task page's rail. `pill` (the default) leaves the pills as they are
    */
   values?: 'pill' | 'plain';
+  /**
+   * `hidden`: the names are not drawn (they stay for a screen reader), each value starting at the
+   * list's edge with its glyph saying what it is, and its name as its tooltip. A task page's rail,
+   * whose values and offers name themselves ("Due Dec 18", "Add project"). `shown` by default
+   */
+  names?: 'shown' | 'hidden';
 }
+
+// whether the list a field is in hides its names: the field then names its value in a tooltip
+const NamesHiddenContext = createContext(false);
 
 /**
  * A sheet's (and a page's rail's) properties: each a `PropertyItem` or `PropertyField`, a name in
@@ -241,21 +266,26 @@ export interface PropertyListProps extends ComponentPropsWithoutRef<'dl'> {
 export function PropertyList({
   layout = 'rows',
   values = 'pill',
+  names = 'shown',
   className,
   ...props
 }: PropertyListProps) {
   return (
-    <dl
-      className={cn(
-        styles.list,
-        layout === 'stacked' && styles.stacked,
-        values === 'plain' && styles.plainValues,
-        className,
-      )}
-      data-layout={layout}
-      data-values={values}
-      {...props}
-    />
+    <NamesHiddenContext.Provider value={names === 'hidden'}>
+      <dl
+        className={cn(
+          styles.list,
+          layout === 'stacked' && styles.stacked,
+          values === 'plain' && styles.plainValues,
+          names === 'hidden' && styles.namesHidden,
+          className,
+        )}
+        data-layout={layout}
+        data-values={values}
+        data-names={names}
+        {...props}
+      />
+    </NamesHiddenContext.Provider>
   );
 }
 
@@ -367,6 +397,9 @@ export function PropertyField({
   actionActive,
   className,
 }: PropertyFieldProps) {
+  const namesHidden = useContext(NamesHiddenContext);
+  // unnamed, the value says what it is when pointed at
+  const title = namesHidden && typeof label === 'string' ? label : undefined;
   return (
     <>
       <dt className={styles.label}>{label}</dt>
@@ -374,7 +407,13 @@ export function PropertyField({
         className={cn(styles.cell, styles.field, action != null && styles.withAction, className)}
         data-tone={tone}
       >
-        {action != null ? <span className={styles.fieldValue}>{children}</span> : children}
+        {action != null || title ? (
+          <span className={styles.fieldValue} title={title}>
+            {children}
+          </span>
+        ) : (
+          children
+        )}
         {action != null && (
           <span className={styles.fieldAction} data-active={actionActive || undefined}>
             {action}

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Calendar, Add } from '@renderer/components/ui/icons';
 import {
   TaskPriority,
@@ -161,9 +161,12 @@ export function ProjectPill({
   onChange,
   disabled,
   placeholder = 'Project',
+  placeholderGlyph = Add,
   defaultOpen = false,
   onOpenChange,
 }: {
+  /** the glyph of the pill while there is no project: "+" by default */
+  placeholderGlyph?: ComponentProps<typeof EntityPill>['glyph'];
   value: ProjectSummary | null;
   /** the project picked, as a summary to draw until the task or note is read again; null for none */
   onChange: (project: ProjectSummary | null) => void;
@@ -189,7 +192,7 @@ export function ProjectPill({
       }}
     />
   ) : (
-    <EntityPill interactive={!disabled} glyph={Add} data-empty="">
+    <EntityPill interactive={!disabled} glyph={placeholderGlyph} data-empty="">
       {placeholder}
     </EntityPill>
   );

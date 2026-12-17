@@ -348,7 +348,7 @@ export const TaskDetailRail: Story = {
         <aside aria-label="Task details" style={{ width: 272, flex: 'none', ...RAIL_STYLE }}>
           <PropertyRail density="compact">
             <PropertyGroup label="Properties">
-              <PropertyList values="plain">
+              <PropertyList values="plain" names="hidden">
                 <PropertyField label="Status">
                   <EntityPill
                     interactive
@@ -439,7 +439,7 @@ export const TaskDetailRailSynced: Story = {
         <aside aria-label="Task details" style={{ width: 272, flex: 'none', ...RAIL_STYLE }}>
           <PropertyRail density="compact">
             <PropertyGroup label="Properties">
-              <PropertyList values="plain">
+              <PropertyList values="plain" names="hidden">
                 <PropertyField label="Status">
                   <PropertyValue glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
                     In Review

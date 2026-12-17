@@ -315,6 +315,36 @@
   .plainValues .plainGlyph:empty {
     display: none;
   }
+  /*
+   * names hidden (a task page's rail): the values alone, one under the other, each starting at
+   * the list's edge (a plain value's glyph is 8px in, so the list hangs 8px). The names stay for a
+   * screen reader
+   */
+  .namesHidden {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .namesHidden .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .namesHidden.plainValues .field {
+    margin-left: calc(-1 * var(--space-2));
+  }
+  .namesHidden .fieldValue {
+    flex: 0 1 auto;
+  }
+  .namesHidden .fieldAction {
+    margin-left: auto;
+  }
   /* the values' glyphs line up with the card's edge-to-name inset: the name column, then 8px */
   .plainValues .field {
     gap: var(--space-1);

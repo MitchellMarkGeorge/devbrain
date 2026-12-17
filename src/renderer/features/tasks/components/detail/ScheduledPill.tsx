@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Scheduled, Add, CalendarDate, Close } from '@renderer/components/ui/icons';
 import type { TaskId, TimeBlockId } from '@common/ids';
@@ -41,6 +41,8 @@ export interface ScheduledPillProps {
    * column is narrow
    */
   short?: boolean;
+  /** its glyph: the calendar-clock by default; a clock where a date's calendar is beside it */
+  glyph?: ComponentProps<typeof EntityPill>['glyph'];
 }
 
 /**
@@ -55,6 +57,7 @@ export function ScheduledPill({
   selected,
   hideUnscheduled = false,
   short = false,
+  glyph = Scheduled,
 }: ScheduledPillProps) {
   const { now } = useFormat('minute');
   const scheduleTime = useScheduleTime();
@@ -66,7 +69,7 @@ export function ScheduledPill({
     return (
       <EntityPill
         interactive
-        glyph={Scheduled}
+        glyph={glyph}
         data-testid="task-scheduled"
         onClick={() => scheduleTime(task.id)}
       >
@@ -81,6 +84,7 @@ export function ScheduledPill({
       named={named}
       selected={selected}
       short={short}
+      glyph={glyph}
     />
   );
 }
@@ -95,7 +99,9 @@ function ScheduledTimes({
   named,
   selected,
   short,
+  glyph,
 }: {
+  glyph: ScheduledPillProps['glyph'];
   taskId: TaskId;
   blocks: readonly TimeBlock[];
   /** the time the pill names */
@@ -114,7 +120,7 @@ function ScheduledTimes({
         render={
           <EntityPill
             interactive
-            glyph={Scheduled}
+            glyph={glyph}
             // kept whole when the rail's narrow column cuts the time
             suffix={more > 0 ? `+${more}` : undefined}
             data-testid="task-scheduled"

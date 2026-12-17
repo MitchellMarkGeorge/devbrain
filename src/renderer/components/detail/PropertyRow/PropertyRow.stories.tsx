@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority } from '@common/types';
 import { TaskStatus } from '@common/types';
-import { Add, PullRequest, Repeat } from '../../ui/icons';
+import { LinkTo, More, PullRequest, Repeat, Time } from '../../ui/icons';
 import { IconButton } from '../../ui/IconButton';
 import { Heading } from '../../layout/Heading';
 import { Stack } from '../../layout/Flex';
@@ -440,68 +440,91 @@ export const RailSynced: Story = {
 };
 
 /**
- * A task page's rail: a compact card (`density="compact"`, 12px in) headed "Properties", its list as
- * rows with plain values (`values="plain"`): each pill its glyph and words alone, taking the hover
- * fill when pointed at. The names take 72px (`--property-label-width`), so a long value has room.
+ * A task page's rail: a compact card headed "Properties" over its values alone (`values="plain"`,
+ * `names="hidden"`): no names beside them (they stay for a screen reader, and a value's tooltip
+ * says its name), each value its glyph and words, in three lists parted by a hairline. An unset
+ * property keeps its place as a quiet offer wearing its own glyph (`data-empty`), and "More" ends
+ * the card. A value that opens what it names (the project) has its change button at the row's
+ * end, shown while the row is pointed at or focused.
  */
-export const RailRows: Story = {
-  render: () => (
-    <div style={{ width: 272, ['--property-label-width' as string]: '72px' }}>
-      <PropertyRail density="compact">
-        <PropertyGroup label="Properties">
-          <PropertyList values="plain">
-            <PropertyField label="Status">
-              <EntityPill
-                interactive
-                glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}
+export const RailValues: Story = {
+  render: () => {
+    const rule = (
+      <hr style={{ height: 1, margin: '-6px 0', border: 0, background: 'var(--border)' }} />
+    );
+    return (
+      <div style={{ width: 272 }}>
+        <PropertyRail density="compact">
+          <PropertyGroup label="Properties">
+            <PropertyList values="plain" names="hidden">
+              <PropertyField label="Status">
+                <EntityPill
+                  interactive
+                  glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}
+                >
+                  In progress
+                </EntityPill>
+              </PropertyField>
+              <PropertyField label="Priority">
+                <EntityPill
+                  interactive
+                  glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}
+                >
+                  High
+                </EntityPill>
+              </PropertyField>
+              <PropertyField label="Dates">
+                <EntityPill interactive glyph={CalendarDate} tone="overdue">
+                  Due Dec 8
+                </EntityPill>
+              </PropertyField>
+            </PropertyList>
+            {rule}
+            <PropertyList values="plain" names="hidden">
+              <PropertyField
+                label="Project"
+                action={<IconButton size="sm" icon={Repeat} label="Change project" />}
               >
-                In progress
-              </EntityPill>
-            </PropertyField>
-            <PropertyField label="Priority">
-              <EntityPill
-                interactive
-                glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}
-              >
-                High
-              </EntityPill>
-            </PropertyField>
-            <PropertyField label="Due" tone="overdue">
-              <EntityPill interactive glyph={CalendarDate} tone="overdue">
-                Dec 8
-              </EntityPill>
-            </PropertyField>
-            {/* opens the project; the button at the row's end changes it */}
-            <PropertyField
-              label="Project"
-              action={<IconButton size="sm" icon={Repeat} label="Change project" />}
-            >
-              <EntityPill
-                interactive
-                entity={{ type: 'project', title: 'Public API', color: 'green' }}
-              />
-            </PropertyField>
-            <PropertyField label="Scheduled">
-              <EntityPill interactive glyph={Scheduled}>
-                Dec 17, 2:00 PM
-              </EntityPill>
-            </PropertyField>
-            <PropertyField label="Link">
-              <EntityPill interactive glyph={Add} data-empty="">
-                Add link
-              </EntityPill>
-            </PropertyField>
-          </PropertyList>
-        </PropertyGroup>
-      </PropertyRail>
-    </div>
-  ),
+                <EntityPill
+                  interactive
+                  entity={{ type: 'project', title: 'Public API', color: 'green' }}
+                />
+              </PropertyField>
+              <PropertyField label="Scheduled">
+                <EntityPill interactive glyph={Time} data-empty="">
+                  Schedule time
+                </EntityPill>
+              </PropertyField>
+            </PropertyList>
+            {rule}
+            <PropertyList values="plain" names="hidden">
+              <PropertyField label="Link">
+                <EntityPill interactive glyph={LinkTo} data-empty="">
+                  Add link
+                </EntityPill>
+              </PropertyField>
+              <PropertyField label="More">
+                <PropertyAddMenu
+                  items={TASK_ADD_ITEMS.filter((i) =>
+                    ['pull-request', 'parent', 'task-note'].includes(i.key),
+                  )}
+                  label="More"
+                  glyph={More}
+                  aria-label="More properties"
+                />
+              </PropertyField>
+            </PropertyList>
+          </PropertyGroup>
+        </PropertyRail>
+      </div>
+    );
+  },
   globals: { theme: 'light' },
 };
 
-export const RailRowsDark: Story = {
-  ...RailRows,
-  name: 'Rail rows (dark)',
+export const RailValuesDark: Story = {
+  ...RailValues,
+  name: 'Rail values (dark)',
   globals: { theme: 'dark' },
 };
 
