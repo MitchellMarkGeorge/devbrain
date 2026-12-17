@@ -42,16 +42,17 @@ export function projectNotesQuery(projectId: Project['id']) {
   );
 }
 
-// the project's open top-level tasks
+// the project's open tasks, subtasks included: one in progress or due soon is what's next, even
+// under a parent that isn't
 const upNextFilter = (projectId: Project['id']) => ({
   projectId,
   status: [TaskStatus.IN_PROGRESS, TaskStatus.NOT_STARTED],
-  excludeSubtasks: true,
 });
 
 /**
- * The Overview's Up next: the project's open top-level tasks, soonest due first (core puts those
- * with no due date last). The section shows those in progress first, then the rest, three at most.
+ * The Overview's Up next: the project's open tasks, subtasks included (each row shows its parent's
+ * pill), soonest due first (core puts those with no due date last). The section shows those in
+ * progress first, then the rest, three at most.
  */
 export function upNextQuery(projectId: Project['id']) {
   return trpc.tasks.list.queryOptions({
