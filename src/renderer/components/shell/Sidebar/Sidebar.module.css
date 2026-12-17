@@ -331,7 +331,7 @@
     flex: none;
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    font-variant-numeric: tabular-nums;
+    
   }
 
   /* ---------- footer: the meeting card, then Trash, Settings, Help and the sync line ---------- */
@@ -415,6 +415,6 @@
   .upNextWhen {
     color: var(--date-today);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    font-variant-numeric: tabular-nums;
+    
   }
 }

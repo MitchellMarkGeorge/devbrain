@@ -63,7 +63,7 @@
 }
 .freeHours {
   color: var(--muted-foreground);
-  font-variant-numeric: tabular-nums;
+  
 }
 .footer {
   display: flex;

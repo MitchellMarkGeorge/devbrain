@@ -61,6 +61,6 @@
   .keys {
     flex: none;
     color: var(--muted-foreground);
-    font-variant-numeric: tabular-nums;
+    
   }
 }

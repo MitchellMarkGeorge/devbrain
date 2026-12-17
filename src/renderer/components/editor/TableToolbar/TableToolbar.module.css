@@ -62,7 +62,7 @@
     padding: 0 var(--space-1-5);
     color: var(--muted-foreground);
     font: var(--font-weight-medium) var(--text-xs) / var(--control-sm) var(--font-mono);
-    font-variant-numeric: tabular-nums;
+    
     white-space: nowrap;
   }
 }

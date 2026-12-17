@@ -406,7 +406,7 @@
   }
   .suggestedTime {
     font-weight: var(--font-weight-normal);
-    font-variant-numeric: tabular-nums;
+    
   }
   .event:hover .suggested {
     background: var(--item-hover);

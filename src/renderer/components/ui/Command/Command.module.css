@@ -100,7 +100,7 @@
   .count {
     color: var(--muted-foreground);
     font-weight: var(--font-weight-normal);
-    font-variant-numeric: tabular-nums;
+    
   }
 
   /* CommandDialog: the backdrop fades in with the palette, and out a third quicker */

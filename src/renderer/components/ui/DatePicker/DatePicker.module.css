@@ -89,7 +89,7 @@
     flex: none;
     color: var(--muted-foreground);
     font-size: var(--text-xs);
-    font-variant-numeric: tabular-nums;
+    
   }
   .timeRow {
     display: flex;

@@ -284,7 +284,7 @@
     padding-left: var(--space-4);
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    font-variant-numeric: tabular-nums;
+    
   }
   .item[data-highlighted] .shortcut {
     color: var(--muted-foreground);

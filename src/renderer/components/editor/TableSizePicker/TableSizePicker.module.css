@@ -35,7 +35,7 @@
     margin-top: var(--space-2);
     color: var(--foreground);
     font: var(--font-weight-medium) 13px / var(--text-sm-leading) var(--font-sans);
-    font-variant-numeric: tabular-nums;
+    
   }
   .hint {
     color: var(--muted-foreground);

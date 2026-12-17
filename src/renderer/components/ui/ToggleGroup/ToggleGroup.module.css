@@ -128,7 +128,7 @@
   /* a result count after the label (the search dialog's scopes): part of the label, "Tasks 3" */
   .count {
     color: var(--muted-foreground);
-    font-variant-numeric: tabular-nums;
+    
   }
   .item[data-pressed] .count {
     color: var(--foreground);

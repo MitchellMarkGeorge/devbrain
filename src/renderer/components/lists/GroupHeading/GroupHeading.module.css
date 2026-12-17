@@ -77,7 +77,7 @@
   }
   .count {
     flex: none;
-    font-variant-numeric: tabular-nums;
+    
   }
 
   /* the "+" at the band's far end, quiet until pointed at */

@@ -72,7 +72,7 @@
   .count {
     color: var(--muted-foreground);
     font-weight: var(--font-weight-normal);
-    font-variant-numeric: tabular-nums;
+    
   }
   .spacer {
     flex: 1;

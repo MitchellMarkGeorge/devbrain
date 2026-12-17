@@ -6,7 +6,7 @@
     gap: var(--space-1-5);
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    font-variant-numeric: tabular-nums;
+    
     white-space: nowrap;
   }
   .status::before {

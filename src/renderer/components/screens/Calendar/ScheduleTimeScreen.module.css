@@ -133,7 +133,7 @@
   /* the total, at the label's end */
   .labelCount {
     color: var(--foreground);
-    font-variant-numeric: tabular-nums;
+    
   }
   .empty {
     display: flex;
@@ -235,7 +235,7 @@
     overflow: hidden;
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    font-variant-numeric: tabular-nums;
+    
     text-overflow: ellipsis;
   }
   .rowMuted {
