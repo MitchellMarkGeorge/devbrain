@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority } from '@common/types';
 import { TaskStatus } from '@common/types';
-import { LinkTo, More, PullRequest, ChevronRight, Time } from '../../ui/icons';
+import { LinkTo, More, PullRequest, Repeat, Time } from '../../ui/icons';
 import { IconButton } from '../../ui/IconButton';
 import { Heading } from '../../layout/Heading';
 import { Stack } from '../../layout/Flex';
@@ -481,7 +481,7 @@ export const RailValues: Story = {
             <PropertyList values="plain" names="hidden">
               <PropertyField
                 label="Project"
-                action={<IconButton size="sm" icon={ChevronRight} label="Change project" />}
+                action={<IconButton size="sm" icon={Repeat} label="Change project" />}
               >
                 <EntityPill
                   interactive
