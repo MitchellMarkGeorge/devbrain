@@ -175,10 +175,9 @@ export const TaskDetail: Story = {
       taskNote={
         <TaskNoteCard
           title="Implement OAuth2 PKCE flow"
-          project="Auth Overhaul"
-          projectColor="blue"
-          tasksSummary="2 tasks, 1 in progress"
-          updated="2h ago"
+          updated="Edited 2h ago"
+          layout="row"
+          density="compact"
         />
       }
     />
@@ -283,10 +282,9 @@ export const TaskDetailSynced: Story = {
       taskNote={
         <TaskNoteCard
           title="Implement OAuth2 PKCE flow"
-          project="Auth Overhaul"
-          projectColor="blue"
-          tasksSummary="2 tasks, 1 in progress"
-          updated="2h ago"
+          updated="Edited 2h ago"
+          layout="row"
+          density="compact"
         />
       }
     />
@@ -431,10 +429,9 @@ export const TaskDetailRailSynced: Story = {
           <DetailSection spacing="page" title="Task note">
             <TaskNoteCard
               title="Implement OAuth2 PKCE flow"
-              project="Auth Overhaul"
-              projectColor="blue"
-              tasksSummary="2 tasks, 1 in progress"
-              updated="2h ago"
+              updated="Edited 2h ago"
+              layout="row"
+              density="compact"
             />
           </DetailSection>
           <MentionsSection mentions={SAMPLE_MENTIONS} page spacing="page" />

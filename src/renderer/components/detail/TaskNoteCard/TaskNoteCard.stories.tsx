@@ -45,4 +45,15 @@ export const InSheet: Story = {
   ],
 };
 
+/** On the task page: one 40px line, the title and when it was edited */
+export const Compact: Story = {
+  args: {
+    density: 'compact',
+    layout: 'row',
+    project: undefined,
+    tasksSummary: undefined,
+    updated: 'Edited 2h ago',
+  },
+};
+
 export const NoProject: Story = { args: { project: undefined, tasksSummary: '1 task' } };

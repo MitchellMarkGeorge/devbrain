@@ -25,13 +25,19 @@ export interface TaskNoteCardProps extends Omit<ComponentPropsWithoutRef<'div'>,
    * which stacks when the card is narrower than 440px. `auto` by default.
    */
   layout?: 'auto' | 'row' | 'stacked';
+  /**
+   * `compact` (the task page): a 40px line among the page's rows, 12px in, a 14px icon 8px before
+   * the title, the title in a row's weight. `default`: the sheet's card.
+   */
+  density?: 'default' | 'compact';
 }
 
 /**
  * A task's note, under its subtasks: a flat `card` laid out like a task row. The file icon, the
  * title (medium, cut with "…"), then pills for the note's project and its linked tasks, then the
  * edit time. Stacked (in a side sheet), the pills go under the title and the icon and time
- * centre on both lines.
+ * centre on both lines. On the task page it is `compact`: one 40px line, its title and when it
+ * was edited.
  */
 export const TaskNoteCard = forwardRef<HTMLDivElement, TaskNoteCardProps>(function TaskNoteCard(
   {
@@ -43,15 +49,22 @@ export const TaskNoteCard = forwardRef<HTMLDivElement, TaskNoteCardProps>(functi
     pills,
     onOpen,
     layout = 'auto',
+    density = 'default',
     className,
     ...props
   },
   ref,
 ) {
   return (
-    <div ref={ref} data-layout={layout} className={cn(styles.card, className)} {...props}>
+    <div
+      ref={ref}
+      data-layout={layout}
+      data-density={density}
+      className={cn(styles.card, className)}
+      {...props}
+    >
       <div className={styles.inner}>
-        <Icon icon={Notes} size={16} className={styles.icon} />
+        <Icon icon={Notes} size={density === 'compact' ? 14 : 16} className={styles.icon} />
         <div className={styles.body}>
           <button type="button" className={styles.title} title={title} onClick={onOpen}>
             {title}

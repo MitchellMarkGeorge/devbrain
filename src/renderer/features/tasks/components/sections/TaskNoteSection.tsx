@@ -76,6 +76,7 @@ export function TaskNoteSection({ task, compact = false, headingLevel }: TaskNot
           title={note.title || 'Untitled'}
           updated={`Edited ${formatRelative(note.updatedAt).toLowerCase()}`}
           layout="row"
+          density="compact"
           onOpen={() => openEntity({ id: note.id })}
         />
       </DetailSection>
