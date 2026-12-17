@@ -1335,7 +1335,7 @@ describe('the task page', () => {
       await eventually(() =>
         expect(byText(properties(app), 'button', 'Auth Overhaul')).not.toBeNull(),
       );
-      // no chevron: the pill is one button
+      // no chevron: the pill is one button that opens the project
       expect(app.container.querySelector('[aria-label="Change project"]')).toBeNull();
       click(await more('Change project…'));
       await eventually(() =>

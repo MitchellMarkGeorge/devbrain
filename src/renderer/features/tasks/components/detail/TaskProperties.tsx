@@ -29,6 +29,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   EntityPill,
+  IconButton,
   Input,
   Popover,
   PopoverContent,
@@ -743,7 +744,7 @@ export function useTaskPills({
         prefix={prefix}
         onOpen={onOpen}
         changing={adding === 'event'}
-        onChangingChange={(changing) => !changing && setAdding(null)}
+        onChangingChange={(changing) => setAdding(changing ? 'event' : null)}
       />
     ) : (
       (adding === 'event' || (offered && canLinkTask(task))) && (
@@ -772,7 +773,7 @@ export function useTaskPills({
       prefix="Subtask of"
       onOpen={onOpen}
       changing={adding === 'parent'}
-      onChangingChange={(changing) => !changing && setAdding(null)}
+      onChangingChange={(changing) => setAdding(changing ? 'parent' : null)}
     />
   ) : (
     adding === 'parent' && (
@@ -841,16 +842,34 @@ export function useTaskPills({
     addItems,
     onAdd,
     /**
-     * what a row may change beside its value (the rail, `inline`): each opens that property's
-     * picker on its pill, as the page's "…" menu does; left out where there is nothing to change
+     * what a row may change beside its value (the rail, the sheet's list): each opens that
+     * property's picker on its pill, as the page's "…" menu does; left out where there is nothing
+     * to change
      */
     change: {
-      project: offered && !synced && project ? () => setAdding('project') : undefined,
-      link: offered && linked && canLinkTask(task) ? () => setAdding('event') : undefined,
+      project: !trashed && !synced && project ? () => setAdding('project') : undefined,
+      link: !trashed && linked && canLinkTask(task) ? () => setAdding('event') : undefined,
       pullRequest:
-        offered && !synced && task.pullRequestUrl ? () => setAdding('pull-request') : undefined,
+        !trashed && !synced && task.pullRequestUrl ? () => setAdding('pull-request') : undefined,
     },
   };
+}
+
+/**
+ * The button at a row's end that changes a value which opens on a click (`PropertyField`'s
+ * `action`): the rail's and the sheet's. Nothing where the value can't be changed.
+ */
+export function PropertyChange({
+  onChange,
+  label,
+  icon = Repeat,
+}: {
+  onChange: (() => void) | undefined;
+  /** what it does: "Change project", "Edit pull request" */
+  label: string;
+  icon?: ComponentProps<typeof IconButton>['icon'];
+}) {
+  return onChange ? <IconButton size="sm" icon={icon} label={label} onClick={onChange} /> : null;
 }
 
 /**

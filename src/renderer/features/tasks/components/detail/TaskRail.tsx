@@ -1,8 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
-import { Edit, Open, Repeat, Restore, Unlink } from '@renderer/components/ui/icons';
+import { Edit, Open, Restore, Unlink } from '@renderer/components/ui/icons';
 import {
   Button,
-  IconButton,
   PropertyField,
   PropertyGroup,
   PropertyList,
@@ -12,7 +11,7 @@ import {
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { useTaskSource } from './TaskDetailMenu';
-import { useTaskPills, type TaskPropertiesProps } from './TaskProperties';
+import { PropertyChange, useTaskPills, type TaskPropertiesProps } from './TaskProperties';
 import styles from './TaskRail.module.css';
 
 /**
@@ -41,9 +40,6 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
   const { provider, synced, detached, detach, reattach } = useTaskSource(props.task);
   // in the trash nothing changes until it is restored
   const trashed = props.task.archivedAt !== null;
-  // the button at a row's end that changes a value which opens on a click; none where it can't
-  const change = (onChange: (() => void) | undefined, label: string, icon = Repeat) =>
-    onChange && <IconButton size="sm" icon={icon} label={label} onClick={onChange} />;
   return (
     <div className={className ?? styles.rail}>
       <PropertyRail density="compact">
@@ -56,7 +52,11 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
             {pills.project && (
               <PropertyField
                 label="Project"
-                action={change(pills.change.project, 'Change project')}
+                action={
+                  pills.change.project && (
+                    <PropertyChange onChange={pills.change.project} label="Change project" />
+                  )
+                }
                 actionActive={props.adding === 'project'}
               >
                 {pills.project}
@@ -66,7 +66,11 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
             {pills.hasLink && (
               <PropertyField
                 label={pills.linkKind}
-                action={change(pills.change.link, 'Change link')}
+                action={
+                  pills.change.link && (
+                    <PropertyChange onChange={pills.change.link} label="Change link" />
+                  )
+                }
                 actionActive={props.adding === 'event'}
               >
                 {pills.link()}
@@ -75,7 +79,15 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
             {pills.pullRequest && (
               <PropertyField
                 label="Pull request"
-                action={change(pills.change.pullRequest, 'Edit pull request', Edit)}
+                action={
+                  pills.change.pullRequest && (
+                    <PropertyChange
+                      onChange={pills.change.pullRequest}
+                      label="Edit pull request"
+                      icon={Edit}
+                    />
+                  )
+                }
                 actionActive={props.adding === 'pull-request'}
               >
                 {pills.pullRequest}

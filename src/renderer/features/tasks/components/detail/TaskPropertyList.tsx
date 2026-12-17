@@ -9,7 +9,8 @@ import {
   SourcePill,
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
-import { useTaskPills, type TaskPropertiesProps } from './TaskProperties';
+import { Edit } from '@renderer/components/ui/icons';
+import { PropertyChange, useTaskPills, type TaskPropertiesProps } from './TaskProperties';
 import styles from './TaskRail.module.css';
 
 /**
@@ -23,7 +24,8 @@ import styles from './TaskRail.module.css';
  * - Then status, priority, start, due, project, the time scheduled (the one the sheet was opened
  *   at, from the calendar, with its Unschedule), what it links to ("Event" or "Note") and its pull
  *   request. A subtask's parent is under the title (`TaskParentLine`), as on the page.
- * - What it links to opens in the sheet where the page's sheet shows that kind (`onOpen`).
+ * - What it links to opens in the sheet where the page's sheet shows that kind (`onOpen`); the
+ *   button at a row's end changes its project, link or pull request, as in the rail.
  */
 export function TaskPropertyList(props: TaskPropertiesProps) {
   const pills = useTaskPills(props);
@@ -48,11 +50,49 @@ export function TaskPropertyList(props: TaskPropertiesProps) {
         {pills.priority && <PropertyField label="Priority">{pills.priority}</PropertyField>}
         {pills.start && <PropertyField label="Start">{pills.start}</PropertyField>}
         {pills.due && <PropertyField label="Due">{pills.due}</PropertyField>}
-        {pills.project && <PropertyField label="Project">{pills.project}</PropertyField>}
+        {pills.project && (
+          <PropertyField
+            label="Project"
+            action={
+              pills.change.project && (
+                <PropertyChange onChange={pills.change.project} label="Change project" />
+              )
+            }
+            actionActive={props.adding === 'project'}
+          >
+            {pills.project}
+          </PropertyField>
+        )}
         {pills.scheduled && <PropertyField label="Scheduled">{pills.scheduled}</PropertyField>}
-        {pills.hasLink && <PropertyField label={pills.linkKind}>{pills.link()}</PropertyField>}
+        {pills.hasLink && (
+          <PropertyField
+            label={pills.linkKind}
+            action={
+              pills.change.link && (
+                <PropertyChange onChange={pills.change.link} label="Change link" />
+              )
+            }
+            actionActive={props.adding === 'event'}
+          >
+            {pills.link()}
+          </PropertyField>
+        )}
         {pills.pullRequest && (
-          <PropertyField label="Pull request">{pills.pullRequest}</PropertyField>
+          <PropertyField
+            label="Pull request"
+            action={
+              pills.change.pullRequest && (
+                <PropertyChange
+                  onChange={pills.change.pullRequest}
+                  label="Edit pull request"
+                  icon={Edit}
+                />
+              )
+            }
+            actionActive={props.adding === 'pull-request'}
+          >
+            {pills.pullRequest}
+          </PropertyField>
         )}
         {external &&
           (pills.detached ? (
