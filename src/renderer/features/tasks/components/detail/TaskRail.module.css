@@ -1,20 +1,18 @@
 /*
- * A task page's rail (see TaskRail.tsx): its cards one under the other, 12px apart. The names'
- * column is 72px here (its longest name is "Pull request"), which leaves a value 176px of the
- * compact card: a time scheduled fits whole
+ * A task page's rail (see TaskRail.tsx): a plain column flush to the page, its groups one under
+ * the other, 24px apart. Its heading sits 8px down, so its words start level with the title's
  */
 .rail {
-  --property-label-width: 72px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-6);
+  padding-top: var(--space-2);
 }
-/* between the card's groups of values: a hairline 6px from each (the compact group's own gap) */
+/* between the groups of values: no line, the group's own gap on each side of it (12px in all) */
 .rule {
-  height: 1px;
+  height: 0;
   margin: 0;
   border: 0;
-  background: var(--border);
 }
 /* "+ Add" ending Properties (and the sheet's list) */
 .add {

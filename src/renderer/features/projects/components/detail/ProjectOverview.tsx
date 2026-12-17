@@ -53,9 +53,9 @@ import styles from './ProjectPage.module.css';
 /**
  * The Overview tab, laid out as a task's page: the project as a document in a centred column (its
  * tile and name, what mentions it, then its description, the page's body) and, where the page is
- * wide (`usePageSize()`), a rail beside it, as the task page's (`TaskRail`): a "Properties" card of
+ * wide (`usePageSize()`), a rail beside it, as the task page's (`TaskRail`): "Properties", flush to the page, as
  * values with no names (status, its dates as one value, progress as the project's row and card
- * show it, the overdue tasks only when there are some), then, for a synced project, a card for
+ * show it, the overdue tasks only when there are some), then, for a synced project, a group for
  * where it comes from.
  * Where the page is narrow the rail goes, and the same are pills under the name. The tasks and notes are
  * in their tabs. It scrolls in its own scroller under the tabs.
@@ -393,13 +393,13 @@ function dueToneOf(project: Project, now: Date): 'today' | 'overdue' | undefined
 }
 
 /**
- * The rail beside the document, as the task page's (`TaskRail`): a compact card headed
- * "Properties" over its values alone, with no names beside them (they stay for a screen reader,
- * and a value's tooltip says its name), in two groups parted by a hairline. What the project is:
+ * The rail beside the document, as the task page's (`TaskRail`): a plain column flush to the
+ * page, headed "Properties" over its values alone, with no names beside them (they stay for a screen reader,
+ * and a value's tooltip says its name), in two groups 12px apart. What the project is:
  * its status, and its dates as one value opening the range picker ("Dec 1 → Dec 18", "Due Dec
  * 18"; unset, the offer "Add dates"). How far along it is: progress as its rows and cards show it,
  * the overdue tasks only when there are some, and "Move tasks here" while it has none. Then, for a
- * synced project, a second card for where it comes from ("Synced from Linear": the project,
+ * synced project, a second group for where it comes from ("Synced from Linear": the project,
  * opening it there, when it last synced, and Open in Linear). Everything else has a home of its
  * own: the colour on the tile, the notes in the Notes tab, the tasks by status in the Tasks tab.
  */
@@ -410,7 +410,7 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
   const moveTasks = pills.addItems.some((item) => item.key === 'tasks');
   return (
     <div className={styles.railCards}>
-      <PropertyRail density="compact">
+      <PropertyRail density="compact" surface="none">
         <PropertyGroup label="Properties">
           <PropertyList values="plain" names="hidden">
             <PropertyField label="Status">{pills.status}</PropertyField>
@@ -442,7 +442,7 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
         </PropertyGroup>
       </PropertyRail>
       {external && (
-        <PropertyRail density="compact">
+        <PropertyRail density="compact" surface="none">
           <PropertyGroup label={`${pills.detached ? 'Detached' : 'Synced'} from ${provider}`}>
             <div className={styles.railSource}>
               <SourcePill

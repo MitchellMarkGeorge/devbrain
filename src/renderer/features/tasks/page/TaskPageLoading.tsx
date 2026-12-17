@@ -47,7 +47,7 @@ export function TaskPageLoading() {
             </div>
             {wide && (
               <aside className={styles.rail}>
-                <PropertyRail density="compact">
+                <PropertyRail density="compact" surface="none">
                   <PropertyGroup label="Properties">
                     <PropertyList values="plain" names="hidden">
                       {RAIL.map(([label, width]) => (

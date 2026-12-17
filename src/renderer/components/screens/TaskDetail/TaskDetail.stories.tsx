@@ -346,7 +346,7 @@ export const TaskDetailRail: Story = {
           <MentionsSection mentions={SAMPLE_MENTIONS} page spacing="page" />
         </div>
         <aside aria-label="Task details" style={{ width: 272, flex: 'none', ...RAIL_STYLE }}>
-          <PropertyRail density="compact">
+          <PropertyRail density="compact" surface="none">
             <PropertyGroup label="Properties">
               <PropertyList values="plain" names="hidden">
                 <PropertyField label="Status">
@@ -437,7 +437,7 @@ export const TaskDetailRailSynced: Story = {
           <MentionsSection mentions={SAMPLE_MENTIONS} page spacing="page" />
         </div>
         <aside aria-label="Task details" style={{ width: 272, flex: 'none', ...RAIL_STYLE }}>
-          <PropertyRail density="compact">
+          <PropertyRail density="compact" surface="none">
             <PropertyGroup label="Properties">
               <PropertyList values="plain" names="hidden">
                 <PropertyField label="Status">

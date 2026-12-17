@@ -16,17 +16,17 @@ import { PropertyChange, useTaskPills, type TaskPropertiesProps } from './TaskPr
 import styles from './TaskRail.module.css';
 
 /**
- * The rail beside a task page's content, where the page is wide enough for it: its cards
- * (`PropertyRail`), one under the other.
+ * The rail beside a task page's content, where the page is wide enough for it: a plain
+ * column flush to the page (`PropertyRail surface="none"`), its groups one under the other.
  *
  * - **Properties**, under that heading: the values alone, with no names beside them (they stay
  *   for a screen reader, and a value's tooltip says its name). Each is the pill the page draws it
  *   with (`useTaskPills`) with no capsule until it is pointed at, its glyph saying what it is.
- *   Three short groups parted by a hairline: what it is (status, priority, the dates as one
+ *   Three short groups 12px apart: what it is (status, priority, the dates as one
  *   value opening the range picker), where it belongs (project, the time scheduled) and what it
  *   connects to (the event or note, the pull request). What is unset is offered in its place in
  *   the secondary grey, wearing its own glyph ("Add dates", "Add project", "Schedule time", "Add
- *   link"); "More" ends the card with what has no row until it is set (a pull request, a parent
+ *   link"); "More" ends it with what has no row until it is set (a pull request, a parent
  *   task, a task note). A set project, link or pull request opens on a click, and the button at
  *   its row's end changes it. A synced task's own fields are its provider's: only what is set,
  *   read-only, and DevBrain's own (its time, its link). In the trash, only what is set. A
@@ -47,7 +47,7 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
   const trashed = props.task.archivedAt !== null;
   return (
     <div className={className ?? styles.rail}>
-      <PropertyRail density="compact">
+      <PropertyRail density="compact" surface="none">
         <PropertyGroup label="Properties">
           <PropertyList values="plain" names="hidden">
             <PropertyField label="Status">{pills.status}</PropertyField>
@@ -128,7 +128,7 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
         </PropertyGroup>
       </PropertyRail>
       {external && (
-        <PropertyRail density="compact">
+        <PropertyRail density="compact" surface="none">
           <PropertyGroup label={`${detached ? 'Detached' : 'Synced'} from ${provider}`}>
             <div className={styles.source}>
               <SourcePill

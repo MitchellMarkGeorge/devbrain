@@ -180,7 +180,7 @@ of"), and the project stays in the rail. Start and due are two rows opening one 
 saved on Apply. Subtasks are a tree with their guides and pills (a subtask's own subtasks under
 it; its project and link only where they differ from its parent's), and the heading's button orders them (Created, Priority, Due date, Status, Last updated), kept
 in the settings file for every task. The rail later dropped its row names: values and offers that
-name themselves, in three groups, with "More" at its end (see `PropertyRow.md`). The project page's rail follows it. The stacked card below is a project's rail now.
+name themselves, in three groups, with "More" at its end (see `PropertyRow.md`). The project page's rail follows it. Both rails then lost their card: a plain column flush to the page. The stacked card below is a project's rail now.
 
 **The rail as a card (Phase 4, built):** the rail's properties stacked in a card, with no group
 headings. See [the rail as a card](rail-card.md).

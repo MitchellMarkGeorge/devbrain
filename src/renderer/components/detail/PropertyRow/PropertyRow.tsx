@@ -295,6 +295,11 @@ export interface PropertyRailProps extends ComponentPropsWithoutRef<'div'> {
    * `default`: 16px
    */
   density?: 'default' | 'compact';
+  /**
+   * `none`: no card. No fill, no edge and no padding, so the rail is a plain column on the page,
+   * its edges the content's own (a task's and a project's page). `card` (the default) draws it
+   */
+  surface?: 'card' | 'none';
 }
 
 /**
@@ -303,14 +308,23 @@ export interface PropertyRailProps extends ComponentPropsWithoutRef<'div'> {
  * the control's ring in dark. Its children are the groups, and only the groups.
  *
  * - A project's Overview: the groups' labels hidden, their lists stacked.
- * - A task's page: a card for its Properties (the heading shown, the list as rows with `plain`
- *   values), and a second card for where a synced task comes from.
+ * - A task's and a project's page: `surface="none"`, the rail flush to the page, a plain column of
+ *   its Properties (the heading shown, `plain` values with their names hidden) and, for a synced
+ *   item, a second group for where it comes from.
  */
 export const PropertyRail = forwardRef<HTMLDivElement, PropertyRailProps>(function PropertyRail(
-  { density = 'default', className, ...props },
+  { density = 'default', surface = 'card', className, ...props },
   ref,
 ) {
-  return <div ref={ref} className={cn(styles.rail, className)} data-density={density} {...props} />;
+  return (
+    <div
+      ref={ref}
+      className={cn(styles.rail, className)}
+      data-density={density}
+      data-surface={surface}
+      {...props}
+    />
+  );
 });
 
 export interface PropertyItemProps extends useRender.ComponentProps<'button'> {

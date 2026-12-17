@@ -440,9 +440,10 @@ export const RailSynced: Story = {
 };
 
 /**
- * A task page's rail: a compact card headed "Properties" over its values alone (`values="plain"`,
+ * A task page's rail, flush to the page with no card (`surface="none"`): "Properties" over its
+ * values alone (`values="plain"`,
  * `names="hidden"`): no names beside them (they stay for a screen reader, and a value's tooltip
- * says its name), each value its glyph and words, in three lists parted by a hairline. An unset
+ * says its name), each value its glyph and words, in three lists 12px apart. An unset
  * property keeps its place as a quiet offer wearing its own glyph (`data-empty`), and "More" ends
  * the card. A value that opens what it names (the project) has its change button right
  * after it, shown while the row is pointed at or focused.
@@ -451,8 +452,8 @@ export const RailValues: Story = {
   render: () => {
     const rule = <hr style={{ height: 1, margin: 0, border: 0, background: 'var(--border)' }} />;
     return (
-      <div style={{ width: 272 }}>
-        <PropertyRail density="compact">
+      <div style={{ width: 240 }}>
+        <PropertyRail density="compact" surface="none">
           <PropertyGroup label="Properties">
             <PropertyList values="plain" names="hidden">
               <PropertyField label="Status">

@@ -97,6 +97,16 @@
     margin-top: var(--space-3);
     padding-top: var(--space-3);
   }
+  /*
+   * no card (a task's and a project's page): the rail is a plain column on the page, with no fill,
+   * edge or padding. Its values and their hover sit on the page's own ground
+   */
+  .rail[data-surface='none'] {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
   /* in the card a group's gap parts its heading (where it has one), its list and what ends it
      ("+ Add", a source's actions) */
   .rail .group {
