@@ -11,7 +11,6 @@ import { EntityPill } from '../../entities/EntityPill';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProgressRing } from '../../ui/ProgressRing';
 import {
-  PropertyAddMenu,
   PropertyField,
   PropertyGroup,
   PropertyRail,
@@ -379,12 +378,13 @@ export const TaskDetailRail: Story = {
                     entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
                   />
                 </PropertyField>
+                {/* unset: offered in its own row, in the secondary grey */}
+                <PropertyField label="Pull request">
+                  <EntityPill interactive glyph={Add} data-empty="">
+                    Add pull request
+                  </EntityPill>
+                </PropertyField>
               </PropertyList>
-              <div style={{ display: 'flex' }}>
-                <PropertyAddMenu
-                  items={TASK_ADD_ITEMS.filter((i) => i.key === 'start' || i.key === 'schedule')}
-                />
-              </div>
             </PropertyGroup>
           </PropertyRail>
         </aside>

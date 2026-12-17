@@ -1,6 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { Calendar, Add } from '@renderer/components/ui/icons';
-import type { ProjectSummary, SettablePriority, TaskPriority, TaskStatus } from '@common/types';
+import {
+  TaskPriority,
+  type ProjectSummary,
+  type SettablePriority,
+  type TaskStatus,
+} from '@common/types';
 import {
   DatePicker,
   DropdownMenu,
@@ -64,6 +69,7 @@ export function PriorityPill({
     <EntityPill
       interactive={!disabled}
       glyph={<PriorityIcon priority={value} size={12} decorative />}
+      data-empty={value === TaskPriority.NONE ? '' : undefined}
     >
       {PRIORITY_LABELS[value]}
     </EntityPill>
@@ -183,7 +189,7 @@ export function ProjectPill({
       }}
     />
   ) : (
-    <EntityPill interactive={!disabled} glyph={Add}>
+    <EntityPill interactive={!disabled} glyph={Add} data-empty="">
       {placeholder}
     </EntityPill>
   );

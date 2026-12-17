@@ -252,6 +252,8 @@
     max-width: 100%;
     height: var(--control-md);
     padding: 0 var(--space-2);
+    /* a value reads as the text does; its name beside it is the secondary grey */
+    --badge-foreground: var(--foreground);
     box-shadow: var(--badge-ring);
     color: var(--foreground);
     font-size: var(--text-sm);
@@ -260,6 +262,11 @@
   .plainValues [data-slot='badge']:is(button, a, [role='button']):is(:hover, [data-popup-open]) {
     --badge-fill: var(--hover);
     --badge-edge: transparent;
+  }
+  /* an unset one, offered in its row ("+ Add link"): the secondary grey until it has a value */
+  .plainValues [data-slot='badge'][data-empty] {
+    --badge-foreground: var(--muted-foreground);
+    color: var(--muted-foreground);
   }
   .plainValues [data-slot='badge']:is(button, a, [role='button']):active {
     scale: none;

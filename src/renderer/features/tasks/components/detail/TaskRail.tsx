@@ -2,7 +2,6 @@ import { useMutation } from '@tanstack/react-query';
 import { Open, Restore, Unlink } from '@renderer/components/ui/icons';
 import {
   Button,
-  PropertyAddMenu,
   PropertyField,
   PropertyGroup,
   PropertyList,
@@ -23,15 +22,19 @@ import styles from './TaskRail.module.css';
  *   the pill the page draws it with (`useTaskPills`) with no capsule until it is pointed at
  *   (`PropertyList`'s `plain` values). Status, priority, start, due (the two dates open one range
  *   picker), project, the time scheduled, the event or note it links to (its row named "Event" or
- *   "Note") and its pull request. Only what is set has a row; "+ Add" ends the card and adds the
- *   rest. A subtask's parent is under the title, not here.
+ *   "Note", or "Link" with none) and its pull request. Every one has a row: an unset one reads
+ *   "+ Add …" in the secondary grey and opens its picker in place, so there is no "+ Add" menu.
+ *   The project opens its picker, and the link and the pull request a menu (Open, Change,
+ *   Remove). A synced task's own fields are its provider's: only what is set, read-only, and
+ *   DevBrain's own (its time, its link). In the trash, only what is set. A subtask's parent is
+ *   under the title, not here; a parent and a task note are added from the page's "…" menu.
  * - **Synced from Linear** (a synced task; "Detached from Linear" once detached): the issue's key
  *   as a `SourcePill`, opening it in Linear, with its status there and when it last synced (or
  *   that edits stay in DevBrain); then Open in Linear and Detach (Reattach, once detached), which
  *   the page's "…" menu offers too.
  */
 export function TaskRail({ className, ...props }: TaskPropertiesProps & { className?: string }) {
-  const pills = useTaskPills({ ...props, shortScheduled: true });
+  const pills = useTaskPills({ ...props, shortScheduled: true, inline: true });
   const external = pills.external;
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
   const { provider, synced, detached, detach, reattach } = useTaskSource(props.task);
@@ -53,11 +56,6 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
               <PropertyField label="Pull request">{pills.pullRequest}</PropertyField>
             )}
           </PropertyList>
-          {pills.addItems.length > 0 && (
-            <div className={styles.add}>
-              <PropertyAddMenu items={pills.addItems} onAdd={pills.onAdd} />
-            </div>
-          )}
         </PropertyGroup>
       </PropertyRail>
       {external && (

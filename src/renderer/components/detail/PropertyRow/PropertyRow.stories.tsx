@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority } from '@common/types';
 import { TaskStatus } from '@common/types';
-import { PullRequest } from '../../ui/icons';
+import { Add, PullRequest } from '../../ui/icons';
 import { Heading } from '../../layout/Heading';
 import { Stack } from '../../layout/Flex';
 import { DateRange } from '../DateRange';
@@ -481,12 +481,12 @@ export const RailRows: Story = {
                 Dec 17, 2:00 PM
               </EntityPill>
             </PropertyField>
+            <PropertyField label="Link">
+              <EntityPill interactive glyph={Add} data-empty="">
+                Add link
+              </EntityPill>
+            </PropertyField>
           </PropertyList>
-          <div style={{ display: 'flex' }}>
-            <PropertyAddMenu
-              items={TASK_ADD_ITEMS.filter((i) => i.key === 'start' || i.key === 'parent')}
-            />
-          </div>
         </PropertyGroup>
       </PropertyRail>
     </div>
