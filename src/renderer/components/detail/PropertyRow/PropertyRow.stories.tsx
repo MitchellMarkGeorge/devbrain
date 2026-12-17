@@ -449,9 +449,7 @@ export const RailSynced: Story = {
  */
 export const RailValues: Story = {
   render: () => {
-    const rule = (
-      <hr style={{ height: 1, margin: '-6px 0', border: 0, background: 'var(--border)' }} />
-    );
+    const rule = <hr style={{ height: 1, margin: 0, border: 0, background: 'var(--border)' }} />;
     return (
       <div style={{ width: 272 }}>
         <PropertyRail density="compact">

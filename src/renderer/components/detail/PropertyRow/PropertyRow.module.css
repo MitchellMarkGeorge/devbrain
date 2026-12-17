@@ -102,6 +102,10 @@
   .rail .group {
     gap: var(--space-3);
   }
+  /* compact: 6px between a group's heading, its lists and what ends it */
+  .rail[data-density='compact'] .group {
+    gap: var(--space-1-5);
+  }
   .rail > * + * {
     margin-top: var(--space-4);
     padding-top: var(--space-4);
@@ -324,6 +328,8 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
+    /* the values one under the other, a 28px line each, with nothing between */
+    row-gap: 0;
   }
   .namesHidden .label {
     position: absolute;
