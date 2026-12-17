@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority } from '@common/types';
 import { TaskStatus } from '@common/types';
-import { PullRequest } from '../../ui/icons';
+import { LinkTo, More, PullRequest, Repeat, Time } from '../../ui/icons';
+import { IconButton } from '../../ui/IconButton';
 import { Heading } from '../../layout/Heading';
 import { Stack } from '../../layout/Flex';
 import { DateRange } from '../DateRange';
@@ -324,7 +325,7 @@ export const ListFocus: Story = {
 export const ReducedMotion: Story = { ...List, globals: { motion: 'reduce' } };
 
 /**
- * A page's rail as a card (`PropertyRail`): its groups with no headings (`heading={false}`, each a
+ * A project's rail as a card (`PropertyRail`): its groups with no headings (`heading={false}`, each a
  * section named by its `aria-label`), their lists stacked, a hairline between them; "+ Add" ends
  * Properties.
  * The card ground in light; the field's fill in the control's ring in dark.
@@ -436,6 +437,94 @@ export const RailSynced: Story = {
     </div>
   ),
   globals: { theme: 'light' },
+};
+
+/**
+ * A task page's rail, flush to the page with no card (`surface="none"`): "Properties" over its
+ * values alone (`values="plain"`,
+ * `names="hidden"`): no names beside them (they stay for a screen reader, and a value's tooltip
+ * says its name), each value its glyph and words, in three lists 12px apart. An unset
+ * property keeps its place as a quiet offer wearing its own glyph (`data-empty`), and "More" ends
+ * the card. A value that opens what it names (the project) has its change button right
+ * after it, shown while the row is pointed at or focused.
+ */
+export const RailValues: Story = {
+  render: () => {
+    const rule = <hr style={{ height: 1, margin: 0, border: 0, background: 'var(--border)' }} />;
+    return (
+      <div style={{ width: 240 }}>
+        <PropertyRail density="compact" surface="none">
+          <PropertyGroup label="Properties">
+            <PropertyList values="plain" names="hidden">
+              <PropertyField label="Status">
+                <EntityPill
+                  interactive
+                  glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}
+                >
+                  In progress
+                </EntityPill>
+              </PropertyField>
+              <PropertyField label="Priority">
+                <EntityPill
+                  interactive
+                  glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}
+                >
+                  High
+                </EntityPill>
+              </PropertyField>
+              <PropertyField label="Dates">
+                <EntityPill interactive glyph={CalendarDate} tone="overdue">
+                  Due Dec 8
+                </EntityPill>
+              </PropertyField>
+            </PropertyList>
+            {rule}
+            <PropertyList values="plain" names="hidden">
+              <PropertyField
+                label="Project"
+                action={<IconButton size="sm" icon={Repeat} label="Change project" />}
+              >
+                <EntityPill
+                  interactive
+                  entity={{ type: 'project', title: 'Public API', color: 'green' }}
+                />
+              </PropertyField>
+              <PropertyField label="Scheduled">
+                <EntityPill interactive glyph={Time} data-empty="">
+                  Schedule time
+                </EntityPill>
+              </PropertyField>
+            </PropertyList>
+            {rule}
+            <PropertyList values="plain" names="hidden">
+              <PropertyField label="Link">
+                <EntityPill interactive glyph={LinkTo} data-empty="">
+                  Add link
+                </EntityPill>
+              </PropertyField>
+              <PropertyField label="More">
+                <PropertyAddMenu
+                  items={TASK_ADD_ITEMS.filter((i) =>
+                    ['pull-request', 'parent', 'task-note'].includes(i.key),
+                  )}
+                  label="More"
+                  glyph={More}
+                  aria-label="More properties"
+                />
+              </PropertyField>
+            </PropertyList>
+          </PropertyGroup>
+        </PropertyRail>
+      </div>
+    );
+  },
+  globals: { theme: 'light' },
+};
+
+export const RailValuesDark: Story = {
+  ...RailValues,
+  name: 'Rail values (dark)',
+  globals: { theme: 'dark' },
 };
 
 /** A stacked list alone: each name over its value, the value at the column's edge. */

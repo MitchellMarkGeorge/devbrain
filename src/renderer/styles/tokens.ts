@@ -58,7 +58,7 @@ export const SIZE = {
   'toast-width': 356,
   'content-max-width': 720,
   'detail-content-max-width': 680,
-  'detail-rail-width': 272,
+  'detail-rail-width': 240,
   'settings-max-width': 640,
   'home-max-width': 720,
 } as const;

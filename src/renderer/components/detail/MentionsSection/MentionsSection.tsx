@@ -4,6 +4,7 @@ import { MentionList } from '../../lists/MentionList';
 import { Badge } from '../../ui/Badge';
 import { DetailSection, type DetailSectionProps } from '../DetailSection';
 import { PillPopover, type PillPopoverProps } from '../PillPopover';
+import styles from './MentionsSection.module.css';
 
 /** "7 mentions", "1 mention" */
 export function mentionsLabel(count: number): string {
@@ -18,24 +19,31 @@ export interface MentionsSectionProps extends Omit<
   mentions: Mention[];
   /** opens a row's source */
   onOpen?: (mention: Mention) => void;
-  /** how many rows before "Show n more"; 5 by default, 3 when `tone="quiet"` */
+  /** how many rows before "Show n more"; 5 by default, 3 on a page */
   limit?: number;
+  /**
+   * on a detail page, among its sections: open, with no fold, the count as plain text and the
+   * first 3 rows. The default when `tone="quiet"`; pass it for a page whose headings are a
+   * section's own (the task page)
+   */
+  page?: boolean;
 }
 
 /**
  * "Mentioned in" in a sheet: a collapsible `DetailSection`, folded to its heading line by default
- * (`defaultOpen` opens it), with the count as a badge, over a `MentionList`. On the task page
- * (`tone="quiet"`) it is open and doesn't fold, its heading quiet with the count as plain text, as
- * the page's Subtasks and Task note are, showing the first 3 rows.
+ * (`defaultOpen` opens it), with the count as a badge, over a `MentionList`. On a detail page
+ * (`page`, or `tone="quiet"`) it is open and doesn't fold, the count as plain text, as the page's
+ * other sections are, showing the first 3 rows.
  */
 export function MentionsSection({
   mentions,
   onOpen,
   limit,
   defaultOpen = false,
+  page,
   ...props
 }: MentionsSectionProps) {
-  const quiet = props.tone === 'quiet';
+  const quiet = page ?? props.tone === 'quiet';
   return (
     <DetailSection
       collapsible={!quiet}
@@ -50,7 +58,12 @@ export function MentionsSection({
       }
       {...props}
     >
-      <MentionList mentions={mentions} onOpen={onOpen} limit={limit ?? (quiet ? 3 : undefined)} />
+      <MentionList
+        mentions={mentions}
+        onOpen={onOpen}
+        limit={limit ?? (quiet ? 3 : undefined)}
+        className={quiet ? styles.hang : undefined}
+      />
     </DetailSection>
   );
 }

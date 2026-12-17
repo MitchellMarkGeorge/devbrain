@@ -67,22 +67,31 @@ Click a task in a list to open its page.
 
 - **The title**: click to edit; <kbd>Enter</kbd> saves and <kbd>Esc</kbd> puts it back. Under it,
   for a subtask, **Subtask of** its parent task.
-- **The properties**, beside the page: its status, then only what's set (priority, start and due
-  dates, project, the time scheduled for it), and under **Linked** the event or note it's linked
-  to and its pull request. Click one to change it, or to open what it links to (the project, the
-  event or note, the parent, the pull request); change those from the **…** menu. **+ Add** at the bottom adds the rest: a
-  **Priority**, a **Due date** or **Start date**, a **Project**, **Schedule time**, a **Parent
-  task**, an **Event or note**, a **Pull request** or a **Task note**. The time scheduled is the time you've put on
-  the calendar for the task (see [Scheduling time](#scheduling-time)).
+- **Properties**, beside the page: its status, priority and dates, then its project and
+  the time scheduled for it, then the event or note it's linked to and its pull request. Each is
+  shown by its icon and its value; point at one to see its name. Click a value to change it.
+  One that isn't set says so in grey (**Add dates**, **Add project**, **Schedule time**, **Add
+  link**): click it to set it. **More** at the end adds a **Pull request**, a **Parent task** or
+  a **Task note**. The project, the linked event or note and the pull request open when you click
+  them; point at the row and the button at its end changes or removes them. The time scheduled is
+  the time you've put on the calendar for the task (see [Scheduling time](#scheduling-time)).
+- The dates are one value, such as **Dec 15 → Dec 18** or **Due Dec 18**. It opens one calendar
+  for both: pick the start, then the due date, or a range such as **This week**, and press
+  **Apply**.
 - In a narrow window, the properties are rows of pills under
-  the title instead, the second row saying what it's connected to (**Linked to**, **Subtask of**).
+  the title instead, the second row saying what it's connected to (**Linked to**), and **+ Add**
+  adds what isn't set.
 - **The description**, saved as you type.
 - **Subtasks**, with a ring showing how many are completed. **+ Add subtask** at the end of the list
   opens a small form: the title, a description, and its priority and due date (low, and the
   task's due date, until you change them). Press <kbd>Enter</kbd> to add it; the form stays open
-  for the next, and <kbd>Esc</kbd> closes it.
+  for the next, and <kbd>Esc</kbd> closes it. A subtask shows its project and its event or note only when they differ
+  from its parent's. A subtask's own subtasks are drawn under it: the
+  chevron before it shows or hides them. The button on the heading orders the list by **Created**
+  (the oldest first, so a new one joins the end), **Priority**, **Due date**, **Status** or
+  **Last updated**; DevBrain keeps the order you choose for every task.
 - **Task note**: the task's note, when it has one. Click it to open the note.
-  **Task note** in **+ Add**, or **Add task note** in the **…** menu, makes a note named after the
+  **Task note** in **More**, or **Add task note** in the **…** menu, makes a note named after the
   task, for the working notes that don't belong in the description, and opens it.
 - **Mentioned in**: the notes and other items that mention the task, when any do (see
   [Mentioned in](/docs/notes/#mentioned-in)).

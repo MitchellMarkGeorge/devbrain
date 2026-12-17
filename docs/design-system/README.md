@@ -387,7 +387,7 @@ toolbar's chips or the calendar's header, is not a breakpoint and does its own):
   page's panel the same way, so the size already counts a docked sidebar and a docked sheet:
   narrow below `page-wide` (940px), wide from there, so the default window (1200px) with the sidebar docked is wide. A page reads `usePageSize()`, and its CSS
   the panel's `data-page-size` (`[data-page-size='narrow'] .rail`), as container queries can't
-  read variables; neither repeats the number. A task's page puts its properties in a rail beside
+  read variables; neither repeats the number. A task's page puts its properties in a rail of cards beside
   the content while wide, and pill rows under the title while narrow; a project's Overview puts its
   rail of cards beside the work, or under it. A third size is added when a page needs one.
   Outside a shell the page is wide.

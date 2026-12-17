@@ -1,8 +1,45 @@
-/* A task page's rail (a `PropertyRail`, see TaskRail.tsx): "+ Add" ending Properties */
+/*
+ * A task page's rail (see TaskRail.tsx): a plain column flush to the page, its groups one under
+ * the other, 24px apart. Its heading sits 8px down, so its words start level with the title's
+ */
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding-top: var(--space-2);
+}
+/* between the groups of values: no line, the group's own gap on each side of it (12px in all) */
+.rule {
+  height: 0;
+  margin: 0;
+  border: 0;
+}
+/* "+ Add" ending Properties (and the sheet's list) */
 .add {
   display: flex;
 }
-/* under the title, beside the rail: the parent alone */
+/* the source card: the issue's key, then its status there and when it last synced */
+.source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.sourceNote {
+  min-width: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-leading);
+}
+/* Open in Linear, Detach: ghost buttons, the first one's glyph at the card's inset */
+.sourceActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-left: calc(-1 * var(--space-2));
+}
+/* under the title: a subtask's parent alone */
 .parentLine {
   display: flex;
 }

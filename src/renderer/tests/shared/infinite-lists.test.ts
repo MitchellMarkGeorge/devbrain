@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { InfiniteQueryObserver, QueryClient } from '@tanstack/react-query';
-import { taskListQuery, taskTreeQuery, subtasksQuery } from '@renderer/features/tasks/api/queries';
+import { taskListQuery, taskTreeQuery } from '@renderer/features/tasks/api/queries';
 import { noteListQuery, noteTasksQuery } from '@renderer/features/notes/api/queries';
 import { projectListQuery, projectNotesQuery } from '@renderer/features/projects/api/queries';
 import { trashListQuery } from '@renderer/features/trash/api/queries';
-import type { TaskId, NoteId, ProjectId } from '@common/ids';
+import type { NoteId, ProjectId } from '@common/ids';
 
 // The paged lists keep every page they load. A list that dropped its first pages (React Query's
 // `maxPages`) stopped loading at that many pages, with no way to load the dropped ones again, so
@@ -13,7 +13,6 @@ import type { TaskId, NoteId, ProjectId } from '@common/ids';
 const LISTS = {
   'tasks.list': taskListQuery({ limit: 100 }),
   'tasks.tree': taskTreeQuery({ limit: 100 }),
-  'tasks.subtasks': subtasksQuery('tsk_parent' as TaskId),
   'notes.list': noteListQuery({ limit: 100 }),
   "a note's tasks": noteTasksQuery('nte_note' as NoteId),
   'projects.list': projectListQuery({ limit: 100 }),

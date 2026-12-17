@@ -33,6 +33,7 @@ const VALID_SETTINGS = {
       focusPeriod: '7days',
       showCompletedTasks: false,
       boardCompletedFolded: false,
+      subtaskSort: 'createdAt',
     },
     calendar: {
       defaultEventDuration: '30m',

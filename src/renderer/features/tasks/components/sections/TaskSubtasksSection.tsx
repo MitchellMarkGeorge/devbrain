@@ -1,10 +1,23 @@
 import { useMemo, useRef } from 'react';
-import { useInfiniteQuery } from '@tanstack/react-query';
-import { Add } from '@renderer/components/ui/icons';
-import { TaskStatus, type Task, type SubtaskProgress } from '@common/types';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Add, Sort } from '@renderer/components/ui/icons';
+import {
+  TaskStatus,
+  type Task,
+  type SubtaskListItem,
+  type SubtaskProgress,
+  type TaskTreeItem,
+} from '@common/types';
 import {
   Button,
   DetailSection,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
   ProgressRing,
   TaskList,
   TaskRowSkeleton,
@@ -15,21 +28,27 @@ import { ipc } from '@renderer/ipc';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import type { TaskId } from '@common/ids';
-import { isSynced, subtasksQuery } from '../../api/queries';
+import { useSettings } from '@renderer/shared/hooks/use-settings';
+import { useMap } from '@renderer/shared/hooks/use-map';
+import { useSetSetting } from '@renderer/features/settings/hooks/use-set-setting';
+import { isSynced, SUBTASK_SORTS, subtaskTreeQuery, type SubtaskSort } from '../../api/queries';
+import { parentsIn, subtasksShown, visibleRows } from '../../lib/tree';
 import { TaskMenuItems } from '../menus/TaskMenus';
 import { useCreateTask } from '../../hooks/use-create-task';
 import { useTaskActions } from '../../hooks/use-task-actions';
 import { TaskDraftComposer } from '../create/TaskDraftComposer';
+import styles from './TaskSubtasksSection.module.css';
 
 export interface TaskSubtasksSectionProps {
   /** the parent task, as `tasks.get` returns it */
   /**
-   * the task; its `subtaskProgress` (a listed task's) says how many rows to hold while the
+   * the task, with its project and link (its subtasks show theirs only where they differ); its `subtaskProgress` (a listed task's) says how many rows to hold while the
    * subtasks load
    */
-  task: Pick<Task, 'id' | 'title' | 'status' | 'external' | 'dueDate'> & {
-    subtaskProgress?: SubtaskProgress | null;
-  };
+  task: Pick<Task, 'id' | 'title' | 'status' | 'external' | 'dueDate'> &
+    Pick<SubtaskListItem, 'project' | 'link'> & {
+      subtaskProgress?: SubtaskProgress | null;
+    };
   /** the board's task sheet: the sheet's spacing, and the rows flush with the sheet */
   compact?: boolean;
   /**
@@ -46,14 +65,36 @@ export interface TaskSubtasksSectionProps {
   onOpenTask?: (id: TaskId) => void;
   /** its heading's level: 2 on the task page, under its title (an h1); 3 in a sheet */
   headingLevel?: 2 | 3;
+  /**
+   * the heading as a section's (13px, the text colour), on the task page; left out, `quiet`'s
+   * secondary grey
+   */
+  tone?: 'default' | 'quiet';
 }
 
+/** The section's orders, as its menu names them. */
+export const SUBTASK_SORT_LABELS: Record<SubtaskSort, string> = {
+  createdAt: 'Created',
+  priority: 'Priority',
+  dueDate: 'Due date',
+  status: 'Status',
+  updatedAt: 'Last updated',
+};
+
 /**
- * A task's Subtasks: the done/total over a `TaskList` of its direct subtasks (`tasks.subtasks`,
- * paged), each changing status at once, opening on click, with the row menu on right-click and
- * the list keys; "+ Add" opens Create subtask (on the task page, `quiet`: "+ Add subtask" ending
- * the list, opening a composer). A synced task's subtasks come from its provider, so it has no way to add one.
- * With no subtasks and nothing to add, the section is left out.
+ * A task's Subtasks: the done/total of its own subtasks over a `TaskList` of every task under it
+ * (`tasks.subtree`), drawn as a tree: a subtask's own subtasks under it, joined by guide lines,
+ * shown and hidden from its count. Each row changes status at once, opens on click, has the row
+ * menu on right-click and the list keys, and shows its pills as the task list's rows do (its key,
+ * and its link and project where they differ from its parent's; in a sheet's narrow column only
+ * its priority and date).
+ *
+ * - **Order:** the heading's menu orders them (Created, Priority, Due date, Status, Last updated),
+ *   siblings within each parent. It is the setting `tasks.subtaskSort`, so every task's Subtasks
+ *   follow it, here and in a sheet. Shown once there are two rows to order.
+ * - **Adding:** "+ Add" opens Create subtask (on the task page, `quiet`: "+ Add subtask" ending the
+ *   list, opening a composer). A synced task's subtasks come from its provider, so it has no way to
+ *   add one. With no subtasks and nothing to add, the section is left out.
  */
 /** How many rows the section holds while its subtasks load: the task's count, up to four. */
 function skeletonRows(task: { subtaskProgress?: SubtaskProgress | null }): number {
@@ -69,13 +110,26 @@ export function TaskSubtasksSection({
   sheet = false,
   onOpenTask,
   headingLevel,
+  tone,
 }: TaskSubtasksSectionProps) {
-  const query = useInfiniteQuery(subtasksQuery(task.id));
-  const subtasks = useMemo(
-    () => query.data?.pages.flatMap((page) => page.items) ?? [],
+  const sort = useSettings().tasks.subtaskSort;
+  const setSetting = useSetSetting();
+  // a new order keeps the rows drawn until its own arrive: no skeleton between two orders
+  const query = useQuery({ ...subtaskTreeQuery(task.id, sort), placeholderData: keepPreviousData });
+  // every task under this one, its own subtasks at the left (core counts their depth from 1)
+  const subtasks = useMemo<TaskTreeItem[]>(
+    () => (query.data ?? []).map((row) => ({ ...row, depth: row.depth - 1 })),
     [query.data],
   );
   const byId = useMemo(() => new Map(subtasks.map((s) => [s.id as string, s])), [subtasks]);
+  // what the user chose for each subtask with subtasks of its own: shown (the default) or hidden
+  const { map: subtaskChoices, set: setSubtasksShown } = useMap<string, boolean>();
+  const parentIds = useMemo(() => parentsIn(subtasks), [subtasks]);
+  const shown = useMemo(() => visibleRows(subtasks, subtaskChoices), [subtasks, subtaskChoices]);
+  const subtasksShownFor = (id: string) => {
+    const row = byId.get(id);
+    return row && parentIds.has(id) ? subtasksShown(row, subtaskChoices) : undefined;
+  };
   const full = (rows: readonly { id: string }[]) => rows.flatMap((row) => byId.get(row.id) ?? []);
   const actions = useTaskActions();
   const openEntity = useOpenEntity();
@@ -93,35 +147,95 @@ export function TaskSubtasksSection({
     trash: (rows) => {
       actions.trash(full(rows));
     },
+    // → shows the focused row's subtasks under it, ← hides them
+    setSubtasksShown: (row, next) => setSubtasksShown(row.id, next),
+    hasSubtasks: (row) => parentIds.has(row.id),
   });
 
-  const done = subtasks.filter((s) => s.status === TaskStatus.COMPLETED).length;
+  // the count is of the task's own subtasks, as its row's is: theirs are counted on their rows
+  const own = subtasks.filter((s) => s.depth === 0);
+  const done = own.filter((s) => s.status === TaskStatus.COMPLETED).length;
   if (query.isSuccess && subtasks.length === 0 && !canAdd) return null;
+  // the task page shows a row's pills as the task list does; a sheet's column has no room. A
+  // subtask's project and link are its parent's unless it was given its own, so a row shows them
+  // only where they differ from its parent's (this task's, or the row its guide comes from):
+  // the same pill isn't repeated down the list
+  const pills = !sheet;
+  const parentOf = (id: string) => {
+    const parentId = byId.get(id)?.parentTaskId;
+    return parentId === task.id ? task : parentId ? byId.get(parentId) : undefined;
+  };
+  const ownProject = (id: string) => {
+    const parent = parentOf(id);
+    return !parent || byId.get(id)?.project?.id !== parent.project?.id;
+  };
+  const ownLink = (id: string) => {
+    const parent = parentOf(id);
+    return !parent || byId.get(id)?.link?.id !== parent.link?.id;
+  };
+  // on the page the rows hang into the margin, their icons under the heading
+  const hang = quiet && !sheet ? styles.hang : undefined;
 
   return (
     <DetailSection
       spacing={compact && !quiet ? 'sheet' : 'page'}
-      tone={quiet ? 'quiet' : 'default'}
+      tone={tone ?? (quiet ? 'quiet' : 'default')}
       headingLevel={headingLevel}
       title="Subtasks"
       glyph={
-        subtasks.length > 0 ? (
-          <ProgressRing value={done} total={subtasks.length} size={12} />
-        ) : undefined
+        own.length > 0 ? <ProgressRing value={done} total={own.length} size={12} /> : undefined
       }
-      count={subtasks.length > 0 ? `${done}/${subtasks.length}` : undefined}
+      count={own.length > 0 ? `${done}/${own.length}` : undefined}
       action={
-        !quiet &&
-        canAdd && (
-          <Button
-            size="sm"
-            icon={Add}
-            onClick={() =>
-              createTask({ parent: { id: task.id, title: task.title, status: task.status } })
-            }
-          >
-            Add
-          </Button>
+        (subtasks.length > 1 || (!quiet && canAdd)) && (
+          <>
+            {/* nothing to order with one row */}
+            {subtasks.length > 1 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon={Sort}
+                      className={hang && styles.order}
+                      aria-label={`Order subtasks: ${SUBTASK_SORT_LABELS[sort]}`}
+                    >
+                      {SUBTASK_SORT_LABELS[sort]}
+                    </Button>
+                  }
+                />
+                <DropdownMenuContent width="sm" align="end">
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel>Order by</DropdownMenuLabel>
+                    <DropdownMenuRadioGroup
+                      value={sort}
+                      onValueChange={(value: SubtaskSort) =>
+                        void setSetting({ path: 'settings.tasks.subtaskSort', value })
+                      }
+                    >
+                      {SUBTASK_SORTS.map((value) => (
+                        <DropdownMenuRadioItem key={value} value={value}>
+                          {SUBTASK_SORT_LABELS[value]}
+                        </DropdownMenuRadioItem>
+                      ))}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+            {!quiet && canAdd && (
+              <Button
+                size="sm"
+                icon={Add}
+                onClick={() =>
+                  createTask({ parent: { id: task.id, title: task.title, status: task.status } })
+                }
+              >
+                Add
+              </Button>
+            )}
+          </>
         )
       }
     >
@@ -131,6 +245,7 @@ export function TaskSubtasksSection({
           Array.from({ length: skeletonRows(task) }, (_, index) => (
             <TaskRowSkeleton
               key={index}
+              className={hang}
               titleWidth={[220, 180, 240, 200][index]}
               pill={false}
               sourceKey={!sheet && !!task.external}
@@ -139,21 +254,23 @@ export function TaskSubtasksSection({
         : subtasks.length > 0 && (
             <KeyScope name="list" commands={keys}>
               <TaskList
+                className={hang}
                 compact={compact}
                 ref={list}
-                tasks={subtasks}
-                // its rows name no parent: the parent is the task this section is on
+                tasks={shown}
+                // a tree: a subtask's own subtasks under it, joined by guide lines
+                nested
+                subtasksShown={(row) => subtasksShownFor(row.id)}
+                onSubtasksShownChange={(row, next) => setSubtasksShown(row.id, next)}
+                // its rows name no parent: the parent is the task this section is on, or the row
+                // the guide comes from
                 showParent={false}
-                // in the sheet's narrow column a subtask shows its title, priority and date:
-                // its project and link are mostly the parent's
-                showProject={!compact}
-                showLink={!compact}
+                // on the page a subtask shows its pills, as in the task list (its project and link
+                // only where they aren't its parent's); in the sheet's narrow column its title,
+                // priority and date
+                showProject={pills && ((row) => ownProject(row.id))}
+                showLink={pills && ((row) => ownLink(row.id))}
                 selectionBar={false}
-                // the rows' selection strip hangs into the page margin, so the status icons
-                // line up with the column, as Figma's page draws them
-                onEndReached={() => {
-                  if (query.hasNextPage && !query.isFetchingNextPage) query.fetchNextPage();
-                }}
                 onStatusChange={(row, status) => actions.setStatus(full([row]), status)}
                 onPriorityChange={(row, priority) => actions.setPriority(full([row]), priority)}
                 onDueDateChange={(row, date) => actions.setDueDate(full([row]), date)}
@@ -162,12 +279,18 @@ export function TaskSubtasksSection({
                 onOpenEntity={openEntity}
                 rowMenu={(row) => {
                   const subtask = byId.get(row.id);
+                  const open = subtasksShownFor(row.id);
                   return (
                     subtask && (
                       <TaskMenuItems
                         task={subtask}
                         actions={actions}
                         onOpen={() => openEntity({ id: subtask.id })}
+                        subtasks={
+                          open === undefined
+                            ? undefined
+                            : { shown: open, onToggle: () => setSubtasksShown(row.id, !open) }
+                        }
                       />
                     )
                   );
@@ -178,6 +301,7 @@ export function TaskSubtasksSection({
       {quiet && canAdd && (
         // a new subtask starts at core's low priority and its parent's due date, both pickable
         <TaskDraftComposer
+          triggerClassName={hang}
           label="Add subtask"
           placeholder="Subtask title"
           defaults={{ dueDate: task.dueDate }}

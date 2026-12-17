@@ -1,7 +1,9 @@
 import {
   Children,
+  createContext,
   forwardRef,
   isValidElement,
+  useContext,
   type ComponentPropsWithoutRef,
   type ReactNode,
 } from 'react';
@@ -121,18 +123,32 @@ export interface PropertyAddMenuProps {
   items: PropertyRowAddItem[];
   /** called with the picked item's `key` */
   onAdd?: (key: string) => void;
+  /** its words: "Add" by default; "More" where it ends a list that offers the rest in its rows */
+  label?: string;
+  /** its glyph: `Add` by default */
+  glyph?: IconSource;
+  /** what it is read as: "Add property" by default */
+  'aria-label'?: string;
 }
 
 /**
  * "+ Add": a muted pill opening a menu of the properties still unset. Ends a `PropertyRow`'s first
  * line, and a task page's rail. Nothing while every property is set.
  */
-export function PropertyAddMenu({ items, onAdd }: PropertyAddMenuProps) {
+export function PropertyAddMenu({
+  items,
+  onAdd,
+  label = 'Add',
+  glyph = Add,
+  'aria-label': ariaLabel = 'Add property',
+}: PropertyAddMenuProps) {
   if (items.length === 0) return null;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<EntityPill glyph={Add} aria-label="Add property" />}>
-        Add
+      <DropdownMenuTrigger
+        render={<EntityPill glyph={glyph} aria-label={ariaLabel} data-empty="" />}
+      >
+        {label}
       </DropdownMenuTrigger>
       <DropdownMenuContent width="sm">
         {items.map((item) => (
@@ -224,7 +240,22 @@ export interface PropertyListProps extends ComponentPropsWithoutRef<'dl'> {
    * rail, in its `PropertyRail`): each name over its value, so the value has the column's width
    */
   layout?: 'rows' | 'stacked';
+  /**
+   * `plain`: a pill among the values draws its glyph and words alone, 13px, with no capsule until
+   * it is pointed at or open (the hover fill), so a card of rows reads as a list of values, not a
+   * stack of chips. A task page's rail. `pill` (the default) leaves the pills as they are
+   */
+  values?: 'pill' | 'plain';
+  /**
+   * `hidden`: the names are not drawn (they stay for a screen reader), each value starting at the
+   * list's edge with its glyph saying what it is, and its name as its tooltip. A task page's rail,
+   * whose values and offers name themselves ("Due Dec 18", "Add project"). `shown` by default
+   */
+  names?: 'shown' | 'hidden';
 }
+
+// whether the list a field is in hides its names: the field then names its value in a tooltip
+const NamesHiddenContext = createContext(false);
 
 /**
  * A sheet's (and a page's rail's) properties: each a `PropertyItem` or `PropertyField`, a name in
@@ -232,28 +263,68 @@ export interface PropertyListProps extends ComponentPropsWithoutRef<'dl'> {
  * stacked (a page's rail), the name over it. Where there is no room for the rail (a narrow page),
  * `PropertyRow` draws the same properties as pills.
  */
-export function PropertyList({ layout = 'rows', className, ...props }: PropertyListProps) {
+export function PropertyList({
+  layout = 'rows',
+  values = 'pill',
+  names = 'shown',
+  className,
+  ...props
+}: PropertyListProps) {
   return (
-    <dl
-      className={cn(styles.list, layout === 'stacked' && styles.stacked, className)}
-      data-layout={layout}
-      {...props}
-    />
+    <NamesHiddenContext.Provider value={names === 'hidden'}>
+      <dl
+        className={cn(
+          styles.list,
+          layout === 'stacked' && styles.stacked,
+          values === 'plain' && styles.plainValues,
+          names === 'hidden' && styles.namesHidden,
+          className,
+        )}
+        data-layout={layout}
+        data-values={values}
+        data-names={names}
+        {...props}
+      />
+    </NamesHiddenContext.Provider>
   );
 }
 
-export type PropertyRailProps = ComponentPropsWithoutRef<'div'>;
+export interface PropertyRailProps extends ComponentPropsWithoutRef<'div'> {
+  /**
+   * `compact`: 12px in, for a card of rows (a task's page), whose values need the width;
+   * `default`: 16px
+   */
+  density?: 'default' | 'compact';
+  /**
+   * `none`: no card. No fill, no edge and no padding, so the rail is a plain column on the page,
+   * its edges the content's own (a task's and a project's page). `card` (the default) draws it
+   */
+  surface?: 'card' | 'none';
+}
 
 /**
- * A detail page's rail as a card: its `PropertyGroup`s (labels hidden, lists stacked) in one card,
- * a hairline between them. The card is `rail-card` outlined in `rail-card-edge`: the card ground in
- * light, the field's fill in the control's ring in dark. Its children are the groups, and only the groups.
+ * A detail page's rail as a card: its `PropertyGroup`s in one card, a hairline between them. The
+ * card is `rail-card` outlined in `rail-card-edge`: the card ground in light, the field's fill in
+ * the control's ring in dark. Its children are the groups, and only the groups.
+ *
+ * - A project's Overview: the groups' labels hidden, their lists stacked.
+ * - A task's and a project's page: `surface="none"`, the rail flush to the page, a plain column of
+ *   its Properties (the heading shown, `plain` values with their names hidden) and, for a synced
+ *   item, a second group for where it comes from.
  */
 export const PropertyRail = forwardRef<HTMLDivElement, PropertyRailProps>(function PropertyRail(
-  { className, ...props },
+  { density = 'default', surface = 'card', className, ...props },
   ref,
 ) {
-  return <div ref={ref} className={cn(styles.rail, className)} {...props} />;
+  return (
+    <div
+      ref={ref}
+      className={cn(styles.rail, className)}
+      data-density={density}
+      data-surface={surface}
+      {...props}
+    />
+  );
 });
 
 export interface PropertyItemProps extends useRender.ComponentProps<'button'> {
@@ -314,6 +385,14 @@ export interface PropertyFieldProps {
   children: ReactNode;
   /** a due date's tone (`dueTone`): the value and its glyph in `date-overdue` or `date-today` */
   tone?: 'today' | 'overdue';
+  /**
+   * a control at the row's end for a value that opens what it names (a project, a linked note, a
+   * pull request): the button that changes it, as an `IconButton` ("Change project"). Shown while
+   * the row is pointed at or holds focus, while `actionActive` (its picker is open), and always
+   * where there is no hover.
+   */
+  action?: ReactNode;
+  actionActive?: boolean;
   className?: string;
 }
 
@@ -321,13 +400,39 @@ export interface PropertyFieldProps {
  * A property whose value is not a picker's button: a read-only value (a synced task's status,
  * its provider's), set where a `PropertyItem`'s text sits, or a control of its own, such as a pill
  * that opens a menu (a linked event, the time scheduled). Same name column and row as the items.
+ * A value that opens what it names takes its change button as `action`: the value opens, the
+ * button at the row's end changes it.
  */
-export function PropertyField({ label, children, tone, className }: PropertyFieldProps) {
+export function PropertyField({
+  label,
+  children,
+  tone,
+  action,
+  actionActive,
+  className,
+}: PropertyFieldProps) {
+  const namesHidden = useContext(NamesHiddenContext);
+  // unnamed, the value says what it is when pointed at
+  const title = namesHidden && typeof label === 'string' ? label : undefined;
   return (
     <>
       <dt className={styles.label}>{label}</dt>
-      <dd className={cn(styles.cell, styles.field, className)} data-tone={tone}>
-        {children}
+      <dd
+        className={cn(styles.cell, styles.field, action != null && styles.withAction, className)}
+        data-tone={tone}
+      >
+        {action != null || title ? (
+          <span className={styles.fieldValue} title={title}>
+            {children}
+          </span>
+        ) : (
+          children
+        )}
+        {action != null && (
+          <span className={styles.fieldAction} data-active={actionActive || undefined}>
+            {action}
+          </span>
+        )}
       </dd>
     </>
   );

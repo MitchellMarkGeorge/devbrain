@@ -90,9 +90,31 @@
     background: var(--rail-card);
     box-shadow: inset 0 0 0 1px var(--rail-card-edge);
   }
-  /* in the card a group has no heading: its gap parts its list and the "+ Add" ending it */
+  .rail[data-density='compact'] {
+    padding: var(--space-3) var(--space-4);
+  }
+  .rail[data-density='compact'] > * + * {
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+  }
+  /*
+   * no card (a task's and a project's page): the rail is a plain column on the page, with no fill,
+   * edge or padding. Its values and their hover sit on the page's own ground
+   */
+  .rail[data-surface='none'] {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  /* in the card a group's gap parts its heading (where it has one), its list and what ends it
+     ("+ Add", a source's actions) */
   .rail .group {
     gap: var(--space-3);
+  }
+  /* compact: 6px between a group's heading, its lists and what ends it */
+  .rail[data-density='compact'] .group {
+    gap: var(--space-1-5);
   }
   .rail > * + * {
     margin-top: var(--space-4);
@@ -187,6 +209,45 @@
   .field > * {
     max-width: 100%;
   }
+  /*
+   * a value that opens what it names, and the button that changes it right after it (4px on, not
+   * at the row's far edge): the value cuts its words where the row is short, the button shows
+   * while the row is pointed at or holds focus, while its picker is open, and always where nothing
+   * hovers
+   */
+  .withAction {
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+  }
+  .fieldValue {
+    display: flex;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .fieldValue > * {
+    max-width: 100%;
+  }
+  .fieldAction {
+    display: flex;
+    flex: none;
+    opacity: 0;
+    transition: opacity var(--duration-fast);
+  }
+  /* a circle in the value's hover fill, right after it: the two read as one control in two parts */
+  .fieldAction > :is(button, a) {
+    background: var(--hover);
+  }
+  .field:hover > .fieldAction,
+  .field:focus-within > .fieldAction,
+  .fieldAction[data-active],
+  .fieldAction:has([data-popup-open]) {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .fieldAction {
+      opacity: 1;
+    }
+  }
   /* a due date's tone: the value and its glyph, pointed at or not */
   .value[data-tone='today'],
   .field[data-tone='today'] {
@@ -230,5 +291,103 @@
   }
   .stacked .plainGlyph:empty {
     display: none;
+  }
+
+  /*
+   * plain values (a task page's rail): a pill among the values is its glyph and words alone, 13px
+   * in the text colour, with no capsule until it is pointed at or open, when it takes the hover
+   * fill. It keeps a pill's box, so its glyph sits where a read-only value's does (8px in), and it
+   * keeps to the column, cutting its words with "…"
+   */
+  .plainValues [data-slot='badge'] {
+    --badge-fill: transparent;
+    --badge-edge: transparent;
+    max-width: 100%;
+    height: var(--control-md);
+    padding: 0 var(--space-2);
+    /* a value reads as the text does; its name beside it is the secondary grey */
+    --badge-foreground: var(--foreground);
+    box-shadow: var(--badge-ring);
+    color: var(--foreground);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm-leading);
+  }
+  .plainValues [data-slot='badge']:is(button, a, [role='button']):is(:hover, [data-popup-open]) {
+    --badge-fill: var(--hover);
+    --badge-edge: transparent;
+  }
+  /*
+   * a value's glyph is the secondary grey beside its words, so the words lead and the column of
+   * glyphs reads as the rows' quiet labels. No specificity (`:where`): a glyph with a colour of
+   * its own keeps it (a status, a priority, a project's folder, a due date's tone)
+   */
+  :where(.plainValues [data-slot='badge']) > svg,
+  :where(.plainValues .plainValue) svg {
+    color: var(--muted-foreground);
+  }
+  /*
+   * a due date's tone (today, overdue) is on its glyph alone here: the words stay the text's, as
+   * every value's are, and the coloured calendar says it. The selectors are doubled to outrank the
+   * pill's own tone rules, which colour its words pointed at and open too
+   */
+  .plainValues.plainValues [data-slot='badge'][data-slot][data-tone] span {
+    color: var(--foreground);
+  }
+  .plainValues.plainValues .plainValue[data-tone] {
+    color: var(--foreground);
+  }
+  .plainValues .plainValue[data-tone='today'] svg {
+    color: var(--date-today);
+  }
+  .plainValues .plainValue[data-tone='overdue'] svg {
+    color: var(--date-overdue);
+  }
+  /* an unset one, offered in its row ("+ Add link"): the secondary grey until it has a value */
+  .plainValues [data-slot='badge'][data-empty] {
+    --badge-foreground: var(--muted-foreground);
+    color: var(--muted-foreground);
+  }
+  .plainValues [data-slot='badge']:is(button, a, [role='button']):active {
+    scale: none;
+  }
+  /* a read-only value beside them: the same size, its glyph where a pill's is */
+  .plainValues .plainValue {
+    height: var(--control-md);
+    padding: 0 var(--space-2);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm-leading);
+  }
+  .plainValues .plainGlyph:empty {
+    display: none;
+  }
+  /*
+   * names hidden (a task page's rail): the values alone, one under the other, each starting at
+   * the list's edge (a plain value's glyph is 8px in, so the list hangs 8px). The names stay for a
+   * screen reader
+   */
+  .namesHidden {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    /* the values one under the other, a 28px line each, with nothing between */
+    row-gap: 0;
+  }
+  .namesHidden .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .namesHidden.plainValues .field {
+    margin-left: calc(-1 * var(--space-2));
+  }
+  /* the values' glyphs line up with the card's edge-to-name inset: the name column, then 8px */
+  .plainValues .field {
+    gap: var(--space-1);
   }
 }

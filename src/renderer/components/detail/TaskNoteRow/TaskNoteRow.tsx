@@ -12,7 +12,7 @@ export interface TaskNoteRowProps extends Omit<ComponentPropsWithoutRef<'button'
 }
 
 /**
- * A task's note on the task page, drawn as a "Mentioned in" row is (`MentionRow`'s anatomy): the
+ * An item's note as a row (an event's note in its sheet), drawn as a "Mentioned in" row is (`MentionRow`'s anatomy): the
  * file icon, the title, and when it was edited on the right. The whole row opens the note.
  */
 export const TaskNoteRow = forwardRef<HTMLButtonElement, TaskNoteRowProps>(function TaskNoteRow(

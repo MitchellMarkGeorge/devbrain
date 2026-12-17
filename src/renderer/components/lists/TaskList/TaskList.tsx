@@ -102,12 +102,18 @@ export interface TaskListBaseProps extends Omit<
    */
   subtasksShown?: (task: TaskRowData) => boolean | undefined;
   onSubtasksShownChange?: (task: TaskRowData, shown: boolean) => void;
-  /** shows each row's project pill (the default); `false` for a list of one project's tasks */
-  showProject?: boolean;
+  /**
+   * shows each row's project pill (the default); `false` for a list of one project's tasks, or a
+   * function saying which rows show theirs (a task's Subtasks: those not in their parent's)
+   */
+  showProject?: boolean | ((task: TaskRowData) => boolean);
   /** shows a subtask's parent pill (the default); `false` for a task's own Subtasks section */
   showParent?: boolean;
-  /** shows each row's linked event or note pill (the default); `false` in the sheet's Subtasks */
-  showLink?: boolean;
+  /**
+   * shows each row's linked event or note pill (the default); `false` in the sheet's Subtasks, or
+   * a function saying which rows show theirs
+   */
+  showLink?: boolean | ((task: TaskRowData) => boolean);
   /** shows a synced task's key on each row (the default); `false` in a task sheet's Subtasks */
   showKey?: boolean;
   /** shows the SelectionBar while rows are selected; `false` leaves it to the page */
@@ -600,9 +606,9 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
                   onSubtasksShownChange={
                     onSubtasksShownChange && ((shown) => onSubtasksShownChange(task, shown))
                   }
-                  showProject={showProject}
+                  showProject={typeof showProject === 'function' ? showProject(task) : showProject}
                   showParent={showParent}
-                  showLink={showLink}
+                  showLink={typeof showLink === 'function' ? showLink(task) : showLink}
                   showKey={showKey}
                   onSelect={(shift) => range.toggle(id, shift)}
                   onStatusChange={onStatusChange && ((status) => onStatusChange(task, status))}

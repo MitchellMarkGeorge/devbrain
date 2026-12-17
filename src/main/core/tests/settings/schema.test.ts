@@ -27,6 +27,7 @@ const validSettings: SettingsFile = {
       focusPeriod: '7days',
       showCompletedTasks: false,
       boardCompletedFolded: false,
+      subtaskSort: 'createdAt',
     },
     calendar: {
       defaultEventDuration: '30m',
@@ -55,6 +56,21 @@ const withCalendar = (overrides: Partial<typeof validSettings.settings.calendar>
 describe('settingsFileSchema', () => {
   it('accepts a fully valid settings file', () => {
     expect(settingsFileSchema.safeParse(validSettings).success).toBe(true);
+  });
+
+  it("accepts each order of a task's subtasks, and no other", () => {
+    for (const subtaskSort of [
+      'createdAt',
+      'priority',
+      'dueDate',
+      'status',
+      'updatedAt',
+    ] as const) {
+      expect(settingsFileSchema.safeParse(withTasks({ subtaskSort })).success).toBe(true);
+    }
+    expect(
+      settingsFileSchema.safeParse(withTasks({ subtaskSort: 'manual' as never })).success,
+    ).toBe(false);
   });
 
   it('rejects an empty object', () => {

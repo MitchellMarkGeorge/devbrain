@@ -54,7 +54,11 @@ export function rangeLength(range: DayRange | undefined): number | undefined {
 export interface DateRangePickerProps {
   /** `from` is the start date, `to` the due date */
   value?: DayRange;
-  onChange?: (range: DayRange | undefined) => void;
+  /**
+   * a day or a quick range was picked: the range as the calendar would make it and, for a day,
+   * the `day` clicked, for a caller that sets the `active` end with it instead
+   */
+  onChange?: (range: DayRange | undefined, day?: Date) => void;
   /** the end being picked: its field takes the `ring` outline */
   active?: DateRangeEnd;
   onActiveChange?: (end: DateRangeEnd) => void;
@@ -132,7 +136,7 @@ export function DateRangePicker({
           today={today}
           defaultMonth={defaultMonth ?? value?.from ?? value?.to ?? today}
           selected={value}
-          onSelect={onChange}
+          onSelect={(range, day) => onChange?.(range, day)}
         />
       </div>
       <div className={datePickerStyles.divider} />

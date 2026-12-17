@@ -26,6 +26,8 @@ export interface TaskDraftComposerProps {
   /** in a create dialog: its add button `default`, the dialog's Create being its primary */
   inDialog?: boolean;
   onAdd: (draft: TaskDraft) => void;
+  /** a class for the trigger alone: a list whose rows hang past the column hangs it with them */
+  triggerClassName?: string;
 }
 
 /**
@@ -40,6 +42,7 @@ export function TaskDraftComposer({
   description = true,
   inDialog = false,
   onAdd,
+  triggerClassName,
 }: TaskDraftComposerProps) {
   const [open, setOpen] = useState(false);
   const [priority, setPriority] = useState<SettablePriority>(TaskPriority.LOW);
@@ -48,6 +51,7 @@ export function TaskDraftComposer({
   if (!open) {
     return (
       <TaskComposerTrigger
+        className={triggerClassName}
         onClick={() => {
           setPriority(defaults.priority ?? TaskPriority.LOW);
           setDueDate(defaults.dueDate ? fromDateString(defaults.dueDate) : null);

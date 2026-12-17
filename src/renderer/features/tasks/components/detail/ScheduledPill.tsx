@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Scheduled, Add, CalendarDate, Close } from '@renderer/components/ui/icons';
 import type { TaskId, TimeBlockId } from '@common/ids';
@@ -36,6 +36,13 @@ export interface ScheduledPillProps {
    * "+ Add" offers it
    */
   hideUnscheduled?: boolean;
+  /**
+   * names the time without its weekday ("Dec 18, 11:00 AM"): a task page's rail, whose value
+   * column is narrow
+   */
+  short?: boolean;
+  /** its glyph: the calendar-clock by default; a clock where a date's calendar is beside it */
+  glyph?: ComponentProps<typeof EntityPill>['glyph'];
 }
 
 /**
@@ -45,7 +52,13 @@ export interface ScheduledPillProps {
  * then "+2" for the others) and opens the list of them all (`ScheduledList`). There for a synced
  * task too: the time is DevBrain's own.
  */
-export function ScheduledPill({ task, selected, hideUnscheduled = false }: ScheduledPillProps) {
+export function ScheduledPill({
+  task,
+  selected,
+  hideUnscheduled = false,
+  short = false,
+  glyph = Scheduled,
+}: ScheduledPillProps) {
   const { now } = useFormat('minute');
   const scheduleTime = useScheduleTime();
   const query = useQuery(trpc.timeBlocks.listForTask.queryOptions({ taskId: task.id }));
@@ -56,7 +69,7 @@ export function ScheduledPill({ task, selected, hideUnscheduled = false }: Sched
     return (
       <EntityPill
         interactive
-        glyph={Scheduled}
+        glyph={glyph}
         data-testid="task-scheduled"
         onClick={() => scheduleTime(task.id)}
       >
@@ -64,7 +77,16 @@ export function ScheduledPill({ task, selected, hideUnscheduled = false }: Sched
       </EntityPill>
     );
   }
-  return <ScheduledTimes taskId={task.id} blocks={blocks} named={named} selected={selected} />;
+  return (
+    <ScheduledTimes
+      taskId={task.id}
+      blocks={blocks}
+      named={named}
+      selected={selected}
+      short={short}
+      glyph={glyph}
+    />
+  );
 }
 
 /**
@@ -76,14 +98,18 @@ function ScheduledTimes({
   blocks,
   named,
   selected,
+  short,
+  glyph,
 }: {
+  glyph: ScheduledPillProps['glyph'];
   taskId: TaskId;
   blocks: readonly TimeBlock[];
   /** the time the pill names */
   named: TimeBlock;
   selected?: ScheduledPillProps['selected'];
+  short: boolean;
 }) {
-  const { formatTime } = useFormat('minute');
+  const { formatTime, formatDate } = useFormat('minute');
   const scheduleTime = useScheduleTime();
   const openEntity = useOpenEntity();
   const [open, setOpen] = useState(false);
@@ -94,14 +120,14 @@ function ScheduledTimes({
         render={
           <EntityPill
             interactive
-            glyph={Scheduled}
+            glyph={glyph}
             // kept whole when the rail's narrow column cuts the time
             suffix={more > 0 ? `+${more}` : undefined}
             data-testid="task-scheduled"
           />
         }
       >
-        {dayText(named.startAt)}, {formatTime(named.startAt)}
+        {short ? formatDate(named.startAt) : dayText(named.startAt)}, {formatTime(named.startAt)}
       </PopoverTrigger>
       <PopoverContent
         size="auto"

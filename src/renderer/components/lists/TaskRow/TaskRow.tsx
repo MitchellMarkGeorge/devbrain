@@ -95,8 +95,8 @@ export interface TaskRowProps extends Omit<ComponentProps<'div'>, 'onSelect' | '
   onSubtasksShownChange?: (shown: boolean) => void;
   /**
    * Home's tasks: a row with no selection strip and no checkbox, the status icon 8px in, and no
-   * link pill, so the title keeps its room in a short list. Home has no selection, so leave out
-   * `onSelect`.
+   * link pill (unless `showLink`), so the title keeps its room in a short list. Home has no
+   * selection, so leave out `onSelect`.
    */
   compact?: boolean;
   /**
@@ -110,8 +110,9 @@ export interface TaskRowProps extends Omit<ComponentProps<'div'>, 'onSelect' | '
    */
   showParent?: boolean;
   /**
-   * shows the task's linked event or note pill (the default). The task sheet's narrow Subtasks
-   * section passes `false`: a subtask shares its parent's link, which the sheet already shows.
+   * shows the task's linked event or note pill: the default, except on a `compact` row, which
+   * leaves it out unless this is `true` (a task page's Subtasks). The task sheet's narrow Subtasks
+   * section leaves it out: a subtask shares its parent's link, which the sheet already shows.
    */
   showLink?: boolean;
   /**
@@ -335,7 +336,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
     compact,
     showProject = true,
     showParent = true,
-    showLink = true,
+    showLink = !compact,
     showKey = true,
     showScheduled = true,
     status: statusProp,
@@ -379,7 +380,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
   // a subtask drawn under its parent leaves out the parent's pill: the guide points at the parent
   const parent = !showParent || (tree && tree.depth > 0) ? null : task.parentTask;
   const project = showProject ? task.project : null;
-  const link = showLink && !compact ? task.link : null;
+  const link = showLink ? task.link : null;
   const scheduled = showScheduled ? (task.scheduled ?? null) : null;
 
   // a pick made on the row shows until core's status changes (the refetch after the write)

@@ -9,9 +9,11 @@ import {
   Close,
   Open,
   PromoteSubtask,
+  LinkTo,
+  Projects,
+  Time,
 } from '@renderer/components/ui/icons';
 import type { EventId } from '@common/ids';
-import { fromDateString } from '@common/dates';
 import { safeUrlSchema } from '@common/safe-url';
 import {
   LinkState,
@@ -24,14 +26,13 @@ import {
   type OriginalStart,
 } from '@common/types';
 import {
-  DatePicker,
-  DateRange,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   EntityPill,
+  IconButton,
   Input,
   Popover,
   PopoverContent,
@@ -55,7 +56,8 @@ import { eventInstanceQuery } from '@renderer/shared/api/events';
 import { instanceSummary } from '@renderer/shared/lib/entities';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
-import { DatePill, PriorityPill, ProjectPill, StatusPill } from '../menus/pickers';
+import { PriorityPill, ProjectPill, StatusPill } from '../menus/pickers';
+import { TaskDatesPopover } from './TaskDatesPicker';
 import { isSynced, listedEvent, listedNote, patchTaskInCaches } from '../../api/queries';
 import {
   TaskLinkPicker,
@@ -478,6 +480,17 @@ export interface TaskPropertiesProps {
    * left out, their pages
    */
   onOpen?: (target: Parameters<ReturnType<typeof useOpenEntity>>[0]) => void;
+  /** the time scheduled without its weekday: the page's rail, whose value column is narrow */
+  shortScheduled?: boolean;
+  /**
+   * the page's rail, which names no rows: the two dates are one value ("Dec 15 → Dec 18", "Due
+   * Dec 18"), and what is unset is drawn as a quiet offer wearing its own glyph ("Add dates",
+   * "Add project", "Schedule time", "Add link") that opens its picker in place; a pull request, a
+   * parent and a task note come from `moreItems`. A set project, link or pull request opens on a click, as
+   * everywhere, and `change` says which of them the rail may put a change button beside. Nothing
+   * is offered in the trash, nor a synced task's own fields.
+   */
+  inline?: boolean;
 }
 
 /**
@@ -512,6 +525,8 @@ export function useTaskPills({
   onAddingChange: setAdding,
   scheduledAt,
   onOpen,
+  shortScheduled = false,
+  inline = false,
 }: TaskPropertiesProps) {
   const { now, formatDate, formatRelative } = useFormat('minute');
   const openEntity = useOpenEntity();
@@ -536,13 +551,14 @@ export function useTaskPills({
   const dueToneOf = tone === 'today' || tone === 'overdue' ? tone : undefined;
   // a picker opened from "+ Add" closes: the property shows if something was picked
   const closeAdding = (open: boolean) => !open && setAdding(null);
+  // the rail offers what is unset in its own row; the pill rows leave it to "+ Add"
+  const offered = inline && !trashed;
   const project = task.project;
   const projectEntity = project && {
     type: 'project' as const,
     title: project.title,
     color: resolveColor(project.color, 'blue') ?? 'blue',
   };
-  const day = (date: DateString | null) => (date ? fromDateString(date) : null);
 
   const status = synced ? (
     <PropertyValue glyph={<StatusIcon status={task.status} size={12} decorative />}>
@@ -558,8 +574,9 @@ export function useTaskPills({
           {external?.priorityLabel ?? PRIORITY_LABELS[task.priority]}
         </PropertyValue>
       )
-    : (task.priority !== TaskPriority.NONE || adding === 'priority') && (
+    : (task.priority !== TaskPriority.NONE || adding === 'priority' || offered) && (
         <PriorityPill
+          key={adding === 'priority' ? 'adding' : 'priority'}
           value={task.priority}
           onChange={(next) => actions.setPriority(tasks, next)}
           defaultOpen={adding === 'priority'}
@@ -570,72 +587,99 @@ export function useTaskPills({
   // each date on its own (the rail's rows); the pill rows draw the two as one DateRange
   const dateValue = (date: DateString, label: string, dateTone?: 'today' | 'overdue') => (
     <PropertyValue glyph={Calendar} tone={dateTone} aria-label={`${label} ${formatDate(date)}`}>
-      {formatDate(date)}
+      {/* the rail names no rows: the value says which date it is */}
+      {inline ? `${label} ${formatDate(date)}` : formatDate(date)}
     </PropertyValue>
+  );
+  // either date opens the one range picker for both, on the end that was clicked
+  const datePill = (end: 'start' | 'due', date: DateString | null, placeholder: string) => (
+    <TaskDatesPopover
+      // opened from the page's "…" menu, or "+ Add": mounted again, open
+      key={adding === end ? 'adding' : end}
+      task={task}
+      actions={actions}
+      end={end}
+      defaultOpen={adding === end}
+      onOpenChange={closeAdding}
+      trigger={
+        <EntityPill
+          interactive
+          glyph={date || adding === end ? Calendar : Add}
+          tone={date && end === 'due' ? dueToneOf : undefined}
+          aria-label={date ? `${placeholder}, ${formatDate(date)}` : placeholder}
+          data-empty={date ? undefined : ''}
+        >
+          {date ? formatDate(date) : offered ? `Add ${placeholder.toLowerCase()}` : placeholder}
+        </EntityPill>
+      }
+    />
   );
   const start = synced
     ? task.startDate && dateValue(task.startDate, 'Starts')
-    : (task.startDate || adding === 'start') && (
-        <DatePill
-          value={day(task.startDate)}
-          placeholder="Start date"
-          defaultOpen={adding === 'start'}
-          onOpenChange={closeAdding}
-          onChange={(date) => actions.setStartDate(task, date)}
-        />
-      );
+    : (task.startDate || adding === 'start' || offered) &&
+      datePill('start', task.startDate, 'Start date');
   const due = synced
     ? task.dueDate && dateValue(task.dueDate, 'Due', dueToneOf)
-    : (task.dueDate || adding === 'due') && (
-        <DatePill
-          value={day(task.dueDate)}
-          placeholder="Due date"
-          tone={dueToneOf}
-          defaultOpen={adding === 'due'}
-          onOpenChange={closeAdding}
-          onChange={(date) => actions.setDueDate(tasks, date)}
-        />
-      );
+    : (task.dueDate || adding === 'due' || offered) && datePill('due', task.dueDate, 'Due date');
+  // the pill rows draw the two as one pill, "Jun 15 → Jun 24", opening the same picker
+  const range = [task.startDate, task.dueDate].flatMap((date) => (date ? formatDate(date) : []));
+  // with neither date, the pill is there only while one is being added: it names that one
+  const emptyDates = adding === 'start' ? 'Start date' : 'Due date';
   const dates = synced ? (
-    due
-  ) : (
     <>
-      {(task.dueDate || task.startDate) && (
-        <DateRange
-          start={task.startDate ? formatDate(task.startDate) : undefined}
-          due={task.dueDate ? formatDate(task.dueDate) : 'Due date'}
-          dueTone={dueToneOf}
-          startPrompt={false}
-          duePicker={
-            <DatePicker
-              today={now}
-              value={task.dueDate ? fromDateString(task.dueDate) : undefined}
-              onChange={(date) => actions.setDueDate(tasks, date ?? null)}
-              onClear={task.dueDate ? () => actions.setDueDate(tasks, null) : undefined}
-            />
-          }
-          startPicker={
-            <DatePicker
-              today={now}
-              value={task.startDate ? fromDateString(task.startDate) : undefined}
-              onChange={(date) => actions.setStartDate(task, date ?? null)}
-              onClear={task.startDate ? () => actions.setStartDate(task, null) : undefined}
-            />
-          }
-        />
-      )}
-      {adding === 'due' && !task.dueDate && due}
-      {adding === 'start' && !task.startDate && start}
+      {start}
+      {due}
     </>
+  ) : (
+    (range.length > 0 || adding === 'due' || adding === 'start' || offered) && (
+      <TaskDatesPopover
+        // a date added from "+ Add" opens it on that end
+        key={adding === 'due' || adding === 'start' ? adding : 'dates'}
+        task={task}
+        actions={actions}
+        end={adding === 'start' ? 'start' : 'due'}
+        defaultOpen={adding === 'due' || adding === 'start'}
+        onOpenChange={closeAdding}
+        trigger={
+          <EntityPill
+            interactive
+            glyph={Calendar}
+            tone={task.dueDate ? dueToneOf : undefined}
+            data-empty={range.length === 0 && offered ? '' : undefined}
+            aria-label={
+              range.length === 0
+                ? emptyDates
+                : task.startDate && task.dueDate
+                  ? `Dates, ${range.join(' to ')}`
+                  : `${task.dueDate ? 'Due date' : 'Start date'}, ${range[0]}`
+            }
+          >
+            {range.length === 0
+              ? offered && adding !== 'due' && adding !== 'start'
+                ? 'Add dates'
+                : emptyDates
+              : task.startDate && !task.dueDate
+                ? `Starts ${range[0]}`
+                : // alone in the rail, which names no rows, a due date says it is one
+                  inline && !task.startDate
+                  ? `Due ${range[0]}`
+                  : range.join(' → ')}
+          </EntityPill>
+        }
+      />
+    )
   );
 
   // the project opens on a click; the page's "…" menu changes it (`adding === 'project'`), which
   // puts its picker on the pill
   const projectPill =
-    !synced && adding === 'project' ? (
+    !synced && (adding === 'project' || (offered && !project)) ? (
       <ProjectPill
+        key={adding === 'project' ? 'adding' : 'project'}
         value={project}
-        defaultOpen
+        placeholder={offered ? 'Add project' : undefined}
+        placeholderGlyph={offered && adding !== 'project' ? Projects : undefined}
+        defaultOpen={adding === 'project'}
         onOpenChange={closeAdding}
         onChange={(next) => actions.setProject(tasks, next?.id ?? null)}
       />
@@ -654,7 +698,22 @@ export function useTaskPills({
   const scheduledPill = scheduledAt ? (
     <ScheduledPill task={task} selected={scheduledAt} />
   ) : (
-    !trashed && scheduled && <ScheduledPill task={task} hideUnscheduled />
+    !trashed &&
+    (scheduled ? (
+      <ScheduledPill
+        task={task}
+        hideUnscheduled
+        short={shortScheduled}
+        // beside the dates' calendar, a clock says it is a time
+        glyph={inline ? Time : undefined}
+      />
+    ) : (
+      offered && (
+        <EntityPill interactive glyph={Time} data-empty="" onClick={() => scheduleTime(task.id)}>
+          Schedule time
+        </EntityPill>
+      )
+    ))
   );
 
   const linked = task.linkedEventId !== null || task.linkedNoteId !== null;
@@ -704,17 +763,21 @@ export function useTaskPills({
         prefix={prefix}
         onOpen={onOpen}
         changing={adding === 'event'}
-        onChangingChange={(changing) => !changing && setAdding(null)}
+        onChangingChange={(changing) => setAdding(changing ? 'event' : null)}
       />
     ) : (
-      adding === 'event' && (
+      (adding === 'event' || (offered && canLinkTask(task))) && (
         <TaskLinkPicker
           task={task}
-          open
-          onOpenChange={closeAdding}
+          open={adding === 'event'}
+          onOpenChange={(open) => setAdding(open ? 'event' : null)}
           trigger={
-            <EntityPill interactive glyph={Add}>
-              Link to event or note
+            <EntityPill
+              interactive
+              glyph={offered ? LinkTo : Add}
+              data-empty={offered ? '' : undefined}
+            >
+              {offered ? 'Add link' : 'Link to event or note'}
             </EntityPill>
           }
           onPick={(next) => {
@@ -733,7 +796,7 @@ export function useTaskPills({
       prefix="Subtask of"
       onOpen={onOpen}
       changing={adding === 'parent'}
-      onChangingChange={(changing) => !changing && setAdding(null)}
+      onChangingChange={(changing) => setAdding(changing ? 'parent' : null)}
     />
   ) : (
     adding === 'parent' && (
@@ -754,15 +817,16 @@ export function useTaskPills({
     )
   );
 
-  const pullRequest = (task.pullRequestUrl || adding === 'pull-request') && (
-    <PullRequestPill
-      key={task.pullRequestUrl ?? ''}
-      task={task}
-      readOnly={synced}
-      editing={adding === 'pull-request'}
-      onEditingChange={(editing) => setAdding(editing ? 'pull-request' : null)}
-    />
-  );
+  const pullRequest =
+    task.pullRequestUrl || adding === 'pull-request' ? (
+      <PullRequestPill
+        key={task.pullRequestUrl ?? ''}
+        task={task}
+        readOnly={synced}
+        editing={adding === 'pull-request'}
+        onEditingChange={(editing) => setAdding(editing ? 'pull-request' : null)}
+      />
+    ) : null;
 
   const note = external
     ? detached
@@ -787,21 +851,54 @@ export function useTaskPills({
     scheduled: scheduledPill || null,
     syncedBadge,
     link,
-    hasLink: linked || adding === 'event',
+    hasLink: linked || adding === 'event' || (offered && canLinkTask(task)),
     parent: parentPill || null,
     pullRequest: pullRequest || null,
     note,
     addItems,
+    /** what the rail's "More" adds: what has no row of its own until it is set */
+    moreItems: addItems.filter((item) =>
+      ['pull-request', 'parent', 'task-note'].includes(item.key),
+    ),
     onAdd,
+    /**
+     * what a row may change beside its value (the rail, the sheet's list): each opens that
+     * property's picker on its pill, as the page's "…" menu does; left out where there is nothing
+     * to change
+     */
+    change: {
+      project: !trashed && !synced && project ? () => setAdding('project') : undefined,
+      link: !trashed && linked && canLinkTask(task) ? () => setAdding('event') : undefined,
+      pullRequest:
+        !trashed && !synced && task.pullRequestUrl ? () => setAdding('pull-request') : undefined,
+    },
   };
 }
 
 /**
- * The pill rows under a task's title (`PropertyRow`), where the page is too narrow for its rail.
- * The first line is what the task is: its status, then only what is set (priority, the dates, the
- * project, the time scheduled), then "+ Add" for the rest. The second is what it connects to:
- * where it comes from (the synced badge), the event or note it links to ("Linked to"), its parent
- * ("Subtask of") and its pull request, whose glyph and "repo#123" say what it is.
+ * The button after a value that opens on a click, which changes it (`PropertyField`'s `action`): its
+ * glyph in a circle, the rail's and the sheet's. Nothing where the value can't be changed.
+ */
+export function PropertyChange({
+  onChange,
+  label,
+  icon = Repeat,
+}: {
+  onChange: (() => void) | undefined;
+  /** what it does: "Change project", "Edit pull request" */
+  label: string;
+  icon?: ComponentProps<typeof IconButton>['icon'];
+}) {
+  return onChange ? <IconButton size="sm" icon={icon} label={label} onClick={onChange} /> : null;
+}
+
+/**
+ * The pill row under a task's title (`PropertyRow`), where the page is too narrow for its rail.
+ * The first line is what the task is: its status, then only what is set (priority, the dates as
+ * one pill, the project, the time scheduled), then "+ Add" for the rest. The second is what it
+ * connects to: where it comes from (the synced badge), the event or note it links to ("Linked
+ * to") and its pull request, whose glyph and "repo#123" say what it is. A subtask's parent is
+ * under the title (`TaskParentLine`), not here.
  */
 export function TaskProperties(props: TaskPropertiesProps) {
   const pills = useTaskPills(props);
@@ -809,13 +906,11 @@ export function TaskProperties(props: TaskPropertiesProps) {
     <>
       {pills.syncedBadge}
       {pills.link('Linked to')}
-      {pills.parent}
       {pills.pullRequest}
     </>
   );
   // no links, no second line
-  const hasLinks =
-    pills.external !== null || pills.hasLink || pills.parent !== null || pills.pullRequest !== null;
+  const hasLinks = pills.external !== null || pills.hasLink || pills.pullRequest !== null;
   return (
     <PropertyRow
       properties={

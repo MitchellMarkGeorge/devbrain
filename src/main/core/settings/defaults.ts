@@ -26,6 +26,7 @@ export function getDefaults(rootPath?: string): SettingsFile {
         defaultPriority: TaskPriority.LOW,
         showCompletedTasks: true,
         boardCompletedFolded: false,
+        subtaskSort: 'createdAt',
       },
       calendar: {
         defaultEventDuration: '15m',

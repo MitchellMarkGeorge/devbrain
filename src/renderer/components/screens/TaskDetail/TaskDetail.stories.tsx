@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority } from '@common/types';
 import { TaskStatus } from '@common/types';
-import { Calendar, Add, PullRequest, Scheduled } from '../../ui/icons';
+import { Calendar, Add, PullRequest, Scheduled, Open, Unlink } from '../../ui/icons';
 import { EditorTitle } from '../../editor/EditorContent';
 import { AddSlot } from '../../detail/AddSlot';
 import { Button } from '../../ui/Button';
@@ -11,7 +11,6 @@ import { EntityPill } from '../../entities/EntityPill';
 import { PriorityIcon } from '../../entities/PriorityIcon';
 import { ProgressRing } from '../../ui/ProgressRing';
 import {
-  PropertyAddMenu,
   PropertyField,
   PropertyGroup,
   PropertyRail,
@@ -175,10 +174,9 @@ export const TaskDetail: Story = {
       taskNote={
         <TaskNoteCard
           title="Implement OAuth2 PKCE flow"
-          project="Auth Overhaul"
-          projectColor="blue"
-          tasksSummary="2 tasks, 1 in progress"
-          updated="2h ago"
+          updated="Edited 2h ago"
+          layout="row"
+          density="compact"
         />
       }
     />
@@ -283,22 +281,29 @@ export const TaskDetailSynced: Story = {
       taskNote={
         <TaskNoteCard
           title="Implement OAuth2 PKCE flow"
-          project="Auth Overhaul"
-          projectColor="blue"
-          tasksSummary="2 tasks, 1 in progress"
-          updated="2h ago"
+          updated="Edited 2h ago"
+          layout="row"
+          density="compact"
         />
       }
     />
   ),
 };
 
+// the task page's rail: its cards one under the other, the names' column 72px (TaskRail.module.css)
+const RAIL_STYLE = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 12,
+  ['--property-label-width' as string]: '72px',
+} as const;
+
 /**
  * Task detail beside its rail: a page wide enough (940px of page and up) puts the properties in a
- * card beside the content (`PropertyRail`), its groups (Properties, Linked) parted by a hairline,
- * with no headings, each named by its `aria-label`; each property its name over the same pill as the pill
- * rows, only what is set, and "+ Add" ending Properties. Nothing is above the title; a subtask's
- * parent is under it.
+ * card beside the content (`PropertyRail`, compact), headed "Properties": a row per property, its
+ * name beside the same pill as the pill rows with no capsule until it is pointed at (`plain`
+ * values), only what is set, what it links to among them, and "+ Add" ending the card. Nothing is
+ * above the title; a subtask's parent is under it.
  */
 export const TaskDetailRail: Story = {
   name: 'Task detail – rail',
@@ -338,12 +343,12 @@ export const TaskDetailRail: Story = {
           <DetailSection spacing="page" title="Task note">
             <AddSlot size="lg">Add a task note</AddSlot>
           </DetailSection>
-          <MentionsSection mentions={SAMPLE_MENTIONS} tone="quiet" spacing="page" />
+          <MentionsSection mentions={SAMPLE_MENTIONS} page spacing="page" />
         </div>
-        <aside aria-label="Task details" style={{ width: 272, flex: 'none' }}>
-          <PropertyRail>
-            <PropertyGroup label="Properties" heading={false}>
-              <PropertyList layout="stacked">
+        <aside aria-label="Task details" style={{ width: 272, flex: 'none', ...RAIL_STYLE }}>
+          <PropertyRail density="compact" surface="none">
+            <PropertyGroup label="Properties">
+              <PropertyList values="plain" names="hidden">
                 <PropertyField label="Status">
                   <EntityPill
                     interactive
@@ -366,21 +371,18 @@ export const TaskDetailRail: Story = {
                   </EntityPill>
                 </PropertyField>
                 <PropertyField label="Project">{PROJECT}</PropertyField>
-              </PropertyList>
-              <div style={{ display: 'flex' }}>
-                <PropertyAddMenu
-                  items={TASK_ADD_ITEMS.filter((i) => i.key === 'start' || i.key === 'schedule')}
-                />
-              </div>
-            </PropertyGroup>
-            <PropertyGroup label="Linked" heading={false}>
-              <PropertyList layout="stacked">
                 <PropertyField label="Event">
                   {/* its row names it, so the pill needs no "Linked to" */}
                   <EntityPill
                     interactive
                     entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
                   />
+                </PropertyField>
+                {/* unset: offered in its own row, in the secondary grey */}
+                <PropertyField label="Pull request">
+                  <EntityPill interactive glyph={Add} data-empty="">
+                    Add pull request
+                  </EntityPill>
                 </PropertyField>
               </PropertyList>
             </PropertyGroup>
@@ -395,8 +397,8 @@ export const TaskDetailRail: Story = {
  * Task detail – synced from Linear, beside its rail: Linear's status, priority and dates as words
  * (`PropertyValue`), as nothing here changes them; its project a pill that opens it, with no
  * chevron. The time scheduled and the link are DevBrain's, so they change as a local task's do, and
- * "+ Add" offers only those. The Linear group's rows say which issue it is (its key, opening it in
- * Linear) and when it last synced.
+ * "+ Add" offers only those. A second card, "Synced from Linear", says which issue it is (its key,
+ * opening it in Linear), its status there and when it last synced, with Open in Linear and Detach.
  */
 export const TaskDetailRailSynced: Story = {
   name: 'Task detail – rail, synced from Linear',
@@ -427,18 +429,17 @@ export const TaskDetailRailSynced: Story = {
           <DetailSection spacing="page" title="Task note">
             <TaskNoteCard
               title="Implement OAuth2 PKCE flow"
-              project="Auth Overhaul"
-              projectColor="blue"
-              tasksSummary="2 tasks, 1 in progress"
-              updated="2h ago"
+              updated="Edited 2h ago"
+              layout="row"
+              density="compact"
             />
           </DetailSection>
-          <MentionsSection mentions={SAMPLE_MENTIONS} tone="quiet" spacing="page" />
+          <MentionsSection mentions={SAMPLE_MENTIONS} page spacing="page" />
         </div>
-        <aside aria-label="Task details" style={{ width: 272, flex: 'none' }}>
-          <PropertyRail>
-            <PropertyGroup label="Properties" heading={false}>
-              <PropertyList layout="stacked">
+        <aside aria-label="Task details" style={{ width: 272, flex: 'none', ...RAIL_STYLE }}>
+          <PropertyRail density="compact" surface="none">
+            <PropertyGroup label="Properties">
+              <PropertyList values="plain" names="hidden">
                 <PropertyField label="Status">
                   <PropertyValue glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
                     In Review
@@ -460,13 +461,9 @@ export const TaskDetailRailSynced: Story = {
                 </PropertyField>
                 <PropertyField label="Scheduled">
                   <EntityPill interactive glyph={Scheduled}>
-                    Thu, Jun 18, 2:00 PM
+                    Jun 18, 2:00 PM
                   </EntityPill>
                 </PropertyField>
-              </PropertyList>
-            </PropertyGroup>
-            <PropertyGroup label="Linked" heading={false}>
-              <PropertyList layout="stacked">
                 <PropertyField label="Event">
                   <EntityPill
                     interactive
@@ -480,15 +477,30 @@ export const TaskDetailRailSynced: Story = {
                 </PropertyField>
               </PropertyList>
             </PropertyGroup>
-            <PropertyGroup label="Linear" heading={false}>
-              <PropertyList layout="stacked">
-                <PropertyField label="Issue">
-                  <SourcePill>ENG-124</SourcePill>
-                </PropertyField>
-                <PropertyField label="Synced">
-                  <PropertyValue>3 min ago</PropertyValue>
-                </PropertyField>
-              </PropertyList>
+          </PropertyRail>
+          {/* where it comes from, in a card of its own */}
+          <PropertyRail density="compact">
+            <PropertyGroup label="Synced from Linear">
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                <SourcePill>ENG-124</SourcePill>
+                <span
+                  style={{
+                    color: 'var(--muted-foreground)',
+                    fontSize: 'var(--text-xs)',
+                    lineHeight: 'var(--text-xs-leading)',
+                  }}
+                >
+                  In Review · 3m ago
+                </span>
+              </div>
+              <div style={{ display: 'flex', gap: 4, marginLeft: -8 }}>
+                <Button variant="ghost" size="sm" icon={Open}>
+                  Open in Linear
+                </Button>
+                <Button variant="ghost" size="sm" icon={Unlink}>
+                  Detach
+                </Button>
+              </div>
             </PropertyGroup>
           </PropertyRail>
         </aside>
