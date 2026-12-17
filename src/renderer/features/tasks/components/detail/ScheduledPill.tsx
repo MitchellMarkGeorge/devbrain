@@ -36,6 +36,11 @@ export interface ScheduledPillProps {
    * "+ Add" offers it
    */
   hideUnscheduled?: boolean;
+  /**
+   * names the time without its weekday ("Dec 18, 11:00 AM"): a task page's rail, whose value
+   * column is narrow
+   */
+  short?: boolean;
 }
 
 /**
@@ -45,7 +50,12 @@ export interface ScheduledPillProps {
  * then "+2" for the others) and opens the list of them all (`ScheduledList`). There for a synced
  * task too: the time is DevBrain's own.
  */
-export function ScheduledPill({ task, selected, hideUnscheduled = false }: ScheduledPillProps) {
+export function ScheduledPill({
+  task,
+  selected,
+  hideUnscheduled = false,
+  short = false,
+}: ScheduledPillProps) {
   const { now } = useFormat('minute');
   const scheduleTime = useScheduleTime();
   const query = useQuery(trpc.timeBlocks.listForTask.queryOptions({ taskId: task.id }));
@@ -64,7 +74,15 @@ export function ScheduledPill({ task, selected, hideUnscheduled = false }: Sched
       </EntityPill>
     );
   }
-  return <ScheduledTimes taskId={task.id} blocks={blocks} named={named} selected={selected} />;
+  return (
+    <ScheduledTimes
+      taskId={task.id}
+      blocks={blocks}
+      named={named}
+      selected={selected}
+      short={short}
+    />
+  );
 }
 
 /**
@@ -76,14 +94,16 @@ function ScheduledTimes({
   blocks,
   named,
   selected,
+  short,
 }: {
   taskId: TaskId;
   blocks: readonly TimeBlock[];
   /** the time the pill names */
   named: TimeBlock;
   selected?: ScheduledPillProps['selected'];
+  short: boolean;
 }) {
-  const { formatTime } = useFormat('minute');
+  const { formatTime, formatDate } = useFormat('minute');
   const scheduleTime = useScheduleTime();
   const openEntity = useOpenEntity();
   const [open, setOpen] = useState(false);
@@ -101,7 +121,7 @@ function ScheduledTimes({
           />
         }
       >
-        {dayText(named.startAt)}, {formatTime(named.startAt)}
+        {short ? formatDate(named.startAt) : dayText(named.startAt)}, {formatTime(named.startAt)}
       </PopoverTrigger>
       <PopoverContent
         size="auto"

@@ -6,7 +6,6 @@ import {
   DetailSection,
   resolveColor,
   TaskNoteCard,
-  TaskNoteRow,
   useFormat,
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
@@ -19,8 +18,8 @@ export interface TaskNoteSectionProps {
   task: Task;
   /**
    * the board's task sheet: the note as a `TaskNoteCard` (its pills under its title), or "+ Add a
-   * task note". Without it (the task page), a quiet `TaskNoteRow`, and nothing while there is no
-   * note: "Task note" is in the page's "+ Add" and "…" menus
+   * task note". Without it (the task page), the card on one line (its title, then when it was
+   * edited), and nothing while there is no note: "Task note" is in the page's "+ Add" and "…" menus
    */
   compact?: boolean;
   /** its heading's level: 2 on the task page, under its title (an h1); 3 in a sheet */
@@ -55,8 +54,8 @@ export function useAddTaskNote(task: Pick<Task, 'id' | 'title' | 'projectId'>) {
 
 /**
  * The task note (the note whose `linkedTaskId` is the task), opening the note on its own page. On
- * the task page a quiet `TaskNoteRow` (its title and when it was edited, as a mention row), left out
- * without a note; in the task sheet its `TaskNoteCard`, or "+ Add a task note".
+ * the task page its `TaskNoteCard` on one line (its title, then "Edited 2h ago"), left out
+ * without a note; in the task sheet the card with its pills, or "+ Add a task note".
  */
 export function TaskNoteSection({ task, compact = false, headingLevel }: TaskNoteSectionProps) {
   const openEntity = useOpenEntity();
@@ -72,11 +71,12 @@ export function TaskNoteSection({ task, compact = false, headingLevel }: TaskNot
   if (!compact) {
     if (!note) return null;
     return (
-      <DetailSection spacing="page" tone="quiet" headingLevel={headingLevel} title="Task note">
-        <TaskNoteRow
+      <DetailSection spacing="page" headingLevel={headingLevel} title="Task note">
+        <TaskNoteCard
           title={note.title || 'Untitled'}
-          updated={formatRelative(note.updatedAt)}
-          onClick={() => openEntity({ id: note.id })}
+          updated={`Edited ${formatRelative(note.updatedAt).toLowerCase()}`}
+          layout="row"
+          onOpen={() => openEntity({ id: note.id })}
         />
       </DetailSection>
     );

@@ -36,12 +36,16 @@ import { TaskPageLoading } from './TaskPageLoading';
 import { LoadError } from '@renderer/shared/components/LoadError';
 
 /**
- * A task's page (`/app/$workspaceId/tasks/$taskId`, Figma `7158:6266` and its variants): the
- * title, the property rows (the time scheduled for it on the calendar among them), the description in the rich text editor (saved as you type), the
- * Subtasks (adding from their foot) and the task note (opening on its own page); the star and
- * the "…" menu in the header. A synced task's fields are
- * its provider's, so they are read-only here; its links stay editable. The route's loader has the
- * task before the first frame; a task deleted while it is open shows not-found.
+ * A task's page (`/app/$workspaceId/tasks/$taskId`; the Quiet proposal's task page,
+ * docs/design-system/proposals/quiet/pages.md): the title with nothing over it, a subtask's
+ * parent under it, the description in the rich text editor (saved as you type), then
+ * its sections: Subtasks (a tree in the order chosen, adding from their foot), the task note (a
+ * card, opening on its own page) and what mentions it. Beside them where the page is wide, the
+ * rail: its Properties in a card (the time scheduled for it on the calendar among them) and, for
+ * a synced task, where it comes from; narrower, the properties are pills under the title. The
+ * star and the "…" menu are in the header. A synced task's fields are its provider's, so they are
+ * read-only here; its links stay editable. The route's loader has the task before the first
+ * frame; a task deleted while it is open shows not-found.
  */
 export function TaskPage() {
   const { taskId } = taskRoute.useParams();
@@ -193,16 +197,16 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
                     {task.title}
                   </EditorTitle>
                   {task.archivedAt && <TrashedStatus archivedAt={task.archivedAt} />}
-                  {/* beside the rail, only a subtask's parent is under the title */}
-                  {wide && <TaskParentLine {...properties} />}
+                  {/* a subtask's parent, under the title */}
+                  <TaskParentLine {...properties} />
                 </div>
                 {/* too narrow for the rail: its properties as pill rows under the title */}
                 {!wide && <TaskProperties {...properties} />}
                 <TaskDescription task={task} className={styles.description} />
                 {/* directly under the title (the h1), so their headings are h2 */}
-                <TaskSubtasksSection task={task} quiet headingLevel={2} />
+                <TaskSubtasksSection task={task} quiet tone="default" headingLevel={2} />
                 <TaskNoteSection task={task} headingLevel={2} />
-                <ItemMentionsSection targetId={task.id} page headingLevel={2} />
+                <ItemMentionsSection targetId={task.id} page tone="default" headingLevel={2} />
               </Inert>
             </div>
             {wide && (

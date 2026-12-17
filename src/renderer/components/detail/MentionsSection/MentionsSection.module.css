@@ -1,0 +1,11 @@
+/* "Mentioned in". See docs/design-system/components/MentionsSection.md */
+@layer components {
+  /*
+   * on a detail page: a row's icon is 8px inside it and its time 8px from its end, so the rows hang
+   * 8px past the column on both sides. The icons then stand under the heading and the times end at
+   * the column's edge; a row's hover fill runs into the page's margin
+   */
+  .hang {
+    margin-inline: calc(-1 * var(--space-2));
+  }
+}

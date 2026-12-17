@@ -90,7 +90,15 @@
     background: var(--rail-card);
     box-shadow: inset 0 0 0 1px var(--rail-card-edge);
   }
-  /* in the card a group has no heading: its gap parts its list and the "+ Add" ending it */
+  .rail[data-density='compact'] {
+    padding: var(--space-3);
+  }
+  .rail[data-density='compact'] > * + * {
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+  }
+  /* in the card a group's gap parts its heading (where it has one), its list and what ends it
+     ("+ Add", a source's actions) */
   .rail .group {
     gap: var(--space-3);
   }
@@ -230,5 +238,44 @@
   }
   .stacked .plainGlyph:empty {
     display: none;
+  }
+
+  /*
+   * plain values (a task page's rail): a pill among the values is its glyph and words alone, 13px
+   * in the text colour, with no capsule until it is pointed at or open, when it takes the hover
+   * fill. It keeps a pill's box, so its glyph sits where a read-only value's does (8px in), and it
+   * keeps to the column, cutting its words with "…"
+   */
+  .plainValues [data-slot='badge'] {
+    --badge-fill: transparent;
+    --badge-edge: transparent;
+    max-width: 100%;
+    height: var(--control-md);
+    padding: 0 var(--space-2);
+    box-shadow: var(--badge-ring);
+    color: var(--foreground);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm-leading);
+  }
+  .plainValues [data-slot='badge']:is(button, a, [role='button']):is(:hover, [data-popup-open]) {
+    --badge-fill: var(--hover);
+    --badge-edge: transparent;
+  }
+  .plainValues [data-slot='badge']:is(button, a, [role='button']):active {
+    scale: none;
+  }
+  /* a read-only value beside them: the same size, its glyph where a pill's is */
+  .plainValues .plainValue {
+    height: var(--control-md);
+    padding: 0 var(--space-2);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm-leading);
+  }
+  .plainValues .plainGlyph:empty {
+    display: none;
+  }
+  /* the values' glyphs line up with the card's edge-to-name inset: the name column, then 8px */
+  .plainValues .field {
+    gap: var(--space-1);
   }
 }

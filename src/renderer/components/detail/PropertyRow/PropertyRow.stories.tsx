@@ -324,7 +324,7 @@ export const ListFocus: Story = {
 export const ReducedMotion: Story = { ...List, globals: { motion: 'reduce' } };
 
 /**
- * A page's rail as a card (`PropertyRail`): its groups with no headings (`heading={false}`, each a
+ * A project's rail as a card (`PropertyRail`): its groups with no headings (`heading={false}`, each a
  * section named by its `aria-label`), their lists stacked, a hairline between them; "+ Add" ends
  * Properties.
  * The card ground in light; the field's fill in the control's ring in dark.
@@ -436,6 +436,68 @@ export const RailSynced: Story = {
     </div>
   ),
   globals: { theme: 'light' },
+};
+
+/**
+ * A task page's rail: a compact card (`density="compact"`, 12px in) headed "Properties", its list as
+ * rows with plain values (`values="plain"`): each pill its glyph and words alone, taking the hover
+ * fill when pointed at. The names take 72px (`--property-label-width`), so a long value has room.
+ */
+export const RailRows: Story = {
+  render: () => (
+    <div style={{ width: 272, ['--property-label-width' as string]: '72px' }}>
+      <PropertyRail density="compact">
+        <PropertyGroup label="Properties">
+          <PropertyList values="plain">
+            <PropertyField label="Status">
+              <EntityPill
+                interactive
+                glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}
+              >
+                In progress
+              </EntityPill>
+            </PropertyField>
+            <PropertyField label="Priority">
+              <EntityPill
+                interactive
+                glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}
+              >
+                High
+              </EntityPill>
+            </PropertyField>
+            <PropertyField label="Due" tone="overdue">
+              <EntityPill interactive glyph={CalendarDate} tone="overdue">
+                Dec 8
+              </EntityPill>
+            </PropertyField>
+            <PropertyField label="Project">
+              <EntityPill
+                interactive
+                entity={{ type: 'project', title: 'Public API', color: 'green' }}
+              />
+            </PropertyField>
+            <PropertyField label="Scheduled">
+              <EntityPill interactive glyph={Scheduled}>
+                Dec 17, 2:00 PM
+              </EntityPill>
+            </PropertyField>
+          </PropertyList>
+          <div style={{ display: 'flex' }}>
+            <PropertyAddMenu
+              items={TASK_ADD_ITEMS.filter((i) => i.key === 'start' || i.key === 'parent')}
+            />
+          </div>
+        </PropertyGroup>
+      </PropertyRail>
+    </div>
+  ),
+  globals: { theme: 'light' },
+};
+
+export const RailRowsDark: Story = {
+  ...RailRows,
+  name: 'Rail rows (dark)',
+  globals: { theme: 'dark' },
 };
 
 /** A stacked list alone: each name over its value, the value at the column's edge. */

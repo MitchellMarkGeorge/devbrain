@@ -1,6 +1,6 @@
 /*
- * The task page: the content in a centred column (at most 680px) and a 272px rail beside it, 48px
- * apart, the rail keeping to the top as the content scrolls. 48px down, as a document page. Where
+ * The task page: the content in a centred column (at most 680px) and a 272px rail of cards (Properties, and a
+ * synced task's source) beside it, 48px apart, the rail keeping to the top as the content scrolls. 48px down, as a document page. Where
  * the page is narrow (below `page-wide`: the shell's `data-page-size`, which the page reads as
  * `usePageSize()`), the rail goes, its properties are the pill rows under the title, and the column
  * is a document's (720px).

@@ -126,6 +126,7 @@ export class FakeMain {
     focusPeriod: '7days',
     showCompletedTasks: false,
     boardCompletedFolded: false,
+    subtaskSort: 'createdAt',
   };
   // each workspace's tasks, projects and notes; a workspace without any lists one task and one
   // note naming it

@@ -47,12 +47,12 @@ export function TaskPageLoading() {
             </div>
             {wide && (
               <aside className={styles.rail}>
-                <PropertyRail>
-                  <PropertyGroup label="Properties" heading={false}>
-                    <PropertyList layout="stacked">
+                <PropertyRail density="compact">
+                  <PropertyGroup label="Properties">
+                    <PropertyList values="plain">
                       {RAIL.map(([label, width]) => (
                         <PropertyField key={label} label={label}>
-                          <Skeleton shape="circle" width={width} height={24} />
+                          <Skeleton shape="circle" width={width} height={16} />
                         </PropertyField>
                       ))}
                     </PropertyList>

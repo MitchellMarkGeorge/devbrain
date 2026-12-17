@@ -7,7 +7,7 @@ The start and due date picker (a task's start pill, a project's dates; see `Date
 - **Two months side by side**, 24px apart, without outside days, the previous and next arrows at their outer corners: `Calendar`'s `picker` variant in range mode. The range's ends are the primary's ink, as the due date picker's chosen day is; the days between sit on a band of `item-hover` that runs out of the ends towards each other and rounds at a week's edge. Today keeps its red chip; an end that is today adds a red ring around it. The first month is `defaultMonth`, or the start's month (else the due date's, else today's).
 - **The foot**, under a hairline: how long it is in 12px `muted-foreground` ("12 days", both ends counted; "1 day"), or your `summary`; then at its end, as given, a small ghost Clear (`onClear`), a small default Cancel (`onCancel`) and Apply, the primary with its key ↵ (`onApply`).
 
-Picking a day calls `onChange` with the range (`from` is the start date, `to` the due date); the picker does not move `active` on its own. `rangeLength` gives the foot's count.
+Picking a day calls `onChange` with the range (`from` is the start date, `to` the due date) and, as its second argument, the day clicked (none for a quick range), for an owner that sets the end it is on rather than taking the calendar's range (a task's start and due dates, `TaskDatesPopover`); the picker does not move `active` on its own. `rangeLength` gives the foot's count.
 
 **Base UI:** `Popover`; the months are `Calendar` (react-day-picker).
 

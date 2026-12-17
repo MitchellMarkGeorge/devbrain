@@ -1,6 +1,6 @@
 # TaskNoteCard
 
-A task's note, under its subtasks in the task sheet (the task page draws a quieter `TaskNoteRow`): a flat `card` (`edge` outline, 8px corners, 12px × 16px padding, 12px gaps) laid out like a task row.
+A task's note, under its subtasks in the task sheet and on the task page (there `layout="row"`, with "Edited 2d ago" as its `updated`): a flat `card` (`edge` outline, 8px corners, 12px × 16px padding, 12px gaps) laid out like a task row.
 
 - **Row.** The 16px `muted-foreground` file icon, the note title in 13px medium `foreground-strong` (cut with "…", the full title in its tooltip), then on the right pills for the note's `project` (`EntityPill entity={{ type: 'project', title, color }}`, in the project's colour through `resolveColor`) and `tasksSummary`, then the edit time (`updated`: "2h ago", "Jul 1") in 12px tabular `muted-foreground`. The summary is a plain `EntityPill` with the `circle-check` icon ("2 tasks, 1 in progress"), the same pill the note editor shows under its title. `pills` adds more after them; the pills wrap 6px apart.
 - **Opening.** The title is a button whose click area covers the whole card: clicking anywhere but the pills calls `onOpen`. The pills sit above it, so they stay clickable.

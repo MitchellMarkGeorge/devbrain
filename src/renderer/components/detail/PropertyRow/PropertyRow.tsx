@@ -224,6 +224,12 @@ export interface PropertyListProps extends ComponentPropsWithoutRef<'dl'> {
    * rail, in its `PropertyRail`): each name over its value, so the value has the column's width
    */
   layout?: 'rows' | 'stacked';
+  /**
+   * `plain`: a pill among the values draws its glyph and words alone, 13px, with no capsule until
+   * it is pointed at or open (the hover fill), so a card of rows reads as a list of values, not a
+   * stack of chips. A task page's rail. `pill` (the default) leaves the pills as they are
+   */
+  values?: 'pill' | 'plain';
 }
 
 /**
@@ -232,28 +238,49 @@ export interface PropertyListProps extends ComponentPropsWithoutRef<'dl'> {
  * stacked (a page's rail), the name over it. Where there is no room for the rail (a narrow page),
  * `PropertyRow` draws the same properties as pills.
  */
-export function PropertyList({ layout = 'rows', className, ...props }: PropertyListProps) {
+export function PropertyList({
+  layout = 'rows',
+  values = 'pill',
+  className,
+  ...props
+}: PropertyListProps) {
   return (
     <dl
-      className={cn(styles.list, layout === 'stacked' && styles.stacked, className)}
+      className={cn(
+        styles.list,
+        layout === 'stacked' && styles.stacked,
+        values === 'plain' && styles.plainValues,
+        className,
+      )}
       data-layout={layout}
+      data-values={values}
       {...props}
     />
   );
 }
 
-export type PropertyRailProps = ComponentPropsWithoutRef<'div'>;
+export interface PropertyRailProps extends ComponentPropsWithoutRef<'div'> {
+  /**
+   * `compact`: 12px in, for a card of rows (a task's page), whose values need the width;
+   * `default`: 16px
+   */
+  density?: 'default' | 'compact';
+}
 
 /**
- * A detail page's rail as a card: its `PropertyGroup`s (labels hidden, lists stacked) in one card,
- * a hairline between them. The card is `rail-card` outlined in `rail-card-edge`: the card ground in
- * light, the field's fill in the control's ring in dark. Its children are the groups, and only the groups.
+ * A detail page's rail as a card: its `PropertyGroup`s in one card, a hairline between them. The
+ * card is `rail-card` outlined in `rail-card-edge`: the card ground in light, the field's fill in
+ * the control's ring in dark. Its children are the groups, and only the groups.
+ *
+ * - A project's Overview: the groups' labels hidden, their lists stacked.
+ * - A task's page: a card for its Properties (the heading shown, the list as rows with `plain`
+ *   values), and a second card for where a synced task comes from.
  */
 export const PropertyRail = forwardRef<HTMLDivElement, PropertyRailProps>(function PropertyRail(
-  { className, ...props },
+  { density = 'default', className, ...props },
   ref,
 ) {
-  return <div ref={ref} className={cn(styles.rail, className)} {...props} />;
+  return <div ref={ref} className={cn(styles.rail, className)} data-density={density} {...props} />;
 });
 
 export interface PropertyItemProps extends useRender.ComponentProps<'button'> {

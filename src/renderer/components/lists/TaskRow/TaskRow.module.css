@@ -149,7 +149,10 @@
     margin-right: -3px;
   }
 
-  /* Home: no checkbox strip, the status icon 8px in */
+  /* Home: no checkbox strip, the status icon 8px in, which is where a tree's guides start */
+  .compact {
+    --row-strip: var(--check-inset);
+  }
   .compact .cell {
     grid-template-areas: 'status content meta';
     grid-template-columns: auto minmax(0, 1fr) auto;

@@ -84,7 +84,7 @@ describe('the task page', () => {
     ]);
   });
 
-  it('outlines the page without a jump: the title, then its sections; the rail’s groups by name', async () => {
+  it('outlines the page without a jump: the title, then its sections and the rail’s Properties', async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
     const page = () => app.container.querySelector('[data-testid="task-page"]')!;
@@ -96,10 +96,9 @@ describe('the task page', () => {
     // every heading under the title is one level down: the column's sections
     expect(outline.slice(1).every((line) => line.startsWith('H2 '))).toBe(true);
     expect(outline).toEqual(expect.arrayContaining(['H2 Subtasks', 'H2 Task note']));
-    // the rail's groups have no heading: each is a section a screen reader finds by its name
-    expect(outline).not.toContain('H2 Properties');
-    const properties = page().querySelector('section[aria-label="Properties"]')!;
-    expect(properties.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
+    // the rail's card is headed too, a section a screen reader also finds by its name
+    expect(outline).toContain('H2 Properties');
+    expect(page().querySelector('section[aria-label="Properties"]')).not.toBeNull();
   });
 
   it("names the task's project from the task, though no picker lists it (completed)", async () => {
@@ -456,6 +455,90 @@ describe('the task page', () => {
     expect(app.path()).toBe(`/app/${WORK}/tasks/${parent.id}`);
   });
 
+  it('draws its subtasks as a tree, in the setting’s order, and saves a new order from the menu', async () => {
+    const second = fakeTask('tsk_s256', 'S256 challenge', { parentTaskId: parent.id });
+    const nested = fakeTask('tsk_retry', 'Retry on a network error', {
+      parentTaskId: subtask.id,
+    });
+    const main = mainWith(
+      new FakeTasks([{ ...parent }, { ...subtask }, { ...nested }, { ...second }]),
+    );
+    main.routes.set('settings.set', (args) => {
+      (main.taskSettings as Record<string, unknown>).subtaskSort = args.value;
+      return [
+        {
+          theme: 'system',
+          general: main.settings,
+          tasks: main.taskSettings,
+          calendar: main.calendarSettings,
+          devBrainPath: '/brain',
+        },
+        ['settings'],
+      ];
+    });
+    const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
+    await eventually(() => expect(app.text()).toContain('Retry on a network error'));
+    // read in the setting's order (Created, the oldest first), every depth in one read
+    expect(main.callsTo('tasks.subtree').at(-1)?.input).toEqual({
+      id: parent.id,
+      sort: { sortBy: 'createdAt', direction: 'asc' },
+    });
+    const row = (title: string) =>
+      [...app.container.querySelectorAll<HTMLElement>('[role="row"]')].find((element) =>
+        element.textContent?.includes(title),
+      )!;
+    // the task's own subtasks at the left, a subtask's own under it
+    expect(row('Mobile fallback').style.getPropertyValue('--depth')).toBe('0');
+    expect(row('Retry on a network error').style.getPropertyValue('--depth')).toBe('1');
+    // the count is of its own subtasks: two, not three
+    expect(app.text()).toContain('0/2');
+
+    click(app.container.querySelector('[aria-label^="Order subtasks"]'));
+    let priority: HTMLElement | null = null;
+    await eventually(() => {
+      priority = byText(document, '[role="menuitemradio"]', 'Priority');
+      expect(priority).not.toBeNull();
+    });
+    click(priority);
+    await eventually(() =>
+      expect(main.callsTo('settings.set').at(-1)?.input).toEqual({
+        path: 'settings.tasks.subtaskSort',
+        value: 'priority',
+      }),
+    );
+    // and read again in it, the most urgent first
+    await eventually(() =>
+      expect(main.callsTo('tasks.subtree').at(-1)?.input).toEqual({
+        id: parent.id,
+        sort: { sortBy: 'priority', direction: 'desc' },
+      }),
+    );
+    expect(app.container.querySelector('[aria-label^="Order subtasks"]')?.textContent).toContain(
+      'Priority',
+    );
+  });
+
+  it('sets the start and due dates in one picker, saved on Apply', async () => {
+    const dated = fakeTask('tsk_dated', 'Dated task', { dueDate: '2026-06-24' as never });
+    const main = mainWith(new FakeTasks([dated]));
+    const app = startApp(main, { url: `/app/${WORK}/tasks/${dated.id}` });
+    const properties = () => app.container.querySelector<HTMLElement>('[aria-label="Properties"]');
+    await eventually(() => expect(properties()?.textContent).toContain('Jun 24'));
+    click(properties()!.querySelector('[aria-label^="Due date"]'));
+    const picker = () => document.querySelector<HTMLElement>('[aria-label="Start and due dates"]');
+    await eventually(() => expect(picker()).not.toBeNull());
+    // it opens on the end clicked, with the task's dates
+    expect(byText(picker()!, 'button[aria-pressed="true"]', 'Due')?.textContent).toContain(
+      'Jun 24',
+    );
+    // nothing is saved until Apply
+    click(byText(picker()!, 'button', 'Clear'));
+    await eventually(() =>
+      expect(main.callsTo('tasks.update').at(-1)?.input).toEqual({ id: dated.id, dueDate: null }),
+    );
+    await eventually(() => expect(picker()).toBeNull());
+  });
+
   it('opens a subtask’s menu on a right-click of its row', async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
@@ -497,12 +580,13 @@ describe('the task page', () => {
     expect(properties.querySelector('dl')!.querySelectorAll('button')).toHaveLength(0);
     // its "+ Add" offers only what is DevBrain's own: the time scheduled for it, and its link
     const rail = app.container.querySelector('[aria-label="Task details"]')!;
-    // its Linear rows: the issue, opening it in Linear, and when it last synced
-    const linear = rail.querySelector<HTMLElement>('[aria-label="Linear"]')!;
-    expect([...linear.querySelectorAll('dt')].map((dt) => dt.textContent)).toEqual([
-      'Issue',
-      'Synced',
-    ]);
+    // its source's card: the issue, opening it in Linear, its status there and when it last
+    // synced, then Open in Linear and Detach
+    const linear = rail.querySelector<HTMLElement>('[aria-label="Synced from Linear"]')!;
+    expect(linear.querySelector('h2')?.textContent).toBe('Synced from Linear');
+    expect(linear.textContent).toContain('In Review · ');
+    expect(byText(linear, 'button', 'Open in Linear')).not.toBeNull();
+    expect(byText(linear, 'button', 'Detach')).not.toBeNull();
     click(byText(linear, 'button', 'ENG-124'));
     await eventually(() =>
       expect(main.callsTo('workspace.openUrl').at(-1)?.input).toEqual({
@@ -1075,24 +1159,25 @@ describe('the task page', () => {
       }
     });
 
-    it('draws its groups in one card, stacked, each named but with no heading', async () => {
+    it('draws its properties in one headed card, as rows of plain values, its link among them', async () => {
       const linked = fakeTask('tsk_card', 'Write the guide', {
         linkedNoteId: 'nte_guide' as never,
       });
       const main = mainWith(new FakeTasks([linked], [], [fakeNote('nte_guide', 'Guide outline')]));
       const app = startApp(main, { url: `/app/${WORK}/tasks/${linked.id}` });
-      await eventually(() => expect(group(app, 'Linked')).not.toBeNull());
+      await eventually(() =>
+        expect(group(app, 'Properties')?.textContent).toContain('Guide outline'),
+      );
       const properties = group(app, 'Properties')!;
-      const links = group(app, 'Linked')!;
-      // one card (`PropertyRail`) holds both groups
-      expect(properties.parentElement).toBe(links.parentElement);
-      expect(properties.parentElement?.parentElement).toBe(rail(app));
-      // each name over its value
-      for (const section of [properties, links]) {
-        expect(section.querySelector('dl')?.getAttribute('data-layout')).toBe('stacked');
-      }
-      // no headings: each group is named by its aria-label alone
-      expect(rail(app)!.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
+      // the card is headed "Properties"; a local task has no second card
+      expect(properties.querySelector('h2')?.textContent).toBe('Properties');
+      expect(rail(app)!.querySelectorAll('section')).toHaveLength(1);
+      expect(group(app, 'Linked')).toBeNull();
+      // each name beside its value, the values with no capsule
+      const list = properties.querySelector('dl')!;
+      expect(list.getAttribute('data-layout')).toBe('rows');
+      expect(list.getAttribute('data-values')).toBe('plain');
+      expect([...list.querySelectorAll('dt')].map((dt) => dt.textContent)).toContain('Note');
     });
 
     it('draws an overdue due date in its tone', async () => {
@@ -1114,15 +1199,19 @@ describe('the task page', () => {
       const main = mainWith(new FakeTasks([linked], [], [fakeNote('nte_guide', 'Guide outline')]));
       const app = startApp(main, { url: `/app/${WORK}/tasks/${linked.id}` });
       await eventually(() =>
-        expect(byText(group(app, 'Linked') ?? document, 'button', 'Guide outline')).not.toBeNull(),
+        expect(
+          byText(group(app, 'Properties') ?? document, 'button', 'Guide outline'),
+        ).not.toBeNull(),
       );
       // its row names it, so the pill needs no prefix
-      expect(byText(group(app, 'Linked')!, 'button', 'Guide outline')?.textContent).not.toContain(
-        'Linked to',
-      );
+      expect(
+        byText(group(app, 'Properties')!, 'button', 'Guide outline')?.textContent,
+      ).not.toContain('Linked to');
       // its row says what it links to
-      expect(group(app, 'Linked')!.querySelector('dt')?.textContent).toBe('Note');
-      click(byText(group(app, 'Linked')!, 'button', 'Guide outline'));
+      expect(
+        [...group(app, 'Properties')!.querySelectorAll('dt')].map((dt) => dt.textContent),
+      ).toContain('Note');
+      click(byText(group(app, 'Properties')!, 'button', 'Guide outline'));
       await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_guide`));
     });
 
@@ -1176,7 +1265,10 @@ describe('the task page', () => {
       await eventually(() => expect(properties(app)).not.toBeNull());
       click(app.container.querySelector('[aria-label="Add property"]'));
       click(await menuItem('Due date'));
-      await eventually(() => expect(document.querySelector('[aria-label="Date"]')).not.toBeNull());
+      // one picker for both dates, open on the one added
+      await eventually(() =>
+        expect(document.querySelector('[aria-label="Start and due dates"]')).not.toBeNull(),
+      );
       expect(properties(app).textContent).toContain('Due date');
     });
 
@@ -1249,12 +1341,14 @@ describe('the task page', () => {
     it('changes a subtask’s parent, or makes it top-level, from the page’s menu', async () => {
       const main = mainWith(store());
       const app = startNarrow(main, { url: `/app/${WORK}/tasks/${subtask.id}` });
+      // under the title, as beside the rail: not on the links line
       await eventually(() =>
-        expect(byText(linksLine(app), 'button', 'Implement OAuth2 PKCE flow')).not.toBeNull(),
+        expect(byText(app.container, 'button', 'Implement OAuth2 PKCE flow')).not.toBeNull(),
       );
-      expect(byText(linksLine(app), 'button', 'Implement OAuth2 PKCE flow')?.textContent).toContain(
+      expect(byText(app.container, 'button', 'Implement OAuth2 PKCE flow')?.textContent).toContain(
         'Subtask of',
       );
+      expect(app.container.querySelector('[aria-label="Links"]')).toBeNull();
       expect(await more('Change parent task…')).not.toBeNull();
       click(await menuItem('Make top-level task'));
       await eventually(() =>
@@ -1265,9 +1359,9 @@ describe('the task page', () => {
     it('opens the parent from its pill', async () => {
       const app = startNarrow(mainWith(store()), { url: `/app/${WORK}/tasks/${subtask.id}` });
       await eventually(() =>
-        expect(byText(linksLine(app), 'button', 'Implement OAuth2 PKCE flow')).not.toBeNull(),
+        expect(byText(app.container, 'button', 'Implement OAuth2 PKCE flow')).not.toBeNull(),
       );
-      click(byText(linksLine(app), 'button', 'Implement OAuth2 PKCE flow'));
+      click(byText(app.container, 'button', 'Implement OAuth2 PKCE flow'));
       await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks/${parent.id}`));
     });
 

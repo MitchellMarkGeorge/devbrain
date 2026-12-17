@@ -187,7 +187,7 @@ describe('the board', () => {
     await eventually(() => expect(app.path()).toContain('sheet=tsk_plan'));
     // the task, its subtasks, its note and what mentions it
     expect(await read).toEqual(
-      expect.arrayContaining(['tasks.get', 'tasks.subtasks', 'notes.list', 'mentions.list']),
+      expect.arrayContaining(['tasks.get', 'tasks.subtree', 'notes.list', 'mentions.list']),
     );
   });
 

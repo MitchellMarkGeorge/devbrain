@@ -173,6 +173,14 @@ week under the calendar's own header, the task's time lifted and other tasks' di
 | --------------------------------------- | --------------------------------- | ---------------------------------------- |
 | ![Today](task-page-before.png)          | ![Task page, dark](task-page.png) | ![Task page, light](task-page-light.png) |
 
+**As built (Dec 2026):** the page follows this proposal with what came after it. The rail is
+a "Properties" card of rows with plain values, and a second card for a synced task's source. The
+page starts 48px down, and nothing sits over the title: a subtask's parent is under it ("Subtask
+of"), and the project stays in the rail. Start and due are two rows opening one range picker,
+saved on Apply. Subtasks are a tree with their guides and pills (a subtask's own subtasks under
+it), and the heading's button orders them (Created, Priority, Due date, Status, Last updated), kept
+in the settings file for every task. The stacked card below is a project's rail now.
+
 **The rail as a card (Phase 4, built):** the rail's properties stacked in a card, with no group
 headings. See [the rail as a card](rail-card.md).
 

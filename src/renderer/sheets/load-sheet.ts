@@ -11,7 +11,7 @@ import {
   taskNoteQuery,
   taskNoteTasksQuery,
 } from '@renderer/features/tasks/components/sections/TaskNoteSection';
-import { subtasksQuery } from '@renderer/features/tasks/api/queries';
+import { primeSubtasks } from '@renderer/features/tasks/api/queries';
 import { carriedFrom, carriedTasksQuery } from './EventCarriedTasks';
 import { eventTasksQuery } from './EventLinkedTasks';
 import { eventNoteQuery } from './EventNoteSection';
@@ -56,7 +56,7 @@ async function primeTaskSheet(context: RouterContext, id: TaskId) {
   const prime = primer(context);
   // alongside the task, as they don't depend on it
   const sections = Promise.allSettled([
-    queryClient.infiniteQuery({ ...subtasksQuery(id), staleTime: 'static' }),
+    primeSubtasks(queryClient, id, 'static'),
     prime(taskNoteQuery(id)).then((notes) => {
       const note = notes.items[0];
       return note && prime(taskNoteTasksQuery(note.id));

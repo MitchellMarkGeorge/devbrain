@@ -28,6 +28,10 @@ export const appSettingsSchema = z.object({
     showCompletedTasks: z.boolean(),
     // the board's Completed column folded to a strip (its "…" menu's Fold); open by default
     boardCompletedFolded: z.boolean(),
+    // the order of a task's Subtasks, on its page and in its sheet (the section's "Order" menu);
+    // each in its natural direction: the oldest first, the most urgent, the soonest due, what
+    // is not started first, the latest change
+    subtaskSort: z.enum(['createdAt', 'priority', 'dueDate', 'status', 'updatedAt']),
   }),
   // no time zone: dates follow the system zone (see shared/dates.ts)
   calendar: z.object({

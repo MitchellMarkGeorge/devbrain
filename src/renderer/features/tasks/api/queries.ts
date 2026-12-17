@@ -1,6 +1,7 @@
 import { queryOptions, noop, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 import type { TaskId } from '@common/ids';
 import {
+  type AppSettings,
   type Event,
   type NoteListItem,
   type Page,
@@ -92,12 +93,57 @@ export function subtreeQuery(id: TaskId, input: TaskListInput) {
   return trpc.tasks.subtree.queryOptions({ id, filter: input.filter, sort: input.sort });
 }
 
-/** A task's direct subtasks, as one infinite list. */
-export function subtasksQuery(id: TaskId) {
-  return trpc.tasks.subtasks.infiniteQueryOptions(
-    { id, limit: 100 },
-    { getNextPageParam: (page) => page.nextCursor },
-  );
+/** The order of a task's Subtasks: the setting `tasks.subtaskSort`, changed from the section. */
+export type SubtaskSort = AppSettings['tasks']['subtaskSort'];
+
+/** The orders the section's menu offers, in its order. */
+export const SUBTASK_SORTS: readonly SubtaskSort[] = [
+  'createdAt',
+  'priority',
+  'dueDate',
+  'status',
+  'updatedAt',
+];
+
+// the direction each order reads best in: the oldest first (a new subtask joins the end, where
+// "Add subtask" is), the most urgent, the soonest due, what is not started first, the latest change
+const SUBTASK_SORT_DIRECTION: Record<SubtaskSort, 'asc' | 'desc'> = {
+  createdAt: 'asc',
+  priority: 'desc',
+  dueDate: 'asc',
+  status: 'asc',
+  updatedAt: 'desc',
+};
+
+/**
+ * A task's Subtasks, as its page and its sheet draw them: every task under it, at any depth, in
+ * tree order with siblings in `sort`'s order (`tasks.subtree`; depths count from its own
+ * subtasks, 1). One read, not paged: the subtasks of one task.
+ */
+export function subtaskTreeQuery(id: TaskId, sort: SubtaskSort) {
+  return trpc.tasks.subtree.queryOptions({
+    id,
+    sort: { sortBy: sort, direction: SUBTASK_SORT_DIRECTION[sort] },
+  });
+}
+
+/**
+ * Starts reading a task's Subtasks in the order the setting names, for a loader or a prefetch.
+ * The settings are always in the cache (`useSettings`), so this reads them from there.
+ */
+export async function primeSubtasks(
+  queryClient: QueryClient,
+  id: TaskId,
+  staleTime: number | 'static',
+) {
+  const settings = await queryClient.query({
+    ...trpc.settings.get.queryOptions(),
+    staleTime: Infinity,
+  });
+  return queryClient.query({
+    ...subtaskTreeQuery(id, settings.tasks.subtaskSort),
+    staleTime,
+  });
 }
 
 /**
@@ -167,7 +213,7 @@ export function prefetchTaskSheet(queryClient: QueryClient, id: TaskId) {
   // not again while what was loaded is a few seconds old: a change to it refetches it anyway
   const staleTime = 10_000;
   queryClient.query({ ...trpc.tasks.get.queryOptions({ id }), staleTime }).catch(noop);
-  queryClient.infiniteQuery({ ...subtasksQuery(id), staleTime }).catch(noop);
+  primeSubtasks(queryClient, id, staleTime).catch(noop);
 }
 
 export { isSynced } from '@renderer/components/types';

@@ -6,7 +6,7 @@ import { isId } from '@common/ids';
 import type { RouterContext } from '@renderer/app/router';
 import { loadPage, primeLinks, primeMentions } from '@renderer/shared/api/loaders';
 import { groupDefs, PRIMED_GROUPS } from '../lib/groups';
-import { groupTasksQuery, projectGroupsQuery, subtasksQuery, taskTreeQuery } from './queries';
+import { groupTasksQuery, projectGroupsQuery, primeSubtasks, taskTreeQuery } from './queries';
 import {
   resolveTasksSearch,
   taskListInput,
@@ -119,7 +119,7 @@ export function loadTask(context: RouterContext, id: TaskId) {
     queryClient
       .query({ ...trpc.tasks.get.queryOptions({ id }), staleTime: 'static' })
       .then((task) => {
-        queryClient.infiniteQuery({ ...subtasksQuery(id), staleTime: 'static' }).catch(noop);
+        primeSubtasks(queryClient, id, 'static').catch(noop);
         return primeLinks(context, task);
       }),
   );

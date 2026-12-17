@@ -28,6 +28,7 @@ const SETTINGS: AppSettings = {
     focusPeriod: '7days',
     showCompletedTasks: true,
     boardCompletedFolded: false,
+    subtaskSort: 'createdAt',
   },
   calendar: {
     defaultEventDuration: '30m',
