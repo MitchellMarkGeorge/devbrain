@@ -310,6 +310,23 @@
   :where(.plainValues .plainValue) svg {
     color: var(--muted-foreground);
   }
+  /*
+   * a due date's tone (today, overdue) is on its glyph alone here: the words stay the text's, as
+   * every value's are, and the coloured calendar says it. The selectors are doubled to outrank the
+   * pill's own tone rules, which colour its words pointed at and open too
+   */
+  .plainValues.plainValues [data-slot='badge'][data-slot][data-tone] span {
+    color: var(--foreground);
+  }
+  .plainValues.plainValues .plainValue[data-tone] {
+    color: var(--foreground);
+  }
+  .plainValues .plainValue[data-tone='today'] svg {
+    color: var(--date-today);
+  }
+  .plainValues .plainValue[data-tone='overdue'] svg {
+    color: var(--date-overdue);
+  }
   /* an unset one, offered in its row ("+ Add link"): the secondary grey until it has a value */
   .plainValues [data-slot='badge'][data-empty] {
     --badge-foreground: var(--muted-foreground);
