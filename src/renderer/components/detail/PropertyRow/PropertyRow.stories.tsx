@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority } from '@common/types';
 import { TaskStatus } from '@common/types';
-import { LinkTo, More, PullRequest, Repeat, Time } from '../../ui/icons';
+import { LinkTo, More, PullRequest, ChevronRight, Time } from '../../ui/icons';
 import { IconButton } from '../../ui/IconButton';
 import { Heading } from '../../layout/Heading';
 import { Stack } from '../../layout/Flex';
@@ -444,8 +444,8 @@ export const RailSynced: Story = {
  * `names="hidden"`): no names beside them (they stay for a screen reader, and a value's tooltip
  * says its name), each value its glyph and words, in three lists parted by a hairline. An unset
  * property keeps its place as a quiet offer wearing its own glyph (`data-empty`), and "More" ends
- * the card. A value that opens what it names (the project) has its change button at the row's
- * end, shown while the row is pointed at or focused.
+ * the card. A value that opens what it names (the project) has its change button right
+ * after it, shown while the row is pointed at or focused.
  */
 export const RailValues: Story = {
   render: () => {
@@ -481,7 +481,7 @@ export const RailValues: Story = {
             <PropertyList values="plain" names="hidden">
               <PropertyField
                 label="Project"
-                action={<IconButton size="sm" icon={Repeat} label="Change project" />}
+                action={<IconButton size="sm" icon={ChevronRight} label="Change project" />}
               >
                 <EntityPill
                   interactive

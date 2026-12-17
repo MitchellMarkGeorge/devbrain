@@ -9,7 +9,6 @@ import {
   SourcePill,
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
-import { Edit } from '@renderer/components/ui/icons';
 import { PropertyChange, useTaskPills, type TaskPropertiesProps } from './TaskProperties';
 import styles from './TaskRail.module.css';
 
@@ -82,11 +81,7 @@ export function TaskPropertyList(props: TaskPropertiesProps) {
             label="Pull request"
             action={
               pills.change.pullRequest && (
-                <PropertyChange
-                  onChange={pills.change.pullRequest}
-                  label="Edit pull request"
-                  icon={Edit}
-                />
+                <PropertyChange onChange={pills.change.pullRequest} label="Edit pull request" />
               )
             }
             actionActive={props.adding === 'pull-request'}

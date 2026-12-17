@@ -9,6 +9,7 @@ import {
   Close,
   Open,
   PromoteSubtask,
+  ChevronRight,
   LinkTo,
   Projects,
   Time,
@@ -876,13 +877,13 @@ export function useTaskPills({
 }
 
 /**
- * The button at a row's end that changes a value which opens on a click (`PropertyField`'s
- * `action`): the rail's and the sheet's. Nothing where the value can't be changed.
+ * The button after a value that opens on a click, which changes it (`PropertyField`'s `action`): a
+ * chevron in a circle, the rail's and the sheet's. Nothing where the value can't be changed.
  */
 export function PropertyChange({
   onChange,
   label,
-  icon = Repeat,
+  icon = ChevronRight,
 }: {
   onChange: (() => void) | undefined;
   /** what it does: "Change project", "Edit pull request" */

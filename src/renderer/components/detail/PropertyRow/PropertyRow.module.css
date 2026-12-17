@@ -200,9 +200,10 @@
     max-width: 100%;
   }
   /*
-   * a value that opens what it names, and the button that changes it at the row's end: the value
-   * takes the room and cuts its words, the button shows while the row is pointed at or holds
-   * focus, while its picker is open, and always where nothing hovers
+   * a value that opens what it names, and the button that changes it right after it (4px on, not
+   * at the row's far edge): the value cuts its words where the row is short, the button shows
+   * while the row is pointed at or holds focus, while its picker is open, and always where nothing
+   * hovers
    */
   .withAction {
     flex-wrap: nowrap;
@@ -210,7 +211,7 @@
   }
   .fieldValue {
     display: flex;
-    flex: 1;
+    flex: 0 1 auto;
     min-width: 0;
   }
   .fieldValue > * {
@@ -221,6 +222,10 @@
     flex: none;
     opacity: 0;
     transition: opacity var(--duration-fast);
+  }
+  /* a circle in the value's hover fill, right after it: the two read as one control in two parts */
+  .fieldAction > :is(button, a) {
+    background: var(--hover);
   }
   .field:hover > .fieldAction,
   .field:focus-within > .fieldAction,
@@ -370,12 +375,6 @@
   }
   .namesHidden.plainValues .field {
     margin-left: calc(-1 * var(--space-2));
-  }
-  .namesHidden .fieldValue {
-    flex: 0 1 auto;
-  }
-  .namesHidden .fieldAction {
-    margin-left: auto;
   }
   /* the values' glyphs line up with the card's edge-to-name inset: the name column, then 8px */
   .plainValues .field {

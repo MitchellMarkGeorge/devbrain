@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { Edit, More, Open, Restore, Unlink } from '@renderer/components/ui/icons';
+import { More, Open, Restore, Unlink } from '@renderer/components/ui/icons';
 import {
   Button,
   PropertyAddMenu,
@@ -102,7 +102,6 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
                         <PropertyChange
                           onChange={pills.change.pullRequest}
                           label="Edit pull request"
-                          icon={Edit}
                         />
                       )
                     }
