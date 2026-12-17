@@ -166,9 +166,8 @@ and on a hovered row alike. Lines are the last resort (principle 2).
 - **Selection controls:** a checkbox or radio rests on `check-edge` (about 2.5:1) and comes up to
   `check-edge-hover` (over 3:1) on hover and focus; checked is the accent, with its mark in
   `on-accent`. A switch is
-  `switch-off` with a `switch-thumb` inside a 1px inset edge in `check-edge-hover` (the track alone
-  is about 1.4:1, too faint to be its boundary), the edge stepping up to `muted-foreground` on
-  hover; on, it is the accent with no edge.
+  `switch-off` with a `switch-thumb` and no edge, under 3:1 off (a deliberate exception, recorded
+  in the Switch guide); on, it is the accent.
 - **The sidebar's current page** is a chip: `nav-current` with `shadow-nav-current`.
   `sidebar-accent` is its hover.
 - **A group heading's band** is `group-band`, the group's colour only on its glyph.

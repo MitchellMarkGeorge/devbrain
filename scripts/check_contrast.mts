@@ -249,20 +249,9 @@ const CHECKS: Check[] = [
     min: NON_TEXT,
   },
   { group: 'controls', foreground: 'on-accent', surfaces: ['accent'], min: NON_TEXT },
-  // a switch that is off: its edge is the boundary (`check-edge-hover` at rest, `muted-foreground`
-  // on hover; the track alone is too faint to be one), its thumb on the track
-  ...['check-edge-hover', 'muted-foreground'].map((foreground) => ({
-    group: 'controls',
-    foreground,
-    surfaces: ['panel', 'card', 'dialog'],
-    min: NON_TEXT,
-  })),
-  {
-    group: 'controls',
-    foreground: 'switch-thumb',
-    surfaces: ['switch-off', 'switch-off@dialog'],
-    min: NON_TEXT,
-  },
+  // a switch that is off is not measured: its track (about 1.4:1) has no edge and light's white
+  // thumb is about 1.4:1 on it, under WCAG 1.4.11's 3:1 on purpose. A deliberate exception for the
+  // Quiet proposal's look, recorded in the Switch guide; on, it is the accent, checked above
   // status glyphs
   ...[
     'status-in-progress',

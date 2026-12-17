@@ -344,7 +344,7 @@
   --check-edge-hover: var(--neutral-500); /* DevBrain addition */
   --switch-off: color-mix(in oklab, var(--white) 14%, transparent); /* DevBrain addition */
   --progress-track: color-mix(in oklab, var(--foreground) 12%, transparent); /* DevBrain addition */
-  --switch-thumb: var(--neutral-300); /* DevBrain addition */
+  --switch-thumb: var(--neutral-200); /* DevBrain addition */
   --nav-current: color-mix(in oklab, var(--white) 9%, transparent); /* DevBrain addition */
   --board-lane: color-mix(in oklab, var(--white) 2.5%, transparent); /* DevBrain addition */
   --board-card: color-mix(in oklab, var(--white) 4.5%, var(--panel)); /* DevBrain addition */
@@ -473,7 +473,7 @@
     --check-edge-hover: var(--neutral-500);
     --switch-off: color-mix(in oklab, black 14%, transparent);
     --progress-track: var(--neutral-200);
-    --switch-thumb: var(--neutral-500);
+    --switch-thumb: var(--white);
     --nav-current: var(--white);
     --board-lane: color-mix(in oklab, var(--neutral-900) 3.5%, transparent);
     --board-card: var(--white);
@@ -592,7 +592,7 @@
   --check-edge-hover: var(--neutral-500);
   --switch-off: color-mix(in oklab, black 14%, transparent);
   --progress-track: var(--neutral-200);
-  --switch-thumb: var(--neutral-500);
+  --switch-thumb: var(--white);
   --nav-current: var(--white);
   --board-lane: color-mix(in oklab, var(--neutral-900) 3.5%, transparent);
   --board-card: var(--white);
