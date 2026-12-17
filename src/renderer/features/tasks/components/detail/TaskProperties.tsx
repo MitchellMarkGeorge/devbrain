@@ -480,9 +480,9 @@ export interface TaskPropertiesProps {
   shortScheduled?: boolean;
   /**
    * the page's rail: every property the task can have is drawn, an unset one as a quiet "+ Add …"
-   * that opens its picker in place, and the project, the link and the pull request are changed
-   * from their own pills (a picker, a menu) rather than from the page's "…" menu. Nothing is
-   * offered in the trash, nor a synced task's own fields.
+   * that opens its picker in place. A set project, link or pull request opens on a click, as
+   * everywhere, and `change` says which of them the rail may put a change button beside. Nothing
+   * is offered in the trash, nor a synced task's own fields.
    */
   inline?: boolean;
 }
@@ -660,7 +660,7 @@ export function useTaskPills({
   // the project opens on a click; the page's "…" menu changes it (`adding === 'project'`), which
   // puts its picker on the pill
   const projectPill =
-    !synced && (adding === 'project' || offered) ? (
+    !synced && (adding === 'project' || (offered && !project)) ? (
       <ProjectPill
         key={adding === 'project' ? 'adding' : 'project'}
         value={project}
@@ -742,7 +742,6 @@ export function useTaskPills({
         task={task}
         prefix={prefix}
         onOpen={onOpen}
-        menu={offered}
         changing={adding === 'event'}
         onChangingChange={(changing) => !changing && setAdding(null)}
       />
@@ -800,7 +799,6 @@ export function useTaskPills({
         key={task.pullRequestUrl ?? ''}
         task={task}
         readOnly={synced}
-        menu={offered}
         editing={adding === 'pull-request'}
         onEditingChange={(editing) => setAdding(editing ? 'pull-request' : null)}
       />
@@ -842,6 +840,16 @@ export function useTaskPills({
     note,
     addItems,
     onAdd,
+    /**
+     * what a row may change beside its value (the rail, `inline`): each opens that property's
+     * picker on its pill, as the page's "…" menu does; left out where there is nothing to change
+     */
+    change: {
+      project: offered && !synced && project ? () => setAdding('project') : undefined,
+      link: offered && linked && canLinkTask(task) ? () => setAdding('event') : undefined,
+      pullRequest:
+        offered && !synced && task.pullRequestUrl ? () => setAdding('pull-request') : undefined,
+    },
   };
 }
 

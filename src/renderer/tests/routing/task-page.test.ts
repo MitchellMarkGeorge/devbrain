@@ -1231,7 +1231,7 @@ describe('the task page', () => {
       );
     });
 
-    it('opens the linked note from its row’s menu', async () => {
+    it('opens the linked note from its row in one click, and changes it from the button beside it', async () => {
       const linked = fakeTask('tsk_linked', 'Write the guide', {
         linkedNoteId: 'nte_guide' as never,
       });
@@ -1250,11 +1250,15 @@ describe('the task page', () => {
       expect(
         [...group(app, 'Properties')!.querySelectorAll('dt')].map((dt) => dt.textContent),
       ).toContain('Note');
-      // the row's own menu: open it, change it, remove it
-      click(byText(group(app, 'Properties')!, 'button', 'Guide outline'));
-      expect(await menuItem('Change link…')).not.toBeNull();
+      // the button at the row's end changes it: the picker, with its remove
+      click(group(app, 'Properties')!.querySelector('button[aria-label="Change link"]'));
       expect(await menuItem('Remove link')).not.toBeNull();
-      click(await menuItem('Open note'));
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      // the value itself opens what it names
+      await eventually(() =>
+        expect(byText(group(app, 'Properties')!, 'button', 'Guide outline')).not.toBeNull(),
+      );
+      click(byText(group(app, 'Properties')!, 'button', 'Guide outline'));
       await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_guide`));
     });
 

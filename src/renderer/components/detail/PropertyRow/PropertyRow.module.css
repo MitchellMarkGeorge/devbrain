@@ -195,6 +195,40 @@
   .field > * {
     max-width: 100%;
   }
+  /*
+   * a value that opens what it names, and the button that changes it at the row's end: the value
+   * takes the room and cuts its words, the button shows while the row is pointed at or holds
+   * focus, while its picker is open, and always where nothing hovers
+   */
+  .withAction {
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+  }
+  .fieldValue {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+  }
+  .fieldValue > * {
+    max-width: 100%;
+  }
+  .fieldAction {
+    display: flex;
+    flex: none;
+    opacity: 0;
+    transition: opacity var(--duration-fast);
+  }
+  .field:hover > .fieldAction,
+  .field:focus-within > .fieldAction,
+  .fieldAction[data-active],
+  .fieldAction:has([data-popup-open]) {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .fieldAction {
+      opacity: 1;
+    }
+  }
   /* a due date's tone: the value and its glyph, pointed at or not */
   .value[data-tone='today'],
   .field[data-tone='today'] {

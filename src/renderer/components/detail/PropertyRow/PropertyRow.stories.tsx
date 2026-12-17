@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority } from '@common/types';
 import { TaskStatus } from '@common/types';
-import { Add, PullRequest } from '../../ui/icons';
+import { Add, PullRequest, Repeat } from '../../ui/icons';
+import { IconButton } from '../../ui/IconButton';
 import { Heading } from '../../layout/Heading';
 import { Stack } from '../../layout/Flex';
 import { DateRange } from '../DateRange';
@@ -470,7 +471,11 @@ export const RailRows: Story = {
                 Dec 8
               </EntityPill>
             </PropertyField>
-            <PropertyField label="Project">
+            {/* opens the project; the button at the row's end changes it */}
+            <PropertyField
+              label="Project"
+              action={<IconButton size="sm" icon={Repeat} label="Change project" />}
+            >
               <EntityPill
                 interactive
                 entity={{ type: 'project', title: 'Public API', color: 'green' }}

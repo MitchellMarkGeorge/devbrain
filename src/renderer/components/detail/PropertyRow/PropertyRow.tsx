@@ -341,6 +341,14 @@ export interface PropertyFieldProps {
   children: ReactNode;
   /** a due date's tone (`dueTone`): the value and its glyph in `date-overdue` or `date-today` */
   tone?: 'today' | 'overdue';
+  /**
+   * a control at the row's end for a value that opens what it names (a project, a linked note, a
+   * pull request): the button that changes it, as an `IconButton` ("Change project"). Shown while
+   * the row is pointed at or holds focus, while `actionActive` (its picker is open), and always
+   * where there is no hover.
+   */
+  action?: ReactNode;
+  actionActive?: boolean;
   className?: string;
 }
 
@@ -348,13 +356,30 @@ export interface PropertyFieldProps {
  * A property whose value is not a picker's button: a read-only value (a synced task's status,
  * its provider's), set where a `PropertyItem`'s text sits, or a control of its own, such as a pill
  * that opens a menu (a linked event, the time scheduled). Same name column and row as the items.
+ * A value that opens what it names takes its change button as `action`: the value opens, the
+ * button at the row's end changes it.
  */
-export function PropertyField({ label, children, tone, className }: PropertyFieldProps) {
+export function PropertyField({
+  label,
+  children,
+  tone,
+  action,
+  actionActive,
+  className,
+}: PropertyFieldProps) {
   return (
     <>
       <dt className={styles.label}>{label}</dt>
-      <dd className={cn(styles.cell, styles.field, className)} data-tone={tone}>
-        {children}
+      <dd
+        className={cn(styles.cell, styles.field, action != null && styles.withAction, className)}
+        data-tone={tone}
+      >
+        {action != null ? <span className={styles.fieldValue}>{children}</span> : children}
+        {action != null && (
+          <span className={styles.fieldAction} data-active={actionActive || undefined}>
+            {action}
+          </span>
+        )}
       </dd>
     </>
   );

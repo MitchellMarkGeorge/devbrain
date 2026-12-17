@@ -1,7 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
-import { Open, Restore, Unlink } from '@renderer/components/ui/icons';
+import { Edit, Open, Repeat, Restore, Unlink } from '@renderer/components/ui/icons';
 import {
   Button,
+  IconButton,
   PropertyField,
   PropertyGroup,
   PropertyList,
@@ -24,8 +25,8 @@ import styles from './TaskRail.module.css';
  *   picker), project, the time scheduled, the event or note it links to (its row named "Event" or
  *   "Note", or "Link" with none) and its pull request. Every one has a row: an unset one reads
  *   "+ Add …" in the secondary grey and opens its picker in place, so there is no "+ Add" menu.
- *   The project opens its picker, and the link and the pull request a menu (Open, Change,
- *   Remove). A synced task's own fields are its provider's: only what is set, read-only, and
+ *   A set project, link or pull request opens on a click, and the button at its row's end
+ *   (shown while the row is pointed at or focused) changes it: its picker, with its remove. A synced task's own fields are its provider's: only what is set, read-only, and
  *   DevBrain's own (its time, its link). In the trash, only what is set. A subtask's parent is
  *   under the title, not here; a parent and a task note are added from the page's "…" menu.
  * - **Synced from Linear** (a synced task; "Detached from Linear" once detached): the issue's key
@@ -40,6 +41,9 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
   const { provider, synced, detached, detach, reattach } = useTaskSource(props.task);
   // in the trash nothing changes until it is restored
   const trashed = props.task.archivedAt !== null;
+  // the button at a row's end that changes a value which opens on a click; none where it can't
+  const change = (onChange: (() => void) | undefined, label: string, icon = Repeat) =>
+    onChange && <IconButton size="sm" icon={icon} label={label} onClick={onChange} />;
   return (
     <div className={className ?? styles.rail}>
       <PropertyRail density="compact">
@@ -49,11 +53,33 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
             {pills.priority && <PropertyField label="Priority">{pills.priority}</PropertyField>}
             {pills.start && <PropertyField label="Start">{pills.start}</PropertyField>}
             {pills.due && <PropertyField label="Due">{pills.due}</PropertyField>}
-            {pills.project && <PropertyField label="Project">{pills.project}</PropertyField>}
+            {pills.project && (
+              <PropertyField
+                label="Project"
+                action={change(pills.change.project, 'Change project')}
+                actionActive={props.adding === 'project'}
+              >
+                {pills.project}
+              </PropertyField>
+            )}
             {pills.scheduled && <PropertyField label="Scheduled">{pills.scheduled}</PropertyField>}
-            {pills.hasLink && <PropertyField label={pills.linkKind}>{pills.link()}</PropertyField>}
+            {pills.hasLink && (
+              <PropertyField
+                label={pills.linkKind}
+                action={change(pills.change.link, 'Change link')}
+                actionActive={props.adding === 'event'}
+              >
+                {pills.link()}
+              </PropertyField>
+            )}
             {pills.pullRequest && (
-              <PropertyField label="Pull request">{pills.pullRequest}</PropertyField>
+              <PropertyField
+                label="Pull request"
+                action={change(pills.change.pullRequest, 'Edit pull request', Edit)}
+                actionActive={props.adding === 'pull-request'}
+              >
+                {pills.pullRequest}
+              </PropertyField>
             )}
           </PropertyList>
         </PropertyGroup>
