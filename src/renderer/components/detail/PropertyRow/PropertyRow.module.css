@@ -301,6 +301,15 @@
     --badge-fill: var(--hover);
     --badge-edge: transparent;
   }
+  /*
+   * a value's glyph is the secondary grey beside its words, so the words lead and the column of
+   * glyphs reads as the rows' quiet labels. No specificity (`:where`): a glyph with a colour of
+   * its own keeps it (a status, a priority, a project's folder, a due date's tone)
+   */
+  :where(.plainValues [data-slot='badge']) > svg,
+  :where(.plainValues .plainValue) svg {
+    color: var(--muted-foreground);
+  }
   /* an unset one, offered in its row ("+ Add link"): the secondary grey until it has a value */
   .plainValues [data-slot='badge'][data-empty] {
     --badge-foreground: var(--muted-foreground);
