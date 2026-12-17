@@ -91,7 +91,7 @@
     box-shadow: inset 0 0 0 1px var(--rail-card-edge);
   }
   .rail[data-density='compact'] {
-    padding: var(--space-3);
+    padding: var(--space-3) var(--space-4);
   }
   .rail[data-density='compact'] > * + * {
     margin-top: var(--space-3);
