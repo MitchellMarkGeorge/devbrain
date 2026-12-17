@@ -373,18 +373,28 @@ describe('a project’s page', () => {
     expect(titles).not.toContain('Notes');
   });
 
-  it('adds a due date from the rail’s “+ Add”', async () => {
+  it('adds its dates from the rail’s offer, in one range picker saved on Apply', async () => {
     const { app, main } = open(`/projects/${auth.id}`);
     const rail = () => app.container.querySelector('[aria-label="Project details"]')!;
     await eventually(() => expect(rail().textContent).toContain('of 3 · 33%'));
-    click(byText(rail(), 'button', 'Add'));
-    click(await menuItem('Due date'));
-    // the due pill shows with its picker open; Today sets it
-    await eventually(() => expect(byText(document.body, 'button', 'Today')).not.toBeNull());
-    click(byText(document.body, 'button', 'Today'));
+    // unset, the dates offer themselves; there is no "+ Add"
+    expect(rail().querySelector('[aria-label="Add property"]')).toBeNull();
+    click(rail().querySelector('button[aria-label="Add dates"]'));
+    // the quick range sets both ends; nothing is written until Apply
+    const picker = () => document.querySelector<HTMLElement>('[aria-label="Start and due dates"]');
+    const button = (label: string) =>
+      [...(picker()?.querySelectorAll('button') ?? [])].find((found) =>
+        found.textContent?.startsWith(label),
+      ) ?? null;
+    await eventually(() => expect(button('Today')).not.toBeNull());
+    click(button('Today'));
+    expect(main.callsTo('projects.update')).toEqual([]);
+    // once the picker has drawn the range
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    click(button('Apply'));
     await eventually(() =>
       expect(main.callsTo('projects.update').map((call) => call.input)).toEqual([
-        { id: auth.id, dueDate: todayString() },
+        { id: auth.id, startDate: todayString(), dueDate: todayString() },
       ]),
     );
   });
@@ -413,7 +423,7 @@ describe('a project’s page', () => {
     await eventually(() => expect(app.text()).toContain('There’s nothing here'));
   });
 
-  it('says where a synced project comes from, in the rail’s Linear group', async () => {
+  it('says where a synced project comes from, in the rail’s second card', async () => {
     const tasks = store();
     tasks.projects.push(
       fakeProject('prj_linear', 'API Gateway v2', {
@@ -431,16 +441,17 @@ describe('a project’s page', () => {
     const { app } = open('/projects/prj_linear', tasks);
     const rail = () => app.container.querySelector('[aria-label="Project details"]')!;
     await eventually(() => expect(rail().textContent).toContain('Synced'));
-    const group = rail().querySelector('section[aria-label="Linear"]')!;
-    expect(group.textContent).toContain('ProjectLinear');
-    expect(group.textContent).toContain('Synced');
+    const group = rail().querySelector('section[aria-label="Synced from Linear"]')!;
+    expect(group.querySelector('h2')?.textContent).toBe('Synced from Linear');
+    expect(byText(group as HTMLElement, 'button', 'Linear')).not.toBeNull();
+    expect(byText(group as HTMLElement, 'button', 'Open in Linear')).not.toBeNull();
     // not among the properties
     expect(rail().querySelector('section[aria-label="Properties"]')!.textContent).not.toContain(
       'Linear',
     );
   });
 
-  it('draws the rail as one card, stacked, each group named but with no heading', async () => {
+  it('draws the rail as the task page’s: a Properties card of unnamed values, and a card for its source', async () => {
     const tasks = store();
     tasks.projects.push(
       fakeProject('prj_card', 'API Gateway v2', {
@@ -458,27 +469,25 @@ describe('a project’s page', () => {
     const { app } = open('/projects/prj_card', tasks);
     const rail = () => app.container.querySelector('[aria-label="Project details"]')!;
     await eventually(() =>
-      expect(rail().querySelector('section[aria-label="Linear"]')).not.toBeNull(),
+      expect(rail().querySelector('section[aria-label="Synced from Linear"]')).not.toBeNull(),
     );
     const properties = rail().querySelector('section[aria-label="Properties"]')!;
-    const linear = rail().querySelector('section[aria-label="Linear"]')!;
-    // one card (`PropertyRail`) holds both groups
-    expect(properties.parentElement).toBe(linear.parentElement);
-    expect(properties.parentElement?.parentElement).toBe(rail());
-    for (const section of [properties, linear]) {
-      // each name over its value
-      expect(section.querySelector('dl')?.getAttribute('data-layout')).toBe('stacked');
-    }
-    // no headings: each group is named by its aria-label alone
-    expect(rail().querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
+    const source = rail().querySelector('section[aria-label="Synced from Linear"]')!;
+    // a card each (`PropertyRail`)
+    expect(properties.parentElement).not.toBe(source.parentElement);
+    expect(properties.querySelector('h2')?.textContent).toBe('Properties');
+    // the values with no capsule and no name drawn beside them; the names stay for a reader
+    const list = properties.querySelector('dl')!;
+    expect(list.getAttribute('data-names')).toBe('hidden');
+    expect(list.getAttribute('data-values')).toBe('plain');
+    expect([...properties.querySelectorAll('dt')].map((dt) => dt.textContent)).toContain('Status');
   });
 
-  it('offers Move tasks here from “+ Add” on a project with no tasks', async () => {
+  it('offers Move tasks here in the rail of a project with no tasks', async () => {
     const { app } = open(`/projects/${empty.id}`);
     const rail = () => app.container.querySelector('[aria-label="Project details"]')!;
     await eventually(() => expect(rail().textContent).toContain('ProgressNo tasks'));
-    click(byText(rail(), 'button', 'Add'));
-    click(await menuItem('Move tasks here'));
+    click(byText(rail(), 'button', 'Move tasks here'));
     // the tasks in no project, to move in from their menus
     await eventually(() =>
       expect(app.path()).toBe(`/app/${WORK}/tasks?project=${encodeURIComponent('["none"]')}`),
@@ -514,8 +523,8 @@ describe('a project’s page', () => {
     );
     const { app } = open(`/projects/${auth.id}`, tasks);
     const rail = () => app.container.querySelector('[aria-label="Project details"]')!;
-    await eventually(() => expect(rail().textContent).toContain('Overdue1 task'));
-    click(byText(rail(), 'button', '1 task'));
+    await eventually(() => expect(byText(rail(), 'button', '1 overdue')).not.toBeNull());
+    click(byText(rail(), 'button', '1 overdue'));
     await eventually(() =>
       expect(app.path()).toBe(`/app/${WORK}/projects/${auth.id}?tab=tasks&due=overdue&view=list`),
     );

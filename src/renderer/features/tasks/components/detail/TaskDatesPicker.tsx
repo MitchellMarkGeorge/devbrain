@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type ReactElement } from 'react';
 import { fromDateString } from '@common/dates';
-import type { Task } from '@common/types';
+import type { DateString, Task } from '@common/types';
 import {
   DateRangePicker,
   Popover,
@@ -17,26 +17,13 @@ type DatedTask = Pick<Task, 'id' | 'title' | 'startDate' | 'dueDate' | 'external
 const sameDay = (a: Date | undefined, b: Date | undefined) =>
   a?.toDateString() === b?.toDateString();
 
-/**
- * A task's start and due dates in one range picker (`DateRangePicker`), opened from either date:
- * the task page's Start and Due rows, and the dates pill where the page is narrow. It opens on the
- * end that was clicked (`end`), with the task's range on its band.
- *
- * - A day clicked sets the end being set, then moves on to the due date; a day past the other end
- *   clears that end, so the range never runs backwards. A quick range sets both.
- * - Nothing is saved until Apply (or ↵): it writes the ends that changed. Cancel, Esc and a click
- *   outside leave the task as it was. Clear removes both dates.
- */
-export function TaskDatesPopover({
-  task,
-  actions,
-  end,
-  trigger,
-  defaultOpen = false,
-  onOpenChange,
-}: {
-  task: DatedTask;
-  actions: TaskActions;
+/** The ends a range picker changed: left out, that date is as it was; null, it was cleared. */
+export interface DatesChange {
+  start?: Date | null;
+  due?: Date | null;
+}
+
+interface DatesPopoverProps {
   /** the end the picker opens on: the date that was clicked */
   end: DateRangeEnd;
   /** what opens it: a pill */
@@ -44,6 +31,29 @@ export function TaskDatesPopover({
   /** opens as it mounts: a date just added from "+ Add" */
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
+}
+
+/**
+ * A start and a due date in one range picker (`DateRangePicker`), for whatever has both (a task, a
+ * project). It opens on the end that was clicked (`end`), with the saved range on its band.
+ *
+ * - A day clicked sets the end being set, then moves on to the due date; a day past the other end
+ *   clears that end, so the range never runs backwards. A quick range sets both.
+ * - Nothing is saved until Apply (or ↵): `onSave` gets the ends that changed. Cancel, Esc and a
+ *   click outside leave the dates as they were. Clear removes both.
+ */
+export function DatesPopover({
+  startDate,
+  dueDate,
+  onSave,
+  end,
+  trigger,
+  defaultOpen = false,
+  onOpenChange,
+}: DatesPopoverProps & {
+  startDate: DateString | null;
+  dueDate: DateString | null;
+  onSave: (change: DatesChange) => void;
 }) {
   const [open, setOpenState] = useState(defaultOpen);
   const setOpen = (next: boolean) => {
@@ -54,28 +64,58 @@ export function TaskDatesPopover({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger render={trigger} />
       <PopoverContent size="auto" align="end" aria-label="Start and due dates">
-        {/* mounted as it opens, so each opening starts from the task's dates */}
-        <TaskDatesEditor task={task} actions={actions} end={end} onDone={() => setOpen(false)} />
+        {/* mounted as it opens, so each opening starts from the saved dates */}
+        <DatesEditor
+          startDate={startDate}
+          dueDate={dueDate}
+          onSave={onSave}
+          end={end}
+          onDone={() => setOpen(false)}
+        />
       </PopoverContent>
     </Popover>
   );
 }
 
-function TaskDatesEditor({
+/**
+ * A task's start and due dates in the range picker (`DatesPopover`): the task page's dates, in its
+ * rail and where the page is narrow. Apply writes the ends that changed.
+ */
+export function TaskDatesPopover({
   task,
   actions,
+  ...props
+}: DatesPopoverProps & { task: DatedTask; actions: TaskActions }) {
+  return (
+    <DatesPopover
+      startDate={task.startDate}
+      dueDate={task.dueDate}
+      onSave={(change) => {
+        if (change.start !== undefined) actions.setStartDate(task, change.start);
+        if (change.due !== undefined) actions.setDueDate([task], change.due);
+      }}
+      {...props}
+    />
+  );
+}
+
+function DatesEditor({
+  startDate,
+  dueDate,
+  onSave,
   end,
   onDone,
 }: {
-  task: DatedTask;
-  actions: TaskActions;
+  startDate: DateString | null;
+  dueDate: DateString | null;
+  onSave: (change: DatesChange) => void;
   end: DateRangeEnd;
   onDone: () => void;
 }) {
   const { now } = useFormat();
   const saved: DateRangeValue = {
-    from: task.startDate ? fromDateString(task.startDate) : undefined,
-    to: task.dueDate ? fromDateString(task.dueDate) : undefined,
+    from: startDate ? fromDateString(startDate) : undefined,
+    to: dueDate ? fromDateString(dueDate) : undefined,
   };
   const [range, setRange] = useState<DateRangeValue>(saved);
   const [active, setActive] = useState<DateRangeEnd>(end);
@@ -95,8 +135,10 @@ function TaskDatesEditor({
   };
 
   const apply = (next: DateRangeValue) => {
-    if (!sameDay(next.from, saved.from)) actions.setStartDate(task, next.from ?? null);
-    if (!sameDay(next.to, saved.to)) actions.setDueDate([task], next.to ?? null);
+    const change: DatesChange = {};
+    if (!sameDay(next.from, saved.from)) change.start = next.from ?? null;
+    if (!sameDay(next.to, saved.to)) change.due = next.to ?? null;
+    if (change.start !== undefined || change.due !== undefined) onSave(change);
     onDone();
   };
 

@@ -1,7 +1,7 @@
 import { useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { ArrowRight, Calendar, Flag, Tasks } from '@renderer/components/ui/icons';
+import { ArrowRight, Calendar, Flag, Open, Tasks } from '@renderer/components/ui/icons';
 import { fromDateString, toDateString } from '@common/dates';
 import { LinkState, ProjectStatus, TaskStatus, type DateString, type Project } from '@common/types';
 import {
@@ -15,7 +15,6 @@ import {
   EntityPill,
   PROJECT_STATUS_LABELS,
   ProjectStatusIcon,
-  PropertyAddMenu,
   PropertyField,
   PropertyGroup,
   PropertyList,
@@ -42,6 +41,7 @@ import { HomeTaskList } from '@renderer/features/home/components/HomeTaskList';
 import type { TasksSearch } from '@renderer/features/tasks/api/search';
 import { isSynced } from '@renderer/features/tasks/api/queries';
 import { DatePill } from '@renderer/features/tasks/components/menus/pickers';
+import { DatesPopover } from '@renderer/features/tasks/components/detail/TaskDatesPicker';
 import { overviewNotesQuery, upNextCountQuery, upNextQuery } from '../../api/queries';
 import { projectRoute } from '../../api/route-api';
 import { ProjectColourTile } from '../colour';
@@ -53,10 +53,11 @@ import styles from './ProjectPage.module.css';
 /**
  * The Overview tab, laid out as a task's page: the project as a document in a centred column (its
  * tile and name, what mentions it, then its description, the page's body) and, where the page is
- * wide (`usePageSize()`), a quiet rail beside it: one Properties list, as the task page's
- * (`TaskRail`): status, start, due, progress (the ring and "3 of 12 · 25%", as the project's row
- * and card show it), the overdue tasks only when there are some; then, for a synced project, the task page's
- * Linear group. Where the page is narrow the rail goes, and the same are pills under the name. The tasks and notes are
+ * wide (`usePageSize()`), a rail beside it, as the task page's (`TaskRail`): a "Properties" card of
+ * values with no names (status, its dates as one value, progress as the project's row and card
+ * show it, the overdue tasks only when there are some), then, for a synced project, a card for
+ * where it comes from.
+ * Where the page is narrow the rail goes, and the same are pills under the name. The tasks and notes are
  * in their tabs. It scrolls in its own scroller under the tabs.
  */
 export function ProjectOverview({ project }: { project: Project }) {
@@ -253,6 +254,52 @@ function useProjectPills(project: Project) {
     </>
   );
 
+  // the rail names no rows, so its dates are one value that says what it is ("Dec 1 → Dec 18",
+  // "Due Dec 18", "Starts Dec 1"), opening one range picker for both; unset, the offer "Add dates"
+  const range = [project.startDate, project.dueDate].flatMap((date) =>
+    date ? formatDate(date) : [],
+  );
+  const railDates = synced ? (
+    (project.startDate || project.dueDate) && (
+      <PropertyValue glyph={Calendar} tone={project.dueDate ? tone : undefined}>
+        {project.startDate && project.dueDate
+          ? range.join(' → ')
+          : `${project.dueDate ? 'Due' : 'Starts'} ${range[0]}`}
+      </PropertyValue>
+    )
+  ) : range.length > 0 || !trashed ? (
+    <DatesPopover
+      startDate={project.startDate}
+      dueDate={project.dueDate}
+      end={project.startDate && !project.dueDate ? 'start' : 'due'}
+      onSave={(change) =>
+        actions.update(project, {
+          ...(change.start !== undefined && {
+            startDate: change.start ? toDateString(change.start) : null,
+          }),
+          ...(change.due !== undefined && {
+            dueDate: change.due ? toDateString(change.due) : null,
+          }),
+        })
+      }
+      trigger={
+        <EntityPill
+          interactive
+          glyph={Calendar}
+          tone={project.dueDate ? tone : undefined}
+          data-empty={range.length === 0 ? '' : undefined}
+          aria-label={range.length === 0 ? 'Add dates' : `Dates, ${range.join(' to ')}`}
+        >
+          {range.length === 0
+            ? 'Add dates'
+            : project.startDate && project.dueDate
+              ? range.join(' → ')
+              : `${project.dueDate ? 'Due' : 'Starts'} ${range[0]}`}
+        </EntityPill>
+      }
+    />
+  ) : null;
+
   // the Tasks tab, filtered: where the progress pills go
   const showTasks = (search: TasksLink) => navigate({ search: { tab: 'tasks', ...search } });
   const total = stats?.totalTasks ?? 0;
@@ -283,6 +330,17 @@ function useProjectPills(project: Project) {
       {stats.numOfOverdue} {stats.numOfOverdue === 1 ? 'task' : 'tasks'}
     </EntityPill>
   );
+  // in the rail, which names no rows, it says what it counts
+  const railOverdue = stats && !trashed && stats.numOfOverdue > 0 && (
+    <EntityPill
+      interactive
+      glyph={Flag}
+      tone="overdue"
+      onClick={() => showTasks({ due: 'overdue', view: 'list' })}
+    >
+      {stats.numOfOverdue} overdue
+    </EntityPill>
+  );
 
   const addItems = trashed
     ? []
@@ -307,8 +365,10 @@ function useProjectPills(project: Project) {
     start,
     due,
     dates,
+    railDates,
     progress,
     overdue,
+    railOverdue,
     // when it last synced, as the task page's Linear group says it
     syncedAgo: external ? formatRelative(external.lastSyncedAt) : undefined,
     addItems,
@@ -333,59 +393,83 @@ function dueToneOf(project: Project, now: Date): 'today' | 'overdue' | undefined
 }
 
 /**
- * The rail beside the document, a card (`PropertyRail`, its groups with no headings, each named by its `aria-label`,
- * a hairline between them, each name over its value): what a project is and how far along it is,
- * as one Properties list
- * (status, dates, progress as its rows and cards show it, the overdue tasks only when there are
- * some), then for a synced project the task page's Linear group (the project, opening it in
- * Linear, and when it last synced, or that edits stay in DevBrain once detached). Everything else
- * has a home of its own: the colour on the tile, the notes in the Notes tab, the tasks by status
- * in the Tasks tab.
+ * The rail beside the document, as the task page's (`TaskRail`): a compact card headed
+ * "Properties" over its values alone, with no names beside them (they stay for a screen reader,
+ * and a value's tooltip says its name), in two groups parted by a hairline. What the project is:
+ * its status, and its dates as one value opening the range picker ("Dec 1 → Dec 18", "Due Dec
+ * 18"; unset, the offer "Add dates"). How far along it is: progress as its rows and cards show it,
+ * the overdue tasks only when there are some, and "Move tasks here" while it has none. Then, for a
+ * synced project, a second card for where it comes from ("Synced from Linear": the project,
+ * opening it there, when it last synced, and Open in Linear). Everything else has a home of its
+ * own: the colour on the tile, the notes in the Notes tab, the tasks by status in the Tasks tab.
  */
 function ProjectRail({ pills }: { pills: ProjectPills }) {
   const { external } = pills;
+  const provider = external ? PROVIDER_LABELS[providerOf(external) ?? 'linear'] : '';
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
+  const moveTasks = pills.addItems.some((item) => item.key === 'tasks');
   return (
-    <PropertyRail>
-      <PropertyGroup label="Properties" heading={false}>
-        <PropertyList layout="stacked">
-          <PropertyField label="Status">{pills.status}</PropertyField>
-          {pills.start && <PropertyField label="Start">{pills.start}</PropertyField>}
-          {pills.due && <PropertyField label="Due">{pills.due}</PropertyField>}
-          {pills.progress && <PropertyField label="Progress">{pills.progress}</PropertyField>}
-          {pills.overdue && <PropertyField label="Overdue">{pills.overdue}</PropertyField>}
-        </PropertyList>
-        {pills.addItems.length > 0 && (
-          <div className={styles.railAdd}>
-            <PropertyAddMenu items={pills.addItems} onAdd={pills.onAdd} />
-          </div>
-        )}
-      </PropertyGroup>
+    <div className={styles.railCards}>
+      <PropertyRail density="compact">
+        <PropertyGroup label="Properties">
+          <PropertyList values="plain" names="hidden">
+            <PropertyField label="Status">{pills.status}</PropertyField>
+            {pills.railDates && <PropertyField label="Dates">{pills.railDates}</PropertyField>}
+          </PropertyList>
+          {(pills.progress || pills.railOverdue || moveTasks) && (
+            <>
+              <hr className={styles.railRule} />
+              <PropertyList values="plain" names="hidden">
+                {pills.progress && <PropertyField label="Progress">{pills.progress}</PropertyField>}
+                {pills.railOverdue && (
+                  <PropertyField label="Overdue">{pills.railOverdue}</PropertyField>
+                )}
+                {moveTasks && (
+                  <PropertyField label="Tasks">
+                    <EntityPill
+                      interactive
+                      glyph={Tasks}
+                      data-empty=""
+                      onClick={() => pills.onAdd('tasks')}
+                    >
+                      Move tasks here
+                    </EntityPill>
+                  </PropertyField>
+                )}
+              </PropertyList>
+            </>
+          )}
+        </PropertyGroup>
+      </PropertyRail>
       {external && (
-        <PropertyGroup label={PROVIDER_LABELS[providerOf(external) ?? 'linear']} heading={false}>
-          <PropertyList layout="stacked">
-            <PropertyField label="Project">
+        <PropertyRail density="compact">
+          <PropertyGroup label={`${pills.detached ? 'Detached' : 'Synced'} from ${provider}`}>
+            <div className={styles.railSource}>
               <SourcePill
                 provider={providerOf(external)}
                 detached={pills.detached}
                 onClick={() => openUrl({ url: external.url })}
               >
-                {PROVIDER_LABELS[providerOf(external) ?? 'linear']}
+                {provider}
               </SourcePill>
-            </PropertyField>
-            {pills.detached ? (
-              <PropertyField label="Detached">
-                <PropertyValue>Edits stay in DevBrain</PropertyValue>
-              </PropertyField>
-            ) : (
-              <PropertyField label="Synced">
-                <PropertyValue>{pills.syncedAgo}</PropertyValue>
-              </PropertyField>
-            )}
-          </PropertyList>
-        </PropertyGroup>
+              <span className={styles.railSourceNote}>
+                {pills.detached ? 'Edits stay in DevBrain' : pills.syncedAgo}
+              </span>
+            </div>
+            <div className={styles.railSourceActions}>
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={Open}
+                onClick={() => openUrl({ url: external.url })}
+              >
+                Open in {provider}
+              </Button>
+            </div>
+          </PropertyGroup>
+        </PropertyRail>
       )}
-    </PropertyRail>
+    </div>
   );
 }
 
