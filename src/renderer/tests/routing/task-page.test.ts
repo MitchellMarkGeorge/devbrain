@@ -455,6 +455,27 @@ describe('the task page', () => {
     expect(app.path()).toBe(`/app/${WORK}/tasks/${parent.id}`);
   });
 
+  it('shows a subtask’s project only where it isn’t its parent’s', async () => {
+    const shared = { id: 'prj_auth' as never, title: 'Auth rework', color: '#123456' };
+    const other = { id: 'prj_docs' as never, title: 'Docs site', color: '#654321' };
+    const main = mainWith(
+      new FakeTasks([
+        { ...parent, project: shared },
+        { ...subtask, project: shared },
+        fakeTask('tsk_s256', 'S256 challenge', { parentTaskId: parent.id, project: other }),
+      ]),
+    );
+    const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
+    await eventually(() => expect(app.text()).toContain('S256 challenge'));
+    const row = (title: string) =>
+      [...app.container.querySelectorAll<HTMLElement>('[role="row"]')].find((element) =>
+        element.textContent?.includes(title),
+      )!;
+    // the parent's project is in the rail: a subtask in it doesn't say so again
+    expect(row('Mobile fallback').textContent).not.toContain('Auth rework');
+    expect(row('S256 challenge').textContent).toContain('Docs site');
+  });
+
   it('draws its subtasks as a tree, in the setting’s order, and saves a new order from the menu', async () => {
     const second = fakeTask('tsk_s256', 'S256 challenge', { parentTaskId: parent.id });
     const nested = fakeTask('tsk_retry', 'Retry on a network error', {

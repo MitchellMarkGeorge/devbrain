@@ -130,6 +130,28 @@ export const Nested: Story = {
   },
 };
 
+/**
+ * A task's Subtasks (`compact`, `nested`): `showProject` and `showLink` as functions, so a row
+ * shows its project and link only where they aren't its parent's.
+ */
+export const NestedOwnPills: Story = {
+  args: {
+    tasks: SAMPLE_TREE,
+    nested: true,
+    compact: true,
+    showParent: false,
+    selectionBar: false,
+    showProject: (task) => {
+      const parent = SAMPLE_TREE.find((other) => other.id === task.parentTask?.id);
+      return !parent || parent.project?.id !== task.project?.id;
+    },
+    showLink: (task) => {
+      const parent = SAMPLE_TREE.find((other) => other.id === task.parentTask?.id);
+      return !parent || parent.link?.id !== task.link?.id;
+    },
+  },
+};
+
 export const NestedSelected: Story = {
   args: {
     tasks: SAMPLE_TREE,

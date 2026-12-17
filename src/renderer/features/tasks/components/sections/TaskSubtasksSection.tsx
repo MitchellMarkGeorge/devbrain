@@ -1,7 +1,13 @@
 import { useMemo, useRef } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Add, Sort } from '@renderer/components/ui/icons';
-import { TaskStatus, type Task, type SubtaskProgress, type TaskTreeItem } from '@common/types';
+import {
+  TaskStatus,
+  type Task,
+  type SubtaskListItem,
+  type SubtaskProgress,
+  type TaskTreeItem,
+} from '@common/types';
 import {
   Button,
   DetailSection,
@@ -36,12 +42,13 @@ import styles from './TaskSubtasksSection.module.css';
 export interface TaskSubtasksSectionProps {
   /** the parent task, as `tasks.get` returns it */
   /**
-   * the task; its `subtaskProgress` (a listed task's) says how many rows to hold while the
+   * the task, with its project and link (its subtasks show theirs only where they differ); its `subtaskProgress` (a listed task's) says how many rows to hold while the
    * subtasks load
    */
-  task: Pick<Task, 'id' | 'title' | 'status' | 'external' | 'dueDate'> & {
-    subtaskProgress?: SubtaskProgress | null;
-  };
+  task: Pick<Task, 'id' | 'title' | 'status' | 'external' | 'dueDate'> &
+    Pick<SubtaskListItem, 'project' | 'link'> & {
+      subtaskProgress?: SubtaskProgress | null;
+    };
   /** the board's task sheet: the sheet's spacing, and the rows flush with the sheet */
   compact?: boolean;
   /**
@@ -79,7 +86,8 @@ export const SUBTASK_SORT_LABELS: Record<SubtaskSort, string> = {
  * (`tasks.subtree`), drawn as a tree: a subtask's own subtasks under it, joined by guide lines,
  * shown and hidden from its count. Each row changes status at once, opens on click, has the row
  * menu on right-click and the list keys, and shows its pills as the task list's rows do (its key,
- * its link, its project; in a sheet's narrow column only its priority and date).
+ * and its link and project where they differ from its parent's; in a sheet's narrow column only
+ * its priority and date).
  *
  * - **Order:** the heading's menu orders them (Created, Priority, Due date, Status, Last updated),
  *   siblings within each parent. It is the setting `tasks.subtaskSort`, so every task's Subtasks
@@ -148,8 +156,23 @@ export function TaskSubtasksSection({
   const own = subtasks.filter((s) => s.depth === 0);
   const done = own.filter((s) => s.status === TaskStatus.COMPLETED).length;
   if (query.isSuccess && subtasks.length === 0 && !canAdd) return null;
-  // the task page shows a row's pills as the task list does; a sheet's column has no room
+  // the task page shows a row's pills as the task list does; a sheet's column has no room. A
+  // subtask's project and link are its parent's unless it was given its own, so a row shows them
+  // only where they differ from its parent's (this task's, or the row its guide comes from):
+  // the same pill isn't repeated down the list
   const pills = !sheet;
+  const parentOf = (id: string) => {
+    const parentId = byId.get(id)?.parentTaskId;
+    return parentId === task.id ? task : parentId ? byId.get(parentId) : undefined;
+  };
+  const ownProject = (id: string) => {
+    const parent = parentOf(id);
+    return !parent || byId.get(id)?.project?.id !== parent.project?.id;
+  };
+  const ownLink = (id: string) => {
+    const parent = parentOf(id);
+    return !parent || byId.get(id)?.link?.id !== parent.link?.id;
+  };
   // on the page the rows hang into the margin, their icons under the heading
   const hang = quiet && !sheet ? styles.hang : undefined;
 
@@ -242,10 +265,11 @@ export function TaskSubtasksSection({
                 // its rows name no parent: the parent is the task this section is on, or the row
                 // the guide comes from
                 showParent={false}
-                // on the page a subtask shows its pills, as in the task list; in the sheet's
-                // narrow column its title, priority and date
-                showProject={pills}
-                showLink={pills}
+                // on the page a subtask shows its pills, as in the task list (its project and link
+                // only where they aren't its parent's); in the sheet's narrow column its title,
+                // priority and date
+                showProject={pills && ((row) => ownProject(row.id))}
+                showLink={pills && ((row) => ownLink(row.id))}
                 selectionBar={false}
                 onStatusChange={(row, status) => actions.setStatus(full([row]), status)}
                 onPriorityChange={(row, priority) => actions.setPriority(full([row]), priority)}
