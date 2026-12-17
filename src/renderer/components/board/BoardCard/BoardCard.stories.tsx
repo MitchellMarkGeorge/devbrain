@@ -5,6 +5,7 @@ import {
   sampleEventLink,
   sampleLinear,
   sampleNoteLink,
+  sampleParent,
   sampleProject,
   sampleTask,
 } from '../../lists/TaskRow/fixtures';
@@ -69,6 +70,23 @@ export const LinkedNote: Story = {
       link: sampleNoteLink('Q4 planning notes'),
       project: sampleProject('Planning', 'amber'),
       dueDate: storyDay(-3),
+    }),
+  },
+};
+
+/**
+ * A subtask: its parent's pill first, as on its row, since the board shows it as a card of its own,
+ * often in another column than its parent's
+ */
+export const Subtask: Story = {
+  args: {
+    task: sampleTask({
+      title: 'Write the migration guide',
+      status: TaskStatus.IN_PROGRESS,
+      priority: TaskPriority.MEDIUM,
+      parentTask: sampleParent('Ship the onboarding flow', TaskStatus.NOT_STARTED),
+      project: sampleProject('DevBrain 1.0', 'blue'),
+      dueDate: storyDay(2),
     }),
   },
 };

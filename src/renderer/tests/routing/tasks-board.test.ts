@@ -130,6 +130,29 @@ describe('the board', () => {
     expect(columns(app.container)).toEqual(['Completed']);
   });
 
+  it('shows a subtask as a card of its own, in its status’s column, with its parent’s pill', async () => {
+    const main = new FakeMain([workspace(WORK, 'Work')], WORK);
+    main.taskStores.set(
+      WORK,
+      new FakeTasks([
+        fakeTask('tsk_plan', 'Plan the launch'),
+        fakeTask('tsk_draft', 'Draft the post', {
+          status: TaskStatus.IN_PROGRESS,
+          parentTaskId: 'tsk_plan' as TaskId,
+          parentTask: {
+            id: 'tsk_plan' as TaskId,
+            title: 'Plan the launch',
+            status: TaskStatus.NOT_STARTED,
+          },
+        }),
+      ]),
+    );
+    startApp(main, { url: `/app/${WORK}/tasks?view=board` });
+    await eventually(() => expect(cardIn('In progress', 'Draft the post')).toBeDefined());
+    expect(cardIn('In progress', 'Draft the post')!.textContent).toContain('Plan the launch');
+    expect(cardIn('Not started', 'Plan the launch')).toBeDefined();
+  });
+
   it('opens a card in the sheet, and Back closes it', async () => {
     const { app } = board();
     await eventually(() => expect(card('Plan the launch')).toBeDefined());
@@ -315,7 +338,7 @@ describe('the board', () => {
 });
 
 describe('the board’s keys', () => {
-  // two cards in Not started (one with subtasks, which the board doesn't show), one in In progress
+  // four cards in Not started (one with two subtasks, each a card of its own), one in In progress
   function keysBoard(url = `/app/${WORK}/tasks?view=board`) {
     const main = new FakeMain([workspace(WORK, 'Work')], WORK);
     main.taskStores.set(
@@ -356,14 +379,15 @@ describe('the board’s keys', () => {
     key('ArrowDown');
     await eventually(() => expect(focusedCard()).not.toBe(first));
     expect(focusedCard()?.closest('section')?.getAttribute('aria-label')).toBe('Not started');
-    const second = focusedCard();
+    const cards = document.querySelectorAll('section[aria-label="Not started"] [data-task-id]');
+    const last = cards[cards.length - 1];
     key('ArrowRight');
     await eventually(() => expect(focusedCard()).toBe(cardIn('In progress', 'Build the page')));
     key('ArrowLeft');
     // to the card at the same place in the next column: the first, as Build the page is
     await eventually(() => expect(focusedCard()).toBe(first));
     key('End');
-    await eventually(() => expect(focusedCard()).toBe(second));
+    await eventually(() => expect(focusedCard()).toBe(last));
     key('Home');
     await eventually(() => expect(focusedCard()).toBe(first));
   });
@@ -396,7 +420,9 @@ describe('the board’s keys', () => {
       }),
     );
     await eventually(() => expect(app.text()).toContain('2 selected'));
-    expect(focusedCard()).toBe(cardIn('Not started', 'Write the docs'));
+    expect(focusedCard()).toBe(
+      document.querySelectorAll('section[aria-label="Not started"] [data-task-id]')[1],
+    );
     const all = new KeyboardEvent('keydown', {
       key: 'a',
       code: 'KeyA',
@@ -406,7 +432,7 @@ describe('the board’s keys', () => {
     });
     document.activeElement!.dispatchEvent(all);
     expect(all.defaultPrevented).toBe(true);
-    await eventually(() => expect(app.text()).toContain('3 selected'));
+    await eventually(() => expect(app.text()).toContain('5 selected'));
     key('Escape');
     await eventually(() => expect(app.text()).not.toContain('selected'));
   });

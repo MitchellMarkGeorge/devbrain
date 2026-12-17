@@ -376,11 +376,11 @@ export function onlyProjectOf(resolved: ResolvedTasksSearch): ProjectId | undefi
 }
 
 /**
- * The page's filter, as `tasks.list` takes it: each param mapped to core's field, top-level tasks
- * only (a board column's cards; the list views drop `excludeSubtasks`, `taskListInput`).
+ * The page's filter, as `tasks.list` takes it: each param mapped to core's field. Subtasks match
+ * like any other task: a board column shows them as cards of their own, with their parent's pill.
  */
 export function taskFilterOf(resolved: ResolvedTasksSearch, today: Date): TaskFilter {
-  const filter: TaskFilter = { excludeSubtasks: true };
+  const filter: TaskFilter = {};
   if (resolved.status === 'upcoming') filter.upcoming = { today: toDateString(today) };
   // the Status filter names the statuses outright, within the view's
   if (resolved.statuses.length > 0) filter.status = statusesOf(resolved);
@@ -432,18 +432,16 @@ export const TASKS_PAGE_SIZE = 100;
 
 /**
  * The list and group views' input (`tasks.tree`): the page's filter and sort, without the cursor.
- * Unlike the board's columns, they list subtasks too, each under its parent; one whose parent the
- * filter leaves out is a row of its own, with its parent's pill.
+ * They list each subtask under its parent; one whose parent the filter leaves out is a row of its
+ * own, with its parent's pill (as every subtask is a card of its own on the board).
  */
 export function taskListInput(
   resolved: ResolvedTasksSearch,
   today: Date,
   extra: TaskFilter = {},
 ): TaskListInput {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { excludeSubtasks, ...filter } = taskFilterOf(resolved, today);
   return {
-    filter: { ...filter, ...extra },
+    filter: { ...taskFilterOf(resolved, today), ...extra },
     sort: taskSortOf(resolved),
     limit: TASKS_PAGE_SIZE,
   };

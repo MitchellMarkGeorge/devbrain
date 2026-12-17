@@ -17,7 +17,10 @@ import { Checkbox } from '../../ui/Checkbox';
 import { dueTone, isClosed, isDetached, providerOf } from '../../types';
 import styles from './BoardCard.module.css';
 
-/** The fields of core's `TaskListItem` a board card reads; pass the row as it is. */
+/**
+ * The fields of core's `TaskListItem` a board card reads; pass the row as it is. `parentTask` may
+ * be left out, as on a task row's data, for a top-level task.
+ */
 export type BoardCardData = Pick<
   TaskListItem,
   | 'id'
@@ -29,7 +32,8 @@ export type BoardCardData = Pick<
   | 'project'
   | 'link'
   | 'external'
->;
+> &
+  Partial<Pick<TaskListItem, 'parentTask'>>;
 
 export const boardCardVariants = cva(styles.card, {
   variants: { completed: { true: styles.completed } },
@@ -72,7 +76,8 @@ export interface BoardCardProps extends Omit<useRender.ComponentProps<'div'>, 'o
    */
   showProject?: boolean;
   /**
-   * opens what a pill points at, given its summary: the linked event or note, the project. Left
+   * opens what a pill points at, given its summary: a subtask's parent, the linked event or note,
+   * the project. Left
    * out, a click on those pills does nothing (and still doesn't open the task).
    */
   onOpenEntity?: (entity: OpenableEntity) => void;
@@ -81,8 +86,8 @@ export interface BoardCardProps extends Omit<useRender.ComponentProps<'div'>, 'o
 /**
  * A task on the board, drawn from core's `TaskListItem`: the task row folded into a rectangle a
  * step above its lane. The title (up to three lines), the selection checkbox at its top right; then
- * its relations as the pills a task row uses (the key, its subtasks, the linked event or note, the
- * project); then the priority and the due date ("Jul 1", coloured when due today
+ * its relations as the pills a task row uses (the key, a subtask's parent, its subtasks, the linked
+ * event or note, the project); then the priority and the due date ("Jul 1", coloured when due today
  * or overdue). Focusable, so it opens on Enter as well as on click.
  */
 export const BoardCard = forwardRef<HTMLDivElement, BoardCardProps>(function BoardCard(
@@ -108,13 +113,23 @@ export const BoardCard = forwardRef<HTMLDivElement, BoardCardProps>(function Boa
   const shiftClick = useShiftClick();
   const titleId = useId();
   const done = task.status === TaskStatus.COMPLETED || task.status === TaskStatus.CANCELLED;
-  const { external, subtaskProgress: subtasks, link, project } = task;
+  const { external, parentTask: parent, subtaskProgress: subtasks, link, project } = task;
   const pills = [
     external?.key && (
       <PillHoverCard key="source" target={{ type: 'source', title: task.title, external }}>
         <SourcePill size="sm" provider={providerOf(external)} detached={isDetached(task)}>
           {external.key}
         </SourcePill>
+      </PillHoverCard>
+    ),
+    // a subtask's card says where it belongs, as its row does: its parent may be in another column
+    parent && (
+      <PillHoverCard key="parent" target={{ type: 'task', ...parent }}>
+        <EntityPill
+          size="sm"
+          entity={{ type: 'parent', ...parent }}
+          onClick={onOpenEntity && (() => onOpenEntity(parent))}
+        />
       </PillHoverCard>
     ),
     subtasks && (

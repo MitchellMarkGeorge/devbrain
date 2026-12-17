@@ -154,8 +154,8 @@ describe('the filter tasks.list gets', () => {
     taskFilterOf(resolveTasksSearch(search, SETTINGS), TODAY);
 
   it('maps each param to core’s field', () => {
-    expect(filterOf({})).toEqual({ excludeSubtasks: true, excludeClosed: true });
-    expect(filterOf({ status: 'all' })).toEqual({ excludeSubtasks: true });
+    expect(filterOf({})).toEqual({ excludeClosed: true });
+    expect(filterOf({ status: 'all' })).toEqual({});
     expect(
       filterOf({
         status: 'completed',
@@ -164,7 +164,6 @@ describe('the filter tasks.list gets', () => {
         source: 'local',
       }),
     ).toEqual({
-      excludeSubtasks: true,
       status: TaskStatus.COMPLETED,
       priority: [TaskPriority.LOW],
       projectId: ['prj_1'],
@@ -178,7 +177,6 @@ describe('the filter tasks.list gets', () => {
 
   it('shows Upcoming as core’s upcoming filter, on today', () => {
     expect(filterOf({ status: 'upcoming' })).toEqual({
-      excludeSubtasks: true,
       upcoming: { today: '2026-06-22' },
     });
     // the Due filter narrows it: core keeps both bounds
@@ -190,7 +188,6 @@ describe('the filter tasks.list gets', () => {
 
   it('narrows the view to the Status filter’s statuses', () => {
     expect(filterOf({ statuses: ['in_progress'] })).toEqual({
-      excludeSubtasks: true,
       status: [TaskStatus.IN_PROGRESS],
     });
     // a closed status is not in the Open view: nothing is

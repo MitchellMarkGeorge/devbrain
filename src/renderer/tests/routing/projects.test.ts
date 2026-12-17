@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { WorkspaceId } from '@common/ids';
+import type { TaskId, WorkspaceId } from '@common/ids';
 import { LinkState, ProjectStatus, Provider, TaskPriority, TaskStatus } from '@common/types';
 import { FakeMain, workspace } from './fake-main';
 import { fakeNote, fakeProject, fakeTask, FakeTasks } from './fake-tasks';
@@ -324,6 +324,30 @@ describe('a project’s page', () => {
     // All tasks opens the Tasks tab
     click(byText(section('Up next')!, 'button', 'All tasks'));
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/${auth.id}?tab=tasks`));
+  });
+
+  it('puts a subtask in progress in Up next, with its parent’s pill', async () => {
+    const tasks = store();
+    tasks.tasks.push(
+      fakeTask('tsk_rotate', 'Rotate the signing keys', {
+        projectId: auth.id,
+        status: TaskStatus.IN_PROGRESS,
+        parentTaskId: 'tsk_audit' as TaskId,
+        parentTask: {
+          id: 'tsk_audit' as TaskId,
+          title: 'Audit token storage',
+          status: TaskStatus.NOT_STARTED,
+        },
+      }),
+    );
+    const { app } = open(`/projects/${auth.id}`, tasks);
+    const section = () =>
+      [...app.container.querySelectorAll('section')].find(
+        (each) => each.querySelector('h2')?.textContent === 'Up next',
+      );
+    const row = () => section()?.querySelector('[data-task-id="tsk_rotate"]');
+    await eventually(() => expect(row()).toBeTruthy());
+    expect(row()!.textContent).toContain('Audit token storage');
   });
 
   it('counts every open task in Up next’s heading, past the page it reads', async () => {
