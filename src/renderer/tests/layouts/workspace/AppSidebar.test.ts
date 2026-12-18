@@ -93,7 +93,7 @@ describe("the sidebar's figures", () => {
     expect(page('Focus')!.getAttribute('aria-description')).toBe('120 tasks in focus');
   });
 
-  it('counts Focus as it is filtered, and as it was left once on another page', async () => {
+  it('counts Focus in its period, whatever its filters, and as it was left once on another page', async () => {
     const { app } = start(
       new FakeTasks([
         fakeTask('tsk_soon', 'Write the guide', { dueDate: inDays(2) }),
@@ -108,11 +108,15 @@ describe("the sidebar's figures", () => {
     void app.router.history.push(`/app/${WORK}/focus?period=14days`);
     await eventually(() => expect(figure('Focus')?.textContent).toBe('3'));
     void app.router.history.push(`/app/${WORK}/focus?period=14days&priority=${list('high')}`);
-    await eventually(() => expect(figure('Focus')?.textContent).toBe('1'));
+    // a filter narrows what the page shows, not how many are in focus
+    await eventually(() =>
+      expect(app.router.state.resolvedLocation?.searchStr).toContain('priority'),
+    );
+    expect(figure('Focus')?.textContent).toBe('3');
     // another page keeps the figure as Focus was left
     click(page('Tasks')!);
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks`));
-    expect(figure('Focus')?.textContent).toBe('1');
+    expect(figure('Focus')?.textContent).toBe('3');
   });
 });
 
