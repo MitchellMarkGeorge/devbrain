@@ -84,7 +84,7 @@ export interface CreateTaskDefaults {
 export interface CreateTaskDialogProps extends ModalProps {
   /**
    * a subtask's dialog: "Subtask of" this task, whose project, link and due date it starts with
-   * where the settings say a subtask takes them (`tasks.subtaskInherits`)
+   * where the settings say a subtask takes them (`tasks.subtaskInheritanceRules`)
    */
   parent?: TaskSummary;
   defaults?: CreateTaskDefaults;
@@ -98,7 +98,7 @@ export interface CreateTaskDialogProps extends ModalProps {
  * its day, start and end, and a × that takes it off; there from the start when the calendar
  * opened the dialog) and subtasks typed ahead. Its defaults come from the
  * settings (`tasks.defaultPriority`, `tasks.defaultDueDate`) and from where it was opened. A
- * subtask starts with its parent's project and due date where `tasks.subtaskInherits` says it takes
+ * subtask starts with its parent's project and due date where `tasks.subtaskInheritanceRules` says it takes
  * them, each changed or cleared like any other; its link is left to core, which gives it the
  * parent's by the same setting. The due date is optional. ⌘↵ or Enter in the title creates it; with "Create more" on, the dialog stays
  * open, empty, for the next one, its scheduled time moved to follow the one just made.
@@ -125,7 +125,7 @@ export function CreateTaskDialog({
   );
   // a subtask's parent, read for what the subtask takes from it; its page or sheet, which opened
   // the dialog, has read it already
-  const inherits = settings?.tasks.subtaskInherits;
+  const inherits = settings?.tasks.subtaskInheritanceRules;
   const parentTask = useQuery({
     ...trpc.tasks.get.queryOptions({ id: parent?.id as TaskId }),
     enabled: parent !== undefined,

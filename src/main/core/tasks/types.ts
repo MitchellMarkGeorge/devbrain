@@ -35,7 +35,7 @@ export interface CreateSubTaskOptions {
   priority?: SettablePriority;
   status?: TaskStatus;
   // Each of these left out: the parent's, where the subtask settings say a subtask takes it
-  // (SubtaskInheritance), else none. Null: none. Given: the subtask's own.
+  // (SubtaskInheritanceRules), else none. Null: none. Given: the subtask's own.
   dueDate?: DateString | null;
   projectId?: ProjectId | null;
   // the link, as on a task: an event (with its instance's original start) or a note, not both.

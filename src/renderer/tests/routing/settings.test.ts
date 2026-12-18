@@ -186,11 +186,11 @@ describe('the settings', () => {
     click(control('Subtasks take their parent’s link')!);
     await eventually(() =>
       expect(setCalls(main)).toEqual([
-        { path: 'settings.tasks.subtaskInherits.project', value: false },
-        { path: 'settings.tasks.subtaskInherits.link', value: false },
+        { path: 'settings.tasks.subtaskInheritanceRules.project', value: false },
+        { path: 'settings.tasks.subtaskInheritanceRules.link', value: false },
       ]),
     );
-    expect(main.taskSettings.subtaskInherits).toEqual({
+    expect(main.taskSettings.subtaskInheritanceRules).toEqual({
       project: false,
       link: false,
       dueDate: true,

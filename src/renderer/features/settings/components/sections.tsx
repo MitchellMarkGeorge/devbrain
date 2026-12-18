@@ -84,8 +84,10 @@ export function TasksSettings() {
             control={
               <SettingSwitch
                 label="Subtasks take their parent’s project"
-                checked={tasks.subtaskInherits.project}
-                onChange={(value) => set({ path: 'settings.tasks.subtaskInherits.project', value })}
+                checked={tasks.subtaskInheritanceRules.project}
+                onChange={(value) =>
+                  set({ path: 'settings.tasks.subtaskInheritanceRules.project', value })
+                }
               />
             }
           />
@@ -95,8 +97,10 @@ export function TasksSettings() {
             control={
               <SettingSwitch
                 label="Subtasks take their parent’s link"
-                checked={tasks.subtaskInherits.link}
-                onChange={(value) => set({ path: 'settings.tasks.subtaskInherits.link', value })}
+                checked={tasks.subtaskInheritanceRules.link}
+                onChange={(value) =>
+                  set({ path: 'settings.tasks.subtaskInheritanceRules.link', value })
+                }
               />
             }
           />
@@ -106,8 +110,10 @@ export function TasksSettings() {
             control={
               <SettingSwitch
                 label="Subtasks take their parent’s due date"
-                checked={tasks.subtaskInherits.dueDate}
-                onChange={(value) => set({ path: 'settings.tasks.subtaskInherits.dueDate', value })}
+                checked={tasks.subtaskInheritanceRules.dueDate}
+                onChange={(value) =>
+                  set({ path: 'settings.tasks.subtaskInheritanceRules.dueDate', value })
+                }
               />
             }
           />

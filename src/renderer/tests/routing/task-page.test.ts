@@ -1101,7 +1101,7 @@ describe('the task page', () => {
   it('starts a new subtask without its parent’s due date when the setting says so', async () => {
     const lone = fakeTask('tsk_lone', 'Lone task', { dueDate: '2026-06-24' as never });
     const main = mainWith(new FakeTasks([lone]));
-    main.taskSettings.subtaskInherits = { project: true, link: true, dueDate: false };
+    main.taskSettings.subtaskInheritanceRules = { project: true, link: true, dueDate: false };
     const app = startApp(main, { url: `/app/${WORK}/tasks/${lone.id}` });
     await eventually(() => expect(byText(app.container, 'button', 'Add subtask')).not.toBeNull());
     click(byText(app.container, 'button', 'Add subtask'));

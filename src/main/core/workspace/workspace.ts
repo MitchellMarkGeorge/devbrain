@@ -96,7 +96,7 @@ export class Workspace {
   ) {
     this.notes = new NoteService(db, info.path, options.logger);
     const taskDefaults = options.taskDefaults ?? (() => FALLBACK_TASK_DEFAULTS);
-    this.tasks = new TaskService(db, () => taskDefaults().subtaskInherits);
+    this.tasks = new TaskService(db, () => taskDefaults().subtaskInheritanceRules);
     this.projects = new ProjectService(db, this.tasks);
     // a read of a range before what synced calendars mirror fetches it first; eventFetcher is
     // built with the integration services below, before any read can run

@@ -27,7 +27,7 @@ export function getDefaults(rootPath?: string): SettingsFile {
         showCompletedTasks: true,
         boardCompletedFolded: false,
         subtaskSort: 'createdAt',
-        subtaskInherits: { project: true, link: true, dueDate: true },
+        subtaskInheritanceRules: { project: true, link: true, dueDate: true },
       },
       calendar: {
         defaultEventDuration: '15m',

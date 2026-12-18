@@ -325,11 +325,14 @@ describe('tasks', () => {
     });
 
     dataOf(
-      await mutate('settings.set', { path: 'settings.tasks.subtaskInherits.link', value: false }),
+      await mutate('settings.set', {
+        path: 'settings.tasks.subtaskInheritanceRules.link',
+        value: false,
+      }),
     );
     dataOf(
       await mutate('settings.set', {
-        path: 'settings.tasks.subtaskInherits.dueDate',
+        path: 'settings.tasks.subtaskInheritanceRules.dueDate',
         value: false,
       }),
     );

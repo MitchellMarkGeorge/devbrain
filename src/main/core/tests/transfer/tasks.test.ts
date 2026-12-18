@@ -69,7 +69,7 @@ beforeEach(async () => {
   defaults = {
     defaultDueDate: 'today',
     defaultPriority: TaskPriority.LOW,
-    subtaskInherits: { project: true, link: true, dueDate: true },
+    subtaskInheritanceRules: { project: true, link: true, dueDate: true },
   };
   ({ tasks, projects, transfer } = serviceOver(db));
 });
@@ -207,13 +207,13 @@ describe('importing rows', () => {
     defaults = {
       defaultDueDate: 'tomorrow',
       defaultPriority: TaskPriority.HIGH,
-      subtaskInherits: { project: true, link: true, dueDate: true },
+      subtaskInheritanceRules: { project: true, link: true, dueDate: true },
     };
     transfer.importTasks('title\nTomorrow\n', 'csv');
     defaults = {
       defaultDueDate: 'nextWeek',
       defaultPriority: TaskPriority.MEDIUM,
-      subtaskInherits: { project: true, link: true, dueDate: true },
+      subtaskInheritanceRules: { project: true, link: true, dueDate: true },
     };
     transfer.importTasks('[{"title": "Next week"}]', 'json');
 
@@ -239,7 +239,7 @@ describe('importing rows', () => {
     defaults = {
       defaultDueDate: 'none',
       defaultPriority: TaskPriority.LOW,
-      subtaskInherits: { project: true, link: true, dueDate: true },
+      subtaskInheritanceRules: { project: true, link: true, dueDate: true },
     };
     const csv = 'id,parent_id,title,due_date\na,,Undated,\nb,a,Sub,\nc,,Dated,2026-12-24\n';
     transfer.importTasks(csv, 'csv');
@@ -254,7 +254,7 @@ describe('importing rows', () => {
     defaults = {
       defaultDueDate: 'today',
       defaultPriority: TaskPriority.MEDIUM,
-      subtaskInherits: { project: true, link: true, dueDate: true },
+      subtaskInheritanceRules: { project: true, link: true, dueDate: true },
     };
     transfer.importTasks('title,priority\nFrom Linear,none\nWorded,No priority\n', 'csv');
 

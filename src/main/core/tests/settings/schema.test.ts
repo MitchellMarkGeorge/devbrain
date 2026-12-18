@@ -28,7 +28,7 @@ const validSettings: SettingsFile = {
       showCompletedTasks: false,
       boardCompletedFolded: false,
       subtaskSort: 'createdAt',
-      subtaskInherits: { project: true, link: true, dueDate: true },
+      subtaskInheritanceRules: { project: true, link: true, dueDate: true },
     },
     calendar: {
       defaultEventDuration: '30m',

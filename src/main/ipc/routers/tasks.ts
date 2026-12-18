@@ -145,7 +145,7 @@ export const tasksRouter = t.router({
     .mutation(({ ctx, input }) => ctx.workspace.tasks.createTask(input)),
 
   // its due date, project and link are its own where given (null: none); each left out is the
-  // parent's where the `tasks.subtaskInherits` setting says a subtask takes it, else none
+  // parent's where the `tasks.subtaskInheritanceRules` setting says a subtask takes it, else none
   createSubtask: wsProcedure
     .input(
       z.object({
@@ -217,7 +217,7 @@ export const tasksRouter = t.router({
     .mutation(({ ctx, input }) => ctx.workspace.tasks.promoteSubtask(input.id)),
 
   // makes the task a subtask of `parentTaskId`. It keeps its project and link, and takes the new
-  // parent's where it has none and the `tasks.subtaskInherits` setting says a subtask takes it
+  // parent's where it has none and the `tasks.subtaskInheritanceRules` setting says a subtask takes it
   demote: wsProcedure
     .input(z.object({ id: zId('task'), parentTaskId: zId('task') }))
     .mutation(({ ctx, input }) => ctx.workspace.tasks.demoteTask(input.id, input.parentTaskId)),

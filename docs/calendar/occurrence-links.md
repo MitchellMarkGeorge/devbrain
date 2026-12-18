@@ -324,7 +324,7 @@ unlinked. The notes and tasks are named by id, and the renderer refetches notes 
   filter by a ref, normalized as it is stored.
 - A Google series is linked like a local one: a link doesn't edit the event.
 - Every task carries its own link, a subtask included. A local subtask made without one takes its
-  parent's where the `tasks.subtaskInherits.link` setting says so (as a task made a subtask does,
+  parent's where the `tasks.subtaskInheritanceRules.link` setting says so (as a task made a subtask does,
   where it has none), and it is the subtask's own from then on: re-linking a task (Link to, Move
   here) changes that task alone.
 - The shared types (`Note`, `Task`, a note mention's source) carry `linkedEventOriginalStart`, and a

@@ -38,7 +38,7 @@ const SETTINGS: TasksSettings = {
     showCompletedTasks: false,
     boardCompletedFolded: false,
     subtaskSort: 'createdAt',
-    subtaskInherits: { project: true, link: true, dueDate: true },
+    subtaskInheritanceRules: { project: true, link: true, dueDate: true },
   },
 };
 const TODAY = new Date(2026, 5, 22);

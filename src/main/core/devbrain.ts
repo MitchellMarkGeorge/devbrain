@@ -45,8 +45,9 @@ export class DevBrain {
       // what imports fill missing values from and what a new subtask takes from its parent, read
       // at each write
       taskDefaults: () => {
-        const { defaultDueDate, defaultPriority, subtaskInherits } = settings.get('settings.tasks');
-        return { defaultDueDate, defaultPriority, subtaskInherits };
+        const { defaultDueDate, defaultPriority, subtaskInheritanceRules } =
+          settings.get('settings.tasks');
+        return { defaultDueDate, defaultPriority, subtaskInheritanceRules };
       },
     });
   }

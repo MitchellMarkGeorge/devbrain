@@ -112,7 +112,7 @@ export function TaskSubtasksSection({
   headingLevel,
   tone,
 }: TaskSubtasksSectionProps) {
-  const { subtaskSort: sort, subtaskInherits: inherits } = useSettings().tasks;
+  const { subtaskSort: sort, subtaskInheritanceRules: inherits } = useSettings().tasks;
   const setSetting = useSetSetting();
   // a new order keeps the rows drawn until its own arrive: no skeleton between two orders
   const query = useQuery({ ...subtaskTreeQuery(task.id, sort), placeholderData: keepPreviousData });

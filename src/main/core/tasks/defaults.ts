@@ -1,9 +1,9 @@
 import { addDaysToDateString, toDateString } from '@common/dates';
 import { type DateString, type SettablePriority, TaskPriority } from '@common/types';
 
-// What a subtask made without its own takes from its parent (AppSettings.tasks.subtaskInherits):
+// What a subtask made without its own takes from its parent (AppSettings.tasks.subtaskInheritanceRules):
 // the parent's project, its linked event or note, its due date.
-export interface SubtaskInheritance {
+export interface SubtaskInheritanceRules {
   project: boolean;
   link: boolean;
   dueDate: boolean;
@@ -15,13 +15,13 @@ export interface TaskDefaults {
   // 'none': no due date
   defaultDueDate: 'today' | 'tomorrow' | 'nextWeek' | 'none';
   defaultPriority: SettablePriority;
-  subtaskInherits: SubtaskInheritance;
+  subtaskInheritanceRules: SubtaskInheritanceRules;
 }
 
 export const FALLBACK_TASK_DEFAULTS: TaskDefaults = {
   defaultDueDate: 'today',
   defaultPriority: TaskPriority.LOW,
-  subtaskInherits: { project: true, link: true, dueDate: true },
+  subtaskInheritanceRules: { project: true, link: true, dueDate: true },
 };
 
 type DueDay = Exclude<TaskDefaults['defaultDueDate'], 'none'>;

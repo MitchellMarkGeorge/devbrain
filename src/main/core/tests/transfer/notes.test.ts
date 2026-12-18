@@ -45,7 +45,7 @@ function workspaceAt(workspacePath: string, database = createDb()) {
     taskDefaults: () => ({
       defaultDueDate: 'today',
       defaultPriority: TaskPriority.LOW,
-      subtaskInherits: { project: true, link: true, dueDate: true },
+      subtaskInheritanceRules: { project: true, link: true, dueDate: true },
     }),
     now: () => NOW,
   });

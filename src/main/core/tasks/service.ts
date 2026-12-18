@@ -39,7 +39,7 @@ import {
   TaskHierarchyError,
 } from '../shared/errors';
 import { copyTitle, isSubtask } from './utils';
-import { FALLBACK_TASK_DEFAULTS, type SubtaskInheritance } from './defaults';
+import { FALLBACK_TASK_DEFAULTS, type SubtaskInheritanceRules } from './defaults';
 import { subtreeOf, subtreeOfAll } from './subtree';
 import { withListDetails, withSubtaskListDetails } from './details';
 import { taskFilter, taskFilterClauses, taskPager } from './filter';
@@ -151,7 +151,7 @@ function newSubtaskValues(
   db: Db,
   parent: SubtaskParent,
   options: CreateSubTaskOptions,
-  inherits: SubtaskInheritance,
+  inherits: SubtaskInheritanceRules,
 ): NewTaskValues {
   if (options.linkedEventId && options.linkedNoteId) {
     throw new InvalidInputError('Tasks cannot be linked to both an event and a note');
@@ -200,13 +200,13 @@ export class TaskService {
   private readonly changes = new ChangeListeners<TaskChange>('Task');
 
   /**
-   * `subtaskInherits` says what a subtask made without its own takes from its parent, read at each
-   * write (the `tasks.subtaskInherits` setting); left out, the project, the link and the due date.
+   * `subtaskInheritanceRules` says what a subtask made without its own takes from its parent, read at each
+   * write (the `tasks.subtaskInheritanceRules` setting); left out, the project, the link and the due date.
    */
   constructor(
     private readonly db: BetterSQLite3Database,
-    private readonly subtaskInherits: () => SubtaskInheritance = () =>
-      FALLBACK_TASK_DEFAULTS.subtaskInherits,
+    private readonly subtaskInheritanceRules: () => SubtaskInheritanceRules = () =>
+      FALLBACK_TASK_DEFAULTS.subtaskInheritanceRules,
   ) {}
 
   // returns a function that unsubscribes the listener
@@ -251,7 +251,7 @@ export class TaskService {
   /**
    * Creates a local subtask of `parentTaskId`, at any depth. Its project, link and due date are
    * its own where `options` gives them; left out, each is the parent's where the subtask settings
-   * say a subtask takes it (`subtaskInherits`), else none. They are starting values: the subtask's
+   * say a subtask takes it (`subtaskInheritanceRules`), else none. They are starting values: the subtask's
    * own from then on, and a later change to the parent's leaves them.
    */
   createSubtask(parentTaskId: TaskId, options: CreateSubTaskOptions): Task {
@@ -263,7 +263,7 @@ export class TaskService {
 
     const row = this.db
       .insert(tasks)
-      .values(newSubtaskValues(this.db, parentTask, options, this.subtaskInherits()))
+      .values(newSubtaskValues(this.db, parentTask, options, this.subtaskInheritanceRules()))
       .returning()
       .get();
     const insertedTask = { ...row, external: null };
@@ -313,7 +313,7 @@ export class TaskService {
         linkedEventOriginalStart: row.linkedEventOriginalStart ?? null,
       };
     };
-    const inherits = this.subtaskInherits();
+    const inherits = this.subtaskInheritanceRules();
     const addSubtasks = (parent: SubtaskParent, subtasks: CreateSubtaskTreeOptions[] = []) => {
       for (const subtask of subtasks) {
         addSubtasks(add(newSubtaskValues(tx, parent, subtask, inherits)), subtask.subtasks);
@@ -645,7 +645,7 @@ export class TaskService {
   /**
    * Makes a task a subtask of another (or moves a subtask under a new parent). It keeps its own
    * project and link; where it has none, it takes the new parent's, if the subtask settings say a
-   * subtask takes it (`subtaskInherits`), as a subtask made without one does. Its due date and its
+   * subtask takes it (`subtaskInheritanceRules`), as a subtask made without one does. Its due date and its
    * own subtasks are left as they are.
    */
   demoteTask(id: TaskId, newParentId: TaskId): Task {
@@ -675,7 +675,7 @@ export class TaskService {
       );
     }
 
-    const inherits = this.subtaskInherits();
+    const inherits = this.subtaskInheritanceRules();
     const unlinked = task.linkedEventId === null && task.linkedNoteId === null;
     const row = this.db
       .update(tasks)

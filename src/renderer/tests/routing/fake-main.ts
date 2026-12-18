@@ -127,7 +127,7 @@ export class FakeMain {
     showCompletedTasks: false,
     boardCompletedFolded: false,
     subtaskSort: 'createdAt',
-    subtaskInherits: { project: true, link: true, dueDate: true },
+    subtaskInheritanceRules: { project: true, link: true, dueDate: true },
   };
   // each workspace's tasks, projects and notes; a workspace without any lists one task and one
   // note naming it
