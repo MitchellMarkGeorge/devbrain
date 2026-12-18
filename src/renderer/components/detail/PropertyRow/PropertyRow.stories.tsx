@@ -443,8 +443,8 @@ export const RailSynced: Story = {
  * A task page's rail, flush to the page with no card (`surface="none"`): its sections 24px apart,
  * each under a heading of the values' size, the values alone (`values="plain"`,
  * `names="hidden"`): no names beside them (they stay for a screen reader, and a value's tooltip
- * says its name), each value its 16px glyph and medium words. "Properties" keeps a row for the
- * priority and the dates while unset, as a quiet offer in the secondary grey and regular
+ * says its name), each value its 16px glyph and its words. "Properties" keeps a row for the
+ * priority and the dates while unset, as a quiet offer in the placeholder grey
  * (`data-empty`), and ends in "+ Add" for everything else that is unset; "Project"
  * holds the project (or the offer "Add project") and "Linked" is there once it holds something. A
  * value that opens what it names (the project) has its

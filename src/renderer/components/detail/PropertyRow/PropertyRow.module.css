@@ -302,7 +302,7 @@
 
   /*
    * plain values (a task page's rail): a pill among the values is its glyph and words alone, a
-   * 16px glyph and 13px medium words in the text colour, 8px apart, with no capsule until it is
+   * 16px glyph and 13px words in the text colour, 8px apart, with no capsule until it is
    * pointed at or open, when it takes the hover fill. It keeps a pill's box, so its glyph sits where a read-only value's does (8px in), and it
    * keeps to the column, cutting its words with "…"
    */
@@ -318,7 +318,6 @@
     box-shadow: var(--badge-ring);
     color: var(--foreground);
     font-size: var(--text-sm);
-    font-weight: var(--font-weight-medium);
     line-height: var(--text-sm-leading);
   }
   .plainValues [data-slot='badge']:is(button, a, [role='button']):is(:hover, [data-popup-open]) {
@@ -327,7 +326,7 @@
   }
   /*
    * a value's glyph is 16px in its words' colour, so a set value's is the text's and an offer's
-   * the secondary grey: the column of glyphs says which rows hold something. A glyph with a colour
+   * the placeholder grey: the column of glyphs says which rows hold something. A glyph with a colour
    * of its own keeps it (a status, a priority, a project's folder, a due date's tone)
    */
   .plainValues [data-slot='badge'] > svg,
@@ -337,6 +336,12 @@
   }
   .plainValues .plainGlyph {
     color: inherit;
+  }
+  /* an event's bar, in place of a glyph: 16px tall, centred in the glyphs' 16px column, so its
+     words start where every value's do */
+  .plainValues [data-slot='badge'] > [data-slot='colour-bar'] {
+    --colour-bar-height: var(--icon-md);
+    margin-inline: calc((var(--icon-md) - 3px) / 2);
   }
   /*
    * a due date's tone (today, overdue) is on its glyph alone here: the words stay the text's, as
@@ -355,12 +360,15 @@
   .plainValues .plainValue[data-tone='overdue'] svg {
     color: var(--date-overdue);
   }
-  /* an unset one, offered in its row ("Add link"): the secondary grey, regular, until it has a
-     value */
+  /* an unset one, offered in its row ("Add dates"): a placeholder, in the placeholder grey until
+     it has a value; pointed at or open it lifts to the text colour, as a field's hint gives way */
   .plainValues [data-slot='badge'][data-empty] {
-    --badge-foreground: var(--muted-foreground);
-    color: var(--muted-foreground);
-    font-weight: var(--font-weight-normal);
+    --badge-foreground: var(--placeholder-foreground);
+    color: var(--placeholder-foreground);
+  }
+  .plainValues [data-slot='badge'][data-empty]:is(:hover, [data-popup-open], :focus-visible) {
+    --badge-foreground: var(--foreground);
+    color: var(--foreground);
   }
   .plainValues [data-slot='badge']:is(button, a, [role='button']):active {
     scale: none;
@@ -371,7 +379,6 @@
     height: var(--control-md);
     padding: 0 var(--space-2);
     font-size: var(--text-sm);
-    font-weight: var(--font-weight-medium);
     line-height: var(--text-sm-leading);
   }
   .plainValues .plainGlyph:empty {
