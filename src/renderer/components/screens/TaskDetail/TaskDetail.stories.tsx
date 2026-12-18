@@ -302,8 +302,8 @@ const RAIL_STYLE = {
 /**
  * Task detail beside its rail: a page wide enough (940px of page and up) puts the properties in a
  * column beside the content, in headed sections (`PropertyRail`, compact, no card): "Properties"
- * (status, priority, dates, then "+ Add" for what is unset), "Project" and "Linked", each there
- * once it holds something. A value is the same pill as the pill rows with no capsule until it is
+ * (status, priority, dates, then "+ Add" for what is unset), "Project", and "Linked" once it
+ * holds something. A value is the same pill as the pill rows with no capsule until it is
  * pointed at (`plain` values). Nothing is above the title; a subtask's parent is under it.
  */
 export const TaskDetailRail: Story = {

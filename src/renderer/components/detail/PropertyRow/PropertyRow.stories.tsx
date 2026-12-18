@@ -445,8 +445,9 @@ export const RailSynced: Story = {
  * `names="hidden"`): no names beside them (they stay for a screen reader, and a value's tooltip
  * says its name), each value its 16px glyph and medium words. "Properties" keeps a row for the
  * priority and the dates while unset, as a quiet offer in the secondary grey and regular
- * (`data-empty`), and ends in "+ Add" for everything else that is unset; "Project" and "Linked"
- * are there once they hold something. A value that opens what it names (the project) has its
+ * (`data-empty`), and ends in "+ Add" for everything else that is unset; "Project"
+ * holds the project (or the offer "Add project") and "Linked" is there once it holds something. A
+ * value that opens what it names (the project) has its
  * change button right after it, shown while the row is pointed at or focused.
  */
 export const RailValues: Story = {

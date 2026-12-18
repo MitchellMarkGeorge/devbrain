@@ -1173,8 +1173,8 @@ describe('the task page', () => {
       // the names aren't drawn, but each value keeps one for a screen reader; the two dates are
       // one value
       expect(names).toEqual(['Status', 'Priority', 'Dates', 'Add']);
-      // a section is there once it holds something
-      expect(group(app, 'Project')).toBeNull();
+      // the project keeps its section, offering itself; Linked is there once something is
+      expect(group(app, 'Project')?.querySelector('h2')?.textContent).toBe('Project');
       expect(group(app, 'Linked')).toBeNull();
       expect(app.container.querySelector('[aria-label="Links"]')).toBeNull();
       const offered = [...group(app, 'Properties')!.querySelectorAll('dd button')].map(
@@ -1183,23 +1183,16 @@ describe('the task page', () => {
       expect(offered).toEqual(['Not started', 'No priority', 'Add dates', 'Add']);
       // "+ Add" holds everything else that is unset
       click(group(app, 'Properties')!.querySelector('[aria-label="Add property"]'));
-      await menuItem('Project');
+      await menuItem('Schedule time');
       expect(
         [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent),
-      ).toEqual([
-        'Project',
-        'Schedule time',
-        'Parent task',
-        'Event or note',
-        'Pull request',
-        'Task note',
-      ]);
-      // picking one opens its picker in place, in its own section
-      click(await menuItem('Project'));
+      ).toEqual(['Schedule time', 'Parent task', 'Event or note', 'Pull request', 'Task note']);
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      // the project's offer opens its picker in place
+      click(byText(group(app, 'Project')!, 'button', 'Add project'));
       await eventually(() =>
         expect(document.querySelector('[role="dialog"][aria-label="Project"]')).not.toBeNull(),
       );
-      expect(group(app, 'Project')).not.toBeNull();
     });
 
     it('draws each section under its heading, as plain values with their names hidden, its link under Linked', async () => {
@@ -1211,10 +1204,10 @@ describe('the task page', () => {
       await eventually(() => expect(group(app, 'Linked')?.textContent).toContain('Guide outline'));
       const properties = group(app, 'Properties')!;
       const links = group(app, 'Linked')!;
-      // each is headed; a task in no project has no Project section
+      // each is headed: Properties, Project (offering itself) and Linked
       expect(properties.querySelector('h2')?.textContent).toBe('Properties');
       expect(links.querySelector('h2')?.textContent).toBe('Linked');
-      expect(rail(app)!.querySelectorAll('section')).toHaveLength(2);
+      expect(rail(app)!.querySelectorAll('section')).toHaveLength(3);
       expect(properties.textContent).not.toContain('Guide outline');
       // the values with no capsule and no name drawn beside them
       for (const list of rail(app)!.querySelectorAll('dl')) {

@@ -5,6 +5,7 @@ import {
   PullRequest,
   Edit,
   Add,
+  Projects,
   Repeat,
   Close,
   Open,
@@ -484,7 +485,7 @@ export interface TaskPropertiesProps {
    * the page's rail, which names no rows: the two dates are one value ("Dec 15 → Dec 18", a due
    * date alone "Dec 18", a start alone "Starts Dec 15"), and the two every task has keep their
    * row while unset, as a quiet offer that opens its picker in place ("No priority", "Add
-   * dates"). Everything else unset comes from `railAddItems`, the rail's one "+ Add". A set
+   * dates"), as the project does in its own section ("Add project"). Everything else unset comes from `railAddItems`, the rail's one "+ Add". A set
    * project, link or pull request opens on a click, as everywhere, and `change` says which of them
    * the rail may put a change button beside. Nothing is offered in the trash, nor a synced task's
    * own fields.
@@ -550,7 +551,8 @@ export function useTaskPills({
   const dueToneOf = tone === 'today' || tone === 'overdue' ? tone : undefined;
   // a picker opened from "+ Add" closes: the property shows if something was picked
   const closeAdding = (open: boolean) => !open && setAdding(null);
-  // the rail keeps a row for an unset priority and unset dates; the pill rows leave them to "+ Add"
+  // the rail keeps a row for an unset priority, unset dates and no project; the pill rows leave
+  // them to "+ Add"
   const offered = inline && !trashed;
   const project = task.project;
   const projectEntity = project && {
@@ -669,10 +671,13 @@ export function useTaskPills({
   // the project opens on a click; the page's "…" menu changes it (`adding === 'project'`), which
   // puts its picker on the pill
   const projectPill =
-    !synced && adding === 'project' ? (
+    !synced && (adding === 'project' || (offered && !project)) ? (
       <ProjectPill
+        key={adding === 'project' ? 'adding' : 'project'}
         value={project}
-        defaultOpen
+        placeholder={offered ? 'Add project' : undefined}
+        placeholderGlyph={offered && adding !== 'project' ? Projects : undefined}
+        defaultOpen={adding === 'project'}
         onOpenChange={closeAdding}
         onChange={(next) => actions.setProject(tasks, next?.id ?? null)}
       />
@@ -839,9 +844,11 @@ export function useTaskPills({
     pullRequest: pullRequest || null,
     note,
     addItems,
-    /** what the rail's "+ Add" adds: all that is unset but the priority and the dates, which keep
-     *  their rows */
-    railAddItems: addItems.filter((item) => !['priority', 'due', 'start'].includes(item.key)),
+    /** what the rail's "+ Add" adds: all that is unset but the priority, the dates and the
+     *  project, which keep their rows */
+    railAddItems: addItems.filter(
+      (item) => !['priority', 'due', 'start', 'project'].includes(item.key),
+    ),
     onAdd,
     /**
      * what a row may change beside its value (the rail, the sheet's list): each opens that

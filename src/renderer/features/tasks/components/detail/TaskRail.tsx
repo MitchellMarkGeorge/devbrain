@@ -25,9 +25,11 @@ import styles from './TaskRail.module.css';
  * - **Properties**: what the task is and when. Its status, priority and dates (one value opening
  *   the range picker) always have a row, an unset one as a quiet offer ("No priority", "Add
  *   dates"); the time scheduled has one once there is some. "+ Add" ends it with everything else
- *   that is unset (a project, time, an event or note, a pull request, a parent task, a task note),
+ *   that is unset (time, an event or note, a pull request, a parent task, a task note),
  *   so the rail shows what the task has, not what it could have.
- * - **Project**, once it has one: it opens on a click, and the button at its row's end changes it.
+ * - **Project**: its project, which opens on a click, the button at its row's end changing it;
+ *   with none, the offer "Add project", opening the picker. A task whose project can't be set (a
+ *   synced one, one in the trash) has the section only once it has a project.
  * - **Linked**, once something is: the event or note, and the pull request, each opening on a
  *   click with its change button.
  * - **Synced from Linear** (a synced task; "Detached from Linear" once detached): the issue's key
