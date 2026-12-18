@@ -16,18 +16,18 @@ A row for choosing, and a row for what is chosen (audit **F7**):
   with their labels, "Filter" and "Display".
 - **`ListFilterRow`**: the filters that are set, in a bar of their own under the views, only
   while any are. The bar is a band in the groups' colour (`group-band`, no edge,
-  `radius-2xl`, 4px of padding, so one line of chips is `group-height` tall), so it reads with the group headings under it, holding a chip each, then "+" (the Filter menu, named "Add
+  `radius-xl`, 4px of padding, so one line of chips is `group-height` tall), so it reads with the group headings under it, holding a chip each, then "+" (the Filter menu, named "Add
   filter") and, at the bar's end, "Clear" in `foreground-strong` medium. The chips wrap inside the
   band rather than hiding behind a count, so the reason a list is short is always in view; "Clear"
   stays at the band's top.
 
 ### The chip
 
-A capsule on the control surface, as the views, Filter, Display and the rows' pills are; its
-segments and the band around it are what set the filters apart. `control-sm` (24px) tall, in
-segments parted by 1px lines in `control-edge` its full height: "[icon] Priority │ **High** │ ×".
-The corners nest: the capsule's 12px and the 4px around it make the band's `radius-2xl` (16px),
-which holds when the chips wrap. "+" and "Clear" are capsules too.
+Rounded, though less than the capsules of the views, Filter, Display and the rows' pills, so the
+filters read as their own thing: `control-sm` (24px) tall on the control surface with `radius-lg`
+(8px) corners, in segments parted by 1px lines in `control-edge` its full height: "[icon] Priority
+│ **High** │ ×". The corners nest: the chip's 8px and the 4px around it make the band's
+`radius-xl` (12px). "+" and "Clear" take the chip's radius.
 
 - **The field:** its icon (`ListFilterField.icon`) at 12px in `muted-foreground` and its name in
   `foreground-strong`, regular weight, 4px apart, 8px in. Never cut.
@@ -36,8 +36,7 @@ which holds when the chips wrap. "+" and "Clear" are capsules too.
   icon is the chip's one picture, and the value's glyphs stay in the menus.
 - **No operator.** A filter has no "is" or "is not", so the chip draws no word between the field
   and its value.
-- **Two targets:** the field and the value are one button opening the field's values; the × (the
-  capsule's last segment) removes the filter. The chip is a group named "Priority filter", its button
+- **Two targets:** the field and the value are one button opening the field's values; the × (a 24px segment) removes the filter. The chip is a group named "Priority filter", its button
   "Priority High" (its words: the icon is hidden), its × "Remove Priority filter".
 - Hovered, or while its menu is open, a segment takes `control-fill-hover`.
 

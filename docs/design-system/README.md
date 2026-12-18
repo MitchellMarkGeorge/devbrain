@@ -241,7 +241,7 @@ and on a hovered row alike. Lines are the last resort (principle 2).
   `picker-width` (260px), `hover-card-width` (340px), `pill-popover-width` (380px), `dialog-width`, `toast-width`, `content-max-width` (720px) and `home-max-width` (720px), and the
   window's minimum and breakpoints (`window-min-*`, `breakpoint-*`).
 - **Corners nest:** `radius-check` (4px) a checkbox, `radius-md` (6px) inside a control, `radius-lg` (8px) rows, fields and items,
-  `radius-xl` (12px) the panel, cards, menus and the sheet, `radius-2xl` (16px) dialogs and the filters' bar,
+  `radius-xl` (12px) the panel, cards, menus and the sheet, `radius-2xl` (16px) dialogs,
   `radius-full` the control surface; `radius-xs` (2px) for thin bars.
 - **Shadows** as above, plus `shadow-segment` under a segmented control's thumb (the control's
   edge and drop) and `shadow-focus` for the focus ring.
