@@ -150,8 +150,10 @@ test('tasks: schedule time for a task in the dialog, and unschedule it there', a
   await window.getByRole('main').getByText('Write release notes', { exact: true }).click();
   await expect(window).toHaveURL(/\/tasks\/tsk_/);
 
-  // the rail offers it while nothing is scheduled; the week opens in a dialog, over the task's page
-  await window.getByRole('main').getByRole('button', { name: 'Schedule time' }).click();
+  // the rail's "+ Add" offers it while nothing is scheduled; the week opens in a dialog, over the
+  // task's page
+  await window.getByRole('main').getByRole('button', { name: 'Add property' }).click();
+  await window.getByRole('menuitem', { name: 'Schedule time' }).click();
   const dialog = window.getByRole('dialog', { name: 'Schedule time' });
   await expect(dialog).toContainText('Write release notes');
   await expect(dialog).toContainText('Nothing scheduled');
@@ -195,7 +197,8 @@ test('tasks: schedule time for a task in the dialog, and unschedule it there', a
   await window.getByTestId('task-scheduled').click();
   await window.getByTestId('scheduled-times').getByRole('button', { name: 'Unschedule' }).click();
   await expect(window.getByTestId('task-scheduled')).toBeHidden();
-  await window.getByRole('main').getByRole('button', { name: 'Schedule time' }).click();
+  await window.getByRole('main').getByRole('button', { name: 'Add property' }).click();
+  await window.getByRole('menuitem', { name: 'Schedule time' }).click();
   await window.mouse.click(grid.x + grid.width * 0.4, grid.y + grid.height * 0.5);
   await expect(dialog.getByTestId('schedule-time-block')).toHaveCount(1);
   await expect(window.getByTestId('scheduled-times')).toBeHidden();

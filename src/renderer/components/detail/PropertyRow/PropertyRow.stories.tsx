@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority } from '@common/types';
 import { TaskStatus } from '@common/types';
-import { LinkTo, More, PullRequest, Repeat, Time } from '../../ui/icons';
+import { PullRequest, Repeat } from '../../ui/icons';
 import { IconButton } from '../../ui/IconButton';
 import { Heading } from '../../layout/Heading';
 import { Stack } from '../../layout/Flex';
@@ -440,84 +440,71 @@ export const RailSynced: Story = {
 };
 
 /**
- * A task page's rail, flush to the page with no card (`surface="none"`): "Properties" over its
- * values alone (`values="plain"`,
+ * A task page's rail, flush to the page with no card (`surface="none"`): its sections 24px apart,
+ * each under a heading of the values' size, the values alone (`values="plain"`,
  * `names="hidden"`): no names beside them (they stay for a screen reader, and a value's tooltip
- * says its name), each value its glyph and words, in three lists 12px apart. An unset
- * property keeps its place as a quiet offer wearing its own glyph (`data-empty`), and "More" ends
- * the card. A value that opens what it names (the project) has its change button right
- * after it, shown while the row is pointed at or focused.
+ * says its name), each value its 16px glyph and medium words. "Properties" keeps a row for the
+ * priority and the dates while unset, as a quiet offer in the placeholder grey, regular
+ * (`data-empty`), and ends in "+ Add" for everything else that is unset; "Project"
+ * holds the project (or the offer "Add project") and "Linked" is there once it holds something. A
+ * value that opens what it names (the project) has its
+ * change button right after it, shown while the row is pointed at or focused.
  */
 export const RailValues: Story = {
-  render: () => {
-    const rule = <hr style={{ height: 1, margin: 0, border: 0, background: 'var(--border)' }} />;
-    return (
-      <div style={{ width: 240 }}>
-        <PropertyRail density="compact" surface="none">
-          <PropertyGroup label="Properties">
-            <PropertyList values="plain" names="hidden">
-              <PropertyField label="Status">
-                <EntityPill
-                  interactive
-                  glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}
-                >
-                  In progress
-                </EntityPill>
-              </PropertyField>
-              <PropertyField label="Priority">
-                <EntityPill
-                  interactive
-                  glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}
-                >
-                  High
-                </EntityPill>
-              </PropertyField>
-              <PropertyField label="Dates">
-                <EntityPill interactive glyph={CalendarDate} tone="overdue">
-                  Due Dec 8
-                </EntityPill>
-              </PropertyField>
-            </PropertyList>
-            {rule}
-            <PropertyList values="plain" names="hidden">
-              <PropertyField
-                label="Project"
-                action={<IconButton size="sm" icon={Repeat} label="Change project" />}
+  render: () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 24, width: 240 }}>
+      <PropertyRail density="compact" surface="none">
+        <PropertyGroup label="Properties">
+          <PropertyList values="plain" names="hidden">
+            <PropertyField label="Status">
+              <EntityPill
+                interactive
+                glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}
               >
-                <EntityPill
-                  interactive
-                  entity={{ type: 'project', title: 'Public API', color: 'green' }}
-                />
-              </PropertyField>
-              <PropertyField label="Scheduled">
-                <EntityPill interactive glyph={Time} data-empty="">
-                  Schedule time
-                </EntityPill>
-              </PropertyField>
-            </PropertyList>
-            {rule}
-            <PropertyList values="plain" names="hidden">
-              <PropertyField label="Link">
-                <EntityPill interactive glyph={LinkTo} data-empty="">
-                  Add link
-                </EntityPill>
-              </PropertyField>
-              <PropertyField label="More">
-                <PropertyAddMenu
-                  items={TASK_ADD_ITEMS.filter((i) =>
-                    ['pull-request', 'parent', 'task-note'].includes(i.key),
-                  )}
-                  label="More"
-                  glyph={More}
-                  aria-label="More properties"
-                />
-              </PropertyField>
-            </PropertyList>
-          </PropertyGroup>
-        </PropertyRail>
-      </div>
-    );
-  },
+                In progress
+              </EntityPill>
+            </PropertyField>
+            <PropertyField label="Priority">
+              <EntityPill
+                interactive
+                glyph={<PriorityIcon priority={TaskPriority.NONE} size={12} />}
+                data-empty=""
+              >
+                No priority
+              </EntityPill>
+            </PropertyField>
+            <PropertyField label="Dates">
+              <EntityPill interactive glyph={CalendarDate} tone="overdue">
+                Dec 8
+              </EntityPill>
+            </PropertyField>
+            <PropertyField label="Add">
+              <PropertyAddMenu
+                items={TASK_ADD_ITEMS.filter((i) =>
+                  ['schedule', 'event', 'pull-request', 'parent', 'task-note'].includes(i.key),
+                )}
+              />
+            </PropertyField>
+          </PropertyList>
+        </PropertyGroup>
+      </PropertyRail>
+      <PropertyRail density="compact" surface="none">
+        <PropertyGroup label="Project">
+          <PropertyList values="plain" names="hidden">
+            <PropertyField
+              label="Project"
+              action={<IconButton size="sm" icon={Repeat} label="Change project" />}
+            >
+              <EntityPill
+                interactive
+                entity={{ type: 'project', title: 'Public API', color: 'green' }}
+              />
+            </PropertyField>
+          </PropertyList>
+        </PropertyGroup>
+      </PropertyRail>
+    </div>
+  ),
   globals: { theme: 'light' },
 };
 

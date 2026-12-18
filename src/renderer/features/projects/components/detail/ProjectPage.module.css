@@ -77,17 +77,11 @@
   flex: none;
   width: var(--detail-rail-width);
 }
-/* the rail's groups one under the other, 24px apart, flush to the page, as the task page's */
+/* the rail's sections one under the other, 24px apart, flush to the page, as the task page's */
 .railCards {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-}
-/* between the groups of values: no line, the group's own gap on each side of it (12px in all) */
-.railRule {
-  height: 0;
-  margin: 0;
-  border: 0;
 }
 /* the source card: the project there, then when it last synced */
 .railSource {

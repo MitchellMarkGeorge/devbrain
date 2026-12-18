@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority } from '@common/types';
 import { TaskStatus } from '@common/types';
-import { Calendar, Add, PullRequest, Scheduled, Open, Unlink } from '../../ui/icons';
+import { Add, Calendar, PullRequest, Time, Open, Unlink } from '../../ui/icons';
 import { EditorTitle } from '../../editor/EditorContent';
 import { AddSlot } from '../../detail/AddSlot';
 import { Button } from '../../ui/Button';
@@ -16,6 +16,7 @@ import {
   PropertyRail,
   PropertyList,
   PropertyRow,
+  PropertyAddMenu,
   PropertyValue,
   TASK_ADD_ITEMS,
   type PropertyRowAddItem,
@@ -300,10 +301,10 @@ const RAIL_STYLE = {
 
 /**
  * Task detail beside its rail: a page wide enough (940px of page and up) puts the properties in a
- * card beside the content (`PropertyRail`, compact), headed "Properties": a row per property, its
- * name beside the same pill as the pill rows with no capsule until it is pointed at (`plain`
- * values), only what is set, what it links to among them, and "+ Add" ending the card. Nothing is
- * above the title; a subtask's parent is under it.
+ * column beside the content, in headed sections (`PropertyRail`, compact, no card): "Properties"
+ * (status, priority, dates, then "+ Add" for what is unset), "Project", and "Linked" once it
+ * holds something. A value is the same pill as the pill rows with no capsule until it is
+ * pointed at (`plain` values). Nothing is above the title; a subtask's parent is under it.
  */
 export const TaskDetailRail: Story = {
   name: 'Task detail – rail',
@@ -370,19 +371,32 @@ export const TaskDetailRail: Story = {
                     Jun 24
                   </EntityPill>
                 </PropertyField>
+                <PropertyField label="Add">
+                  <PropertyAddMenu
+                    items={TASK_ADD_ITEMS.filter((item) =>
+                      ['schedule', 'pull-request', 'task-note'].includes(item.key),
+                    )}
+                  />
+                </PropertyField>
+              </PropertyList>
+            </PropertyGroup>
+          </PropertyRail>
+          <PropertyRail density="compact" surface="none">
+            <PropertyGroup label="Project">
+              <PropertyList values="plain" names="hidden">
                 <PropertyField label="Project">{PROJECT}</PropertyField>
+              </PropertyList>
+            </PropertyGroup>
+          </PropertyRail>
+          <PropertyRail density="compact" surface="none">
+            <PropertyGroup label="Linked">
+              <PropertyList values="plain" names="hidden">
                 <PropertyField label="Event">
-                  {/* its row names it, so the pill needs no "Linked to" */}
+                  {/* its section names it, so the pill needs no "Linked to" */}
                   <EntityPill
                     interactive
                     entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
                   />
-                </PropertyField>
-                {/* unset: offered in its own row, in the secondary grey */}
-                <PropertyField label="Pull request">
-                  <EntityPill interactive glyph={Add} data-empty="">
-                    Add pull request
-                  </EntityPill>
                 </PropertyField>
               </PropertyList>
             </PropertyGroup>
@@ -453,17 +467,29 @@ export const TaskDetailRailSynced: Story = {
                 <PropertyField label="Due">
                   <PropertyValue glyph={Calendar}>Jun 24</PropertyValue>
                 </PropertyField>
+                <PropertyField label="Scheduled">
+                  <EntityPill interactive glyph={Time}>
+                    Jun 18, 2:00 PM
+                  </EntityPill>
+                </PropertyField>
+              </PropertyList>
+            </PropertyGroup>
+          </PropertyRail>
+          <PropertyRail density="compact" surface="none">
+            <PropertyGroup label="Project">
+              <PropertyList values="plain" names="hidden">
                 <PropertyField label="Project">
                   <EntityPill
                     interactive
                     entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }}
                   />
                 </PropertyField>
-                <PropertyField label="Scheduled">
-                  <EntityPill interactive glyph={Scheduled}>
-                    Jun 18, 2:00 PM
-                  </EntityPill>
-                </PropertyField>
+              </PropertyList>
+            </PropertyGroup>
+          </PropertyRail>
+          <PropertyRail density="compact" surface="none">
+            <PropertyGroup label="Linked">
+              <PropertyList values="plain" names="hidden">
                 <PropertyField label="Event">
                   <EntityPill
                     interactive
