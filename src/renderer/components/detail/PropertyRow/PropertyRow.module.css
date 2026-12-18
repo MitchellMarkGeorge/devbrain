@@ -302,7 +302,7 @@
 
   /*
    * plain values (a task page's rail): a pill among the values is its glyph and words alone, a
-   * 16px glyph and 13px words in the text colour, 8px apart, with no capsule until it is
+   * 16px glyph and 13px medium words in the text colour, 8px apart, with no capsule until it is
    * pointed at or open, when it takes the hover fill. It keeps a pill's box, so its glyph sits where a read-only value's does (8px in), and it
    * keeps to the column, cutting its words with "…"
    */
@@ -318,6 +318,7 @@
     box-shadow: var(--badge-ring);
     color: var(--foreground);
     font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
     line-height: var(--text-sm-leading);
   }
   .plainValues [data-slot='badge']:is(button, a, [role='button']):is(:hover, [data-popup-open]) {
@@ -355,10 +356,11 @@
     color: var(--date-overdue);
   }
   /* an unset one, offered in its row ("Add dates"): a placeholder, in the placeholder grey until
-     it has a value; pointed at or open it lifts to the text colour, as a field's hint gives way */
+     it has a value, and regular; pointed at or open it lifts to the text colour, as a field's hint gives way */
   .plainValues [data-slot='badge'][data-empty] {
     --badge-foreground: var(--placeholder-foreground);
     color: var(--placeholder-foreground);
+    font-weight: var(--font-weight-normal);
   }
   .plainValues [data-slot='badge'][data-empty]:is(:hover, [data-popup-open], :focus-visible) {
     --badge-foreground: var(--foreground);
@@ -373,6 +375,7 @@
     height: var(--control-md);
     padding: 0 var(--space-2);
     font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
     line-height: var(--text-sm-leading);
   }
   .plainValues .plainGlyph:empty {
