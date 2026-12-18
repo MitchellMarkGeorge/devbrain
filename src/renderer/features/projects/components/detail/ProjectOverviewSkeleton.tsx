@@ -57,10 +57,10 @@ export function ProjectOverviewSkeleton() {
               {RAIL.map(([group, fields]) => (
                 <PropertyRail key={group} density="compact" surface="none">
                   <PropertyGroup label={group}>
-                    <PropertyList values="plain" names="hidden">
+                    <PropertyList names="hidden">
                       {fields.map(([label, width]) => (
                         <PropertyField key={label} label={label}>
-                          <Skeleton shape="circle" width={width} height={16} />
+                          <Skeleton shape="circle" width={width} height={24} />
                         </PropertyField>
                       ))}
                     </PropertyList>

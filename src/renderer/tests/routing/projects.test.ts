@@ -476,10 +476,10 @@ describe('a project’s page', () => {
     // a card each (`PropertyRail`)
     expect(properties.parentElement).not.toBe(source.parentElement);
     expect(properties.querySelector('h2')?.textContent).toBe('Properties');
-    // the values with no capsule and no name drawn beside them; the names stay for a reader
+    // the values as pills, with no name drawn beside them; the names stay for a reader
     const list = properties.querySelector('dl')!;
     expect(list.getAttribute('data-names')).toBe('hidden');
-    expect(list.getAttribute('data-values')).toBe('plain');
+    expect(list.getAttribute('data-values')).toBe('pill');
     expect([...properties.querySelectorAll('dt')].map((dt) => dt.textContent)).toContain('Status');
   });
 

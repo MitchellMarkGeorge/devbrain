@@ -243,7 +243,8 @@ export interface PropertyListProps extends ComponentPropsWithoutRef<'dl'> {
   /**
    * `plain`: a pill among the values draws its 16px glyph and words alone, 13px medium, with no capsule until
    * it is pointed at or open (the hover fill), so a card of rows reads as a list of values, not a
-   * stack of chips. A task page's rail. `pill` (the default) leaves the pills as they are
+   * stack of chips. `pill` (the default) leaves the pills as they are: a task's and a project's
+   * rail
    */
   values?: 'pill' | 'plain';
   /**

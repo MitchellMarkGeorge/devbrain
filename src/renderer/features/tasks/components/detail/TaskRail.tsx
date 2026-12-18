@@ -18,9 +18,9 @@ import styles from './TaskRail.module.css';
 /**
  * The rail beside a task page's content, where the page is wide enough for it: a plain
  * column flush to the page (`PropertyRail surface="none"`), its sections one under the other, each
- * under its heading, the values alone with no names beside them (they stay for a screen reader,
+ * under its heading, the values as pills with no names beside them (they stay for a screen reader,
  * and a value's tooltip says its name). Each value is the pill the page draws it with
- * (`useTaskPills`) with no capsule until it is pointed at, its glyph saying what it is.
+ * (`useTaskPills`) as under the title of a narrow page, its glyph saying what it is.
  *
  * - **Properties**: what the task is and when. Its status, priority and dates (one value opening
  *   the range picker) always have a row, an unset one as a quiet offer ("No priority", "Add
@@ -52,7 +52,7 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
     <div className={className ?? styles.rail}>
       <PropertyRail density="compact" surface="none">
         <PropertyGroup label="Properties">
-          <PropertyList values="plain" names="hidden">
+          <PropertyList names="hidden">
             <PropertyField label="Status">{pills.status}</PropertyField>
             {pills.priority && <PropertyField label="Priority">{pills.priority}</PropertyField>}
             {pills.dates && <PropertyField label="Dates">{pills.dates}</PropertyField>}
@@ -68,7 +68,7 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
       {pills.project && (
         <PropertyRail density="compact" surface="none">
           <PropertyGroup label="Project">
-            <PropertyList values="plain" names="hidden">
+            <PropertyList names="hidden">
               <PropertyField
                 label="Project"
                 action={
@@ -87,7 +87,7 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
       {(pills.hasLink || pills.pullRequest) && (
         <PropertyRail density="compact" surface="none">
           <PropertyGroup label="Linked">
-            <PropertyList values="plain" names="hidden">
+            <PropertyList names="hidden">
               {pills.hasLink && (
                 <PropertyField
                   label={pills.linkKind}
