@@ -1,7 +1,8 @@
 /**
  * Schedule time, as the app draws it (features/calendar's `ScheduleTimeDialog`), for the stories:
- * the task's column on the canvas (the task, its times as the sidebar's chips, free time to take,
- * Done) and the week on a lifted panel. Interactive: click or drag on the grid, take a suggestion,
+ * the task's column on the canvas, drawn as the sidebar is (the title, the task, its times and
+ * the free time to take as one-line rows, Done), and the week on the panel, flush, a hairline
+ * between. Interactive: click or drag on the grid, take a suggestion,
  * step the weeks, unschedule; only the task's own times move. Used by Screens/Calendar/Planning
  * and schedule-time.md.
  */
@@ -319,19 +320,19 @@ export function ScheduleTime({
         data-testid="schedule-time"
       >
         <div className={styles.side}>
+          <h2 className={styles.title}>Schedule time</h2>
           <div className={styles.head}>
-            <span className={styles.eyebrow}>Schedule time</span>
-            <h2 className={styles.task}>
+            <div className={styles.task}>
               <StatusIcon status={task.status} size={14} />
               <span className={styles.taskTitle}>{task.title}</span>
-            </h2>
+            </div>
             <DialogDescription render={<div className={styles.taskMeta} />}>
+              <span>Due {dueText(task.due)}</span>
               {task.synced && (
                 <SourcePill provider="linear" size="sm">
                   {task.synced}
                 </SourcePill>
               )}
-              <span>Due {dueText(task.due)}</span>
             </DialogDescription>
           </div>
 
@@ -340,11 +341,11 @@ export function ScheduleTime({
               Scheduled
               {total > 0 && <span className={styles.labelCount}>{durationText(total)}</span>}
             </h3>
-            {sorted.length === 0 && <div className={styles.empty}>Nothing yet</div>}
+            {sorted.length === 0 && <div className={styles.empty}>Nothing scheduled yet</div>}
             {sorted.map((time) => (
               <div
                 key={time.id}
-                className={`${styles.row} ${styles.time}`}
+                className={styles.time}
                 aria-current={time.id === current ? 'true' : undefined}
                 data-past={time.end < NOW ? '' : undefined}
                 data-hover={time.id === hoverRow ? '' : undefined}
@@ -352,8 +353,8 @@ export function ScheduleTime({
               >
                 {/* the row shows its week, the time lifted; it is moved and resized on the grid */}
                 <button type="button" className={styles.rowButton} onClick={() => show(time)}>
-                  <span className={styles.rowDay}>{shortDay(time.start)}</span>
-                  <span className={styles.rowTime}>{rangeText(time.start, time.end)}</span>
+                  <span className={styles.day}>{shortDay(time.start)}</span>
+                  <span className={styles.hours}>{rangeText(time.start, time.end)}</span>
                 </button>
                 <IconButton
                   size="sm"
@@ -375,15 +376,15 @@ export function ScheduleTime({
               {[today, tomorrow].map(
                 (free, index) =>
                   free && (
-                    <div key={free.id} className={`${styles.row} ${styles.free}`}>
+                    <div key={free.id} className={styles.free}>
                       <button
                         ref={index === 0 || !today ? first : undefined}
                         type="button"
                         className={styles.rowButton}
                         onClick={() => add(free.start, free.end)}
                       >
-                        <span className={styles.rowDay}>{shortDay(free.start)}</span>
-                        <span className={styles.rowTime}>{rangeText(free.start, free.end)}</span>
+                        <span className={styles.freeDay}>{shortDay(free.start)}</span>
+                        <span className={styles.hoursMuted}>{rangeText(free.start, free.end)}</span>
                         <Icon icon={Add} size={14} className={styles.glyph} />
                       </button>
                     </div>
@@ -396,7 +397,7 @@ export function ScheduleTime({
                   aria-expanded={picking}
                   onClick={() => setPicking((open) => !open)}
                 >
-                  <span className={styles.rowMuted}>Pick a time…</span>
+                  <span className={styles.rowText}>Pick a time…</span>
                   <Icon
                     icon={ChevronDown}
                     size={14}
@@ -424,7 +425,7 @@ export function ScheduleTime({
                     </EntityPill>
                     <Button
                       size="sm"
-                      className={styles.formEnd}
+                      className={styles.formAdd}
                       onClick={() => {
                         add(at(24, 14), at(24, 15));
                         setPicking(false);
@@ -439,6 +440,7 @@ export function ScheduleTime({
           )}
 
           <div className={styles.foot}>
+            <p className={styles.hint}>Click or drag on the week to add time</p>
             <Button variant="primary">Done</Button>
           </div>
         </div>
@@ -472,7 +474,6 @@ export function ScheduleTime({
               label="Next week"
               onClick={() => setShown((week) => addDays(week, 7))}
             />
-            <span className={styles.navHint}>Click or drag to add time</span>
           </div>
           <div className={styles.grid}>
             <CalendarView

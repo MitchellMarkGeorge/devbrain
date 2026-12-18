@@ -18,6 +18,16 @@ the sheet's parts); only the dialog's layout is drawn in the story.
 `e2e/screenshots/website.screens.ts` drives it (the task "Ship proration for mid-cycle plan
 changes", opened from its Scheduled pill), at 1x. The proposal's captures are its stories, at 1x.
 
+> **Superseded in the code (Dec 18, 2026).** The dialog as built from this proposal still looked
+> off: a framed panel inside the dialog's own frame, five boxes of two kinds stacked in a wide
+> column, the month larger than anything naming the dialog, and Done alone in an empty corner. It
+> keeps this proposal's parts and behaviour, redrawn: one surface with no inner frame (the column on
+> the `canvas`, the week on the `panel`, flush, a hairline between); "Schedule time" as the title on
+> the week's header's line, the task under it; times and free hours as the sidebar's one-line rows
+> (day at the start, hours at the end, × or + in one slot), the chosen one marked as the sidebar's
+> current page; and the grid's hint beside Done at the column's foot. The code and the
+> `Screens/Calendar/Planning` story are what it is now; the captures below are the proposal's.
+
 ## What's wrong with it today
 
 - **You can't tell your time from anyone else's.** The task's own blocks are "selected" (lifted),
