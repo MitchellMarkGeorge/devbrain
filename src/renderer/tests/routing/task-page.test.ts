@@ -1195,7 +1195,7 @@ describe('the task page', () => {
       );
     });
 
-    it('draws each section under its heading, as plain values with their names hidden, its link under Linked', async () => {
+    it('draws each section under its heading, as pills with their names hidden, its link under Linked', async () => {
       const linked = fakeTask('tsk_card', 'Write the guide', {
         linkedNoteId: 'nte_guide' as never,
       });
@@ -1209,10 +1209,10 @@ describe('the task page', () => {
       expect(links.querySelector('h2')?.textContent).toBe('Linked');
       expect(rail(app)!.querySelectorAll('section')).toHaveLength(3);
       expect(properties.textContent).not.toContain('Guide outline');
-      // the values with no capsule and no name drawn beside them
+      // the values as pills, with no name drawn beside them
       for (const list of rail(app)!.querySelectorAll('dl')) {
         expect(list.getAttribute('data-names')).toBe('hidden');
-        expect(list.getAttribute('data-values')).toBe('plain');
+        expect(list.getAttribute('data-values')).toBe('pill');
       }
       expect([...links.querySelectorAll('dt')].map((dt) => dt.textContent)).toEqual(['Note']);
       // unnamed, a value says what it is when pointed at

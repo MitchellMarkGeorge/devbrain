@@ -392,7 +392,7 @@ function dueToneOf(project: Project, now: Date): 'today' | 'overdue' | undefined
 
 /**
  * The rail beside the document, as the task page's (`TaskRail`): a plain column flush to the
- * page, its sections each under a heading, the values alone, with no names beside them (they stay
+ * page, its sections each under a heading, the values as pills, with no names beside them (they stay
  * for a screen reader, and a value's tooltip says its name). "Properties", what the project is:
  * its status, and its dates as one value opening the range picker ("Dec 1 → Dec 18", "Dec 18";
  * unset, the offer "Add dates"). "Progress", how far along it is: progress as its rows and cards
@@ -410,7 +410,7 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
     <div className={styles.railCards}>
       <PropertyRail density="compact" surface="none">
         <PropertyGroup label="Properties">
-          <PropertyList values="plain" names="hidden">
+          <PropertyList names="hidden">
             <PropertyField label="Status">{pills.status}</PropertyField>
             {pills.railDates && <PropertyField label="Dates">{pills.railDates}</PropertyField>}
           </PropertyList>
@@ -419,7 +419,7 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
       {(pills.progress || pills.railOverdue || moveTasks) && (
         <PropertyRail density="compact" surface="none">
           <PropertyGroup label="Progress">
-            <PropertyList values="plain" names="hidden">
+            <PropertyList names="hidden">
               {pills.progress && <PropertyField label="Progress">{pills.progress}</PropertyField>}
               {pills.railOverdue && (
                 <PropertyField label="Overdue">{pills.railOverdue}</PropertyField>

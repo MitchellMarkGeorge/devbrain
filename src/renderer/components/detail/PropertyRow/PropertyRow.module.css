@@ -301,7 +301,7 @@
   }
 
   /*
-   * plain values (a task page's rail): a pill among the values is its glyph and words alone, a
+   * plain values (not used by the app at present): a pill among the values is its glyph and words alone, a
    * 16px glyph and 13px medium words in the text colour, 8px apart, with no capsule until it is
    * pointed at or open, when it takes the hover fill. It keeps a pill's box, so its glyph sits where a read-only value's does (8px in), and it
    * keeps to the column, cutting its words with "…"
@@ -383,7 +383,8 @@
   }
   /*
    * names hidden (a task page's rail): the values alone, one under the other, each starting at
-   * the list's edge (a plain value's glyph is 8px in, so the list hangs 8px). The names stay for a
+   * the list's edge: a pill's capsule at the edge, and a plain value's glyph 8px in, so a list of
+   * plain values hangs 8px. The names stay for a
    * screen reader
    */
   .namesHidden {
@@ -403,6 +404,10 @@
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border: 0;
+  }
+  /* as pills, a read-only value's glyph sits where a pill's does, 8px in */
+  .namesHidden:not(.plainValues) .plainValue {
+    padding-left: var(--space-2);
   }
   .namesHidden.plainValues .field {
     margin-left: calc(-1 * var(--space-2));

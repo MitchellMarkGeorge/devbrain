@@ -303,8 +303,8 @@ const RAIL_STYLE = {
  * Task detail beside its rail: a page wide enough (940px of page and up) puts the properties in a
  * column beside the content, in headed sections (`PropertyRail`, compact, no card): "Properties"
  * (status, priority, dates, then "+ Add" for what is unset), "Project", and "Linked" once it
- * holds something. A value is the same pill as the pill rows with no capsule until it is
- * pointed at (`plain` values). Nothing is above the title; a subtask's parent is under it.
+ * holds something. A value is the same pill as in the pill rows, one to a line, with no
+ * name beside it. Nothing is above the title; a subtask's parent is under it.
  */
 export const TaskDetailRail: Story = {
   name: 'Task detail – rail',
@@ -349,7 +349,7 @@ export const TaskDetailRail: Story = {
         <aside aria-label="Task details" style={{ width: 272, flex: 'none', ...RAIL_STYLE }}>
           <PropertyRail density="compact" surface="none">
             <PropertyGroup label="Properties">
-              <PropertyList values="plain" names="hidden">
+              <PropertyList names="hidden">
                 <PropertyField label="Status">
                   <EntityPill
                     interactive
@@ -383,14 +383,14 @@ export const TaskDetailRail: Story = {
           </PropertyRail>
           <PropertyRail density="compact" surface="none">
             <PropertyGroup label="Project">
-              <PropertyList values="plain" names="hidden">
+              <PropertyList names="hidden">
                 <PropertyField label="Project">{PROJECT}</PropertyField>
               </PropertyList>
             </PropertyGroup>
           </PropertyRail>
           <PropertyRail density="compact" surface="none">
             <PropertyGroup label="Linked">
-              <PropertyList values="plain" names="hidden">
+              <PropertyList names="hidden">
                 <PropertyField label="Event">
                   {/* its section names it, so the pill needs no "Linked to" */}
                   <EntityPill
@@ -453,7 +453,7 @@ export const TaskDetailRailSynced: Story = {
         <aside aria-label="Task details" style={{ width: 272, flex: 'none', ...RAIL_STYLE }}>
           <PropertyRail density="compact" surface="none">
             <PropertyGroup label="Properties">
-              <PropertyList values="plain" names="hidden">
+              <PropertyList names="hidden">
                 <PropertyField label="Status">
                   <PropertyValue glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
                     In Review
@@ -477,7 +477,7 @@ export const TaskDetailRailSynced: Story = {
           </PropertyRail>
           <PropertyRail density="compact" surface="none">
             <PropertyGroup label="Project">
-              <PropertyList values="plain" names="hidden">
+              <PropertyList names="hidden">
                 <PropertyField label="Project">
                   <EntityPill
                     interactive
@@ -489,7 +489,7 @@ export const TaskDetailRailSynced: Story = {
           </PropertyRail>
           <PropertyRail density="compact" surface="none">
             <PropertyGroup label="Linked">
-              <PropertyList values="plain" names="hidden">
+              <PropertyList names="hidden">
                 <PropertyField label="Event">
                   <EntityPill
                     interactive

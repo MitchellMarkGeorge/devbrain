@@ -440,7 +440,8 @@ export const RailSynced: Story = {
 };
 
 /**
- * A task page's rail, flush to the page with no card (`surface="none"`): its sections 24px apart,
+ * A rail of plain values (not the app's at present, which draws pills: `RailPills`), flush to the
+ * page with no card (`surface="none"`): its sections 24px apart,
  * each under a heading of the values' size, the values alone (`values="plain"`,
  * `names="hidden"`): no names beside them (they stay for a screen reader, and a value's tooltip
  * says its name), each value its 16px glyph and medium words. "Properties" keeps a row for the
@@ -450,67 +451,85 @@ export const RailSynced: Story = {
  * value that opens what it names (the project) has its
  * change button right after it, shown while the row is pointed at or focused.
  */
-export const RailValues: Story = {
-  render: () => (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24, width: 240 }}>
-      <PropertyRail density="compact" surface="none">
-        <PropertyGroup label="Properties">
-          <PropertyList values="plain" names="hidden">
-            <PropertyField label="Status">
-              <EntityPill
-                interactive
-                glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}
-              >
-                In progress
-              </EntityPill>
-            </PropertyField>
-            <PropertyField label="Priority">
-              <EntityPill
-                interactive
-                glyph={<PriorityIcon priority={TaskPriority.NONE} size={12} />}
-                data-empty=""
-              >
-                No priority
-              </EntityPill>
-            </PropertyField>
-            <PropertyField label="Dates">
-              <EntityPill interactive glyph={CalendarDate} tone="overdue">
-                Dec 8
-              </EntityPill>
-            </PropertyField>
-            <PropertyField label="Add">
-              <PropertyAddMenu
-                items={TASK_ADD_ITEMS.filter((i) =>
-                  ['schedule', 'event', 'pull-request', 'parent', 'task-note'].includes(i.key),
-                )}
-              />
-            </PropertyField>
-          </PropertyList>
-        </PropertyGroup>
-      </PropertyRail>
-      <PropertyRail density="compact" surface="none">
-        <PropertyGroup label="Project">
-          <PropertyList values="plain" names="hidden">
-            <PropertyField
-              label="Project"
-              action={<IconButton size="sm" icon={Repeat} label="Change project" />}
+const railSections = (values: 'pill' | 'plain') => (
+  <div style={{ display: 'flex', flexDirection: 'column', gap: 24, width: 240 }}>
+    <PropertyRail density="compact" surface="none">
+      <PropertyGroup label="Properties">
+        <PropertyList values={values} names="hidden">
+          <PropertyField label="Status">
+            <EntityPill
+              interactive
+              glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}
             >
-              <EntityPill
-                interactive
-                entity={{ type: 'project', title: 'Public API', color: 'green' }}
-              />
-            </PropertyField>
-          </PropertyList>
-        </PropertyGroup>
-      </PropertyRail>
-    </div>
-  ),
+              In progress
+            </EntityPill>
+          </PropertyField>
+          <PropertyField label="Priority">
+            <EntityPill
+              interactive
+              glyph={<PriorityIcon priority={TaskPriority.NONE} size={12} />}
+              data-empty=""
+            >
+              No priority
+            </EntityPill>
+          </PropertyField>
+          <PropertyField label="Dates">
+            <EntityPill interactive glyph={CalendarDate} tone="overdue">
+              Dec 8
+            </EntityPill>
+          </PropertyField>
+          <PropertyField label="Add">
+            <PropertyAddMenu
+              items={TASK_ADD_ITEMS.filter((i) =>
+                ['schedule', 'event', 'pull-request', 'parent', 'task-note'].includes(i.key),
+              )}
+            />
+          </PropertyField>
+        </PropertyList>
+      </PropertyGroup>
+    </PropertyRail>
+    <PropertyRail density="compact" surface="none">
+      <PropertyGroup label="Project">
+        <PropertyList values={values} names="hidden">
+          <PropertyField
+            label="Project"
+            action={<IconButton size="sm" icon={Repeat} label="Change project" />}
+          >
+            <EntityPill
+              interactive
+              entity={{ type: 'project', title: 'Public API', color: 'green' }}
+            />
+          </PropertyField>
+        </PropertyList>
+      </PropertyGroup>
+    </PropertyRail>
+  </div>
+);
+
+export const RailValues: Story = {
+  render: () => railSections('plain'),
   globals: { theme: 'light' },
 };
 
 export const RailValuesDark: Story = {
   ...RailValues,
   name: 'Rail values (dark)',
+  globals: { theme: 'dark' },
+};
+
+/**
+ * A task's and a project's rail as the app draws it: the same sections, each value the pill the
+ * pill rows draw (`values="pill"`, the default), one to a line, its name hidden. An offer is the
+ * muted pill "+ Add" is.
+ */
+export const RailPills: Story = {
+  render: () => railSections('pill'),
+  globals: { theme: 'light' },
+};
+
+export const RailPillsDark: Story = {
+  ...RailPills,
+  name: 'Rail pills (dark)',
   globals: { theme: 'dark' },
 };
 
