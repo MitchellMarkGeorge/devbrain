@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { Editor } from '@tiptap/core';
 import type { WorkspaceId } from '@common/ids';
 import { addDaysToDateString, todayString } from '@common/dates';
@@ -12,6 +12,16 @@ import { byText, click, eventually, menuItem, rightClick, startApp, stopApps } f
 const WORK = 'wsp_work' as WorkspaceId;
 
 afterEach(() => stopApps());
+
+/**
+ * Sets the clock to a Wednesday morning for the test: Schedule time's week leaves the weekend out
+ * at this width, so by the real clock a time today, or the free hours of today and tomorrow, are
+ * not on it from Friday evening to Sunday.
+ */
+function midweek() {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 5, 17, 10, 0) });
+  onTestFinished(() => void vi.useRealTimers());
+}
 
 function mainWith(store: FakeTasks) {
   const main = new FakeMain([workspace(WORK, 'Work')], WORK);
@@ -151,6 +161,7 @@ describe('the task page', () => {
   });
 
   it('unschedules one of the task’s times from the dialog, with its ×', async () => {
+    midweek();
     const main = mainWith(store());
     // earlier today: on the week the dialog opens on, and over, so the pill still says Schedule time
     const start = new Date();
@@ -190,6 +201,7 @@ describe('the task page', () => {
   });
 
   it('lists every time in the dialog’s column, and a time’s row shows its week', async () => {
+    midweek();
     const main = mainWith(store());
     // three weeks on: not on the week the dialog opens on
     const later = new Date(Date.now() + 21 * 86_400_000);
@@ -263,20 +275,19 @@ describe('the task page', () => {
   });
 
   it('draws the free hours on the dialog’s week, each a click to take', async () => {
+    midweek();
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
     await eventually(() => expect(app.text()).toContain('Mobile fallback'));
     click(document.querySelector('button[aria-label="More actions"]'));
     click(await menuItem('Schedule time…'));
     const dialog = () => document.querySelector<HTMLElement>('[data-testid="schedule-time"]');
-    // tomorrow's is drawn unless today is Sunday, the week's last day: then today's, if any is left
     const offered = () =>
       [
         ...(dialog()?.querySelectorAll<HTMLElement>('[data-view="week"] [role="listitem"]') ?? []),
       ].filter((item) => item.textContent?.includes('Add time'));
     await eventually(() => expect(dialog()?.querySelector('[data-view="week"]')).toBeTruthy());
-    if (new Date().getDay() === 0) return;
-    await eventually(() => expect(offered().length).toBeGreaterThan(0));
+    await eventually(() => expect(offered()).toHaveLength(2));
     // FullCalendar hears a click on what the item draws
     const label = [...offered().at(-1)!.querySelectorAll<HTMLElement>('span')].find(
       (span) => span.textContent === 'Add time',
