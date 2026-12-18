@@ -109,7 +109,7 @@ export function filterSummary(field: ListFilterField): { text: string; more: num
 }
 
 /** A field's summary, in a chip or a menu: the text is cut with "…" before "+2" is. */
-function FieldSummary({ field, className }: { field: ListFilterField; className?: string }) {
+export function FieldSummary({ field, className }: { field: ListFilterField; className?: string }) {
   const { text, more } = filterSummary(field);
   return (
     <span className={cn(styles.summary, className)}>
@@ -135,7 +135,7 @@ function toggled(field: ListMultiFilterField, value: string, checked: boolean): 
  * values, and then other fields, can be set in one visit. `any` puts "Any" first, which removes
  * the filter.
  */
-function FieldValues({ field, any }: { field: ListFilterField; any?: boolean }) {
+export function FieldValues({ field, any }: { field: ListFilterField; any?: boolean }) {
   const values = field.multiple ? (
     <DropdownMenuGroup>
       {any && (
@@ -194,7 +194,7 @@ function FieldValues({ field, any }: { field: ListFilterField; any?: boolean }) 
 }
 
 /** Makes the menu or submenu inside it searchable, for a field with a search row. */
-function Searchable({ field, children }: { field: ListFilterField; children: ReactNode }) {
+export function Searchable({ field, children }: { field: ListFilterField; children: ReactNode }) {
   if (field.search === undefined) return children;
   // the app answers what is typed: the menu shows its options as they are
   if (field.onQueryChange !== undefined) {
@@ -247,7 +247,7 @@ export interface ListFiltersProps {
  * its values in a submenu, with a search row for a field that asks for one, and "Clear filters"
  * last while any is set.
  */
-function FilterMenuContent({
+export function FilterMenuContent({
   fields,
   onClear,
   align,

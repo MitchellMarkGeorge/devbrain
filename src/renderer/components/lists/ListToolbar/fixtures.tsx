@@ -3,7 +3,7 @@
  * `ListFilterButton`, `ListDisplay` and `ListFilterRow` over sample choices, each holding its own
  * state, so a screen story draws the header the app does and its controls work.
  */
-import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { TaskPriority } from '@common/types';
 import {
   Calendar,
@@ -33,6 +33,7 @@ import {
   ListFilterButton,
   ListFilterRow,
   type ListFilterField,
+  type ListFiltersProps,
   type ListToolbarOption,
 } from './ListToolbar';
 
@@ -297,6 +298,8 @@ export interface DemoHeaderProps {
   groupBy?: string;
   /** draws Display open (`true`), or the Filter menu, as `DemoToolbarEnd`'s */
   open?: boolean | 'filter';
+  /** draws the filters that are set, in place of `ListFilterRow`: for a proposal's row */
+  row?: (filters: ListFiltersProps) => ReactNode;
 }
 
 /**
@@ -312,6 +315,7 @@ export function DemoHeader({
   layout,
   groupBy,
   open,
+  row,
 }: DemoHeaderProps) {
   const [view, setView] = useState<string>(initialView ?? VIEWS[list][0].value);
   useLayoutEffect(() => {
@@ -345,7 +349,11 @@ export function DemoHeader({
       />
       {filtered && (
         <div style={{ padding: '0 var(--space-4) var(--space-3)' }}>
-          <ListFilterRow fields={fields} onClear={clear} />
+          {row ? (
+            row({ fields, onClear: clear })
+          ) : (
+            <ListFilterRow fields={fields} onClear={clear} />
+          )}
         </div>
       )}
     </div>
