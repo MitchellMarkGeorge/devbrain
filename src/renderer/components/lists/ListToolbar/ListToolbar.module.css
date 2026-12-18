@@ -56,7 +56,7 @@
   }
 
   /* ---------- the filters that are set: a bar of their own ---------- */
-  /* the bar: a band a shade off the panel, the chips at its start and "Clear" at its end */
+  /* the bar: a band in the groups' colour, the chips at its start and "Clear" at its end */
   .filterBar {
     display: flex;
     align-items: flex-start;
@@ -64,8 +64,8 @@
     min-width: 0;
     padding: var(--space-1-5);
     border-radius: var(--radius-lg);
-    background: var(--muted);
-    box-shadow: inset 0 0 0 1px var(--border);
+    /* the groups' band under it: neutral, rounded alike, with no edge */
+    background: var(--group-band);
   }
   .chips {
     display: flex;

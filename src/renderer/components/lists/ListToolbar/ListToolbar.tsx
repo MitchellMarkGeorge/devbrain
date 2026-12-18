@@ -348,8 +348,8 @@ function FilterChip({ field }: { field: ListFilterField }) {
 }
 
 /**
- * The filters that are set, in a bar of their own under the views, only while any are: a band a
- * shade off the panel holding a chip each, in the fields' order, then "+" (the Filter menu) and,
+ * The filters that are set, in a bar of their own under the views, only while any are: a band in
+ * the groups' colour (`group-band`) holding a chip each, in the fields' order, then "+" (the Filter menu) and,
  * at the bar's end, "Clear". The chips wrap inside the band rather than hiding behind a count, so
  * every filter is in view.
  */

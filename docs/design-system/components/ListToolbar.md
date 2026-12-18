@@ -15,8 +15,8 @@ A row for choosing, and a row for what is chosen (audit **F7**):
 - **`ListFilterButton`** and **`ListDisplay`** at the row's end: buttons on the control surface
   with their labels, "Filter" and "Display".
 - **`ListFilterRow`**: the filters that are set, in a bar of their own under the views, only
-  while any are. The bar is a band a shade off the panel (`muted`, a 1px `border` edge,
-  `radius-lg`, 6px of padding) holding a chip each, then "+" (the Filter menu, named "Add
+  while any are. The bar is a band in the groups' colour (`group-band`, no edge,
+  `radius-lg`, 6px of padding), so it reads with the group headings under it, holding a chip each, then "+" (the Filter menu, named "Add
   filter") and, at the bar's end, "Clear" in `foreground-strong` medium. The chips wrap inside the
   band rather than hiding behind a count, so the reason a list is short is always in view; "Clear"
   stays at the band's top.

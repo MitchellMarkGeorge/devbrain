@@ -46,4 +46,7 @@ their own, with "+" after them and the bar's actions at its end.
   weighed.
 - **Two ways in.** The bar's "+" and the toolbar's Filter button open the same menu, and both
   stay: the bar is only there once a filter is set.
+- **The band takes the groups' colour** (after seeing it built): `group-band` with no edge, in
+  place of `muted` with a `border` edge, so it reads with the group headings under it. The images
+  here show the band as proposed.
 - **No "Save".** The reference has it; DevBrain has no saved views.
