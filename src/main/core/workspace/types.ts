@@ -32,7 +32,8 @@ export interface WorkspaceOptions {
   // where sync logs its runs, and sync and integrations a failing change listener; defaults to the
   // console
   logger?: Logger;
-  // The task settings an import fills missing values from, read at each import. DevBrain passes
-  // its settings; defaults to a due date of today and low priority.
+  // The task settings an import fills missing values from, and what a new subtask takes from its
+  // parent, read at each write. DevBrain passes its settings; defaults to a due date of today, low
+  // priority, and a subtask taking its parent's project, link and due date.
   taskDefaults?: () => TaskDefaults;
 }

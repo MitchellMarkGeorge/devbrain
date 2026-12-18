@@ -173,6 +173,30 @@ describe('the settings', () => {
     await eventually(() => expect(control('Default due date')!.textContent).toContain('None'));
   });
 
+  it('chooses what a new subtask takes from its parent in Tasks', async () => {
+    const { main } = settingsPage('/settings/tasks');
+    await eventually(() => expect(control('Subtasks take their parent’s project')).toBeDefined());
+    // each is on until it is turned off
+    for (const what of ['project', 'link', 'due date']) {
+      expect(control(`Subtasks take their parent’s ${what}`)!.hasAttribute('data-checked')).toBe(
+        true,
+      );
+    }
+    click(control('Subtasks take their parent’s project')!);
+    click(control('Subtasks take their parent’s link')!);
+    await eventually(() =>
+      expect(setCalls(main)).toEqual([
+        { path: 'settings.tasks.subtaskInheritanceRules.project', value: false },
+        { path: 'settings.tasks.subtaskInheritanceRules.link', value: false },
+      ]),
+    );
+    expect(main.taskSettings.subtaskInheritanceRules).toEqual({
+      project: false,
+      link: false,
+      dueDate: true,
+    });
+  });
+
   it('renames the workspace when the name field is left', async () => {
     const { main } = settingsPage();
     main.routes.set('workspaces.update', (args) => {

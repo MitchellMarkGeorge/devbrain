@@ -112,7 +112,7 @@ export function TaskSubtasksSection({
   headingLevel,
   tone,
 }: TaskSubtasksSectionProps) {
-  const sort = useSettings().tasks.subtaskSort;
+  const { subtaskSort: sort, subtaskInheritanceRules: inherits } = useSettings().tasks;
   const setSetting = useSetSetting();
   // a new order keeps the rows drawn until its own arrive: no skeleton between two orders
   const query = useQuery({ ...subtaskTreeQuery(task.id, sort), placeholderData: keepPreviousData });
@@ -299,12 +299,14 @@ export function TaskSubtasksSection({
             </KeyScope>
           )}
       {quiet && canAdd && (
-        // a new subtask starts at core's low priority and its parent's due date, both pickable
+        // a new subtask starts at core's low priority and, where the settings say a subtask takes
+        // it, its parent's due date; both pickable. Its project and link are left to core, which
+        // gives it the parent's by the same settings
         <TaskDraftComposer
           triggerClassName={hang}
           label="Add subtask"
           placeholder="Subtask title"
-          defaults={{ dueDate: task.dueDate }}
+          defaults={{ dueDate: inherits.dueDate ? task.dueDate : null }}
           onAdd={(draft) =>
             ipc.tasks.createSubtask
               .mutate({ parentTaskId: task.id, ...draft })

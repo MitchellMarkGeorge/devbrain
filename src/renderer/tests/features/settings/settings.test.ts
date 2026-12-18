@@ -29,6 +29,7 @@ const SETTINGS: AppSettings = {
     showCompletedTasks: true,
     boardCompletedFolded: false,
     subtaskSort: 'createdAt',
+    subtaskInheritanceRules: { project: true, link: true, dueDate: true },
   },
   calendar: {
     defaultEventDuration: '30m',

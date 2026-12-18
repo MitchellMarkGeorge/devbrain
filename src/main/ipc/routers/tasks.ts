@@ -144,13 +144,16 @@ export const tasksRouter = t.router({
     )
     .mutation(({ ctx, input }) => ctx.workspace.tasks.createTask(input)),
 
-  // takes the parent's project and links, and its due date when it is left out (null: none)
+  // its due date, project and link are its own where given (null: none); each left out is the
+  // parent's where the `tasks.subtaskInheritanceRules` setting says a subtask takes it, else none
   createSubtask: wsProcedure
     .input(
       z.object({
         parentTaskId: zId('task'),
         ...subtaskFields,
         dueDate: dateStringSchema.nullable().optional(),
+        projectId: zId('project').nullable().optional(),
+        ...links,
       }),
     )
     .mutation(({ ctx, input: { parentTaskId, ...options } }) =>
@@ -203,7 +206,7 @@ export const tasksRouter = t.router({
     .input(z.object({ id: zId('task'), projectId: zId('project').nullable() }))
     .mutation(({ ctx, input }) => ctx.workspace.tasks.updateProject(input.id, input.projectId)),
 
-  // replaces both links: one left out is cleared
+  // replaces both links: one left out is cleared. Only this task's: its subtasks keep their own
   updateLinks: wsProcedure
     .input(z.object({ id: zId('task'), ...links }))
     .mutation(({ ctx, input: { id, ...options } }) => ctx.workspace.tasks.updateLinks(id, options)),
@@ -213,7 +216,8 @@ export const tasksRouter = t.router({
     .input(byId)
     .mutation(({ ctx, input }) => ctx.workspace.tasks.promoteSubtask(input.id)),
 
-  // makes the task a subtask of `parentTaskId`; its subtree takes the new parent's project and links
+  // makes the task a subtask of `parentTaskId`. It keeps its project and link, and takes the new
+  // parent's where it has none and the `tasks.subtaskInheritanceRules` setting says a subtask takes it
   demote: wsProcedure
     .input(z.object({ id: zId('task'), parentTaskId: zId('task') }))
     .mutation(({ ctx, input }) => ctx.workspace.tasks.demoteTask(input.id, input.parentTaskId)),

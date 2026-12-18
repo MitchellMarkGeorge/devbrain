@@ -78,7 +78,10 @@ function NewTask({
               Low
             </EntityPill>
             <EntityPill glyph={Calendar}>Due date</EntityPill>
-            {!subtask && (
+            {subtask ? (
+              // its parent's project, until another is picked
+              <EntityPill entity={{ type: 'project', title: 'Auth migration', color: 'blue' }} />
+            ) : (
               <>
                 <EntityPill glyph={Add}>Project</EntityPill>
                 <EntityPill glyph={Add}>Link to event or note</EntityPill>
@@ -100,7 +103,10 @@ function NewTask({
 /** state=empty: Create stays disabled until the title is set */
 export const Empty: Story = { render: () => <NewTask open /> };
 
-/** state=subtask: opened from a task's Subtasks "Add"; the parent's project and link carry over */
+/**
+ * state=subtask: opened from a task's Subtasks "Add". It starts in the parent's project, where the
+ * settings say a subtask takes it, and the pill changes it like any task's.
+ */
 export const Subtask: Story = { render: () => <NewTask open subtask /> };
 
 export const Closed: Story = { render: () => <NewTask /> };

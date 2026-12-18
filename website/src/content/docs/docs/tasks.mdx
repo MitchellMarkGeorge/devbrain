@@ -85,7 +85,8 @@ Click a task in a list to open its page.
 - **The description**, saved as you type.
 - **Subtasks**, with a ring showing how many are completed. **+ Add subtask** at the end of the list
   opens a small form: the title, a description, and its priority and due date (low, and the
-  task's due date, until you change them). Press <kbd>Enter</kbd> to add it; the form stays open
+  task's due date, until you change them). It starts in the task's project and with its link; the
+  subtask's own page changes them. Press <kbd>Enter</kbd> to add it; the form stays open
   for the next, and <kbd>Esc</kbd> closes it. A subtask shows its project and its event or note only when they differ
   from its parent's. A subtask's own subtasks are drawn under it: the
   chevron before it shows or hides them. The button on the heading orders the list by **Created**
@@ -139,8 +140,9 @@ the time is kept in DevBrain and nothing is sent to Linear.
 
 A subtask is a task in its own right: it has its own page, status, priority and dates, and can have
 subtasks of its own. Add one from **+ Add subtask** in the parent's **Subtasks**, or move an existing task under
-another with **Make subtask of…**. A subtask is in its parent's project and shares the parent's
-linked event or note.
+another with **Make subtask of…**. A new subtask starts with its parent's project, linked event or
+note and due date, and each is its own to change from then on.
+[Settings](/docs/settings/#tasks) chooses which of them it takes.
 
 Lists show a parent's progress as a small badge, such as **1/3**: its completed subtasks out of all
 of them, leaving out cancelled ones.
@@ -254,7 +256,8 @@ the Tasks page. A task you add on Focus is due today, so it shows there.
 A subtask is on Focus when it belongs there itself, by its own dates and status, like any other
 task. One in the same group as its parent is listed under it. One in another group, such as a
 subtask you haven't started under a task you have, is listed there on its own, with its parent's
-name on it. A new subtask takes its parent's due date, so it starts out on Focus with it.
+name on it. A new subtask takes its parent's due date (unless you've turned that off in Settings), so it
+starts out on Focus with it.
 
 The period decides which tasks are on Focus, so it has neither the Tasks page's views nor its
 status filter, and cancelled tasks are never on it. It has the other filters and the sort of the Tasks page, kept apart from it, so

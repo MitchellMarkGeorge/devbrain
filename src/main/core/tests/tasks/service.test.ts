@@ -266,6 +266,95 @@ describe('TaskService — createSubtask', () => {
     expect(sub.linkedEventId).toBe(FAKE_EVENT_ID);
   });
 
+  it('takes a project and a link of its own, or none, over its parent’s', async () => {
+    const other = new ProjectService(db, new TaskService(db)).createProject({ title: 'Other' });
+    const parent = tasks.createTask({
+      title: 'Parent',
+      projectId: FAKE_PROJECT_ID,
+      linkedNoteId: FAKE_NOTE_ID,
+    });
+
+    const own = tasks.createSubtask(parent.id, {
+      title: 'Own',
+      projectId: other.id,
+      linkedEventId: FAKE_EVENT_ID,
+    });
+    expect(own).toMatchObject({
+      projectId: other.id,
+      linkedEventId: FAKE_EVENT_ID,
+      linkedNoteId: null,
+    });
+
+    const none = tasks.createSubtask(parent.id, {
+      title: 'None',
+      projectId: null,
+      linkedNoteId: null,
+    });
+    expect(none).toMatchObject({ projectId: null, linkedEventId: null, linkedNoteId: null });
+  });
+
+  it('refuses a subtask linked to both an event and a note', async () => {
+    const parent = tasks.createTask({ title: 'Parent' });
+    expect(() =>
+      tasks.createSubtask(parent.id, {
+        title: 'Sub',
+        linkedEventId: FAKE_EVENT_ID,
+        linkedNoteId: FAKE_NOTE_ID,
+      }),
+    ).toThrow(InvalidInputError);
+  });
+
+  it('takes from its parent only what the subtask settings say', async () => {
+    const inherits = { project: true, link: true, dueDate: true };
+    const configured = new TaskService(db, () => inherits);
+    const parent = configured.createTask({
+      title: 'Parent',
+      dueDate: TOMORROW_DAY,
+      projectId: FAKE_PROJECT_ID,
+      linkedNoteId: FAKE_NOTE_ID,
+    });
+
+    inherits.project = false;
+    expect(configured.createSubtask(parent.id, { title: 'No project' })).toMatchObject({
+      projectId: null,
+      linkedNoteId: FAKE_NOTE_ID,
+      dueDate: TOMORROW_DAY,
+    });
+
+    // read at each write: a change applies to the next subtask
+    inherits.link = false;
+    inherits.dueDate = false;
+    expect(configured.createSubtask(parent.id, { title: 'Nothing' })).toMatchObject({
+      projectId: null,
+      linkedNoteId: null,
+      linkedEventId: null,
+      dueDate: null,
+    });
+    // what it is given is its own either way
+    expect(
+      configured.createSubtask(parent.id, {
+        title: 'Given',
+        projectId: FAKE_PROJECT_ID,
+        linkedNoteId: FAKE_NOTE_ID,
+        dueDate: NEXT_WEEK_DAY,
+      }),
+    ).toMatchObject({
+      projectId: FAKE_PROJECT_ID,
+      linkedNoteId: FAKE_NOTE_ID,
+      dueDate: NEXT_WEEK_DAY,
+    });
+    // in a tree too
+    const [, child] = configured.createTaskTrees([
+      {
+        title: 'Root',
+        dueDate: TOMORROW_DAY,
+        projectId: FAKE_PROJECT_ID,
+        subtasks: [{ title: 'Child' }],
+      },
+    ]);
+    expect(child).toMatchObject({ projectId: null, dueDate: null });
+  });
+
   it('sets completedAt when created with COMPLETED status', async () => {
     const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = tasks.createSubtask(parent.id, {
@@ -1172,30 +1261,41 @@ describe('TaskService — updateLinks', () => {
     );
   });
 
-  it('throws when called on a subtask', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
-    const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
-    expect(() => tasks.updateLinks(sub.id, { linkedNoteId: FAKE_NOTE_ID })).toThrow(
-      expect.objectContaining({
-        code: 'task_hierarchy',
-        reason: 'inherits_context',
-        message: expect.stringContaining('Subtasks inherit link context from parent task'),
-      }),
-    );
-  });
-
-  it("gives a local task's subtasks its links, and leaves their projects", async () => {
+  it('sets, changes and removes a subtask’s own link, leaving its parent’s', async () => {
     const parent = tasks.createTask({
       title: 'Parent',
       dueDate: TOMORROW_DAY,
-      projectId: FAKE_PROJECT_ID,
+      linkedNoteId: FAKE_NOTE_ID,
     });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
-    tasks.updateProject(sub.id, null);
+    expect(sub.linkedNoteId).toBe(FAKE_NOTE_ID);
 
-    tasks.updateLinks(parent.id, { linkedNoteId: FAKE_NOTE_ID });
+    expect(tasks.updateLinks(sub.id, { linkedEventId: FAKE_EVENT_ID })).toMatchObject({
+      linkedEventId: FAKE_EVENT_ID,
+      linkedNoteId: null,
+    });
+    expect(tasks.updateLinks(sub.id, {})).toMatchObject({
+      linkedEventId: null,
+      linkedNoteId: null,
+    });
+    expect(tasks.getById(parent.id).linkedNoteId).toBe(FAKE_NOTE_ID);
+  });
 
-    expect(tasks.getById(sub.id)).toMatchObject({ linkedNoteId: FAKE_NOTE_ID, projectId: null });
+  it("leaves a task's subtasks their own links when its link changes", async () => {
+    const parent = tasks.createTask({
+      title: 'Parent',
+      dueDate: TOMORROW_DAY,
+      linkedNoteId: FAKE_NOTE_ID,
+    });
+    const took = tasks.createSubtask(parent.id, { title: 'Took its parent’s' });
+    const own = tasks.createSubtask(parent.id, { title: 'Own', linkedEventId: FAKE_EVENT_ID });
+    const none = tasks.createSubtask(parent.id, { title: 'None', linkedNoteId: null });
+
+    tasks.updateLinks(parent.id, {});
+
+    expect(tasks.getById(took.id).linkedNoteId).toBe(FAKE_NOTE_ID);
+    expect(tasks.getById(own.id).linkedEventId).toBe(FAKE_EVENT_ID);
+    expect(tasks.getById(none.id)).toMatchObject({ linkedEventId: null, linkedNoteId: null });
   });
 
   it('throws when both linkedEventId and linkedNoteId are provided', async () => {
@@ -1283,25 +1383,64 @@ describe('TaskService — demoteTask', () => {
     expect(demoted.parentTaskId).toBe(sub.id);
   });
 
-  it('demotes a task that has subtasks, carrying the new context down its subtree', async () => {
+  it('gives a demoted task its new parent’s project and link where it has none, and leaves its subtasks', async () => {
     const task = tasks.createTask({ title: 'Future child', dueDate: TOMORROW_DAY });
     const sub = tasks.createSubtask(task.id, { title: 'Sub' });
     const subSub = tasks.createSubtask(sub.id, { title: 'Sub sub' });
     const newParent = tasks.createTask({
       title: 'New parent',
-      dueDate: TOMORROW_DAY,
+      dueDate: NEXT_WEEK_DAY,
       projectId: FAKE_PROJECT_ID,
       linkedNoteId: FAKE_NOTE_ID,
     });
     const demoted = tasks.demoteTask(task.id, newParent.id);
-    expect(demoted.parentTaskId).toBe(newParent.id);
-    for (const id of [task.id, sub.id, subSub.id]) {
-      const row = tasks.getById(id);
-      expect(row.projectId).toBe(FAKE_PROJECT_ID);
-      expect(row.linkedNoteId).toBe(FAKE_NOTE_ID);
+    expect(demoted).toMatchObject({
+      parentTaskId: newParent.id,
+      projectId: FAKE_PROJECT_ID,
+      linkedNoteId: FAKE_NOTE_ID,
+      // its due date is left as it was
+      dueDate: TOMORROW_DAY,
+    });
+    for (const id of [sub.id, subSub.id]) {
+      expect(tasks.getById(id)).toMatchObject({ projectId: null, linkedNoteId: null });
     }
     // the subtree keeps its own shape
     expect(tasks.getById(subSub.id).parentTaskId).toBe(sub.id);
+  });
+
+  it('keeps a demoted task’s own project and link', async () => {
+    const other = new ProjectService(db, new TaskService(db)).createProject({ title: 'Other' });
+    const task = tasks.createTask({
+      title: 'Future child',
+      projectId: other.id,
+      linkedEventId: FAKE_EVENT_ID,
+    });
+    const newParent = tasks.createTask({
+      title: 'New parent',
+      projectId: FAKE_PROJECT_ID,
+      linkedNoteId: FAKE_NOTE_ID,
+    });
+    expect(tasks.demoteTask(task.id, newParent.id)).toMatchObject({
+      parentTaskId: newParent.id,
+      projectId: other.id,
+      linkedEventId: FAKE_EVENT_ID,
+      linkedNoteId: null,
+    });
+  });
+
+  it('gives a demoted task nothing the subtask settings leave out', async () => {
+    const configured = new TaskService(db, () => ({ project: false, link: false, dueDate: true }));
+    const task = configured.createTask({ title: 'Future child' });
+    const newParent = configured.createTask({
+      title: 'New parent',
+      projectId: FAKE_PROJECT_ID,
+      linkedNoteId: FAKE_NOTE_ID,
+    });
+    expect(configured.demoteTask(task.id, newParent.id)).toMatchObject({
+      parentTaskId: newParent.id,
+      projectId: null,
+      linkedNoteId: null,
+    });
   });
 
   it('throws when the new parent is in the task subtree', async () => {

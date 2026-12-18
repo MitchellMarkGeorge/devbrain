@@ -110,7 +110,7 @@ describe('TaskService — meeting links', () => {
     });
   });
 
-  it("carries a parent's new link to its subtasks at any depth, as Move here re-links it", () => {
+  it("leaves subtasks on their own occurrence when their parent's link moves, and moves each on its own", () => {
     const series = weekly();
     const parent = tasks.createTask({
       title: 'Prepare',
@@ -119,26 +119,26 @@ describe('TaskService — meeting links', () => {
     });
     const sub = tasks.createSubtask(parent.id, { title: 'Agenda' });
     const subSub = tasks.createSubtask(sub.id, { title: 'Collect topics' });
-    // its project is its own after it is created; its links are its parent's
-    const other = tasks.createTask({ title: 'Unrelated' });
+    // each took its parent's link when it was made, and it is its own from then on
+    const idsOn = (n: number) =>
+      tasks
+        .listTasks({ eventId: series.id, eventOriginalStart: week(n) })
+        .items.map((task) => task.id)
+        .sort();
 
     tasks.updateLinks(parent.id, { linkedEventId: series.id, linkedEventOriginalStart: week(2) });
 
-    for (const id of [sub.id, subSub.id]) {
-      expect(tasks.getById(id)).toMatchObject({
-        linkedEventId: series.id,
-        linkedEventOriginalStart: week(2),
-        linkedNoteId: null,
-      });
-    }
-    expect(tasks.getById(other.id).linkedEventId).toBeNull();
-    // and an occurrence's task list counts them where their parent is
-    expect(tasks.listTasks({ eventId: series.id, eventOriginalStart: week(1) }).items).toEqual([]);
+    // an occurrence's task list counts each where its own link is: Move here moves them one by one
+    expect(idsOn(1)).toEqual([sub.id, subSub.id].sort());
+    expect(idsOn(2)).toEqual([parent.id]);
+
+    tasks.updateLinks(sub.id, { linkedEventId: series.id, linkedEventOriginalStart: week(2) });
+    expect(idsOn(1)).toEqual([subSub.id]);
 
     tasks.updateLinks(parent.id, { linkedEventId: null });
     expect(tasks.getById(subSub.id)).toMatchObject({
-      linkedEventId: null,
-      linkedEventOriginalStart: null,
+      linkedEventId: series.id,
+      linkedEventOriginalStart: week(1),
     });
   });
 

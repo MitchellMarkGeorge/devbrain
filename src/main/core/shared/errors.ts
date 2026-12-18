@@ -29,8 +29,6 @@ export class InvalidInputError extends CoreError {
 }
 
 export type TaskHierarchyReason =
-  // a local subtask's project and links come from its parent
-  | 'inherits_context'
   // promoting a task that has no parent
   | 'not_subtask'
   // demoting a task under itself or under one of its own subtasks

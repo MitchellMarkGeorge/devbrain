@@ -66,7 +66,11 @@ function serviceOver(database: BetterSQLite3Database): {
 beforeEach(async () => {
   dir = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-transfer-tasks-'));
   db = createDb();
-  defaults = { defaultDueDate: 'today', defaultPriority: TaskPriority.LOW };
+  defaults = {
+    defaultDueDate: 'today',
+    defaultPriority: TaskPriority.LOW,
+    subtaskInheritanceRules: { project: true, link: true, dueDate: true },
+  };
   ({ tasks, projects, transfer } = serviceOver(db));
 });
 
@@ -200,9 +204,17 @@ describe('importing rows', () => {
   it('fills a missing due date from the default due date setting, and a subtask from its parent', () => {
     const csv = 'id,parent_id,title,due_date\na,,Today,\nb,a,Sub,\nc,,Dated,2026-12-24\n';
     transfer.importTasks(csv, 'csv');
-    defaults = { defaultDueDate: 'tomorrow', defaultPriority: TaskPriority.HIGH };
+    defaults = {
+      defaultDueDate: 'tomorrow',
+      defaultPriority: TaskPriority.HIGH,
+      subtaskInheritanceRules: { project: true, link: true, dueDate: true },
+    };
     transfer.importTasks('title\nTomorrow\n', 'csv');
-    defaults = { defaultDueDate: 'nextWeek', defaultPriority: TaskPriority.MEDIUM };
+    defaults = {
+      defaultDueDate: 'nextWeek',
+      defaultPriority: TaskPriority.MEDIUM,
+      subtaskInheritanceRules: { project: true, link: true, dueDate: true },
+    };
     transfer.importTasks('[{"title": "Next week"}]', 'json');
 
     const byTitle = new Map(allTasks(tasks).map((task) => [task.title, task]));
@@ -224,7 +236,11 @@ describe('importing rows', () => {
   });
 
   it('leaves a missing due date empty when the setting is "none", a subtask too', () => {
-    defaults = { defaultDueDate: 'none', defaultPriority: TaskPriority.LOW };
+    defaults = {
+      defaultDueDate: 'none',
+      defaultPriority: TaskPriority.LOW,
+      subtaskInheritanceRules: { project: true, link: true, dueDate: true },
+    };
     const csv = 'id,parent_id,title,due_date\na,,Undated,\nb,a,Sub,\nc,,Dated,2026-12-24\n';
     transfer.importTasks(csv, 'csv');
 
@@ -235,7 +251,11 @@ describe('importing rows', () => {
   });
 
   it('imports "none" (a synced task exported with no priority) with the default priority', () => {
-    defaults = { defaultDueDate: 'today', defaultPriority: TaskPriority.MEDIUM };
+    defaults = {
+      defaultDueDate: 'today',
+      defaultPriority: TaskPriority.MEDIUM,
+      subtaskInheritanceRules: { project: true, link: true, dueDate: true },
+    };
     transfer.importTasks('title,priority\nFrom Linear,none\nWorded,No priority\n', 'csv');
 
     const byTitle = new Map(allTasks(tasks).map((task) => [task.title, task]));
@@ -279,34 +299,51 @@ describe('importing rows', () => {
 
   it('matches projects by title, ignoring case, and warns when none or several match', () => {
     const site = projects.createProject({ title: 'Website', dueDate: day(12, 1) });
+    const solo = projects.createProject({ title: 'Solo', dueDate: day(12, 1) });
     projects.createProject({ title: 'Twice', dueDate: day(12, 1) });
     projects.createProject({ title: 'twice', dueDate: day(12, 1) });
     const json = JSON.stringify({
       tasks: [
-        { title: 'In site', project: ' WEBSITE ', subtasks: [{ title: 'Sub', project: 'Other' }] },
+        {
+          title: 'In site',
+          project: ' WEBSITE ',
+          subtasks: [
+            { title: 'Sub' },
+            { title: 'Own', project: 'solo' },
+            { title: 'Lost', project: 'Other' },
+          ],
+        },
         { title: 'Unknown', project: 'Nope' },
         { title: 'Ambiguous', project: 'Twice' },
       ],
     });
     const summary = transfer.importTasks(json, 'json');
 
-    expect(summary.created).toBe(4);
+    expect(summary.created).toBe(6);
     expect(summary.warnings).toEqual([
       {
-        row: 3,
+        row: 4,
+        title: 'Lost',
+        message: 'No project is named "Other"; imported without a project',
+      },
+      {
+        row: 5,
         title: 'Unknown',
         message: 'No project is named "Nope"; imported without a project',
       },
       {
-        row: 4,
+        row: 6,
         title: 'Ambiguous',
         message: '2 projects are named "Twice"; imported without a project',
       },
     ]);
     const byTitle = new Map(allTasks(tasks).map((task) => [task.title, task]));
     expect(byTitle.get('In site')!.projectId).toBe(site.id);
-    // a subtask takes its top-level task's project
+    // a subtask without a project takes its parent's; one naming a project has its own, or none
+    // when no project has that name
     expect(byTitle.get('Sub')!.projectId).toBe(site.id);
+    expect(byTitle.get('Own')!.projectId).toBe(solo.id);
+    expect(byTitle.get('Lost')!.projectId).toBeNull();
     expect(byTitle.get('Unknown')!.projectId).toBeNull();
   });
 

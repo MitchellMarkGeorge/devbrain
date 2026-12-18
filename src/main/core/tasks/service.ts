@@ -3,20 +3,7 @@ import { tasks } from '@main/db/schema/tasks';
 import { projects } from '@main/db/schema/projects';
 import { notes } from '@main/db/schema/notes';
 import { externalLinks } from '@main/db/schema/integrations';
-import {
-  eq,
-  inArray,
-  and,
-  isNull,
-  SQL,
-  desc,
-  or,
-  notExists,
-  ne,
-  count,
-  gte,
-  lt,
-} from 'drizzle-orm';
+import { eq, inArray, and, isNull, SQL, desc, or, notExists, count, gte, lt } from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import {
   DateString,
@@ -52,6 +39,7 @@ import {
   TaskHierarchyError,
 } from '../shared/errors';
 import { copyTitle, isSubtask } from './utils';
+import { FALLBACK_TASK_DEFAULTS, type SubtaskInheritanceRules } from './defaults';
 import { subtreeOf, subtreeOfAll } from './subtree';
 import { withListDetails, withSubtaskListDetails } from './details';
 import { taskFilter, taskFilterClauses, taskPager } from './filter';
@@ -95,6 +83,8 @@ type SubtaskParent = Pick<
   Task,
   'id' | 'dueDate' | 'projectId' | 'linkedNoteId' | 'linkedEventId' | 'linkedEventOriginalStart'
 >;
+
+type TaskLinkColumns = Pick<Task, 'linkedNoteId' | 'linkedEventId' | 'linkedEventOriginalStart'>;
 
 // rows per INSERT in createTaskTrees: about 15 bound values each, well under SQLite's limit on
 // variables in one statement
@@ -144,23 +134,52 @@ function newTaskValues(db: Db, options: CreateTaskOptions): NewTaskValues {
   };
 }
 
-// The row createSubtask inserts under `parent`.
-function newSubtaskValues(parent: SubtaskParent, options: CreateSubTaskOptions): NewTaskValues {
-  // left out, the parent's due date (if it has one); null, none
-  const dueDate = options.dueDate === undefined ? parent.dueDate : options.dueDate;
+// The parent's link, or no link.
+function linkOf(parent: SubtaskParent | null): TaskLinkColumns {
+  return {
+    linkedNoteId: parent?.linkedNoteId ?? null,
+    linkedEventId: parent?.linkedEventId ?? null,
+    linkedEventOriginalStart: parent?.linkedEventOriginalStart ?? null,
+  };
+}
+
+// The row createSubtask inserts under `parent`. Its project, link and due date are its own where
+// given (null: none); left out, each is the parent's where `inherits` says a subtask takes it, else
+// none. A link of its own is normalized (linkColumns) in `db`, which may be the caller's
+// transaction. Throws InvalidInputError for both links, and what normalize refuses.
+function newSubtaskValues(
+  db: Db,
+  parent: SubtaskParent,
+  options: CreateSubTaskOptions,
+  inherits: SubtaskInheritanceRules,
+): NewTaskValues {
+  if (options.linkedEventId && options.linkedNoteId) {
+    throw new InvalidInputError('Tasks cannot be linked to both an event and a note');
+  }
+  // either link given (or null) says the subtask's link: the other is then none
+  const ownLink = options.linkedEventId !== undefined || options.linkedNoteId !== undefined;
+  const link: TaskLinkColumns = ownLink
+    ? {
+        linkedNoteId: options.linkedNoteId ?? null,
+        ...linkColumns(db, options.linkedEventId, options.linkedEventOriginalStart),
+      }
+    : linkOf(inherits.link ? parent : null);
   return {
     title: options.title,
     description: options.description ?? null,
     status: options.status ?? TaskStatus.NOT_STARTED,
     priority: options.priority ?? TaskPriority.LOW,
-    dueDate,
+    dueDate:
+      options.dueDate !== undefined ? options.dueDate : inherits.dueDate ? parent.dueDate : null,
     startDate: options.startDate ?? null,
-    // inherit the parents context by default
     parentTaskId: parent.id,
-    projectId: parent.projectId,
-    linkedNoteId: parent.linkedNoteId,
-    linkedEventId: parent.linkedEventId,
-    linkedEventOriginalStart: parent.linkedEventOriginalStart,
+    projectId:
+      options.projectId !== undefined
+        ? options.projectId
+        : inherits.project
+          ? parent.projectId
+          : null,
+    ...link,
     pullRequestUrl: options.pullRequestUrl ?? null,
     completedAt: options.status === TaskStatus.COMPLETED ? new Date() : null,
   };
@@ -180,7 +199,15 @@ export type TaskChange =
 export class TaskService {
   private readonly changes = new ChangeListeners<TaskChange>('Task');
 
-  constructor(private readonly db: BetterSQLite3Database) {}
+  /**
+   * `subtaskInheritanceRules` says what a subtask made without its own takes from its parent, read at each
+   * write (the `tasks.subtaskInheritanceRules` setting); left out, the project, the link and the due date.
+   */
+  constructor(
+    private readonly db: BetterSQLite3Database,
+    private readonly subtaskInheritanceRules: () => SubtaskInheritanceRules = () =>
+      FALLBACK_TASK_DEFAULTS.subtaskInheritanceRules,
+  ) {}
 
   // returns a function that unsubscribes the listener
   onChange(listener: ChangeListener<TaskChange>): () => void {
@@ -221,6 +248,12 @@ export class TaskService {
     return insertedTask;
   }
 
+  /**
+   * Creates a local subtask of `parentTaskId`, at any depth. Its project, link and due date are
+   * its own where `options` gives them; left out, each is the parent's where the subtask settings
+   * say a subtask takes it (`subtaskInheritanceRules`), else none. They are starting values: the subtask's
+   * own from then on, and a later change to the parent's leaves them.
+   */
   createSubtask(parentTaskId: TaskId, options: CreateSubTaskOptions): Task {
     // throws NotFoundError when no task matches the provided id, AlreadyArchivedError for one in
     // the trash
@@ -230,7 +263,7 @@ export class TaskService {
 
     const row = this.db
       .insert(tasks)
-      .values(newSubtaskValues(parentTask, options))
+      .values(newSubtaskValues(this.db, parentTask, options, this.subtaskInheritanceRules()))
       .returning()
       .get();
     const insertedTask = { ...row, external: null };
@@ -280,9 +313,10 @@ export class TaskService {
         linkedEventOriginalStart: row.linkedEventOriginalStart ?? null,
       };
     };
+    const inherits = this.subtaskInheritanceRules();
     const addSubtasks = (parent: SubtaskParent, subtasks: CreateSubtaskTreeOptions[] = []) => {
       for (const subtask of subtasks) {
-        addSubtasks(add(newSubtaskValues(parent, subtask)), subtask.subtasks);
+        addSubtasks(add(newSubtaskValues(tx, parent, subtask, inherits)), subtask.subtasks);
       }
     };
     for (const tree of trees) addSubtasks(add(newTaskValues(tx, tree)), tree.subtasks);
@@ -482,7 +516,7 @@ export class TaskService {
     // a synced task's project follows the provider; a local one can move into a mirrored project
     assertRowEditable(task);
 
-    // a subtask starts in its parent's project but can move to its own, as a Linear sub-issue can
+    // a subtask's project is its own, as a Linear sub-issue's is: moving its parent leaves it
     const row = this.db
       .update(tasks)
       .set({
@@ -563,17 +597,14 @@ export class TaskService {
     });
   }
 
+  /**
+   * Sets the task's link, replacing both: an event or a note, or neither. Links are DevBrain's
+   * own, so a synced task takes one too. Every task carries its own link, a subtask included: only
+   * this task changes, and its subtasks keep theirs.
+   */
   updateLinks(id: TaskId, options: UpdateTaskLinkOptions): Task {
-    const task = this.writableTask(id);
-
-    // links are DevBrain-owned, so allowed on synced tasks; external subtasks carry their own
-    if (isSubtask(task) && !isSynced(task)) {
-      throw new TaskHierarchyError(
-        id,
-        'inherits_context',
-        'Subtasks inherit link context from parent task',
-      );
-    }
+    // throws NotFoundError for an unknown task, AlreadyArchivedError for one in the trash
+    this.writableTask(id);
 
     if (options.linkedEventId && options.linkedNoteId) {
       throw new InvalidInputError('Tasks cannot be linked to both an event and a note');
@@ -586,18 +617,8 @@ export class TaskService {
         ...linkColumns(tx, options.linkedEventId, options.linkedEventOriginalStart),
         linkedNoteId: options.linkedNoteId ?? null,
       };
-      // a local task's subtasks take its links, as they do when created or demoted, and can't
-      // set their own; a synced task's carry their own
-      if (!isSynced(task)) {
-        tx.update(tasks)
-          .set(links)
-          .where(and(inArray(tasks.id, subtreeOf(id)), ne(tasks.id, id)))
-          .run();
-      }
       return tx.update(tasks).set(links).where(eq(tasks.id, id)).returning().get();
     });
-    // only the task is sent: its subtree's links change nothing searchable, and the renderer
-    // refetches tasks for it
     return this.updated(id, row);
   }
 
@@ -621,9 +642,13 @@ export class TaskService {
     return this.updated(id, row);
   }
 
+  /**
+   * Makes a task a subtask of another (or moves a subtask under a new parent). It keeps its own
+   * project and link; where it has none, it takes the new parent's, if the subtask settings say a
+   * subtask takes it (`subtaskInheritanceRules`), as a subtask made without one does. Its due date and its
+   * own subtasks are left as they are.
+   */
   demoteTask(id: TaskId, newParentId: TaskId): Task {
-    // makes an existing top level task a subtask of another task
-    // the existing task will inherit the context if its new parent, even if already has its own
     if (id === newParentId) {
       throw new TaskHierarchyError(id, 'cycle', 'Tasks cannot be their own parent');
     }
@@ -650,27 +675,18 @@ export class TaskService {
       );
     }
 
-    const row = this.db.transaction((tx) => {
-      // the whole subtree takes on the new parent's context, so it stays consistent with its root
-      tx.update(tasks)
-        .set({
-          // override all previous context (WARN THE USER)
-          projectId: parentTask.projectId,
-          linkedNoteId: parentTask.linkedNoteId,
-          linkedEventId: parentTask.linkedEventId,
-          linkedEventOriginalStart: parentTask.linkedEventOriginalStart,
-        })
-        .where(inArray(tasks.id, subtreeOf(id)))
-        .run();
-
-      return tx
-        .update(tasks)
-        .set({ parentTaskId: newParentId })
-        .where(eq(tasks.id, id))
-        .returning()
-        .get();
-    });
-    // only the demoted task is sent: its subtree's new context changes nothing searchable
+    const inherits = this.subtaskInheritanceRules();
+    const unlinked = task.linkedEventId === null && task.linkedNoteId === null;
+    const row = this.db
+      .update(tasks)
+      .set({
+        parentTaskId: newParentId,
+        ...(inherits.project && task.projectId === null && { projectId: parentTask.projectId }),
+        ...(inherits.link && unlinked && linkOf(parentTask)),
+      })
+      .where(eq(tasks.id, id))
+      .returning()
+      .get();
     return this.updated(id, row);
   }
 
@@ -681,8 +697,8 @@ export class TaskService {
    *   task's project if it has one. Its status follows the task's (in progress → active, completed
    *   → completed, cancelled → on hold, else not started).
    * - The task's active subtasks become top-level tasks of the project. Their own subtasks stay
-   *   under them, and their whole subtrees join the project. They keep the event or note link they
-   *   took from the task, as a promoted subtask does.
+   *   under them, and their whole subtrees join the project. They keep their own event or note link, as a
+   *   promoted subtask does.
    * - The task's task note (the note whose `linkedTaskId` is the task) moves to the project and
    *   links to no task, so archiving the task leaves it out.
    * - The task is archived (it can be restored from the trash). It keeps its own link: a project

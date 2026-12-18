@@ -32,6 +32,14 @@ export const appSettingsSchema = z.object({
     // each in its natural direction: the oldest first, the most urgent, the soonest due, what
     // is not started first, the latest change
     subtaskSort: z.enum(['createdAt', 'priority', 'dueDate', 'status', 'updatedAt']),
+    // what a new subtask takes from its parent when it is made without its own: the parent's
+    // project, its linked event or note, its due date. Each is a starting value, the subtask's own
+    // from then on. A task made a subtask of another takes the same, where it has none
+    subtaskInheritanceRules: z.object({
+      project: z.boolean(),
+      link: z.boolean(),
+      dueDate: z.boolean(),
+    }),
   }),
   // no time zone: dates follow the system zone (see shared/dates.ts)
   calendar: z.object({

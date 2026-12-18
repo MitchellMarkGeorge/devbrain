@@ -42,10 +42,12 @@ export class DevBrain {
     const settings = this.settings;
     this.workspaces = new WorkspaceService(rootPath, {
       ...options,
-      // what imports fill missing values from, read when one runs
+      // what imports fill missing values from and what a new subtask takes from its parent, read
+      // at each write
       taskDefaults: () => {
-        const { defaultDueDate, defaultPriority } = settings.get('settings.tasks');
-        return { defaultDueDate, defaultPriority };
+        const { defaultDueDate, defaultPriority, subtaskInheritanceRules } =
+          settings.get('settings.tasks');
+        return { defaultDueDate, defaultPriority, subtaskInheritanceRules };
       },
     });
   }

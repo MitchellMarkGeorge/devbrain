@@ -40,11 +40,14 @@ ordinary note, named after its task or event, and linked to it:
 A note is linked to at most one task or one event this way. **Link to** in a note's **…** menu
 changes which.
 
-## Subtasks follow their parent
+## Subtasks start from their parent
 
-A subtask is in its parent's project, and shares its parent's linked note or event. Move a task under
-another with **Make subtask of…**, and it takes the parent's project and link in place of its own,
-with its own subtasks.
+A new subtask starts in its parent's project, linked to the same note or event, with the same due
+date. After that each is the subtask's own: change its project or its link as you would any task's,
+and changing the parent's leaves it alone. Move a task under another with **Make subtask of…**, and
+it keeps its own project and link, taking the parent's only where it has none.
+
+**Settings → Tasks → New subtasks** chooses which of the three a subtask takes.
 
 ## Mentions link anything in your writing
 
