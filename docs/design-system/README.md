@@ -182,8 +182,11 @@ and on a hovered row alike. Lines are the last resort (principle 2).
   `date-today`, `date-overdue`, `warning`. Light uses deeper steps so they read on white and on a
   hovered row (amber text, `date-today` and `warning`, is `amber-800`, so it holds 4.5:1 on a
   selected row's `accent-tint` too; amber glyphs stay `amber-700`); in dark, green and lime take their 600 steps (`green-600`,
-  `lime-600`), so they mark rather than glow. The amber glyphs (`status-in-progress`,
-  `health-at-risk`) are `amber-700` in both themes, one colour wherever they show. Amber text can't
+  `lime-600`), so they mark rather than glow. The amber glyph (`health-at-risk`) is `amber-700` in
+  both themes, one colour wherever it shows. In progress (`status-in-progress`) is yellow,
+  `yellow-500` in both themes: about 1.9:1 on white, a **deliberate exception** to the 3:1 a glyph
+  needs (a yellow that holds it is a brown; the glyph's shape says in progress), held to 1.5:1 by
+  `npm run contrast`. Amber text can't
   be: it is `amber-600` in dark, where light's `amber-800` is 2.5:1 on a hovered row, and light
   needs `amber-800` on a selected row, where `amber-700` is 4.0:1.
 - **One red.** In dark everything red is `red-400`, but an overdue date, which a list repeats down

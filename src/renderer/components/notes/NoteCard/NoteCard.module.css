@@ -72,7 +72,6 @@
     color: var(--muted-foreground);
     font-size: var(--text-xs);
     line-height: var(--text-xs-leading);
-    
   }
   .foot > :first-child:not(.time) {
     min-width: 0;

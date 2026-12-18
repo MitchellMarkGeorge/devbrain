@@ -148,8 +148,17 @@ const TEXT_TIERS = ['foreground-strong', 'foreground', 'muted-foreground'];
 // placeholder, on every surface. `segment-foreground` is the same colour.
 const QUIET_TEXT = 3;
 const QUIET_IN_DARK = new Set(['muted-foreground', 'segment-foreground']);
-const needs = (theme: Theme, foreground: string, min: number): number =>
-  theme === 'dark' && QUIET_IN_DARK.has(foreground) ? Math.min(min, QUIET_TEXT) : min;
+// In progress is yellow (`yellow-500` in both themes). On light's surfaces that is under the 3:1 a
+// glyph needs, on purpose (a deliberate exception, recorded in the README's colour rules): a yellow
+// that holds 3:1 on white is a brown, and the glyph's shape says in progress. Held to YELLOW_GLYPH,
+// so it still can't fade into a selected row
+const YELLOW_GLYPH = 1.5;
+const YELLOW_IN_LIGHT = new Set(['status-in-progress']);
+const needs = (theme: Theme, foreground: string, min: number): number => {
+  if (theme === 'dark' && QUIET_IN_DARK.has(foreground)) return Math.min(min, QUIET_TEXT);
+  if (theme === 'light' && YELLOW_IN_LIGHT.has(foreground)) return Math.min(min, YELLOW_GLYPH);
+  return min;
+};
 
 const CHECKS: Check[] = [
   // the text tiers, which go on any surface

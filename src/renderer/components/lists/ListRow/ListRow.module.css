@@ -175,7 +175,7 @@
     color: var(--muted-foreground);
     font-size: var(--text-xs);
     line-height: var(--text-xs-leading);
-    
+
     text-align: right;
     white-space: nowrap;
   }

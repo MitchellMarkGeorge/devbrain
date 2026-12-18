@@ -92,7 +92,7 @@
     text-align: right;
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    
+
     white-space: nowrap;
   }
   .date[data-tone='today'] {

@@ -137,7 +137,7 @@
     flex: none;
     margin-left: auto;
     color: var(--muted-foreground);
-    
+
     white-space: nowrap;
   }
   .date[data-tone='today'] {
