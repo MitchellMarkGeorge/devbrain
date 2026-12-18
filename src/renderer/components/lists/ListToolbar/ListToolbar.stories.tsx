@@ -106,9 +106,9 @@ export const QuietHeaderLight: Story = {
 };
 
 /**
- * Filters set: a row of their own under the views (`ListFilterRow`), a chip each (the field's
- * icon and name, a thin line, the value's glyph and **High**, then its ×), then "+ Filter" and
- * "Clear". The row wraps rather than hiding chips.
+ * Filters set: a bar of their own under the views (`ListFilterRow`), a squared chip each in
+ * segments (the field's icon and name, **High**, then its ×), then "+" and, at the bar's end,
+ * "Clear". The chips wrap inside the bar rather than hiding.
  */
 export const QuietFiltered: Story = {
   name: 'Quiet header, filtered',
@@ -140,7 +140,7 @@ const EVERY_KIND = {
 };
 
 /**
- * A chip for each kind of field: the field's icon and name, the line, then the value's words, with
+ * A chip for each kind of field: the field's icon and name, then the value's words, with
  * no glyph of the value's own ("High, Medium", "Overdue", "Synced", "Auth Overhaul +2").
  */
 export const Chips: Story = {

@@ -2,7 +2,7 @@
 
 The header of a list page (Tasks, Projects, Notes, a project's tabs), in a `PageToolbar`: which
 items are shown at the start, the controls that change that and how they are drawn at the end, and
-under it the filters that are set.
+under it the filters that are set, in a bar.
 
 ## The header
 
@@ -14,27 +14,34 @@ A row for choosing, and a row for what is chosen (audit **F7**):
   Notes have no views: their header starts with New note.
 - **`ListFilterButton`** and **`ListDisplay`** at the row's end: buttons on the control surface
   with their labels, "Filter" and "Display".
-- **`ListFilterRow`**: the filters that are set, on a row of their own under the views, only while
-  any are. A chip each, on the control surface as a 26px capsule: "[icon] Priority │ [glyph]
-  **High**" then its ×. Then "+ Filter" (the Filter menu) and, at the row's end, "Clear", both
-  quiet 12px words that take the `hover` fill. The row wraps rather than hiding chips behind a
-  count, so the reason a list is short is always in view.
+- **`ListFilterRow`**: the filters that are set, in a bar of their own under the views, only
+  while any are. The bar is a band in the groups' colour (`group-band`, no edge,
+  `radius-xl`, 4px of padding, so one line of chips is `group-height` tall), so it reads with the group headings under it, holding a chip each, then "+" (the Filter menu, named "Add
+  filter") and, at the bar's end, "Clear" in `foreground-strong` medium. The chips wrap inside the
+  band rather than hiding behind a count, so the reason a list is short is always in view; "Clear"
+  stays at the band's top.
 
 ### The chip
 
-- **The field:** its icon (`ListFilterField.icon`) at 12px and its name, in `muted-foreground`,
-  4px apart, 8px in from the capsule's edge. Never cut.
-- **A line,** 1px wide and 12px tall, in `control-edge`, 8px either side, between the field and
-  its value.
-- **The value:** its words in `foreground-strong` medium, cut with "…" past 200px; "+2" never is.
+Rounded, though less than the capsules of the views, Filter, Display and the rows' pills, so the
+filters read as their own thing: `control-sm` (24px) tall on the control surface with `radius-lg`
+(8px) corners, in segments parted by 1px lines in `control-edge` its full height: "[icon] Priority
+│ **High** │ ×". The corners nest: the chip's 8px and the 4px around it make the band's
+`radius-xl` (12px). "+" and "Clear" take the chip's radius.
+
+- **The field:** its icon (`ListFilterField.icon`) at 12px in `muted-foreground` and its name in
+  `foreground-strong`, regular weight, 4px apart, 8px in. Never cut.
+- **The value:** its words in `foreground-strong` medium (the weight tells it from the field), cut with "…" past 200px; "+2" never is.
   It draws no glyph of its own (no status circle, priority bars or project colour): the field's
   icon is the chip's one picture, and the value's glyphs stay in the menus.
-- **One target:** the field and the value are one button opening the field's values; the × (a 24px
-  `IconButton`) removes the filter. The chip is a group named "Priority filter", its button
-  "Priority High" (its words: the icon and the line are hidden), its × "Remove Priority filter".
-- Hovered, or while its menu is open, it takes `control-fill-hover` and `control-edge-hover`.
+- **No operator.** A filter has no "is" or "is not", so the chip draws no word between the field
+  and its value.
+- **Two targets:** the field and the value are one button opening the field's values; the × (a 24px segment) removes the filter. The chip is a group named "Priority filter", its button
+  "Priority High" (its words: the icon is hidden), its × "Remove Priority filter".
+- Hovered, or while its menu is open, a segment takes `control-fill-hover`.
 
-The proposal behind it, with the options weighed: `proposals/quiet/filter-chips.md`.
+The proposals behind it: `proposals/segmented-filter-bar/` (the bar) and
+`proposals/quiet/filter-chips.md` (the field's icon, no value glyphs).
 
 - **Motion.** The views' surface slides in `duration-medium` (`ToggleGroup`'s); hover fills in
   `duration-fast`. Under reduced motion each is at once (story **Reduced motion**, on the Motion
@@ -82,8 +89,11 @@ Rules:
 - The header has no "New …" button, but the Notes page's New note at its start: the title bar's
   New creates.
 - The Filter button is with Display, away from the chips, and never changes: adding a filter draws
-  its chip on the row under it, so the button does not move and its menu stays under the pointer
+  its chip in the bar under it, so the button does not move and its menu stays under the pointer
   while values are ticked.
+- The header is 8px in from the panel's edges, as the list under it is: the current view's
+  surface, Display and the filters' bar end where the groups' bands do. A project's tabs keep the
+  same inset on every tab.
 - The view is not one of the filters: "Clear" leaves it alone.
 - The page owns the state (its URL's search params); the pieces are controlled. A view equal to
   the page's default leaves the URL.

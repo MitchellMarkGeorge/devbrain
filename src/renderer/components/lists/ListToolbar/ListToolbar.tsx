@@ -22,7 +22,6 @@ import {
   DropdownMenuTrigger,
 } from '../../ui/DropdownMenu';
 import { renderIcon, type IconSource } from '../../ui/Icon';
-import { IconButton } from '../../ui/IconButton';
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/Popover';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../../ui/Select';
 import { ToggleGroup } from '../../ui/ToggleGroup';
@@ -238,7 +237,7 @@ function FieldSubmenu({ field }: { field: ListFilterField }) {
 
 export interface ListFiltersProps {
   fields: ListFilterField[];
-  /** removes every filter: "Clear" at the row's end, while any is set */
+  /** removes every filter: "Clear" at the bar's end, while any is set */
   onClear: () => void;
 }
 
@@ -284,7 +283,7 @@ export interface ListFilterButtonProps extends ListFiltersProps {
  * label. Its menu has an item for each field, showing what it is filtered to and opening its
  * values in a submenu. A field holds one value (radio buttons), or with `multiple` several,
  * meaning "any of these" (checkboxes); picking a value never closes the menu. The button is the
- * same whatever is set and the chips are drawn on their own row (`ListFilterRow`), so it never
+ * same whatever is set and the chips are drawn in a bar of their own (`ListFilterRow`), so it never
  * moves and its menu stays under the pointer while values are ticked.
  */
 export function ListFilterButton({ fields, defaultOpen, onClear }: ListFilterButtonProps) {
@@ -303,26 +302,27 @@ export function ListFilterButton({ fields, defaultOpen, onClear }: ListFilterBut
 }
 
 /**
- * A filter that is set, on the filters' row: a capsule on the control surface, the field's icon
- * and name, a thin line, the value's words, then its ×: "[icon] Project │ **Auth Overhaul**". The
- * value draws no glyph of its own: the field's icon is the chip's one picture. All but the × is
- * one button, opening the field's values; the × removes it. The icon and the line are decorative:
- * the button is named "Project Auth Overhaul", as its words.
+ * A filter that is set, in the filters' bar: a squared chip on the control surface, in segments
+ * parted by lines its full height: "[icon] Project │ **Auth Overhaul** │ ×". The value draws no
+ * glyph of its own: the field's icon is the chip's one picture. The field and the value are one
+ * button, opening the field's values; the × removes it. The icon is decorative: the button is
+ * named "Project Auth Overhaul", as its words.
  */
-function FilterRowChip({ field }: { field: ListFilterField }) {
+function FilterChip({ field }: { field: ListFilterField }) {
   return (
-    <span className={styles.rowChip} data-chip="" role="group" aria-label={`${field.label} filter`}>
+    <span className={styles.chip} data-chip="" role="group" aria-label={`${field.label} filter`}>
       <Searchable field={field}>
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <button type="button" className={styles.rowChipValue}>
-                <span className={styles.rowChipField}>
+              <button type="button" className={styles.chipValue}>
+                <span className={styles.chipSegment}>
                   {renderIcon(field.icon, 12)}
                   {field.label}
                 </span>{' '}
-                <span className={styles.rowChipLine} aria-hidden />
-                <FieldSummary field={field} className={styles.rowChipSummary} />
+                <span className={cn(styles.chipSegment, styles.chipSummary)}>
+                  <FieldSummary field={field} />
+                </span>
               </button>
             }
           />
@@ -335,44 +335,47 @@ function FilterRowChip({ field }: { field: ListFilterField }) {
           </DropdownMenuContent>
         </DropdownMenu>
       </Searchable>
-      <IconButton
-        size="sm"
-        tone="muted"
-        icon={Close}
-        label={`Remove ${field.label} filter`}
-        className={styles.rowChipRemove}
+      <button
+        type="button"
+        className={styles.chipRemove}
+        aria-label={`Remove ${field.label} filter`}
         onClick={() => (field.multiple ? field.onChange([]) : field.onChange(undefined))}
-      />
+      >
+        <Close size={12} aria-hidden />
+      </button>
     </span>
   );
 }
 
 /**
- * The filters that are set, on a row of their own under the views, only while any are: a chip
- * each, in the fields' order, then "+ Filter" (the Filter menu) and, at the row's end, "Clear".
- * The row wraps rather than hiding chips behind a count, so every filter is in view.
+ * The filters that are set, in a bar of their own under the views, only while any are: a band in
+ * the groups' colour (`group-band`) holding a chip each, in the fields' order, then "+" (the Filter menu) and,
+ * at the bar's end, "Clear". The chips wrap inside the band rather than hiding behind a count, so
+ * every filter is in view.
  */
 export function ListFilterRow({ fields, onClear }: ListFiltersProps) {
   const set = fields.filter((field) => valuesOf(field).length > 0);
   if (set.length === 0) return null;
   return (
-    <div role="group" aria-label="Filters" className={styles.filterRow}>
-      {set.map((field) => (
-        <FilterRowChip key={field.id} field={field} />
-      ))}
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <button type="button" className={styles.ghost}>
-              <Add size={12} aria-hidden /> Filter
-            </button>
-          }
-        />
-        <FilterMenuContent fields={fields} onClear={onClear} align="start" />
-      </DropdownMenu>
+    <div role="group" aria-label="Filters" className={styles.filterBar}>
+      <div className={styles.chips}>
+        {set.map((field) => (
+          <FilterChip key={field.id} field={field} />
+        ))}
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <button type="button" className={styles.barAdd} aria-label="Add filter">
+                <Add size={14} aria-hidden />
+              </button>
+            }
+          />
+          <FilterMenuContent fields={fields} onClear={onClear} align="start" />
+        </DropdownMenu>
+      </div>
       <button
         type="button"
-        className={cn(styles.ghost, styles.rowClear)}
+        className={styles.barClear}
         aria-label="Clear filters"
         onClick={onClear}
       >

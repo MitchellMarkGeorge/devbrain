@@ -40,16 +40,16 @@
   flex: none;
   flex-direction: column;
 }
-/* 16px in, so the current view's surface and the chips line up with the groups' bands */
+/* 8px in, as the list is: the current view's surface, Filter and Display, and the filters' bar end where the groups' bands do */
 .header > .toolbar {
-  padding-right: var(--space-4);
-  padding-left: var(--space-4);
+  padding-right: var(--space-2);
+  padding-left: var(--space-2);
 }
 .header[data-filtered] > .toolbar {
   padding-bottom: var(--space-2);
 }
 .filterRow {
-  padding: 0 var(--space-4) var(--space-3);
+  padding: 0 var(--space-2) var(--space-3);
 }
 .filterRow:empty {
   display: none;

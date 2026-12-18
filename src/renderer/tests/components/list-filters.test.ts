@@ -14,7 +14,7 @@ import {
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-// A list's filters: the row under the header with a chip for each one that is set, "+ Filter" and
+// A list's filters: the bar under the header with a chip for each one that is set, "+" and
 // Clear (`ListFilterRow`), and the Filter button, at the header's end beside Display, whose menu
 // adds and changes them.
 
@@ -114,13 +114,13 @@ describe('the filters’ row and the Filter button', () => {
       'Priority filter',
       'Link filter',
     ]);
-    // each chip's value and its ×, "+ Filter", Clear, then the Filter button at the toolbar's end
+    // each chip's value and its ×, "+", Clear, then the Filter button at the toolbar's end
     expect([...container.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
       'Priority Alpha, Beta',
       '',
       'Link Alpha +2',
       '',
-      ' Filter',
+      '',
       'Clear',
       'Filter',
     ]);
@@ -281,7 +281,7 @@ describe('ListFilterRow', () => {
     expect(container.innerHTML).toBe('');
   });
 
-  it('draws a chip for each filter that is set, then "+ Filter" and Clear', () => {
+  it('draws a chip for each filter that is set, then "+" and Clear', () => {
     const onClear = vi.fn();
     renderRow({ fields: [multi('Priority', ['a']), field('Due'), field('Link', 'b')], onClear });
     expect(chips().map((chip) => chip.getAttribute('aria-label'))).toEqual([
@@ -289,7 +289,8 @@ describe('ListFilterRow', () => {
       'Link filter',
     ]);
     const texts = [...container.querySelectorAll('button')].map((b) => b.textContent?.trim());
-    expect(texts).toEqual(['Priority Alpha', '', 'Link Beta', '', 'Filter', 'Clear']);
+    expect(texts).toEqual(['Priority Alpha', '', 'Link Beta', '', '', 'Clear']);
+    expect(container.querySelector('[aria-label="Add filter"]')).not.toBeNull();
     act(() => clear()!.click());
     expect(onClear).toHaveBeenCalledTimes(1);
   });
