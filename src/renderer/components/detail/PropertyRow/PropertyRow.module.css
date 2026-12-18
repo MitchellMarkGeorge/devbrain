@@ -116,6 +116,13 @@
   .rail[data-density='compact'] .group {
     gap: var(--space-1-5);
   }
+  /*
+   * with no card, a group's heading is a line of the column: the values' size, regular, in the
+   * secondary grey, so it reads as the section's title and the values under it as its text
+   */
+  .rail[data-surface='none'] .groupLabel {
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
   .rail > * + * {
     margin-top: var(--space-4);
     padding-top: var(--space-4);
@@ -294,15 +301,16 @@
   }
 
   /*
-   * plain values (a task page's rail): a pill among the values is its glyph and words alone, 13px
-   * in the text colour, with no capsule until it is pointed at or open, when it takes the hover
-   * fill. It keeps a pill's box, so its glyph sits where a read-only value's does (8px in), and it
+   * plain values (a task page's rail): a pill among the values is its glyph and words alone, a
+   * 16px glyph and 13px medium words in the text colour, 8px apart, with no capsule until it is
+   * pointed at or open, when it takes the hover fill. It keeps a pill's box, so its glyph sits where a read-only value's does (8px in), and it
    * keeps to the column, cutting its words with "…"
    */
   .plainValues [data-slot='badge'] {
     --badge-fill: transparent;
     --badge-edge: transparent;
     max-width: 100%;
+    gap: var(--space-2);
     height: var(--control-md);
     padding: 0 var(--space-2);
     /* a value reads as the text does; its name beside it is the secondary grey */
@@ -310,6 +318,7 @@
     box-shadow: var(--badge-ring);
     color: var(--foreground);
     font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
     line-height: var(--text-sm-leading);
   }
   .plainValues [data-slot='badge']:is(button, a, [role='button']):is(:hover, [data-popup-open]) {
@@ -317,13 +326,17 @@
     --badge-edge: transparent;
   }
   /*
-   * a value's glyph is the secondary grey beside its words, so the words lead and the column of
-   * glyphs reads as the rows' quiet labels. No specificity (`:where`): a glyph with a colour of
-   * its own keeps it (a status, a priority, a project's folder, a due date's tone)
+   * a value's glyph is 16px in its words' colour, so a set value's is the text's and an offer's
+   * the secondary grey: the column of glyphs says which rows hold something. A glyph with a colour
+   * of its own keeps it (a status, a priority, a project's folder, a due date's tone)
    */
-  :where(.plainValues [data-slot='badge']) > svg,
-  :where(.plainValues .plainValue) svg {
-    color: var(--muted-foreground);
+  .plainValues [data-slot='badge'] > svg,
+  .plainValues .plainValue svg {
+    width: var(--icon-md);
+    height: var(--icon-md);
+  }
+  .plainValues .plainGlyph {
+    color: inherit;
   }
   /*
    * a due date's tone (today, overdue) is on its glyph alone here: the words stay the text's, as
@@ -342,19 +355,23 @@
   .plainValues .plainValue[data-tone='overdue'] svg {
     color: var(--date-overdue);
   }
-  /* an unset one, offered in its row ("+ Add link"): the secondary grey until it has a value */
+  /* an unset one, offered in its row ("Add link"): the secondary grey, regular, until it has a
+     value */
   .plainValues [data-slot='badge'][data-empty] {
     --badge-foreground: var(--muted-foreground);
     color: var(--muted-foreground);
+    font-weight: var(--font-weight-normal);
   }
   .plainValues [data-slot='badge']:is(button, a, [role='button']):active {
     scale: none;
   }
   /* a read-only value beside them: the same size, its glyph where a pill's is */
   .plainValues .plainValue {
+    gap: var(--space-2);
     height: var(--control-md);
     padding: 0 var(--space-2);
     font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
     line-height: var(--text-sm-leading);
   }
   .plainValues .plainGlyph:empty {

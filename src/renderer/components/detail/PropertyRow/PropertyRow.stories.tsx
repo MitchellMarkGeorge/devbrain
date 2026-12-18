@@ -443,8 +443,9 @@ export const RailSynced: Story = {
  * A task page's rail, flush to the page with no card (`surface="none"`): "Properties" over its
  * values alone (`values="plain"`,
  * `names="hidden"`): no names beside them (they stay for a screen reader, and a value's tooltip
- * says its name), each value its glyph and words, in three lists 12px apart. An unset
- * property keeps its place as a quiet offer wearing its own glyph (`data-empty`), and "More" ends
+ * says its name), each value its 16px glyph and medium words, in three lists 12px apart, under a
+ * heading of the values' size. An unset property keeps its place as a quiet offer wearing its own
+ * glyph, both in the secondary grey and regular (`data-empty`), and "More" ends
  * the card. A value that opens what it names (the project) has its change button right
  * after it, shown while the row is pointed at or focused.
  */

@@ -200,7 +200,7 @@ export function PropertyGroup({
 }
 
 export interface PropertyValueProps extends ComponentPropsWithoutRef<'span'> {
-  /** its 12px glyph: a status or priority icon, a date's calendar */
+  /** its glyph, 12px (16px among a rail's `plain` values): a status or priority icon, a date's calendar */
   glyph?: IconSource;
   /** a due date's tone (`dueTone`): the value and its glyph in `date-overdue` or `date-today` */
   tone?: 'today' | 'overdue';
@@ -241,7 +241,7 @@ export interface PropertyListProps extends ComponentPropsWithoutRef<'dl'> {
    */
   layout?: 'rows' | 'stacked';
   /**
-   * `plain`: a pill among the values draws its glyph and words alone, 13px, with no capsule until
+   * `plain`: a pill among the values draws its 16px glyph and words alone, 13px medium, with no capsule until
    * it is pointed at or open (the hover fill), so a card of rows reads as a list of values, not a
    * stack of chips. A task page's rail. `pill` (the default) leaves the pills as they are
    */
