@@ -337,12 +337,6 @@
   .plainValues .plainGlyph {
     color: inherit;
   }
-  /* an event's bar, in place of a glyph: 16px tall, centred in the glyphs' 16px column, so its
-     words start where every value's do */
-  .plainValues [data-slot='badge'] > [data-slot='colour-bar'] {
-    --colour-bar-height: var(--icon-md);
-    margin-inline: calc((var(--icon-md) - 3px) / 2);
-  }
   /*
    * a due date's tone (today, overdue) is on its glyph alone here: the words stay the text's, as
    * every value's are, and the coloured calendar says it. The selectors are doubled to outrank the
