@@ -19,7 +19,10 @@
   max-height: none;
   padding: 0;
   overflow: hidden;
-  background: var(--canvas);
+  /* the column's fill: the canvas in light, a step under the white week; in dark the canvas is
+     black and would run into the backdrop, so the column takes a dialog's own fill, a step over
+     the week */
+  background: light-dark(var(--canvas), var(--dialog));
   translate: -50% -50%;
   transform-origin: center;
 }
