@@ -62,7 +62,11 @@
     align-items: flex-start;
     gap: var(--space-2);
     min-width: 0;
-    padding: var(--space-1-5);
+    /*
+     * as tall as a group's band (`group-height`) and rounded alike; the corners nest: the band's
+     * 8px less the 4px around a chip leaves the chip 4px
+     */
+    padding: var(--space-1);
     border-radius: var(--radius-lg);
     /* the groups' band under it: neutral, rounded alike, with no edge */
     background: var(--group-band);
@@ -72,7 +76,7 @@
     flex: 1;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1-5);
+    gap: var(--space-1) var(--space-1-5);
     min-width: 0;
   }
 
@@ -81,9 +85,9 @@
     display: inline-flex;
     align-items: stretch;
     max-width: 100%;
-    height: 26px;
+    height: var(--control-sm);
     overflow: hidden;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-check);
     background: var(--control-fill);
     box-shadow:
       inset 0 0 0 1px var(--control-edge),
@@ -147,7 +151,7 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 26px;
+    width: var(--control-sm);
     border: none;
     border-left: 1px solid var(--control-edge);
     background: none;
@@ -168,9 +172,9 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    height: 26px;
+    height: var(--control-sm);
     border: none;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-check);
     background: none;
     cursor: pointer;
     transition:
@@ -178,7 +182,7 @@
       color var(--duration-fast);
   }
   .barAdd {
-    width: 26px;
+    width: var(--control-sm);
     color: var(--muted-foreground);
   }
   .barClear {

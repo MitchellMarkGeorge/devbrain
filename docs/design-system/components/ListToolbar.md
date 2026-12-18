@@ -16,7 +16,7 @@ A row for choosing, and a row for what is chosen (audit **F7**):
   with their labels, "Filter" and "Display".
 - **`ListFilterRow`**: the filters that are set, in a bar of their own under the views, only
   while any are. The bar is a band in the groups' colour (`group-band`, no edge,
-  `radius-lg`, 6px of padding), so it reads with the group headings under it, holding a chip each, then "+" (the Filter menu, named "Add
+  `radius-lg`, 4px of padding, so one line of chips is `group-height` tall), so it reads with the group headings under it, holding a chip each, then "+" (the Filter menu, named "Add
   filter") and, at the bar's end, "Clear" in `foreground-strong` medium. The chips wrap inside the
   band rather than hiding behind a count, so the reason a list is short is always in view; "Clear"
   stays at the band's top.
@@ -24,8 +24,10 @@ A row for choosing, and a row for what is chosen (audit **F7**):
 ### The chip
 
 Squared, where the views, Filter, Display and the rows' pills are capsules, so the filters read as
-their own thing: 26px tall on the control surface, `radius-md`, in segments parted by 1px lines in
-`control-edge` its full height: "[icon] Priority │ **High** │ ×".
+their own thing: `control-sm` (24px) tall on the control surface, in segments parted by 1px lines
+in `control-edge` its full height: "[icon] Priority │ **High** │ ×". Its corners nest in the
+band's: `radius-lg` (8px) less the 4px around it is `radius-check` (4px), which "+" and "Clear"
+take too.
 
 - **The field:** its icon (`ListFilterField.icon`) at 12px in `muted-foreground` and its name in
   `foreground-strong`, regular weight, 4px apart, 8px in. Never cut.
@@ -35,7 +37,7 @@ their own thing: 26px tall on the control surface, `radius-md`, in segments part
 - **No operator.** A filter has no "is" or "is not", so the chip draws no word between the field
   and its value.
 - **Two targets:** the field and the value are one button opening the field's values; the × (a
-  26px segment) removes the filter. The chip is a group named "Priority filter", its button
+  24px segment) removes the filter. The chip is a group named "Priority filter", its button
   "Priority High" (its words: the icon is hidden), its × "Remove Priority filter".
 - Hovered, or while its menu is open, a segment takes `control-fill-hover`.
 
