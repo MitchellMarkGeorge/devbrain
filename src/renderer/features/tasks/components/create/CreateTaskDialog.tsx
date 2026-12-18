@@ -42,7 +42,7 @@ import type { ModalProps } from '@renderer/app/modals';
 import type { RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { defaultDueDate } from '@renderer/shared/lib/task-defaults';
-import { toDateString } from '@common/dates';
+import { fromDateString, toDateString } from '@common/dates';
 import { DayPill, TimePill } from '@renderer/features/calendar/components/pickers';
 import { onDay } from '@renderer/features/calendar/lib/planning';
 import { DatePill, PriorityPill, ProjectPill, StatusPill } from '../menus/pickers';
@@ -82,7 +82,10 @@ export interface CreateTaskDefaults {
 }
 
 export interface CreateTaskDialogProps extends ModalProps {
-  /** a subtask's dialog: "Subtask of" this task, which gives it its project and links */
+  /**
+   * a subtask's dialog: "Subtask of" this task, whose project, link and due date it starts with
+   * where the settings say a subtask takes them (`tasks.subtaskInherits`)
+   */
   parent?: TaskSummary;
   defaults?: CreateTaskDefaults;
   /** the task was created: "Open" in its toast */
@@ -91,12 +94,13 @@ export interface CreateTaskDialogProps extends ModalProps {
 
 /**
  * New task, or new subtask (Figma `7175:39512`, `7175:41654`): the title, a description, the
- * properties as pills (status, priority, due date, project; a subtask's parent instead of the
- * project), then "…" for the start date, time scheduled on the calendar (a row under the pills:
+ * properties as pills (a subtask's parent, then status, priority, due date, project), then "…" for the start date, time scheduled on the calendar (a row under the pills:
  * its day, start and end, and a × that takes it off; there from the start when the calendar
  * opened the dialog) and subtasks typed ahead. Its defaults come from the
- * settings (`tasks.defaultPriority`, `tasks.defaultDueDate`) and from where it was opened. The due
- * date is optional. ⌘↵ or Enter in the title creates it; with "Create more" on, the dialog stays
+ * settings (`tasks.defaultPriority`, `tasks.defaultDueDate`) and from where it was opened. A
+ * subtask starts with its parent's project and due date where `tasks.subtaskInherits` says it takes
+ * them, each changed or cleared like any other; its link is left to core, which gives it the
+ * parent's by the same setting. The due date is optional. ⌘↵ or Enter in the title creates it; with "Create more" on, the dialog stays
  * open, empty, for the next one, its scheduled time moved to follow the one just made.
  */
 export function CreateTaskDialog({
@@ -119,11 +123,26 @@ export function CreateTaskDialog({
   const [priority, setPriority] = useState<SettablePriority>(
     defaults.priority ?? settings?.tasks.defaultPriority ?? TaskPriority.LOW,
   );
-  const [dueDate, setDueDate] = useState<Date | null>(() =>
-    defaults.dueDate !== undefined
+  // a subtask's parent, read for what the subtask takes from it; its page or sheet, which opened
+  // the dialog, has read it already
+  const inherits = settings?.tasks.subtaskInherits;
+  const parentTask = useQuery({
+    ...trpc.tasks.get.queryOptions({ id: parent?.id as TaskId }),
+    enabled: parent !== undefined,
+  }).data;
+  // the due date picked (null: none); until one is, where it was opened from says it, then a
+  // subtask's parent (when it takes its due date), then the setting's default
+  const [pickedDue, setPickedDue] = useState<{ date: Date | null } | null>(null);
+  const [settingDue] = useState(() => defaultDueDate(settings?.tasks.defaultDueDate, now));
+  const parentDue = parent && inherits?.dueDate ? parentTask?.dueDate : undefined;
+  const dueDate = pickedDue
+    ? pickedDue.date
+    : defaults.dueDate !== undefined
       ? defaults.dueDate
-      : defaultDueDate(settings?.tasks.defaultDueDate, now),
-  );
+      : parentDue
+        ? fromDateString(parentDue)
+        : settingDue;
+  const setDueDate = (date: Date | null) => setPickedDue({ date });
   const [startDate, setStartDate] = useState<Date | null>(null);
   const [showStart, setShowStart] = useState(false);
   // the project picked, as its pill draws it; until one is, the default's (`defaults.projectId`),
@@ -133,8 +152,12 @@ export function CreateTaskDialog({
     ...trpc.projects.get.queryOptions({ id: defaults.projectId! }),
     enabled: !!defaults.projectId && picked === null,
   });
-  const projectId = picked ? (picked.project?.id ?? null) : (defaults.projectId ?? null);
-  const project = picked ? picked.project : (defaultProject.data ?? null);
+  // a subtask starts in its parent's project, when it takes it
+  const parentProject = parent && inherits?.project ? (parentTask?.project ?? null) : null;
+  const projectId = picked
+    ? (picked.project?.id ?? null)
+    : (defaults.projectId ?? parentProject?.id ?? null);
+  const project = picked ? picked.project : (defaultProject.data ?? parentProject);
   const [scheduled, setScheduled] = useState<ScheduledDraft | null>(defaults.scheduled ?? null);
   const [subtasks, setSubtasks] = useState<TaskDraft[]>([]);
   const [showSubtasks, setShowSubtasks] = useState(false);
@@ -164,7 +187,9 @@ export function CreateTaskDialog({
     };
     try {
       const task = parent
-        ? await ipc.tasks.createSubtask.mutate({ parentTaskId: parent.id, ...fields })
+        ? // the project as its pill shows it; the link is left out, so core gives it the parent's
+          // where the setting says so
+          await ipc.tasks.createSubtask.mutate({ parentTaskId: parent.id, ...fields, projectId })
         : await ipc.tasks.create.mutate({
             ...fields,
             projectId: projectId ?? undefined,
@@ -300,9 +325,7 @@ export function CreateTaskDialog({
                 />
               )}
               <DatePill value={dueDate} onChange={setDueDate} prefix="Due" />
-              {!parent && (
-                <ProjectPill value={project} onChange={(next) => setPicked({ project: next })} />
-              )}
+              <ProjectPill value={project} onChange={(next) => setPicked({ project: next })} />
             </CreateDialogProperties>
             {scheduled && (
               <CreateDialogFieldList>
@@ -354,7 +377,11 @@ export function CreateTaskDialog({
                     placeholder="Subtask title"
                     description={false}
                     inDialog
-                    defaults={{ dueDate: dueDate ? toDateString(dueDate) : null }}
+                    // each starts with this task's due date, where a subtask takes its parent's
+                    defaults={{
+                      dueDate:
+                        dueDate && inherits?.dueDate !== false ? toDateString(dueDate) : null,
+                    }}
                     onAdd={(draft) => setSubtasks((list) => [...list, draft])}
                   />
                 }

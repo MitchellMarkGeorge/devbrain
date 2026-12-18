@@ -494,19 +494,16 @@ describe('read-only guards — links on synced rows', () => {
     expect(updated.linkedNoteId).toBe(note.id);
   });
 
-  it('still makes local and detached subtasks inherit links', async () => {
+  it('lets local and detached subtasks set their own links too', async () => {
     const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
     const local = tasks.createSubtask(parent.id, { title: 'Local' });
     const detached = insertChild(parent.id, 'Detached');
     link(detached, LinkState.DETACHED);
     const note = await notes.createNote({ title: 'Note' });
 
-    expect(() => tasks.updateLinks(local.id, { linkedNoteId: note.id })).toThrow(
-      'Subtasks inherit link context',
-    );
-    expect(() => tasks.updateLinks(detached, { linkedNoteId: note.id })).toThrow(
-      'Subtasks inherit link context',
-    );
+    expect(tasks.updateLinks(local.id, { linkedNoteId: note.id }).linkedNoteId).toBe(note.id);
+    expect(tasks.updateLinks(detached, { linkedNoteId: note.id }).linkedNoteId).toBe(note.id);
+    expect(tasks.getById(parent.id).linkedNoteId).toBeNull();
   });
 });
 

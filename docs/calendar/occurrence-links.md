@@ -323,9 +323,10 @@ unlinked. The notes and tasks are named by id, and the renderer refetches notes 
   the occurrence can't get an override or be cancelled in between. `notes.list` and `tasks.list`
   filter by a ref, normalized as it is stored.
 - A Google series is linked like a local one: a link doesn't edit the event.
-- A local subtask takes its parent's links when it is created or demoted, and can't set its own;
-  re-linking a local task (Link to, Move here) gives its whole subtree the new links. A synced
-  task's subtasks carry their own.
+- Every task carries its own link, a subtask included. A local subtask made without one takes its
+  parent's where the `tasks.subtaskInherits.link` setting says so (as a task made a subtask does,
+  where it has none), and it is the subtask's own from then on: re-linking a task (Link to, Move
+  here) changes that task alone.
 - The shared types (`Note`, `Task`, a note mention's source) carry `linkedEventOriginalStart`, and a
   note's or task's `link` summary (`eventLinkSummaries`, `core/shared/summaries.ts`) names the
   instance: an override's id, title and start when it has one, else the series at the occurrence,
@@ -485,8 +486,8 @@ cancelled.
   Linked tasks, on an occurrence still to come that isn't cancelled. Its tasks are those of
   `occurrenceBefore`'s occurrence not started or in progress (`tasks.list` by ref, `excludeClosed`).
   The day is where that occurrence is now and opens it. Move here links each to this occurrence
-  (one `tasks.updateLinks` per task; a task that fails shows the error toast and stays). A local
-  subtask is neither counted nor moved: it takes its parent's link, which core gives it.
+  (one `tasks.updateLinks` per task; a task that fails shows the error toast and stays). A
+  subtask linked to that occurrence is counted and moved as any task is: its link is its own.
 - `Screens/Meeting series` in Storybook draws the sheet from the built components.
 
 ## Overrides follow their series

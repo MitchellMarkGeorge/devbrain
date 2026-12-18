@@ -32,7 +32,7 @@ import { useModals } from '@renderer/app/modals';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { useScheduleTime } from '../../hooks/use-schedule-time';
-import { canLinkTask, useSetTaskLink, type AddingProperty } from './TaskProperties';
+import { useSetTaskLink, type AddingProperty } from './TaskProperties';
 import { taskNoteQuery, useAddTaskNote } from '../sections/TaskNoteSection';
 
 /**
@@ -114,7 +114,7 @@ function convertDescription(
  * The task page's "…" menu, in the README's order: Convert to project (after a confirmation, then
  * opens the project), Schedule time… (opens the dialog that schedules time for the task, a synced one too), Add
  * task note (while it has none; then opens it), Link
- * to… (disabled on a local subtask, which takes its parent's links),
+ * to… (a subtask's link is its own),
  * Make subtask of… (or Make top-level task), Duplicate (⌘D, then
  * opens the copy), Copy as Markdown, the provider's items for a synced or detached task (Open in
  * Linear, Copy Linear URL, Detach or Reattach), then Move to trash. A synced task can't be
@@ -216,10 +216,10 @@ export function TaskDetailMenu({
       <DropdownMenuItem icon={Projects} disabled={synced} onClick={() => onAdd('project')}>
         Change project…
       </DropdownMenuItem>
-      <DropdownMenuItem icon={LinkTo} disabled={!canLinkTask(task)} onClick={() => onAdd('event')}>
+      <DropdownMenuItem icon={LinkTo} onClick={() => onAdd('event')}>
         {linked ? 'Change link…' : 'Link to…'}
       </DropdownMenuItem>
-      {linked && canLinkTask(task) && (
+      {linked && (
         <DropdownMenuItem icon={Close} onClick={() => void setLink(null)}>
           Remove link
         </DropdownMenuItem>

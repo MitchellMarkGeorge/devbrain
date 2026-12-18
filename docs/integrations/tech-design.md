@@ -51,7 +51,7 @@ The facts from the codebase, before integrations, that shaped the design. Core a
 | Open workspaces   | `WorkspaceService` holds one `currentWorkspace`                                                             | Sync runs only for the open workspace.                                                                  |
 | Tasks             | `dueDate` is `NOT NULL`; statuses are NOT_STARTED, IN_PROGRESS, COMPLETED; priorities are LOW, MEDIUM, HIGH | Due date must become nullable. Linear's richer states and priorities need a mapping plus the raw label. |
 | Subtasks          | `createSubtask` and `demoteTask` allow one level only                                                       | Depth guards must apply to local tasks only.                                                            |
-| Task links        | One of `linkedEventId` or `linkedNoteId`; subtasks inherit the parent's links                               | Links are local-owned fields that sync must never overwrite.                                            |
+| Task links        | One of `linkedEventId` or `linkedNoteId`; every task carries its own, a subtask included                    | Links are local-owned fields that sync must never overwrite.                                            |
 | Projects          | `dueDate` is `NOT NULL`; four statuses                                                                      | Same nullability change. Linear project states map onto the four.                                       |
 | Events            | `reccurrenceRule` stores RFC 5545 lines, chosen to match Google Calendar; no `archivedAt`, deletes are hard | A series maps directly. Removal needs a soft state on the link row.                                     |
 | Search            | FTS5 `search_index`; services call `indexTask`, `indexEvents` and friends explicitly                        | The sync writer must index what it upserts and remove what it deletes.                                  |
@@ -457,17 +457,17 @@ The reconcile pass checks mirrored project ids as well as issue ids, so a projec
 - The two never mix. A synced task has no local children and no local parent: `createSubtask`, `demoteTask` and `promoteSubtask` reject synced rows.
 - A detached task follows the local rules from then on, with the subtree it carried over from Linear.
 
-| Operation                      | Local                                                | Synced                                  | Detached      |
-| ------------------------------ | ---------------------------------------------------- | --------------------------------------- | ------------- |
-| `createSubtask` (as parent)    | Any depth; the child inherits context                | Rejected                                | Same as local |
-| `updateTask`, `updateStatus`   | Allowed                                              | Rejected                                | Allowed       |
-| `updateProject`                | Allowed, on subtasks too                             | Rejected; the project follows Linear    | Same as local |
-| `updateLinks`                  | Top-level only; subtasks inherit the parent's links  | Allowed, on subtasks too                | Same as local |
-| `promoteSubtask`, `demoteTask` | Allowed; never under the task's own subtree          | Rejected                                | Same as local |
-| `archiveTask`                  | Archives the task, its whole subtree and their notes | Rejected; detach first                  | Same as local |
-| Removal by sync                | n/a                                                  | Archives that task only, link `removed` | Never         |
+| Operation                      | Local                                                                  | Synced                                  | Detached      |
+| ------------------------------ | ---------------------------------------------------------------------- | --------------------------------------- | ------------- |
+| `createSubtask` (as parent)    | Any depth; the child starts with the parent's context, by the settings | Rejected                                | Same as local |
+| `updateTask`, `updateStatus`   | Allowed                                                                | Rejected                                | Allowed       |
+| `updateProject`                | Allowed, on subtasks too                                               | Rejected; the project follows Linear    | Same as local |
+| `updateLinks`                  | Allowed, on subtasks too                                               | Allowed, on subtasks too                | Same as local |
+| `promoteSubtask`, `demoteTask` | Allowed; never under the task's own subtree                            | Rejected                                | Same as local |
+| `archiveTask`                  | Archives the task, its whole subtree and their notes                   | Rejected; detach first                  | Same as local |
+| Removal by sync                | n/a                                                                    | Archives that task only, link `removed` | Never         |
 
-Context differs by kind. A local subtask copies its parent's project, note link and event link when it is created or demoted; a demoted task's whole subtree takes them on. Its links stay its parent's: it can't set its own (`updateLinks` refuses), and re-linking a local task gives its whole subtree the new links. Its project is its own after that: `updateProject` moves just that task, so a local subtree can span projects, as a Linear one can (and a detached one may already). A synced task carries its own: the project is Linear's for that issue (so a sub-issue can sit in a different project from its parent, and never in a local or detached one), and its note and event links are set per task. A local subtask created without a due date takes its parent's, if the parent has one. Due dates are optional for every kind.
+Context is each task's own. A local subtask made without a project, a link or a due date takes its parent's, each where the `tasks.subtaskInherits` setting says so (all three by default; `createSubtask` also takes them as options, null for none). A demoted task keeps its own project and link, and takes the new parent's only where it has none, by the same setting; its subtasks are left as they are. After that they are the subtask's own: `updateProject` and `updateLinks` change just that task, so a local subtree can span projects and links, as a Linear one can (and a detached one may already). A synced task carries its own: the project is Linear's for that issue (so a sub-issue can sit in a different project from its parent, and never in a local or detached one), and its note and event links are set per task. Due dates are optional for every kind.
 
 **Read-only enforcement.** Enforced in the service layer, not only the UI.
 
@@ -478,7 +478,7 @@ Context differs by kind. A local subtask copies its parent's project, note link 
 | Attach a task note, favourite                                                                  | Allowed                           |
 | `archiveTask`                                                                                  | Rejected. Detach first            |
 
-Local subtasks inherit links from their parent. External subtasks do not; each carries its own links.
+Local and external subtasks alike carry their own links.
 
 **Description.** Linear descriptions are Markdown and are stored as is. They render read-only. DevBrain-only syntax such as local links is never sent anywhere, which is one reason write-back is out of scope.
 
@@ -1253,7 +1253,7 @@ Resolved on 6 October 2026 and recorded in the provider reference: Linear PKCE, 
 
 - [ ] Does background sync need to continue when the window is closed but the app is running (macOS)?
 - [ ] Add a time-zone column to `events` now, or keep the series time zone in link metadata for v1?
-- [ ] A local subtask copies its parent's project and links once, at creation or demotion; `updateProject` and `updateLinks` on the parent leave existing subtasks as they were, and the subtasks cannot be changed on their own. Intended, or should a parent's change carry to its subtasks? This predates integrations.
+- [x] A local subtask copies its parent's project and links once, at creation (by the `tasks.subtaskInherits` setting); `updateProject` and `updateLinks` on the parent leave existing subtasks as they were, and each subtask changes its own. Decided: a parent's change does not carry to its subtasks.
 
 * [ ] Revisit later: redact secrets by type. Credentials are plain objects today, so logging one prints its tokens; the only guard is the rule never to log them. A `Secret` class would hold each value in a `#private` field, expose it only through `reveal()`, and return `[redacted]` from `toJSON` and the `util.inspect` hook. Credential fields and `Auth.authorization` would be typed `Secret`, so `JSON.stringify`, `util.inspect`, spreads and `structuredClone` can never print a token, and every read of a raw value is an explicit, greppable `reveal()`. Patching `toJSON` onto plain objects was tried in feature 6 and dropped: it is invisible in the types and lost on any copy.
 * [ ] Revisit later: `SyncWriter` writes entity tables directly, alongside `TaskService` and `ArchiveService`. Should row writes be unified, through per-entity stores or service-owned row writers?

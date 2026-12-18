@@ -45,7 +45,7 @@ import { useCommandShortcut, type ListPicker } from '@renderer/keyboard';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { toPickerProject, useProjectChoices } from '../../hooks/use-project-options';
 import { usePickDate } from '../../hooks/use-pick-date';
-import { canLinkTask, useSetTaskLink } from '../detail/TaskProperties';
+import { useSetTaskLink } from '../detail/TaskProperties';
 import { TaskLinkSubmenu } from '../detail/TaskLinkPicker';
 import { isSynced } from '../../api/queries';
 import type { TaskActions } from '../../hooks/use-task-actions';
@@ -314,7 +314,7 @@ export function TaskMenuItems({ task, actions, onOpen, subtasks }: TaskMenuItems
         disabled={synced}
         onPick={(projectId) => actions.setProject(tasks, projectId)}
       />
-      {canLinkTask(task) && <TaskLinkSubmenu task={task} onPick={(link) => void setLink(link)} />}
+      <TaskLinkSubmenu task={task} onPick={(link) => void setLink(link)} />
       <DropdownMenuSeparator />
       <DropdownMenuItem
         icon={Favorite}

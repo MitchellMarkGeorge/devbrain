@@ -17,7 +17,7 @@ import type { TaskRecord } from './task-format';
 
 export interface TaskImportContext {
   // for a top-level task without one, as the create dialog fills it in (none when the setting is
-  // "none"); a subtask without one takes its parent's
+  // "none"); a subtask without one takes its parent's, where the subtask settings say so
   defaultDueDate: DateString | undefined;
   defaultPriority: SettablePriority;
   // the active projects by matchKey(title)
@@ -96,10 +96,11 @@ function dateField(raw: string | null, column: string): Checked<DateString | und
  *    link that is not http(s), or a title or description over its limit is an error.
  *
  * A missing status is not started, a missing priority (or "none") the default priority, and a missing due
- * date the default due date (a subtask's, its parent's). A project is matched by title; when no
- * project, or more than one, has that title, the task is imported without one and a warning says
- * so. A subtask takes its top-level task's project, as every local subtask does. The subtasks of a
- * row that is not imported are skipped.
+ * date the default due date. A project is matched by title; when no project, or more than one, has
+ * that title, the task is imported without one and a warning says so. A subtask's project is its
+ * own, matched the same way. A subtask without a project or a due date takes its parent's where
+ * the subtask settings say a new subtask does (TaskService.createTaskTrees), else none. The
+ * subtasks of a row that is not imported are skipped.
  */
 export function planTaskImport(roots: TaskRecord[], context: TaskImportContext): TaskImportPlan {
   const plan: TaskImportPlan = { trees: [], skipped: [], errors: [], warnings: [] };
@@ -122,7 +123,7 @@ export function planTaskImport(roots: TaskRecord[], context: TaskImportContext):
   const fields = (
     record: TaskRecord,
     isRoot: boolean,
-  ): Checked<CreateSubtaskTreeOptions & { projectId?: ProjectId }> => {
+  ): Checked<CreateSubtaskTreeOptions & { projectId?: ProjectId | null }> => {
     const { fields } = record;
     const title = fields.title?.trim();
     if (!title) return { error: 'Title is missing' };
@@ -154,13 +155,16 @@ export function planTaskImport(roots: TaskRecord[], context: TaskImportContext):
       }
     }
 
-    let projectId: ProjectId | undefined;
-    if (isRoot && fields.project !== null) {
+    // left out, a top-level task has none and a subtask what createTaskTrees gives it
+    let projectId: ProjectId | null | undefined;
+    if (fields.project !== null) {
       const name = fields.project.trim();
       const matches = context.projectsByTitle.get(matchKey(name)) ?? [];
       if (matches.length === 1) {
         [projectId] = matches;
       } else {
+        // none, as the warning says: a subtask doesn't take its parent's in place of the one named
+        if (!isRoot) projectId = null;
         const why = matches.length === 0 ? 'No project is' : `${matches.length} projects are`;
         plan.warnings.push(issue(record, `${why} named "${name}"; imported without a project`));
       }
@@ -208,7 +212,8 @@ export function planTaskImport(roots: TaskRecord[], context: TaskImportContext):
 
   for (const root of roots) {
     const tree = visit(root, true);
-    if (tree !== null) plan.trees.push(tree);
+    // a top-level task's project is one matched or left out, never null
+    if (tree !== null) plan.trees.push({ ...tree, projectId: tree.projectId ?? undefined });
   }
   for (const list of [plan.skipped, plan.errors, plan.warnings]) list.sort((a, b) => a.row - b.row);
   return plan;

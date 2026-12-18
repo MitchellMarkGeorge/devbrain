@@ -95,7 +95,8 @@ export class Workspace {
     options: WorkspaceOptions,
   ) {
     this.notes = new NoteService(db, info.path, options.logger);
-    this.tasks = new TaskService(db);
+    const taskDefaults = options.taskDefaults ?? (() => FALLBACK_TASK_DEFAULTS);
+    this.tasks = new TaskService(db, () => taskDefaults().subtaskInherits);
     this.projects = new ProjectService(db, this.tasks);
     // a read of a range before what synced calendars mirror fetches it first; eventFetcher is
     // built with the integration services below, before any read can run
@@ -114,7 +115,7 @@ export class Workspace {
       tasks: this.tasks,
       notes: this.notes,
       projects: this.projects,
-      taskDefaults: options.taskDefaults ?? (() => FALLBACK_TASK_DEFAULTS),
+      taskDefaults,
     });
     // the user's own writes; SyncWriter indexes what sync writes. An archived row stays out of
     // search when it is written; restoring it brings it back. A delete drops every row it removed,

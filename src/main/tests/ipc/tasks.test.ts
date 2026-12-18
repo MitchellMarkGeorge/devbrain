@@ -303,6 +303,54 @@ describe('tasks', () => {
     });
   });
 
+  it('gives a new subtask what the settings say it takes from its parent, and what it is sent', async () => {
+    const ws = workspace();
+    const project = ws.projects.createProject({ title: 'Launch', dueDate: DUE });
+    const other = ws.projects.createProject({ title: 'Other', dueDate: DUE });
+    const note = await ws.notes.createNote({ title: 'Plan' });
+    const parent = ws.tasks.createTask({
+      title: 'Parent',
+      dueDate: DUE,
+      projectId: project.id,
+      linkedNoteId: note.id,
+    });
+    const create = async (input: object) =>
+      dataOf(await mutate<Task>('tasks.createSubtask', { parentTaskId: parent.id, ...input }));
+
+    // all three, until the settings say otherwise
+    expect(await create({ title: 'Takes all' })).toMatchObject({
+      projectId: project.id,
+      linkedNoteId: note.id,
+      dueDate: DUE,
+    });
+
+    dataOf(
+      await mutate('settings.set', { path: 'settings.tasks.subtaskInherits.link', value: false }),
+    );
+    dataOf(
+      await mutate('settings.set', {
+        path: 'settings.tasks.subtaskInherits.dueDate',
+        value: false,
+      }),
+    );
+    expect(await create({ title: 'Takes the project' })).toMatchObject({
+      projectId: project.id,
+      linkedNoteId: null,
+      dueDate: null,
+    });
+    // its own, whatever the settings say; null for none
+    expect(
+      await create({ title: 'Own', projectId: other.id, linkedNoteId: note.id }),
+    ).toMatchObject({ projectId: other.id, linkedNoteId: note.id });
+    const none = await create({ title: 'None', projectId: null });
+    expect(none.projectId).toBeNull();
+
+    // and its link is its own to change
+    expect(
+      dataOf(await mutate<Task>('tasks.updateLinks', { id: none.id, linkedNoteId: note.id })),
+    ).toMatchObject({ linkedNoteId: note.id });
+  });
+
   it('sets the favorite to the state asked for, sending nothing when it already is', async () => {
     const { id } = workspace().tasks.createTask({ title: 'Star me', dueDate: DUE });
 

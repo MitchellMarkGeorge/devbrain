@@ -42,7 +42,11 @@ function workspaceAt(workspacePath: string, database = createDb()) {
     tasks: new TaskService(database),
     notes: n,
     projects: p,
-    taskDefaults: () => ({ defaultDueDate: 'today', defaultPriority: TaskPriority.LOW }),
+    taskDefaults: () => ({
+      defaultDueDate: 'today',
+      defaultPriority: TaskPriority.LOW,
+      subtaskInherits: { project: true, link: true, dueDate: true },
+    }),
     now: () => NOW,
   });
   return { db: database, notes: n, projects: p, transfer: service };

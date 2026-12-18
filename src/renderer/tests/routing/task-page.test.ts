@@ -1098,6 +1098,32 @@ describe('the task page', () => {
     );
   });
 
+  it('starts a new subtask without its parent’s due date when the setting says so', async () => {
+    const lone = fakeTask('tsk_lone', 'Lone task', { dueDate: '2026-06-24' as never });
+    const main = mainWith(new FakeTasks([lone]));
+    main.taskSettings.subtaskInherits = { project: true, link: true, dueDate: false };
+    const app = startApp(main, { url: `/app/${WORK}/tasks/${lone.id}` });
+    await eventually(() => expect(byText(app.container, 'button', 'Add subtask')).not.toBeNull());
+    click(byText(app.container, 'button', 'Add subtask'));
+    let input: HTMLInputElement | null = null;
+    await eventually(() => {
+      input = app.container.querySelector<HTMLInputElement>('input[aria-label="Subtask title"]');
+      expect(input).not.toBeNull();
+    });
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    setValue.call(input, 'First step');
+    input!.dispatchEvent(new Event('input', { bubbles: true }));
+    input!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
+    // no project or link is sent: core gives it the parent's by the same settings
+    await eventually(() =>
+      expect(main.callsTo('tasks.createSubtask').map((call) => call.input)).toEqual([
+        { parentTaskId: lone.id, title: 'First step', priority: TaskPriority.LOW, dueDate: null },
+      ]),
+    );
+  });
+
   it('acts in the workspace in New task’s description and the composer’s, as in the page’s', async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
@@ -1537,23 +1563,21 @@ describe('the task page', () => {
       await eventually(() => expect(document.body.textContent).toContain('Copied'));
     });
 
-    it('can’t link a local subtask, which takes its parent’s links', async () => {
+    it('links a subtask as any task: its link is its own', async () => {
       const app = startApp(mainWith(store()), { url: `/app/${WORK}/tasks/${subtask.id}` });
       await eventually(() => expect(app.text()).toContain('Mobile fallback'));
-      // the rail's "+ Add" offers no link; a pull request is in it
+      // the rail's "+ Add" offers a link
       click(app.container.querySelector('[aria-label="Properties"] [aria-label="Add property"]'));
-      await menuItem('Pull request');
-      expect(
-        [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent),
-      ).not.toContain('Event or note');
+      await menuItem('Event or note');
       document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      // nor does the "…" menu
+      // and so does the "…" menu
       (document.querySelector('[aria-label="More actions"]') as HTMLElement).click();
       await eventually(() => {
         const item = [...document.querySelectorAll('[role="menuitem"]')].find((element) =>
           element.textContent?.startsWith('Link to…'),
         );
-        expect(item?.getAttribute('aria-disabled')).toBe('true');
+        expect(item).toBeDefined();
+        expect(item?.getAttribute('aria-disabled')).not.toBe('true');
       });
     });
 

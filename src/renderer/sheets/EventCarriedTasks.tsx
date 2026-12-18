@@ -6,7 +6,6 @@ import type { Event, OriginalStart } from '@common/types';
 import { CarriedTasksLine, useFormat } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { eventInstanceQuery } from '@renderer/shared/api/events';
-import { canLinkTask } from '@renderer/features/tasks/components/detail/TaskProperties';
 import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions';
 import type { SeriesOccurrence } from '@renderer/features/calendar/lib/occurrence';
 
@@ -37,9 +36,8 @@ export function carriedTasksQuery(seriesId: EventId, before: OriginalStart | und
  * (`occurrenceBefore`); its tasks are read by its ref, those not started or in progress and not
  * archived. The day is where that occurrence is now (`events.getInstance`: an override's own day),
  * and opens it; Move here links them to this one. Nothing on an occurrence under way or past, or
- * when the one before left nothing open. A local subtask takes its parent's link, so it is
- * neither counted nor moved on its own: Move here re-links its parent, and core gives the parent's
- * new link to its subtasks (TaskService.updateLinks).
+ * when the one before left nothing open. A subtask's link is its own, so one linked to that
+ * occurrence is counted and moved as any task is.
  */
 export function EventCarriedTasks({
   series,
@@ -69,7 +67,7 @@ export function EventCarriedTasks({
     ...eventInstanceQuery({ eventId: series.id, originalStart: before ?? null }),
     enabled: before !== undefined,
   });
-  const open = (tasks.data?.items ?? []).filter(canLinkTask);
+  const open = tasks.data?.items ?? [];
   if (before === undefined || open.length === 0 || !instance.data) return null;
   return (
     <CarriedTasksLine

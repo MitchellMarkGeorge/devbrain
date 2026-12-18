@@ -73,6 +73,46 @@ export function TasksSettings() {
           />
         </SettingsGroup>
       </SettingsSection>
+      <SettingsSection
+        title="New subtasks"
+        description="What a subtask starts with from its parent. You can change each on the subtask afterwards."
+      >
+        <SettingsGroup>
+          <SettingsRow
+            label="Project"
+            description="Put a new subtask in its parent’s project."
+            control={
+              <SettingSwitch
+                label="Subtasks take their parent’s project"
+                checked={tasks.subtaskInherits.project}
+                onChange={(value) => set({ path: 'settings.tasks.subtaskInherits.project', value })}
+              />
+            }
+          />
+          <SettingsRow
+            label="Linked event or note"
+            description="Link a new subtask to the event or note its parent is linked to."
+            control={
+              <SettingSwitch
+                label="Subtasks take their parent’s link"
+                checked={tasks.subtaskInherits.link}
+                onChange={(value) => set({ path: 'settings.tasks.subtaskInherits.link', value })}
+              />
+            }
+          />
+          <SettingsRow
+            label="Due date"
+            description="Give a new subtask its parent’s due date."
+            control={
+              <SettingSwitch
+                label="Subtasks take their parent’s due date"
+                checked={tasks.subtaskInherits.dueDate}
+                onChange={(value) => set({ path: 'settings.tasks.subtaskInherits.dueDate', value })}
+              />
+            }
+          />
+        </SettingsGroup>
+      </SettingsSection>
       <SettingsSection title="Lists">
         <SettingsGroup>
           <SettingsRow

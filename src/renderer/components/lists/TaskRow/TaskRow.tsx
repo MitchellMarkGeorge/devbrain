@@ -112,7 +112,7 @@ export interface TaskRowProps extends Omit<ComponentProps<'div'>, 'onSelect' | '
   /**
    * shows the task's linked event or note pill: the default, except on a `compact` row, which
    * leaves it out unless this is `true` (a task page's Subtasks). The task sheet's narrow Subtasks
-   * section leaves it out: a subtask shares its parent's link, which the sheet already shows.
+   * section leaves it out: its column has no room for it.
    */
   showLink?: boolean;
   /**

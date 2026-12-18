@@ -34,14 +34,21 @@ export interface CreateSubTaskOptions {
   description?: string;
   priority?: SettablePriority;
   status?: TaskStatus;
-  // left out, the parent's; null, none
+  // Each of these left out: the parent's, where the subtask settings say a subtask takes it
+  // (SubtaskInheritance), else none. Null: none. Given: the subtask's own.
   dueDate?: DateString | null;
+  projectId?: ProjectId | null;
+  // the link, as on a task: an event (with its instance's original start) or a note, not both.
+  // Either one given or null says the subtask's link, and the parent's is not taken
+  linkedEventId?: EventId | null;
+  linkedEventOriginalStart?: OriginalStart;
+  linkedNoteId?: NoteId | null;
   startDate?: DateString;
   pullRequestUrl?: string;
 }
 
-// A task and its subtasks, at any depth, for createTaskTrees. Each subtask takes its root's project
-// and links, and its parent's due date when it has none, as createSubtask does.
+// A task and its subtasks, at any depth, for createTaskTrees. Each subtask takes from its parent
+// what it is made without, as createSubtask does.
 export interface CreateTaskTreeOptions extends CreateTaskOptions {
   subtasks?: CreateSubtaskTreeOptions[];
 }

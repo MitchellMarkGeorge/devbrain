@@ -58,7 +58,7 @@ is optional, and `subtasks` can nest.
   task whose project isn't found (or matches more than one) is imported without one, and the
   summary says so.
 - **Empty fields get your defaults**: no due date takes the **Default due date** (a subtask takes
-  its parent's), no priority the **Default priority**, and no status is Not started.
+  its parent's, as a new subtask does), no priority the **Default priority**, and no status is Not started.
 - **Rows with an error are skipped**, and the rest are imported: an unknown status or priority, a
   date that isn't `YYYY-MM-DD`, a pull request link that isn't a web address, a missing title, or a
   `parent_id` that loops. The summary lists every skipped row by number, so you can fix them and

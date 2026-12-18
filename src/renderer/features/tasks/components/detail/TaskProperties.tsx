@@ -120,14 +120,6 @@ export function useMakeSubtask(task: Pick<Task, 'id'>) {
       .catch((error: unknown) => showError(error, 'Couldn’t make it a subtask'));
 }
 
-/**
- * Whether the task can be linked to an event or note: core refuses a local subtask, which takes
- * its parent's (`tasks.updateLinks`); a synced subtask carries its provider's.
- */
-export function canLinkTask(task: Pick<Task, 'parentTaskId' | 'external'>): boolean {
-  return task.parentTaskId === null || isSynced(task);
-}
-
 // an event a picker listed, as the instance a link to it names, to draw while
 // `events.getInstance` loads: a series at the meeting picked
 function listedInstance(
@@ -514,8 +506,8 @@ export type AddingProperty =
  * picker open until it is picked or dismissed. A synced task's own fields are words
  * (`PropertyValue`). The project, the link, the parent and the pull request open on a click; the
  * page's "…" menu changes them, putting their pickers on their pills (`adding`). A synced task's
- * "+ Add" offers only what is DevBrain's (its time and its link); a local subtask takes its
- * parent's links, so it offers none.
+ * "+ Add" offers only what is DevBrain's (its time and its link). A subtask's link is its own, set
+ * and changed as any task's.
  */
 export function useTaskPills({
   task,
@@ -723,7 +715,7 @@ export function useTaskPills({
           (item.key === 'project' && own && !project) ||
           (item.key === 'schedule' && !trashed && !scheduled) ||
           (item.key === 'parent' && own && !parent) ||
-          (item.key === 'event' && !linked && canLinkTask(task)) ||
+          (item.key === 'event' && !linked) ||
           (item.key === 'pull-request' && own && !task.pullRequestUrl) ||
           (item.key === 'task-note' && taskNote.isSuccess && taskNote.data.items.length === 0),
       ).map((item) => (item.key === 'event' ? { ...item, label: 'Event or note' } : item));
@@ -857,7 +849,7 @@ export function useTaskPills({
      */
     change: {
       project: !trashed && !synced && project ? () => setAdding('project') : undefined,
-      link: !trashed && linked && canLinkTask(task) ? () => setAdding('event') : undefined,
+      link: !trashed && linked ? () => setAdding('event') : undefined,
       pullRequest:
         !trashed && !synced && task.pullRequestUrl ? () => setAdding('pull-request') : undefined,
     },
