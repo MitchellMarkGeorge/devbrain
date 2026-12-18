@@ -63,11 +63,11 @@
     gap: var(--space-2);
     min-width: 0;
     /*
-     * as tall as a group's band (`group-height`); the corners nest: a chip is a capsule (12px), and
-     * the 4px around it makes the band's 16px, which holds when the chips wrap
+     * as tall as a group's band (`group-height`); the corners nest: a chip's 8px and the 4px
+     * around it make the band's 12px
      */
     padding: var(--space-1);
-    border-radius: var(--radius-2xl);
+    border-radius: var(--radius-xl);
     /* the groups' band under it: neutral, rounded alike, with no edge */
     background: var(--group-band);
   }
@@ -80,14 +80,14 @@
     min-width: 0;
   }
 
-  /* a chip: the control surface as a capsule, in segments parted by lines its full height */
+  /* a chip: the control surface, rounded as a row is, in segments parted by lines its full height */
   .chip {
     display: inline-flex;
     align-items: stretch;
     max-width: 100%;
     height: var(--control-sm);
     overflow: hidden;
-    border-radius: var(--radius-full);
+    border-radius: var(--radius-lg);
     background: var(--control-fill);
     box-shadow:
       inset 0 0 0 1px var(--control-edge),
@@ -135,10 +135,6 @@
   .chipSegment:first-child > svg {
     color: var(--muted-foreground);
   }
-  /* 2px more at the capsule's rounded ends */
-  .chipSegment:first-child {
-    padding-left: calc(var(--space-2) + var(--space-0-5));
-  }
   .chipSegment + .chipSegment {
     border-left: 1px solid var(--control-edge);
   }
@@ -155,8 +151,7 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    width: calc(var(--control-sm) + var(--space-0-5));
-    padding: 0 var(--space-0-5) 0 0;
+    width: var(--control-sm);
     border: none;
     border-left: 1px solid var(--control-edge);
     background: none;
@@ -179,7 +174,7 @@
     justify-content: center;
     height: var(--control-sm);
     border: none;
-    border-radius: var(--radius-full);
+    border-radius: var(--radius-lg);
     background: none;
     cursor: pointer;
     transition:
