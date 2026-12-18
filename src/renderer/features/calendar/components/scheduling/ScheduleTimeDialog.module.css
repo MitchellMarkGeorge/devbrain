@@ -1,21 +1,23 @@
-/* Schedule time for a task: the app's frame in small (docs/design-system/proposals/quiet/
-   schedule-time.md). The task's column on the canvas, as the sidebar is; the week on a lifted
-   panel, as a page is. It restyles the Dialog popup's padding, width, fill and place (a page's
-   class wins over a component's: components/README.md). A dialog hangs 160px from the window's
-   top, which suits a short form; this one is most of the window, so it sits in the middle */
+/* Schedule time for a task: one surface in two parts, with no frame inside the dialog's own. The
+   task's column on the canvas, drawn as the app's sidebar is (a title, labelled groups of one-line
+   rows); the week on the panel, flush to the dialog's edge, a hairline between the two. It
+   restyles the Dialog popup's padding, width, fill and place (a page's class wins over a
+   component's: components/README.md). A dialog hangs 160px from the window's top, which suits a
+   short form; this one is most of the window, so it sits in the middle */
 .dialog {
+  /* the one line across the top: the dialog's title, then the week's header, and the × */
+  --schedule-header: 52px;
   top: 50%;
   display: grid;
-  /* a picker's width and 48px: a row's day, its hours and × or + on one line */
-  grid-template-columns: calc(var(--picker-width) + var(--space-12)) minmax(0, 1fr);
+  /* a picker's width and 32px: a row's day, its hours and × or + on one line */
+  grid-template-columns: calc(var(--picker-width) + var(--space-8)) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   gap: 0;
   width: min(1200px, calc(100vw - var(--space-8)));
   max-width: none;
   height: min(800px, calc(100vh - var(--space-8)));
   max-height: none;
-  /* the week's panel inset on the canvas, as the app's page is */
-  padding: var(--space-2) var(--space-2) var(--space-2) 0;
+  padding: 0;
   overflow: hidden;
   background: var(--canvas);
   translate: -50% -50%;
@@ -33,50 +35,56 @@
 }
 
 /* ---------- the task's column ---------- */
+/* the app's sidebar, in small: a title, then labelled groups of one-line rows on the canvas */
 .side {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
   min-height: 0;
-  padding: var(--space-3) var(--space-3) var(--space-2);
+  padding: 0 var(--space-2) var(--space-2);
   overflow-y: auto;
 }
-.head {
+/* the dialog's name, on the week's header's line */
+.title {
+  flex: none;
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: 0 var(--space-2);
+  align-items: center;
+  height: var(--schedule-header);
+  margin: 0;
+  padding: 0 var(--space-2-5);
+  color: var(--foreground-strong);
+  font: var(--font-weight-semibold) var(--text-md) / var(--text-md-leading) var(--font-sans);
+}
+/* the task time is scheduled for: its status and title, then its key and when it's due */
+.head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-0-5) var(--space-2);
+  padding: var(--space-1) var(--space-2-5) 0;
 }
 /* where focus starts when the dialog opens with a pointer: no ring, as nothing was chosen */
 .head:focus {
   outline: none;
 }
-.eyebrow {
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-}
 .task {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  margin: 0;
+  display: contents;
   color: var(--foreground-strong);
-  font: var(--font-weight-semibold) var(--text-md) / var(--text-md-leading) var(--font-sans);
+  font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
 }
+/* the status, centred on the title's first line */
 .task > :first-child {
-  flex: none;
-  margin-top: 4px;
+  align-self: start;
+  margin-top: 3px;
 }
 .taskTitle {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .taskMeta {
+  grid-column: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1-5);
-  margin-top: var(--space-0-5);
   color: var(--muted-foreground);
   font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
 }
@@ -84,90 +92,74 @@
   display: none;
 }
 
-/* a section under a hairline: its label, then its rows */
+/* a group: its label (the sidebar's), then its rows, 2px apart. Space sets the groups apart */
 .section {
   display: flex;
   flex-direction: column;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
+  gap: var(--space-0-5);
+  margin-top: var(--space-5);
 }
 .label {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
+  height: var(--sidebar-label-height);
   margin: 0;
-  padding: 0 var(--space-2);
+  padding: 0 calc(var(--space-2-5) + var(--space-4) + var(--space-2)) 0 var(--space-2-5);
   color: var(--muted-foreground);
   font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
 }
-/* the total, at the label's end */
+/* the total, over the rows' hours (the label ends where they do, short of the rows' slot) */
 .labelCount {
-  color: var(--foreground);
+  font-weight: var(--font-weight-normal);
 }
 .empty {
   display: flex;
   align-items: center;
-  height: var(--control-md);
-  padding: 0 var(--space-2);
+  height: var(--sidebar-item-height);
+  padding: 0 var(--space-2-5);
   color: var(--muted-foreground);
   font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
 }
 
-/* a time is a card, as its block is on the week (the panel's fill, a control's edge, lifted); a
-   free hour is the same card dashed and empty, as it is drawn on the week. Two lines each: the
-   day, then the hours; at the end × (on hover or focus) or +. The cards stand 6px apart */
-.section {
-  gap: var(--space-1-5);
-}
+/* every row is the sidebar's item: one line, its day at the start and its hours at the end, in
+   one column down both groups, then a 16px slot for × (a time's, on hover or focus), + (a free
+   hour's) or ⌄ (Pick a time…) */
 .time,
 .free,
 .row {
   position: relative;
   display: flex;
+  flex: none;
   align-items: center;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-full);
+  transition: background-color var(--duration-fast);
 }
-/* a task's block on the week, exactly: the control's fill over the panel, its edge, its drop */
-.time {
-  background: linear-gradient(var(--control-fill), var(--control-fill)), var(--panel);
-  box-shadow:
-    inset 0 0 0 1px var(--control-edge),
-    var(--shadow-control);
+.time:hover,
+.free:hover,
+.row:hover {
+  background: var(--sidebar-accent);
 }
-.time:hover {
-  background: linear-gradient(var(--control-fill-hover), var(--control-fill-hover)), var(--panel);
-  box-shadow:
-    inset 0 0 0 1px var(--control-edge-hover),
-    var(--shadow-control);
-}
-/* its week shown: lifted, as a selected item is on the week */
+/* its week shown: the sidebar's current page */
 .time[aria-current] {
-  background: linear-gradient(var(--control-fill-hover), var(--control-fill-hover)), var(--panel);
-  box-shadow:
-    inset 0 0 0 1px var(--control-edge-hover),
-    var(--shadow-lift);
+  background: var(--nav-current);
+  box-shadow: var(--shadow-nav-current);
 }
 .time[data-past] {
   opacity: 0.6;
 }
-.free {
-  border: 1px dashed var(--border-strong);
-}
-.free:hover,
-.row:hover {
-  background: var(--item-hover);
-}
 .rowButton {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) var(--space-4);
+  grid-template-columns: minmax(0, 1fr) auto var(--space-4);
   align-items: center;
   column-gap: var(--space-2);
   min-width: 0;
-  padding: var(--space-1-5) var(--space-2-5);
+  height: var(--sidebar-item-height);
+  padding: 0 var(--space-2-5);
   border: none;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-full);
   background: none;
   color: var(--foreground);
   font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
@@ -179,40 +171,42 @@
   outline: none;
   box-shadow: var(--shadow-focus);
 }
-/* "Pick a time…": a plain row under the cards, a control's height */
-.row .rowButton {
-  height: var(--control-md);
-  padding: 0 var(--space-2-5);
-}
-.glyph {
-  grid-column: 2;
-  grid-row: 1 / 3;
-  color: var(--muted-foreground);
-}
-.glyph[data-open] {
-  rotate: 180deg;
-}
 .day,
-.freeDay {
-  grid-column: 1;
+.freeDay,
+.rowText {
   overflow: hidden;
-  color: var(--foreground-strong);
-  font-weight: var(--font-weight-medium);
   text-overflow: ellipsis;
 }
-.freeDay {
+/* a time scheduled leads; a way to add one is quiet until pointed at, as the sidebar's items are */
+.day {
+  color: var(--foreground-strong);
+  font-weight: var(--font-weight-medium);
+}
+.freeDay,
+.rowText {
+  color: var(--muted-foreground);
+  transition: color var(--duration-fast);
+}
+.free:hover .freeDay,
+.row:hover .rowText,
+.rowButton:focus-visible .freeDay,
+.rowButton:focus-visible .rowText {
   color: var(--foreground);
 }
 .hours,
 .hoursMuted {
-  grid-column: 1;
-  overflow: hidden;
   color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-
-  text-overflow: ellipsis;
+  font-size: var(--text-xs);
 }
-/* a time's ×, in the place of a free hour's +, on hover or focus */
+.glyph {
+  grid-column: 3;
+  color: var(--muted-foreground);
+  transition: rotate var(--duration-fast);
+}
+.glyph[data-open] {
+  rotate: 180deg;
+}
+/* a time's ×, in the slot a free hour's + has, on hover or focus */
 .remove {
   position: absolute;
   right: var(--space-1-5);
@@ -222,10 +216,6 @@
 .time:focus-within .remove {
   opacity: 1;
 }
-.rowText {
-  grid-column: 1;
-  color: var(--muted-foreground);
-}
 
 /* "Pick a time…" open: the day, then the start → the end and Add, on the rows' edge */
 .form {
@@ -233,7 +223,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-1-5);
-  padding: 0 var(--space-1) var(--space-1) var(--space-2-5);
+  padding: var(--space-1) var(--space-1-5) var(--space-1) var(--space-2-5);
 }
 .formTimes {
   display: flex;
@@ -248,43 +238,43 @@
   margin-left: auto;
 }
 
-/* Done, at the column's foot */
+/* the column's foot: how to add time on the week, then Done */
 .foot {
   display: flex;
   flex: 1;
   align-items: flex-end;
-  justify-content: flex-end;
-  padding: 0 var(--space-2);
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-1) var(--space-1) var(--space-2-5);
+}
+.hint {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted-foreground);
+  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  text-wrap: balance;
 }
 
 /* ---------- the week ---------- */
-/* on the panel, lifted off the canvas as the app's page is */
+/* the panel, flush to the dialog's top, end and bottom, with a hairline where it meets the column */
 .week {
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  border-radius: var(--radius-xl);
+  border-left: 1px solid var(--border);
   background: var(--panel);
-  box-shadow: var(--shadow-panel);
 }
-/* the calendar page's header: the month (its popover is the month), ‹ Today ›; then how to add
-   time on the grid, clear of the dialog's × */
+/* the calendar page's header: the month (its popover is the month), ‹ Today ›, clear of the
+   dialog's × */
 .nav {
   flex: none;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-12) var(--space-2) var(--space-4);
-}
-.hint {
-  margin-left: auto;
-  overflow: hidden;
-  color: var(--muted-foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  height: var(--schedule-header);
+  padding: 0 var(--space-12) 0 var(--space-4);
 }
 .grid {
   flex: 1;

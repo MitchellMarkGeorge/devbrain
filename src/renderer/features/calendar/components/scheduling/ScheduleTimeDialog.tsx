@@ -45,10 +45,12 @@ export interface ScheduleTimeDialogProps extends ModalProps {
 
 /**
  * Schedule time for one task, over whatever page asked (a task's Scheduled pill, its menu's
- * Schedule time…, the calendar card's Schedule): the app's frame in small. On the canvas, the
- * task's column: the task, every time scheduled for it (in any week) as a card, free hours to
- * take as dashed cards, and Done. On a lifted panel, the week under the calendar's own header, with the events and other
- * tasks' time (dimmed) to plan around and the day the task is due in the all-day row. A click on
+ * Schedule time…, the calendar card's Schedule): one surface in two parts. On the canvas, the
+ * task's column, drawn as the app's sidebar is: the dialog's title, the task, every time scheduled
+ * for it (in any week) as a row, free hours to take as quiet rows ending in +, and at its foot how
+ * to add time on the week, and Done. On the panel, flush to the dialog's edge, the week under the
+ * calendar's own header, with the events and other tasks' time to plan around and the day the
+ * task is due in the all-day row. A click on
  * empty grid schedules an hour and a drag what was dragged; the task's own times are lifted, move
  * and resize, and have a × that unschedules them. Nothing else on the week moves. Done, × and Esc
  * close it: every change was made as it happened.
@@ -185,6 +187,7 @@ function ScheduleTime({
         />
         <FreeTime free={free} firstRef={firstFree} onAdd={add} />
         <div className={styles.foot}>
+          <p className={styles.hint}>Click or drag on the week to add time</p>
           <DialogClose render={<Button variant="primary" />}>Done</DialogClose>
         </div>
       </div>
@@ -200,7 +203,6 @@ function ScheduleTime({
             onStep={step}
             onToday={today}
           />
-          <span className={styles.hint}>Click or drag to add time</span>
         </div>
         <div className={styles.grid}>
           <CalendarView
@@ -226,7 +228,7 @@ function ScheduleTime({
   );
 }
 
-/** The task, as the column's title: its status and title, then its key and when it's due. */
+/** The column's head: the dialog's title, then the task (its status and title, when it's due, its key). */
 function TaskHead({
   headRef,
   task,
@@ -244,33 +246,35 @@ function TaskHead({
   }
   const provider = task?.external && providerOf(task.external);
   return (
-    // where focus starts when the dialog opens with a pointer
-    <div ref={headRef} className={styles.head} tabIndex={-1}>
-      <span className={styles.eyebrow}>Schedule time</span>
-      {/* a heading, not the dialog's title: the dialog is named "Schedule time" */}
-      <h2 className={styles.task}>
-        {task && <StatusIcon status={task.status} size={14} />}
-        <span className={styles.taskTitle} data-testid="schedule-time-task">
-          {task ? task.title || 'Untitled' : ''}
-        </span>
-      </h2>
-      <DialogDescription render={<div className={styles.taskMeta} />}>
-        {task?.external?.key && provider && (
-          <SourcePill provider={provider} size="sm">
-            {task.external.key}
-          </SourcePill>
-        )}
-        {task?.dueDate && <span>Due {dueWords(formatDue(task.dueDate))}</span>}
-      </DialogDescription>
-    </div>
+    <>
+      {/* a heading, not the dialog's title: the dialog is named "Schedule time" already */}
+      <h2 className={styles.title}>Schedule time</h2>
+      {/* where focus starts when the dialog opens with a pointer */}
+      <div ref={headRef} className={styles.head} tabIndex={-1}>
+        <div className={styles.task}>
+          {task && <StatusIcon status={task.status} size={14} />}
+          <span className={styles.taskTitle} data-testid="schedule-time-task">
+            {task ? task.title || 'Untitled' : ''}
+          </span>
+        </div>
+        <DialogDescription render={<div className={styles.taskMeta} />}>
+          {task?.dueDate && <span>Due {dueWords(formatDue(task.dueDate))}</span>}
+          {task?.external?.key && provider && (
+            <SourcePill provider={provider} size="sm">
+              {task.external.key}
+            </SourcePill>
+          )}
+        </DialogDescription>
+      </div>
+    </>
   );
 }
 
 /**
- * Every time scheduled for the task, soonest first, whatever its week: each a card (its day, then
- * its hours under it), as its block is lifted on the week. Choosing one shows its week and marks
- * the card; its × unschedules it.
- * The total is at the label's end.
+ * Every time scheduled for the task, soonest first, whatever its week: each a row, as the
+ * sidebar's items are (its day, then its hours at the end). Choosing one shows its week and marks
+ * the row as the sidebar marks the current page; its × unschedules it.
+ * The total is at the label's end, over the hours.
  */
 function ScheduledTimes({
   blocks,
@@ -355,8 +359,8 @@ function ScheduledTimes({
 
 /**
  * Time to add: the next free hour today (it takes ↵: focus starts there when the dialog was
- * opened from the keyboard) and the first tomorrow, each a dashed card (as it is
- * drawn on the week) and one click; then "Pick a time…", which
+ * opened from the keyboard) and the first tomorrow, each a quiet row ending in + (the
+ * week draws the same hours dashed, with a +) and one click; then "Pick a time…", which
  * opens the day, the start and the end as pills and Add. A day with no hour left offers none.
  */
 function FreeTime({

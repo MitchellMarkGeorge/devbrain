@@ -214,10 +214,10 @@ export const ToScheduleLight: Story = {
 
 /**
  * Schedule time for one task (the app's `ScheduleTimeDialog`, drawn by `ScheduleTimeScreen`):
- * "Schedule time" on a task opens the app's frame in small over the page the task is on. On the
- * canvas, the task, every time scheduled for it as the sidebar's chips, and the free hours to take
- * (or Pick a time…); on a lifted panel, the
- * week under the calendar's header. The week's events and other tasks' time (dimmed) are there to
+ * "Schedule time" on a task opens one surface in two parts over the page the task is on. On the
+ * canvas, drawn as the sidebar is: the task, every time scheduled for it and the free hours to
+ * take as one-line rows (or Pick a time…); on the panel, flush to the dialog's edge, the
+ * week under the calendar's header. The week's events and other tasks' time are there to
  * plan around and stay where they are; a click or a drag on the grid adds time, and only the
  * task's own times move and resize (try it). Done closes it; the page behind never changed.
  */
