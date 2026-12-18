@@ -90,6 +90,9 @@ Rules:
 - The Filter button is with Display, away from the chips, and never changes: adding a filter draws
   its chip in the bar under it, so the button does not move and its menu stays under the pointer
   while values are ticked.
+- The header is 8px in from the panel's edges, as the list under it is: the current view's
+  surface, Display and the filters' bar end where the groups' bands do. A project's tabs keep the
+  same inset on every tab.
 - The view is not one of the filters: "Clear" leaves it alone.
 - The page owns the state (its URL's search params); the pieces are controlled. A view equal to
   the page's default leaves the URL.

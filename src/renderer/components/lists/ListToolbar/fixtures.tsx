@@ -326,9 +326,9 @@ export function DemoHeader({
   return (
     <div style={{ display: 'flex', flex: 'none', flexDirection: 'column' }}>
       <PageToolbar
-        // 16px in, the current view's surface over the groups' bands
+        // 8px in, as the list is: the header ends where the groups' bands do
         style={{
-          paddingInline: 'var(--space-4)',
+          paddingInline: 'var(--space-2)',
           ...(filtered ? { paddingBottom: 'var(--space-2)' } : {}),
         }}
         start={
@@ -344,7 +344,7 @@ export function DemoHeader({
         end={<DemoToolbarEnd list={list} compact layout={layout} groupBy={groupBy} open={open} />}
       />
       {filtered && (
-        <div style={{ padding: '0 var(--space-4) var(--space-3)' }}>
+        <div style={{ padding: '0 var(--space-2) var(--space-3)' }}>
           <ListFilterRow fields={fields} onClear={clear} />
         </div>
       )}

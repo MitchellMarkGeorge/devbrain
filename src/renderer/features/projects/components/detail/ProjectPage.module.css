@@ -1,12 +1,12 @@
 /* The project page: its tabs and the Overview. See ProjectPage.tsx and ProjectOverview.tsx */
 
 /*
- * the tabs' row on Overview and Notes, as the tasks views' header (TasksView.module.css): 16px in,
+ * the tabs' row on Overview and Notes, as the tasks views' header (TasksView.module.css): 8px in,
  * so the tabs stay where they are on the Tasks tab
  */
 .tabsBar {
-  padding-right: var(--space-4);
-  padding-left: var(--space-4);
+  padding-right: var(--space-2);
+  padding-left: var(--space-2);
 }
 /*
  * The Overview, laid out as a task's page (TaskPage.module.css): the document in a centred column
