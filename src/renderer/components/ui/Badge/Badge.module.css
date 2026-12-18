@@ -12,7 +12,7 @@
     border: none;
     border-radius: var(--radius-full);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    
+
     white-space: nowrap;
     overflow: hidden;
     text-decoration: none;

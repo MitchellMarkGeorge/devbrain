@@ -72,7 +72,6 @@
   .count {
     color: var(--muted-foreground);
     font-weight: var(--font-weight-normal);
-    
   }
   .spacer {
     flex: 1;

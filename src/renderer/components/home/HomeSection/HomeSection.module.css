@@ -25,7 +25,6 @@
   .count {
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-    
   }
   /* the link's label lines up with the rows' right edge, its capsule hanging out as they do */
   .link {

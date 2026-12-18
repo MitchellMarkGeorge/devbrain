@@ -17,7 +17,6 @@
     color: var(--muted-foreground);
     font-size: var(--text-xs);
     line-height: var(--text-xs-leading);
-    
   }
 
   /* the due date's colour: an open project due today, or overdue */
