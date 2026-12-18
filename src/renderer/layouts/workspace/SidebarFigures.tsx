@@ -13,11 +13,7 @@ import { relativeTime } from '@renderer/components/lib/format';
 import { meetingsQuery, startOfToday } from '@renderer/features/home/api/queries';
 import { meetingsOf, type Meeting } from '@renderer/features/home/lib/summary';
 import { focusCountQuery } from '@renderer/features/tasks/api/queries';
-import {
-  focusSearchSchema,
-  focusTasksSearch,
-  resolveTasksSearch,
-} from '@renderer/features/tasks/api/search';
+import { focusSearchSchema, resolveTasksSearch } from '@renderer/features/tasks/api/search';
 import { trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
@@ -35,8 +31,8 @@ type SearchOf = (pathname: string) => Record<string, unknown> | undefined;
 
 /**
  * Focus, with how many tasks are in focus at its end: the open tasks the Focus page holds (In
- * progress, To do and Overdue), as the page is filtered now or was when it was last left (its
- * period and its filters). None while there are none, or before it has loaded.
+ * progress, To do and Overdue) in the page's period, as it is set now or was when the page was last
+ * left, whatever its filters. None while there are none, or before it has loaded.
  */
 export function FocusItem({ searchOf, ...props }: PageItemProps & { searchOf: SearchOf }) {
   const count = useFocusCount(searchOf);
@@ -55,9 +51,8 @@ function useFocusCount(searchOf: SearchOf): number | undefined {
   const { now } = useFormat('day');
   const settings = useSettings();
   const path = `/app/${workspaceId}/focus`;
-  // the page's own search while it is shown, so the figure follows a filter as it is set; on
-  // another page, the one it was left with. Before it has been shown, the Focus period setting's
-  // tasks with no filter
+  // the page's own search while it is shown, so the figure follows its period as it is set; on
+  // another page, the one it was left with. Before it has been shown, the Focus period setting
   const search = useRouterState({
     select: (state) => {
       const shown = state.resolvedLocation ?? state.location;
@@ -65,12 +60,10 @@ function useFocusCount(searchOf: SearchOf): number | undefined {
     },
   });
   const parsed = focusSearchSchema.safeParse(search ?? searchOf(path) ?? {});
-  const resolved = resolveTasksSearch(
-    focusTasksSearch(parsed.success ? parsed.data : {}),
-    settings,
-    'focus',
-  );
-  // a new filter's count keeps the last one shown until it arrives, so the figure never blanks
+  // only the page's period counts: its filters narrow what it shows, not how many are in focus
+  const period = parsed.success ? parsed.data.period : undefined;
+  const resolved = resolveTasksSearch({ period }, settings, 'focus');
+  // a new period's count keeps the last one shown until it arrives, so the figure never blanks
   return useQuery({ ...focusCountQuery(resolved, now), placeholderData: keepPreviousData }).data;
 }
 
