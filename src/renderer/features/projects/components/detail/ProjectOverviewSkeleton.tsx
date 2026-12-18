@@ -8,13 +8,18 @@ import {
   usePageSize,
 } from '@renderer/components';
 
-// the rail's properties, as the Overview names them, with their pills' widths
-const RAIL = [
-  ['Status', 76],
-  ['Start', 64],
-  ['Due', 60],
-  ['Progress', 104],
-] as const;
+// the rail's sections and their properties, as the Overview names them, with their pills' widths
+const RAIL: readonly (readonly [string, readonly (readonly [string, number])[]])[] = [
+  [
+    'Properties',
+    [
+      ['Status', 76],
+      ['Dates', 124],
+    ],
+  ],
+  ['Progress', [['Progress', 104]]],
+];
+const PILLS = RAIL.flatMap(([, fields]) => fields);
 import styles from './ProjectPage.module.css';
 
 /**
@@ -35,7 +40,7 @@ export function ProjectOverviewSkeleton() {
           </div>
           {!wide && (
             <div className={styles.pendingPills}>
-              {RAIL.map(([label, width]) => (
+              {PILLS.map(([label, width]) => (
                 <Skeleton key={label} shape="circle" width={width} height={24} />
               ))}
             </div>
@@ -48,17 +53,21 @@ export function ProjectOverviewSkeleton() {
         </div>
         {wide && (
           <div className={styles.rail}>
-            <PropertyRail density="compact" surface="none">
-              <PropertyGroup label="Properties">
-                <PropertyList values="plain" names="hidden">
-                  {RAIL.map(([label, width]) => (
-                    <PropertyField key={label} label={label}>
-                      <Skeleton shape="circle" width={width} height={16} />
-                    </PropertyField>
-                  ))}
-                </PropertyList>
-              </PropertyGroup>
-            </PropertyRail>
+            <div className={styles.railCards}>
+              {RAIL.map(([group, fields]) => (
+                <PropertyRail key={group} density="compact" surface="none">
+                  <PropertyGroup label={group}>
+                    <PropertyList values="plain" names="hidden">
+                      {fields.map(([label, width]) => (
+                        <PropertyField key={label} label={label}>
+                          <Skeleton shape="circle" width={width} height={16} />
+                        </PropertyField>
+                      ))}
+                    </PropertyList>
+                  </PropertyGroup>
+                </PropertyRail>
+              ))}
+            </div>
           </div>
         )}
       </div>

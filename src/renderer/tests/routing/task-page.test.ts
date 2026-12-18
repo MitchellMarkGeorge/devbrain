@@ -111,7 +111,7 @@ describe('the task page', () => {
     main.routes.set('projects.list', () => [{ items: [], nextCursor: null }, []]);
     const app = startApp(main, { url: `/app/${WORK}/tasks/${task.id}` });
     await eventually(() =>
-      expect(app.container.querySelector('[aria-label="Properties"]')?.textContent).toContain(
+      expect(app.container.querySelector('section[aria-label="Project"]')?.textContent).toContain(
         'Shipped launch',
       ),
     );
@@ -128,7 +128,8 @@ describe('the task page', () => {
     // nothing scheduled: no pill, and its row offers it
     await eventually(() => expect(app.text()).toContain('Mobile fallback'));
     expect(app.container.querySelector('[data-testid="task-scheduled"]')).toBeNull();
-    const add = byText(app.container, 'button', 'Schedule time');
+    click(app.container.querySelector('[aria-label="Add property"]'));
+    const add = await menuItem('Schedule time');
 
     const dialog = () => document.querySelector<HTMLElement>('[data-testid="schedule-time"]');
     const named = () => dialog()?.querySelector('[data-testid="schedule-time-task"]')?.textContent;
@@ -595,14 +596,17 @@ describe('the task page', () => {
     await eventually(() => expect(app.text()).toContain('In Review'));
     expect(app.text()).toContain('ENG-124');
     const properties = app.container.querySelector('[aria-label="Properties"]')!;
-    // the provider's values aren't pickers: the only buttons in the rail's Properties list offer
-    // what is DevBrain's own, the time scheduled for it and its link
+    // the provider's values aren't pickers: the only button in the rail's Properties list is
+    // "+ Add", offering what is DevBrain's own: the time scheduled for it, its link, a task note
     expect([...properties.querySelectorAll('dd button')].map((b) => b.textContent)).toEqual([
-      'Schedule time',
-      'Add link',
-      'More',
+      'Add',
     ]);
-    expect(properties.querySelector('[aria-label="Add property"]')).toBeNull();
+    click(properties.querySelector('[aria-label="Add property"]'));
+    await menuItem('Schedule time');
+    expect(
+      [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent),
+    ).toEqual(['Schedule time', 'Event or note', 'Task note']);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     const rail = app.container.querySelector('[aria-label="Task details"]')!;
     // its source's card: the issue, opening it in Linear, its status there and when it last
     // synced, then Open in Linear and Detach
@@ -1155,7 +1159,7 @@ describe('the task page', () => {
     const group = (app: { container: HTMLElement }, name: string) =>
       rail(app)?.querySelector<HTMLElement>(`section[aria-label="${name}"]`) ?? null;
 
-    it('gives every property a row, an unset one offering itself, with no "+ Add" and no pill rows under the title', async () => {
+    it('gives the status, priority and dates a row, set or not, and leaves the rest to "+ Add", with no pill rows under the title', async () => {
       const bare = fakeTask('tsk_bare', 'Rotate the signing keys', {
         priority: TaskPriority.NONE,
       });
@@ -1168,66 +1172,59 @@ describe('the task page', () => {
       );
       // the names aren't drawn, but each value keeps one for a screen reader; the two dates are
       // one value
-      expect(names).toEqual([
-        'Status',
-        'Priority',
-        'Dates',
-        'Project',
-        'Scheduled',
-        'Link',
-        'More',
-      ]);
+      expect(names).toEqual(['Status', 'Priority', 'Dates', 'Add']);
+      // a section is there once it holds something
+      expect(group(app, 'Project')).toBeNull();
       expect(group(app, 'Linked')).toBeNull();
       expect(app.container.querySelector('[aria-label="Links"]')).toBeNull();
-      // no "+ Add": what is unset is offered in its own row
-      expect(app.container.querySelector('[aria-label="Add property"]')).toBeNull();
       const offered = [...group(app, 'Properties')!.querySelectorAll('dd button')].map(
         (button) => button.textContent,
       );
-      expect(offered).toEqual([
-        'Not started',
-        'No priority',
-        'Add dates',
-        'Add project',
+      expect(offered).toEqual(['Not started', 'No priority', 'Add dates', 'Add']);
+      // "+ Add" holds everything else that is unset
+      click(group(app, 'Properties')!.querySelector('[aria-label="Add property"]'));
+      await menuItem('Project');
+      expect(
+        [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent),
+      ).toEqual([
+        'Project',
         'Schedule time',
-        'Add link',
-        'More',
+        'Parent task',
+        'Event or note',
+        'Pull request',
+        'Task note',
       ]);
-      // "More" holds what has no row until it is set
-      click(byText(group(app, 'Properties')!, 'button', 'More'));
-      for (const item of ['Parent task', 'Pull request', 'Task note']) {
-        expect(await menuItem(item)).not.toBeNull();
-      }
-      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      // a row's offer opens that property's picker in place
-      click(byText(group(app, 'Properties')!, 'button', 'Add project'));
+      // picking one opens its picker in place, in its own section
+      click(await menuItem('Project'));
       await eventually(() =>
-        expect(document.querySelector('[aria-label="Project"]')).not.toBeNull(),
+        expect(document.querySelector('[role="dialog"][aria-label="Project"]')).not.toBeNull(),
       );
+      expect(group(app, 'Project')).not.toBeNull();
     });
 
-    it('draws its properties in one headed card, as plain values with their names hidden, its link among them', async () => {
+    it('draws each section under its heading, as plain values with their names hidden, its link under Linked', async () => {
       const linked = fakeTask('tsk_card', 'Write the guide', {
         linkedNoteId: 'nte_guide' as never,
       });
       const main = mainWith(new FakeTasks([linked], [], [fakeNote('nte_guide', 'Guide outline')]));
       const app = startApp(main, { url: `/app/${WORK}/tasks/${linked.id}` });
-      await eventually(() =>
-        expect(group(app, 'Properties')?.textContent).toContain('Guide outline'),
-      );
+      await eventually(() => expect(group(app, 'Linked')?.textContent).toContain('Guide outline'));
       const properties = group(app, 'Properties')!;
-      // the card is headed "Properties"; a local task has no second card
+      const links = group(app, 'Linked')!;
+      // each is headed; a task in no project has no Project section
       expect(properties.querySelector('h2')?.textContent).toBe('Properties');
-      expect(rail(app)!.querySelectorAll('section')).toHaveLength(1);
-      expect(group(app, 'Linked')).toBeNull();
+      expect(links.querySelector('h2')?.textContent).toBe('Linked');
+      expect(rail(app)!.querySelectorAll('section')).toHaveLength(2);
+      expect(properties.textContent).not.toContain('Guide outline');
       // the values with no capsule and no name drawn beside them
-      const list = properties.querySelector('dl')!;
-      expect(list.getAttribute('data-names')).toBe('hidden');
-      expect(list.getAttribute('data-values')).toBe('plain');
-      expect([...properties.querySelectorAll('dt')].map((dt) => dt.textContent)).toContain('Note');
+      for (const list of rail(app)!.querySelectorAll('dl')) {
+        expect(list.getAttribute('data-names')).toBe('hidden');
+        expect(list.getAttribute('data-values')).toBe('plain');
+      }
+      expect([...links.querySelectorAll('dt')].map((dt) => dt.textContent)).toEqual(['Note']);
       // unnamed, a value says what it is when pointed at
       expect(
-        byText(properties, 'button', 'Guide outline')
+        byText(links, 'button', 'Guide outline')
           ?.closest('dd')
           ?.querySelector(':scope > span[title]')
           ?.getAttribute('title'),
@@ -1253,27 +1250,25 @@ describe('the task page', () => {
       const main = mainWith(new FakeTasks([linked], [], [fakeNote('nte_guide', 'Guide outline')]));
       const app = startApp(main, { url: `/app/${WORK}/tasks/${linked.id}` });
       await eventually(() =>
-        expect(
-          byText(group(app, 'Properties') ?? document, 'button', 'Guide outline'),
-        ).not.toBeNull(),
+        expect(byText(group(app, 'Linked') ?? document, 'button', 'Guide outline')).not.toBeNull(),
       );
       // its row names it, so the pill needs no prefix
-      expect(
-        byText(group(app, 'Properties')!, 'button', 'Guide outline')?.textContent,
-      ).not.toContain('Linked to');
+      expect(byText(group(app, 'Linked')!, 'button', 'Guide outline')?.textContent).not.toContain(
+        'Linked to',
+      );
       // its row says what it links to
       expect(
-        [...group(app, 'Properties')!.querySelectorAll('dt')].map((dt) => dt.textContent),
+        [...group(app, 'Linked')!.querySelectorAll('dt')].map((dt) => dt.textContent),
       ).toContain('Note');
       // the button at the row's end changes it: the picker, with its remove
-      click(group(app, 'Properties')!.querySelector('button[aria-label="Change link"]'));
+      click(group(app, 'Linked')!.querySelector('button[aria-label="Change link"]'));
       expect(await menuItem('Remove link')).not.toBeNull();
       document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       // the value itself opens what it names
       await eventually(() =>
-        expect(byText(group(app, 'Properties')!, 'button', 'Guide outline')).not.toBeNull(),
+        expect(byText(group(app, 'Linked')!, 'button', 'Guide outline')).not.toBeNull(),
       );
-      click(byText(group(app, 'Properties')!, 'button', 'Guide outline'));
+      click(byText(group(app, 'Linked')!, 'button', 'Guide outline'));
       await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_guide`));
     });
 
@@ -1552,12 +1547,13 @@ describe('the task page', () => {
     it('can’t link a local subtask, which takes its parent’s links', async () => {
       const app = startApp(mainWith(store()), { url: `/app/${WORK}/tasks/${subtask.id}` });
       await eventually(() => expect(app.text()).toContain('Mobile fallback'));
-      // the rail offers no link; a pull request is in its More
-      const offered = [
-        ...app.container.querySelectorAll('[aria-label="Properties"] dd button'),
-      ].map((button) => button.textContent);
-      expect(offered).toContain('More');
-      expect(offered).not.toContain('Add link');
+      // the rail's "+ Add" offers no link; a pull request is in it
+      click(app.container.querySelector('[aria-label="Properties"] [aria-label="Add property"]'));
+      await menuItem('Pull request');
+      expect(
+        [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent),
+      ).not.toContain('Event or note');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       // nor does the "…" menu
       (document.querySelector('[aria-label="More actions"]') as HTMLElement).click();
       await eventually(() => {

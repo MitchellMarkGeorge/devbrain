@@ -1,5 +1,5 @@
 /*
- * A task page's rail (see TaskRail.tsx): a plain column flush to the page, its groups one under
+ * A task page's rail (see TaskRail.tsx): a plain column flush to the page, its sections one under
  * the other, 24px apart. Its heading sits 8px down, so its words start level with the title's
  */
 .rail {
@@ -7,12 +7,6 @@
   flex-direction: column;
   gap: var(--space-6);
   padding-top: var(--space-2);
-}
-/* between the groups of values: no line, the group's own gap on each side of it (12px in all) */
-.rule {
-  height: 0;
-  margin: 0;
-  border: 0;
 }
 /* "+ Add" ending Properties (and the sheet's list) */
 .add {

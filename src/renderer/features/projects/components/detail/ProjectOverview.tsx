@@ -255,16 +255,14 @@ function useProjectPills(project: Project) {
   );
 
   // the rail names no rows, so its dates are one value that says what it is ("Dec 1 → Dec 18",
-  // "Due Dec 18", "Starts Dec 1"), opening one range picker for both; unset, the offer "Add dates"
+  // a due date alone "Dec 18", a start alone "Starts Dec 1"), opening one range picker for both; unset, the offer "Add dates"
   const range = [project.startDate, project.dueDate].flatMap((date) =>
     date ? formatDate(date) : [],
   );
   const railDates = synced ? (
     (project.startDate || project.dueDate) && (
       <PropertyValue glyph={Calendar} tone={project.dueDate ? tone : undefined}>
-        {project.startDate && project.dueDate
-          ? range.join(' → ')
-          : `${project.dueDate ? 'Due' : 'Starts'} ${range[0]}`}
+        {project.startDate && !project.dueDate ? `Starts ${range[0]}` : range.join(' → ')}
       </PropertyValue>
     )
   ) : range.length > 0 || !trashed ? (
@@ -292,9 +290,9 @@ function useProjectPills(project: Project) {
         >
           {range.length === 0
             ? 'Add dates'
-            : project.startDate && project.dueDate
-              ? range.join(' → ')
-              : `${project.dueDate ? 'Due' : 'Starts'} ${range[0]}`}
+            : project.startDate && !project.dueDate
+              ? `Starts ${range[0]}`
+              : range.join(' → ')}
         </EntityPill>
       }
     />
@@ -394,12 +392,12 @@ function dueToneOf(project: Project, now: Date): 'today' | 'overdue' | undefined
 
 /**
  * The rail beside the document, as the task page's (`TaskRail`): a plain column flush to the
- * page, headed "Properties" over its values alone, with no names beside them (they stay for a screen reader,
- * and a value's tooltip says its name), in two groups 12px apart. What the project is:
- * its status, and its dates as one value opening the range picker ("Dec 1 → Dec 18", "Due Dec
- * 18"; unset, the offer "Add dates"). How far along it is: progress as its rows and cards show it,
- * the overdue tasks only when there are some, and "Move tasks here" while it has none. Then, for a
- * synced project, a second group for where it comes from ("Synced from Linear": the project,
+ * page, its sections each under a heading, the values alone, with no names beside them (they stay
+ * for a screen reader, and a value's tooltip says its name). "Properties", what the project is:
+ * its status, and its dates as one value opening the range picker ("Dec 1 → Dec 18", "Dec 18";
+ * unset, the offer "Add dates"). "Progress", how far along it is: progress as its rows and cards
+ * show it, the overdue tasks only when there are some, and "Move tasks here" while it has none.
+ * Then, for a synced project, a section for where it comes from ("Synced from Linear": the project,
  * opening it there, when it last synced, and Open in Linear). Everything else has a home of its
  * own: the colour on the tile, the notes in the Notes tab, the tasks by status in the Tasks tab.
  */
@@ -416,31 +414,32 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
             <PropertyField label="Status">{pills.status}</PropertyField>
             {pills.railDates && <PropertyField label="Dates">{pills.railDates}</PropertyField>}
           </PropertyList>
-          {(pills.progress || pills.railOverdue || moveTasks) && (
-            <>
-              <hr className={styles.railRule} />
-              <PropertyList values="plain" names="hidden">
-                {pills.progress && <PropertyField label="Progress">{pills.progress}</PropertyField>}
-                {pills.railOverdue && (
-                  <PropertyField label="Overdue">{pills.railOverdue}</PropertyField>
-                )}
-                {moveTasks && (
-                  <PropertyField label="Tasks">
-                    <EntityPill
-                      interactive
-                      glyph={Tasks}
-                      data-empty=""
-                      onClick={() => pills.onAdd('tasks')}
-                    >
-                      Move tasks here
-                    </EntityPill>
-                  </PropertyField>
-                )}
-              </PropertyList>
-            </>
-          )}
         </PropertyGroup>
       </PropertyRail>
+      {(pills.progress || pills.railOverdue || moveTasks) && (
+        <PropertyRail density="compact" surface="none">
+          <PropertyGroup label="Progress">
+            <PropertyList values="plain" names="hidden">
+              {pills.progress && <PropertyField label="Progress">{pills.progress}</PropertyField>}
+              {pills.railOverdue && (
+                <PropertyField label="Overdue">{pills.railOverdue}</PropertyField>
+              )}
+              {moveTasks && (
+                <PropertyField label="Tasks">
+                  <EntityPill
+                    interactive
+                    glyph={Tasks}
+                    data-empty=""
+                    onClick={() => pills.onAdd('tasks')}
+                  >
+                    Move tasks here
+                  </EntityPill>
+                </PropertyField>
+              )}
+            </PropertyList>
+          </PropertyGroup>
+        </PropertyRail>
+      )}
       {external && (
         <PropertyRail density="compact" surface="none">
           <PropertyGroup label={`${pills.detached ? 'Detached' : 'Synced'} from ${provider}`}>

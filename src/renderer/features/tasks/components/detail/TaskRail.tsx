@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { Edit, More, Open, Restore, Unlink } from '@renderer/components/ui/icons';
+import { Edit, Open, Restore, Unlink } from '@renderer/components/ui/icons';
 import {
   Button,
   PropertyAddMenu,
@@ -17,29 +17,30 @@ import styles from './TaskRail.module.css';
 
 /**
  * The rail beside a task page's content, where the page is wide enough for it: a plain
- * column flush to the page (`PropertyRail surface="none"`), its groups one under the other.
+ * column flush to the page (`PropertyRail surface="none"`), its sections one under the other, each
+ * under its heading, the values alone with no names beside them (they stay for a screen reader,
+ * and a value's tooltip says its name). Each value is the pill the page draws it with
+ * (`useTaskPills`) with no capsule until it is pointed at, its glyph saying what it is.
  *
- * - **Properties**, under that heading: the values alone, with no names beside them (they stay
- *   for a screen reader, and a value's tooltip says its name). Each is the pill the page draws it
- *   with (`useTaskPills`) with no capsule until it is pointed at, its glyph saying what it is.
- *   Three short groups 12px apart: what it is (status, priority, the dates as one
- *   value opening the range picker), where it belongs (project, the time scheduled) and what it
- *   connects to (the event or note, the pull request). What is unset is offered in its place in
- *   the secondary grey, wearing its own glyph ("Add dates", "Add project", "Schedule time", "Add
- *   link"); "More" ends it with what has no row until it is set (a pull request, a parent
- *   task, a task note). A set project, link or pull request opens on a click, and the button at
- *   its row's end changes it. A synced task's own fields are its provider's: only what is set,
- *   read-only, and DevBrain's own (its time, its link). In the trash, only what is set. A
- *   subtask's parent is under the title, not here.
+ * - **Properties**: what the task is and when. Its status, priority and dates (one value opening
+ *   the range picker) always have a row, an unset one as a quiet offer ("No priority", "Add
+ *   dates"); the time scheduled has one once there is some. "+ Add" ends it with everything else
+ *   that is unset (a project, time, an event or note, a pull request, a parent task, a task note),
+ *   so the rail shows what the task has, not what it could have.
+ * - **Project**, once it has one: it opens on a click, and the button at its row's end changes it.
+ * - **Linked**, once something is: the event or note, and the pull request, each opening on a
+ *   click with its change button.
  * - **Synced from Linear** (a synced task; "Detached from Linear" once detached): the issue's key
  *   as a `SourcePill`, opening it in Linear, with its status there and when it last synced (or
  *   that edits stay in DevBrain); then Open in Linear and Detach (Reattach, once detached), which
  *   the page's "…" menu offers too.
+ *
+ * A synced task's own fields are its provider's: only what is set, read-only, and "+ Add" offers
+ * DevBrain's own (its time, its link, a task note). In the trash, only what is set. A subtask's
+ * parent is under the title, not here.
  */
 export function TaskRail({ className, ...props }: TaskPropertiesProps & { className?: string }) {
   const pills = useTaskPills({ ...props, inline: true });
-  // what has no row until it is set: a pull request, a parent, a task note
-  const more = pills.moreItems.length > 0;
   const external = pills.external;
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
   const { provider, synced, detached, detach, reattach } = useTaskSource(props.task);
@@ -53,80 +54,72 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
             <PropertyField label="Status">{pills.status}</PropertyField>
             {pills.priority && <PropertyField label="Priority">{pills.priority}</PropertyField>}
             {pills.dates && <PropertyField label="Dates">{pills.dates}</PropertyField>}
+            {pills.scheduled && <PropertyField label="Scheduled">{pills.scheduled}</PropertyField>}
+            {pills.railAddItems.length > 0 && (
+              <PropertyField label="Add">
+                <PropertyAddMenu items={pills.railAddItems} onAdd={pills.onAdd} />
+              </PropertyField>
+            )}
           </PropertyList>
-          {(pills.project || pills.scheduled) && (
-            <>
-              <hr className={styles.rule} />
-              <PropertyList values="plain" names="hidden">
-                {pills.project && (
-                  <PropertyField
-                    label="Project"
-                    action={
-                      pills.change.project && (
-                        <PropertyChange onChange={pills.change.project} label="Change project" />
-                      )
-                    }
-                    actionActive={props.adding === 'project'}
-                  >
-                    {pills.project}
-                  </PropertyField>
-                )}
-                {pills.scheduled && (
-                  <PropertyField label="Scheduled">{pills.scheduled}</PropertyField>
-                )}
-              </PropertyList>
-            </>
-          )}
-          {(pills.hasLink || pills.pullRequest || more) && (
-            <>
-              <hr className={styles.rule} />
-              <PropertyList values="plain" names="hidden">
-                {pills.hasLink && (
-                  <PropertyField
-                    label={pills.linkKind}
-                    action={
-                      pills.change.link && (
-                        <PropertyChange onChange={pills.change.link} label="Change link" />
-                      )
-                    }
-                    actionActive={props.adding === 'event'}
-                  >
-                    {pills.link()}
-                  </PropertyField>
-                )}
-                {pills.pullRequest && (
-                  <PropertyField
-                    label="Pull request"
-                    action={
-                      pills.change.pullRequest && (
-                        <PropertyChange
-                          onChange={pills.change.pullRequest}
-                          label="Edit pull request"
-                          icon={Edit}
-                        />
-                      )
-                    }
-                    actionActive={props.adding === 'pull-request'}
-                  >
-                    {pills.pullRequest}
-                  </PropertyField>
-                )}
-                {more && (
-                  <PropertyField label="More">
-                    <PropertyAddMenu
-                      items={pills.moreItems}
-                      onAdd={pills.onAdd}
-                      label="More"
-                      glyph={More}
-                      aria-label="More properties"
-                    />
-                  </PropertyField>
-                )}
-              </PropertyList>
-            </>
-          )}
         </PropertyGroup>
       </PropertyRail>
+      {pills.project && (
+        <PropertyRail density="compact" surface="none">
+          <PropertyGroup label="Project">
+            <PropertyList values="plain" names="hidden">
+              <PropertyField
+                label="Project"
+                action={
+                  pills.change.project && (
+                    <PropertyChange onChange={pills.change.project} label="Change project" />
+                  )
+                }
+                actionActive={props.adding === 'project'}
+              >
+                {pills.project}
+              </PropertyField>
+            </PropertyList>
+          </PropertyGroup>
+        </PropertyRail>
+      )}
+      {(pills.hasLink || pills.pullRequest) && (
+        <PropertyRail density="compact" surface="none">
+          <PropertyGroup label="Linked">
+            <PropertyList values="plain" names="hidden">
+              {pills.hasLink && (
+                <PropertyField
+                  label={pills.linkKind}
+                  action={
+                    pills.change.link && (
+                      <PropertyChange onChange={pills.change.link} label="Change link" />
+                    )
+                  }
+                  actionActive={props.adding === 'event'}
+                >
+                  {pills.link()}
+                </PropertyField>
+              )}
+              {pills.pullRequest && (
+                <PropertyField
+                  label="Pull request"
+                  action={
+                    pills.change.pullRequest && (
+                      <PropertyChange
+                        onChange={pills.change.pullRequest}
+                        label="Edit pull request"
+                        icon={Edit}
+                      />
+                    )
+                  }
+                  actionActive={props.adding === 'pull-request'}
+                >
+                  {pills.pullRequest}
+                </PropertyField>
+              )}
+            </PropertyList>
+          </PropertyGroup>
+        </PropertyRail>
+      )}
       {external && (
         <PropertyRail density="compact" surface="none">
           <PropertyGroup label={`${detached ? 'Detached' : 'Synced'} from ${provider}`}>

@@ -9,8 +9,6 @@ import {
   Close,
   Open,
   PromoteSubtask,
-  LinkTo,
-  Projects,
   Time,
 } from '@renderer/components/ui/icons';
 import type { EventId } from '@common/ids';
@@ -483,12 +481,13 @@ export interface TaskPropertiesProps {
   /** the time scheduled without its weekday: the page's rail, whose value column is narrow */
   shortScheduled?: boolean;
   /**
-   * the page's rail, which names no rows: the two dates are one value ("Dec 15 → Dec 18", "Due
-   * Dec 18"), and what is unset is drawn as a quiet offer wearing its own glyph ("Add dates",
-   * "Add project", "Schedule time", "Add link") that opens its picker in place; a pull request, a
-   * parent and a task note come from `moreItems`. A set project, link or pull request opens on a click, as
-   * everywhere, and `change` says which of them the rail may put a change button beside. Nothing
-   * is offered in the trash, nor a synced task's own fields.
+   * the page's rail, which names no rows: the two dates are one value ("Dec 15 → Dec 18", a due
+   * date alone "Dec 18", a start alone "Starts Dec 15"), and the two every task has keep their
+   * row while unset, as a quiet offer that opens its picker in place ("No priority", "Add
+   * dates"). Everything else unset comes from `railAddItems`, the rail's one "+ Add". A set
+   * project, link or pull request opens on a click, as everywhere, and `change` says which of them
+   * the rail may put a change button beside. Nothing is offered in the trash, nor a synced task's
+   * own fields.
    */
   inline?: boolean;
 }
@@ -551,7 +550,7 @@ export function useTaskPills({
   const dueToneOf = tone === 'today' || tone === 'overdue' ? tone : undefined;
   // a picker opened from "+ Add" closes: the property shows if something was picked
   const closeAdding = (open: boolean) => !open && setAdding(null);
-  // the rail offers what is unset in its own row; the pill rows leave it to "+ Add"
+  // the rail keeps a row for an unset priority and unset dates; the pill rows leave them to "+ Add"
   const offered = inline && !trashed;
   const project = task.project;
   const projectEntity = project && {
@@ -587,8 +586,8 @@ export function useTaskPills({
   // each date on its own (the rail's rows); the pill rows draw the two as one DateRange
   const dateValue = (date: DateString, label: string, dateTone?: 'today' | 'overdue') => (
     <PropertyValue glyph={Calendar} tone={dateTone} aria-label={`${label} ${formatDate(date)}`}>
-      {/* the rail names no rows: the value says which date it is */}
-      {inline ? `${label} ${formatDate(date)}` : formatDate(date)}
+      {/* the rail names no rows: a start date says it is one; a date alone is the due date */}
+      {inline && label !== 'Due' ? `${label} ${formatDate(date)}` : formatDate(date)}
     </PropertyValue>
   );
   // either date opens the one range picker for both, on the end that was clicked
@@ -660,10 +659,7 @@ export function useTaskPills({
                 : emptyDates
               : task.startDate && !task.dueDate
                 ? `Starts ${range[0]}`
-                : // alone in the rail, which names no rows, a due date says it is one
-                  inline && !task.startDate
-                  ? `Due ${range[0]}`
-                  : range.join(' → ')}
+                : range.join(' → ')}
           </EntityPill>
         }
       />
@@ -673,13 +669,10 @@ export function useTaskPills({
   // the project opens on a click; the page's "…" menu changes it (`adding === 'project'`), which
   // puts its picker on the pill
   const projectPill =
-    !synced && (adding === 'project' || (offered && !project)) ? (
+    !synced && adding === 'project' ? (
       <ProjectPill
-        key={adding === 'project' ? 'adding' : 'project'}
         value={project}
-        placeholder={offered ? 'Add project' : undefined}
-        placeholderGlyph={offered && adding !== 'project' ? Projects : undefined}
-        defaultOpen={adding === 'project'}
+        defaultOpen
         onOpenChange={closeAdding}
         onChange={(next) => actions.setProject(tasks, next?.id ?? null)}
       />
@@ -707,13 +700,7 @@ export function useTaskPills({
         // beside the dates' calendar, a clock says it is a time
         glyph={inline ? Time : undefined}
       />
-    ) : (
-      offered && (
-        <EntityPill interactive glyph={Time} data-empty="" onClick={() => scheduleTime(task.id)}>
-          Schedule time
-        </EntityPill>
-      )
-    ))
+    ) : null)
   );
 
   const linked = task.linkedEventId !== null || task.linkedNoteId !== null;
@@ -766,18 +753,14 @@ export function useTaskPills({
         onChangingChange={(changing) => setAdding(changing ? 'event' : null)}
       />
     ) : (
-      (adding === 'event' || (offered && canLinkTask(task))) && (
+      adding === 'event' && (
         <TaskLinkPicker
           task={task}
-          open={adding === 'event'}
+          open
           onOpenChange={(open) => setAdding(open ? 'event' : null)}
           trigger={
-            <EntityPill
-              interactive
-              glyph={offered ? LinkTo : Add}
-              data-empty={offered ? '' : undefined}
-            >
-              {offered ? 'Add link' : 'Link to event or note'}
+            <EntityPill interactive glyph={Add}>
+              Link to event or note
             </EntityPill>
           }
           onPick={(next) => {
@@ -851,15 +834,14 @@ export function useTaskPills({
     scheduled: scheduledPill || null,
     syncedBadge,
     link,
-    hasLink: linked || adding === 'event' || (offered && canLinkTask(task)),
+    hasLink: linked || adding === 'event',
     parent: parentPill || null,
     pullRequest: pullRequest || null,
     note,
     addItems,
-    /** what the rail's "More" adds: what has no row of its own until it is set */
-    moreItems: addItems.filter((item) =>
-      ['pull-request', 'parent', 'task-note'].includes(item.key),
-    ),
+    /** what the rail's "+ Add" adds: all that is unset but the priority and the dates, which keep
+     *  their rows */
+    railAddItems: addItems.filter((item) => !['priority', 'due', 'start'].includes(item.key)),
     onAdd,
     /**
      * what a row may change beside its value (the rail, the sheet's list): each opens that
