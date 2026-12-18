@@ -27,9 +27,9 @@ Squared, where the views, Filter, Display and the rows' pills are capsules, so t
 their own thing: 26px tall on the control surface, `radius-md`, in segments parted by 1px lines in
 `control-edge` its full height: "[icon] Priority │ **High** │ ×".
 
-- **The field:** its icon (`ListFilterField.icon`) at 12px and its name, in `muted-foreground`,
-  4px apart, 8px in. Never cut.
-- **The value:** its words in `foreground-strong` medium, cut with "…" past 200px; "+2" never is.
+- **The field:** its icon (`ListFilterField.icon`) at 12px in `muted-foreground` and its name in
+  `foreground-strong`, regular weight, 4px apart, 8px in. Never cut.
+- **The value:** its words in `foreground-strong` medium (the weight tells it from the field), cut with "…" past 200px; "+2" never is.
   It draws no glyph of its own (no status circle, priority bars or project colour): the field's
   icon is the chip's one picture, and the value's glyphs stay in the menus.
 - **No operator.** A filter has no "is" or "is not", so the chip draws no word between the field

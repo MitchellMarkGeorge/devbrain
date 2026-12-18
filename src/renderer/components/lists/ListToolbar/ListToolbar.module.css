@@ -124,6 +124,13 @@
     padding: 0 var(--space-2);
     white-space: nowrap;
   }
+  /* the field's name in the title's colour, its icon staying muted, so the chip isn't one block */
+  .chipSegment:first-child {
+    color: var(--foreground-strong);
+  }
+  .chipSegment:first-child > svg {
+    color: var(--muted-foreground);
+  }
   .chipSegment + .chipSegment {
     border-left: 1px solid var(--control-edge);
   }
