@@ -3,7 +3,7 @@
  * `ListFilterButton`, `ListDisplay` and `ListFilterRow` over sample choices, each holding its own
  * state, so a screen story draws the header the app does and its controls work.
  */
-import { useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { TaskPriority } from '@common/types';
 import {
   Calendar,
@@ -33,7 +33,6 @@ import {
   ListFilterButton,
   ListFilterRow,
   type ListFilterField,
-  type ListFiltersProps,
   type ListToolbarOption,
 } from './ListToolbar';
 
@@ -298,15 +297,13 @@ export interface DemoHeaderProps {
   groupBy?: string;
   /** draws Display open (`true`), or the Filter menu, as `DemoToolbarEnd`'s */
   open?: boolean | 'filter';
-  /** draws the filters that are set, in place of `ListFilterRow`: for a proposal's row */
-  row?: (filters: ListFiltersProps) => ReactNode;
 }
 
 /**
  * A list page's header as the tasks and projects pages draw it (`TasksHeader`, `ProjectsHeader`):
  * the views as plain words in a
- * `PageToolbar`, Filter and Display (its label alone) at the end, and the filters that are set on a
- * row of their own under them, 8px below, only while any are. It is the same in a narrow window.
+ * `PageToolbar`, Filter and Display (its label alone) at the end, and the filters that are set in a
+ * bar of their own under them, 8px below, only while any are. It is the same in a narrow window.
  */
 export function DemoHeader({
   list = 'tasks',
@@ -315,7 +312,6 @@ export function DemoHeader({
   layout,
   groupBy,
   open,
-  row,
 }: DemoHeaderProps) {
   const [view, setView] = useState<string>(initialView ?? VIEWS[list][0].value);
   useLayoutEffect(() => {
@@ -349,11 +345,7 @@ export function DemoHeader({
       />
       {filtered && (
         <div style={{ padding: '0 var(--space-4) var(--space-3)' }}>
-          {row ? (
-            row({ fields, onClear: clear })
-          ) : (
-            <ListFilterRow fields={fields} onClear={clear} />
-          )}
+          <ListFilterRow fields={fields} onClear={clear} />
         </div>
       )}
     </div>

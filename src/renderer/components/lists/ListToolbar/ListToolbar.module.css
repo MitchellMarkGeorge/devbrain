@@ -1,7 +1,7 @@
 /* The list pages' toolbar pieces. See docs/design-system/components/ListToolbar.md */
 @layer components {
   /*
-   * What a field is filtered to, in a filters' row chip or the Filter menu: its text, cut with "…" when it is long (a
+   * What a field is filtered to, in a filters' bar chip or the Filter menu: its text, cut with "…" when it is long (a
    * project's name, two values side by side), then "+2", which is never cut.
    */
   .summary {
@@ -55,114 +55,134 @@
     min-width: 0;
   }
 
-  /* ---------- the filters that are set: a row of their own, wrapping ---------- */
-  .filterRow {
+  /* ---------- the filters that are set: a bar of their own ---------- */
+  /* the bar: a band a shade off the panel, the chips at its start and "Clear" at its end */
+  .filterBar {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--space-2);
     min-width: 0;
+    padding: var(--space-1-5);
+    border-radius: var(--radius-lg);
+    background: var(--muted);
+    box-shadow: inset 0 0 0 1px var(--border);
   }
-  /*
-   * a chip: the control surface as a capsule, "[icon] Field │ [glyph] Value" then its ×. See
-   * docs/design-system/proposals/quiet/filter-chips.md
-   */
-  .rowChip {
-    display: inline-flex;
+  .chips {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
     align-items: center;
+    gap: var(--space-1-5);
+    min-width: 0;
+  }
+
+  /* a chip: the control surface, squared, in segments parted by lines its full height */
+  .chip {
+    display: inline-flex;
+    align-items: stretch;
     max-width: 100%;
     height: 26px;
-    padding: 0 var(--space-1) 0 0;
-    border-radius: var(--radius-full);
+    overflow: hidden;
+    border-radius: var(--radius-md);
     background: var(--control-fill);
     box-shadow:
       inset 0 0 0 1px var(--control-edge),
       var(--shadow-control);
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
-    transition:
-      background-color var(--duration-fast),
-      box-shadow var(--duration-fast);
   }
-  .rowChip:hover,
-  .rowChip:has([data-popup-open]) {
-    background: var(--control-fill-hover);
-    box-shadow:
-      inset 0 0 0 1px var(--control-edge-hover),
-      var(--shadow-control);
-  }
-  /* one button: the field, the line and the value, 8px in (the icon stands in for more room) */
-  .rowChipValue {
+  /* one button: the field, the operator if drawn, and the value */
+  .chipValue {
     display: inline-flex;
-    align-items: center;
+    align-items: stretch;
     min-width: 0;
-    height: 100%;
-    padding: 0 var(--space-1) 0 var(--space-2);
+    padding: 0;
     border: none;
-    border-radius: var(--radius-full);
     background: none;
     color: inherit;
     font: inherit;
     cursor: pointer;
+    transition: background-color var(--duration-fast);
   }
-  .rowChipValue:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--focus-ring);
+  .chipValue:hover,
+  .chipValue[data-popup-open],
+  .chipRemove:hover {
+    background: var(--control-fill-hover);
   }
-  /* the field: its 12px icon and its name, in muted-foreground; never cut */
-  .rowChipField {
+  .chipValue:focus-visible,
+  .chipRemove:focus-visible,
+  .barAdd:focus-visible,
+  .barClear:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+  .chipSegment {
     display: inline-flex;
     flex: none;
     align-items: center;
     gap: var(--space-1);
+    padding: 0 var(--space-2);
     white-space: nowrap;
   }
-  /* a 1px line 12px tall in the capsule's edge colour, 8px either side (drawn, not a border) */
-  .rowChipLine {
-    flex: none;
-    width: calc(var(--space-2) * 2 + 1px);
-    height: 12px;
-    background: linear-gradient(var(--control-edge), var(--control-edge)) center / 1px 100%
-      no-repeat;
+  .chipSegment + .chipSegment {
+    border-left: 1px solid var(--control-edge);
   }
-  /* the value: its words in the title's colour and weight, cut with "…" past 200px ("+2" never is) */
-  .rowChipSummary {
+  /* the value: its words in the title's colour and weight, cut with "…" past 200px */
+  .chipSummary {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 200px;
     color: var(--foreground-strong);
     font-weight: var(--font-weight-medium);
   }
-  .rowChipSummary .summaryText {
-    max-width: 200px;
-  }
-  .rowChipRemove {
-    flex: none;
-  }
-  /* "+ Filter" and "Clear": quiet words, the hover fill when pointed at */
-  .ghost {
+  .chipRemove {
     display: inline-flex;
+    flex: none;
     align-items: center;
-    gap: var(--space-1);
-    height: 26px;
-    padding: 0 var(--space-2);
+    justify-content: center;
+    width: 26px;
     border: none;
-    border-radius: var(--radius-full);
+    border-left: 1px solid var(--control-edge);
     background: none;
     color: var(--muted-foreground);
-    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     cursor: pointer;
     transition:
       background-color var(--duration-fast),
       color var(--duration-fast);
   }
-  .ghost:hover,
-  .ghost[data-popup-open] {
-    background: var(--hover);
+  .chipRemove:hover {
     color: var(--foreground-strong);
   }
-  .ghost:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--focus-ring);
+
+  /* "+" and "Clear": no surface until pointed at */
+  .barAdd,
+  .barClear {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    height: 26px;
+    border: none;
+    border-radius: var(--radius-md);
+    background: none;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast),
+      color var(--duration-fast);
   }
-  .rowClear {
-    margin-left: auto;
+  .barAdd {
+    width: 26px;
+    color: var(--muted-foreground);
+  }
+  .barClear {
+    padding: 0 var(--space-2);
+    color: var(--foreground-strong);
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .barAdd:hover,
+  .barAdd[data-popup-open],
+  .barClear:hover {
+    background: var(--hover);
+    color: var(--foreground-strong);
   }
 }

@@ -1,11 +1,9 @@
 # Proposal: a segmented filter bar
 
-A proposal for the filters' row (`ListFilterRow`, `lists/ListToolbar`). **Not built into the
-app**: it is a story and this page, for a decision.
-
-Stories: **Proposals/Segmented filter bar**
-(`src/renderer/components/screens/Proposals/SegmentedFilterBar.stories.tsx`), drawn in the real
-header over the real menus, in dark and light. Every control works.
+**Built.** The bar is `ListFilterRow` (`lists/ListToolbar`), described in its guide
+(`components/ListToolbar.md`); where this page and the code disagree, the code is right. This page
+is the record of how it was decided. Its stories (**Proposals/Segmented filter bar**) were deleted
+when it was built; the images here are captures of them.
 
 ![Today's row, the proposed bar, and the bar with "is", dark](before-and-after-dark.png)
 ![The same, light](before-and-after-light.png)
@@ -14,7 +12,7 @@ header over the real menus, in dark and light. Every control works.
 
 Today's chips are capsules on the control surface, as the current view, Filter, Display and the
 pills in the rows under them are. The row doesn't read as its own thing, and "Clear" sits alone
-at its far end. The reference is Linear's filter bar: squared chips in segments, in a band of
+at its far end. The reference was Linear's filter bar: squared chips in segments, in a band of
 their own, with "+" after them and the bar's actions at its end.
 
 ## The bar
@@ -36,26 +34,16 @@ their own, with "+" after them and the bar's actions at its end.
 - **One target.** The field and the value are one button, opening the field's values; × removes
   the filter. The accessible names are today's: the chip is a group named "Priority filter", its
   button "Priority High", its × "Remove Priority filter".
-- **The menus** are `ListToolbar`'s own (`FieldValues`, `FilterMenuContent`), exported for the
-  proposal.
+- **The menus** are the ones the row had (`FieldValues`, `FilterMenuContent`).
 - **The summary** of several values: "High, Medium", then "High +2".
 
 ![Priority's menu open from its chip, light](menu-light.png)
 
-## To decide
+## Decided (the user, on the proposal)
 
-1. **"is".** DevBrain's filters have no operator, so the word would be a label, not a control.
-   The **With operator** story draws it ("is", and "is any of" for several values) in a segment
-   of its own; it adds about 40px to a chip. Proposed: leave it out until there is an "is not".
-2. **Two ways in.** The bar's "+" and the toolbar's Filter button open the same menu. Proposed:
-   keep both, as the bar is only there once a filter is set.
-3. **"Save".** The reference has it; DevBrain has no saved views, so the bar has none.
-
-## If accepted
-
-- `ListFilterRow` and its styles become the bar; `ListToolbar.md`, the `Lists/ListToolbar`
-  stories and the screens that show filters follow.
-- The story and component under `screens/Proposals/` and the `row` prop on the story fixture
-  (`DemoHeader`) are deleted.
-- Website: the docs say "each filter you set shows as a chip", which stays true; no website
-  screenshot sets a filter.
+- **No "is".** DevBrain's filters have no operator, so the word would be a label, not a control,
+  and it adds about 40px to a chip. The third header in the first images shows it as it was
+  weighed.
+- **Two ways in.** The bar's "+" and the toolbar's Filter button open the same menu, and both
+  stay: the bar is only there once a filter is set.
+- **No "Save".** The reference has it; DevBrain has no saved views.
