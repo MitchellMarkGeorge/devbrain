@@ -335,6 +335,13 @@
     width: var(--icon-md);
     height: var(--icon-md);
   }
+  /* a plain glyph (a date's calendar, a schedule's clock) in the secondary grey. :where() keeps
+     this below any class that colours an icon itself (a status, a priority, a project's folder, a
+     due date's tone), so those keep theirs */
+  :where(.plainValues [data-slot='badge']) > svg,
+  :where(.plainValues .plainValue) svg {
+    color: var(--muted-foreground);
+  }
   .plainValues .plainGlyph {
     color: inherit;
   }
