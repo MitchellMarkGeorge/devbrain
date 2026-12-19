@@ -22,8 +22,10 @@
   .row[data-openable] {
     cursor: pointer;
   }
+  /* pointed at, or its right-click menu open */
   .row:hover,
-  .row[data-state='hover'] {
+  .row[data-state='hover'],
+  .row[data-popup-open] {
     background: var(--row-hover, var(--hover));
   }
   /* keyboard focus on its title (the open button): the hover fill, outlined in `focus-ring`, as a

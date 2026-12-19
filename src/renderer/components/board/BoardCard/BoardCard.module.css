@@ -37,8 +37,11 @@
     gap: var(--space-2);
     min-width: 0;
   }
+  /* pointed at, or its right-click menu open (`data-popup-open`): the card the menu acts on stays
+     marked while the menu covers it */
   .card:hover,
-  .card[data-state='hover'] {
+  .card[data-state='hover'],
+  .card[data-popup-open] {
     background: var(--board-card-hover);
     box-shadow:
       inset 0 0 0 1px var(--board-card-edge-hover),
@@ -105,6 +108,7 @@
   .card:focus-visible .check,
   .card:has(:focus-visible) .check,
   .card[data-state] .check,
+  .card[data-popup-open] .check,
   .card[data-selected] .check,
   .card[data-selecting] .check {
     visibility: visible;
@@ -157,6 +161,7 @@
   .card:focus-visible .setDue,
   .card:focus-within .setDue,
   .card[data-state] .setDue,
+  .card[data-popup-open] .setDue,
   .setDue[data-popup-open] {
     opacity: 1;
   }

@@ -17,6 +17,7 @@ Rows are `row-height` (36px), so the virtualizer's estimate is exact.
   `showStatus={false}` leaves each row's status pill out, as its heading names it. Selection spans
   the groups.
 
+- **Its end.** Scrolled to the end, the last row stops `endSpace` (8px, `space-2`) above the list's foot rather than flush with it, as `TaskList`'s does; `endSpace={0}` for one drawn inside a page.
 - **Paging.** `onEndReached` fires once the last drawn row comes within `endReachedThreshold` (20)
   of the end, once per length of the list: where a page calls `fetchNextPage()`.
 - **Focus.** The focused row is kept as a project id, so it survives scrolling away; the list is

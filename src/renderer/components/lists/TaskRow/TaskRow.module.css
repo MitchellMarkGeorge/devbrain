@@ -159,7 +159,8 @@
   }
 
   /*
-   * Pointed at, focused or with a menu open: the hover fill. Selected: the accent's tint, the one
+   * Pointed at, focused or with a menu open (its own, or its right-click menu: `data-popup-open`,
+   * which keeps the row drawn as pointed at while the menu covers it): the hover fill. Selected: the accent's tint, the one
    * hue a row takes for "this one". --row-tint is the ground the stacked pills are painted on.
    */
   .row {
@@ -168,6 +169,7 @@
   .row:hover,
   .row[data-state='hover'],
   .row[data-menu-open],
+  .row[data-popup-open],
   .row:focus-visible,
   .row[data-state='focus'] {
     --row-tint: var(--hover);
@@ -254,6 +256,7 @@
   .row:focus-visible .check,
   .row:has(:focus-visible) .check,
   .row[data-state] .check,
+  .row[data-popup-open] .check,
   .row[data-selected] .check,
   .row[data-selecting] .check {
     visibility: visible;
@@ -379,7 +382,14 @@
       linear-gradient(var(--row-tint), var(--row-tint)), var(--list-ground, var(--panel));
   }
   /* on a filled row (pointed at, selected, a menu open) a pill steps up, so it never sinks into it */
-  .row:is(:hover, :focus-visible, [data-state], [data-selected], [data-menu-open]) {
+  .row:is(
+    :hover,
+    :focus-visible,
+    [data-state],
+    [data-selected],
+    [data-menu-open],
+    [data-popup-open]
+  ) {
     --control-fill: color-mix(in oklab, var(--control-fill-hover) 70%, transparent);
   }
   /* the last pill of a group is on top: it gives way after the stack, by shortening its label */
@@ -482,7 +492,9 @@
   .noDate {
     transition: opacity var(--duration-fast) var(--ease-out);
   }
-  .row:is(:hover, :focus-visible, :focus-within, [data-state]) .date:has(.setDue) .noDate,
+  .row:is(:hover, :focus-visible, :focus-within, [data-state], [data-popup-open])
+    .date:has(.setDue)
+    .noDate,
   .date:has(.setDue[data-popup-open]) .noDate {
     opacity: 0;
   }
@@ -490,6 +502,7 @@
   .row:focus-visible .setDue,
   .row:focus-within .setDue,
   .row[data-state] .setDue,
+  .row[data-popup-open] .setDue,
   .setDue[data-popup-open] {
     opacity: 1;
   }

@@ -35,9 +35,11 @@
   .compact .cell {
     grid-template-columns: 0 auto minmax(0, 1fr) auto;
   }
-  /* pointed at or focused: the hover fill; selected: the accent's tint */
+  /* pointed at, focused or its right-click menu open (`data-popup-open`, so the row the menu acts
+     on stays marked while the menu covers it): the hover fill; selected: the accent's tint */
   .row:hover,
   .row[data-state],
+  .row[data-popup-open],
   .row:focus-visible {
     background: var(--hover);
   }
@@ -45,7 +47,7 @@
     background: var(--accent-tint);
   }
   /* on a filled row its pills step up a little, so they never sink into its fill */
-  .row:is(:hover, :focus-visible, [data-state], [data-selected]) {
+  .row:is(:hover, :focus-visible, [data-state], [data-selected], [data-popup-open]) {
     --control-fill: color-mix(in oklab, var(--control-fill-hover) 70%, transparent);
   }
   .row[data-join-prev] {
@@ -115,6 +117,7 @@
   .row:focus-visible .check,
   .row:has(:focus-visible) .check,
   .row[data-state] .check,
+  .row[data-popup-open] .check,
   .row[data-selected] .check,
   .row[data-selecting] .check {
     visibility: visible;
@@ -188,7 +191,8 @@
   }
   .row:hover .actions,
   .row:focus-within .actions,
-  .row[data-state] .actions {
+  .row[data-state] .actions,
+  .row[data-popup-open] .actions {
     display: flex;
   }
 }

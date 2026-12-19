@@ -26,7 +26,7 @@ import {
 import { rowWithFocus, useRangeSelection } from '@renderer/components/lib/selection';
 import { paddingBefore, useVirtualList } from '@renderer/components/lib/virtual';
 import type { ListKeyTarget } from '@renderer/keyboard';
-import { SIZE } from '@renderer/styles/tokens';
+import { SIZE, SPACING } from '@renderer/styles/tokens';
 import type { TrashActions } from '../hooks/use-trash-actions';
 import styles from './TrashPage.module.css';
 
@@ -74,6 +74,8 @@ export const TrashList = forwardRef<TrashListHandle, TrashListProps>(function Tr
     count: items.length,
     estimateSize: () => SIZE['row-height'],
     getItemKey: (index) => items[index].id,
+    // it fills the Trash page: its last row ends 8px above the page's foot
+    paddingEnd: SPACING['space-2'],
     onEndReached,
   });
   const drawn = virtualizer.getVirtualItems();

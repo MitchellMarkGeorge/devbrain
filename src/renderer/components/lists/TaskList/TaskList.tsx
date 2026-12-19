@@ -68,6 +68,12 @@ export interface TaskListBaseProps extends Omit<
   onEndReached?: () => void;
   /** default 20 */
   endReachedThreshold?: number;
+  /**
+   * space after the last row, in pixels: a list that fills a page ends this far above the page's
+   * foot once scrolled to the end, rather than flush with it. `SPACING['space-2']` (8px) by
+   * default; 0 for a list drawn inside a page (a task's subtasks)
+   */
+  endSpace?: number;
   /** the selected rows' ids, when controlled */
   selected?: string[];
   /** the rows selected at first, when uncontrolled */
@@ -244,6 +250,7 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
     rowCount,
     onEndReached,
     endReachedThreshold,
+    endSpace = SPACING['space-2'],
     selected: selectedProp,
     defaultSelected = [],
     onSelectedChange,
@@ -357,6 +364,7 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
     scrollPaddingStart: groups ? SIZE['group-height'] + SPACING['space-0-5'] : 0,
     onEndReached,
     endReachedThreshold,
+    paddingEnd: endSpace,
   });
 
   // The task rows drawn right now, by task id: each row adds itself when it mounts and removes

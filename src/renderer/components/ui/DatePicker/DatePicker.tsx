@@ -149,7 +149,8 @@ export function DatePicker({
           ))}
         </div>
       )}
-      <div className={styles.divider} />
+      {/* parts the quick picks from the month; with none, the field's own hairline does */}
+      {picks.length > 0 && <div className={styles.divider} />}
       <div className={styles.calendar}>
         <Calendar
           variant="picker"

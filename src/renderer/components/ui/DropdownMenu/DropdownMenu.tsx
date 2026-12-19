@@ -1,8 +1,12 @@
 import {
   createContext,
   isValidElement,
+  useCallback,
   useContext,
+  useRef,
+  useState,
   type ComponentProps,
+  type KeyboardEvent,
   type ReactNode,
 } from 'react';
 import { Menu } from '@base-ui/react/menu';
@@ -155,6 +159,54 @@ export function DropdownMenuSubContent({
       alignOffset={alignOffset}
       {...props}
     />
+  );
+}
+
+export interface DropdownMenuPanelProps extends Omit<
+  DropdownMenuContentProps,
+  'children' | 'width'
+> {
+  /** the control, given `close`, which closes the whole menu (after a date is picked) */
+  children: (close: () => void) => ReactNode;
+}
+
+// keys the control keeps: the menu's own (arrows, typeahead, ← to leave a submenu) would move
+// through its items or close the submenu while the user types or moves through a calendar. Esc
+// still closes the menu and Tab still leaves it
+function keepKeys(event: KeyboardEvent<HTMLElement>) {
+  if (event.key !== 'Escape' && event.key !== 'Tab') event.stopPropagation();
+}
+
+/**
+ * A submenu's popup that holds a control rather than items: the date picker of "Pick a date… ›".
+ * The control keeps its keys from the menu, and `close` (passed to `children`) closes the whole
+ * menu, as picking an item does. Opened from the keyboard, focus goes to the control's first field
+ * or button; opened by pointing, it stays in the menu until the control is clicked.
+ */
+export function DropdownMenuPanel({ children, className, ...props }: DropdownMenuPanelProps) {
+  const body = useRef<HTMLDivElement>(null);
+  // the unseen item, kept as state (a callback ref) so `close` reads no ref while rendering
+  const [closer, setCloser] = useState<HTMLElement | null>(null);
+  const close = useCallback(() => closer?.click(), [closer]);
+  return (
+    <DropdownMenuSubContent
+      width="auto"
+      className={mergeClassName(styles.panel, className)}
+      {...props}
+    >
+      <div ref={body} className={styles.panelBody} onKeyDown={keepKeys}>
+        {children(close)}
+      </div>
+      {/* the menu's one item, unseen: closing goes through an item's click, and the keyboard,
+          which opens a submenu on its first item, is passed on from it to the control */}
+      <Menu.Item
+        ref={setCloser}
+        label=""
+        aria-hidden
+        className={styles.panelCloser}
+        onFocus={() => body.current?.querySelector<HTMLElement>('input, button')?.focus()}
+      />
+    </DropdownMenuSubContent>
   );
 }
 

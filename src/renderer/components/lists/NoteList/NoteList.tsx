@@ -59,6 +59,12 @@ export interface NoteListProps<Note extends NoteListRow = NoteListRow> extends O
   /** default 20 */
   endReachedThreshold?: number;
   /**
+   * space after the last row, in pixels: a list that fills a page ends this far above the page's
+   * foot once scrolled to the end, rather than flush with it. `SPACING['space-2']` (8px) by
+   * default; 0 for a list drawn inside a page (a task's subtasks)
+   */
+  endSpace?: number;
+  /**
    * the items of a row's right-click menu (`ContextMenuItem`s), drawn only while it is open; each
    * row is its own trigger, so the space between and below them has none
    */
@@ -137,6 +143,7 @@ function NoteListInner<Note extends NoteListRow>(
     rowCount,
     onEndReached,
     endReachedThreshold,
+    endSpace = SPACING['space-2'],
     rowMenu,
     onOpen,
     onOpenEntity,
@@ -219,6 +226,7 @@ function NoteListInner<Note extends NoteListRow>(
     scrollPaddingStart: groups ? SIZE['group-height'] + SPACING['space-0-5'] : 0,
     onEndReached,
     endReachedThreshold,
+    paddingEnd: endSpace,
   });
   const entryIndexOf = (id: string) => entries.findIndex((entry) => entry.id === id);
 
