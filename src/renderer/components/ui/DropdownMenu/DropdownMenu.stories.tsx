@@ -17,9 +17,12 @@ import {
   SortOrder,
   Circle,
   None,
+  Calendar,
+  CalendarDate,
 } from '../icons';
 import { Button } from '../Button';
 import { ColourBar } from '../ColourBar';
+import { DatePicker } from '../DatePicker';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -30,6 +33,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuList,
+  DropdownMenuPanel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSearch,
@@ -267,6 +271,43 @@ export const Picker: Story = {
         </DropdownMenuContent>
       </DropdownMenu>
     </DropdownMenuFilter>
+  ),
+};
+
+const STORY_TODAY = new Date(2026, 11, 18);
+
+/**
+ * A panel (`DropdownMenuPanel`): a submenu holding a control rather than items, the date picker
+ * of a date submenu's "Pick a date… ›". The picker keeps its keys from the menu (type a date, ←
+ * in the field), and picking a day closes the whole menu.
+ */
+export const Panel: Story = {
+  args: { defaultOpen: true },
+  render: (args) => (
+    <div style={{ minHeight: 480 }}>
+      <DropdownMenu {...args}>
+        <DropdownMenuTrigger render={<Button>Task</Button>} />
+        <DropdownMenuContent>
+          <DropdownMenuSub defaultOpen>
+            <DropdownMenuSubTrigger icon={Calendar}>Due date</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuItem icon={Calendar}>Today</DropdownMenuItem>
+              <DropdownMenuItem icon={Calendar}>Tomorrow</DropdownMenuItem>
+              <DropdownMenuSub defaultOpen>
+                <DropdownMenuSubTrigger icon={CalendarDate}>Pick a date…</DropdownMenuSubTrigger>
+                <DropdownMenuPanel aria-label="Due date">
+                  {(close) => (
+                    <DatePicker today={STORY_TODAY} quickPicks={[]} onChange={() => close()} />
+                  )}
+                </DropdownMenuPanel>
+              </DropdownMenuSub>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem icon={None}>No date</DropdownMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   ),
 };
 

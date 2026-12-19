@@ -125,6 +125,23 @@
     width: max-content;
     min-width: 128px;
   }
+  /* DropdownMenuPanel: a control (a date picker) on the menu's surface, its own padding around it */
+  .panel .viewport {
+    padding: 0;
+  }
+  .panelBody {
+    display: flex;
+    flex-direction: column;
+  }
+  /* the panel's unseen item: focusable, so the keyboard can pass through it, but never drawn */
+  .panelCloser {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
 
   /*
    * An item: 28px, 8px corners, 8px in; a 16px icon in the secondary grey, the label in the body

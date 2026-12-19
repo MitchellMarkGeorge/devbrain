@@ -260,6 +260,8 @@ export function TaskSubtasksSection({
                 tasks={shown}
                 // a tree: a subtask's own subtasks under it, joined by guide lines
                 nested
+                // drawn inside the page, which has its own end: no space after its last row
+                endSpace={0}
                 subtasksShown={(row) => subtasksShownFor(row.id)}
                 onSubtasksShownChange={(row, next) => setSubtasksShown(row.id, next)}
                 // its rows name no parent: the parent is the task this section is on, or the row

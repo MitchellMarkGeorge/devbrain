@@ -16,6 +16,7 @@ where `notes` are core's `NoteListItem`s as they are (`NoteListRow`: a `NoteRow`
   edited, with `GroupHeading`s that have no glyph and no "+" (stories **Grouped**, **Grouped
   selected**). Focus, ↑ ↓ and a Shift range move over the notes alone, across the groups; a
   heading breaks a selected block.
+- **Its end.** Scrolled to the end, the last row stops `endSpace` (8px, `space-2`) above the list's foot rather than flush with it, as `TaskList`'s does; `endSpace={0}` for one drawn inside a page.
 - **Paging.** `onEndReached` fires once the last drawn row comes within `endReachedThreshold` (20)
   of the end, once per length of the list: where a page calls `fetchNextPage()`.
 - **Focus.** The focused row is kept as a note id, so it survives scrolling away; the list is one

@@ -64,6 +64,18 @@ describe('ItemContextMenu', () => {
     expect(items).toEqual(['Open Second']);
   });
 
+  // the rows and cards draw their hover on `data-popup-open` too, so the item the menu acts on stays
+  // marked while the menu, opened under the pointer, takes the hover from it
+  it('marks the right-clicked item, and only it, while its menu is open', async () => {
+    draw([
+      { name: 'First', menu: true },
+      { name: 'Second', menu: true },
+    ]);
+    await rightClick(row('Second'));
+    expect(row('Second').hasAttribute('data-popup-open')).toBe(true);
+    expect(row('First').hasAttribute('data-popup-open')).toBe(false);
+  });
+
   it('opens nothing on the space around the items', async () => {
     draw([{ name: 'First', menu: true }]);
     await rightClick(container.querySelector('[data-testid="list"]')!);

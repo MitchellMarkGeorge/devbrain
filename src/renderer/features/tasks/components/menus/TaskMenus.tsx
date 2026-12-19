@@ -25,6 +25,7 @@ import type {
 import {
   DatePicker,
   DropdownMenuItem,
+  DropdownMenuPanel,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
@@ -44,7 +45,6 @@ import {
 import { useCommandShortcut, type ListPicker } from '@renderer/keyboard';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { toPickerProject, useProjectChoices } from '../../hooks/use-project-options';
-import { usePickDate } from '../../hooks/use-pick-date';
 import { useSetTaskLink } from '../detail/TaskProperties';
 import { TaskLinkSubmenu } from '../detail/TaskLinkPicker';
 import { isSynced } from '../../api/queries';
@@ -97,8 +97,8 @@ export function PrioritySubmenu({
 
 /**
  * A date submenu's items: the date picker's quick picks (Today, Tomorrow, This weekend, Next week),
- * each with the day it lands on; "Pick a date…", which opens the date picker itself where the menu
- * was; and "No date".
+ * each with the day it lands on; "Pick a date… ›", a submenu holding the date picker itself (its
+ * typed date and its month; the quick picks are the items above it); and "No date".
  */
 export function DateItems({
   label,
@@ -112,7 +112,6 @@ export function DateItems({
   onPick: (date: Date | null) => void;
 }) {
   const { now } = useFormat();
-  const pickDate = usePickDate();
   return (
     <>
       {pickerQuickPicks(now).map((pick) => (
@@ -125,12 +124,23 @@ export function DateItems({
           {pick.label}
         </DropdownMenuItem>
       ))}
-      <DropdownMenuItem
-        icon={CalendarDate}
-        onClick={(event) => pickDate(event.currentTarget, { label, value, onPick })}
-      >
-        Pick a date…
-      </DropdownMenuItem>
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger icon={CalendarDate}>Pick a date…</DropdownMenuSubTrigger>
+        <DropdownMenuPanel aria-label={label}>
+          {(close) => (
+            <DatePicker
+              value={value ?? undefined}
+              today={now}
+              // the quick picks are the menu's own items, just above
+              quickPicks={[]}
+              onChange={(date) => {
+                onPick(date ?? null);
+                close();
+              }}
+            />
+          )}
+        </DropdownMenuPanel>
+      </DropdownMenuSub>
       <DropdownMenuSeparator />
       <DropdownMenuItem icon={None} onClick={() => onPick(null)}>
         No date

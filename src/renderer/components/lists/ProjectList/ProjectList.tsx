@@ -64,6 +64,12 @@ export interface ProjectListProps<Project extends ProjectListRow = ProjectListRo
   /** default 20 */
   endReachedThreshold?: number;
   /**
+   * space after the last row, in pixels: a list that fills a page ends this far above the page's
+   * foot once scrolled to the end, rather than flush with it. `SPACING['space-2']` (8px) by
+   * default; 0 for a list drawn inside a page (a task's subtasks)
+   */
+  endSpace?: number;
+  /**
    * the items of a row's right-click menu (`ContextMenuItem`s), drawn only while it is open; each
    * row is its own trigger, so the space between and below them has none
    */
@@ -140,6 +146,7 @@ function ProjectListInner<Project extends ProjectListRow>(
     rowCount,
     onEndReached,
     endReachedThreshold,
+    endSpace = SPACING['space-2'],
     rowMenu,
     onOpen,
     focusedId: focusedIdProp,
@@ -225,6 +232,7 @@ function ProjectListInner<Project extends ProjectListRow>(
     scrollPaddingStart: groups ? SIZE['group-height'] + SPACING['space-0-5'] : 0,
     onEndReached,
     endReachedThreshold,
+    paddingEnd: endSpace,
   });
 
   // the rows drawn right now, by project id; a row asked to take focus before it is drawn waits in

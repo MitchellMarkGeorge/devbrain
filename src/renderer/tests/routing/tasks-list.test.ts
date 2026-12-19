@@ -551,13 +551,18 @@ describe('a row’s menu', () => {
     await menuItem('Next week');
     expect(await menuItem('Pick a date…')).not.toBeNull();
     expect(await menuItem('No date')).not.toBeNull();
+    // “Pick a date… ›” is a submenu holding the picker
     click(await menuItem('Pick a date…'));
     const picker = () =>
-      document.querySelector<HTMLElement>('[role="dialog"][aria-label="Due date"]');
+      document.querySelector<HTMLElement>('[role="menu"][aria-label="Due date"]');
     await eventually(() => expect(picker()).not.toBeNull());
     // the month, to pick any day: the 1st of next month
     expect(picker()!.querySelector('[role="grid"]')).not.toBeNull();
     const input = picker()!.querySelector<HTMLInputElement>('input[aria-label="Date"]')!;
+    // the picker keeps its keys: ← moves in the field, and doesn't close the submenu
+    key(input, 'ArrowLeft');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(picker()).not.toBeNull();
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
     setValue.call(input, 'in 10 days');
     input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -570,7 +575,22 @@ describe('a row’s menu', () => {
         }),
       ]),
     );
-    await eventually(() => expect(picker()).toBeNull());
+    // picking a date closes the whole menu, as picking an item does
+    await eventually(() => expect(document.querySelector('[role="menu"]')).toBeNull());
+  });
+
+  it('opens “Pick a date… ›” from the keyboard with focus in the picker’s field', async () => {
+    tasksPage();
+    await eventually(() => expect(row('Plan the launch')).toBeDefined());
+    rightClick(row('Plan the launch')!);
+    click(await menuItem('Due date'));
+    const item = await menuItem('Pick a date…');
+    item.focus();
+    key(item, 'ArrowRight');
+    await eventually(() => expect(document.activeElement?.getAttribute('aria-label')).toBe('Date'));
+    expect(document.activeElement?.closest('[role="menu"]')?.getAttribute('aria-label')).toBe(
+      'Due date',
+    );
   });
 
   it('changes the project and the link from Change project › and Link to ›', async () => {

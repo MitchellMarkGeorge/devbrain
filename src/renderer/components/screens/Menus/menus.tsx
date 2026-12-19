@@ -28,6 +28,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuPanel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
@@ -38,6 +39,7 @@ import {
   type DropdownMenuContentProps,
   type DropdownMenuSubTriggerProps,
 } from '../../ui/DropdownMenu';
+import { DatePicker } from '../../ui/DatePicker';
 import { PriorityMenuContent } from '../../entities/PriorityMenu';
 import { ProjectGlyph, type PickerProject } from '../../entities/ProjectPicker';
 import { StatusIcon } from '../../entities/StatusIcon';
@@ -117,7 +119,12 @@ function DateItems() {
       <DropdownMenuItem icon={Calendar}>Tomorrow</DropdownMenuItem>
       <DropdownMenuItem icon={Calendar}>Next week</DropdownMenuItem>
       <DropdownMenuSeparator />
-      <DropdownMenuItem icon={Calendar}>Pick a date…</DropdownMenuItem>
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger icon={Calendar}>Pick a date…</DropdownMenuSubTrigger>
+        <DropdownMenuPanel aria-label="Due date">
+          {(close) => <DatePicker quickPicks={[]} onChange={() => close()} />}
+        </DropdownMenuPanel>
+      </DropdownMenuSub>
     </>
   );
 }

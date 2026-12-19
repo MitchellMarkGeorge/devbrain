@@ -300,7 +300,7 @@ How the pages use the foundations. Sizes are given as their tokens; until a comp
   - Note: Link to ›, Change project ›, Duplicate (⌘D), Show in Finder.
 - **Note rows open a right-click menu** (no "…" button on the row): Open note (↵), Favorite (F), Change link ›, Change project ›, Copy as Markdown, then Move to trash.
 - **Task rows and cards open a right-click menu**: Open task (↵), Status ›, Priority ›, Start date ›, Due date ›, Change project ›, Link to › (Change link › once linked), Favorite (F), Open parent task, Open project, then Move to trash (⌘⌫). Project rows: Open (↵), Status ›, Due date ›, Favorite (F), Move to trash (⌘⌫).
-- **One label per action**, in every menu and bar: Change project (the selection bar's button is "Move", its short form), Link to / Change link, Due date. A date submenu offers the `DatePicker`'s quick picks with the day each lands on, then "Pick a date…" (the picker itself) and No date; a selection bar's Due date opens the picker.
+- **One label per action**, in every menu and bar: Change project (the selection bar's button is "Move", its short form), Link to / Change link, Due date. A date submenu offers the `DatePicker`'s quick picks with the day each lands on, then "Pick a date… ›" (a submenu holding the picker itself, a `DropdownMenuPanel`) and No date; a selection bar's Due date opens the picker.
 
 ### Lists
 

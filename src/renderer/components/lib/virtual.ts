@@ -22,6 +22,11 @@ export interface VirtualListOptions {
    * `scrollToIndex` brings a row in below it, not under it (0 by default)
    */
   scrollPaddingStart?: number;
+  /**
+   * space after the last row, inside the scroller (0 by default): a list that fills a page ends
+   * this far above its foot once scrolled to the end, and a row brought into view keeps clear of it
+   */
+  paddingEnd?: number;
   /** called when the last rendered row comes within `endReachedThreshold` of the end */
   onEndReached?: () => void;
   /** rows from the end at which `onEndReached` fires (default 20) */
@@ -46,6 +51,7 @@ export function useVirtualList({
   overscan = 10,
   rangeExtractor,
   scrollPaddingStart = 0,
+  paddingEnd = 0,
   onEndReached,
   endReachedThreshold = 20,
 }: VirtualListOptions): Virtualizer<HTMLElement, Element> {
@@ -61,6 +67,8 @@ export function useVirtualList({
     overscan,
     rangeExtractor,
     scrollPaddingStart,
+    paddingEnd,
+    scrollPaddingEnd: paddingEnd,
     getScrollElement: () => scrollerRef.current,
   });
 

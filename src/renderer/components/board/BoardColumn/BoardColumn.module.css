@@ -18,6 +18,9 @@
     min-width: min-content;
     /* the lanes fill the board's height, and each scrolls its own cards */
     min-height: 0;
+    /* the lanes end 8px above the page's foot, as a list's last row does: a list page adds nothing
+       under what it holds (Page.md), and the board, unlike a list, doesn't scroll as a whole */
+    padding-bottom: var(--space-2);
   }
 
   /*
