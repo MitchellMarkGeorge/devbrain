@@ -382,7 +382,14 @@
       linear-gradient(var(--row-tint), var(--row-tint)), var(--list-ground, var(--panel));
   }
   /* on a filled row (pointed at, selected, a menu open) a pill steps up, so it never sinks into it */
-  .row:is(:hover, :focus-visible, [data-state], [data-selected], [data-menu-open], [data-popup-open]) {
+  .row:is(
+    :hover,
+    :focus-visible,
+    [data-state],
+    [data-selected],
+    [data-menu-open],
+    [data-popup-open]
+  ) {
     --control-fill: color-mix(in oklab, var(--control-fill-hover) 70%, transparent);
   }
   /* the last pill of a group is on top: it gives way after the stack, by shortening its label */
@@ -485,7 +492,9 @@
   .noDate {
     transition: opacity var(--duration-fast) var(--ease-out);
   }
-  .row:is(:hover, :focus-visible, :focus-within, [data-state], [data-popup-open]) .date:has(.setDue) .noDate,
+  .row:is(:hover, :focus-visible, :focus-within, [data-state], [data-popup-open])
+    .date:has(.setDue)
+    .noDate,
   .date:has(.setDue[data-popup-open]) .noDate {
     opacity: 0;
   }
