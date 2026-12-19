@@ -17,7 +17,8 @@
   .title {
     flex: 1;
     color: var(--muted-foreground);
-    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    /* a group's label, as a menu's */
+    font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
   /* a long list scrolls inside the popover, under its heading */
   .body {

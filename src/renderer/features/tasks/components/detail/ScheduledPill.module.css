@@ -1,9 +1,15 @@
-/* every time the task has, a row each: its columns line up down the list */
+/*
+ * The list a task's Scheduled pill opens, drawn as the pickers are (DatePicker.module.css): 13px
+ * rows 28px tall with 8px corners, 4px in from the popover's edge; the offers as menu items, what
+ * each gives at its end; a hairline between its parts, inset to the rows' text.
+ */
+
+/* every time listed, a row each: its columns line up down the list */
 .list {
   display: grid;
   grid-template-columns: max-content max-content max-content max-content 1fr;
   column-gap: var(--space-1);
-  padding: var(--space-1);
+  padding: var(--space-1) var(--space-1) 0;
 }
 .row {
   display: grid;
@@ -14,14 +20,10 @@
   padding: 0 var(--space-1) 0 var(--space-2);
   border-radius: var(--radius-lg);
 }
-/* the time the task's sheet was opened at, on the calendar */
-.row[aria-current] {
-  background: var(--item-hover);
-}
 .dayName {
   margin-right: var(--space-2);
   color: var(--foreground);
-  font: var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
 }
 .arrow {
   flex: none;
@@ -31,42 +33,69 @@
   justify-self: end;
   margin-left: var(--space-2);
 }
-/* the free hours to take, under the times: a glyph, the day, the hours */
+/* a hairline between parts, inset to the rows' text */
+.divider {
+  height: 1px;
+  flex: none;
+  margin: var(--space-1) var(--space-3);
+  background: var(--border);
+}
+/* the free hours to take, under the times: menu items, each with its hours at its end */
 .free {
   display: flex;
   flex-direction: column;
-  padding: 0 var(--space-1) var(--space-1);
 }
 .freeRow {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--control-md);
+  height: var(--control-md);
+  margin: 0 var(--space-1);
   padding: 0 var(--space-2);
   border: none;
   border-radius: var(--radius-lg);
-  background: none;
+  background: transparent;
   color: var(--foreground);
-  font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   text-align: start;
-  cursor: default;
-}
-.freeRow:hover {
-  background: var(--item-hover);
-}
-.freeRow:focus-visible {
+  cursor: pointer;
   outline: none;
-  box-shadow: var(--shadow-focus);
 }
-.freeRow .dayName {
-  margin-right: 0;
-}
-.freeHours {
+.freeRow > svg {
+  flex: none;
   color: var(--muted-foreground);
 }
+.freeRow:hover,
+.freeRow:focus-visible {
+  background: var(--item-hover);
+  color: var(--foreground-strong);
+}
+.freeRow:hover > svg,
+.freeRow:focus-visible > svg {
+  color: var(--foreground);
+}
+/* the tint alone is about 1.1:1 on the popover: focus also takes the ring */
+.freeRow:focus-visible {
+  box-shadow: var(--shadow-focus);
+}
+.freeDay {
+  flex: 1;
+  min-width: 0;
+}
+.freeHours {
+  flex: none;
+  padding-left: var(--space-4);
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+}
+/* what leads elsewhere, as a date picker's footer: ghost buttons, the second at the end */
 .footer {
   display: flex;
-  justify-content: space-between;
-  padding: var(--space-1);
-  border-top: 1px solid var(--border);
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-lg);
+  padding: 0 var(--space-2) var(--space-1);
+}
+.end {
+  margin-left: auto;
 }

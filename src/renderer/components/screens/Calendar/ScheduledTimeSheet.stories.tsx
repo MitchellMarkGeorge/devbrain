@@ -59,50 +59,50 @@ function TimeRow({ start, end }: { start: string; end: string }) {
   );
 }
 
-// a task's Scheduled pill (the app's is `ScheduledPill`): it names the time the sheet was opened
-// at, and "+1" for the task's other one. Its list is drawn open: a row for each time, its day, then
-// its start and end, and its × (Unschedule); the one clicked marked
-function ScheduledTimes() {
+// a task's Scheduled pill (the app's is `ScheduledPill`), its list drawn open, as a picker is: 13px
+// rows of a time's day, its start and end, and its × (Unschedule); a hairline; the footer. In the
+// sheet opened at a time it names that time and lists it alone. Anywhere else (`all`) it names the
+// next one and "+1" for the other, lists both, and offers the free hours and Show on calendar.
+function ScheduledTimes({ all = false }: { all?: boolean }) {
+  const text = 'var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans)';
   const row = {
     display: 'grid',
     gridTemplateColumns: 'subgrid',
     gridColumn: '1 / -1',
     alignItems: 'center',
-    minHeight: 32,
+    minHeight: 'var(--control-md)',
     padding: '0 var(--space-1) 0 var(--space-2)',
-    borderRadius: 'var(--radius-md)',
+    borderRadius: 'var(--radius-lg)',
   } as const;
+  const divider = (
+    <div
+      style={{ height: 1, margin: 'var(--space-1) var(--space-3)', background: 'var(--border)' }}
+    />
+  );
   const times = [
-    { day: 'Tue, Jun 23', start: '10:00 AM', end: '12:00 PM', current: true },
-    { day: 'Thu, Jun 25', start: '2:00 PM', end: '3:00 PM', current: false },
-  ];
+    { day: 'Tue, Jun 23', start: '10:00 AM', end: '12:00 PM' },
+    { day: 'Thu, Jun 25', start: '2:00 PM', end: '3:00 PM' },
+  ].slice(0, all ? 2 : 1);
   return (
     <Popover defaultOpen>
-      <PopoverTrigger render={<EntityPill interactive glyph={Scheduled} />}>
+      <PopoverTrigger
+        render={<EntityPill interactive glyph={Scheduled} suffix={all ? '+1' : undefined} />}
+      >
         Tue, Jun 23, 10:00 AM
-        <span style={{ marginLeft: 6, color: 'var(--muted-foreground)' }}>+1</span>
       </PopoverTrigger>
-      <PopoverContent size="auto" initialFocus={false}>
+      <PopoverContent size="auto" initialFocus={false} aria-label="Scheduled times">
         <div
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(4, max-content) 1fr',
             columnGap: 'var(--space-1)',
-            padding: 'var(--space-1)',
+            padding: 'var(--space-1) var(--space-1) 0',
           }}
         >
           {times.map((time) => (
-            <div
-              key={time.day}
-              aria-current={time.current ? 'true' : undefined}
-              style={{ ...row, background: time.current ? 'var(--item-hover)' : undefined }}
-            >
+            <div key={time.day} style={row}>
               <span
-                style={{
-                  marginRight: 'var(--space-2)',
-                  color: 'var(--foreground)',
-                  font: 'var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans)',
-                }}
+                style={{ marginRight: 'var(--space-2)', color: 'var(--foreground)', font: text }}
               >
                 {time.day}
               </span>
@@ -120,14 +120,9 @@ function ScheduledTimes() {
           ))}
         </div>
         {/* the free hours Schedule time offers: one click schedules one */}
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            padding: '0 var(--space-1) var(--space-1)',
-          }}
-        >
-          {[
+        {all && divider}
+        {all &&
+          [
             ['Today', '11:00 AM – 12:00 PM'],
             ['Tomorrow', '12:00 – 1:00 PM'],
           ].map(([day, hours]) => (
@@ -138,31 +133,48 @@ function ScheduledTimes() {
                 display: 'flex',
                 alignItems: 'center',
                 gap: 'var(--space-2)',
-                minHeight: 'var(--control-md)',
+                width: 'calc(100% - 2 * var(--space-1))',
+                height: 'var(--control-md)',
+                margin: '0 var(--space-1)',
                 padding: '0 var(--space-2)',
                 border: 'none',
                 borderRadius: 'var(--radius-lg)',
                 background: 'none',
                 color: 'var(--foreground)',
-                font: 'var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans)',
+                font: text,
               }}
             >
-              <Icon icon={Add} size={12} style={{ color: 'var(--muted-foreground)' }} />
-              <span style={{ fontWeight: 'var(--font-weight-medium)' }}>{day}</span>
-              <span style={{ color: 'var(--muted-foreground)' }}>{hours}</span>
+              <Icon icon={Add} style={{ color: 'var(--muted-foreground)' }} />
+              <span style={{ flex: 1, textAlign: 'start' }}>{day}</span>
+              <span
+                style={{
+                  paddingLeft: 'var(--space-4)',
+                  color: 'var(--muted-foreground)',
+                  fontSize: 'var(--text-xs)',
+                }}
+              >
+                {hours}
+              </span>
             </button>
           ))}
-        </div>
+        {divider}
         <div
           style={{
             display: 'flex',
-            padding: 'var(--space-1)',
-            borderTop: '1px solid var(--border)',
+            alignItems: 'center',
+            gap: 'var(--space-1)',
+            minHeight: 'var(--control-lg)',
+            padding: '0 var(--space-2) var(--space-1)',
           }}
         >
           <Button size="sm" variant="ghost" icon={CalendarDate}>
             Pick on the week…
           </Button>
+          {all && (
+            <Button size="sm" variant="ghost" style={{ marginLeft: 'auto' }}>
+              Show on calendar
+            </Button>
+          )}
         </div>
       </PopoverContent>
     </Popover>
@@ -186,10 +198,9 @@ function Grid({ selected }: { selected: string }) {
 /**
  * A scheduled time (`?sheet=tbk_…`): the task's sheet opened at the time clicked, which is ringed
  * on the grid. It is the task's sheet as the board shows it: the Scheduled row's one pill names
- * the time clicked and counts the others. It opens a picker (drawn open here): the month, a dot
- * under each day with time, then the day chosen with its times, each a row of its start and end
- * changed in place, a way to another day and Unschedule, and Add time. The time clicked is marked.
- * There is no footer: Unschedule removes the time, not the task shown.
+ * the time clicked. It opens that time alone (drawn open here): its day, its start and end changed
+ * in place, and Unschedule; then Pick on the week…, which opens Schedule time's dialog, where the
+ * task's other times are. There is no footer: Unschedule removes the time, not the task shown.
  */
 export const ScheduledTime: Story = {
   name: 'A scheduled time',
@@ -318,5 +329,20 @@ export const AnEvent: Story = {
     >
       <Grid selected="design" />
     </CalendarScreen>
+  ),
+};
+
+/**
+ * The same pill away from the calendar (a task's page, its sheet on a list): it names the next
+ * time and counts the others ("+1"), and lists every time, then the free hours to take, then Pick
+ * on the week… and Show on calendar.
+ */
+export const EveryTime: Story = {
+  name: 'A task’s times',
+  parameters: { layout: 'padded' },
+  render: () => (
+    <div style={{ minHeight: 240 }}>
+      <ScheduledTimes all />
+    </div>
   ),
 };

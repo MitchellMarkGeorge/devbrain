@@ -1168,13 +1168,18 @@ describe('the calendar page', () => {
       timeSheet()!.querySelector<HTMLTextAreaElement>('textarea[aria-label="Title"]')!.value,
     ).toBe('Refresh token rotation');
 
-    // its pill opens the task's times, the one clicked marked. Unschedule there is
-    // for good: the time leaves the grid and the sheet closes, the task untouched
+    // its pill names the time clicked alone, and opens that time only: the task's others (and the
+    // free hours to add) are left out. Unschedule there is for good: the time leaves the grid and
+    // the sheet closes, the task untouched
+    expect(pill()!.textContent).not.toContain('+');
     const reads = main.callsTo('timeBlocks.get').length;
     click(pill()!);
     const times = () => document.querySelector<HTMLElement>('[data-testid="scheduled-times"]');
     await eventually(() => expect(times()).not.toBeNull());
-    const current = times()!.querySelector<HTMLElement>('[aria-current="true"]')!;
+    const rows = times()!.querySelectorAll<HTMLElement>('[data-testid="scheduled-time"]');
+    expect(rows).toHaveLength(1);
+    const current = rows[0]!;
+    expect(times()!.querySelector('[data-testid="scheduled-free"]')).toBeNull();
     expect(current.textContent).toContain('Tue, Jun 23');
     expect(current.textContent).toContain('10:00');
     // it is on the calendar at this time already
