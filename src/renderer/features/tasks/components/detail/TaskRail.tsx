@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Edit, Open, Restore, Unlink } from '@renderer/components/ui/icons';
 import {
   Button,
@@ -11,7 +11,10 @@ import {
   SourcePill,
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
+import { mentionsQuery } from '@renderer/shared/api/mentions';
+import { ItemMentionsPill } from '@renderer/shared/components/ItemMentions';
 import { useTaskSource } from './TaskDetailMenu';
+import { TaskNotePill } from './TaskNotePill';
 import { PropertyChange, useTaskPills, type TaskPropertiesProps } from './TaskProperties';
 import styles from './TaskRail.module.css';
 
@@ -39,7 +42,7 @@ import styles from './TaskRail.module.css';
  *
  * A synced task's own fields are its provider's: only what is set, read-only, and "+ Add" offers
  * DevBrain's own (its time, its link, a task note). In the trash, only what is set. A subtask's
- * parent is under the title, not here.
+ * parent is under the title (`TaskTitlePills`), not here.
  */
 export function TaskRail({ className, ...props }: TaskPropertiesProps & { className?: string }) {
   const pills = useTaskPills({ ...props, inline: true });
@@ -166,7 +169,28 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
   );
 }
 
-/** A subtask's parent, as the page draws it under its title: "Subtask of ▾". */
+/**
+ * The pills under a wide task page's title, as a note's page has, in one row: a subtask's parent
+ * ("Subtask of"), its task note and what mentions it. No row while the task has none of them.
+ */
+export function TaskTitlePills({
+  className,
+  ...props
+}: TaskPropertiesProps & { className?: string }) {
+  const { parent, hasTaskNote } = useTaskPills(props);
+  // whether anything mentions it (its pill reads the same list)
+  const mentioned = (useQuery(mentionsQuery(props.task.id)).data?.length ?? 0) > 0;
+  if (!parent && !hasTaskNote && !mentioned) return null;
+  return (
+    <div className={className} role="group" aria-label="Links">
+      {parent}
+      <TaskNotePill taskId={props.task.id} />
+      <ItemMentionsPill targetId={props.task.id} />
+    </div>
+  );
+}
+
+/** A subtask's parent alone, as a narrow page draws it under its title: "Subtask of ▾". */
 export function TaskParentLine(props: TaskPropertiesProps) {
   const { parent } = useTaskPills(props);
   if (!parent) return null;

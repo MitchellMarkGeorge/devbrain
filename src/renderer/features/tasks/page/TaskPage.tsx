@@ -24,10 +24,9 @@ import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { isSynced } from '../api/queries';
 import { taskRoute } from '../api/route-api';
 import { TaskDetailMenu } from '../components/detail/TaskDetailMenu';
-import { TaskTitlePills } from '../components/detail/TaskNotePill';
 import { TaskDescription } from '../components/sections/TaskDescription';
 import { TaskProperties, type AddingProperty } from '../components/detail/TaskProperties';
-import { TaskParentLine, TaskRail } from '../components/detail/TaskRail';
+import { TaskParentLine, TaskRail, TaskTitlePills } from '../components/detail/TaskRail';
 import { TaskSubtasksSection } from '../components/sections/TaskSubtasksSection';
 import styles from './TaskPage.module.css';
 import { useTaskActions } from '../hooks/use-task-actions';
@@ -37,12 +36,14 @@ import { LoadError } from '@renderer/shared/components/LoadError';
 /**
  * A task's page (`/app/$workspaceId/tasks/$taskId`; the Quiet proposal's task page,
  * docs/design-system/proposals/quiet/pages.md): the title with nothing over it, a subtask's
- * parent under it, then its task note and what mentions it as pills ("Task note", opening the note
- * on its own page; "2 mentions", opening the list), as a note's page has; the description in the
+ * parent, its task note and what mentions it as a row of pills under it ("Subtask of"; "Task
+ * note", opening the note on its own page; "2 mentions", opening the list), as a note's page has;
+ * the description in the
  * rich text editor (saved as you type), then its Subtasks (a tree in the order chosen, adding from
  * their foot). Beside them where the page is wide, the rail: its Properties (the time scheduled
  * for it on the calendar among them) and, for a synced task, where it comes from; narrower, the
- * properties are pills under the title, the task note and the mentions ending their links line. The
+ * properties are pills under the title (the parent on its own line over them), the task note and
+ * the mentions ending their links line. The
  * star and the "…" menu are in the header. A synced task's fields are its provider's, so they are
  * read-only here; its links stay editable. The route's loader has the task before the first
  * frame; a task deleted while it is open shows not-found.
@@ -197,10 +198,14 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
                     {task.title}
                   </EditorTitle>
                   {task.archivedAt && <TrashedStatus archivedAt={task.archivedAt} />}
-                  {/* a subtask's parent, under the title */}
-                  <TaskParentLine {...properties} />
-                  {/* beside the rail: its task note and what mentions it, as a note's pills */}
-                  {wide && <TaskTitlePills taskId={task.id} className={styles.pills} />}
+                  {/* beside the rail, one row of pills as a note's: a subtask's parent, its task
+                      note and what mentions it. Narrower, the parent alone: the other two end
+                      the pill rows' links line */}
+                  {wide ? (
+                    <TaskTitlePills {...properties} className={styles.pills} />
+                  ) : (
+                    <TaskParentLine {...properties} />
+                  )}
                 </div>
                 {/* too narrow for the rail: its properties as pill rows under the title */}
                 {!wide && <TaskProperties {...properties} />}

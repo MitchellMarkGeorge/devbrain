@@ -289,7 +289,7 @@ export const TaskDetailSynced: Story = {
   ),
 };
 
-// the pills under a wide task page's title: its task note and what mentions it
+// the pills under a wide task page's title: a subtask's parent, its task note, what mentions it
 const PILLS_STYLE = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 } as const;
 
 // the task page's rail: its cards one under the other, the names' column 72px (TaskRail.module.css)
@@ -305,8 +305,8 @@ const RAIL_STYLE = {
  * column beside the content, in headed sections (`PropertyRail`, compact, no card): "Properties"
  * (status, priority, dates, then "+ Add" for what is unset), "Project", and "Linked" once it
  * holds something. A value is the same pill as the pill rows with no capsule until it is
- * pointed at (`plain` values). Nothing is above the title; a subtask's parent is under it, then
- * its task note and what mentions it as pills, as a note's page has.
+ * pointed at (`plain` values). Nothing is above the title; under it, one row of pills as a
+ * note's page has: a subtask's parent, its task note and what mentions it.
  */
 export const TaskDetailRail: Story = {
   name: 'Task detail – rail',
@@ -326,7 +326,8 @@ export const TaskDetailRail: Story = {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 32, flex: 1, maxWidth: 680 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <EditorTitle size="page">Mobile fallback</EditorTitle>
-            <div>
+            {/* one row: its parent, then what mentions it (no task note yet: "+ Add" offers one) */}
+            <div role="group" aria-label="Links" style={PILLS_STYLE}>
               <EntityPill
                 interactive
                 prefix="Subtask of"
@@ -336,9 +337,6 @@ export const TaskDetailRail: Story = {
                   status: TaskStatus.IN_PROGRESS,
                 }}
               />
-            </div>
-            {/* no task note yet ("+ Add" offers one): what mentions it alone */}
-            <div role="group" aria-label="Links" style={PILLS_STYLE}>
               <MentionsPill mentions={SAMPLE_MENTIONS} />
             </div>
           </div>

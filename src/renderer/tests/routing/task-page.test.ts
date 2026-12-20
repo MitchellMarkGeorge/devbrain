@@ -992,6 +992,33 @@ describe('the task page', () => {
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_pkce`));
   });
 
+  it('draws a subtask’s parent, its task note and what mentions it in one row under the title', async () => {
+    const tasks = new FakeTasks(
+      [{ ...parent }, { ...subtask }],
+      [],
+      [fakeNote('nte_mobile', 'Mobile notes', { linkedTaskId: subtask.id })],
+    );
+    const main = mainWith(tasks);
+    main.mentions.set(subtask.id, [
+      {
+        source: { type: 'note', id: 'nte_adr' as never, title: 'Architecture ADR #4' },
+        updatedAt: new Date(),
+      } as never,
+    ]);
+    const app = startApp(main, { url: `/app/${WORK}/tasks/${subtask.id}` });
+    const rows = () => app.container.querySelectorAll<HTMLElement>('[aria-label="Links"]');
+    await eventually(() => expect(rows()[0]?.textContent).toContain('1 mention'));
+    expect(rows()).toHaveLength(1);
+    expect([...rows()[0].querySelectorAll('button')].map((pill) => pill.textContent)).toEqual([
+      'Subtask ofImplement OAuth2 PKCE flow',
+      'Task note',
+      '1 mention',
+    ]);
+    // one row, a child of the title's block: the parent has no line of its own
+    expect(rows()[0].parentElement!.querySelector('h1')).not.toBeNull();
+    expect(rows()[0].parentElement!.children).toHaveLength(2);
+  });
+
   it('ends a narrow page’s links line with its task note and what mentions it', async () => {
     const main = mainWith(store());
     main.mentions.set(parent.id, [

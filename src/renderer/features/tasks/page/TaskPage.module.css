@@ -33,13 +33,13 @@
 [data-page-size='narrow'] .content {
   max-width: var(--content-max-width);
 }
-/* the title, and beside the rail a subtask's parent and the page's pills under it */
+/* the title, and under it the page's pills (narrower, a subtask's parent alone) */
 .titleBlock {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
-/* "Task note" and "2 mentions", as a note's pills; no row while the task has neither */
+/* "Subtask of", "Task note" and "2 mentions" in one row, as a note's pills; no row with none */
 .pills {
   display: flex;
   flex-wrap: wrap;
