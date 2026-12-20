@@ -6,7 +6,8 @@ import { mentionsQuery } from '../api/mentions';
 import { useOpenEntity } from '../hooks/use-open-entity';
 
 // What mentions a task, project, note or event (core/mentions), as its page and its sheet show
-// it. Both leave themselves out until something mentions the item.
+// it: a pill on a task's and a note's page, a section in a sheet and on a project's page. Both
+// leave themselves out until something mentions the item.
 
 // opens a row's source where it lives: an event on its day in the calendar, a series on the
 // occurrence core names for it (occurrenceToOpen's)
@@ -37,7 +38,7 @@ export function ItemMentionsPill({ targetId }: { targetId: MentionTargetId }) {
 
 /**
  * "Mentioned in" in a sheet, folded to one line until opened; nothing while none. On an occurrence
- * of a series (`originalStart`), what mentions it and what mentions its series. On the task page
+ * of a series (`originalStart`), what mentions it and what mentions its series. In the task sheet
  * (`page`), open and quiet, as its other sections are.
  */
 export function ItemMentionsSection({
