@@ -7,10 +7,7 @@ import { mentionsQuery } from '@renderer/shared/api/mentions';
 import type { SheetId } from '@renderer/shared/lib/sheet';
 import { eventRefOf, seriesOccurrenceOf } from '@renderer/features/calendar/lib/occurrence';
 import { noteContentQuery, noteTasksQuery } from '@renderer/features/notes/api/queries';
-import {
-  taskNoteQuery,
-  taskNoteTasksQuery,
-} from '@renderer/features/tasks/components/sections/TaskNoteSection';
+import { taskNoteQuery } from '@renderer/features/tasks/components/sections/TaskNoteSection';
 import { primeSubtasks } from '@renderer/features/tasks/api/queries';
 import { carriedFrom, carriedTasksQuery } from './EventCarriedTasks';
 import { eventTasksQuery } from './EventLinkedTasks';
@@ -49,7 +46,7 @@ export async function primeSheet(context: RouterContext, { id, originalStart }: 
   await reads.catch(noop);
 }
 
-// `TaskSheet`: the task, its link's and its parent's pills, its subtasks, its note's card
+// `TaskSheet`: the task, its link's and its parent's pills, its subtasks, its note's row
 // and what mentions it
 async function primeTaskSheet(context: RouterContext, id: TaskId) {
   const { queryClient, trpc } = context;
@@ -57,10 +54,7 @@ async function primeTaskSheet(context: RouterContext, id: TaskId) {
   // alongside the task, as they don't depend on it
   const sections = Promise.allSettled([
     primeSubtasks(queryClient, id, 'static'),
-    prime(taskNoteQuery(id)).then((notes) => {
-      const note = notes.items[0];
-      return note && prime(taskNoteTasksQuery(note.id));
-    }),
+    prime(taskNoteQuery(id)),
     prime(mentionsQuery(id)),
   ]);
   const task = await prime(trpc.tasks.get.queryOptions({ id }));

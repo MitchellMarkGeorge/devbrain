@@ -37,7 +37,6 @@ import { TaskMenuItems } from '../menus/TaskMenus';
 import { useCreateTask } from '../../hooks/use-create-task';
 import { useTaskActions } from '../../hooks/use-task-actions';
 import { TaskDraftComposer } from '../create/TaskDraftComposer';
-import styles from './TaskSubtasksSection.module.css';
 
 export interface TaskSubtasksSectionProps {
   /** the parent task, as `tasks.get` returns it */
@@ -173,8 +172,6 @@ export function TaskSubtasksSection({
     const parent = parentOf(id);
     return !parent || byId.get(id)?.link?.id !== parent.link?.id;
   };
-  // on the page the rows hang into the margin, their icons under the heading
-  const hang = quiet && !sheet ? styles.hang : undefined;
 
   return (
     <DetailSection
@@ -198,7 +195,6 @@ export function TaskSubtasksSection({
                       variant="ghost"
                       size="sm"
                       icon={Sort}
-                      className={hang && styles.order}
                       aria-label={`Order subtasks: ${SUBTASK_SORT_LABELS[sort]}`}
                     >
                       {SUBTASK_SORT_LABELS[sort]}
@@ -245,7 +241,6 @@ export function TaskSubtasksSection({
           Array.from({ length: skeletonRows(task) }, (_, index) => (
             <TaskRowSkeleton
               key={index}
-              className={hang}
               titleWidth={[220, 180, 240, 200][index]}
               pill={false}
               sourceKey={!sheet && !!task.external}
@@ -254,7 +249,6 @@ export function TaskSubtasksSection({
         : subtasks.length > 0 && (
             <KeyScope name="list" commands={keys}>
               <TaskList
-                className={hang}
                 compact={compact}
                 ref={list}
                 tasks={shown}
@@ -305,7 +299,6 @@ export function TaskSubtasksSection({
         // it, its parent's due date; both pickable. Its project and link are left to core, which
         // gives it the parent's by the same settings
         <TaskDraftComposer
-          triggerClassName={hang}
           label="Add subtask"
           placeholder="Subtask title"
           defaults={{ dueDate: inherits.dueDate ? task.dueDate : null }}
