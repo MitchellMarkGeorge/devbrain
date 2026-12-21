@@ -134,7 +134,9 @@ const PAGES: {
           .getByRole('heading', { name: 'Note', exact: true }),
       ).toBeVisible();
     },
-    close: (window) => window.getByRole('button', { name: 'Close' }).click(),
+    // the sheet's own Close: the calendar's Up next card has one too
+    close: (window) =>
+      window.locator('[data-testid="event-sheet"]').getByRole('button', { name: 'Close' }).click(),
   },
   {
     name: 'search',
