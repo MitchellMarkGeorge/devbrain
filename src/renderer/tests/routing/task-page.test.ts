@@ -1063,7 +1063,7 @@ describe('the task page', () => {
     expect(rows()[0].parentElement!.children).toHaveLength(2);
   });
 
-  it('ends a narrow page’s links line with its task note and what mentions it', async () => {
+  it('ends a narrow page’s links with its task note and what mentions it', async () => {
     const main = mainWith(store());
     main.mentions.set(parent.id, [
       {
@@ -1075,7 +1075,7 @@ describe('the task page', () => {
     const links = () => app.container.querySelector<HTMLElement>('[aria-label="Links"]');
     await eventually(() => expect(links()?.textContent).toContain('1 mention'));
     expect(links()!.querySelector('[data-testid="task-note-pill"]')).not.toBeNull();
-    // one links line: the pills under the title are the wide page's
+    // one links group: the pills under the title are the wide page's
     expect(app.container.querySelectorAll('[aria-label="Links"]')).toHaveLength(1);
   });
 
@@ -1522,7 +1522,7 @@ describe('the task page', () => {
     it('changes a subtask’s parent, or makes it top-level, from the page’s menu', async () => {
       const main = mainWith(store());
       const app = startNarrow(main, { url: `/app/${WORK}/tasks/${subtask.id}` });
-      // under the title, as beside the rail: not on the links line
+      // under the title, as beside the rail: not among the links
       await eventually(() =>
         expect(byText(app.container, 'button', 'Implement OAuth2 PKCE flow')).not.toBeNull(),
       );

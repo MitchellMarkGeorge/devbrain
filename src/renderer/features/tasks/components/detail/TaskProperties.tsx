@@ -161,7 +161,7 @@ export function LinkPill({
   /** the picker to change it, open: the page's "…" menu asked for it */
   changing?: boolean;
   onChangingChange?: (changing: boolean) => void;
-  /** quiet words before it, on a page's links line: "Linked to" */
+  /** quiet words before it, among a page's links: "Linked to" */
   prefix?: ReactNode;
   /** opens the linked item: in the app's place for it by default (`useOpenEntity`) */
   onOpen?: (entity: Parameters<ReturnType<typeof useOpenEntity>>[0]) => void;
@@ -282,7 +282,7 @@ export function ParentPill({
   onOpen,
 }: {
   task: Pick<Task, 'id'>;
-  /** quiet words before it, on a page's links line: "Subtask of" */
+  /** quiet words before it, among a page's links: "Subtask of" */
   prefix?: ReactNode;
   parent: TaskSummary;
   readOnly: boolean;
@@ -362,7 +362,7 @@ export function PullRequestPill({
   menu = false,
 }: {
   task: Task;
-  /** quiet words before it, on a page's links line: "Pull request" */
+  /** quiet words before it, among a page's links: "Pull request" */
   prefix?: ReactNode;
   /**
    * `true` (a sheet, which has no "…" menu): a click opens a menu (Open, Edit, Remove). `false` (a
@@ -838,7 +838,7 @@ export function useTaskPills({
     parent: parentPill || null,
     pullRequest: pullRequest || null,
     note,
-    /** whether it has a task note: the pill rows end their links line with its pill */
+    /** whether it has a task note: the pill row ends its links with its pill */
     hasTaskNote: (taskNote.data?.items.length ?? 0) > 0,
     addItems,
     /** what the rail's "+ Add" adds: all that is unset but the priority, the dates and the
@@ -880,16 +880,16 @@ export function PropertyChange({
 
 /**
  * The pill row under a task's title (`PropertyRow`), where the page is too narrow for its rail.
- * The first line is what the task is: its status, then only what is set (priority, the dates as
- * one pill, the project, the time scheduled), then "+ Add" for the rest. The second is what it
- * connects to: where it comes from (the synced badge), the event or note it links to ("Linked
+ * One row that wraps. First what the task is: its status, then only what is set (priority, the
+ * dates as one pill, the project, the time scheduled). Then, on the same line where there is
+ * room, what it connects to: where it comes from (the synced badge), the event or note it links to ("Linked
  * to") and its pull request, whose glyph and "repo#123" say what it is, then its task note ("Task
- * note") and what mentions it ("2 mentions"), which the wide page draws under its title. A
- * subtask's parent is under the title (`TaskParentLine`), not here.
+ * note") and what mentions it ("2 mentions"), which the wide page draws under its title. "+ Add" ends
+ * the row, for the rest. A subtask's parent is under the title (`TaskParentLine`), not here.
  */
 export function TaskProperties(props: TaskPropertiesProps) {
   const pills = useTaskPills(props);
-  // whether anything mentions it (its pill reads the same list): if so, the links line is drawn
+  // whether anything mentions it (its pill reads the same list): if so, the links group is drawn
   const mentioned = (useQuery(mentionsQuery(props.task.id)).data?.length ?? 0) > 0;
   const links = (
     <>
@@ -900,7 +900,7 @@ export function TaskProperties(props: TaskPropertiesProps) {
       <ItemMentionsPill targetId={props.task.id} />
     </>
   );
-  // no links, no second line
+  // no links, no links group
   const hasLinks =
     pills.external !== null ||
     pills.hasLink ||

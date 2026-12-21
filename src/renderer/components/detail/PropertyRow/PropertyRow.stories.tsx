@@ -66,7 +66,7 @@ export const LocalTask: Story = {};
 
 /**
  * A task page header: the title, then the property rows. Only what is set is a pill; "+ Add" offers
- * the rest. The links line holds what the task connects to, each pill opening it and saying what
+ * the rest, last. The links follow the properties in the same row: what the task connects to, each pill opening it and saying what
  * it is where its glyph doesn't ("Linked to", "Subtask of").
  */
 export const TaskPageHeader: Story = {

@@ -48,7 +48,7 @@ import { LoadError } from '@renderer/shared/components/LoadError';
  * their foot). Beside them where the page is wide, the rail: its Properties (the time scheduled
  * for it on the calendar among them) and, for a synced task, where it comes from; narrower, the
  * properties are pills under the title (the parent on its own line over them), the task note and
- * the mentions ending their links line. The
+ * the mentions ending their links. The
  * star and the "…" menu are in the header. A synced task's fields are its provider's, so they are
  * read-only here; its links stay editable. The route's loader has the task before the first
  * frame; a task deleted while it is open shows not-found.
@@ -219,7 +219,7 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
                   {task.archivedAt && <TrashedStatus archivedAt={task.archivedAt} />}
                   {/* beside the rail, one row of pills as a note's: a subtask's parent, its task
                       note and what mentions it. Narrower, the parent alone: the other two end
-                      the pill rows' links line */}
+                      the pill row's links */}
                   {wide ? (
                     <TaskTitlePills {...properties} className={styles.pills} />
                   ) : (

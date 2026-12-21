@@ -198,9 +198,12 @@ describe('the board', () => {
     const sheet = () => document.querySelector<HTMLElement>('[data-testid="task-sheet"]');
     const properties = () => sheet()?.querySelector<HTMLElement>('[aria-label="Properties"]');
     await eventually(() => expect(properties()).toBeTruthy());
-    // the page's pill row, ending in "+ Add": not a list naming each value
+    // the page's pills, not a list naming each value: one row that wraps, its properties first
+    // and "+ Add" last, after whatever it connects to
     expect(properties()!.getAttribute('role')).toBe('group');
-    expect(properties()!.querySelector('[aria-label="Add property"]')).not.toBeNull();
+    const row = properties()!.parentElement!;
+    expect(row.firstElementChild).toBe(properties());
+    expect(row.lastElementChild?.getAttribute('aria-label')).toBe('Add property');
     expect(sheet()!.querySelector('dl')).toBeNull();
     // nor the sections the pills replaced
     expect(sheet()!.textContent).not.toContain('Mentioned in');

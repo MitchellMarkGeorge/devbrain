@@ -199,7 +199,7 @@ describe('a task sheet', () => {
   const sheetPill = () =>
     document.querySelector<HTMLElement>('[data-testid="task-sheet"] [data-testid="mentions-pill"]');
 
-  it('shows what mentions it as its page does: a pill ending its links line, opening the list', async () => {
+  it('shows what mentions it as its page does: a pill ending its links, opening the list', async () => {
     app(`/app/${WORK}/notes/${NOTE}?sheet=${TASK}`, { [TASK]: [BY_NOTE, BY_TASK] });
     await eventually(() => expect(sheetPill()?.textContent).toBe('2 mentions'));
     expect(sheetPill()!.closest('[aria-label="Links"]')).not.toBeNull();

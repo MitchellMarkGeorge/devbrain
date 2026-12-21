@@ -87,7 +87,7 @@ function Paragraph({ children }: { children: ReactNode }) {
   return <p style={{ margin: 0, fontSize: 14, lineHeight: '20px' }}>{children}</p>;
 }
 
-// what a task connects to, ending its links line: its task note and what mentions it
+// what a task connects to, ending its links: its task note and what mentions it
 const TASK_NOTE = (
   <EntityPill interactive glyph={Notes}>
     Task note
@@ -175,7 +175,7 @@ export const TaskSheet: Story = {
 
 /**
  * The task sheet for a Linear task: Linear's values as words, the project and link still pills;
- * where it comes from leads the links line, and when it synced last ends it; no keys on its
+ * where it comes from leads the links, and when it synced last ends it; no keys on its
  * subtask rows
  */
 export const TaskSheetLinear: Story = {

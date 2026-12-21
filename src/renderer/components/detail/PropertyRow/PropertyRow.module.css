@@ -1,19 +1,18 @@
 /* The pill rows under a task or project title. See docs/design-system/components/PropertyRow.md */
 @layer components {
+  /* one row that wraps: 6px between pills, 8px between its lines */
   .rows {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    min-width: 0;
-  }
-  .line {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1-5);
+    gap: var(--space-2) var(--space-1-5);
     min-width: 0;
   }
-  /* "Linked", leading the links line: a link glyph and the word, in the secondary grey */
+  /* the properties and the links: groups a screen reader names, whose pills are the row's own */
+  .part {
+    display: contents;
+  }
+  /* "Linked", leading the links: a link glyph and the word, in the secondary grey */
   .linksLabel {
     display: inline-flex;
     align-items: center;

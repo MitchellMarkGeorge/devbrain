@@ -292,7 +292,7 @@ function EventSheetBody({
     { startAt: shown.start, endAt: shown.end, allDay: shown.allDay },
     format,
   );
-  // whether anything mentions it (its pill reads the same list): if so, the links line is drawn
+  // whether anything mentions it (its pill reads the same list): if so, the links group is drawn
   const mentioned =
     (useQuery(mentionsQuery(eventRef.eventId, eventRef.originalStart)).data?.length ?? 0) > 0;
   // a location or meeting link being added from "+ Add": its field opens, focused, among the pills

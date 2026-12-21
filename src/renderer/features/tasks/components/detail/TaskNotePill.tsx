@@ -8,7 +8,7 @@ import { taskNoteQuery } from '../sections/TaskNoteSection';
 /**
  * A task's note on its page, as a pill ("Task note") opening the note in the sheet beside the
  * task (`onOpen`): under the
- * title beside what mentions it (`TaskTitlePills`), or on the links line where the page is narrow. Nothing while the
+ * title beside what mentions it (`TaskTitlePills`), or among the links where the page is narrow. Nothing while the
  * task has no note: "Task note" is in the page's "+ Add" and "…" menus.
  */
 export function TaskNotePill({
