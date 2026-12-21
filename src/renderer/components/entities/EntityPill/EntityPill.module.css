@@ -49,6 +49,16 @@
   }
 
   /*
+   * a read-only pill (`interactive={false}`, a span) for a field its provider leaves unset ("No
+   * priority"): its label and plain glyph in the placeholder grey. It does nothing, so nothing lifts
+   * it; a glyph with a colour of its own (the priority's grey gauge) keeps it
+   */
+  .pill[data-empty]:not(button, a, [role='button']) {
+    --badge-foreground: var(--placeholder-foreground);
+    color: var(--placeholder-foreground);
+  }
+
+  /*
    * A SplitPill: the group is the capsule (the control surface, drawn once), its two buttons sit on
    * it with no surface of their own and step up when pointed at, parted by a hairline of the
    * control's edge

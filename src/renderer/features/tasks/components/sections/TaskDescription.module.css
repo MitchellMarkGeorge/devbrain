@@ -1,0 +1,10 @@
+/*
+ * A synced task with no description: "No description" in the placeholder grey, where the editor's
+ * text would be, at its size. :where() keeps it beneath a page's own size for its description (the
+ * sheet's 13px)
+ */
+:where(.empty) {
+  margin: 0;
+  color: var(--placeholder-foreground);
+  font: var(--font-weight-normal) var(--text-body) / var(--text-body-leading) var(--font-sans);
+}

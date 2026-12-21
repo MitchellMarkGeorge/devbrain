@@ -32,7 +32,8 @@ import styles from './TaskRail.module.css';
  *   so the rail shows what the task has, not what it could have.
  * - **Project**: its project, which opens on a click, the button at its row's end changing it;
  *   with none, the offer "Add project", opening the picker. A task whose project can't be set (a
- *   synced one, one in the trash) has the section only once it has a project.
+ *   synced one, one in the trash) has the section only once it has a project, but a synced one says
+ *   "No project".
  * - **Linked**, once something is: the event or note, and the pull request, each opening on a
  *   click with its change button.
  * - **Synced from Linear** (a synced task; "Detached from Linear" once detached): the issue's key
@@ -40,7 +41,8 @@ import styles from './TaskRail.module.css';
  *   that edits stay in DevBrain); then Open in Linear and Detach (Reattach, once detached), which
  *   the page's "…" menu offers too.
  *
- * A synced task's own fields are its provider's: only what is set, read-only, and "+ Add" offers
+ * A synced task's own fields are its provider's: read-only, what it leaves unset as quiet words
+ * where a local task has its offers ("No priority", "No dates", "No project"), and "+ Add" offers
  * DevBrain's own (its time, its link, a task note). In the trash, only what is set. A subtask's
  * parent is under the title (`TaskTitlePills`), not here.
  */

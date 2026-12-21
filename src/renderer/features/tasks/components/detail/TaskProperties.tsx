@@ -554,6 +554,42 @@ export function useTaskPills({
   // the rail keeps a row for an unset priority, unset dates and no project; the pill rows leave
   // them to "+ Add"
   const offered = inline && !trashed;
+  // a synced task's own value, which DevBrain can't change: in the rail a plain value, its glyph and
+  // words; among the pill rows (the narrow page, the sheet) a pill as a local task's is, that does
+  // nothing when clicked (a `span`, with no hover or press)
+  const readOnly = ({
+    glyph,
+    tone,
+    empty = false,
+    children,
+    ...label
+  }: {
+    glyph: ComponentProps<typeof PropertyValue>['glyph'];
+    tone?: 'today' | 'overdue';
+    empty?: boolean;
+    children: ReactNode;
+    'aria-label'?: string;
+  }) =>
+    inline ? (
+      <PropertyValue glyph={glyph} tone={tone} empty={empty} {...label}>
+        {children}
+      </PropertyValue>
+    ) : (
+      <EntityPill
+        interactive={false}
+        glyph={glyph}
+        tone={tone}
+        data-empty={empty ? '' : undefined}
+        {...label}
+      >
+        {children}
+      </EntityPill>
+    );
+  // a synced task's field its provider leaves unset, which DevBrain can't set: said in quiet words
+  // ("No priority"), in the rail where a local task's offer is, and among the pill rows (the
+  // narrow page, the sheet), where nothing could add it. Not in the trash: only what is set
+  const unset = (label: string, glyph: ComponentProps<typeof PropertyValue>['glyph']) =>
+    !trashed && readOnly({ glyph, empty: true, children: label });
   const project = task.project;
   const projectEntity = project && {
     type: 'project' as const,
@@ -562,19 +598,21 @@ export function useTaskPills({
   };
 
   const status = synced ? (
-    <PropertyValue glyph={<StatusIcon status={task.status} size={12} decorative />}>
-      {external?.statusLabel ?? TASK_STATUS_LABELS[task.status]}
-    </PropertyValue>
+    readOnly({
+      glyph: <StatusIcon status={task.status} size={12} decorative />,
+      children: external?.statusLabel ?? TASK_STATUS_LABELS[task.status],
+    })
   ) : (
     <StatusPill value={task.status} onChange={(next) => actions.setStatus(tasks, next)} />
   );
 
   const priority = synced
-    ? task.priority !== TaskPriority.NONE && (
-        <PropertyValue glyph={<PriorityIcon priority={task.priority} size={12} decorative />}>
-          {external?.priorityLabel ?? PRIORITY_LABELS[task.priority]}
-        </PropertyValue>
-      )
+    ? task.priority !== TaskPriority.NONE
+      ? readOnly({
+          glyph: <PriorityIcon priority={task.priority} size={12} decorative />,
+          children: external?.priorityLabel ?? PRIORITY_LABELS[task.priority],
+        })
+      : unset('No priority', <PriorityIcon priority={TaskPriority.NONE} size={12} decorative />)
     : (task.priority !== TaskPriority.NONE || adding === 'priority' || offered) && (
         <PriorityPill
           key={adding === 'priority' ? 'adding' : 'priority'}
@@ -586,12 +624,14 @@ export function useTaskPills({
       );
 
   // each date on its own (the rail's rows); the pill rows draw the two as one DateRange
-  const dateValue = (date: DateString, label: string, dateTone?: 'today' | 'overdue') => (
-    <PropertyValue glyph={Calendar} tone={dateTone} aria-label={`${label} ${formatDate(date)}`}>
-      {/* the rail names no rows: a start date says it is one; a date alone is the due date */}
-      {inline && label !== 'Due' ? `${label} ${formatDate(date)}` : formatDate(date)}
-    </PropertyValue>
-  );
+  const dateValue = (date: DateString, label: string, dateTone?: 'today' | 'overdue') =>
+    readOnly({
+      glyph: Calendar,
+      tone: dateTone,
+      'aria-label': `${label} ${formatDate(date)}`,
+      // the rail names no rows: a start date says it is one; a date alone is the due date
+      children: inline && label !== 'Due' ? `${label} ${formatDate(date)}` : formatDate(date),
+    });
   // either date opens the one range picker for both, on the end that was clicked
   const datePill = (end: 'start' | 'due', date: DateString | null, placeholder: string) => (
     <TaskDatesPopover
@@ -628,10 +668,26 @@ export function useTaskPills({
   // with neither date, the pill is there only while one is being added: it names that one
   const emptyDates = adding === 'start' ? 'Start date' : 'Due date';
   const dates = synced ? (
-    <>
-      {start}
-      {due}
-    </>
+    range.length === 0 ? (
+      unset('No dates', Calendar)
+    ) : inline ? (
+      // the rail's rows: each date its own value
+      <>
+        {start}
+        {due}
+      </>
+    ) : (
+      // the pill rows: one pill, as a local task's, "Jun 15 → Jun 24"
+      readOnly({
+        glyph: Calendar,
+        tone: task.dueDate ? dueToneOf : undefined,
+        'aria-label':
+          task.startDate && task.dueDate
+            ? `Dates, ${range.join(' to ')}`
+            : `${task.dueDate ? 'Due date' : 'Start date'}, ${range[0]}`,
+        children: task.startDate && !task.dueDate ? `Starts ${range[0]}` : range.join(' → '),
+      })
+    )
   ) : (
     (range.length > 0 || adding === 'due' || adding === 'start' || offered) && (
       <TaskDatesPopover
@@ -683,15 +739,14 @@ export function useTaskPills({
         onOpenChange={closeAdding}
         onChange={(next) => actions.setProject(tasks, next?.id ?? null)}
       />
+    ) : project && projectEntity ? (
+      <EntityPill
+        interactive
+        entity={projectEntity}
+        onClick={() => openEntity({ id: project.id })}
+      />
     ) : (
-      project &&
-      projectEntity && (
-        <EntityPill
-          interactive
-          entity={projectEntity}
-          onClick={() => openEntity({ id: project.id })}
-        />
-      )
+      synced && unset('No project', Projects)
     );
 
   // its fields are its provider's; the time scheduled for it is DevBrain's

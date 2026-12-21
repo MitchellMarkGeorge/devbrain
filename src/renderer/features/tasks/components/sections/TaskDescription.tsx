@@ -7,12 +7,14 @@ import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { isSynced } from '../../api/queries';
 import { useCreateTask } from '../../hooks/use-create-task';
 import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
+import { cn } from '@renderer/components';
+import styles from './TaskDescription.module.css';
 
 /**
  * A task's description in the rich text editor, saved 500ms after typing stops and at once when it
  * unmounts: on the task page and in the board's sheet. Key it by the task's id, so a save still
  * pending goes to the task it was typed for. A synced task's description is its provider's: shown
- * read-only, and left out when it has none.
+ * read-only, and "No description" when it has none, as DevBrain can't add one.
  */
 export function TaskDescription({ task, className }: { task: Task; className?: string }) {
   const showError = useMutationErrorToast();
@@ -33,7 +35,9 @@ export function TaskDescription({ task, className }: { task: Task; className?: s
         .catch((error: unknown) => showError(error, 'Couldn’t save the description'));
     },
   );
-  if (synced && !task.description) return null;
+  if (synced && !task.description) {
+    return <p className={cn(styles.empty, className)}>No description</p>;
+  }
   return (
     <RichTextEditor
       entityPill={WorkspaceEntityPill}
