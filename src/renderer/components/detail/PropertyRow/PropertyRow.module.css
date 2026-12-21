@@ -55,6 +55,12 @@
   .plainValue[data-tone='today'] > .plainGlyph {
     color: var(--date-today);
   }
+  /* an unset one its provider owns ("No priority"): a placeholder that does nothing, so it never
+     lifts as an offer does. A glyph with a colour of its own (the priority's grey gauge) keeps it */
+  .plainValue[data-empty],
+  .plainValue[data-empty] > .plainGlyph {
+    color: var(--placeholder-foreground);
+  }
   /* PropertyGroup: a rail's group, its label over its rows */
   .group {
     display: flex;
@@ -383,6 +389,12 @@
     font-size: var(--text-sm);
     font-weight: var(--font-weight-medium);
     line-height: var(--text-sm-leading);
+  }
+  .plainValues .plainValue[data-empty] {
+    font-weight: var(--font-weight-normal);
+  }
+  :where(.plainValues .plainValue[data-empty]) svg {
+    color: var(--placeholder-foreground);
   }
   .plainValues .plainGlyph:empty {
     display: none;

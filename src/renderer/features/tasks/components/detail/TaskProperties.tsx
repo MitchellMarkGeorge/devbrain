@@ -554,6 +554,14 @@ export function useTaskPills({
   // the rail keeps a row for an unset priority, unset dates and no project; the pill rows leave
   // them to "+ Add"
   const offered = inline && !trashed;
+  // a synced task's field its provider leaves unset, which DevBrain can't set: said in quiet words
+  // in the row a local task's offer has ("No priority"), so the rail's rows stay the same
+  const unset = (label: string, glyph: ComponentProps<typeof PropertyValue>['glyph']) =>
+    offered && (
+      <PropertyValue empty glyph={glyph}>
+        {label}
+      </PropertyValue>
+    );
   const project = task.project;
   const projectEntity = project && {
     type: 'project' as const,
@@ -569,21 +577,25 @@ export function useTaskPills({
     <StatusPill value={task.status} onChange={(next) => actions.setStatus(tasks, next)} />
   );
 
-  const priority = synced
-    ? task.priority !== TaskPriority.NONE && (
-        <PropertyValue glyph={<PriorityIcon priority={task.priority} size={12} decorative />}>
-          {external?.priorityLabel ?? PRIORITY_LABELS[task.priority]}
-        </PropertyValue>
-      )
-    : (task.priority !== TaskPriority.NONE || adding === 'priority' || offered) && (
-        <PriorityPill
-          key={adding === 'priority' ? 'adding' : 'priority'}
-          value={task.priority}
-          onChange={(next) => actions.setPriority(tasks, next)}
-          defaultOpen={adding === 'priority'}
-          onOpenChange={closeAdding}
-        />
-      );
+  const priority = synced ? (
+    task.priority !== TaskPriority.NONE ? (
+      <PropertyValue glyph={<PriorityIcon priority={task.priority} size={12} decorative />}>
+        {external?.priorityLabel ?? PRIORITY_LABELS[task.priority]}
+      </PropertyValue>
+    ) : (
+      unset('No priority', <PriorityIcon priority={TaskPriority.NONE} size={12} decorative />)
+    )
+  ) : (
+    (task.priority !== TaskPriority.NONE || adding === 'priority' || offered) && (
+      <PriorityPill
+        key={adding === 'priority' ? 'adding' : 'priority'}
+        value={task.priority}
+        onChange={(next) => actions.setPriority(tasks, next)}
+        defaultOpen={adding === 'priority'}
+        onOpenChange={closeAdding}
+      />
+    )
+  );
 
   // each date on its own (the rail's rows); the pill rows draw the two as one DateRange
   const dateValue = (date: DateString, label: string, dateTone?: 'today' | 'overdue') => (
@@ -628,10 +640,14 @@ export function useTaskPills({
   // with neither date, the pill is there only while one is being added: it names that one
   const emptyDates = adding === 'start' ? 'Start date' : 'Due date';
   const dates = synced ? (
-    <>
-      {start}
-      {due}
-    </>
+    start || due ? (
+      <>
+        {start}
+        {due}
+      </>
+    ) : (
+      unset('No dates', Calendar)
+    )
   ) : (
     (range.length > 0 || adding === 'due' || adding === 'start' || offered) && (
       <TaskDatesPopover
@@ -683,15 +699,14 @@ export function useTaskPills({
         onOpenChange={closeAdding}
         onChange={(next) => actions.setProject(tasks, next?.id ?? null)}
       />
+    ) : project && projectEntity ? (
+      <EntityPill
+        interactive
+        entity={projectEntity}
+        onClick={() => openEntity({ id: project.id })}
+      />
     ) : (
-      project &&
-      projectEntity && (
-        <EntityPill
-          interactive
-          entity={projectEntity}
-          onClick={() => openEntity({ id: project.id })}
-        />
-      )
+      synced && unset('No project', Projects)
     );
 
   // its fields are its provider's; the time scheduled for it is DevBrain's

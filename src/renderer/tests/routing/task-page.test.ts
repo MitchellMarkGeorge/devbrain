@@ -643,7 +643,7 @@ describe('the task page', () => {
     expect(title.hasAttribute('aria-label')).toBe(false);
   });
 
-  it('shows a synced task with no priority as none, not as Low', async () => {
+  it('shows what a synced task’s provider leaves unset as none, read-only, not as Low', async () => {
     const synced = fakeTask('tsk_mit69', 'Re-run codegen', {
       priority: TaskPriority.NONE,
       external: {
@@ -659,12 +659,25 @@ describe('the task page', () => {
     const app = startApp(mainWith(new FakeTasks([synced])), {
       url: `/app/${WORK}/tasks/${synced.id}`,
     });
-    // an unset priority isn't shown, and never as Low
+    // an unset priority, dates and project keep their rows as words, as a local task's offers do,
+    // never as Low, and nothing in them is a button: DevBrain can't set them
     await eventually(() => expect(app.text()).toContain('Backlog'));
     const properties = app.container.querySelector('[aria-label="Properties"]')!;
     expect(properties.querySelector('[aria-label="Low priority"]')).toBeNull();
     expect(properties.textContent).not.toContain('Low');
-    expect(properties.textContent).not.toContain('No priority');
+    expect(properties.textContent).toContain('No priority');
+    expect(properties.textContent).toContain('No dates');
+    const project = app.container.querySelector('[aria-label="Project"]')!;
+    expect(project.textContent).toContain('No project');
+    for (const value of ['No priority', 'No dates', 'No project']) {
+      const field = [...app.container.querySelectorAll('dd')].find((dd) =>
+        dd.textContent?.includes(value),
+      )!;
+      expect(field.querySelector('button')).toBeNull();
+    }
+    // its description too, which Linear leaves empty
+    expect(app.text()).toContain('No description');
+    expect(app.container.querySelector('[role="textbox"][aria-label="Description"]')).toBeNull();
   });
 
   it('shows the provider’s description again at once when a task is reattached after an edit', async () => {
@@ -738,8 +751,9 @@ describe('the task page', () => {
     const description = () =>
       app.container.querySelector<HTMLElement>('[role="textbox"][aria-label="Description"]');
     await eventually(() => expect(app.text()).toContain('From Linear'));
-    // none yet: left out
+    // none yet: said, with no editor
     expect(description()).toBeNull();
+    expect(app.text()).toContain('No description');
 
     tasks.patch(synced.id, { description: 'Written in Linear' });
     main.push('db.changes', { entities: ['task'] });

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority } from '@common/types';
 import { TaskStatus } from '@common/types';
-import { PullRequest, Repeat } from '../../ui/icons';
+import { Projects, PullRequest, Repeat } from '../../ui/icons';
 import { IconButton } from '../../ui/IconButton';
 import { Heading } from '../../layout/Heading';
 import { Stack } from '../../layout/Flex';
@@ -511,6 +511,57 @@ export const RailValues: Story = {
 export const RailValuesDark: Story = {
   ...RailValues,
   name: 'Rail values (dark)',
+  globals: { theme: 'dark' },
+};
+
+/**
+ * A synced task's rail values: Linear's status as a `PropertyValue`, and what Linear leaves unset
+ * and DevBrain can't set as `empty` ones ("No priority", "No dates", "No project"), in the
+ * placeholder grey with no fill when pointed at, where a local task's rows offer to set them.
+ */
+export const RailValuesSynced: Story = {
+  render: () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 24, width: 240 }}>
+      <PropertyRail density="compact" surface="none">
+        <PropertyGroup label="Properties">
+          <PropertyList values="plain" names="hidden">
+            <PropertyField label="Status">
+              <PropertyValue glyph={<StatusIcon status={TaskStatus.CANCELLED} size={12} />}>
+                Canceled
+              </PropertyValue>
+            </PropertyField>
+            <PropertyField label="Priority">
+              <PropertyValue empty glyph={<PriorityIcon priority={TaskPriority.NONE} size={12} />}>
+                No priority
+              </PropertyValue>
+            </PropertyField>
+            <PropertyField label="Dates">
+              <PropertyValue empty glyph={CalendarDate}>
+                No dates
+              </PropertyValue>
+            </PropertyField>
+          </PropertyList>
+        </PropertyGroup>
+      </PropertyRail>
+      <PropertyRail density="compact" surface="none">
+        <PropertyGroup label="Project">
+          <PropertyList values="plain" names="hidden">
+            <PropertyField label="Project">
+              <PropertyValue empty glyph={Projects}>
+                No project
+              </PropertyValue>
+            </PropertyField>
+          </PropertyList>
+        </PropertyGroup>
+      </PropertyRail>
+    </div>
+  ),
+  globals: { theme: 'light' },
+};
+
+export const RailValuesSyncedDark: Story = {
+  ...RailValuesSynced,
+  name: 'Rail values, synced (dark)',
   globals: { theme: 'dark' },
 };
 

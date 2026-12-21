@@ -206,6 +206,11 @@ export interface PropertyValueProps extends ComponentPropsWithoutRef<'span'> {
   glyph?: IconSource;
   /** a due date's tone (`dueTone`): the value and its glyph in `date-overdue` or `date-today` */
   tone?: 'today' | 'overdue';
+  /**
+   * a field its provider leaves unset, which DevBrain can't set ("No priority", "No dates"): its
+   * words and glyph in the placeholder grey, regular, where a local task's row offers to set it
+   */
+  empty?: boolean;
 }
 
 /**
@@ -215,7 +220,7 @@ export interface PropertyValueProps extends ComponentPropsWithoutRef<'span'> {
  * icon keeps its colour, as a pill's does; a plain glyph (a date's) is in the secondary grey.
  */
 export const PropertyValue = forwardRef<HTMLSpanElement, PropertyValueProps>(function PropertyValue(
-  { glyph, tone, className, children, ...props },
+  { glyph, tone, empty = false, className, children, ...props },
   ref,
 ) {
   return (
@@ -223,6 +228,7 @@ export const PropertyValue = forwardRef<HTMLSpanElement, PropertyValueProps>(fun
       ref={ref}
       className={cn(styles.plainValue, className)}
       data-tone={tone}
+      data-empty={empty ? '' : undefined}
       data-slot="property-value"
       {...props}
     >
