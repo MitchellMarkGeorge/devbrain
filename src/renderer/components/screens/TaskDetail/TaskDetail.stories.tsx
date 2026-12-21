@@ -105,20 +105,23 @@ function TaskPage({
     <ScreenFrame page="Tasks" title={title} actions={<DemoDetailActions />}>
       <PageContent layout="document">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
-          <EditorTitle size="page">{title}</EditorTitle>
-          <PropertyRow
-            properties={properties}
-            links={
-              <>
-                {links}
-                {taskNote && TASK_NOTE}
-                {mentioned && <MentionsPill mentions={SAMPLE_MENTIONS} />}
-              </>
-            }
-            note={note}
-            addable={addable}
-            addItems={addItems}
-          />
+          {/* the pill row 12px under the title, where the wide page's pills are */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <EditorTitle size="page">{title}</EditorTitle>
+            <PropertyRow
+              properties={properties}
+              links={
+                <>
+                  {links}
+                  {taskNote && TASK_NOTE}
+                  {mentioned && <MentionsPill mentions={SAMPLE_MENTIONS} />}
+                </>
+              }
+              note={note}
+              addable={addable}
+              addItems={addItems}
+            />
+          </div>
           <Description paragraphs={description} />
           <DetailSection
             spacing="page"

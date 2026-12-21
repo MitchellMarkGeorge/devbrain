@@ -218,16 +218,18 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
                   </EditorTitle>
                   {task.archivedAt && <TrashedStatus archivedAt={task.archivedAt} />}
                   {/* beside the rail, one row of pills as a note's: a subtask's parent, its task
-                      note and what mentions it. Narrower, the parent alone: the other two end
-                      the pill row's links */}
+                      note and what mentions it. Too narrow for the rail, the parent alone, then
+                      its properties' pill row in that row's place (the other two end its links),
+                      so the pills under the title stay where they are as the page narrows */}
                   {wide ? (
                     <TaskTitlePills {...properties} className={styles.pills} />
                   ) : (
-                    <TaskParentLine {...properties} />
+                    <>
+                      <TaskParentLine {...properties} />
+                      <TaskProperties {...properties} />
+                    </>
                   )}
                 </div>
-                {/* too narrow for the rail: its properties as pill rows under the title */}
-                {!wide && <TaskProperties {...properties} />}
                 <TaskDescription task={task} className={styles.description} />
                 {/* directly under the title (the h1), so their headings are h2 */}
                 <TaskSubtasksSection task={task} quiet tone="default" headingLevel={2} />

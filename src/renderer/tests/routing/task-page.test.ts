@@ -1077,6 +1077,11 @@ describe('the task page', () => {
     expect(links()!.querySelector('[data-testid="task-note-pill"]')).not.toBeNull();
     // one links group: the pills under the title are the wide page's
     expect(app.container.querySelectorAll('[aria-label="Links"]')).toHaveLength(1);
+    // the pill row is in the title's block, where the wide page's pills are, so the task note's
+    // pill stays under the title when a sheet narrows the page
+    const block = app.container.querySelector('h1')!.parentElement!;
+    expect(block.contains(links())).toBe(true);
+    expect(block.querySelector('[data-testid="task-note-pill"]')).not.toBeNull();
   });
 
   it('has no Task note pill without one, and adds one from the page’s menu, opening it', async () => {

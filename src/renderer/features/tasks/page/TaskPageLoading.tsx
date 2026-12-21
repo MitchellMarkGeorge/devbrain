@@ -35,14 +35,14 @@ export function TaskPageLoading() {
                 <div className={styles.pendingTitle}>
                   <Skeleton width="60%" height={28} />
                 </div>
+                {!wide && (
+                  <div className={styles.pendingPills}>
+                    {RAIL.map(([label, width]) => (
+                      <Skeleton key={label} shape="circle" width={width} height={24} />
+                    ))}
+                  </div>
+                )}
               </div>
-              {!wide && (
-                <div className={styles.pendingPills}>
-                  {RAIL.map(([label, width]) => (
-                    <Skeleton key={label} shape="circle" width={width} height={24} />
-                  ))}
-                </div>
-              )}
               <Skeleton width="40%" height={14} />
             </div>
             {wide && (
