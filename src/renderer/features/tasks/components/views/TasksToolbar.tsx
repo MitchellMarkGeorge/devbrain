@@ -1,5 +1,6 @@
 import {
   Calendar,
+  CalendarDate,
   Scheduled,
   NotScheduled,
   Priority,
@@ -18,6 +19,7 @@ import {
 } from '@renderer/components/ui/icons';
 import type { ReactNode } from 'react';
 import {
+  Badge,
   ListDisplay,
   ListFilterButton,
   ListFilterRow,
@@ -242,7 +244,7 @@ function useTaskFilterFields(
 /**
  * Which tasks the Focus page holds: its period as views in plain words (Next 7 days, Next 14 days,
  * This week), where the tasks page has Open, Upcoming, Completed and All, with the period's days
- * beside them. The page opens on the Focus period setting (Settings › Tasks); a view changes it for
+ * beside them in a subtle pill, so they don't read as another view. The page opens on the Focus period setting (Settings › Tasks); a view changes it for
  * this page, in its URL.
  */
 function FocusViews({
@@ -271,9 +273,9 @@ function FocusViews({
         }}
       />
       {!compact && (
-        <span className={styles.period} data-testid="focus-period-days">
+        <Badge variant="subtle" size="sm" icon={CalendarDate} data-testid="focus-period-days">
           {focusPeriodLabel(now, resolved.focusPeriod)}
-        </span>
+        </Badge>
       )}
     </>
   );
