@@ -9,28 +9,26 @@ import type { WorkspaceId } from '@common/ids';
 import { workspaceIdOfPage } from '@common/types';
 
 /**
- * The part of the browser's Navigation API (`window.navigation`) the position is read from: the
- * window's history entries as Chromium holds them, the one shown, and an event when either
- * changes. TypeScript's DOM types don't include the API yet.
+ * The part of the browser's Navigation API the position is read from: the window's history
+ * entries as Chromium holds them, the one shown, and an event when either changes.
+ * `window.navigation` is one, and the routing tests make a fake one over their memory history.
  */
 export interface NavigationEntries {
-  /** every entry of the window's history, oldest first; a URL is null only when hidden by a referrer policy */
-  entries(): { url: string | null }[];
-  currentEntry: { index: number } | null;
+  /** every entry of the window's history, oldest first */
+  entries(): HistoryEntry[];
+  currentEntry: Pick<NavigationHistoryEntry, 'index'> | null;
   addEventListener(type: 'currententrychange', listener: () => void): void;
   removeEventListener(type: 'currententrychange', listener: () => void): void;
 }
 
-/** The window's own Navigation API, for `AppWindow`. */
-export function navigationOf(window: Window): NavigationEntries {
-  return (window as unknown as { navigation: NavigationEntries }).navigation;
-}
+/** An entry's URL: null only when a referrer policy hides it. */
+type HistoryEntry = Pick<NavigationHistoryEntry, 'url'>;
 
 const NavigationContext = createContext<NavigationEntries | null>(null);
 
 /**
  * Gives `useHistoryPosition` below it the history to read: `AppWindow` holds it around the router,
- * with the window's own (`navigationOf(window)`), and the routing tests with a fake one over
+ * with the window's own (`window.navigation`), and the routing tests with a fake one over
  * their memory history.
  */
 export function HistoryPositionProvider({
@@ -48,9 +46,7 @@ export function HistoryPositionProvider({
  * workspace), undefined when there is no such entry or its URL is hidden. The router keeps the
  * page in the URL's hash (hash history), and the page names its workspace.
  */
-function workspaceOfEntry(
-  entry: { url: string | null } | undefined,
-): WorkspaceId | null | undefined {
+function workspaceOfEntry(entry: HistoryEntry | undefined): WorkspaceId | null | undefined {
   if (!entry?.url) return undefined;
   return workspaceIdOfPage(new URL(entry.url).hash.slice(1));
 }
@@ -64,7 +60,7 @@ function positionOf(navigation: NavigationEntries | null, acrossWorkspaces: bool
   if (!navigation || index === undefined) return 0;
   const entries = navigation.entries();
   const workspaceId = workspaceOfEntry(entries[index]);
-  const counts = (entry: { url: string | null } | undefined) =>
+  const counts = (entry: HistoryEntry | undefined) =>
     entry !== undefined &&
     (acrossWorkspaces || workspaceId == null || workspaceOfEntry(entry) === workspaceId);
   return (

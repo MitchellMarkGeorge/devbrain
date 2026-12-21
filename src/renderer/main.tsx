@@ -20,7 +20,6 @@ import { readInitialLoadContext, seedQueryCache } from '@renderer/ipc/initial-lo
 import { applyThemeSetting } from '@renderer/app/theme';
 import { createAppRouter, followOutsideChanges } from '@renderer/app/router';
 import { AppWindow } from '@renderer/app/AppWindow';
-import { navigationOf } from '@renderer/shared/hooks/use-history-position';
 
 // this might have to be done in the App component so the stopCatching() method can be called
 log.errorHandler.startCatching();
@@ -63,7 +62,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <MotionProvider>
           <AppWindow
             router={router}
-            navigation={navigationOf(window)}
+            navigation={window.navigation}
             devBrainAvailable={initialLoadContext?.devBrainAvailable ?? true}
           />
         </MotionProvider>

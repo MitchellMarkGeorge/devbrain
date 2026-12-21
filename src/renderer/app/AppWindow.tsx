@@ -18,7 +18,7 @@ import {
  * renders and holds until DevBrain is reopened, so the router isn't mounted at all: no route's
  * beforeLoad or loader runs. The keyboard layer is here, above the root layout, so the root can
  * clear the undo stack. `navigation` is the window's history as the browser holds it
- * (`navigationOf(window)`), which the window bar's arrows read.
+ * (`window.navigation`), which the window bar's arrows read.
  */
 export function AppWindow({
   router,

@@ -15,7 +15,9 @@ export function fakeNavigation(history: RouterHistory, pages: string[]): Navigat
   const last = () => entries.length - 1;
   history.subscribe(({ location, action }) => {
     const entry = entryOf(location.href);
-    if (action.type === 'PUSH') {
+    if (action.type === 'GO') {
+      index = Math.min(Math.max(index + action.index, 0), last());
+    } else if (action.type === 'PUSH') {
       // a new entry drops the ones after the entry shown
       entries = [...entries.slice(0, index + 1), entry];
       index += 1;
@@ -23,10 +25,8 @@ export function fakeNavigation(history: RouterHistory, pages: string[]): Navigat
       entries[index] = entry;
     } else if (action.type === 'BACK') {
       index = Math.max(index - 1, 0);
-    } else if (action.type === 'FORWARD') {
-      index = Math.min(index + 1, last());
     } else {
-      index = Math.min(Math.max(index + action.index, 0), last());
+      index = Math.min(index + 1, last());
     }
     for (const listener of listeners) listener();
   });
