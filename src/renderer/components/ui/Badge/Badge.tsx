@@ -13,10 +13,12 @@ export const badgeVariants = cva(styles.badge, {
     /**
      * `outline` is the DevBrain pill used everywhere (projects, status, dates, counts): a capsule
      * on the control surface. `default`, `secondary` and `destructive` (a red tint) are 20px
-     * filled tags, rarely needed.
+     * filled tags, rarely needed. `subtle` is a quiet tint with no edge, for a fact that sits beside
+     * controls and must not be taken for one: the Focus page's days, beside its period views.
      */
     variant: {
       outline: styles.outline,
+      subtle: styles.subtle,
       default: styles.default,
       secondary: styles.secondary,
       destructive: styles.destructive,

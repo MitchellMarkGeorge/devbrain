@@ -1,7 +1,7 @@
 /**
  * The Focus page (`/app/$workspaceId/focus`), reached from the sidebar's Focus entry and `g f`:
  * the open tasks due or scheduled within the Focus period. The period's views (Next 7 days, Next 14
- * days, This week) stand where the tasks page has its views, with the period's days beside them; Display groups the tasks by Focus (the
+ * days, This week) stand where the tasks page has its views, with the period's days beside them in a subtle pill; Display groups the tasks by Focus (the
  * default, this page's alone), project, status, priority or due date, or not at all (None, last). Grouped by
  * Focus: In progress and To do, then Overdue: what was due during the period before (the same
  * number of days, up to yesterday) and is still open, started or not. A task with no due date, or
@@ -12,6 +12,7 @@ import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
   Calendar,
+  CalendarDate,
   Alert,
   Priority,
   Circle,
@@ -41,6 +42,7 @@ import {
 import { storyDay } from '../../lib/story-dates';
 import { PageContent, PageToolbar } from '../../shell/Page';
 import { cssColor, statusVar } from '../../types';
+import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { ScreenFrame } from '../Shell/AppFrame';
 
@@ -411,14 +413,9 @@ function ScopeScreen({
               value={period}
               onValueChange={(value: string) => setPeriod(value as ScopePeriod)}
             />
-            <span
-              style={{
-                color: 'var(--muted-foreground)',
-                font: 'var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans)',
-              }}
-            >
+            <Badge variant="subtle" size="sm" icon={CalendarDate}>
               {PERIOD_DAYS[period]}
-            </span>
+            </Badge>
           </>
         }
         end={

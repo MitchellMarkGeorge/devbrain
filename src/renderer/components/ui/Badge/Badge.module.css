@@ -75,6 +75,16 @@
     color: var(--badge-foreground);
   }
 
+  /*
+   * The subtle pill: a quiet tint (`segment-track`) with no edge or shadow, its label in
+   * `muted-foreground`. Not the control surface, so beside a segmented control or a page's views it
+   * can't be taken for their chosen item. For a fact, never a button.
+   */
+  .subtle {
+    background: var(--segment-track);
+    color: var(--muted-foreground);
+  }
+
   /* a badge that does something is a button (or a trigger rendered as one) */
   .badge:is(button, a, [role='button']) {
     cursor: pointer;

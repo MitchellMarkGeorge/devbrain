@@ -14,7 +14,7 @@ const meta = {
   argTypes: {
     variant: {
       control: 'inline-radio',
-      options: ['outline', 'default', 'secondary', 'destructive'],
+      options: ['outline', 'subtle', 'default', 'secondary', 'destructive'],
     },
     size: { control: 'inline-radio', options: ['default', 'sm'] },
     muted: { control: 'boolean' },
@@ -36,6 +36,9 @@ export const Variants: Story = {
   render: () => (
     <Flex gap="2" align="center">
       <Badge variant="outline">Outline</Badge>
+      <Badge variant="subtle" icon={CalendarDate}>
+        Subtle
+      </Badge>
       <Badge variant="default">Default</Badge>
       <Badge variant="secondary">Secondary</Badge>
       <Badge variant="destructive">Destructive</Badge>
