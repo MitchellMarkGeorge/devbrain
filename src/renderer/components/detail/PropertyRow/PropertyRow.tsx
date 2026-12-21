@@ -53,22 +53,22 @@ export const TASK_ADD_ITEMS: PropertyRowAddItem[] = [
 
 export interface PropertyRowProps extends ComponentPropsWithoutRef<'div'> {
   /**
-   * the first line, as `EntityPill`s that open their pickers. Tasks: status, priority,
-   * `DateRange`, project. Projects: status, `DateRange`, progress.
+   * what the item is, first in the row, as `EntityPill`s that open their pickers. Tasks: status,
+   * priority, `DateRange`, project. Projects: status, `DateRange`, progress.
    */
   properties: ReactNode;
   /**
-   * the second line, links to other items with no prefix: the `SyncedBadge` first, then the
-   * event, the parent task and the pull request. No links and no `note`: no second line.
+   * what it connects to, after the properties on the same row where there is room: the
+   * `SyncedBadge` first, then the event, the parent task and the pull request.
    */
   links?: ReactNode;
-  /** a quiet note ending the links line: "Synced 3 min ago", "Edits stay in DevBrain" */
+  /** a quiet note ending the links: "Synced 3 min ago", "Edits stay in DevBrain" */
   note?: ReactNode;
-  /** a quiet label leading the links line, after a link glyph: "Linked" */
+  /** a quiet label leading the links, after a link glyph: "Linked" */
   linksLabel?: ReactNode;
   /**
-   * ends the first line in a muted "+ Add" pill. `false` for synced tasks, whose fields come
-   * from the provider. True by default.
+   * ends the row in a muted "+ Add" pill, after the links. `false` for synced tasks, whose fields
+   * come from the provider. True by default.
    */
   addable?: boolean;
   /** the properties still unset, which the "+ Add" menu offers; no items, no pill */
@@ -78,8 +78,9 @@ export interface PropertyRowProps extends ComponentPropsWithoutRef<'div'> {
 }
 
 /**
- * The pill rows under a task or project title, in place of a side Properties card: properties
- * on the first line, ending in "+ Add"; links on the second. Both lines wrap.
+ * The pills under a task or project title, in place of a side Properties card: one row that
+ * wraps, the properties first, then the links, ending in "+ Add". The links follow the properties
+ * on the same line where there is room, so a short row leaves no line half empty.
  */
 export const PropertyRow = forwardRef<HTMLDivElement, PropertyRowProps>(function PropertyRow(
   {
@@ -98,12 +99,12 @@ export const PropertyRow = forwardRef<HTMLDivElement, PropertyRowProps>(function
   const hasLinks = Children.toArray(links).length > 0;
   return (
     <div ref={ref} className={cn(styles.rows, className)} {...props}>
-      <div className={styles.line} role="group" aria-label="Properties">
+      {/* two groups by name, one row to the eye: their pills flow together and wrap as one */}
+      <div className={styles.part} role="group" aria-label="Properties">
         {properties}
-        {addable && addItems.length > 0 && <PropertyAddMenu items={addItems} onAdd={onAdd} />}
       </div>
       {(hasLinks || note != null) && (
-        <div className={styles.line} role="group" aria-label="Links">
+        <div className={styles.part} role="group" aria-label="Links">
           {linksLabel != null && (
             <span className={styles.linksLabel}>
               <Icon icon={LinkTo} size={12} />
@@ -114,6 +115,7 @@ export const PropertyRow = forwardRef<HTMLDivElement, PropertyRowProps>(function
           {note != null && <span className={styles.note}>{note}</span>}
         </div>
       )}
+      {addable && addItems.length > 0 && <PropertyAddMenu items={addItems} onAdd={onAdd} />}
     </div>
   );
 });

@@ -1,21 +1,13 @@
 import { useRef, type ReactNode } from 'react';
 import { TaskPriority, TaskStatus } from '@common/types';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CalendarDate, Time, Place, Repeat, Meeting, More, OpenIn } from '../../ui/icons';
+import { CalendarDate, Time, Place, Repeat, Meeting, More, Notes, OpenIn } from '../../ui/icons';
 import { AddSlot } from '../../detail/AddSlot';
 import { Button } from '../../ui/Button';
 import { DetailSection } from '../../detail/DetailSection';
-import {
-  PropertyAddMenu,
-  PropertyField,
-  PropertyList,
-  PropertyValue,
-  TASK_ADD_ITEMS,
-} from '../../detail/PropertyRow';
+import { PropertyRow, PropertyValue, TASK_ADD_ITEMS } from '../../detail/PropertyRow';
 import { TaskComposerTrigger } from '../../detail/TaskComposer';
-import { TaskNoteRow } from '../../detail/TaskNoteRow';
 import { IconButton } from '../../ui/IconButton';
-import { Stack } from '../../layout/Flex';
 import { EntityPill } from '../../entities/EntityPill';
 import { LinkedTaskRow, type LinkedTaskRowData } from '../../lists/LinkedTaskRow';
 import { PriorityIcon } from '../../entities/PriorityIcon';
@@ -24,14 +16,14 @@ import {
   Sheet,
   SheetBody,
   SheetContent,
-  SheetDivider,
   SheetHeader,
   SheetItemHead,
   SheetItemTitle,
 } from '../../ui/Sheet';
 import { StatusIcon } from '../../entities/StatusIcon';
-import { SourcePill } from '../../entities/SourcePill';
-import { MentionsSection } from '../../detail/MentionsSection';
+import { MentionsPill } from '../../detail/MentionsSection';
+import { DateRange } from '../../detail/DateRange';
+import { SyncedBadge } from '../../entities/SyncedBadge';
 import { SAMPLE_MENTIONS } from '../../lists/MentionRow/fixtures';
 import { TooltipProvider } from '../../ui/Tooltip';
 import { storyDay } from '../../lib/story-dates';
@@ -95,38 +87,27 @@ function Paragraph({ children }: { children: ReactNode }) {
   return <p style={{ margin: 0, fontSize: 14, lineHeight: '20px' }}>{children}</p>;
 }
 
-const PROPERTIES_LOCAL = (
-  <PropertyList>
-    <PropertyField label="Status">
-      <EntityPill interactive glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
-        In progress
-      </EntityPill>
-    </PropertyField>
-    <PropertyField label="Priority">
-      <EntityPill interactive glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>
-        High
-      </EntityPill>
-    </PropertyField>
-    <PropertyField label="Start">
-      <EntityPill interactive glyph={CalendarDate}>
-        Jun 15
-      </EntityPill>
-    </PropertyField>
-    <PropertyField label="Due">
-      <EntityPill interactive glyph={CalendarDate}>
-        Jun 24
-      </EntityPill>
-    </PropertyField>
-    <PropertyField label="Project">
-      <EntityPill interactive entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }} />
-    </PropertyField>
-    <PropertyField label="Event">
-      <EntityPill
-        interactive
-        entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
-      />
-    </PropertyField>
-  </PropertyList>
+// what a task connects to, ending its links: its task note and what mentions it
+const TASK_NOTE = (
+  <EntityPill interactive glyph={Notes}>
+    Task note
+  </EntityPill>
+);
+const EVENT = (
+  <EntityPill
+    interactive
+    prefix="Linked to"
+    entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
+  />
+);
+const PROJECT = (
+  <EntityPill interactive entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }} />
+);
+const DESCRIPTION = (
+  <Paragraph>
+    Replace the implicit-flow handoff with PKCE for every first-party client, on web and mobile.
+    S256 challenge, 96-character code verifier, 10-minute auth code lifetime.
+  </Paragraph>
 );
 
 function QuietSubtasks({ canAdd = true }: { canAdd?: boolean }) {
@@ -149,97 +130,85 @@ function QuietSubtasks({ canAdd = true }: { canAdd?: boolean }) {
 }
 
 /**
- * Tasks board – task sheet, the sheet alone: a local task as its page in one column. The rail's
- * rows as one plain list (only what is set, then "+ Add"), the description, then the page's quiet
- * sections: Subtasks adding from their foot, Task note as the page's row, Mentioned in. The
- * header's "…" is the task page's menu, with Add to favorites first.
+ * Tasks board – task sheet, the sheet alone: a local task as its narrow page, in the sheet's
+ * column. The page's pill rows (`PropertyRow`): only what is set, then "+ Add"; under them what it
+ * connects to, its task note and what mentions it. Then the description and Subtasks, adding from
+ * their foot. The header's "…" is the task page's menu, with Add to favorites first.
  */
 export const TaskSheet: Story = {
   name: 'Tasks board – task sheet',
   render: () => (
     <SheetColumn name="Task">
       <SheetItemTitle>Implement OAuth2 PKCE flow</SheetItemTitle>
-      <Stack gap="3">
-        {PROPERTIES_LOCAL}
-        <div>
-          <PropertyAddMenu
-            items={TASK_ADD_ITEMS.filter((i) =>
-              ['schedule', 'parent', 'pull-request'].includes(i.key),
-            )}
-          />
-        </div>
-      </Stack>
-      <SheetDivider />
-      <Paragraph>
-        Replace the implicit-flow handoff with PKCE for every first-party client, on web and mobile.
-        S256 challenge, 96-character code verifier, 10-minute auth code lifetime.
-      </Paragraph>
+      <PropertyRow
+        properties={
+          <>
+            <EntityPill
+              interactive
+              glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}
+            >
+              In progress
+            </EntityPill>
+            <EntityPill interactive glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>
+              High
+            </EntityPill>
+            <DateRange start="Jun 15" due="Jun 24" />
+            {PROJECT}
+          </>
+        }
+        links={
+          <>
+            {EVENT}
+            {TASK_NOTE}
+            <MentionsPill mentions={SAMPLE_MENTIONS} />
+          </>
+        }
+        addItems={TASK_ADD_ITEMS.filter((i) =>
+          ['schedule', 'parent', 'pull-request'].includes(i.key),
+        )}
+      />
+      {DESCRIPTION}
       <QuietSubtasks />
-      <DetailSection spacing="page" tone="quiet" title="Task note">
-        <TaskNoteRow title="Implement OAuth2 PKCE flow" updated="2h ago" />
-      </DetailSection>
-      <MentionsSection mentions={SAMPLE_MENTIONS} tone="quiet" spacing="page" />
     </SheetColumn>
   ),
 };
 
 /**
- * The task sheet for a Linear task: its key first among the properties and when it synced last;
- * Linear's values as words, the project and link still pills; no keys on its subtask rows
+ * The task sheet for a Linear task: Linear's values as words, the project and link still pills;
+ * where it comes from leads the links, and when it synced last ends it; no keys on its
+ * subtask rows
  */
 export const TaskSheetLinear: Story = {
   name: 'Task sheet – synced from Linear',
   render: () => (
     <SheetColumn name="Task">
       <SheetItemTitle>Implement OAuth2 PKCE flow</SheetItemTitle>
-      <Stack gap="3">
-        <PropertyList>
-          <PropertyField label="Linear">
-            <SourcePill>ENG-124</SourcePill>
-          </PropertyField>
-          <PropertyField label="Status">
+      <PropertyRow
+        properties={
+          <>
             <PropertyValue glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}>
               In Review
             </PropertyValue>
-          </PropertyField>
-          <PropertyField label="Priority">
             <PropertyValue glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}>
               Urgent
             </PropertyValue>
-          </PropertyField>
-          <PropertyField label="Due">
             <PropertyValue glyph={CalendarDate}>Jun 24</PropertyValue>
-          </PropertyField>
-          <PropertyField label="Project">
-            <EntityPill
-              interactive
-              entity={{ type: 'project', title: 'Auth Overhaul', color: 'blue' }}
-            />
-          </PropertyField>
-          <PropertyField label="Event">
-            <EntityPill
-              interactive
-              entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }}
-            />
-          </PropertyField>
-          <PropertyField label="Synced">
-            <PropertyValue>3 min ago</PropertyValue>
-          </PropertyField>
-        </PropertyList>
-        <div>
-          <PropertyAddMenu items={TASK_ADD_ITEMS.filter((i) => i.key === 'schedule')} />
-        </div>
-      </Stack>
-      <SheetDivider />
-      <Paragraph>
-        Replace the implicit-flow handoff with PKCE for every first-party client, on web and mobile.
-        S256 challenge, 96-character code verifier, 10-minute auth code lifetime.
-      </Paragraph>
+            {PROJECT}
+          </>
+        }
+        links={
+          <>
+            <SyncedBadge detail="ENG-124">Linear</SyncedBadge>
+            {EVENT}
+            {TASK_NOTE}
+            <MentionsPill mentions={SAMPLE_MENTIONS} />
+          </>
+        }
+        note="Synced 3 min ago"
+        addItems={TASK_ADD_ITEMS.filter((i) => i.key === 'schedule')}
+      />
+      {DESCRIPTION}
       <QuietSubtasks canAdd={false} />
-      <DetailSection spacing="page" tone="quiet" title="Task note">
-        <TaskNoteRow title="Implement OAuth2 PKCE flow" updated="2h ago" />
-      </DetailSection>
-      <MentionsSection mentions={SAMPLE_MENTIONS} tone="quiet" spacing="page" />
     </SheetColumn>
   ),
 };
@@ -266,8 +235,9 @@ function EventLine({ when, soon = false }: { when: string; soon?: boolean }) {
 
 /**
  * Calendar week – event sheet, the sheet alone: a local event. How soon and Join under its title;
- * its properties as one list, only what is set and "+ Add"; its Note and Tasks as the page's quiet
- * sections, adding from their foot. Delete event is in "…".
+ * its properties as a row of pills that wraps, as a task's sheet draws its own (only what is set,
+ * then "+ Add"), then what mentions it; its Note and Tasks as quiet sections, adding from their
+ * foot. Delete event is in "…".
  */
 export const EventSheet: Story = {
   name: 'Calendar week – event sheet',
@@ -278,40 +248,33 @@ export const EventSheet: Story = {
         <SheetItemTitle barColor="blue">Design Review</SheetItemTitle>
         <EventLine when="In 20m" soon />
       </SheetItemHead>
-      <Stack gap="3">
-        <PropertyList>
-          <PropertyField label="Date">
+      <PropertyRow
+        properties={
+          <>
             <EntityPill interactive glyph={CalendarDate}>
               Mon, Jun 22
             </EntityPill>
-          </PropertyField>
-          <PropertyField label="Time">
-            <EntityPill interactive glyph={Time}>
-              1:00 PM
-            </EntityPill>
-            <EntityPill interactive>2:00 PM</EntityPill>
-          </PropertyField>
-          <PropertyField label="Repeats">
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <EntityPill interactive glyph={Time}>
+                1:00 PM
+              </EntityPill>
+              <EntityPill interactive>2:00 PM</EntityPill>
+            </span>
             <EntityPill interactive glyph={Repeat}>
               Every week
             </EntityPill>
-          </PropertyField>
-          <PropertyField label="Calendar">
             <EntityPill interactive entity={{ type: 'event', title: 'Work', color: 'blue' }} />
-          </PropertyField>
-          <PropertyField label="Location">
             <EntityPill interactive glyph={Place}>
               Room 4B
             </EntityPill>
-          </PropertyField>
-          <PropertyField label="Meeting">
             <EntityPill interactive glyph={Meeting}>
               meet.google.com/qvx-ptdm-kca
             </EntityPill>
-          </PropertyField>
-        </PropertyList>
-      </Stack>
-      <SheetDivider />
+          </>
+        }
+        links={<MentionsPill mentions={SAMPLE_MENTIONS} />}
+        addItems={[]}
+      />
       <Paragraph>
         Walk through the user interface mockups and agree what ships in the first revamp milestone.
       </Paragraph>
@@ -342,7 +305,7 @@ export const EventSheet: Story = {
 };
 
 /**
- * The event sheet for a Google Calendar event: read-only words, and Open in Google Calendar in the
+ * The event sheet for a Google Calendar event: read-only words among the pills' rows, and Open in Google Calendar in the
  * header where ⤢ would be; its Note and Tasks are DevBrain's, so they still invite
  */
 export const EventSheetGoogle: Story = {
@@ -357,29 +320,21 @@ export const EventSheetGoogle: Story = {
         <SheetItemTitle barColor="indigo">Engineering All-hands</SheetItemTitle>
         <EventLine when="In 4d" />
       </SheetItemHead>
-      <PropertyList>
-        <PropertyField label="Date">
-          <PropertyValue glyph={CalendarDate}>Fri, Jun 26</PropertyValue>
-        </PropertyField>
-        <PropertyField label="Time">
-          <PropertyValue glyph={Time}>11:00 AM – 12:00 PM (EDT)</PropertyValue>
-        </PropertyField>
-        <PropertyField label="Repeats">
-          <PropertyValue glyph={Repeat}>Every 2 weeks</PropertyValue>
-        </PropertyField>
-        <PropertyField label="Calendar">
-          <PropertyValue glyph={<CalendarBar color="var(--swatch-indigo)" />}>
-            Engineering
-          </PropertyValue>
-        </PropertyField>
-        <PropertyField label="Location">
-          <PropertyValue glyph={Place}>Atrium, 4th floor</PropertyValue>
-        </PropertyField>
-        <PropertyField label="Meeting">
-          <PropertyValue glyph={Meeting}>meet.google.com/abc-defg-hij</PropertyValue>
-        </PropertyField>
-      </PropertyList>
-      <SheetDivider />
+      <PropertyRow
+        properties={
+          <>
+            <PropertyValue glyph={CalendarDate}>Fri, Jun 26</PropertyValue>
+            <PropertyValue glyph={Time}>11:00 AM – 12:00 PM (EDT)</PropertyValue>
+            <PropertyValue glyph={Repeat}>Every 2 weeks</PropertyValue>
+            <PropertyValue glyph={<CalendarBar color="var(--swatch-indigo)" />}>
+              Engineering
+            </PropertyValue>
+            <PropertyValue glyph={Place}>Atrium, 4th floor</PropertyValue>
+            <PropertyValue glyph={Meeting}>meet.google.com/abc-defg-hij</PropertyValue>
+          </>
+        }
+        addItems={[]}
+      />
       <Paragraph>
         Roadmap update, team news and open Q&amp;A. Post questions in #eng-allhands beforehand.
       </Paragraph>

@@ -50,9 +50,9 @@
   color: var(--date-today);
 }
 
-/* the rows, then "+ Add" 12px under them, as a task's sheet draws its properties */
-.properties {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+/* the start and end times, the arrow between them and the zone: one value among the pills */
+.time {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
 }

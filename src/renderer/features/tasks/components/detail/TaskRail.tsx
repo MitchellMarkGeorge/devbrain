@@ -184,7 +184,7 @@ export function TaskTitlePills({
   return (
     <div className={className} role="group" aria-label="Links">
       {parent}
-      <TaskNotePill taskId={props.task.id} />
+      <TaskNotePill taskId={props.task.id} onOpen={props.onOpen} />
       <ItemMentionsPill targetId={props.task.id} />
     </div>
   );

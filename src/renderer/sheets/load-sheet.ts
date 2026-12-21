@@ -58,7 +58,7 @@ async function primeTaskSheet(context: RouterContext, id: TaskId) {
     prime(mentionsQuery(id)),
   ]);
   const task = await prime(trpc.tasks.get.queryOptions({ id }));
-  // the properties block (`TaskPropertyList`): its link's pill (the meeting it names, or the
+  // the properties block (`TaskProperties`): its link's pill (the meeting it names, or the
   // note) and its parent's
   await Promise.allSettled([
     sections,

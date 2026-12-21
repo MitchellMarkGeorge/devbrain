@@ -5,7 +5,6 @@ import type { Task, TaskListItem, TimeBlock } from '@common/types';
 import {
   Inert,
   SheetBody,
-  SheetDivider,
   SheetHeader,
   SheetItemHead,
   SheetItemTitle,
@@ -19,17 +18,17 @@ import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import type { SheetId } from '@renderer/shared/lib/sheet';
 import type { SheetNavigation } from './types';
-import { ItemMentionsSection } from '@renderer/shared/components/ItemMentions';
 import { isSynced, listedTask } from '@renderer/features/tasks/api/queries';
 import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions';
 import styles from './TaskSheet.module.css';
 import { TaskDescription } from '@renderer/features/tasks/components/sections/TaskDescription';
-import { TaskNoteSection } from '@renderer/features/tasks/components/sections/TaskNoteSection';
-import { TaskPropertyList } from '@renderer/features/tasks/components/detail/TaskPropertyList';
 import { TaskSubtasksSection } from '@renderer/features/tasks/components/sections/TaskSubtasksSection';
 import { TaskDetailMenu } from '@renderer/features/tasks/components/detail/TaskDetailMenu';
 import { TaskParentLine } from '@renderer/features/tasks/components/detail/TaskRail';
-import type { AddingProperty } from '@renderer/features/tasks/components/detail/TaskProperties';
+import {
+  TaskProperties,
+  type AddingProperty,
+} from '@renderer/features/tasks/components/detail/TaskProperties';
 import { useTrashActions } from '@renderer/features/trash/hooks/use-trash-actions';
 import { useConfirmRestore } from '@renderer/shared/hooks/use-confirm-restore';
 import { TrashedActions, TrashedStatus } from '@renderer/shared/components/Trashed';
@@ -47,9 +46,6 @@ export interface TaskSheetProps {
   sheet: SheetNavigation;
 }
 
-// what a task's sheet lists first, as its skeleton names them
-const TASK_PROPERTIES = ['Status', 'Priority', 'Due'] as const;
-
 /**
  * A task in the sheet beside a page (`?sheet=tsk_…`, Figma `7175:31599`): the board, a note's
  * page and the calendar draw it in their `EntitySheet`. Its ⤢ opens the task's page.
@@ -63,7 +59,7 @@ export function TaskSheet({ taskId, block, onUnschedule, sheet }: TaskSheetProps
     ...trpc.tasks.get.queryOptions({ id: taskId }),
     placeholderData: () => listedTask(queryClient, taskId),
   });
-  // a property being added from "…" or "+ Add": its picker opens on its row
+  // a property being added from "…" or "+ Add": its picker opens on its pill
   const [adding, setAdding] = useState<AddingProperty>(null);
   const task = query.data;
 
@@ -92,7 +88,7 @@ export function TaskSheet({ taskId, block, onUnschedule, sheet }: TaskSheetProps
               : 'This task couldn’t be loaded.'}
           </Text>
         ) : (
-          <SheetBodySkeleton properties={TASK_PROPERTIES} />
+          <SheetBodySkeleton />
         )}
       </SheetBody>
     </>
@@ -201,7 +197,7 @@ export function ScheduledTimeSheet({ blockId, sheet }: ScheduledTimeSheetProps) 
               : 'This time couldn’t be loaded.'}
           </Text>
         ) : (
-          <SheetBodySkeleton properties={TASK_PROPERTIES} />
+          <SheetBodySkeleton />
         )}
       </SheetBody>
     </>
@@ -242,10 +238,10 @@ function SheetTitle({ task }: { task: Task }) {
 }
 
 /**
- * The sheet's body for a loaded task: its page in one column. The title (and a subtask's parent,
- * or for a task in the trash when it went there), the properties as one plain list, the
- * description, then the page's quiet sections: Subtasks (adding from their foot), Task note, and
- * Mentioned in. A task in the trash is shown read-only until it is restored. What it links to,
+ * The sheet's body for a loaded task: the narrow task page, in the sheet's column. The title (and
+ * a subtask's parent, or for a task in the trash when it went there), the page's pill rows
+ * (`TaskProperties`: its properties, then what it connects to, its task note and what mentions
+ * it), the description, then Subtasks (adding from their foot). A task in the trash is shown read-only until it is restored. What it links to,
  * its parent and its subtasks open in the same sheet where the page's sheet shows them.
  */
 function TaskSheetBody({
@@ -300,13 +296,12 @@ function TaskSheetBody({
       </SheetItemHead>
       {/* inert while trashed: shown, not editable; Restore is in the header */}
       <Inert when={trashed} data-trashed={trashed ? '' : undefined}>
-        <TaskPropertyList {...properties} />
-        <SheetDivider />
+        {/* the narrow task page's pill rows: its properties, then what it connects to, its task
+            note and what mentions it */}
+        <TaskProperties {...properties} compactDates />
         {/* edited in place, as on the task page */}
         <TaskDescription key={task.id} task={task} className={styles.description} />
         <TaskSubtasksSection task={task} quiet={!trashed} sheet onOpenTask={(id) => open({ id })} />
-        <TaskNoteSection task={task} />
-        <ItemMentionsSection targetId={task.id} page />
       </Inert>
     </>
   );

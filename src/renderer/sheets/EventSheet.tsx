@@ -34,15 +34,12 @@ import {
   Input,
   IconButton,
   PageMenuButton,
-  PropertyAddMenu,
-  PropertyField,
-  PropertyList,
+  PropertyRow,
   PropertyValue,
   PROVIDER_LABELS,
   providerOf,
   resolveColor,
   SheetBody,
-  SheetDivider,
   SheetHeader,
   SheetItemHead,
   SheetItemTitle,
@@ -80,7 +77,8 @@ import { EventNoteSection } from './EventNoteSection';
 import { asksInstance, eventTargetOf, occurrenceStartOf } from './event-target';
 import type { SheetNavigation } from './types';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
-import { ItemMentionsSection } from '@renderer/shared/components/ItemMentions';
+import { ItemMentionsPill } from '@renderer/shared/components/ItemMentions';
+import { mentionsQuery } from '@renderer/shared/api/mentions';
 import {
   moveEnd,
   moveStart,
@@ -154,15 +152,12 @@ export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
               : 'This event couldn’t be loaded.'}
           </Text>
         ) : (
-          <SheetBodySkeleton properties={EVENT_PROPERTIES} />
+          <SheetBodySkeleton />
         )}
       </SheetBody>
     </>
   );
 }
-
-// what an event's sheet lists first, as its skeleton names them
-const EVENT_PROPERTIES = ['Date', 'Time', 'Repeats', 'Calendar'] as const;
 
 /**
  * The sheet's body for the instance shown: the event, or one occurrence of a series. An occurrence the
@@ -195,7 +190,7 @@ function EventSheetTarget({
     return instance.isError ? (
       <Text tone="muted">This event couldn’t be loaded.</Text>
     ) : (
-      <SheetBodySkeleton properties={EVENT_PROPERTIES} />
+      <SheetBodySkeleton />
     );
   }
   const row = instance.data && instance.data.event.id !== event.id ? instance.data.event : null;
@@ -297,7 +292,10 @@ function EventSheetBody({
     { startAt: shown.start, endAt: shown.end, allDay: shown.allDay },
     format,
   );
-  // a location or meeting link being added from "+ Add": its field opens, focused, in its row
+  // whether anything mentions it (its pill reads the same list): if so, the links group is drawn
+  const mentioned =
+    (useQuery(mentionsQuery(eventRef.eventId, eventRef.originalStart)).data?.length ?? 0) > 0;
+  // a location or meeting link being added from "+ Add": its field opens, focused, among the pills
   const [adding, setAdding] = useState<'location' | 'meeting' | null>(null);
   const addItems = readOnly
     ? []
@@ -325,59 +323,57 @@ function EventSheetBody({
           </div>
         )}
       </SheetItemHead>
-      {readOnly ? (
-        <PropertyList>
-          <PropertyField label="Date">
-            <PropertyValue glyph={CalendarDate}>{dayText(shown.start)}</PropertyValue>
-          </PropertyField>
-          <PropertyField label="Time">
-            <PropertyValue glyph={Time}>
-              {shown.allDay ? 'All day' : `${timeRangeText(shown.start, shown.end)} (${zone})`}
-            </PropertyValue>
-          </PropertyField>
-          {rule && (
-            <PropertyField label="Repeats">
-              <PropertyValue glyph={Repeat}>{repeatText(rule, ruleStart)}</PropertyValue>
-            </PropertyField>
-          )}
-          <PropertyField label="Calendar">
-            <PropertyValue glyph={<CalendarBar color={resolveColor(calendar.color, 'green')} />}>
-              {calendar.name}
-            </PropertyValue>
-          </PropertyField>
-          {event.location && (
-            <PropertyField label="Location">
-              <PropertyValue glyph={Place}>{event.location}</PropertyValue>
-            </PropertyField>
-          )}
-          {event.meetingUrl && (
-            <PropertyField label="Meeting">
-              <PropertyValue glyph={Meeting}>
-                {event.meetingUrl.replace(/^https?:\/\//, '')}
+      {/* its properties as the task sheet's: a row of pills that wraps, ending in "+ Add", then
+          what mentions it. A synced or cancelled event's are words, as nothing here changes them */}
+      <PropertyRow
+        properties={
+          readOnly ? (
+            <>
+              <PropertyValue glyph={CalendarDate} title="Date">
+                {dayText(shown.start)}
               </PropertyValue>
-            </PropertyField>
-          )}
-          {event.response && (
-            <PropertyField label="Response">
-              <PropertyValue glyph={Response}>{RESPONSE_LABELS[event.response]}</PropertyValue>
-            </PropertyField>
-          )}
-        </PropertyList>
-      ) : (
-        <div className={styles.properties}>
-          <PropertyList>
-            <PropertyField label="Date">
+              <PropertyValue glyph={Time} title="Time">
+                {shown.allDay ? 'All day' : `${timeRangeText(shown.start, shown.end)} (${zone})`}
+              </PropertyValue>
+              {rule && (
+                <PropertyValue glyph={Repeat} title="Repeats">
+                  {repeatText(rule, ruleStart)}
+                </PropertyValue>
+              )}
+              <PropertyValue
+                glyph={<CalendarBar color={resolveColor(calendar.color, 'green')} />}
+                title="Calendar"
+              >
+                {calendar.name}
+              </PropertyValue>
+              {event.location && (
+                <PropertyValue glyph={Place} title="Location">
+                  {event.location}
+                </PropertyValue>
+              )}
+              {event.meetingUrl && (
+                <PropertyValue glyph={Meeting} title="Meeting link">
+                  {event.meetingUrl.replace(/^https?:\/\//, '')}
+                </PropertyValue>
+              )}
+              {event.response && (
+                <PropertyValue glyph={Response} title="Response">
+                  {RESPONSE_LABELS[event.response]}
+                </PropertyValue>
+              )}
+            </>
+          ) : (
+            <>
               <DayPill
                 withGlyph
                 value={shown.start}
                 onChange={(day) => edit(moveToDay(shown, day), dayText(day))}
               />
-            </PropertyField>
-            <PropertyField label="Time">
               {shown.allDay ? (
                 <EntityPill glyph={Time}>All day</EntityPill>
               ) : (
-                <>
+                // one value: its two ends stay together when the row wraps
+                <span className={styles.time}>
                   <TimePill
                     label="Start time"
                     value={shown.start}
@@ -397,26 +393,20 @@ function EventSheetBody({
                     }}
                   />
                   <span className={styles.zone}>{zone}</span>
-                </>
+                </span>
               )}
-            </PropertyField>
-            <PropertyField label="Repeats">
               <RepeatPill
                 withGlyph
                 rule={rule}
                 start={ruleStart}
                 onChange={(recurrenceRule) => edit({ recurrenceRule })}
               />
-            </PropertyField>
-            <PropertyField label="Calendar">
               <CalendarPill
                 value={calendar}
                 calendars={calendars}
                 onChange={(calendarId) => edit({ calendarId })}
               />
-            </PropertyField>
-            {(event.location || adding === 'location') && (
-              <PropertyField label="Location">
+              {(event.location || adding === 'location') && (
                 <InlineText
                   label="Location"
                   glyph={Place}
@@ -426,10 +416,8 @@ function EventSheetBody({
                   onDone={() => setAdding(null)}
                   onSave={(location) => edit({ location })}
                 />
-              </PropertyField>
-            )}
-            {(event.meetingUrl || adding === 'meeting') && (
-              <PropertyField label="Meeting">
+              )}
+              {(event.meetingUrl || adding === 'meeting') && (
                 <InlineText
                   label="Meeting link"
                   glyph={Meeting}
@@ -445,20 +433,19 @@ function EventSheetBody({
                     if (url !== null) edit({ meetingUrl: url ?? null });
                   }}
                 />
-              </PropertyField>
-            )}
-          </PropertyList>
-          {addItems.length > 0 && (
-            <div>
-              <PropertyAddMenu
-                items={addItems}
-                onAdd={(key) => setAdding(key as 'location' | 'meeting')}
-              />
-            </div>
-          )}
-        </div>
-      )}
-      <SheetDivider />
+              )}
+            </>
+          )
+        }
+        // an occurrence's: what mentions it and what mentions its series
+        links={
+          mentioned ? (
+            <ItemMentionsPill targetId={eventRef.eventId} originalStart={eventRef.originalStart} />
+          ) : undefined
+        }
+        addItems={addItems}
+        onAdd={(key) => setAdding(key as 'location' | 'meeting')}
+      />
       <EventDescription
         event={event}
         editable={!readOnly}
@@ -488,12 +475,6 @@ function EventSheetBody({
           ) : null
         }
         onOpenTask={(id) => sheet.show(id)}
-      />
-      {/* an occurrence's: what mentions it and what mentions its series */}
-      <ItemMentionsSection
-        targetId={eventRef.eventId}
-        originalStart={eventRef.originalStart}
-        page
       />
       {/* in the header: "…" (Add to favorites; Delete event, for one that can be deleted) and,
           for a synced event, Open in Google Calendar */}

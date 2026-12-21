@@ -561,6 +561,8 @@ describe('the task page', () => {
     click(properties()!.querySelector('[aria-label^="Due date"]'));
     const picker = () => document.querySelector<HTMLElement>('[aria-label="Start and due dates"]');
     await eventually(() => expect(picker()).not.toBeNull());
+    // two months side by side, as the page has the room
+    expect(picker()!.querySelectorAll('table')).toHaveLength(2);
     // it opens on the end clicked, with the task's dates
     expect(byText(picker()!, 'button[aria-pressed="true"]', 'Due')?.textContent).toContain(
       'Jun 24',
@@ -979,7 +981,7 @@ describe('the task page', () => {
     expect(main.callsTo('events.getInstance').length).toBeGreaterThan(0);
   });
 
-  it('shows its task note as a pill under the title that opens the note’s own page', async () => {
+  it('shows its task note as a pill under the title that opens the note in the sheet beside it', async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
     const pill = () => app.container.querySelector<HTMLElement>('[data-testid="task-note-pill"]');
@@ -987,9 +989,53 @@ describe('the task page', () => {
     // under the title, beside the rail: not one of its properties
     expect(pill()!.closest('[aria-label="Links"]')).not.toBeNull();
     expect(pill()!.closest('[aria-label="Task details"]')).toBeNull();
-    expect(app.container.querySelector('[data-testid="note-sheet"]')).toBeNull();
+    const noteSheet = () => document.querySelector<HTMLElement>('[data-testid="note-sheet"]');
+    expect(noteSheet()).toBeNull();
+    const task = `/app/${WORK}/tasks/${parent.id}`;
     click(pill());
-    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_pkce`));
+    await eventually(() => expect(app.path()).toBe(`${task}?sheet=nte_pkce`));
+    await eventually(() => expect(noteSheet()?.textContent).toContain('PKCE design notes'));
+    // still on the task
+    expect(app.container.querySelector('[data-testid="task-page"]')).not.toBeNull();
+    // Back closes it; × closes it with an entry of its own, so Back shows the note again
+    app.router.history.back();
+    await eventually(() => expect(app.path()).toBe(task));
+    app.router.history.forward();
+    const close = () => noteSheet()?.querySelector<HTMLElement>('button[aria-label="Close"]');
+    await eventually(() => expect(close()).not.toBeNull());
+    const entries = app.router.history.length;
+    click(close() ?? null);
+    await eventually(() => expect(app.path()).toBe(task));
+    expect(app.router.history.length).toBe(entries + 1);
+    app.router.history.back();
+    await eventually(() => expect(app.path()).toBe(`${task}?sheet=nte_pkce`));
+    // Esc closes it too
+    await eventually(() => expect(noteSheet()).not.toBeNull());
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await eventually(() => expect(app.path()).toBe(task));
+  });
+
+  it('opens on a link that names the note in its sheet', async () => {
+    const main = mainWith(store());
+    startApp(main, { url: `/app/${WORK}/tasks/${parent.id}?sheet=nte_pkce` });
+    await eventually(() =>
+      expect(document.querySelector('[data-testid="note-sheet"]')?.textContent).toContain(
+        'PKCE design notes',
+      ),
+    );
+    // the loader read the note with the task
+    expect(main.callsTo('notes.get').map((call) => call.input)).toContainEqual({ id: 'nte_pkce' });
+  });
+
+  it('drops a sheet id of a kind it shows no sheet for', async () => {
+    const app = startApp(mainWith(store()), {
+      url: `/app/${WORK}/tasks/${parent.id}?sheet=${subtask.id}`,
+    });
+    await eventually(() =>
+      expect(app.container.querySelector('[data-testid="task-page"]')).not.toBeNull(),
+    );
+    expect(app.path()).toBe(`/app/${WORK}/tasks/${parent.id}`);
+    expect(document.querySelector('[data-testid="task-sheet"]')).toBeNull();
   });
 
   it('draws a subtask’s parent, its task note and what mentions it in one row under the title', async () => {
@@ -1019,7 +1065,7 @@ describe('the task page', () => {
     expect(rows()[0].parentElement!.children).toHaveLength(2);
   });
 
-  it('ends a narrow page’s links line with its task note and what mentions it', async () => {
+  it('ends a narrow page’s links with its task note and what mentions it', async () => {
     const main = mainWith(store());
     main.mentions.set(parent.id, [
       {
@@ -1031,8 +1077,13 @@ describe('the task page', () => {
     const links = () => app.container.querySelector<HTMLElement>('[aria-label="Links"]');
     await eventually(() => expect(links()?.textContent).toContain('1 mention'));
     expect(links()!.querySelector('[data-testid="task-note-pill"]')).not.toBeNull();
-    // one links line: the pills under the title are the wide page's
+    // one links group: the pills under the title are the wide page's
     expect(app.container.querySelectorAll('[aria-label="Links"]')).toHaveLength(1);
+    // the pill row is in the title's block, where the wide page's pills are, so the task note's
+    // pill stays under the title when a sheet narrows the page
+    const block = app.container.querySelector('h1')!.parentElement!;
+    expect(block.contains(links())).toBe(true);
+    expect(block.querySelector('[data-testid="task-note-pill"]')).not.toBeNull();
   });
 
   it('has no Task note pill without one, and adds one from the page’s menu, opening it', async () => {
@@ -1046,7 +1097,8 @@ describe('the task page', () => {
     expect(byText(app.container, 'button', 'Add a task note')).toBeNull();
     click(document.querySelector('button[aria-label="More actions"]'));
     click(await menuItem('Add task note'));
-    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_new1`));
+    // the new note opens beside the task
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks/${lone.id}?sheet=nte_new1`));
     expect(main.callsTo('notes.create').map((call) => call.input)).toEqual([
       { title: 'Lone task', linkedTaskId: lone.id, projectId: null },
     ]);
@@ -1344,7 +1396,9 @@ describe('the task page', () => {
         expect(byText(group(app, 'Linked')!, 'button', 'Guide outline')).not.toBeNull(),
       );
       click(byText(group(app, 'Linked')!, 'button', 'Guide outline'));
-      await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_guide`));
+      await eventually(() =>
+        expect(app.path()).toBe(`/app/${WORK}/tasks/${linked.id}?sheet=nte_guide`),
+      );
     });
 
     it('puts a subtask’s parent under the title, not in the rail', async () => {
@@ -1467,13 +1521,15 @@ describe('the task page', () => {
         expect(byText(linksLine(app), 'button', 'Guide outline')).not.toBeNull(),
       );
       click(byText(linksLine(app), 'button', 'Guide outline'));
-      await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_guide`));
+      await eventually(() =>
+        expect(app.path()).toBe(`/app/${WORK}/tasks/${linked.id}?sheet=nte_guide`),
+      );
     });
 
     it('changes a subtask’s parent, or makes it top-level, from the page’s menu', async () => {
       const main = mainWith(store());
       const app = startNarrow(main, { url: `/app/${WORK}/tasks/${subtask.id}` });
-      // under the title, as beside the rail: not on the links line
+      // under the title, as beside the rail: not among the links
       await eventually(() =>
         expect(byText(app.container, 'button', 'Implement OAuth2 PKCE flow')).not.toBeNull(),
       );

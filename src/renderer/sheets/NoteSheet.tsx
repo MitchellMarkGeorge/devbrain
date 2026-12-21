@@ -83,7 +83,7 @@ export function NoteSheet({ noteId, created = false, sheet }: NoteSheetProps) {
               : 'This note couldn’t be loaded.'}
           </Text>
         ) : (
-          <SheetBodySkeleton />
+          <SheetBodySkeleton note />
         )}
       </SheetBody>
     </>

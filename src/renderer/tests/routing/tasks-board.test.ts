@@ -191,6 +191,43 @@ describe('the board', () => {
     );
   });
 
+  it('draws the task in its sheet as its narrow page does: pill rows, with no list of named rows', async () => {
+    board();
+    await eventually(() => expect(card('Plan the launch')).toBeDefined());
+    card('Plan the launch')!.click();
+    const sheet = () => document.querySelector<HTMLElement>('[data-testid="task-sheet"]');
+    const properties = () => sheet()?.querySelector<HTMLElement>('[aria-label="Properties"]');
+    await eventually(() => expect(properties()).toBeTruthy());
+    // the page's pills, not a list naming each value: one row that wraps, its properties first
+    // and "+ Add" last, after whatever it connects to
+    expect(properties()!.getAttribute('role')).toBe('group');
+    const row = properties()!.parentElement!;
+    expect(row.firstElementChild).toBe(properties());
+    expect(row.lastElementChild?.getAttribute('aria-label')).toBe('Add property');
+    expect(sheet()!.querySelector('dl')).toBeNull();
+    // nor the sections the pills replaced
+    expect(sheet()!.textContent).not.toContain('Mentioned in');
+    expect(sheet()!.querySelector('[data-testid="mentions-section"]')).toBeNull();
+  });
+
+  it('shows one month in the sheet’s dates picker, which two are wider than', async () => {
+    const main = new FakeMain([workspace(WORK, 'Work')], WORK);
+    main.taskStores.set(
+      WORK,
+      new FakeTasks([fakeTask('tsk_dated', 'Dated task', { dueDate: '2026-06-24' as never })]),
+    );
+    startApp(main, { url: `/app/${WORK}/tasks?view=board&sheet=tsk_dated` });
+    const sheet = () => document.querySelector<HTMLElement>('[data-testid="task-sheet"]');
+    const due = () => sheet()?.querySelector<HTMLElement>('[aria-label^="Due date"]');
+    await eventually(() => expect(due()).toBeTruthy());
+    click(due()!);
+    const picker = () => document.querySelector<HTMLElement>('[aria-label="Start and due dates"]');
+    await eventually(() => expect(picker()).not.toBeNull());
+    expect(picker()!.querySelectorAll('table')).toHaveLength(1);
+    // its quick ranges are still there, above the dates
+    expect(byText(picker()!, 'button', 'Next 7 days')).toBeTruthy();
+  });
+
   it('closes the sheet with × or Esc after another card, as an entry of its own', async () => {
     const sheet = () => document.querySelector<HTMLElement>('[data-testid="task-sheet"]');
     const title = () =>

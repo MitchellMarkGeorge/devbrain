@@ -161,7 +161,7 @@ export function LinkPill({
   /** the picker to change it, open: the page's "…" menu asked for it */
   changing?: boolean;
   onChangingChange?: (changing: boolean) => void;
-  /** quiet words before it, on a page's links line: "Linked to" */
+  /** quiet words before it, among a page's links: "Linked to" */
   prefix?: ReactNode;
   /** opens the linked item: in the app's place for it by default (`useOpenEntity`) */
   onOpen?: (entity: Parameters<ReturnType<typeof useOpenEntity>>[0]) => void;
@@ -282,7 +282,7 @@ export function ParentPill({
   onOpen,
 }: {
   task: Pick<Task, 'id'>;
-  /** quiet words before it, on a page's links line: "Subtask of" */
+  /** quiet words before it, among a page's links: "Subtask of" */
   prefix?: ReactNode;
   parent: TaskSummary;
   readOnly: boolean;
@@ -362,7 +362,7 @@ export function PullRequestPill({
   menu = false,
 }: {
   task: Task;
-  /** quiet words before it, on a page's links line: "Pull request" */
+  /** quiet words before it, among a page's links: "Pull request" */
   prefix?: ReactNode;
   /**
    * `true` (a sheet, which has no "…" menu): a click opens a menu (Open, Edit, Remove). `false` (a
@@ -486,6 +486,10 @@ export interface TaskPropertiesProps {
    * own fields.
    */
   inline?: boolean;
+  /**
+   * the dates' picker with one month, not two: the task's sheet, which two months are wider than
+   */
+  compactDates?: boolean;
 }
 
 /**
@@ -522,6 +526,7 @@ export function useTaskPills({
   onOpen,
   shortScheduled = false,
   inline = false,
+  compactDates = false,
 }: TaskPropertiesProps) {
   const { now, formatDate, formatRelative } = useFormat('minute');
   const openEntity = useOpenEntity();
@@ -539,7 +544,7 @@ export function useTaskPills({
   const scheduleTime = useScheduleTime();
   // its task note: while it has none, "+ Add" offers one (the page shows no empty section)
   const taskNote = useQuery(taskNoteQuery(task.id));
-  const addTaskNote = useAddTaskNote(task);
+  const addTaskNote = useAddTaskNote(task, onOpen);
   // whether any time is scheduled for it (the pill reads the same list): if not, "+ Add" offers it
   const scheduled =
     (useQuery(trpc.timeBlocks.listForTask.queryOptions({ taskId: task.id })).data?.length ?? 0) > 0;
@@ -594,6 +599,7 @@ export function useTaskPills({
       key={adding === end ? 'adding' : end}
       task={task}
       actions={actions}
+      compact={compactDates}
       end={end}
       defaultOpen={adding === end}
       onOpenChange={closeAdding}
@@ -633,6 +639,7 @@ export function useTaskPills({
         key={adding === 'due' || adding === 'start' ? adding : 'dates'}
         task={task}
         actions={actions}
+        compact={compactDates}
         end={adding === 'start' ? 'start' : 'due'}
         defaultOpen={adding === 'due' || adding === 'start'}
         onOpenChange={closeAdding}
@@ -722,7 +729,7 @@ export function useTaskPills({
           (item.key === 'pull-request' && own && !task.pullRequestUrl) ||
           (item.key === 'task-note' && taskNote.isSuccess && taskNote.data.items.length === 0),
       ).map((item) => (item.key === 'event' ? { ...item, label: 'Event or note' } : item));
-  // time is scheduled in its own dialog and a task note opens on its own page; the rest open their
+  // time is scheduled in its own dialog and a task note opens once it is made; the rest open their
   // pickers in place
   const onAdd = (key: string) =>
     key === 'schedule'
@@ -838,7 +845,7 @@ export function useTaskPills({
     parent: parentPill || null,
     pullRequest: pullRequest || null,
     note,
-    /** whether it has a task note: the pill rows end their links line with its pill */
+    /** whether it has a task note: the pill row ends its links with its pill */
     hasTaskNote: (taskNote.data?.items.length ?? 0) > 0,
     addItems,
     /** what the rail's "+ Add" adds: all that is unset but the priority, the dates and the
@@ -848,7 +855,7 @@ export function useTaskPills({
     ),
     onAdd,
     /**
-     * what a row may change beside its value (the rail, the sheet's list): each opens that
+     * what a row may change beside its value (the rail): each opens that
      * property's picker on its pill, as the page's "…" menu does; left out where there is nothing
      * to change
      */
@@ -863,7 +870,7 @@ export function useTaskPills({
 
 /**
  * The button after a value that opens on a click, which changes it (`PropertyField`'s `action`): its
- * glyph in a circle, the rail's and the sheet's. Nothing where the value can't be changed.
+ * glyph in a circle, the rail's. Nothing where the value can't be changed.
  */
 export function PropertyChange({
   onChange,
@@ -880,27 +887,27 @@ export function PropertyChange({
 
 /**
  * The pill row under a task's title (`PropertyRow`), where the page is too narrow for its rail.
- * The first line is what the task is: its status, then only what is set (priority, the dates as
- * one pill, the project, the time scheduled), then "+ Add" for the rest. The second is what it
- * connects to: where it comes from (the synced badge), the event or note it links to ("Linked
+ * One row that wraps. First what the task is: its status, then only what is set (priority, the
+ * dates as one pill, the project, the time scheduled). Then, on the same line where there is
+ * room, what it connects to: where it comes from (the synced badge), the event or note it links to ("Linked
  * to") and its pull request, whose glyph and "repo#123" say what it is, then its task note ("Task
- * note") and what mentions it ("2 mentions"), which the wide page draws under its title. A
- * subtask's parent is under the title (`TaskParentLine`), not here.
+ * note") and what mentions it ("2 mentions"), which the wide page draws under its title. "+ Add" ends
+ * the row, for the rest. A subtask's parent is under the title (`TaskParentLine`), not here.
  */
 export function TaskProperties(props: TaskPropertiesProps) {
   const pills = useTaskPills(props);
-  // whether anything mentions it (its pill reads the same list): if so, the links line is drawn
+  // whether anything mentions it (its pill reads the same list): if so, the links group is drawn
   const mentioned = (useQuery(mentionsQuery(props.task.id)).data?.length ?? 0) > 0;
   const links = (
     <>
       {pills.syncedBadge}
       {pills.link('Linked to')}
       {pills.pullRequest}
-      <TaskNotePill taskId={props.task.id} />
+      <TaskNotePill taskId={props.task.id} onOpen={props.onOpen} />
       <ItemMentionsPill targetId={props.task.id} />
     </>
   );
-  // no links, no second line
+  // no links, no links group
   const hasLinks =
     pills.external !== null ||
     pills.hasLink ||

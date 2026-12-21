@@ -33,7 +33,8 @@
 [data-page-size='narrow'] .content {
   max-width: var(--content-max-width);
 }
-/* the title, and under it the page's pills (narrower, a subtask's parent alone) */
+/* the title, and 12px under it the page's pills: beside the rail the links' row; narrower, a
+   subtask's parent and then the properties' pill row, in the same place */
 .titleBlock {
   display: flex;
   flex-direction: column;

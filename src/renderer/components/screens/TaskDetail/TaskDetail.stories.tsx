@@ -72,7 +72,7 @@ interface TaskPageProps {
   subtasks: TaskRowData[];
   done: number;
   canAdd?: boolean;
-  /** it has a task note: a pill ending the links line; without one, "+ Add" offers it */
+  /** it has a task note: a pill ending the links; without one, "+ Add" offers it */
   taskNote?: boolean;
   /** what "+ Add" offers: the properties still unset */
   addItems?: PropertyRowAddItem[];
@@ -105,20 +105,23 @@ function TaskPage({
     <ScreenFrame page="Tasks" title={title} actions={<DemoDetailActions />}>
       <PageContent layout="document">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
-          <EditorTitle size="page">{title}</EditorTitle>
-          <PropertyRow
-            properties={properties}
-            links={
-              <>
-                {links}
-                {taskNote && TASK_NOTE}
-                {mentioned && <MentionsPill mentions={SAMPLE_MENTIONS} />}
-              </>
-            }
-            note={note}
-            addable={addable}
-            addItems={addItems}
-          />
+          {/* the pill row 12px under the title, where the wide page's pills are */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <EditorTitle size="page">{title}</EditorTitle>
+            <PropertyRow
+              properties={properties}
+              links={
+                <>
+                  {links}
+                  {taskNote && TASK_NOTE}
+                  {mentioned && <MentionsPill mentions={SAMPLE_MENTIONS} />}
+                </>
+              }
+              note={note}
+              addable={addable}
+              addItems={addItems}
+            />
+          </div>
           <Description paragraphs={description} />
           <DetailSection
             spacing="page"
@@ -158,7 +161,7 @@ const EVENT = (
 /**
  * Task detail (7158:6266): a local task with dates, project, subtasks and its note. Only what is
  * set is a pill; the project and the linked event open in one click and change from their
- * chevrons; its task note and what mentions it are pills ending the links line
+ * chevrons; its task note and what mentions it are pills ending the links
  */
 export const TaskDetail: Story = {
   render: () => (
@@ -186,7 +189,7 @@ export const TaskDetail: Story = {
 };
 
 /**
- * Task detail (subtask) (7158:7794): the parent pill on the links line; no note yet, so "+ Add"
+ * Task detail (subtask) (7158:7794): the parent pill among the links; no note yet, so "+ Add"
  * offers one
  */
 export const TaskDetailSubtask: Story = {

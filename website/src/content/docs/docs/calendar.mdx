@@ -150,8 +150,8 @@ change.
 
 Each meeting of a repeating event has its own note and its own linked tasks: last Tuesday's 1:1
 has last Tuesday's notes, and this Tuesday's starts empty. Notes that carry across every meeting,
-like a standing agenda, can be a plain note that mentions the event: each meeting lists it under
-**Mentioned in**.
+like a standing agenda, can be a plain note that mentions the event: each meeting lists it in its
+mentions.
 
 When you change or delete one occurrence of a repeating event, DevBrain asks which events to
 change:
@@ -204,14 +204,19 @@ meeting, or its last once it has ended.
 
 <DocsScreenshot
   page="event"
-  alt="An event's sheet beside the week view: its date, time, repeat, calendar, location and meeting link, its event note, its linked tasks, and Mentioned in, folded"
+  alt="An event's sheet beside the week view: its date, time, repeat and calendar as a row of pills, a pill for what mentions it, then its event note and its linked tasks"
   focusX={0.5}
 />
 
-For your own events, everything in the sheet can be edited where it is: the title, **Date**,
-**Time**, **Repeats**, **Calendar**, **Location**, **Meeting** link (with a **Join** button) and the
-description. Clear the meeting link's field to remove it. **Delete event**, at the bottom of the sheet, removes it after asking, as it can't come back from the trash; its note and linked tasks
+For your own events, everything in the sheet can be edited where it is: the title, then a row of
+pills for its date, time, repeat, calendar, location and meeting link (with a **Join** button under
+the title), and the description. Each pill's icon says what it is; click one to change it, and
+**+ Add** at the end of the row adds a location or a meeting link. Clear the meeting link's field to remove it. **Delete event**, at the bottom of the sheet, removes it after asking, as it can't come back from the trash; its note and linked tasks
 are kept.
+
+A pill after those says how many notes and tasks mention the event, such as **2 mentions**, when
+any do. Click it for the list (see [Mentioned in](/docs/notes/#mentioned-in)); on a meeting of a
+repeating event, it's what mentions that meeting.
 
 Below, every event, including Google's, has:
 
@@ -221,9 +226,6 @@ Below, every event, including Google's, has:
   meeting before left open: "2 still open from Jun 16". **Move here** links those tasks (not
   started or in progress) to this meeting instead, and the day opens that meeting. The meeting
   before is the last one that wasn't cancelled.
-- **Mentioned in**: the notes and tasks that mention the event, when any do (see
-  [Mentioned in](/docs/notes/#mentioned-in)). On a meeting of a repeating event, what mentions
-  that meeting.
 
 ### Meeting notes
 

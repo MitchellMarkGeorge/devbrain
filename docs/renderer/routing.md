@@ -235,9 +235,10 @@ are never asked for again; the root layout drops the searches it kept. Two limit
 ## Sheets
 
 A sheet is the panel beside a page that shows a task, a note or an event without leaving the page:
-a card on the tasks board (and a project's Tasks tab), a task on a note's page, and on the calendar
-an event, a task due or an event's note. A task's page shows none: it is a page already, with its
-rail, so its task note opens on its own page.
+a card on the tasks board (and a project's Tasks tab), a task on a note's page, a note on a task's
+page (its task note, or the note it links to), and on the calendar an event, a task due or an
+event's note. The rule: a sheet is for where leaving would lose your place (a board, a week, the
+item you are working in); a list opens an item's page, as Back returns to it.
 
 - **One param.** `sheet` holds the id of the item shown, and the id's prefix says what it is
   (`?sheet=tsk_…`, `nte_…`, `evt_…`, and on the calendar `tbk_…`: a time scheduled for a task,

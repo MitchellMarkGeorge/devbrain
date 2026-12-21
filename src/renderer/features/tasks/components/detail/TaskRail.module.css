@@ -8,10 +8,6 @@
   gap: var(--space-6);
   padding-top: var(--space-2);
 }
-/* "+ Add" ending Properties (and the sheet's list) */
-.add {
-  display: flex;
-}
 /* the source card: the issue's key, then its status there and when it last synced */
 .source {
   display: flex;
@@ -36,10 +32,4 @@
 /* under the title: a subtask's parent alone */
 .parentLine {
   display: flex;
-}
-/* the sheet's plain list (TaskPropertyList): the rows, then "+ Add" 12px under them */
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
 }

@@ -19,7 +19,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * Jun 22 (today) → Jul 1, the due field being set: Custom is checked, as no quick range matches.
+ * Jun 22 (today) → Jul 1, the due field being set: no quick range is checked, as none matches.
  * Pick a quick range, or a day in the months.
  */
 export const Default: Story = {
@@ -54,6 +54,13 @@ export const QuickRange: Story = {
   ...Default,
   args: { value: { from: new Date(2026, 5, 22), to: new Date(2026, 5, 28) } },
 };
+
+/**
+ * Compact: one month, for a sheet, which two months are wider than: drawn as the date picker
+ * is, in one `picker-width` column. The two dates are its first row, the quick ranges its quick
+ * choices (a glyph, the name, the day the range ends, or a check on the one chosen)
+ */
+export const Compact: Story = { ...Default, args: { compact: true } };
 
 /** Without the quick ranges, and with Clear in place of Cancel and Apply */
 export const Plain: Story = {

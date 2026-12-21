@@ -6,7 +6,8 @@ import { mentionsQuery } from '../api/mentions';
 import { useOpenEntity } from '../hooks/use-open-entity';
 
 // What mentions a task, project, note or event (core/mentions), as its page and its sheet show
-// it: a pill on a task's and a note's page, a section in a sheet and on a project's page. Both
+// it: a pill on a task and a note (page and sheet alike) and in an event's sheet, a section on
+// a project's page. Both
 // leave themselves out until something mentions the item.
 
 // opens a row's source where it lives: an event on its day in the calendar, a series on the
@@ -17,8 +18,15 @@ function useOpenMention(): (mention: Mention) => void {
 }
 
 /** "@ 7 mentions" on a page, opening the list in a popover; nothing while none */
-export function ItemMentionsPill({ targetId }: { targetId: MentionTargetId }) {
-  const mentions = useQuery(mentionsQuery(targetId));
+export function ItemMentionsPill({
+  targetId,
+  originalStart,
+}: {
+  targetId: MentionTargetId;
+  /** an occurrence of a series: what mentions it and what mentions its series */
+  originalStart?: OriginalStart;
+}) {
+  const mentions = useQuery(mentionsQuery(targetId, originalStart));
   const openMention = useOpenMention();
   const [open, setOpen] = useState(false);
   if (!mentions.data?.length) return null;
@@ -38,7 +46,7 @@ export function ItemMentionsPill({ targetId }: { targetId: MentionTargetId }) {
 
 /**
  * "Mentioned in" in a sheet, folded to one line until opened; nothing while none. On an occurrence
- * of a series (`originalStart`), what mentions it and what mentions its series. In the task sheet
+ * of a series (`originalStart`), what mentions it and what mentions its series. On a page
  * (`page`), open and quiet, as its other sections are.
  */
 export function ItemMentionsSection({
