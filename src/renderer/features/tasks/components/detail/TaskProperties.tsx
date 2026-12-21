@@ -487,6 +487,10 @@ export interface TaskPropertiesProps {
    * own fields.
    */
   inline?: boolean;
+  /**
+   * the dates' picker with one month, not two: the task's sheet, which two months are wider than
+   */
+  compactDates?: boolean;
 }
 
 /**
@@ -523,6 +527,7 @@ export function useTaskPills({
   onOpen,
   shortScheduled = false,
   inline = false,
+  compactDates = false,
 }: TaskPropertiesProps) {
   const { now, formatDate, formatRelative } = useFormat('minute');
   const openEntity = useOpenEntity();
@@ -595,6 +600,7 @@ export function useTaskPills({
       key={adding === end ? 'adding' : end}
       task={task}
       actions={actions}
+      months={compactDates ? 1 : 2}
       end={end}
       defaultOpen={adding === end}
       onOpenChange={closeAdding}
@@ -634,6 +640,7 @@ export function useTaskPills({
         key={adding === 'due' || adding === 'start' ? adding : 'dates'}
         task={task}
         actions={actions}
+        months={compactDates ? 1 : 2}
         end={adding === 'start' ? 'start' : 'due'}
         defaultOpen={adding === 'due' || adding === 'start'}
         onOpenChange={closeAdding}

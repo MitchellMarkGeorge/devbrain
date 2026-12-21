@@ -332,7 +332,6 @@
   --canvas: var(--black); /* DevBrain addition */
   --panel: var(--neutral-950); /* DevBrain addition */
   --overlay: color-mix(in oklab, var(--neutral-900) 88%, transparent); /* DevBrain addition */
-  --overlay-opaque: var(--neutral-900); /* DevBrain addition */
   --capture-fill: color-mix(in oklab, var(--neutral-950) 72%, transparent); /* DevBrain addition */
   --dialog: var(--neutral-900); /* DevBrain addition */
   --backdrop: color-mix(in oklab, black 55%, transparent); /* DevBrain addition */
@@ -462,7 +461,6 @@
     --canvas: var(--neutral-100);
     --panel: var(--white);
     --overlay: color-mix(in oklab, var(--white) 78%, transparent);
-    --overlay-opaque: var(--white);
     --capture-fill: color-mix(in oklab, var(--white) 72%, transparent);
     --dialog: var(--white);
     --backdrop: color-mix(in oklab, black 25%, transparent);
@@ -582,7 +580,6 @@
   --canvas: var(--neutral-100);
   --panel: var(--white);
   --overlay: color-mix(in oklab, var(--white) 78%, transparent);
-  --overlay-opaque: var(--white);
   --capture-fill: color-mix(in oklab, var(--white) 72%, transparent);
   --dialog: var(--white);
   --backdrop: color-mix(in oklab, black 25%, transparent);

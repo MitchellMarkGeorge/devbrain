@@ -16,6 +16,21 @@
     padding: var(--space-1);
     border-right: 1px solid var(--border);
   }
+  /*
+   * one month: a single 320px column, which fits a sheet. The quick ranges are two columns above
+   * the dates, a hairline under them.
+   */
+  .picker[data-months='1'] {
+    flex-direction: column;
+    width: 320px;
+  }
+  .picker[data-months='1'] .ranges {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
   /* a quick range: a menu item, the current one checked at its end */
   .range {
     display: flex;

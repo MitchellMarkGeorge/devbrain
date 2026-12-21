@@ -55,6 +55,12 @@ export const QuickRange: Story = {
   args: { value: { from: new Date(2026, 5, 22), to: new Date(2026, 5, 28) } },
 };
 
+/**
+ * One month (`months={1}`), for a sheet, which two months are wider than: a single 320px column,
+ * the quick ranges in two columns above the dates
+ */
+export const OneMonth: Story = { ...Default, args: { months: 1 } };
+
 /** Without the quick ranges, and with Clear in place of Cancel and Apply */
 export const Plain: Story = {
   render: (args) => (

@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ReactElement } from 'react';
+import { useCallback, useState, type KeyboardEvent, type ReactElement } from 'react';
 import { fromDateString } from '@common/dates';
 import type { DateString, Task } from '@common/types';
 import {
@@ -31,6 +31,8 @@ interface DatesPopoverProps {
   /** opens as it mounts: a date just added from "+ Add" */
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** the months shown: two by default, one in a sheet, which two months are wider than */
+  months?: 1 | 2;
 }
 
 /**
@@ -50,6 +52,7 @@ export function DatesPopover({
   trigger,
   defaultOpen = false,
   onOpenChange,
+  months,
 }: DatesPopoverProps & {
   startDate: DateString | null;
   dueDate: DateString | null;
@@ -60,16 +63,29 @@ export function DatesPopover({
     setOpenState(next);
     onOpenChange?.(next);
   };
+  // one month is a sheet's: the picker keeps inside the sheet its pill is in, shifting along the
+  // pill to fit, where the window alone would let it reach over the page
+  const [sheet, setSheet] = useState<Element | null>(null);
+  const findSheet = useCallback(
+    (pill: Element | null) => setSheet(pill?.closest('[data-sheet]') ?? null),
+    [],
+  );
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger render={trigger} />
-      <PopoverContent size="auto" align="end" aria-label="Start and due dates">
+      <PopoverTrigger ref={months === 1 ? findSheet : undefined} render={trigger} />
+      <PopoverContent
+        size="auto"
+        align="end"
+        collisionBoundary={sheet ?? undefined}
+        aria-label="Start and due dates"
+      >
         {/* mounted as it opens, so each opening starts from the saved dates */}
         <DatesEditor
           startDate={startDate}
           dueDate={dueDate}
           onSave={onSave}
           end={end}
+          months={months}
           onDone={() => setOpen(false)}
         />
       </PopoverContent>
@@ -104,12 +120,14 @@ function DatesEditor({
   dueDate,
   onSave,
   end,
+  months,
   onDone,
 }: {
   startDate: DateString | null;
   dueDate: DateString | null;
   onSave: (change: DatesChange) => void;
   end: DateRangeEnd;
+  months?: 1 | 2;
   onDone: () => void;
 }) {
   const { now } = useFormat();
@@ -158,6 +176,7 @@ function DatesEditor({
         active={active}
         onActiveChange={setActive}
         today={now}
+        months={months}
         onClear={saved.from || saved.to ? () => apply({ from: undefined }) : undefined}
         onCancel={onDone}
         onApply={() => apply(range)}

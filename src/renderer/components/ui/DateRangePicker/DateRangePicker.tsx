@@ -63,8 +63,13 @@ export interface DateRangePickerProps {
   active?: DateRangeEnd;
   onActiveChange?: (end: DateRangeEnd) => void;
   today?: Date;
-  /** the first of the two months shown; the start's month by default */
+  /** the first of the months shown; the start's month by default */
   defaultMonth?: Date;
+  /**
+   * the months shown, two by default. One is the picker in a single 320px column, for where two
+   * months don't fit (a sheet): the quick ranges in two columns above the dates, without Custom
+   */
+  months?: 1 | 2;
   /**
    * the quick ranges in the column at its start; `defaultQuickRanges` by default, [] for none.
    * Custom follows them, checked while the dates are your own.
@@ -86,7 +91,8 @@ export interface DateRangePickerProps {
  * checked while the dates are your own), then the two dates as fields (the one being set has the
  * focus ring), two months side by side (no outside days) with the range's ends in the primary's
  * ink and the days between on an `item-hover` band, and a foot with the range's length, then
- * Clear, Cancel and Apply as given. Put it in a `PopoverContent size="auto"`.
+ * Clear, Cancel and Apply as given. With `months={1}` it is one 320px column: the quick ranges in
+ * two columns, then the dates and one month. Put it in a `PopoverContent size="auto"`.
  */
 export function DateRangePicker({
   value,
@@ -95,6 +101,7 @@ export function DateRangePicker({
   onActiveChange,
   today,
   defaultMonth,
+  months = 2,
   quickRanges,
   onClear,
   onCancel,
@@ -131,7 +138,7 @@ export function DateRangePicker({
         <Calendar
           variant="picker"
           mode="range"
-          numberOfMonths={2}
+          numberOfMonths={months}
           showOutsideDays={false}
           today={today}
           defaultMonth={defaultMonth ?? value?.from ?? value?.to ?? today}
@@ -164,9 +171,15 @@ export function DateRangePicker({
       </div>
     </div>
   );
-  if (ranges.length === 0) return <div className={cn(styles.picker, className)}>{main}</div>;
+  if (ranges.length === 0) {
+    return (
+      <div className={cn(styles.picker, className)} data-months={months}>
+        {main}
+      </div>
+    );
+  }
   return (
-    <div className={cn(styles.picker, className)}>
+    <div className={cn(styles.picker, className)} data-months={months}>
       <div className={styles.ranges} role="group" aria-label="Quick ranges">
         {ranges.map((quick) => (
           <button
@@ -180,11 +193,20 @@ export function DateRangePicker({
             {quick === chosen && <Icon icon={Check} className={styles.rangeCheck} />}
           </button>
         ))}
-        <div className={styles.rangesSeparator} />
-        <span className={styles.range} data-custom="" aria-current={chosen == null || undefined}>
-          <span className={styles.rangeLabel}>Custom</span>
-          {chosen == null && <Icon icon={Check} className={styles.rangeCheck} />}
-        </span>
+        {/* in one column the ranges are a grid above the dates, which say what is set */}
+        {months === 2 && (
+          <>
+            <div className={styles.rangesSeparator} />
+            <span
+              className={styles.range}
+              data-custom=""
+              aria-current={chosen == null || undefined}
+            >
+              <span className={styles.rangeLabel}>Custom</span>
+              {chosen == null && <Icon icon={Check} className={styles.rangeCheck} />}
+            </span>
+          </>
+        )}
       </div>
       {main}
     </div>

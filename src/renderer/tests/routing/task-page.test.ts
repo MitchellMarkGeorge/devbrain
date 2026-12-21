@@ -561,6 +561,8 @@ describe('the task page', () => {
     click(properties()!.querySelector('[aria-label^="Due date"]'));
     const picker = () => document.querySelector<HTMLElement>('[aria-label="Start and due dates"]');
     await eventually(() => expect(picker()).not.toBeNull());
+    // two months side by side, as the page has the room
+    expect(picker()!.querySelectorAll('table')).toHaveLength(2);
     // it opens on the end clicked, with the task's dates
     expect(byText(picker()!, 'button[aria-pressed="true"]', 'Due')?.textContent).toContain(
       'Jun 24',
