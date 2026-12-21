@@ -56,11 +56,11 @@ export const QuickRange: Story = {
 };
 
 /**
- * One month (`months={1}`), for a sheet, which two months are wider than: drawn as the date picker
+ * Compact: one month, for a sheet, which two months are wider than: drawn as the date picker
  * is, in one `picker-width` column. The two dates are its first row, the quick ranges its quick
  * choices (a glyph, the name, the day the range ends, or a check on the one chosen)
  */
-export const OneMonth: Story = { ...Default, args: { months: 1 } };
+export const Compact: Story = { ...Default, args: { compact: true } };
 
 /** Without the quick ranges, and with Clear in place of Cancel and Apply */
 export const Plain: Story = {

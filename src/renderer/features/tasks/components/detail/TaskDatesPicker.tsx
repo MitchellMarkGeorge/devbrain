@@ -31,8 +31,8 @@ interface DatesPopoverProps {
   /** opens as it mounts: a date just added from "+ Add" */
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** the months shown: two by default, one in a sheet, which two months are wider than */
-  months?: 1 | 2;
+  /** the picker with one month (`DateRangePicker`'s `compact`): a sheet, which two are wider than */
+  compact?: boolean;
 }
 
 /**
@@ -52,7 +52,7 @@ export function DatesPopover({
   trigger,
   defaultOpen = false,
   onOpenChange,
-  months,
+  compact = false,
 }: DatesPopoverProps & {
   startDate: DateString | null;
   dueDate: DateString | null;
@@ -72,7 +72,7 @@ export function DatesPopover({
   );
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger ref={months === 1 ? findSheet : undefined} render={trigger} />
+      <PopoverTrigger ref={compact ? findSheet : undefined} render={trigger} />
       <PopoverContent
         size="auto"
         align="end"
@@ -85,7 +85,7 @@ export function DatesPopover({
           dueDate={dueDate}
           onSave={onSave}
           end={end}
-          months={months}
+          compact={compact}
           onDone={() => setOpen(false)}
         />
       </PopoverContent>
@@ -120,14 +120,14 @@ function DatesEditor({
   dueDate,
   onSave,
   end,
-  months,
+  compact,
   onDone,
 }: {
   startDate: DateString | null;
   dueDate: DateString | null;
   onSave: (change: DatesChange) => void;
   end: DateRangeEnd;
-  months?: 1 | 2;
+  compact?: boolean;
   onDone: () => void;
 }) {
   const { now } = useFormat();
@@ -176,10 +176,10 @@ function DatesEditor({
         active={active}
         onActiveChange={setActive}
         today={now}
-        months={months}
+        compact={compact}
         onClear={saved.from || saved.to ? () => apply({ from: undefined }) : undefined}
         // one month is 260px wide: its foot has room for the count, Clear and Apply; Esc cancels
-        onCancel={months === 1 ? undefined : onDone}
+        onCancel={compact ? undefined : onDone}
         onApply={() => apply(range)}
       />
     </div>

@@ -599,7 +599,7 @@ export function useTaskPills({
       key={adding === end ? 'adding' : end}
       task={task}
       actions={actions}
-      months={compactDates ? 1 : 2}
+      compact={compactDates}
       end={end}
       defaultOpen={adding === end}
       onOpenChange={closeAdding}
@@ -639,7 +639,7 @@ export function useTaskPills({
         key={adding === 'due' || adding === 'start' ? adding : 'dates'}
         task={task}
         actions={actions}
-        months={compactDates ? 1 : 2}
+        compact={compactDates}
         end={adding === 'start' ? 'start' : 'due'}
         defaultOpen={adding === 'due' || adding === 'start'}
         onOpenChange={closeAdding}

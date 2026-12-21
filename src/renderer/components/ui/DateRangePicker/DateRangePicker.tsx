@@ -77,11 +77,11 @@ export interface DateRangePickerProps {
   /** the first of the months shown; the start's month by default */
   defaultMonth?: Date;
   /**
-   * the months shown, two by default. One is the picker as the date picker is drawn
-   * (`DatePicker`), for where two months don't fit (a sheet): one `picker-width` column, the two
-   * dates as its first row, the quick ranges a list under them, then the month
+   * one month in place of two, for where two don't fit (a sheet): the picker as the date picker
+   * is drawn (`DatePicker`), one `picker-width` column, the two dates as its first row, the quick
+   * ranges a list under them, then the month
    */
-  months?: 1 | 2;
+  compact?: boolean;
   /**
    * the quick ranges in the column at its start; `defaultQuickRanges` by default, [] for none
    */
@@ -103,7 +103,7 @@ export interface DateRangePickerProps {
  * chosen), the two dates as fields (the one being set has the focus ring), the months with the
  * range's ends in the primary's ink and the days between on an `item-hover` band, and a foot with
  * the range's length, then Clear, Cancel and Apply as given. Two months sit side by side (no
- * outside days) with the ranges in a 200px column at the picker's start. With `months={1}` it is
+ * outside days) with the ranges in a 200px column at the picker's start. With `compact` it is
  * the date picker's one `picker-width` column: the two dates first, where that has its typed date,
  * the ranges under them, then the month. Put it in a `PopoverContent size="auto"`.
  */
@@ -114,7 +114,7 @@ export function DateRangePicker({
   onActiveChange,
   today,
   defaultMonth,
-  months = 2,
+  compact = false,
   quickRanges,
   onClear,
   onCancel,
@@ -122,7 +122,6 @@ export function DateRangePicker({
   summary,
   className,
 }: DateRangePickerProps) {
-  const single = months === 1;
   const now = today ?? new Date();
   const length = rangeLength(value);
   const ranges = quickRanges ?? defaultQuickRanges(now);
@@ -138,7 +137,7 @@ export function DateRangePicker({
       onClick={() => onActiveChange?.(end)}
     >
       <span className={styles.fieldLabel}>{label}</span>
-      <span className={styles.fieldValue}>{fmt(date, single) ?? 'None'}</span>
+      <span className={styles.fieldValue}>{fmt(date, compact) ?? 'None'}</span>
     </button>
   );
   const fields = (
@@ -154,9 +153,9 @@ export function DateRangePicker({
         <Calendar
           variant="picker"
           mode="range"
-          numberOfMonths={months}
+          numberOfMonths={compact ? 1 : 2}
           // one month is drawn as the date picker's, with the days around it
-          showOutsideDays={single}
+          showOutsideDays={compact}
           today={today}
           defaultMonth={defaultMonth ?? value?.from ?? value?.to ?? today}
           selected={value}
@@ -218,11 +217,11 @@ export function DateRangePicker({
     </div>
   );
   // one month: the date picker's column
-  if (single) {
+  if (compact) {
     return (
       <div
         className={cn(datePickerStyles.panel, datePickerStyles.single, className)}
-        data-months={months}
+        data-compact=""
       >
         <div className={styles.fieldsRow}>{fields}</div>
         {ranges.length > 0 && (
@@ -243,7 +242,7 @@ export function DateRangePicker({
     </div>
   );
   return (
-    <div className={cn(styles.picker, className)} data-months={months}>
+    <div className={cn(styles.picker, className)}>
       {ranges.length > 0 && rangeList(styles.ranges)}
       {main}
     </div>
