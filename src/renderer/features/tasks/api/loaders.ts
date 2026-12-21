@@ -15,6 +15,7 @@ import {
   type TasksSearch,
 } from './search';
 import { primeSheet } from '@renderer/sheets/load-sheet';
+import { taskNoteQuery } from '../components/sections/TaskNoteSection';
 import type { SheetId } from '@renderer/shared/lib/sheet';
 
 // What the tasks routes load before their first frame (routes/app/$workspaceId/tasks/): they only
@@ -109,13 +110,16 @@ export const parseTaskParams = {
 };
 
 /**
- * The task page (`loadPage`): the task, the event or note it links to and what mentions it, for
- * their pills; its subtasks after. A missing task is the page's to show (its not-found).
+ * The task page (`loadPage`): the task, the event or note it links to, its task note and what
+ * mentions it, for their pills; its subtasks after; and what the note in its sheet draws from. A
+ * missing task is the page's to show (its not-found).
  */
-export function loadTask(context: RouterContext, id: TaskId) {
+export function loadTask(context: RouterContext, id: TaskId, sheet?: SheetId) {
   const { queryClient, trpc } = context;
   return loadPage(
     primeMentions(context, id),
+    queryClient.query({ ...taskNoteQuery(id), staleTime: 'static' }),
+    primeSheet(context, { id: sheet }),
     queryClient
       .query({ ...trpc.tasks.get.queryOptions({ id }), staleTime: 'static' })
       .then((task) => {

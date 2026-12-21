@@ -21,7 +21,11 @@ import { useConfirmRestore } from '@renderer/shared/hooks/use-confirm-restore';
 import { TrashedActions, TrashedStatus } from '@renderer/shared/components/Trashed';
 import { useTrashActions } from '@renderer/features/trash/hooks/use-trash-actions';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
+import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
+import { useSheet } from '@renderer/sheets/use-sheet';
+import type { SheetId } from '@renderer/shared/lib/sheet';
 import { isSynced } from '../api/queries';
+import { TASK_PAGE_SHEET_KINDS } from '../api/search';
 import { taskRoute } from '../api/route-api';
 import { TaskDetailMenu } from '../components/detail/TaskDetailMenu';
 import { TaskDescription } from '../components/sections/TaskDescription';
@@ -37,7 +41,8 @@ import { LoadError } from '@renderer/shared/components/LoadError';
  * A task's page (`/app/$workspaceId/tasks/$taskId`; the Quiet proposal's task page,
  * docs/design-system/proposals/quiet/pages.md): the title with nothing over it, a subtask's
  * parent, its task note and what mentions it as a row of pills under it ("Subtask of"; "Task
- * note", opening the note on its own page; "2 mentions", opening the list), as a note's page has;
+ * note", opening the note in the sheet beside the page, as the note it links to does; "2
+ * mentions", opening the list), as a note's page has;
  * the description in the
  * rich text editor (saved as you type), then its Subtasks (a tree in the order chosen, adding from
  * their foot). Beside them where the page is wide, the rail: its Properties (the time scheduled
@@ -79,6 +84,15 @@ export function TaskPage() {
 
 function TaskPageContent({ task }: { task: TaskListItem }) {
   const { workspaceId } = taskRoute.useParams();
+  // its task note, or the note it links to, in the sheet beside the page (?sheet=nte_…)
+  const search = taskRoute.useSearch();
+  const sheet = useSheet({ id: search.sheet, kinds: TASK_PAGE_SHEET_KINDS });
+  const openEntity = useOpenEntity();
+  // a note in the sheet; anything else (its event, its parent) where it lives
+  const open = (target: Parameters<typeof openEntity>[0]) =>
+    'id' in target && sheet.accepts(target.id as SheetId)
+      ? sheet.show(target.id as SheetId)
+      : openEntity(target);
   const router = useRouter();
   const navigate = useNavigate();
   const { canGoBack } = useHistoryPosition();
@@ -123,7 +137,7 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
     }
   }
 
-  const properties = { task, parent, actions, adding, onAddingChange: setAdding };
+  const properties = { task, parent, actions, adding, onAddingChange: setAdding, onOpen: open };
 
   // the task is going (to the trash, or for good): back where it was opened from, or to Tasks;
   // resolves once that page is drawn
@@ -161,7 +175,12 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
               favorite={task.favoritedAt !== null}
               onFavoriteChange={(favorite) => actions.setFavorite([task], favorite)}
             />
-            <TaskDetailMenu task={task} onAdd={setAdding} onTrash={() => trash()} />
+            <TaskDetailMenu
+              task={task}
+              onAdd={setAdding}
+              onTrash={() => trash()}
+              onOpenNote={open}
+            />
           </>
         )
       }
@@ -225,6 +244,7 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
           </div>
         </div>
       </ScrollArea>
+      {sheet.render()}
     </Page>
   );
 }

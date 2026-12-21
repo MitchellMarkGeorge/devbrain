@@ -1,3 +1,4 @@
+import type { NoteId } from '@common/ids';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   Favorite,
@@ -90,6 +91,8 @@ export interface TaskDetailMenuProps {
    * keys to the page beside it (a note's page duplicates the note), so it shows none.
    */
   pageKeys?: boolean;
+  /** opens a task note just added: the task page's sheet; left out, the note's own page */
+  onOpenNote?: (target: { id: NoteId }) => void;
 }
 
 /**
@@ -126,6 +129,7 @@ export function TaskDetailMenu({
   onTrash,
   favorite,
   pageKeys = true,
+  onOpenNote,
 }: TaskDetailMenuProps) {
   const modals = useModals();
   const showError = useMutationErrorToast();
@@ -137,7 +141,7 @@ export function TaskDetailMenu({
   const setLink = useSetTaskLink(task);
   const linked = task.linkedEventId !== null || task.linkedNoteId !== null;
   const taskNote = useQuery(taskNoteQuery(task.id));
-  const addTaskNote = useAddTaskNote(task);
+  const addTaskNote = useAddTaskNote(task, onOpenNote);
 
   const convert = () =>
     modals.open((props) => (

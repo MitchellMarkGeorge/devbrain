@@ -539,7 +539,7 @@ export function useTaskPills({
   const scheduleTime = useScheduleTime();
   // its task note: while it has none, "+ Add" offers one (the page shows no empty section)
   const taskNote = useQuery(taskNoteQuery(task.id));
-  const addTaskNote = useAddTaskNote(task);
+  const addTaskNote = useAddTaskNote(task, onOpen);
   // whether any time is scheduled for it (the pill reads the same list): if not, "+ Add" offers it
   const scheduled =
     (useQuery(trpc.timeBlocks.listForTask.queryOptions({ taskId: task.id })).data?.length ?? 0) > 0;
@@ -722,7 +722,7 @@ export function useTaskPills({
           (item.key === 'pull-request' && own && !task.pullRequestUrl) ||
           (item.key === 'task-note' && taskNote.isSuccess && taskNote.data.items.length === 0),
       ).map((item) => (item.key === 'event' ? { ...item, label: 'Event or note' } : item));
-  // time is scheduled in its own dialog and a task note opens on its own page; the rest open their
+  // time is scheduled in its own dialog and a task note opens once it is made; the rest open their
   // pickers in place
   const onAdd = (key: string) =>
     key === 'schedule'
@@ -896,7 +896,7 @@ export function TaskProperties(props: TaskPropertiesProps) {
       {pills.syncedBadge}
       {pills.link('Linked to')}
       {pills.pullRequest}
-      <TaskNotePill taskId={props.task.id} />
+      <TaskNotePill taskId={props.task.id} onOpen={props.onOpen} />
       <ItemMentionsPill targetId={props.task.id} />
     </>
   );

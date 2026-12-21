@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import type { TaskId } from '@common/ids';
+import type { NoteId, TaskId } from '@common/ids';
 import type { Task } from '@common/types';
 import { DetailSection, TaskNoteCard, useFormat } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
@@ -18,9 +18,16 @@ export function taskNoteQuery(taskId: TaskId) {
   return trpc.notes.list.queryOptions({ filter: { linkedTaskId: taskId }, limit: 1 });
 }
 
-/** Adds a task note: one named after the task, in its project, then opens it on its own page. */
-export function useAddTaskNote(task: Pick<Task, 'id' | 'title' | 'projectId'>) {
-  const openEntity = useOpenEntity();
+/**
+ * Adds a task note: one named after the task, in its project, then opens it: on its own page, or
+ * with `open` (the task page's, which shows it in the sheet beside the task).
+ */
+export function useAddTaskNote(
+  task: Pick<Task, 'id' | 'title' | 'projectId'>,
+  open?: (target: { id: NoteId }) => void,
+) {
+  const appOpen = useOpenEntity();
+  const openEntity = open ?? appOpen;
   const showError = useMutationErrorToast();
   const create = useMutation({
     ...trpc.notes.create.mutationOptions(),

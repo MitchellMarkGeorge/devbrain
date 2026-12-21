@@ -41,6 +41,12 @@ export const SCHEDULED_FILTERS = ['yes', 'no'] as const;
 /** What the board's sheet shows. */
 export const TASKS_SHEET_KINDS = ['task'] as const;
 
+/** What the task page's sheet shows: its task note, or the note it links to. */
+export const TASK_PAGE_SHEET_KINDS = ['note'] as const;
+
+/** The task page's search params: the note open in the sheet beside it. */
+export const taskPageSearchSchema = z.object({ sheet: sheetParam(TASK_PAGE_SHEET_KINDS) });
+
 export const tasksSearchSchema = z.object({
   view: optional(z.enum(TASK_VIEWS)),
   /** the group view's grouping; project by default */
