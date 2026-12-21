@@ -191,6 +191,22 @@ describe('the board', () => {
     );
   });
 
+  it('draws the task in its sheet as its narrow page does: pill rows, with no list of named rows', async () => {
+    board();
+    await eventually(() => expect(card('Plan the launch')).toBeDefined());
+    card('Plan the launch')!.click();
+    const sheet = () => document.querySelector<HTMLElement>('[data-testid="task-sheet"]');
+    const properties = () => sheet()?.querySelector<HTMLElement>('[aria-label="Properties"]');
+    await eventually(() => expect(properties()).toBeTruthy());
+    // the page's pill row, ending in "+ Add": not a list naming each value
+    expect(properties()!.getAttribute('role')).toBe('group');
+    expect(properties()!.querySelector('[aria-label="Add property"]')).not.toBeNull();
+    expect(sheet()!.querySelector('dl')).toBeNull();
+    // nor the sections the pills replaced
+    expect(sheet()!.textContent).not.toContain('Mentioned in');
+    expect(sheet()!.querySelector('[data-testid="mentions-section"]')).toBeNull();
+  });
+
   it('closes the sheet with × or Esc after another card, as an entry of its own', async () => {
     const sheet = () => document.querySelector<HTMLElement>('[data-testid="task-sheet"]');
     const title = () =>

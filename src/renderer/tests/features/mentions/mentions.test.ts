@@ -196,14 +196,16 @@ describe('a project page', () => {
 
 describe('a task sheet', () => {
   const section = () => document.querySelector<HTMLElement>('[data-testid="mentions-section"]');
+  const sheetPill = () =>
+    document.querySelector<HTMLElement>('[data-testid="task-sheet"] [data-testid="mentions-pill"]');
 
-  it('shows "Mentioned in" as its page does: open, with its count and rows', async () => {
+  it('shows what mentions it as its page does: a pill ending its links line, opening the list', async () => {
     app(`/app/${WORK}/notes/${NOTE}?sheet=${TASK}`, { [TASK]: [BY_NOTE, BY_TASK] });
-    await eventually(() => expect(section()).not.toBeNull());
-    expect(section()!.closest('[data-testid="task-sheet"]')).not.toBeNull();
-    expect(section()!.textContent).toContain('Mentioned in');
-    expect(section()!.textContent).toContain('2');
-    // the page's quiet section, not folded: the rows show at once
+    await eventually(() => expect(sheetPill()?.textContent).toBe('2 mentions'));
+    expect(sheetPill()!.closest('[aria-label="Links"]')).not.toBeNull();
+    // no section at the sheet's foot
+    expect(section()).toBeNull();
+    click(sheetPill());
     await eventually(() => expect(rowOf('tsk_guide')).not.toBeNull());
   });
 
@@ -214,6 +216,7 @@ describe('a task sheet', () => {
         document.querySelector('[data-testid="task-sheet"] textarea[aria-label="Title"]'),
       ).not.toBeNull(),
     );
+    expect(sheetPill()).toBeNull();
     expect(section()).toBeNull();
   });
 });

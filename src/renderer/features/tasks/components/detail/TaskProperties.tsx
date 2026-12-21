@@ -848,7 +848,7 @@ export function useTaskPills({
     ),
     onAdd,
     /**
-     * what a row may change beside its value (the rail, the sheet's list): each opens that
+     * what a row may change beside its value (the rail): each opens that
      * property's picker on its pill, as the page's "…" menu does; left out where there is nothing
      * to change
      */
@@ -863,7 +863,7 @@ export function useTaskPills({
 
 /**
  * The button after a value that opens on a click, which changes it (`PropertyField`'s `action`): its
- * glyph in a circle, the rail's and the sheet's. Nothing where the value can't be changed.
+ * glyph in a circle, the rail's. Nothing where the value can't be changed.
  */
 export function PropertyChange({
   onChange,
