@@ -17,19 +17,19 @@
     border-right: 1px solid var(--border);
   }
   /*
-   * one month: a single 320px column, which fits a sheet. The quick ranges are two columns above
-   * the dates, a hairline under them.
+   * one month: the date picker's column (DatePicker.module.css). The two dates are its first row,
+   * where the date picker has its typed date, a hairline under them; the fields are closer set.
    */
-  .picker[data-months='1'] {
-    flex-direction: column;
-    width: 320px;
-  }
-  .picker[data-months='1'] .ranges {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    width: auto;
-    border-right: none;
+  .fieldsRow {
     border-bottom: 1px solid var(--border);
+  }
+  .fieldsRow .fields {
+    gap: var(--space-1);
+    padding: var(--space-2);
+  }
+  .fieldsRow .field {
+    gap: var(--space-1-5);
+    padding: 0 var(--space-2);
   }
   /* a quick range: a menu item, the current one checked at its end */
   .range {

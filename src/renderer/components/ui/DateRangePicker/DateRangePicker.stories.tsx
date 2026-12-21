@@ -56,8 +56,9 @@ export const QuickRange: Story = {
 };
 
 /**
- * One month (`months={1}`), for a sheet, which two months are wider than: a single 320px column,
- * the quick ranges in two columns above the dates
+ * One month (`months={1}`), for a sheet, which two months are wider than: drawn as the date picker
+ * is, in one `picker-width` column. The two dates are its first row, the quick ranges its quick
+ * choices (a glyph, the name, the day the range ends, or a check on the one chosen)
  */
 export const OneMonth: Story = { ...Default, args: { months: 1 } };
 

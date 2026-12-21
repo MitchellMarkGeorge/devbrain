@@ -1,22 +1,29 @@
 import type { ReactNode } from 'react';
 import type { DateRange as DayRange } from 'react-day-picker';
-import { ArrowRight, Check } from '../icons';
+import { ArrowRight, CalendarDate, Check, DateRange, Weekday, Weekend } from '../icons';
 import { cn } from '../../lib/cn';
 import { Button } from '../Button';
 import { Calendar } from '../Calendar';
-import { datePickerStyles } from '../DatePicker';
-import { Icon } from '../Icon';
+import { datePickerStyles, quickPickDay } from '../DatePicker';
+import { Icon, renderIcon, type IconSource } from '../Icon';
+import { SIZE } from '@renderer/styles/tokens';
 import styles from './DateRangePicker.module.css';
 
 export type DateRangeValue = DayRange;
 export type DateRangeEnd = 'start' | 'due';
 
-const fmt = (date: Date | undefined) =>
-  date?.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+const fmt = (date: Date | undefined, short: boolean) =>
+  date?.toLocaleDateString('en-US', {
+    weekday: short ? undefined : 'short',
+    month: 'short',
+    day: 'numeric',
+  });
 
 export interface DateRangeQuickRange {
   label: string;
   range: { from: Date; to: Date };
+  /** a 16px glyph before the label where the ranges are a list (`months={1}`) */
+  icon?: IconSource;
 }
 
 const sameDay = (a: Date | undefined, b: Date | undefined) =>
@@ -33,12 +40,16 @@ export function defaultQuickRanges(today: Date): DateRangeQuickRange[] {
   const day = (offset: number) => new Date(y, m, d + offset);
   const toSunday = (7 - today.getDay()) % 7;
   return [
-    { label: 'Today', range: { from: day(0), to: day(0) } },
-    { label: 'This week', range: { from: day(0), to: day(toSunday) } },
-    { label: 'Next 7 days', range: { from: day(0), to: day(6) } },
-    { label: 'Next 2 weeks', range: { from: day(0), to: day(13) } },
-    { label: 'This month', range: { from: day(0), to: new Date(y, m + 1, 0) } },
-    { label: 'Next month', range: { from: new Date(y, m + 1, 1), to: new Date(y, m + 2, 0) } },
+    { label: 'Today', icon: Weekday, range: { from: day(0), to: day(0) } },
+    { label: 'This week', icon: Weekend, range: { from: day(0), to: day(toSunday) } },
+    { label: 'Next 7 days', icon: ArrowRight, range: { from: day(0), to: day(6) } },
+    { label: 'Next 2 weeks', icon: DateRange, range: { from: day(0), to: day(13) } },
+    { label: 'This month', icon: CalendarDate, range: { from: day(0), to: new Date(y, m + 1, 0) } },
+    {
+      label: 'Next month',
+      icon: CalendarDate,
+      range: { from: new Date(y, m + 1, 1), to: new Date(y, m + 2, 0) },
+    },
   ];
 }
 
@@ -66,8 +77,9 @@ export interface DateRangePickerProps {
   /** the first of the months shown; the start's month by default */
   defaultMonth?: Date;
   /**
-   * the months shown, two by default. One is the picker in a single 320px column, for where two
-   * months don't fit (a sheet): the quick ranges in two columns above the dates, without Custom
+   * the months shown, two by default. One is the picker as the date picker is drawn
+   * (`DatePicker`), for where two months don't fit (a sheet): one `picker-width` column, the two
+   * dates as its first row, the quick ranges a list under them, then the month
    */
   months?: 1 | 2;
   /**
@@ -91,8 +103,10 @@ export interface DateRangePickerProps {
  * checked while the dates are your own), then the two dates as fields (the one being set has the
  * focus ring), two months side by side (no outside days) with the range's ends in the primary's
  * ink and the days between on an `item-hover` band, and a foot with the range's length, then
- * Clear, Cancel and Apply as given. With `months={1}` it is one 320px column: the quick ranges in
- * two columns, then the dates and one month. Put it in a `PopoverContent size="auto"`.
+ * Clear, Cancel and Apply as given. With `months={1}` it is drawn as `DatePicker` is, in one
+ * `picker-width` column: the two dates where that has its typed date, the quick ranges as its
+ * quick choices (a glyph, the name, the day the range ends), then one month and the foot. Put it
+ * in a `PopoverContent size="auto"`.
  */
 export function DateRangePicker({
   value,
@@ -109,8 +123,10 @@ export function DateRangePicker({
   summary,
   className,
 }: DateRangePickerProps) {
+  const single = months === 1;
+  const now = today ?? new Date();
   const length = rangeLength(value);
-  const ranges = quickRanges ?? defaultQuickRanges(today ?? new Date());
+  const ranges = quickRanges ?? defaultQuickRanges(now);
   const chosen = ranges.find(
     (quick) => sameDay(quick.range.from, value?.from) && sameDay(quick.range.to, value?.to),
   );
@@ -123,23 +139,25 @@ export function DateRangePicker({
       onClick={() => onActiveChange?.(end)}
     >
       <span className={styles.fieldLabel}>{label}</span>
-      <span className={styles.fieldValue}>{fmt(date) ?? 'None'}</span>
+      <span className={styles.fieldValue}>{fmt(date, single) ?? 'None'}</span>
     </button>
   );
-  const main = (
-    <div className={cn(datePickerStyles.panel, styles.main)}>
-      <div className={styles.fields}>
-        {field('start', 'Start', value?.from)}
-        <Icon icon={ArrowRight} className={styles.arrow} />
-        {field('due', 'Due', value?.to)}
-      </div>
-      <div className={datePickerStyles.divider} />
+  const fields = (
+    <div className={styles.fields}>
+      {field('start', 'Start', value?.from)}
+      <Icon icon={ArrowRight} className={styles.arrow} />
+      {field('due', 'Due', value?.to)}
+    </div>
+  );
+  const month = (
+    <>
       <div className={datePickerStyles.calendar}>
         <Calendar
           variant="picker"
           mode="range"
           numberOfMonths={months}
-          showOutsideDays={false}
+          // one month is drawn as the date picker's, with the days around it
+          showOutsideDays={single}
           today={today}
           defaultMonth={defaultMonth ?? value?.from ?? value?.to ?? today}
           selected={value}
@@ -169,6 +187,51 @@ export function DateRangePicker({
           )}
         </span>
       </div>
+    </>
+  );
+  // one month: the date picker's column
+  if (single) {
+    return (
+      <div
+        className={cn(datePickerStyles.panel, datePickerStyles.single, className)}
+        data-months={months}
+      >
+        <div className={styles.fieldsRow}>{fields}</div>
+        {ranges.length > 0 && (
+          <>
+            <div className={datePickerStyles.quickPicks} role="group" aria-label="Quick ranges">
+              {ranges.map((quick) => (
+                <button
+                  key={quick.label}
+                  type="button"
+                  className={datePickerStyles.quickPick}
+                  aria-pressed={quick === chosen}
+                  onClick={() => onChange?.(quick.range)}
+                >
+                  {renderIcon(quick.icon, SIZE['icon-md'])}
+                  <span className={datePickerStyles.quickPickLabel}>{quick.label}</span>
+                  {quick === chosen ? (
+                    <Icon icon={Check} className={styles.rangeCheck} />
+                  ) : (
+                    <span className={datePickerStyles.quickPickDay} aria-hidden>
+                      {quickPickDay(quick.range.to, now)}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+            <div className={datePickerStyles.divider} />
+          </>
+        )}
+        {month}
+      </div>
+    );
+  }
+  const main = (
+    <div className={cn(datePickerStyles.panel, styles.main)}>
+      {fields}
+      <div className={datePickerStyles.divider} />
+      {month}
     </div>
   );
   if (ranges.length === 0) {
@@ -193,20 +256,11 @@ export function DateRangePicker({
             {quick === chosen && <Icon icon={Check} className={styles.rangeCheck} />}
           </button>
         ))}
-        {/* in one column the ranges are a grid above the dates, which say what is set */}
-        {months === 2 && (
-          <>
-            <div className={styles.rangesSeparator} />
-            <span
-              className={styles.range}
-              data-custom=""
-              aria-current={chosen == null || undefined}
-            >
-              <span className={styles.rangeLabel}>Custom</span>
-              {chosen == null && <Icon icon={Check} className={styles.rangeCheck} />}
-            </span>
-          </>
-        )}
+        <div className={styles.rangesSeparator} />
+        <span className={styles.range} data-custom="" aria-current={chosen == null || undefined}>
+          <span className={styles.rangeLabel}>Custom</span>
+          {chosen == null && <Icon icon={Check} className={styles.rangeCheck} />}
+        </span>
       </div>
       {main}
     </div>
