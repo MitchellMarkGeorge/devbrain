@@ -8,14 +8,18 @@
     flex: 1;
     min-width: 0;
   }
+  /* the quick ranges (DatePicker's quick choices) as a column at the picker's start */
   .ranges {
-    display: flex;
     flex: none;
-    flex-direction: column;
-    width: 160px;
-    padding: var(--space-1);
+    width: 200px;
     border-right: 1px solid var(--border);
   }
+  /* the chosen range's check, where the others have the day they end */
+  .rangeCheck {
+    flex: none;
+    color: var(--foreground-strong);
+  }
+
   /*
    * one month: the date picker's column (DatePicker.module.css). The two dates are its first row,
    * where the date picker has its typed date, a hairline under them; the fields are closer set.
@@ -30,43 +34,6 @@
   .fieldsRow .field {
     gap: var(--space-1-5);
     padding: 0 var(--space-2);
-  }
-  /* a quick range: a menu item, the current one checked at its end */
-  .range {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    height: var(--control-md);
-    padding: 0 var(--space-2);
-    border: none;
-    border-radius: var(--radius-lg);
-    background: transparent;
-    color: var(--foreground);
-    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
-    text-align: left;
-    cursor: pointer;
-    outline: none;
-  }
-  .range[data-custom] {
-    cursor: default;
-  }
-  button.range:hover,
-  button.range:focus-visible {
-    background: var(--item-hover);
-    color: var(--foreground-strong);
-  }
-  .rangeLabel {
-    flex: 1;
-    min-width: 0;
-  }
-  .rangeCheck {
-    flex: none;
-    color: var(--foreground-strong);
-  }
-  .rangesSeparator {
-    height: 1px;
-    margin: var(--space-1) var(--space-2);
-    background: var(--border);
   }
 
   /* the two dates as fields, side by side: either can be set; the one being set has the focus ring */

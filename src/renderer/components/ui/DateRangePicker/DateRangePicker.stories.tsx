@@ -19,7 +19,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * Jun 22 (today) → Jul 1, the due field being set: Custom is checked, as no quick range matches.
+ * Jun 22 (today) → Jul 1, the due field being set: no quick range is checked, as none matches.
  * Pick a quick range, or a day in the months.
  */
 export const Default: Story = {

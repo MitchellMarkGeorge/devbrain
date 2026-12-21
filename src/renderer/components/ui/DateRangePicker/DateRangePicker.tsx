@@ -22,7 +22,7 @@ const fmt = (date: Date | undefined, short: boolean) =>
 export interface DateRangeQuickRange {
   label: string;
   range: { from: Date; to: Date };
-  /** a 16px glyph before the label where the ranges are a list (`months={1}`) */
+  /** a 16px glyph before the label, in the secondary grey */
   icon?: IconSource;
 }
 
@@ -83,8 +83,7 @@ export interface DateRangePickerProps {
    */
   months?: 1 | 2;
   /**
-   * the quick ranges in the column at its start; `defaultQuickRanges` by default, [] for none.
-   * Custom follows them, checked while the dates are your own.
+   * the quick ranges in the column at its start; `defaultQuickRanges` by default, [] for none
    */
   quickRanges?: DateRangeQuickRange[];
   /** "Clear" in the footer */
@@ -99,14 +98,14 @@ export interface DateRangePickerProps {
 }
 
 /**
- * The start and due range picker: quick ranges in a 160px column at its start (then Custom,
- * checked while the dates are your own), then the two dates as fields (the one being set has the
- * focus ring), two months side by side (no outside days) with the range's ends in the primary's
- * ink and the days between on an `item-hover` band, and a foot with the range's length, then
- * Clear, Cancel and Apply as given. With `months={1}` it is drawn as `DatePicker` is, in one
- * `picker-width` column: the two dates where that has its typed date, the quick ranges as its
- * quick choices (a glyph, the name, the day the range ends), then one month and the foot. Put it
- * in a `PopoverContent size="auto"`.
+ * The start and due range picker, drawn with the date picker's parts (`DatePicker`): the quick
+ * ranges as its quick choices (a glyph, the name, the day the range ends, or a check on the one
+ * chosen), the two dates as fields (the one being set has the focus ring), the months with the
+ * range's ends in the primary's ink and the days between on an `item-hover` band, and a foot with
+ * the range's length, then Clear, Cancel and Apply as given. Two months sit side by side (no
+ * outside days) with the ranges in a 200px column at the picker's start. With `months={1}` it is
+ * the date picker's one `picker-width` column: the two dates first, where that has its typed date,
+ * the ranges under them, then the month. Put it in a `PopoverContent size="auto"`.
  */
 export function DateRangePicker({
   value,
@@ -189,6 +188,35 @@ export function DateRangePicker({
       </div>
     </>
   );
+  // the quick ranges, as the date picker's quick choices: a glyph, the name and the day the range
+  // ends, or a check on the one chosen
+  const rangeList = (className?: string) => (
+    <div
+      className={cn(datePickerStyles.quickPicks, className)}
+      role="group"
+      aria-label="Quick ranges"
+    >
+      {ranges.map((quick) => (
+        <button
+          key={quick.label}
+          type="button"
+          className={datePickerStyles.quickPick}
+          aria-pressed={quick === chosen}
+          onClick={() => onChange?.(quick.range)}
+        >
+          {renderIcon(quick.icon, SIZE['icon-md'])}
+          <span className={datePickerStyles.quickPickLabel}>{quick.label}</span>
+          {quick === chosen ? (
+            <Icon icon={Check} className={styles.rangeCheck} />
+          ) : (
+            <span className={datePickerStyles.quickPickDay} aria-hidden>
+              {quickPickDay(quick.range.to, now)}
+            </span>
+          )}
+        </button>
+      ))}
+    </div>
+  );
   // one month: the date picker's column
   if (single) {
     return (
@@ -199,27 +227,7 @@ export function DateRangePicker({
         <div className={styles.fieldsRow}>{fields}</div>
         {ranges.length > 0 && (
           <>
-            <div className={datePickerStyles.quickPicks} role="group" aria-label="Quick ranges">
-              {ranges.map((quick) => (
-                <button
-                  key={quick.label}
-                  type="button"
-                  className={datePickerStyles.quickPick}
-                  aria-pressed={quick === chosen}
-                  onClick={() => onChange?.(quick.range)}
-                >
-                  {renderIcon(quick.icon, SIZE['icon-md'])}
-                  <span className={datePickerStyles.quickPickLabel}>{quick.label}</span>
-                  {quick === chosen ? (
-                    <Icon icon={Check} className={styles.rangeCheck} />
-                  ) : (
-                    <span className={datePickerStyles.quickPickDay} aria-hidden>
-                      {quickPickDay(quick.range.to, now)}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
+            {rangeList()}
             <div className={datePickerStyles.divider} />
           </>
         )}
@@ -234,34 +242,9 @@ export function DateRangePicker({
       {month}
     </div>
   );
-  if (ranges.length === 0) {
-    return (
-      <div className={cn(styles.picker, className)} data-months={months}>
-        {main}
-      </div>
-    );
-  }
   return (
     <div className={cn(styles.picker, className)} data-months={months}>
-      <div className={styles.ranges} role="group" aria-label="Quick ranges">
-        {ranges.map((quick) => (
-          <button
-            key={quick.label}
-            type="button"
-            className={styles.range}
-            aria-pressed={quick === chosen}
-            onClick={() => onChange?.(quick.range)}
-          >
-            <span className={styles.rangeLabel}>{quick.label}</span>
-            {quick === chosen && <Icon icon={Check} className={styles.rangeCheck} />}
-          </button>
-        ))}
-        <div className={styles.rangesSeparator} />
-        <span className={styles.range} data-custom="" aria-current={chosen == null || undefined}>
-          <span className={styles.rangeLabel}>Custom</span>
-          {chosen == null && <Icon icon={Check} className={styles.rangeCheck} />}
-        </span>
-      </div>
+      {ranges.length > 0 && rangeList(styles.ranges)}
       {main}
     </div>
   );
