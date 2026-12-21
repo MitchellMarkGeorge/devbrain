@@ -1,6 +1,7 @@
 import { useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useRouter } from '@tanstack/react-router';
+import { AnimatePresence } from 'motion/react';
 import type { TaskListItem, TaskSummary } from '@common/types';
 import {
   EditorTitle,
@@ -30,6 +31,7 @@ import { taskRoute } from '../api/route-api';
 import { TaskDetailMenu } from '../components/detail/TaskDetailMenu';
 import { TaskDescription } from '../components/sections/TaskDescription';
 import { TaskProperties, type AddingProperty } from '../components/detail/TaskProperties';
+import { RailColumn } from '../components/detail/page-motion';
 import { TaskParentLine, TaskRail, TaskTitlePills } from '../components/detail/TaskRail';
 import { TaskSubtasksSection } from '../components/sections/TaskSubtasksSection';
 import styles from './TaskPage.module.css';
@@ -103,6 +105,11 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
   const [adding, setAdding] = useState<AddingProperty>(null);
   // wide enough for the rail beside the content (`page-wide`); narrower, pill rows under the title
   const wide = usePageSize() === 'wide';
+  // the layout has changed since the page was drawn (a sheet docked beside it): what arrives
+  // then fades in; what the page loads with is there at once
+  const [loadedWide] = useState(wide);
+  const [swapped, setSwapped] = useState(false);
+  if (!swapped && wide !== loadedWide) setSwapped(true);
   const synced = isSynced(task);
   // opened from Trash: shown as it is, read-only, until it's restored
   const trashed = task.archivedAt !== null;
@@ -226,7 +233,7 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
                   ) : (
                     <>
                       <TaskParentLine {...properties} />
-                      <TaskProperties {...properties} />
+                      <TaskProperties {...properties} onPage arrive={swapped} />
                     </>
                   )}
                 </div>
@@ -235,14 +242,20 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
                 <TaskSubtasksSection task={task} quiet tone="default" headingLevel={2} />
               </Inert>
             </div>
-            {wide && (
-              <Inert
-                when={trashed}
-                render={<aside className={styles.rail} aria-label="Task details" />}
-              >
-                <TaskRail {...properties} />
-              </Inert>
-            )}
+            {/* its column closes up as the page narrows and opens as it widens (`RailColumn`);
+                a page that loads wide draws it at once */}
+            <AnimatePresence initial={false}>
+              {wide && (
+                <RailColumn key="rail" className={styles.railColumn}>
+                  <Inert
+                    when={trashed}
+                    render={<aside className={styles.rail} aria-label="Task details" />}
+                  >
+                    <TaskRail {...properties} />
+                  </Inert>
+                </RailColumn>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </ScrollArea>

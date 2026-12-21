@@ -15,6 +15,7 @@ import { mentionsQuery } from '@renderer/shared/api/mentions';
 import { ItemMentionsPill } from '@renderer/shared/components/ItemMentions';
 import { useTaskSource } from './TaskDetailMenu';
 import { TaskNotePill } from './TaskNotePill';
+import { SharedPill } from './page-motion';
 import { PropertyChange, useTaskPills, type TaskPropertiesProps } from './TaskProperties';
 import styles from './TaskRail.module.css';
 
@@ -184,8 +185,17 @@ export function TaskTitlePills({
   return (
     <div className={className} role="group" aria-label="Links">
       {parent}
-      <TaskNotePill taskId={props.task.id} onOpen={props.onOpen} />
-      <ItemMentionsPill targetId={props.task.id} />
+      {/* under the title in the narrow layout too: they slide there (`SharedPill`) */}
+      {hasTaskNote && (
+        <SharedPill id={`task-note:${props.task.id}`}>
+          <TaskNotePill taskId={props.task.id} onOpen={props.onOpen} />
+        </SharedPill>
+      )}
+      {mentioned && (
+        <SharedPill id={`mentions:${props.task.id}`}>
+          <ItemMentionsPill targetId={props.task.id} />
+        </SharedPill>
+      )}
     </div>
   );
 }

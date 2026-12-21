@@ -69,6 +69,7 @@ import { ScheduledPill } from './ScheduledPill';
 import { useScheduleTime } from '../../hooks/use-schedule-time';
 import { taskNoteQuery, useAddTaskNote } from '../sections/TaskNoteSection';
 import { TaskNotePill } from './TaskNotePill';
+import { ArrivingPill, SharedPill } from './page-motion';
 import { ItemMentionsPill } from '@renderer/shared/components/ItemMentions';
 import { mentionsQuery } from '@renderer/shared/api/mentions';
 import { originalStartToDate, originalStartOf } from '@common/original-starts';
@@ -887,17 +888,34 @@ export function PropertyChange({
  * note") and what mentions it ("2 mentions"), which the wide page draws under its title. "+ Add" ends
  * the row, for the rest. A subtask's parent is under the title (`TaskParentLine`), not here.
  */
-export function TaskProperties(props: TaskPropertiesProps) {
+export function TaskProperties({
+  onPage = false,
+  arrive = false,
+  ...props
+}: TaskPropertiesProps & {
+  /** the task's page (not its sheet): its task note and mentions slide here from the wide layout */
+  onPage?: boolean;
+  /** the page has just narrowed: its properties fade in (`page-motion.tsx`) */
+  arrive?: boolean;
+}) {
   const pills = useTaskPills(props);
   // whether anything mentions it (its pill reads the same list): if so, the links group is drawn
   const mentioned = (useQuery(mentionsQuery(props.task.id)).data?.length ?? 0) > 0;
+  const note = <TaskNotePill taskId={props.task.id} onOpen={props.onOpen} />;
+  const mentions = <ItemMentionsPill targetId={props.task.id} />;
+  // on the task page, the two the wide layout draws under the title slide here from there
+  const shared = (id: string, pill: ReactNode) =>
+    onPage ? <SharedPill id={id}>{pill}</SharedPill> : pill;
+  // and its properties, which were in the rail, fade in
+  const arriving = (pill: ReactNode) =>
+    arrive && pill ? <ArrivingPill>{pill}</ArrivingPill> : pill;
   const links = (
     <>
       {pills.syncedBadge}
       {pills.link('Linked to')}
       {pills.pullRequest}
-      <TaskNotePill taskId={props.task.id} onOpen={props.onOpen} />
-      <ItemMentionsPill targetId={props.task.id} />
+      {pills.hasTaskNote && shared(`task-note:${props.task.id}`, note)}
+      {mentioned && shared(`mentions:${props.task.id}`, mentions)}
     </>
   );
   // no links, no links group
@@ -911,11 +929,11 @@ export function TaskProperties(props: TaskPropertiesProps) {
     <PropertyRow
       properties={
         <>
-          {pills.status}
-          {pills.priority}
-          {pills.dates}
-          {pills.project}
-          {pills.scheduled}
+          {arriving(pills.status)}
+          {arriving(pills.priority)}
+          {arriving(pills.dates)}
+          {arriving(pills.project)}
+          {arriving(pills.scheduled)}
         </>
       }
       links={hasLinks ? links : undefined}

@@ -4,7 +4,7 @@ The window inside a workspace, the frame every page in it shares: the **title ba
 
 - **Wide and medium (1080px and up):** the sidebar rests docked; sheets dock.
 - **Compact (below 1080px):** the sidebar rests hidden. Sheets float (`Sheet variant="overlay"`); read `useWindowSize()` (`useWorkspaceShell().size`) to choose.
-- **The page's size:** the shell measures the page's panel too, which narrows as the sidebar docks and a sheet docks beside it: `narrow` below `page-wide` (940px), `wide` from there. It gives it as `usePageSize()` and as `data-page-size` on the panel, for a page's layout (`[data-page-size='narrow'] .rail` in its CSS). A page lays itself out by this, never by the window's size or its own measurement.
+- **The page's size:** the shell sizes the page's panel too, which narrows as the sidebar docks and a sheet docks beside it. It goes by the width the panel is heading to, not the width it has while it slides: the panels' width, less the sheet's column while an open sheet is docked (`pageWidthBeside`), so a page changes layout once, as a sheet starts to open or close, and not partway through the slide: `narrow` below `page-wide` (940px), `wide` from there. It gives it as `usePageSize()` and as `data-page-size` on the panel, for a page's layout (`[data-page-size='narrow'] .rail` in its CSS). A page lays itself out by this, never by the window's size or its own measurement.
 - **Pinned sizes:** `size` and `pageSize` pin the two instead of measuring, for a story or a test; `PinnedShellSizesContext` does the same for a shell rendered by code that passes neither (the app's layout, in the routing tests).
 
 ```

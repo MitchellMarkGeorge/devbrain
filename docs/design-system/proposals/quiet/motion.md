@@ -84,7 +84,9 @@ The three durations and two curves stay. Two durations and one curve are added.
   new one's data is ready, so there's never a half-drawn page to hide behind a fade.
 - **Lists reordering** after an edit (a new due date moves a task): the row is simply in its new
   place. Only a drop on the board animates, as you're watching that card.
-- **The property rail turning into pills** on a narrow page: it's a layout, not an event.
+- **A page changing layout as the window is resized** is a layout, not an event: where a page has
+  no motion of its own for it, the two layouts swap at once. (The task page does have one, below,
+  since a sheet docking beside it changes its layout on a click.)
 - **Loading.** Skeletons hold the layout and pulse gently (as today); nothing animates in when
   the data arrives. Under reduced motion they hold still (`Skeleton.md`).
 - **Theme changes:** instant, as the system's own switch is.
@@ -108,6 +110,16 @@ in the layout, and animating something out after React has removed it.
   than `AnimatePresence` over two: one calendar keeps its scroll and isn't drawn twice.
 - **The selection bar** (2.7): it leaves after the selection is cleared and React has dropped it
   (`AnimatePresence`).
+- **The task page's rail and pills** (`features/tasks/components/detail/page-motion.tsx`): opening
+  a note beside a task narrows the page, which turns its rail into pills under the title. The
+  shell sizes the page by where its panel is heading (`pageWidthBeside`), so that happens once, as
+  the sheet starts to move, not partway through the slide. Then, in the sheet's time: the rail's
+  column closes up (`duration-slow`, `ease-surface`) as the rail fades out (`duration-fast`), so
+  the content never jumps to a new centre (`AnimatePresence`); the properties fade in among the
+  pills (`duration-normal`); and the pills under the title in both layouts ("Task note",
+  "2 mentions") slide to their new place, each one element to Motion (`layoutId`). Closing the
+  sheet runs it back in the column's quicker time (`duration-medium`). The properties do not fly
+  from the rail to the row: that is several things crossing the page at once (rule 6).
 - **Folds outside the virtualized lists** (the task page's subtasks, a sheet's sections): height to
   and from `auto`.
 

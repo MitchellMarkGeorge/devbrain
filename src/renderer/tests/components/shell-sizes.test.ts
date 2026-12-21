@@ -6,13 +6,14 @@ import {
   PinnedShellSizesContext,
   WorkspaceShell,
   pageSizeFor,
+  pageWidthBeside,
   usePageSize,
   useWindowSize,
   windowSizeFor,
   type PinnedShellSizes,
   type WorkspaceShellProps,
 } from '@renderer/components/shell/WorkspaceShell';
-import { SIZE } from '@renderer/styles/tokens';
+import { SIZE, SPACING } from '@renderer/styles/tokens';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -30,6 +31,17 @@ describe('the size ranges', () => {
   it('splits the page at page-wide', () => {
     expect(pageSizeFor(SIZE['page-wide'] - 1)).toBe('narrow');
     expect(pageSizeFor(SIZE['page-wide'])).toBe('wide');
+  });
+
+  it('sizes the page by where its panel is heading: less the sheet’s column while one is docked', () => {
+    const column = SIZE['sheet-width'] + SPACING['space-2'];
+    expect(pageWidthBeside(1200, false)).toBe(1200);
+    expect(pageWidthBeside(1200, true)).toBe(1200 - column);
+    // wide alone, narrow the moment a sheet docks, though the panel has not moved yet
+    expect(pageSizeFor(pageWidthBeside(1200, false))).toBe('wide');
+    expect(pageSizeFor(pageWidthBeside(1200, true))).toBe('narrow');
+    // a window wide enough keeps the rail beside a docked sheet
+    expect(pageSizeFor(pageWidthBeside(SIZE['page-wide'] + column, true))).toBe('wide');
   });
 });
 

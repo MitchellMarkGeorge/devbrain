@@ -1,6 +1,6 @@
 /*
  * The task page: the content in a centred column (at most 680px) and a 272px rail of cards (Properties, and a
- * synced task's source) beside it, 48px apart, the rail keeping to the top as the content scrolls. 48px down, as a document page. Where
+ * synced task's source) beside it, 48px apart (the rail's column: RailColumn, which closes up as the page narrows), the rail keeping to the top as the content scrolls. 48px down, as a document page. Where
  * the page is narrow (below `page-wide`: the shell's `data-page-size`, which the page reads as
  * `usePageSize()`), the rail goes, its properties are the pill rows under the title, and the column
  * is a document's (720px).
@@ -18,7 +18,6 @@
 /* the content and the rail at their tops: the rail's card level with the title's line */
 .layout {
   display: flex;
-  gap: var(--space-12);
   align-items: flex-start;
   justify-content: center;
 }
@@ -29,6 +28,8 @@
   gap: var(--space-8);
   min-width: 0;
   max-width: var(--detail-content-max-width);
+  /* the column's width follows the layout as it changes, in the sheet's time (page-motion.tsx) */
+  transition: max-width var(--duration-slow) var(--ease-surface);
 }
 [data-page-size='narrow'] .content {
   max-width: var(--content-max-width);
@@ -47,10 +48,18 @@
   align-items: center;
   gap: var(--space-1-5);
 }
-.rail {
+/*
+ * The rail's column (RailColumn): the rail's width and the 48px before it, which Motion closes up
+ * and opens as the layout changes. It clips the rail as it closes, and keeps to the top as the
+ * content scrolls.
+ */
+.railColumn {
   position: sticky;
   top: 0;
   flex: none;
+  overflow: hidden;
+}
+.rail {
   width: var(--detail-rail-width);
 }
 /*
@@ -71,6 +80,12 @@
   display: flex;
   align-items: center;
   height: var(--text-title-page-leading);
+}
+/* the rail's column while it loads: its width, 48px from the content, as RailColumn holds it */
+.pendingRail {
+  flex: none;
+  width: var(--detail-rail-width);
+  margin-left: var(--space-12);
 }
 .pendingPills {
   display: flex;

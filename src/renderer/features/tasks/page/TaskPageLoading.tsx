@@ -46,7 +46,7 @@ export function TaskPageLoading() {
               <Skeleton width="40%" height={14} />
             </div>
             {wide && (
-              <aside className={styles.rail}>
+              <aside className={styles.pendingRail}>
                 <PropertyRail density="compact" surface="none">
                   <PropertyGroup label="Properties">
                     <PropertyList values="plain" names="hidden">

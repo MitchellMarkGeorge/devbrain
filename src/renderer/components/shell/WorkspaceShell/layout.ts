@@ -1,4 +1,4 @@
-import { SIZE } from '@renderer/styles/tokens';
+import { SIZE, SPACING } from '@renderer/styles/tokens';
 import type { PageSize, WindowSize } from './context';
 
 /** The window's size range at a width: `breakpoint-medium` and `breakpoint-wide`. */
@@ -11,6 +11,16 @@ export function windowSizeFor(width: number): WindowSize {
 /** The page's size range at the page panel's width: `page-wide`. */
 export function pageSizeFor(width: number): PageSize {
   return width < SIZE['page-wide'] ? 'narrow' : 'wide';
+}
+
+/**
+ * The page panel's width once the sheet's column has finished moving: the panels' width, less the
+ * column (the sheet and its 8px gap) while a sheet is docked. The shell sizes the page by this, not
+ * by the panel's width as it slides, so the page changes layout once, as the sheet starts to open
+ * or close, and not partway through.
+ */
+export function pageWidthBeside(panelsWidth: number, sheetDocked: boolean): number {
+  return sheetDocked ? panelsWidth - SIZE['sheet-width'] - SPACING['space-2'] : panelsWidth;
 }
 
 /**
