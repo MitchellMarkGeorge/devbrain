@@ -1,7 +1,15 @@
 /* The popover surface: pickers, date pickers, a pill's list. See docs/design-system/components/Popover.md */
 @layer components {
+  /*
+   * As wide as its popup wants (`max-content`), whatever it is portalled into: left to size itself,
+   * an absolutely positioned box shrinks to fit the box it sits in, and a popover opened in a docked
+   * sheet sits in the sheet's 380px column, which squeezed a popup that fits its content (the dates'
+   * two months) down to that. The window still bounds it.
+   */
   .positioner {
     z-index: var(--z-overlay);
+    width: max-content;
+    max-width: calc(100vw - 16px);
   }
   /*
    * The overlay, as a menu's (see DropdownMenu.module.css): glass with a hairline ring and a soft
