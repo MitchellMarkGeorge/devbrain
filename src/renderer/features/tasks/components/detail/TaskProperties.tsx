@@ -555,9 +555,10 @@ export function useTaskPills({
   // them to "+ Add"
   const offered = inline && !trashed;
   // a synced task's field its provider leaves unset, which DevBrain can't set: said in quiet words
-  // in the row a local task's offer has ("No priority"), so the rail's rows stay the same
+  // ("No priority"), in the rail where a local task's offer is, and among the pill rows (the
+  // narrow page, the sheet), where nothing could add it. Not in the trash: only what is set
   const unset = (label: string, glyph: ComponentProps<typeof PropertyValue>['glyph']) =>
-    offered && (
+    !trashed && (
       <PropertyValue empty glyph={glyph}>
         {label}
       </PropertyValue>

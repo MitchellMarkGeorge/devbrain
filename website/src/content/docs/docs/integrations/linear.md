@@ -99,8 +99,8 @@ If you've put your own tasks in it, it stays instead, as a local project of your
 A Linear task's title, description, status, priority, dates, project and subtasks are **read-only**:
 change them in Linear (**Open in Linear** is in the task's **…** menu, and **Copy Linear URL**
 copies its link). You can't drag it on the board or move it to the trash. What the issue leaves
-empty in Linear says so on the task's page: **No priority**, **No dates**, **No project**, **No
-description**.
+empty in Linear says so on the task's page and in its sheet: **No priority**, **No dates**,
+**No project**, **No description**.
 
 You can still:
 

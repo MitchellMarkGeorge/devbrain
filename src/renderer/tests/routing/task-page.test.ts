@@ -680,6 +680,35 @@ describe('the task page', () => {
     expect(app.container.querySelector('[role="textbox"][aria-label="Description"]')).toBeNull();
   });
 
+  it('shows what a synced task’s provider leaves unset as none in its sheet’s pills too', async () => {
+    const synced = fakeTask('tsk_mit13', 'Synced, empty', {
+      priority: TaskPriority.NONE,
+      description: null,
+      external: {
+        provider: Provider.LINEAR,
+        state: LinkState.SYNCED,
+        key: 'MIT-13',
+        url: 'https://linear.app/x/issue/MIT-13',
+        statusLabel: 'Canceled',
+        priorityLabel: 'No priority',
+        lastSyncedAt: new Date(),
+      },
+    });
+    const app = startApp(mainWith(new FakeTasks([synced])), {
+      url: `/app/${WORK}/tasks?view=board&sheet=${synced.id}`,
+    });
+    const sheet = () => document.querySelector<HTMLElement>('[data-testid="task-sheet"]');
+    await eventually(() => expect(sheet()?.textContent).toContain('MIT-13'));
+    // among its pills, as the narrow page draws them: words that do nothing, the dates as one
+    for (const value of ['No priority', 'No dates', 'No project']) {
+      const word = byText(sheet()!, '[data-slot="property-value"]', value);
+      expect(word).not.toBeNull();
+      expect(word!.closest('button')).toBeNull();
+    }
+    expect(sheet()!.textContent).toContain('No description');
+    expect(app.path()).toContain(`sheet=${synced.id}`);
+  });
+
   it('shows the provider’s description again at once when a task is reattached after an edit', async () => {
     const external = (state: LinkState) => ({
       provider: Provider.LINEAR,
