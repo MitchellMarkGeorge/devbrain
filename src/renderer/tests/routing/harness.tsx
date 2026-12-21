@@ -10,6 +10,7 @@ import { seedQueryCache } from '@renderer/ipc/initial-load-context';
 import { createAppRouter, followOutsideChanges, type AppRouter } from '@renderer/app/router';
 import { AppWindow } from '@renderer/app/AppWindow';
 import type { FakeMain } from './fake-main';
+import { fakeNavigation } from './fake-navigation';
 
 // The app as main.tsx starts it, over a fake main (fake-main.ts) and memory history: the real
 // route tree, IPC client, query cache and invalidator. The window's first URL is the one main
@@ -18,6 +19,8 @@ import type { FakeMain } from './fake-main';
 export interface StartOptions {
   /** the window's first URL (its hash) */
   url: string;
+  /** the pages the window showed before it, oldest first: its history after a reload; none by default */
+  earlier?: string[];
   /** what the preload read; the fake main's own by default, null for none */
   initialLoadContext?: InitialLoadContext | null;
   /** the splash's minimum; 0 by default, so tests don't wait for it */
@@ -79,8 +82,15 @@ export function startApp(main: FakeMain, options: StartOptions): App {
   seedQueryCache(queryClient, initialLoadContext);
   const stopInvalidator = queryInvalidator.listen(events);
 
+  const pages = [...(options.earlier ?? []), options.url];
+  const history = createMemoryHistory({ initialEntries: [...pages] });
+  // the window's history as the browser would hold it, which the window bar's arrows read
+  Object.defineProperty(window, 'navigation', {
+    configurable: true,
+    value: fakeNavigation(history, pages),
+  });
   const router = createAppRouter({
-    history: createMemoryHistory({ initialEntries: [options.url] }),
+    history,
     context: {
       queryClient,
       trpc,
@@ -118,6 +128,7 @@ export function startApp(main: FakeMain, options: StartOptions): App {
     stopInvalidator();
     stopFollowing();
     delete window.ipcBridge;
+    delete (window as { navigation?: unknown }).navigation;
   };
   mounted.push(stop);
   return {
