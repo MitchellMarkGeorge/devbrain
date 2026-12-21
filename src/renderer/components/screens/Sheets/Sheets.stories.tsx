@@ -5,16 +5,9 @@ import { CalendarDate, Time, Place, Repeat, Meeting, More, Notes, OpenIn } from 
 import { AddSlot } from '../../detail/AddSlot';
 import { Button } from '../../ui/Button';
 import { DetailSection } from '../../detail/DetailSection';
-import {
-  PropertyRow,
-  PropertyField,
-  PropertyList,
-  PropertyValue,
-  TASK_ADD_ITEMS,
-} from '../../detail/PropertyRow';
+import { PropertyRow, PropertyValue, TASK_ADD_ITEMS } from '../../detail/PropertyRow';
 import { TaskComposerTrigger } from '../../detail/TaskComposer';
 import { IconButton } from '../../ui/IconButton';
-import { Stack } from '../../layout/Flex';
 import { EntityPill } from '../../entities/EntityPill';
 import { LinkedTaskRow, type LinkedTaskRowData } from '../../lists/LinkedTaskRow';
 import { PriorityIcon } from '../../entities/PriorityIcon';
@@ -23,7 +16,6 @@ import {
   Sheet,
   SheetBody,
   SheetContent,
-  SheetDivider,
   SheetHeader,
   SheetItemHead,
   SheetItemTitle,
@@ -243,8 +235,9 @@ function EventLine({ when, soon = false }: { when: string; soon?: boolean }) {
 
 /**
  * Calendar week – event sheet, the sheet alone: a local event. How soon and Join under its title;
- * its properties as one list, only what is set and "+ Add"; its Note and Tasks as the page's quiet
- * sections, adding from their foot. Delete event is in "…".
+ * its properties as a row of pills that wraps, as a task's sheet draws its own (only what is set,
+ * then "+ Add"), then what mentions it; its Note and Tasks as quiet sections, adding from their
+ * foot. Delete event is in "…".
  */
 export const EventSheet: Story = {
   name: 'Calendar week – event sheet',
@@ -255,40 +248,33 @@ export const EventSheet: Story = {
         <SheetItemTitle barColor="blue">Design Review</SheetItemTitle>
         <EventLine when="In 20m" soon />
       </SheetItemHead>
-      <Stack gap="3">
-        <PropertyList>
-          <PropertyField label="Date">
+      <PropertyRow
+        properties={
+          <>
             <EntityPill interactive glyph={CalendarDate}>
               Mon, Jun 22
             </EntityPill>
-          </PropertyField>
-          <PropertyField label="Time">
-            <EntityPill interactive glyph={Time}>
-              1:00 PM
-            </EntityPill>
-            <EntityPill interactive>2:00 PM</EntityPill>
-          </PropertyField>
-          <PropertyField label="Repeats">
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <EntityPill interactive glyph={Time}>
+                1:00 PM
+              </EntityPill>
+              <EntityPill interactive>2:00 PM</EntityPill>
+            </span>
             <EntityPill interactive glyph={Repeat}>
               Every week
             </EntityPill>
-          </PropertyField>
-          <PropertyField label="Calendar">
             <EntityPill interactive entity={{ type: 'event', title: 'Work', color: 'blue' }} />
-          </PropertyField>
-          <PropertyField label="Location">
             <EntityPill interactive glyph={Place}>
               Room 4B
             </EntityPill>
-          </PropertyField>
-          <PropertyField label="Meeting">
             <EntityPill interactive glyph={Meeting}>
               meet.google.com/qvx-ptdm-kca
             </EntityPill>
-          </PropertyField>
-        </PropertyList>
-      </Stack>
-      <SheetDivider />
+          </>
+        }
+        links={<MentionsPill mentions={SAMPLE_MENTIONS} />}
+        addItems={[]}
+      />
       <Paragraph>
         Walk through the user interface mockups and agree what ships in the first revamp milestone.
       </Paragraph>
@@ -319,7 +305,7 @@ export const EventSheet: Story = {
 };
 
 /**
- * The event sheet for a Google Calendar event: read-only words, and Open in Google Calendar in the
+ * The event sheet for a Google Calendar event: read-only words among the pills' rows, and Open in Google Calendar in the
  * header where ⤢ would be; its Note and Tasks are DevBrain's, so they still invite
  */
 export const EventSheetGoogle: Story = {
@@ -334,29 +320,21 @@ export const EventSheetGoogle: Story = {
         <SheetItemTitle barColor="indigo">Engineering All-hands</SheetItemTitle>
         <EventLine when="In 4d" />
       </SheetItemHead>
-      <PropertyList>
-        <PropertyField label="Date">
-          <PropertyValue glyph={CalendarDate}>Fri, Jun 26</PropertyValue>
-        </PropertyField>
-        <PropertyField label="Time">
-          <PropertyValue glyph={Time}>11:00 AM – 12:00 PM (EDT)</PropertyValue>
-        </PropertyField>
-        <PropertyField label="Repeats">
-          <PropertyValue glyph={Repeat}>Every 2 weeks</PropertyValue>
-        </PropertyField>
-        <PropertyField label="Calendar">
-          <PropertyValue glyph={<CalendarBar color="var(--swatch-indigo)" />}>
-            Engineering
-          </PropertyValue>
-        </PropertyField>
-        <PropertyField label="Location">
-          <PropertyValue glyph={Place}>Atrium, 4th floor</PropertyValue>
-        </PropertyField>
-        <PropertyField label="Meeting">
-          <PropertyValue glyph={Meeting}>meet.google.com/abc-defg-hij</PropertyValue>
-        </PropertyField>
-      </PropertyList>
-      <SheetDivider />
+      <PropertyRow
+        properties={
+          <>
+            <PropertyValue glyph={CalendarDate}>Fri, Jun 26</PropertyValue>
+            <PropertyValue glyph={Time}>11:00 AM – 12:00 PM (EDT)</PropertyValue>
+            <PropertyValue glyph={Repeat}>Every 2 weeks</PropertyValue>
+            <PropertyValue glyph={<CalendarBar color="var(--swatch-indigo)" />}>
+              Engineering
+            </PropertyValue>
+            <PropertyValue glyph={Place}>Atrium, 4th floor</PropertyValue>
+            <PropertyValue glyph={Meeting}>meet.google.com/abc-defg-hij</PropertyValue>
+          </>
+        }
+        addItems={[]}
+      />
       <Paragraph>
         Roadmap update, team news and open Q&amp;A. Post questions in #eng-allhands beforehand.
       </Paragraph>

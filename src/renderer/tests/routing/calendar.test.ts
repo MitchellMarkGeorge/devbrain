@@ -932,9 +932,15 @@ describe('the calendar page', () => {
     const main = mainWith(calendar);
     startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_allhands` });
     await eventually(() => expect(sheet()?.textContent).toContain('Engineering All-hands'));
-    // its calendar is a row; its values are words, with no title to edit
-    expect(sheet()!.textContent).toContain('CalendarEngineering');
-    expect(sheet()!.textContent).toContain('Going');
+    // its values are words among the pills, each named by its tooltip, with no title to edit
+    const properties = sheet()!.querySelector<HTMLElement>(
+      '[role="group"][aria-label="Properties"]',
+    )!;
+    expect(properties.querySelector('[title="Calendar"]')?.textContent).toBe('Engineering');
+    expect(properties.querySelector('[title="Response"]')?.textContent).toBe('Going');
+    // nothing here changes them, and no list names them
+    expect(properties.querySelector('button')).toBeNull();
+    expect(sheet()!.querySelector('dl')).toBeNull();
     expect(sheet()!.querySelector('textarea[aria-label="Title"]')).toBeNull();
     // "…" has no Delete event: it is Google's
     await eventMenu();
@@ -2063,8 +2069,11 @@ describe("an occurrence's Mentioned in", () => {
     startApp(main, {
       url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_standup&originalStart=${start.toISOString()}`,
     });
-    const section = () => document.querySelector<HTMLElement>('[data-testid="mentions-section"]');
-    await eventually(() => expect(section()?.textContent).toContain('Mentioned in'));
+    // a pill after its properties, as a task's sheet has: no section at the sheet's foot
+    const pill = () => sheet()?.querySelector<HTMLElement>('[data-testid="mentions-pill"]');
+    await eventually(() => expect(pill()?.textContent).toBe('1 mention'));
+    expect(pill()!.closest('[aria-label="Links"]')).not.toBeNull();
+    expect(document.querySelector('[data-testid="mentions-section"]')).toBeNull();
     expect(main.callsTo('mentions.list').at(-1)?.input).toMatchObject({
       targetId: 'evt_standup',
       originalStart: start,

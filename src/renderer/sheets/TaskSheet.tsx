@@ -88,7 +88,7 @@ export function TaskSheet({ taskId, block, onUnschedule, sheet }: TaskSheetProps
               : 'This task couldn’t be loaded.'}
           </Text>
         ) : (
-          <SheetBodySkeleton pills="task" />
+          <SheetBodySkeleton />
         )}
       </SheetBody>
     </>
@@ -197,7 +197,7 @@ export function ScheduledTimeSheet({ blockId, sheet }: ScheduledTimeSheetProps) 
               : 'This time couldn’t be loaded.'}
           </Text>
         ) : (
-          <SheetBodySkeleton pills="task" />
+          <SheetBodySkeleton />
         )}
       </SheetBody>
     </>
