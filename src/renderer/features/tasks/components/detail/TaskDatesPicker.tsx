@@ -178,7 +178,8 @@ function DatesEditor({
         today={now}
         months={months}
         onClear={saved.from || saved.to ? () => apply({ from: undefined }) : undefined}
-        onCancel={onDone}
+        // one month is 260px wide: its foot has room for the count, Clear and Apply; Esc cancels
+        onCancel={months === 1 ? undefined : onDone}
         onApply={() => apply(range)}
       />
     </div>

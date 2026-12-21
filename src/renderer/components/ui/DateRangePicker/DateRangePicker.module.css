@@ -93,6 +93,11 @@
   .footer {
     padding-left: var(--space-3);
   }
+  /* the count stays on one line */
+  .footer > :first-child {
+    flex: none;
+    white-space: nowrap;
+  }
   .actions {
     display: flex;
     gap: var(--space-1-5);
