@@ -174,6 +174,49 @@ export const OnSurfaces: Story = {
   ),
 };
 
+/**
+ * Read-only (`interactive={false}`): a synced task's or project's own values among the pill rows,
+ * which its provider sets. The same capsule as a pill that opens something, but a `span`: no hover,
+ * no press, no pointer. `data-empty` for one its provider leaves unset, in the placeholder grey.
+ */
+export const ReadOnly: Story = {
+  render: () => (
+    <Flex gap="2" wrap="wrap">
+      <EntityPill
+        interactive={false}
+        glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={12} />}
+      >
+        In Review
+      </EntityPill>
+      <EntityPill
+        interactive={false}
+        glyph={<PriorityIcon priority={TaskPriority.HIGH} size={12} />}
+      >
+        High
+      </EntityPill>
+      <EntityPill interactive={false} glyph={CalendarDate} tone="overdue">
+        Jun 15 → Jun 24
+      </EntityPill>
+      <EntityPill
+        interactive={false}
+        glyph={<PriorityIcon priority={TaskPriority.NONE} size={12} />}
+        data-empty=""
+      >
+        No priority
+      </EntityPill>
+      <EntityPill interactive={false} glyph={CalendarDate} data-empty="">
+        No dates
+      </EntityPill>
+    </Flex>
+  ),
+};
+
+export const ReadOnlyDark: Story = {
+  ...ReadOnly,
+  name: 'Read-only (dark)',
+  globals: { theme: 'dark' },
+};
+
 /** 24px (a dialog's properties, a page's links) and 22px (`size="sm"`, in a list row or a card) */
 export const Sizes: Story = {
   render: () => (

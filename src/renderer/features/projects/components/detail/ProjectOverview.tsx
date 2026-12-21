@@ -178,24 +178,30 @@ function useProjectPills(project: Project) {
   const setDate = (field: 'startDate' | 'dueDate', date: Date | null) =>
     actions.update(project, { [field]: date ? toDateString(date) : null });
 
-  const status = synced ? (
-    <PropertyValue glyph={<ProjectStatusIcon status={project.status} size={12} decorative />}>
-      {PROJECT_STATUS_LABELS[project.status]}
-    </PropertyValue>
-  ) : (
+  const statusPicker = (
     <ProjectStatusPill
       status={project.status}
       onChange={(next) => actions.setStatus(project, next)}
     />
   );
-
-  const dateValue = (date: DateString, label: string, dateTone?: 'today' | 'overdue') => (
-    <PropertyValue glyph={Calendar} tone={dateTone} aria-label={`${label} ${formatDate(date)}`}>
-      {formatDate(date)}
-    </PropertyValue>
+  const statusGlyph = <ProjectStatusIcon status={project.status} size={12} decorative />;
+  // a synced project's fields are its provider's: in the rail a plain value, its glyph and words;
+  // among the pill rows a pill as a local project's is, that does nothing when clicked (a `span`)
+  const status = synced ? (
+    <PropertyValue glyph={statusGlyph}>{PROJECT_STATUS_LABELS[project.status]}</PropertyValue>
+  ) : (
+    statusPicker
   );
+  const rowStatus = synced ? (
+    <EntityPill interactive={false} glyph={statusGlyph}>
+      {PROJECT_STATUS_LABELS[project.status]}
+    </EntityPill>
+  ) : (
+    statusPicker
+  );
+
   const start = synced
-    ? project.startDate && dateValue(project.startDate, 'Starts')
+    ? null
     : (project.startDate || adding === 'start') && (
         <DatePill
           value={day(project.startDate)}
@@ -206,7 +212,7 @@ function useProjectPills(project: Project) {
         />
       );
   const due = synced
-    ? project.dueDate && dateValue(project.dueDate, 'Due', tone)
+    ? null
     : (project.dueDate || adding === 'due') && (
         <DatePill
           value={day(project.dueDate)}
@@ -217,12 +223,25 @@ function useProjectPills(project: Project) {
           onChange={(date) => setDate('dueDate', date)}
         />
       );
-  // the pill rows draw the two dates as one range
+  // the pill rows draw the two dates as one range; a synced project's, a pill that does nothing
+  const rowRange = [project.startDate, project.dueDate].flatMap((date) =>
+    date ? formatDate(date) : [],
+  );
   const dates = synced ? (
-    <>
-      {start}
-      {due}
-    </>
+    rowRange.length > 0 && (
+      <EntityPill
+        interactive={false}
+        glyph={Calendar}
+        tone={project.dueDate ? tone : undefined}
+        aria-label={
+          project.startDate && project.dueDate
+            ? `Dates, ${rowRange.join(' to ')}`
+            : `${project.dueDate ? 'Due date' : 'Start date'}, ${rowRange[0]}`
+        }
+      >
+        {project.startDate && !project.dueDate ? `Starts ${rowRange[0]}` : rowRange.join(' → ')}
+      </EntityPill>
+    )
   ) : (
     <>
       {(project.dueDate || project.startDate) && (
@@ -360,6 +379,8 @@ function useProjectPills(project: Project) {
     detached,
     stats,
     status,
+    /** the status among the pill rows: a synced project's a pill that does nothing */
+    rowStatus,
     start,
     due,
     dates,
@@ -483,7 +504,7 @@ function ProjectPropertyRows({ pills }: { pills: ProjectPills }) {
     <PropertyRow
       properties={
         <>
-          {pills.status}
+          {pills.rowStatus}
           {pills.dates}
           {pills.stats && pills.stats.totalTasks > 0 && pills.progress}
           {pills.overdue}

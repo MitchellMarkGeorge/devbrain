@@ -214,10 +214,11 @@ export interface PropertyValueProps extends ComponentPropsWithoutRef<'span'> {
 }
 
 /**
- * A value that can't be changed or opened here, among a `PropertyRow`'s pills: a synced task's
- * status, priority and due date, which are its provider's. Its glyph and words with no capsule, so
- * it doesn't look like something to click: only what can be clicked is a pill. A status or priority
- * icon keeps its colour, as a pill's does; a plain glyph (a date's) is in the secondary grey.
+ * A value that can't be changed or opened here, in a rail (`PropertyList values="plain"`): a synced
+ * task's status, priority and dates, which are its provider's. Among a `PropertyRow`'s pills the
+ * same value is a read-only `EntityPill` (`interactive={false}`), so the rows read as a local
+ * one's. Its glyph and words with no capsule, as the rail's values are. A status or priority icon
+ * keeps its colour, as a pill's does; a plain glyph (a date's) is in the secondary grey.
  */
 export const PropertyValue = forwardRef<HTMLSpanElement, PropertyValueProps>(function PropertyValue(
   { glyph, tone, empty = false, className, children, ...props },

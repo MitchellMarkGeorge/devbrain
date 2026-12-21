@@ -699,9 +699,9 @@ describe('the task page', () => {
     });
     const sheet = () => document.querySelector<HTMLElement>('[data-testid="task-sheet"]');
     await eventually(() => expect(sheet()?.textContent).toContain('MIT-13'));
-    // among its pills, as the narrow page draws them: words that do nothing, the dates as one
+    // among its pills, as the narrow page draws them: pills that do nothing (spans), the dates as one
     for (const value of ['No priority', 'No dates', 'No project']) {
-      const word = byText(sheet()!, '[data-slot="property-value"]', value);
+      const word = byText(sheet()!, 'span[data-slot="badge"]', value);
       expect(word).not.toBeNull();
       expect(word!.closest('button')).toBeNull();
     }
@@ -1616,10 +1616,10 @@ describe('the task page', () => {
       const main = mainWith(new FakeTasks([synced], [fakeProject('prj_auth', 'Auth Overhaul')]));
       const app = startNarrow(main, { url: `/app/${WORK}/tasks/${synced.id}` });
       await eventually(() => expect(properties(app)?.textContent).toContain('In Review'));
-      // its provider's: not buttons
+      // its provider's: pills, as a local task's, but not buttons
       for (const value of ['In Review', 'High', 'Jun 24']) {
         expect(byText(properties(app), 'button', value)).toBeNull();
-        expect(byText(properties(app), '[data-slot="property-value"]', value)).not.toBeNull();
+        expect(byText(properties(app), 'span[data-slot="badge"]', value)).not.toBeNull();
       }
       // its project opens, with nothing to change it
       expect(app.container.querySelector('[aria-label="Change project"]')).toBeNull();

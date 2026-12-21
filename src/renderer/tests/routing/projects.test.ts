@@ -451,6 +451,37 @@ describe('a project’s page', () => {
     );
   });
 
+  it('draws a synced project’s status and dates in its pill rows as pills that do nothing', async () => {
+    const tasks = store();
+    tasks.projects.push(
+      fakeProject('prj_rows', 'API Gateway v2', {
+        status: ProjectStatus.ACTIVE,
+        startDate: '2026-06-15' as never,
+        dueDate: '2026-06-24' as never,
+        external: {
+          provider: Provider.LINEAR,
+          state: LinkState.SYNCED,
+          key: null,
+          url: 'https://linear.app/acme/project/api-gateway',
+          statusLabel: null,
+          priorityLabel: null,
+          lastSyncedAt: new Date(),
+        },
+      }),
+    );
+    const main = new FakeMain([workspace(WORK, 'Work')], WORK);
+    main.taskStores.set(WORK, tasks);
+    const app = startApp(main, { url: `/app/${WORK}/projects/prj_rows`, pageSize: 'narrow' });
+    const overview = () =>
+      app.container.querySelector<HTMLElement>('[data-testid="project-overview"]')!;
+    await eventually(() => expect(overview()?.textContent).toContain('Jun 15 → Jun 24'));
+    // the same capsules as a local project's, but spans: nothing to change
+    for (const value of ['Active', 'Jun 15 → Jun 24']) {
+      expect(byText(overview(), 'span[data-slot="badge"]', value)).not.toBeNull();
+      expect(byText(overview(), 'button', value)).toBeNull();
+    }
+  });
+
   it('draws the rail as the task page’s: a Properties card of unnamed values, and a card for its source', async () => {
     const tasks = store();
     tasks.projects.push(
