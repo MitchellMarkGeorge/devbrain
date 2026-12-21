@@ -24,7 +24,7 @@ export interface MentionsSectionProps extends Omit<
   /**
    * on a detail page, among its sections: open, with no fold, the count as plain text and the
    * first 3 rows. The default when `tone="quiet"`; pass it for a page whose headings are a
-   * section's own (the task page)
+   * section's own
    */
   page?: boolean;
 }
@@ -79,7 +79,7 @@ export interface MentionsPillProps extends Omit<
 }
 
 /**
- * "@ 7 mentions" on a page (a task's links line, a note's header), opening "Mentioned in" in a
+ * "@ 7 mentions" on a page (under a task's title, a note's header), opening "Mentioned in" in a
  * `PillPopover`: every row, the list scrolling past ten or so.
  */
 export function MentionsPill({ mentions, onOpen, ...props }: MentionsPillProps) {

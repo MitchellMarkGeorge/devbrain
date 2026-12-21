@@ -9,7 +9,7 @@ import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 export interface TaskNoteSectionProps {
   /** the task, as `tasks.get` returns it */
   task: Task;
-  /** its heading's level: 2 on the task page, under its title (an h1); 3 in a sheet */
+  /** its heading's level: 3 in a sheet (the default) */
   headingLevel?: 2 | 3;
 }
 
@@ -35,9 +35,10 @@ export function useAddTaskNote(task: Pick<Task, 'id' | 'title' | 'projectId'>) {
 }
 
 /**
- * The task note (the note whose `linkedTaskId` is the task), on the task page and in the task sheet:
- * its `TaskNoteCard` on one line (its title, then "Edited 2h ago"), opening the note on its own
- * page. Left out without a note: "Task note" is in the "+ Add" and "…" menus.
+ * The task note (the note whose `linkedTaskId` is the task) as a section of the task's sheet: its
+ * `TaskNoteCard` on one line (its title, then "Edited 2h ago"), opening the note on its own page.
+ * Left out without a note: "Add task note" is in the sheet's "…" menu. The task's page draws its
+ * note as a pill under the title instead (`TaskNotePill`).
  */
 export function TaskNoteSection({ task, headingLevel }: TaskNoteSectionProps) {
   const openEntity = useOpenEntity();

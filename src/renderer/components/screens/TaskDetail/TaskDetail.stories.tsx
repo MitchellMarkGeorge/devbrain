@@ -1,9 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TaskPriority } from '@common/types';
 import { TaskStatus } from '@common/types';
-import { Add, Calendar, PullRequest, Time, Open, Unlink } from '../../ui/icons';
+import { Add, Calendar, Notes, PullRequest, Time, Open, Unlink } from '../../ui/icons';
 import { EditorTitle } from '../../editor/EditorContent';
-import { AddSlot } from '../../detail/AddSlot';
 import { Button } from '../../ui/Button';
 import { DateRange } from '../../detail/DateRange';
 import { DetailSection } from '../../detail/DetailSection';
@@ -25,8 +24,7 @@ import { StatusIcon } from '../../entities/StatusIcon';
 import { SyncedBadge } from '../../entities/SyncedBadge';
 import { SourcePill } from '../../entities/SourcePill';
 import { TaskList } from '../../lists/TaskList';
-import { TaskNoteCard } from '../../detail/TaskNoteCard';
-import { MentionsSection } from '../../detail/MentionsSection';
+import { MentionsPill } from '../../detail/MentionsSection';
 import { SAMPLE_MENTIONS } from '../../lists/MentionRow/fixtures';
 import type { TaskRowData } from '../../lists/TaskRow';
 import { PageContent } from '../../shell/Page';
@@ -74,12 +72,20 @@ interface TaskPageProps {
   subtasks: TaskRowData[];
   done: number;
   canAdd?: boolean;
-  taskNote?: React.ReactNode;
+  /** it has a task note: a pill ending the links line; without one, "+ Add" offers it */
+  taskNote?: boolean;
   /** what "+ Add" offers: the properties still unset */
   addItems?: PropertyRowAddItem[];
-  /** what mentions it: a section at the foot */
+  /** what mentions it: a pill after the task note's */
   mentioned?: boolean;
 }
+
+// its task note, as a pill opening the note on its own page
+const TASK_NOTE = (
+  <EntityPill interactive glyph={Notes}>
+    Task note
+  </EntityPill>
+);
 
 function TaskPage({
   title,
@@ -91,7 +97,7 @@ function TaskPage({
   subtasks,
   done,
   canAdd = true,
-  taskNote,
+  taskNote = false,
   addItems = TASK_ADD_ITEMS.filter((i) => i.key === 'parent' || i.key === 'pull-request'),
   mentioned = true,
 }: TaskPageProps) {
@@ -102,7 +108,13 @@ function TaskPage({
           <EditorTitle size="page">{title}</EditorTitle>
           <PropertyRow
             properties={properties}
-            links={links}
+            links={
+              <>
+                {links}
+                {taskNote && TASK_NOTE}
+                {mentioned && <MentionsPill mentions={SAMPLE_MENTIONS} />}
+              </>
+            }
             note={note}
             addable={addable}
             addItems={addItems}
@@ -125,10 +137,6 @@ function TaskPage({
                 12px in from the column like the Figma page */}
             <TaskList tasks={subtasks} selectionBar={false} style={{ marginLeft: -36 }} />
           </DetailSection>
-          <DetailSection spacing="page" title="Task note">
-            {taskNote}
-          </DetailSection>
-          {mentioned && <MentionsSection mentions={SAMPLE_MENTIONS} />}
         </div>
       </PageContent>
     </ScreenFrame>
@@ -150,7 +158,7 @@ const EVENT = (
 /**
  * Task detail (7158:6266): a local task with dates, project, subtasks and its note. Only what is
  * set is a pill; the project and the linked event open in one click and change from their
- * chevrons; what mentions it is a section at the foot
+ * chevrons; its task note and what mentions it are pills ending the links line
  */
 export const TaskDetail: Story = {
   render: () => (
@@ -172,19 +180,15 @@ export const TaskDetail: Story = {
       description={PKCE_DESCRIPTION}
       subtasks={PKCE_SUBTASKS}
       done={3}
-      taskNote={
-        <TaskNoteCard
-          title="Implement OAuth2 PKCE flow"
-          updated="Edited 2h ago"
-          layout="row"
-          density="compact"
-        />
-      }
+      taskNote
     />
   ),
 };
 
-/** Task detail (subtask) (7158:7794): the parent pill on the links line, no note yet */
+/**
+ * Task detail (subtask) (7158:7794): the parent pill on the links line; no note yet, so "+ Add"
+ * offers one
+ */
 export const TaskDetailSubtask: Story = {
   name: 'Task detail (subtask)',
   render: () => (
@@ -202,7 +206,9 @@ export const TaskDetailSubtask: Story = {
           {PROJECT}
         </>
       }
-      addItems={TASK_ADD_ITEMS.filter((i) => i.key === 'start' || i.key === 'pull-request')}
+      addItems={TASK_ADD_ITEMS.filter((i) =>
+        ['start', 'pull-request', 'task-note'].includes(i.key),
+      )}
       mentioned={false}
       links={
         <EntityPill
@@ -237,7 +243,6 @@ export const TaskDetailSubtask: Story = {
         }),
       ]}
       done={1}
-      taskNote={<AddSlot size="lg">Add a task note</AddSlot>}
     />
   ),
 };
@@ -279,17 +284,13 @@ export const TaskDetailSynced: Story = {
       subtasks={PKCE_SUBTASKS}
       done={3}
       canAdd={false}
-      taskNote={
-        <TaskNoteCard
-          title="Implement OAuth2 PKCE flow"
-          updated="Edited 2h ago"
-          layout="row"
-          density="compact"
-        />
-      }
+      taskNote
     />
   ),
 };
+
+// the pills under a wide task page's title: a subtask's parent, its task note, what mentions it
+const PILLS_STYLE = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 } as const;
 
 // the task page's rail: its cards one under the other, the names' column 72px (TaskRail.module.css)
 const RAIL_STYLE = {
@@ -304,7 +305,8 @@ const RAIL_STYLE = {
  * column beside the content, in headed sections (`PropertyRail`, compact, no card): "Properties"
  * (status, priority, dates, then "+ Add" for what is unset), "Project", and "Linked" once it
  * holds something. A value is the same pill as the pill rows with no capsule until it is
- * pointed at (`plain` values). Nothing is above the title; a subtask's parent is under it.
+ * pointed at (`plain` values). Nothing is above the title; under it, one row of pills as a
+ * note's page has: a subtask's parent, its task note and what mentions it.
  */
 export const TaskDetailRail: Story = {
   name: 'Task detail – rail',
@@ -324,7 +326,8 @@ export const TaskDetailRail: Story = {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 32, flex: 1, maxWidth: 680 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <EditorTitle size="page">Mobile fallback</EditorTitle>
-            <div>
+            {/* one row: its parent, then what mentions it (no task note yet: "+ Add" offers one) */}
+            <div role="group" aria-label="Links" style={PILLS_STYLE}>
               <EntityPill
                 interactive
                 prefix="Subtask of"
@@ -334,6 +337,7 @@ export const TaskDetailRail: Story = {
                   status: TaskStatus.IN_PROGRESS,
                 }}
               />
+              <MentionsPill mentions={SAMPLE_MENTIONS} />
             </div>
           </div>
           <Description
@@ -341,10 +345,6 @@ export const TaskDetailRail: Story = {
               'Some in-app browsers block the custom-scheme redirect that PKCE relies on. Detect them and hand sign-in to the system browser so it still completes.',
             ]}
           />
-          <DetailSection spacing="page" title="Task note">
-            <AddSlot size="lg">Add a task note</AddSlot>
-          </DetailSection>
-          <MentionsSection mentions={SAMPLE_MENTIONS} page spacing="page" />
         </div>
         <aside aria-label="Task details" style={{ width: 272, flex: 'none', ...RAIL_STYLE }}>
           <PropertyRail density="compact" surface="none">
@@ -430,7 +430,13 @@ export const TaskDetailRailSynced: Story = {
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 32, flex: 1, maxWidth: 680 }}>
-          <EditorTitle size="page">Implement OAuth2 PKCE flow</EditorTitle>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <EditorTitle size="page">Implement OAuth2 PKCE flow</EditorTitle>
+            <div role="group" aria-label="Links" style={PILLS_STYLE}>
+              {TASK_NOTE}
+              <MentionsPill mentions={SAMPLE_MENTIONS} />
+            </div>
+          </div>
           <Description paragraphs={PKCE_DESCRIPTION} />
           <DetailSection
             spacing="page"
@@ -440,15 +446,6 @@ export const TaskDetailRailSynced: Story = {
           >
             <TaskList tasks={PKCE_SUBTASKS} selectionBar={false} style={{ marginLeft: -36 }} />
           </DetailSection>
-          <DetailSection spacing="page" title="Task note">
-            <TaskNoteCard
-              title="Implement OAuth2 PKCE flow"
-              updated="Edited 2h ago"
-              layout="row"
-              density="compact"
-            />
-          </DetailSection>
-          <MentionsSection mentions={SAMPLE_MENTIONS} page spacing="page" />
         </div>
         <aside aria-label="Task details" style={{ width: 272, flex: 'none', ...RAIL_STYLE }}>
           <PropertyRail density="compact" surface="none">

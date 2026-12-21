@@ -33,11 +33,18 @@
 [data-page-size='narrow'] .content {
   max-width: var(--content-max-width);
 }
-/* the title, and beside the rail a subtask's parent under it */
+/* the title, and under it the page's pills (narrower, a subtask's parent alone) */
 .titleBlock {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+/* "Subtask of", "Task note" and "2 mentions" in one row, as a note's pills; no row with none */
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5);
 }
 .rail {
   position: sticky;

@@ -88,7 +88,7 @@ describe('the task page', () => {
     expect(heading.textContent).toBe('Implement OAuth2 PKCE flow');
     expect(page.textContent).toContain('In progress');
     expect(page.textContent).toContain('Subtasks');
-    await eventually(() => expect(page.textContent).toContain('PKCE design notes'));
+    await eventually(() => expect(page.textContent).toContain('Task note'));
     expect(main.callsTo('recents.recordView').map((call) => call.input)).toEqual([
       { id: parent.id },
     ]);
@@ -98,14 +98,16 @@ describe('the task page', () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
     const page = () => app.container.querySelector('[data-testid="task-page"]')!;
-    await eventually(() => expect(page().textContent).toContain('PKCE design notes'));
+    await eventually(() => expect(page().textContent).toContain('Subtasks'));
     const outline = [...page().querySelectorAll('h1, h2, h3, h4, h5, h6')].map(
       (heading) => `${heading.tagName} ${heading.textContent}`,
     );
     expect(outline[0]).toBe('H1 Implement OAuth2 PKCE flow');
     // every heading under the title is one level down: the column's sections
     expect(outline.slice(1).every((line) => line.startsWith('H2 '))).toBe(true);
-    expect(outline).toEqual(expect.arrayContaining(['H2 Subtasks', 'H2 Task note']));
+    expect(outline).toContain('H2 Subtasks');
+    // its task note is a pill under the title, not a section
+    expect(outline).not.toContain('H2 Task note');
     // the rail's card is headed too, a section a screen reader also finds by its name
     expect(outline).toContain('H2 Properties');
     expect(page().querySelector('section[aria-label="Properties"]')).not.toBeNull();
@@ -977,20 +979,63 @@ describe('the task page', () => {
     expect(main.callsTo('events.getInstance').length).toBeGreaterThan(0);
   });
 
-  it('shows its task note as a row that opens the note’s own page', async () => {
+  it('shows its task note as a pill under the title that opens the note’s own page', async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
-    let row: HTMLElement | null = null;
-    await eventually(() => {
-      row = byText(app.container, 'button', 'PKCE design notes');
-      expect(row).not.toBeNull();
-    });
+    const pill = () => app.container.querySelector<HTMLElement>('[data-testid="task-note-pill"]');
+    await eventually(() => expect(pill()?.textContent).toBe('Task note'));
+    // under the title, beside the rail: not one of its properties
+    expect(pill()!.closest('[aria-label="Links"]')).not.toBeNull();
+    expect(pill()!.closest('[aria-label="Task details"]')).toBeNull();
     expect(app.container.querySelector('[data-testid="note-sheet"]')).toBeNull();
-    click(row);
+    click(pill());
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_pkce`));
   });
 
-  it('has no Task note section without one, and adds one from the page’s menu, opening it', async () => {
+  it('draws a subtask’s parent, its task note and what mentions it in one row under the title', async () => {
+    const tasks = new FakeTasks(
+      [{ ...parent }, { ...subtask }],
+      [],
+      [fakeNote('nte_mobile', 'Mobile notes', { linkedTaskId: subtask.id })],
+    );
+    const main = mainWith(tasks);
+    main.mentions.set(subtask.id, [
+      {
+        source: { type: 'note', id: 'nte_adr' as never, title: 'Architecture ADR #4' },
+        updatedAt: new Date(),
+      } as never,
+    ]);
+    const app = startApp(main, { url: `/app/${WORK}/tasks/${subtask.id}` });
+    const rows = () => app.container.querySelectorAll<HTMLElement>('[aria-label="Links"]');
+    await eventually(() => expect(rows()[0]?.textContent).toContain('1 mention'));
+    expect(rows()).toHaveLength(1);
+    expect([...rows()[0].querySelectorAll('button')].map((pill) => pill.textContent)).toEqual([
+      'Subtask ofImplement OAuth2 PKCE flow',
+      'Task note',
+      '1 mention',
+    ]);
+    // one row, a child of the title's block: the parent has no line of its own
+    expect(rows()[0].parentElement!.querySelector('h1')).not.toBeNull();
+    expect(rows()[0].parentElement!.children).toHaveLength(2);
+  });
+
+  it('ends a narrow page’s links line with its task note and what mentions it', async () => {
+    const main = mainWith(store());
+    main.mentions.set(parent.id, [
+      {
+        source: { type: 'note', id: 'nte_adr' as never, title: 'Architecture ADR #4' },
+        updatedAt: new Date(),
+      } as never,
+    ]);
+    const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}`, pageSize: 'narrow' });
+    const links = () => app.container.querySelector<HTMLElement>('[aria-label="Links"]');
+    await eventually(() => expect(links()?.textContent).toContain('1 mention'));
+    expect(links()!.querySelector('[data-testid="task-note-pill"]')).not.toBeNull();
+    // one links line: the pills under the title are the wide page's
+    expect(app.container.querySelectorAll('[aria-label="Links"]')).toHaveLength(1);
+  });
+
+  it('has no Task note pill without one, and adds one from the page’s menu, opening it', async () => {
     const lone = fakeTask('tsk_lone', 'Lone task');
     const main = mainWith(new FakeTasks([lone]));
     const app = startApp(main, { url: `/app/${WORK}/tasks/${lone.id}` });

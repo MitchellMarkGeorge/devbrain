@@ -68,6 +68,9 @@ import type { TaskActions } from '../../hooks/use-task-actions';
 import { ScheduledPill } from './ScheduledPill';
 import { useScheduleTime } from '../../hooks/use-schedule-time';
 import { taskNoteQuery, useAddTaskNote } from '../sections/TaskNoteSection';
+import { TaskNotePill } from './TaskNotePill';
+import { ItemMentionsPill } from '@renderer/shared/components/ItemMentions';
+import { mentionsQuery } from '@renderer/shared/api/mentions';
 import { originalStartToDate, originalStartOf } from '@common/original-starts';
 
 /** A short name for a pull request's URL: "#123" for GitHub's `/pull/123`, else its host and path. */
@@ -835,6 +838,8 @@ export function useTaskPills({
     parent: parentPill || null,
     pullRequest: pullRequest || null,
     note,
+    /** whether it has a task note: the pill rows end their links line with its pill */
+    hasTaskNote: (taskNote.data?.items.length ?? 0) > 0,
     addItems,
     /** what the rail's "+ Add" adds: all that is unset but the priority, the dates and the
      *  project, which keep their rows */
@@ -878,20 +883,30 @@ export function PropertyChange({
  * The first line is what the task is: its status, then only what is set (priority, the dates as
  * one pill, the project, the time scheduled), then "+ Add" for the rest. The second is what it
  * connects to: where it comes from (the synced badge), the event or note it links to ("Linked
- * to") and its pull request, whose glyph and "repo#123" say what it is. A subtask's parent is
- * under the title (`TaskParentLine`), not here.
+ * to") and its pull request, whose glyph and "repo#123" say what it is, then its task note ("Task
+ * note") and what mentions it ("2 mentions"), which the wide page draws under its title. A
+ * subtask's parent is under the title (`TaskParentLine`), not here.
  */
 export function TaskProperties(props: TaskPropertiesProps) {
   const pills = useTaskPills(props);
+  // whether anything mentions it (its pill reads the same list): if so, the links line is drawn
+  const mentioned = (useQuery(mentionsQuery(props.task.id)).data?.length ?? 0) > 0;
   const links = (
     <>
       {pills.syncedBadge}
       {pills.link('Linked to')}
       {pills.pullRequest}
+      <TaskNotePill taskId={props.task.id} />
+      <ItemMentionsPill targetId={props.task.id} />
     </>
   );
   // no links, no second line
-  const hasLinks = pills.external !== null || pills.hasLink || pills.pullRequest !== null;
+  const hasLinks =
+    pills.external !== null ||
+    pills.hasLink ||
+    pills.pullRequest !== null ||
+    pills.hasTaskNote ||
+    mentioned;
   return (
     <PropertyRow
       properties={

@@ -1,6 +1,6 @@
 # TaskNoteRow
 
-An item's note as a row (an event's note in its sheet; the task page draws a `TaskNoteCard`), drawn as a "Mentioned in" row is (`MentionRow`'s
+An item's note as a row (an event's note in its sheet; a task's sheet draws a `TaskNoteCard`, its page a "Task note" pill), drawn as a "Mentioned in" row is (`MentionRow`'s
 anatomy), so the page's rows read alike: 32px, 8px in from the sides, 6px corners, a grid of named
 areas (`glyph`, `title`, `time`, 8px apart).
 
