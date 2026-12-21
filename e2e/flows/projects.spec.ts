@@ -89,7 +89,9 @@ test('a project’s rail sits beside the work on a wide page, and is pill rows u
   await expect(main).toHaveAttribute('data-page-size', 'narrow');
   await expect(rail).toBeHidden();
   await expect(pills).toBeVisible();
-  expect((await pills.boundingBox())!.y).toBeLessThan((await description.boundingBox())!.y);
+  // measured by its first pill: the group lays its pills out in the row and has no box of its own
+  const firstPill = pills.locator('> *').first();
+  expect((await firstPill.boundingBox())!.y).toBeLessThan((await description.boundingBox())!.y);
 
   // hiding the sidebar widens the page again, in the same window
   await window.getByRole('button', { name: 'Hide sidebar' }).click();
