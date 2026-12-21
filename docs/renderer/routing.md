@@ -30,15 +30,14 @@ to open it when it isn't open.
 - **Back and Forward stay within a workspace.** On a workspace's page the window bar's arrows, and
   a detail page's Back, count only the history entries of the workspace shown
   (`useHistoryPosition`). It asks the browser for the window's history, through the Navigation API
-  (`window.navigation`, given to its `HistoryPositionProvider` around the router in `AppWindow`):
-  the entry shown, and the ones before and after it, whose URLs name their workspace. Nothing is
-  counted by the app, because Chromium keeps 50 entries at most and drops the oldest, so a count
+  (`window.navigation`): the entry shown, and the ones before and after it, whose URLs name their
+  workspace. Nothing is counted by the app, because Chromium keeps 50 entries at most and drops the oldest, so a count
   of the app's navigations drifts from the history (Forward once went dead after 50). So after a
   switch Back is off until you move within the new workspace, and it never reopens the old one.
   The entries before the switch are still there: a traversal that reaches one anyway opens that
   workspace again, as any navigation to its link does. A failed open's "Back to ‹name›" leaves
   the workspace on purpose and counts every entry (`acrossWorkspaces`). The history outlives a
-  reload, so the entries before one count too. The routing tests give the provider a fake
+  reload, so the entries before one count too. The routing tests put a fake on `window`
   (`fake-navigation.ts`) over their memory history, as happy-dom has no Navigation API.
 - **One router**, made once in `main.tsx` with hash history and never made again: not at startup,
   during a switch, or on onboarding. Hash history because main loads the page at its root

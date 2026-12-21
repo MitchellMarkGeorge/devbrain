@@ -62,7 +62,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <MotionProvider>
           <AppWindow
             router={router}
-            navigation={window.navigation}
             devBrainAvailable={initialLoadContext?.devBrainAvailable ?? true}
           />
         </MotionProvider>

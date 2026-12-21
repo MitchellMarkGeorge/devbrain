@@ -1,17 +1,12 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useSyncExternalStore,
-  type ReactNode,
-} from 'react';
+import { useSyncExternalStore } from 'react';
 import type { WorkspaceId } from '@common/ids';
 import { workspaceIdOfPage } from '@common/types';
 
 /**
- * The part of the browser's Navigation API the position is read from: the window's history
- * entries as Chromium holds them, the one shown, and an event when either changes.
- * `window.navigation` is one, and the routing tests make a fake one over their memory history.
+ * The part of the browser's Navigation API (`window.navigation`) the position is read from: the
+ * window's history entries as Chromium holds them, the one shown, and an event when either
+ * changes. The routing tests put a fake one on `window` over their memory history
+ * (`fake-navigation.ts`), as happy-dom has none.
  */
 export interface NavigationEntries {
   /** every entry of the window's history, oldest first */
@@ -24,21 +19,14 @@ export interface NavigationEntries {
 /** An entry's URL: null only when a referrer policy hides it. */
 type HistoryEntry = Pick<NavigationHistoryEntry, 'url'>;
 
-const NavigationContext = createContext<NavigationEntries | null>(null);
+/** The window's history, or none where there is no Navigation API (a test outside the routing tests). */
+const navigationOfWindow = (): NavigationEntries | undefined =>
+  (window as { navigation?: NavigationEntries }).navigation;
 
-/**
- * Gives `useHistoryPosition` below it the history to read: `AppWindow` holds it around the router,
- * with the window's own (`window.navigation`), and the routing tests with a fake one over
- * their memory history.
- */
-export function HistoryPositionProvider({
-  navigation,
-  children,
-}: {
-  navigation: NavigationEntries;
-  children: ReactNode;
-}) {
-  return <NavigationContext.Provider value={navigation}>{children}</NavigationContext.Provider>;
+function subscribe(onChange: () => void): () => void {
+  const navigation = navigationOfWindow();
+  navigation?.addEventListener('currententrychange', onChange);
+  return () => navigation?.removeEventListener('currententrychange', onChange);
 }
 
 /**
@@ -55,7 +43,8 @@ const CAN_GO_BACK = 1;
 const CAN_GO_FORWARD = 2;
 
 /** Which way the history can go from the entry shown, as flags (a snapshot React can compare). */
-function positionOf(navigation: NavigationEntries | null, acrossWorkspaces: boolean): number {
+function positionOf(acrossWorkspaces: boolean): number {
+  const navigation = navigationOfWindow();
   const index = navigation?.currentEntry?.index;
   if (!navigation || index === undefined) return 0;
   const entries = navigation.entries();
@@ -79,22 +68,13 @@ function positionOf(navigation: NavigationEntries | null, acrossWorkspaces: bool
  * On a page in a workspace, only an entry in the same workspace counts: Back and Forward stay within
  * the workspace shown, so they never switch (docs/renderer/routing.md, "Back and Forward"). Each
  * entry's URL names its workspace. `acrossWorkspaces` counts every entry, for a Back that means
- * to leave the workspace (a failed open's "Back to ‹name›"). Outside a `HistoryPositionProvider`
- * there is no history to go through.
+ * to leave the workspace (a failed open's "Back to ‹name›").
  */
 export function useHistoryPosition({ acrossWorkspaces = false } = {}): {
   canGoBack: boolean;
   canGoForward: boolean;
 } {
-  const navigation = useContext(NavigationContext);
-  const subscribe = useCallback(
-    (onChange: () => void) => {
-      navigation?.addEventListener('currententrychange', onChange);
-      return () => navigation?.removeEventListener('currententrychange', onChange);
-    },
-    [navigation],
-  );
-  const position = useSyncExternalStore(subscribe, () => positionOf(navigation, acrossWorkspaces));
+  const position = useSyncExternalStore(subscribe, () => positionOf(acrossWorkspaces));
   return {
     canGoBack: (position & CAN_GO_BACK) !== 0,
     canGoForward: (position & CAN_GO_FORWARD) !== 0,

@@ -84,6 +84,11 @@ export function startApp(main: FakeMain, options: StartOptions): App {
 
   const pages = [...(options.earlier ?? []), options.url];
   const history = createMemoryHistory({ initialEntries: [...pages] });
+  // the window's history as the browser would hold it, which the window bar's arrows read
+  Object.defineProperty(window, 'navigation', {
+    configurable: true,
+    value: fakeNavigation(history, pages),
+  });
   const router = createAppRouter({
     history,
     context: {
@@ -109,7 +114,6 @@ export function startApp(main: FakeMain, options: StartOptions): App {
           >
             <AppWindow
               router={router}
-              navigation={fakeNavigation(history, pages)}
               devBrainAvailable={initialLoadContext?.devBrainAvailable ?? true}
             />
           </PinnedShellSizesContext.Provider>
@@ -124,6 +128,7 @@ export function startApp(main: FakeMain, options: StartOptions): App {
     stopInvalidator();
     stopFollowing();
     delete window.ipcBridge;
+    delete (window as { navigation?: unknown }).navigation;
   };
   mounted.push(stop);
   return {
