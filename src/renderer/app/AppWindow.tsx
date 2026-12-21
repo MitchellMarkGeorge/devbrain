@@ -6,7 +6,10 @@ import { useEffect } from 'react';
 import { trpc } from '@renderer/ipc';
 import { defaultKeymap, KeyboardProvider } from '@renderer/keyboard';
 import { applyThemeSetting } from './theme';
-import { HistoryPositionProvider } from '@renderer/shared/hooks/use-history-position';
+import {
+  HistoryPositionProvider,
+  type NavigationEntries,
+} from '@renderer/shared/hooks/use-history-position';
 
 /**
  * What the window draws, inside its providers (main.tsx, and the routing tests' harness): the
@@ -14,13 +17,16 @@ import { HistoryPositionProvider } from '@renderer/shared/hooks/use-history-posi
  * (InitialLoadContext.devBrainAvailable), the screen saying so. That is known before anything
  * renders and holds until DevBrain is reopened, so the router isn't mounted at all: no route's
  * beforeLoad or loader runs. The keyboard layer is here, above the root layout, so the root can
- * clear the undo stack.
+ * clear the undo stack. `navigation` is the window's history as the browser holds it
+ * (`navigationOf(window)`), which the window bar's arrows read.
  */
 export function AppWindow({
   router,
+  navigation,
   devBrainAvailable,
 }: {
   router: AppRouter;
+  navigation: NavigationEntries;
   devBrainAvailable: boolean;
 }) {
   // apply the theme globally
@@ -33,7 +39,7 @@ export function AppWindow({
 
   return devBrainAvailable ? (
     <KeyboardProvider keymap={defaultKeymap}>
-      <HistoryPositionProvider history={router.history}>
+      <HistoryPositionProvider navigation={navigation}>
         <RouterProvider router={router} />
       </HistoryPositionProvider>
     </KeyboardProvider>

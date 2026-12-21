@@ -29,13 +29,17 @@ to open it when it isn't open.
   Existing Folder (add, then navigate).
 - **Back and Forward stay within a workspace.** On a workspace's page the window bar's arrows, and
   a detail page's Back, count only the history entries of the workspace shown
-  (`useHistoryPosition`, from which workspace each entry shows, recorded by its
-  `HistoryPositionProvider` around the router in `AppWindow`). So after a switch Back is off until
-  you move within the new workspace, and it never reopens the old one. The history itself can't be
-  cleared, so the entries before the switch are still there: a traversal that reaches one anyway
-  opens that workspace again, as any navigation to its link does. A failed open's "Back to ‹name›"
-  leaves the workspace on purpose and counts every entry (`acrossWorkspaces`). After a reload the
-  entries before it aren't known, and don't count.
+  (`useHistoryPosition`). It asks the browser for the window's history, through the Navigation API
+  (`window.navigation`, given to its `HistoryPositionProvider` around the router in `AppWindow`):
+  the entry shown, and the ones before and after it, whose URLs name their workspace. Nothing is
+  counted by the app, because Chromium keeps 50 entries at most and drops the oldest, so a count
+  of the app's navigations drifts from the history (Forward once went dead after 50). So after a
+  switch Back is off until you move within the new workspace, and it never reopens the old one.
+  The entries before the switch are still there: a traversal that reaches one anyway opens that
+  workspace again, as any navigation to its link does. A failed open's "Back to ‹name›" leaves
+  the workspace on purpose and counts every entry (`acrossWorkspaces`). The history outlives a
+  reload, so the entries before one count too. The routing tests give the provider a fake
+  (`fake-navigation.ts`) over their memory history, as happy-dom has no Navigation API.
 - **One router**, made once in `main.tsx` with hash history and never made again: not at startup,
   during a switch, or on onboarding. Hash history because main loads the page at its root
   (`devbrainapp://app/` when packaged, the dev server's in development), which serves
@@ -377,7 +381,6 @@ when one fails after an upgrade, revisit the part of the design that names it.
 | A slow sibling's `pendingComponent` shows after `pendingMs`, React hiding the old page under it                                                                                                           | Partly                               | Nothing now (no page has a pending page; the splash is the workspace route's own)                                      |
 | A search change that runs a route's loader again (`loaderDeps`) keeps the page on its old search until it is done, and doesn't mount it again; past `pendingMs` the route's pending component replaces it | Partly (without a pending component) | A sheet drawn whole: `primeSheet` in the page's `loadPage`, which the page waits for                                   |
 | With no `pendingComponent` (and no default), a slow navigation keeps the old page up as it was, and a first load draws nothing until its loaders finish                                                   | No                                   | A page never needs a pending page: its loader is done within `PAGE_LOAD_WAIT_MS`, and the old page stays up until then |
-| Each history entry has its index (`__TSR_index`); `history.length` counts the entries after it until a new navigation                                                                                     | Typed, not described                 | `useHistoryPosition`: the window bar's arrows, a detail page's Back                                                    |
 | A preload's location has no history index (`__TSR_index`)                                                                                                                                                 | No                                   | Nothing yet: don't read the history index in a preload                                                                 |
 | Memory history runs no blockers on Back and Forward                                                                                                                                                       | No                                   | Nothing yet: test a navigation blocker with hash history, not memory history                                           |
 | Scroll restoration names an element by its DOM path, or by its `data-scroll-restoration-id`                                                                                                               | No                                   | Naming the task lists apart (`TaskListFrame`)                                                                          |

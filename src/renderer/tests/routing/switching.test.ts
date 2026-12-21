@@ -202,6 +202,20 @@ describe('a switch', () => {
     expect(main.callsTo('workspaces.open').map((call) => call.input)).toEqual([{ id: HOME }]);
   });
 
+  it("after a reload, the window bar's Back counts the entries from before it, in the same workspace only", async () => {
+    // the browser keeps the window's history over a reload, and each entry's URL names its workspace
+    const app = startApp(main3(), {
+      url: `/app/${WORK}/tasks`,
+      earlier: [`/app/${HOME}/tasks`, `/app/${WORK}/notes`],
+    });
+    await eventually(() => expect(app.text()).toContain('Work tasks.list'));
+    expect(arrows(app)).toEqual({ back: true, forward: false });
+    click(arrow(app, 'Back'));
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes`));
+    // the entry before is Home's: Back would switch
+    expect(arrows(app)).toEqual({ back: false, forward: true });
+  });
+
   it('Back stays in a workspace opened after deleting another, from onboarding', async () => {
     const main = main3();
     const app = await onWorkTasks(main);

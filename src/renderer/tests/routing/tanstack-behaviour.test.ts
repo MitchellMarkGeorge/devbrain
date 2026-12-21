@@ -427,32 +427,6 @@ describe('@tanstack/react-router, as the app relies on it', () => {
     expect(loader).toHaveBeenCalledOnce();
   });
 
-  it('stamps each history entry with its index (__TSR_index), and counts the entries after it in history.length', async () => {
-    const rootRoute = createRootRoute({ component: Outlet });
-    const tree = rootRoute.addChildren(
-      ['/', '/a', '/b', '/c'].map((path) =>
-        createRoute({ getParentRoute: () => rootRoute, path, component: text(path) }),
-      ),
-    );
-    const { router, container } = mount(tree);
-    await vi.waitFor(() => expect(container.textContent).toBe('/'));
-    const position = () => [router.state.location.state.__TSR_index, router.history.length];
-    expect(position()).toEqual([0, 1]);
-    await router.navigate({ to: '/a' });
-    await router.navigate({ to: '/b' });
-    expect(position()).toEqual([2, 3]);
-    // Back keeps the entries after it
-    router.history.back();
-    await vi.waitFor(() => expect(container.textContent).toBe('/a'));
-    expect(position()).toEqual([1, 3]);
-    // a new navigation drops them
-    await router.navigate({ to: '/c' });
-    expect(position()).toEqual([2, 3]);
-    // replace keeps the index
-    await router.navigate({ to: '/a', replace: true });
-    expect(position()).toEqual([2, 3]);
-  });
-
   it('gives a preload a location without a history index', async () => {
     const seen: { preload: boolean; index: unknown }[] = [];
     const rootRoute = createRootRoute({ component: Outlet });
