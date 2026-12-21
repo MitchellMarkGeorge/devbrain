@@ -3,13 +3,7 @@ export {
   type WorkspaceShellControls,
   type WorkspaceShellProps,
 } from './WorkspaceShell';
-export {
-  PEEK_CLOSE_DELAY,
-  PEEK_OPEN_DELAY,
-  pageSizeFor,
-  pageWidthBeside,
-  windowSizeFor,
-} from './layout';
+export { PEEK_CLOSE_DELAY, PEEK_OPEN_DELAY, pageSizeFor, windowSizeFor } from './layout';
 export {
   PinnedShellSizesContext,
   usePageSize,

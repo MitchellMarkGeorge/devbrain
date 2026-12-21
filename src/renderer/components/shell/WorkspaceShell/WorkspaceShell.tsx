@@ -29,13 +29,7 @@ import {
   type WorkspaceShellContextValue,
   type WindowSize,
 } from './context';
-import {
-  PEEK_CLOSE_DELAY,
-  PEEK_OPEN_DELAY,
-  pageSizeFor,
-  pageWidthBeside,
-  windowSizeFor,
-} from './layout';
+import { PEEK_CLOSE_DELAY, PEEK_OPEN_DELAY, pageSizeFor, windowSizeFor } from './layout';
 import { useStillPointer } from './use-still-pointer';
 import styles from './WorkspaceShell.module.css';
 
@@ -151,40 +145,19 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
     }, [sizeProp]);
     const size = sizeProp ?? measured;
 
-    /*
-     * The page's size, from the width its panel is heading to: the panels' width (the page and
-     * the sheet's column share it), less the column while a sheet is docked (`pageWidthBeside`).
-     * The column slides open over `duration-slow`; sized by the panel's width as it moved, a page
-     * would change layout partway through the slide. A sheet is docked while an open one is in
-     * the column, the same test the stylesheet opens the column by.
-     */
-    const panels = useRef<HTMLDivElement>(null);
-    const [panelsWidth, setPanelsWidth] = useState<number | null>(null);
+    // the page's panel, measured the same way: it narrows as the sidebar docks or a sheet docks
+    const page = useRef<HTMLElement>(null);
+    const [measuredPage, setMeasuredPage] = useState<PageSize>('wide');
     useLayoutEffect(() => {
-      if (pageSizeProp || !panels.current) return;
-      const el = panels.current;
-      setPanelsWidth(el.getBoundingClientRect().width);
-      const observer = new ResizeObserver(([entry]) => setPanelsWidth(entry.contentRect.width));
+      if (pageSizeProp || !page.current) return;
+      const el = page.current;
+      setMeasuredPage(pageSizeFor(el.getBoundingClientRect().width));
+      const observer = new ResizeObserver(([entry]) => {
+        setMeasuredPage(pageSizeFor(entry.contentRect.width));
+      });
       observer.observe(el);
       return () => observer.disconnect();
     }, [pageSizeProp]);
-    const [sheetDocked, setSheetDocked] = useState(false);
-    useLayoutEffect(() => {
-      if (pageSizeProp || !sheetContainer) return;
-      const read = () =>
-        setSheetDocked(sheetContainer.querySelector('[data-sheet][data-open]') !== null);
-      read();
-      const observer = new MutationObserver(read);
-      observer.observe(sheetContainer, {
-        subtree: true,
-        childList: true,
-        attributes: true,
-        attributeFilter: ['data-open', 'data-sheet'],
-      });
-      return () => observer.disconnect();
-    }, [pageSizeProp, sheetContainer]);
-    const measuredPage: PageSize =
-      panelsWidth === null ? 'wide' : pageSizeFor(pageWidthBeside(panelsWidth, sheetDocked));
     const pageSize = pageSizeProp ?? measuredPage;
     const compact = size === 'compact';
 
@@ -369,8 +342,8 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
               {docked && sidebar}
             </Inert>
             {/* the panels: the page, which draws its own header and scrolls, and the docked sheet */}
-            <div ref={panels} className={styles.body}>
-              <main data-page-size={pageSize} className={styles.main}>
+            <div className={styles.body}>
+              <main ref={page} data-page-size={pageSize} className={styles.main}>
                 {children}
               </main>
               {/* a docked sheet is portalled in here; the column slides open while that sheet is open */}
