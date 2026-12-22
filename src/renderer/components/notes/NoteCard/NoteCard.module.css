@@ -22,7 +22,7 @@
     text-decoration: none;
     cursor: pointer;
     outline: none;
-    transition: box-shadow var(--duration-fast);
+    transition: box-shadow var(--ring-speed);
   }
   /* pointed at, or its right-click menu open */
   .card:hover,

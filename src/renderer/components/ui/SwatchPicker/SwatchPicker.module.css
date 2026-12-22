@@ -18,7 +18,7 @@
     border-radius: var(--radius-full);
     cursor: pointer;
     outline: none;
-    transition: box-shadow var(--duration-fast);
+    transition: box-shadow var(--ring-speed);
   }
   .swatch[data-checked] {
     box-shadow:

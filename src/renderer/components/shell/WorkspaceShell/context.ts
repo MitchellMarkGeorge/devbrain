@@ -48,6 +48,9 @@ export interface WorkspaceShellContextValue {
   canGoForward: boolean;
   /** the sidebar toggle's keys as its tooltip shows them (the shell's `keys`); empty outside one */
   toggleSidebarKeys: string;
+  /** Back's and Forward's keys as their tooltips show them; empty when the app binds none */
+  backKeys: string;
+  forwardKeys: string;
   /**
    * The docked sheet's column: pass it to `SheetContent container`. Null until the shell has
    * mounted it, and outside a shell; a docked sheet waits for it (else it would land in the body)
@@ -81,6 +84,8 @@ export const WorkspaceShellContext = createContext<WorkspaceShellContextValue>({
   cancelPeek: noop,
   canGoBack: true,
   toggleSidebarKeys: '',
+  backKeys: '',
+  forwardKeys: '',
   canGoForward: false,
   sheetContainer: null,
   titleBarContainer: null,

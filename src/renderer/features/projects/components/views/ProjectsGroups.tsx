@@ -1,3 +1,4 @@
+import { GroupLoadError } from '@renderer/components';
 import { useGroupedPages } from '@renderer/shared/hooks/use-grouped-pages';
 import {
   Button,
@@ -50,7 +51,8 @@ export function ProjectsGroups({ resolved, filtered, onClearFilters }: ProjectsG
   const groups: ProjectListGroup<ProjectListItem>[] = PROJECT_GROUPS.flatMap((status) => {
     const state = grouped.groups[String(status)];
     const projects = state.items;
-    if (projects.length === 0) return [];
+    // a group whose read failed stays, to say so: left out, the list would only look shorter
+    if (projects.length === 0 && !state.error) return [];
     const more = state.hasNextPage;
     return [
       {
@@ -60,11 +62,17 @@ export function ProjectsGroups({ resolved, filtered, onClearFilters }: ProjectsG
             label={PROJECT_STATUS_LABELS[PROJECT_STATUS_OF[status]]}
             icon={<ProjectStatusIcon status={PROJECT_STATUS_OF[status]} size={14} decorative />}
             // the count once every page has loaded; none while more are to come
-            count={more ? undefined : projects.length}
+            count={more || state.error ? undefined : projects.length}
           />
         ),
         projects,
-        footer: more ? (
+        footer: state.error ? (
+          <GroupLoadError
+            noun="projects"
+            onRetry={() => grouped.retryGroup(String(status))}
+            retrying={state.fetching}
+          />
+        ) : more ? (
           <div className={styles.more}>
             <Button
               size="sm"

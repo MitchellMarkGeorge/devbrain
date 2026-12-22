@@ -346,6 +346,14 @@ drawn, with Retry, and the page around it stays.**
   loaded"); Integrations and a provider's page under the section's header; Welcome and Choose
   workspace in their shell's column. Each is a `LoadError`
   (`src/renderer/shared/components/LoadError.tsx`): what couldn't be read, why, and Retry.
+- **A sheet** shows the same `LoadError` (`placement="inline"`) in its body when its item can't be
+  read, the page beside it as it was. An item that is gone (deleted for good while the sheet was open, or opened from
+  an old link) is drawn as a page's not-found, in the sheet's body (`SheetGone`): "This task was
+  deleted", with Close and nothing to retry.
+- **A group of a grouped list** whose read failed stays in the list, its heading over a line saying
+  so with its own Retry (`GroupLoadError` in `components/lists`, `useGroupedPages`' `retryGroup`), which reads that group
+  alone. Left out, the list would only look shorter. When every group fails, the list's own error
+  replaces them.
 - **Retry reads what failed again,** and only that (the query's `refetch`), not every loader on
   the screen. It says "Retrying…" while it reads.
 - **Only a first read shows an error.** A refetch that fails (after a change core reported) keeps
@@ -357,7 +365,7 @@ drawn, with Retry, and the page around it stays.**
   `loadPage` never fails, so a loader can't reach it either.
 - **Kept so:** `src/renderer/tests/routing/errors.test.ts` fails each detail page's and the
   integrations pages' read, and Choose workspace's, and expects the page's frame with its own error,
-  then the content once Retry has read it.
+  then the content once Retry has read it; and a sheet's item, and one group of a grouped list.
 
 ## TanStack Router behaviours relied on
 

@@ -26,7 +26,7 @@ import { openEventSearch } from '@renderer/features/calendar/api/search';
 import { toDateString } from '@common/dates';
 
 /**
- * The title bar's New: "+", opening New task (C), New note (N) and New project, then New event, in
+ * The title bar's New: "+", opening New task (C), New note (N) and New project (⇧P), then New event, in
  * that order on every page. Each opens what the app's own key or page button does: Create task, a
  * new note, Create project, and New event from the next hour today, whose toast opens the event in
  * the calendar.
@@ -52,6 +52,7 @@ export function CreateMenu() {
   );
   const taskKeys = useCommandShortcut('task.new', { as: 'menu' });
   const noteKeys = useCommandShortcut('note.new', { as: 'menu' });
+  const projectKeys = useCommandShortcut('project.new', { as: 'menu' });
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<IconButton tone="muted" icon={Add} label="New" />} />
@@ -62,7 +63,7 @@ export function CreateMenu() {
         <DropdownMenuItem icon={Notes} shortcut={noteKeys} onClick={() => createNote()}>
           New note
         </DropdownMenuItem>
-        <DropdownMenuItem icon={Projects} onClick={() => createProject()}>
+        <DropdownMenuItem icon={Projects} shortcut={projectKeys} onClick={() => createProject()}>
           New project
         </DropdownMenuItem>
         <DropdownMenuSeparator />

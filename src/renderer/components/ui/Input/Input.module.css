@@ -23,7 +23,7 @@
     color: var(--foreground-strong);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     outline: none;
-    transition: box-shadow var(--duration-fast);
+    transition: box-shadow var(--ring-speed);
   }
   .input::placeholder {
     color: var(--placeholder-foreground);
@@ -118,7 +118,7 @@
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
     transition:
       background-color var(--duration-fast),
-      box-shadow var(--duration-fast);
+      box-shadow var(--ring-speed);
   }
   .inline:hover {
     --field-edge: transparent;

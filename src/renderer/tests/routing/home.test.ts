@@ -107,6 +107,14 @@ describe('Home', () => {
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/focus`));
   });
 
+  it('takes ↓ on arriving, as every list does: focus goes to its first row', async () => {
+    home(new FakeTasks(TASKS()));
+    await eventually(() => expect(taskRow('Implement PKCE')).toBeDefined());
+    expect(document.activeElement?.closest('[role="row"]')).toBeNull();
+    key(document.body, 'ArrowDown');
+    await eventually(() => expect(document.activeElement?.closest('[role="row"]')).not.toBeNull());
+  });
+
   it('links to All tasks when only overdue tasks are left', async () => {
     const { app } = home(
       new FakeTasks([fakeTask('tsk_late', 'Audit token storage', { dueDate: inDays(-2) })]),

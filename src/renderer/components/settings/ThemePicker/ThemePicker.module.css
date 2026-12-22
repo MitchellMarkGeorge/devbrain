@@ -42,7 +42,7 @@
     width: 100%;
     height: 84px;
     border-radius: var(--radius-lg);
-    transition: box-shadow var(--duration-fast) var(--ease-out);
+    transition: box-shadow var(--ring-speed) var(--ease-out);
   }
   .edge {
     width: calc(100% - 1px);

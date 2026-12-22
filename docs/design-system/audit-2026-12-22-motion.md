@@ -42,6 +42,29 @@ The second step, the motion that was missing, followed in its own branch:
   Base UI gave it no starting style; `EntitySheet` now keeps the `Sheet` mounted, closed. The
   crossfade when a sheet shows another item is not built: see finding 8.
 
+The third and fourth steps were cut to what is worth it, and followed in one branch: from "Trust",
+only undo (5); drafts in create dialogs (6) and the trash's double step (4) are decided against.
+From "Decisions, then parity": keys (19), error states (20) and the focus ring's rule (10); how a
+task opens (7) and the card views' parity (18) are decided against, and feedback after actions
+(17) is left.
+
+- 5, but for events: a project's status, dates, colour and name, and a note's name and project,
+  go on the undo stack as a task's changes do. ⌘Z says what it took back ("Undid: Project status
+  changed"), and says when it couldn't. A toast's Undo closes once ⌘Z has taken its change back.
+  Deleting a local event still has no way back, and Convert to project no undo.
+- 19, in part: ⌘[ and ⌘] step back and forward through the history, wherever focus is, and the
+  title bar's arrows name them in their tooltips; New project is ⇧P (P alone is a row's project),
+  shown in the New menu and the empty state; Home's task list is ambient, so ↓ and J work on
+  arriving. Not done: keys on detail pages and in Trash, and the patchy or hard-coded hints.
+- 20, in part: a sheet whose item can't be read shows a `LoadError` with Retry, as a page does;
+  a group whose read failed stays in the tasks', notes' and projects' grouped lists, saying so
+  with its own Retry, where notes and projects dropped it. Home's and Search's hand-rolled error
+  states are as they were.
+- 10, the rule: every control's ring appears at once and fades as focus leaves, as `Button`'s
+  did. The ring's `box-shadow` transition takes `--ring-speed`, 0ms on the focused element
+  (measured by tabbing through Settings, the board and the notes' cards: 11 kinds of control,
+  none fading in). The ring's weight on rows (1px or 2px) is as it was.
+
 Everything else is open.
 
 **How it was done.**
@@ -238,6 +261,9 @@ local copies. Red should mean data is lost. And "Deleted forever" toasts follow 
 
 ### 5. Undo is tasks-only, and ⌘Z says nothing (high; read)
 
+**Fixed, but for events** (see the top): a deleted local event and Convert to project are as
+below.
+
 - A task's status, priority, due date and project push an undo entry
   (`features/tasks/hooks/use-task-actions.ts:143`). The same edits on projects and notes push none
   (`features/projects/hooks/use-project-actions.ts:67-110`,
@@ -314,6 +340,8 @@ in the app. Let the title snap; move the box on `ease-move`, as the tokens say f
 size.
 
 ### 10. Focus rings (medium; read, measured on pills)
+
+**Fixed, but for the rows' ring weight** (see the top).
 
 The spec: the ring appears at once. In practice there are three behaviours:
 
@@ -429,6 +457,9 @@ None is large. Together they are what "consistent" means at this level. Most are
 
 ### 19. Keys (medium; read)
 
+**Fixed in part** (see the top): Back and Forward, New project, and Home's list. The last two
+bullets below are open.
+
 - **No Back or Forward shortcut**, in an app where every sheet opened and closed is a history
   entry. Add ⌘[ and ⌘] (Alt+← and → elsewhere) and show them in the buttons' tooltips.
 - **New project is registered and unbound** (`keyboard/default-keymap.ts:72`), so its empty
@@ -443,6 +474,8 @@ None is large. Together they are what "consistent" means at this level. Most are
   will get wrong.
 
 ### 20. Error states that don't follow the pages' rule (medium; read)
+
+**Fixed, but for Home and Search** (see the top).
 
 - A sheet's failed read is one muted line with no Retry (`sheets/TaskSheet.tsx:84-89`,
   `NoteSheet.tsx:79`, `EventSheet.tsx:148`); pages use `LoadError`.

@@ -39,6 +39,8 @@ export interface GroupedPages<Item> {
   showMore: (id: string) => void;
   /** every group's query, read again (the list's Retry) */
   retry: () => void;
+  /** one group's query, read again (that group's own Retry, when only it failed) */
+  retryGroup: (id: string) => void;
 }
 
 /**
@@ -109,5 +111,6 @@ export function useGroupedPages<Item>(
     onSeen,
     showMore,
     retry: () => results.forEach((result) => void result.refetch()),
+    retryGroup: (id) => void results[groups.findIndex((group) => group.id === id)]?.refetch(),
   };
 }

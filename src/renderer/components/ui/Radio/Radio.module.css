@@ -27,7 +27,7 @@
     outline: none;
     transition:
       background-color var(--duration-fast),
-      box-shadow var(--duration-fast);
+      box-shadow var(--ring-speed);
   }
   .radio:hover,
   .radio:focus-visible {

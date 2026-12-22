@@ -5,12 +5,16 @@ import { toast } from '@renderer/components';
 import { ipc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useMoveToTrash } from '@renderer/shared/hooks/use-move-to-trash';
+import { useUndoStack } from '@renderer/keyboard';
 
 /** What an action needs of a note: core's row, or any read that has these. */
 export interface NoteRef {
   id: NoteId;
   title: string;
   favoritedAt?: Date | null;
+  // the project a move takes it from, so ⌘Z can put it back: a listed row and the note's page
+  // have it; a read without it makes the move one ⌘Z can't take back
+  projectId?: ProjectId | null;
 }
 
 /**
@@ -26,7 +30,8 @@ export type NoteLink =
  * What the notes pages do to notes, on one note or a selection. Core has no bulk routes for
  * notes, so a selection's change runs one note at a time, in order, and stops at the first that
  * fails; the error toast says how many were changed before it. The calls' `changed` refetches
- * every read that shows the notes, so none of them is optimistic.
+ * every read that shows the notes, so none of them is optimistic. Renaming a note and moving
+ * notes to a project go on the app's undo stack, so ⌘Z takes them back.
  */
 export interface NoteActions {
   rename(note: NoteRef, title: string): void;
@@ -55,6 +60,7 @@ const noun = (notes: readonly NoteRef[]) =>
 export function useNoteActions(): NoteActions {
   const showError = useMutationErrorToast();
   const moveToTrash = useMoveToTrash();
+  const undoStack = useUndoStack();
   return useMemo(() => {
     const run = (call: Promise<unknown>, action: string) =>
       call.catch((error: unknown) => showError(error, action));
@@ -71,23 +77,47 @@ export function useNoteActions(): NoteActions {
           } catch (error) {
             const done = index > 0 ? ` (${index} of ${notes.length} were changed)` : '';
             showError(error, `${action}${done}`);
-            return;
+            return false;
           }
         }
+        return true;
       })();
     const setFavorite = (notes: readonly NoteRef[], favorite: boolean) =>
       each(notes, `Couldn’t ${favorite ? 'favorite' : 'unfavorite'} ${noun(notes)}`, (note) =>
         ipc.notes.setFavorite.mutate({ id: note.id, favorite }),
       );
     return {
-      rename: (note, title) =>
-        run(ipc.notes.update.mutate({ id: note.id, title }), 'Couldn’t rename the note'),
+      rename: (note, title) => {
+        const before = note.title;
+        ipc.notes.update.mutate({ id: note.id, title }).then(
+          () =>
+            undoStack.push({
+              label: 'Note renamed',
+              undo: () => ipc.notes.update.mutate({ id: note.id, title: before }).then(() => {}),
+            }),
+          (error: unknown) => showError(error, 'Couldn’t rename the note'),
+        );
+      },
       setFavorite,
       toggleFavorite: (notes) => setFavorite(notes, !notes.every((note) => note.favoritedAt)),
-      setProject: (notes, projectId) =>
-        each(notes, `Couldn’t move ${noun(notes)}`, (note) =>
+      setProject: (notes, projectId) => {
+        const before = notes.map((note) => ({ id: note.id, projectId: note.projectId }));
+        void each(notes, `Couldn’t move ${noun(notes)}`, (note) =>
           ipc.notes.update.mutate({ id: note.id, projectId }),
-        ),
+        ).then((moved) => {
+          // every note moved, and each from a project this knows: ⌘Z puts them back
+          if (!moved || !before.every((note) => note.projectId !== undefined)) return;
+          undoStack.push({
+            label: notes.length === 1 ? 'Note moved' : `${notes.length} notes moved`,
+            undo: () =>
+              Promise.all(
+                before.map((note) =>
+                  ipc.notes.update.mutate({ id: note.id, projectId: note.projectId }),
+                ),
+              ).then(() => {}),
+          });
+        });
+      },
       setLink: (note, link) =>
         run(
           ipc.notes.update.mutate({
@@ -120,5 +150,5 @@ export function useNoteActions(): NoteActions {
       trash: (notes) =>
         moveToTrash(notes.map((note) => ({ id: note.id, title: note.title || 'Untitled' }))),
     };
-  }, [showError, moveToTrash]);
+  }, [showError, moveToTrash, undoStack]);
 }

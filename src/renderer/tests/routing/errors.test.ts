@@ -80,6 +80,67 @@ describe('errors', () => {
     },
   );
 
+  it('shows a sheet’s own error with Retry when its item can’t be read, the page behind it as it was', async () => {
+    const main = mainWithData();
+    main.routes.set('tasks.get', () => {
+      throw FakeMain.error('internal', 'The database is locked');
+    });
+    const app = startApp(main, { url: `/app/${WORK}/tasks?view=board&sheet=tsk_pkce` });
+    await eventually(() =>
+      expect(loadError()?.textContent).toContain('This task couldn’t be loaded'),
+    );
+    // in the sheet, beside the board
+    expect(loadError()!.closest('[data-testid="task-sheet"]')).not.toBeNull();
+    expect(app.text()).toContain('Implement PKCE flow');
+    main.routes.delete('tasks.get');
+    click(byText(loadError()!, 'button', 'Retry'));
+    await eventually(() => expect(loadError()).toBeNull());
+    await eventually(() =>
+      expect(document.querySelector('[data-testid="task-sheet"]')?.textContent).toContain(
+        'Implement PKCE flow',
+      ),
+    );
+  });
+
+  it('says a sheet’s item was deleted, with Close and nothing to retry', async () => {
+    const main = mainWithData();
+    main.routes.set('tasks.get', () => {
+      throw FakeMain.error('not_found', 'Task not found');
+    });
+    const app = startApp(main, { url: `/app/${WORK}/tasks?view=board&sheet=tsk_pkce` });
+    const gone = () => document.querySelector<HTMLElement>('[data-testid="sheet-gone"]');
+    await eventually(() => expect(gone()?.textContent).toContain('This task was deleted'));
+    // not an error to retry
+    expect(loadError()).toBeNull();
+    expect(byText(gone()!, 'button', 'Retry')).toBeNull();
+    click(byText(gone()!, 'button', 'Close'));
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks?view=board`));
+  });
+
+  it('keeps a group whose read failed, saying so with its own Retry, not a shorter list', async () => {
+    const main = mainWithData();
+    // one group's read fails, every time it is tried; the others answer
+    let failing: string | undefined;
+    main.routes.set('projects.list', (args) => {
+      const group = JSON.stringify(args);
+      failing ??= group;
+      if (group === failing) throw FakeMain.error('internal', 'The database is locked');
+      return [{ items: [], nextCursor: null }, []];
+    });
+    const app = startApp(main, { url: `/app/${WORK}/projects?status=all` });
+    const groupError = () =>
+      document.querySelector<HTMLElement>('[data-testid="group-load-error"]');
+    await eventually(() =>
+      expect(groupError()?.textContent).toContain('These projects couldn’t be loaded'),
+    );
+    // the list, not the page's error: only that group failed
+    expect(loadError()).toBeNull();
+    expect(app.container.querySelectorAll('[data-testid="group-load-error"]')).toHaveLength(1);
+    main.routes.delete('projects.list');
+    click(byText(groupError()!, 'button', 'Retry'));
+    await eventually(() => expect(groupError()).toBeNull());
+  });
+
   it('shows Choose workspace’s error in its shell when the workspaces can’t be read', async () => {
     const main = new FakeMain([workspace(WORK, 'Work')]);
     const app = startApp(main, { url: '/onboarding' });

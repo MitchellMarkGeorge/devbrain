@@ -1,3 +1,5 @@
+import { SheetGone } from './SheetGone';
+import { LoadError } from '@renderer/shared/components/LoadError';
 import { useState, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { Editor } from '@tiptap/react';
@@ -77,11 +79,17 @@ export function NoteSheet({ noteId, created = false, sheet }: NoteSheetProps) {
         {note ? (
           <NoteSheetBody key={note.id} note={note} created={created} sheet={sheet} />
         ) : query.isError ? (
-          <Text tone="muted">
-            {ipcErrorCode(query.error) === 'not_found'
-              ? 'This note was deleted.'
-              : 'This note couldn’t be loaded.'}
-          </Text>
+          ipcErrorCode(query.error) === 'not_found' ? (
+            <SheetGone noun="note" onClose={() => sheet.close()} />
+          ) : (
+            // as a page's failed read: why, and Retry, which reads the note again
+            <LoadError
+              placement="inline"
+              title="This note couldn’t be loaded"
+              onRetry={() => void query.refetch()}
+              retrying={query.isFetching}
+            />
+          )
         ) : (
           <SheetBodySkeleton note />
         )}

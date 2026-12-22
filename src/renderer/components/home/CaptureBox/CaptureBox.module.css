@@ -20,10 +20,11 @@
     background: var(--capture-fill);
     backdrop-filter: blur(24px) saturate(1.4);
     box-shadow: var(--shadow-capture);
-    transition: box-shadow var(--duration-fast);
+    transition: box-shadow var(--ring-speed);
   }
   /* while the field has the keyboard, the box takes a field's focus: the accent edge and ring */
   .box:has(.input:focus) {
+    --ring-speed: 0ms;
     box-shadow:
       inset 0 0 0 1px color-mix(in oklab, var(--accent) 80%, transparent),
       var(--shadow-capture),

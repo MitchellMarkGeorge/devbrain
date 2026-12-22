@@ -20,7 +20,7 @@
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
     resize: vertical;
     outline: none;
-    transition: box-shadow var(--duration-fast);
+    transition: box-shadow var(--ring-speed);
   }
   .textarea::placeholder {
     color: var(--placeholder-foreground);

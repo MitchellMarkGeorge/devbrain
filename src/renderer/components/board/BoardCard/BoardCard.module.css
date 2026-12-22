@@ -23,7 +23,7 @@
     cursor: pointer;
     transition:
       background-color var(--duration-fast),
-      box-shadow var(--duration-fast),
+      box-shadow var(--ring-speed),
       translate var(--duration-fast),
       opacity var(--duration-fast),
       scale var(--duration-medium) var(--ease-move),

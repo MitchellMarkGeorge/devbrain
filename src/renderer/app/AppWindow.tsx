@@ -4,8 +4,17 @@ import { DevBrainUnavailable } from './Root';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { trpc } from '@renderer/ipc';
-import { defaultKeymap, KeyboardProvider } from '@renderer/keyboard';
+import { toast } from '@renderer/components';
+import { defaultKeymap, KeyboardProvider, type Undoable } from '@renderer/keyboard';
 import { applyThemeSetting } from './theme';
+
+// ⌘Z changes something that may be off screen (a task back on another view, a note back in its
+// project), and nothing else says it did: a short toast names what was taken back
+const sayUndone = (entry: Undoable) => toast({ title: `Undid: ${entry.label}` });
+const sayUndoFailed = (error: unknown) => {
+  console.error('Undo failed:', error);
+  toast({ tone: 'error', title: 'Couldn’t undo the last change' });
+};
 
 /**
  * What the window draws, inside its providers (main.tsx, and the routing tests' harness): the
@@ -31,7 +40,7 @@ export function AppWindow({
   }, [theme]);
 
   return devBrainAvailable ? (
-    <KeyboardProvider keymap={defaultKeymap}>
+    <KeyboardProvider keymap={defaultKeymap} onUndone={sayUndone} onUndoError={sayUndoFailed}>
       <RouterProvider router={router} />
     </KeyboardProvider>
   ) : (

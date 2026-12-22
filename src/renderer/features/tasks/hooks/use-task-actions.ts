@@ -15,6 +15,7 @@ import { ipc } from '@renderer/ipc';
 import { mutationErrorCopy, useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useMoveToTrash } from '@renderer/shared/hooks/use-move-to-trash';
 import { useCommandShortcut, useUndoStack, type Undoable } from '@renderer/keyboard';
+import { showUndoToast } from '@renderer/shared/lib/undo-toast';
 import { leavesView } from '../lib/leaves-view';
 import { TasksSearchContextOrNull } from './use-tasks-search';
 import { isSynced, patchTaskInCaches, type TaskPatch } from '../api/queries';
@@ -132,28 +133,19 @@ export function useTaskActions(): TaskActions {
       }
       if (!undo) return;
       // ⌘Z takes it back wherever it was made
+      // an undo that fails throws, for whoever asked for it (⌘Z, the toast's Undo) to say so
       const entry: Undoable = {
         label: undo.label,
-        undo: () =>
-          undo.restore().then(
-            () => undefined,
-            (error: unknown) => showError(error, 'Couldn’t undo the change'),
-          ),
+        undo: () => undo.restore().then(() => undefined),
       };
       undoStack.push(entry);
       // the row left the view it was changed in: say so, with Undo; one that stays shows it itself
       if (view && leavesView(view.resolved, patch, view.project)) {
-        toast({
-          tone: 'success',
+        showUndoToast(undoStack, entry, {
           title: undo.label,
           description: tasks.length === 1 ? tasks[0].title : `${tasks.length} tasks`,
-          action: {
-            label: 'Undo',
-            keys: undoKeys,
-            onClick: () => {
-              undoStack.take(entry).catch(() => {});
-            },
-          },
+          keys: undoKeys,
+          onError: (error) => showError(error, 'Couldn’t undo the change'),
         });
       }
     }

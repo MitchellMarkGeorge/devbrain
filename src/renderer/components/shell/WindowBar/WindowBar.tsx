@@ -177,6 +177,16 @@ export interface HistoryControlsProps extends ComponentPropsWithoutRef<'div'> {
  * Back and forward: two 28px muted icon buttons, 4px apart, on the `WorkspaceShell`'s history
  * unless given handlers. The shell puts them before its search field, in the title bar's middle.
  */
+// a button's name with its keys after it, as the sidebar toggle's tooltip; the name alone with none
+const withKeys = (label: string, keys: string) =>
+  keys ? (
+    <>
+      {label} <span className={styles.key}>{keys}</span>
+    </>
+  ) : (
+    label
+  );
+
 export const HistoryControls = forwardRef<HTMLDivElement, HistoryControlsProps>(
   function HistoryControls(
     { onBack, onForward, canGoBack, canGoForward, className, ...props },
@@ -189,6 +199,7 @@ export const HistoryControls = forwardRef<HTMLDivElement, HistoryControlsProps>(
           tone="muted"
           icon={ArrowLeft}
           label="Back"
+          tooltip={withKeys('Back', shell.backKeys)}
           disabled={!(canGoBack ?? shell.canGoBack)}
           onClick={onBack ?? shell.onBack}
         />
@@ -196,6 +207,7 @@ export const HistoryControls = forwardRef<HTMLDivElement, HistoryControlsProps>(
           tone="muted"
           icon={ArrowRight}
           label="Forward"
+          tooltip={withKeys('Forward', shell.forwardKeys)}
           disabled={!(canGoForward ?? shell.canGoForward)}
           onClick={onForward ?? shell.onForward}
         />

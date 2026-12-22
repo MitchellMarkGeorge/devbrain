@@ -1,0 +1,12 @@
+/* A failed group's line. See docs/design-system/components/GroupLoadError.md */
+@layer components {
+  /* a failed group's line, where its rows would start: in line with a row's title, then Retry */
+  .row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--row-height);
+    /* in from the row's edge as a row's status icon is: past the checkbox strip (32px) */
+    padding: 0 var(--space-3) 0 calc(var(--space-8) + var(--space-1));
+  }
+}

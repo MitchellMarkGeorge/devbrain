@@ -1,6 +1,7 @@
 // The lists components. One line per folder in this directory; keep it sorted.
 export * from './DraftTaskRow';
 export * from './GroupHeading';
+export * from './GroupLoadError';
 export * from './LinkedTaskRow';
 export * from './ListRow';
 export * from './ListToolbar';

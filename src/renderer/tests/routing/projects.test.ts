@@ -255,6 +255,35 @@ describe('a project row’s menu', () => {
         { id: auth.id, status: ProjectStatus.ON_HOLD },
       ]),
     );
+
+    // ⌘Z takes each back, newest first, and says which: the row may not show the change
+    const undo = () =>
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'z', metaKey: true, bubbles: true, cancelable: true }),
+      );
+    // once the menu has closed and the write has answered (its undo is on the stack by then)
+    await eventually(() => expect(document.querySelector('[role="menu"]')).toBeNull());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    undo();
+    await eventually(() =>
+      expect(main.callsTo('projects.updateStatus').map((call) => call.input)).toEqual([
+        { id: auth.id, status: ProjectStatus.ON_HOLD },
+        { id: auth.id, status: auth.status },
+      ]),
+    );
+    await eventually(() =>
+      expect(document.body.textContent).toContain('Undid: Project status changed'),
+    );
+    undo();
+    await eventually(() =>
+      expect(main.callsTo('projects.update').map((call) => call.input)).toEqual([
+        { id: auth.id, dueDate: todayString() },
+        { id: auth.id, dueDate: auth.dueDate },
+      ]),
+    );
+    await eventually(() =>
+      expect(document.body.textContent).toContain('Undid: Project due date changed'),
+    );
   });
 });
 

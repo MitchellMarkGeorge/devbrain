@@ -25,6 +25,19 @@
     }
   }
 
+  /*
+   * The focus ring appears at once, and fades as focus leaves (motion.md). A control draws its
+   * ring in its `box-shadow`, which it also transitions for its hover's edge: it gives that
+   * transition `--ring-speed`, which is the hover's 100ms everywhere but on the element keyboard
+   * focus is on. One that shows its ring for a field inside it sets `--ring-speed: 0ms` itself.
+   */
+  html {
+    --ring-speed: var(--duration-fast);
+  }
+  :focus-visible {
+    --ring-speed: 0ms;
+  }
+
   /* The design system's text: 13px on 20px, not the reset's line-height: 1.5 */
   html,
   body {

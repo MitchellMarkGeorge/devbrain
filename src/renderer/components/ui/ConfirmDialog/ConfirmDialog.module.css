@@ -47,7 +47,7 @@
       inset 0 0 0 1px var(--card-edge),
       var(--shadow-control);
     cursor: pointer;
-    transition: box-shadow var(--duration-fast);
+    transition: box-shadow var(--ring-speed);
   }
   .card:hover {
     --card-edge: var(--control-edge-hover);

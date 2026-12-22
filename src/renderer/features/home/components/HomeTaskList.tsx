@@ -68,6 +68,8 @@ export function HomeTaskList({
   return (
     <KeyScope
       name="list"
+      // ambient, as every page's list: ↓ and J work on arriving at Home, on its first list
+      ambient
       commands={keys}
       role="grid"
       aria-label={label}

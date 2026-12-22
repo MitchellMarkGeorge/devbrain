@@ -37,6 +37,10 @@ export interface KeyboardProviderProps {
   platform?: Platform;
   /** a command that threw or rejected; `console.error` by default */
   onError?: (error: unknown, command: Command) => void;
+  /** the undo key took a change back: the app says which, as nothing else shows it did */
+  onUndone?: (entry: Undoable) => void;
+  /** the undo key's change couldn't be taken back; `console.error` by default */
+  onUndoError?: (error: unknown) => void;
   children?: ReactNode;
 }
 
@@ -44,7 +48,19 @@ export interface KeyboardProviderProps {
  * The keyboard layer: the command registry, the undo stack and the dispatcher listening on the
  * window. Mount one, around the app.
  */
-export function KeyboardProvider({ keymap, platform, onError, children }: KeyboardProviderProps) {
+export function KeyboardProvider({
+  keymap,
+  platform,
+  onError,
+  onUndone,
+  onUndoError,
+  children,
+}: KeyboardProviderProps) {
+  // the latest of each, for the undo command registered once
+  const undoHandlers = useRef({ onUndone, onUndoError });
+  useEffect(() => {
+    undoHandlers.current = { onUndone, onUndoError };
+  });
   const framePlatform = usePlatform();
   const activePlatform = platform ?? framePlatform;
   const [core] = useState(() => {
@@ -71,7 +87,16 @@ export function KeyboardProvider({ keymap, platform, onError, children }: Keyboa
           title: 'Undo',
           scope: 'global',
           run: (ctx) => {
-            ctx.undoStack.undo().catch((error: unknown) => console.error('Undo failed:', error));
+            ctx.undoStack.undo().then(
+              (entry) => {
+                if (entry) undoHandlers.current.onUndone?.(entry);
+              },
+              (error: unknown) => {
+                const { onUndoError: report } = undoHandlers.current;
+                if (report) report(error);
+                else console.error('Undo failed:', error);
+              },
+            );
           },
           enabled: (ctx) => ctx.undoStack.size > 0,
         },
