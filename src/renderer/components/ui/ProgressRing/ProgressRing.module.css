@@ -13,6 +13,22 @@
     fill: none;
     stroke: var(--progress-ring-color, var(--status-in-progress));
     stroke-linecap: round;
-    transition: stroke-dashoffset var(--duration-normal) var(--ease-out);
+    transition: stroke-dashoffset var(--duration-medium) var(--ease-move);
+  }
+  .indicator[data-empty] {
+    visibility: hidden;
+  }
+  /*
+   * A page's one large ring sweeps up from empty as it is first drawn, in twice `duration-slow`
+   * (500ms): longer than anything else moves, as it goes most of the way round and nothing waits
+   * for it. Under reduced motion the duration is 0, so it is simply there.
+   */
+  .indicator[data-fill-in] {
+    animation: fill-in calc(var(--duration-slow) * 2) var(--ease-surface);
+  }
+  @keyframes fill-in {
+    from {
+      stroke-dashoffset: var(--progress-ring-length);
+    }
   }
 }

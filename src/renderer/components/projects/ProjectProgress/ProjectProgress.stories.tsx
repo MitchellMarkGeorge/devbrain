@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Button } from '../../ui/Button';
 import { ProjectProgress, type ProjectProgressProps } from './ProjectProgress';
 
 const stats = (
@@ -38,3 +40,29 @@ export const AllCompleted: Story = { args: { stats: stats(12, 0, 0) } };
 
 /** Three digit counts fit beside the ring in the rail's width. */
 export const LargeCounts: Story = { args: { stats: stats(128, 14, 106) } };
+
+/** The ring sweeps up as it is drawn (Replay), and moves on as a task is completed. */
+export const Motion: Story = {
+  render: function MotionStory() {
+    const [completed, setCompleted] = useState(3);
+    const [run, setRun] = useState(0);
+    return (
+      <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
+        <ProjectProgress
+          key={run}
+          stats={stats(completed, 2, Math.max(7 - (completed - 3), 0))}
+          onOpenStatus={() => {}}
+        />
+        <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+          <Button onClick={() => setRun(run + 1)}>Replay</Button>
+          <Button onClick={() => setCompleted(completed === 10 ? 0 : completed + 1)}>
+            Complete a task
+          </Button>
+        </div>
+      </div>
+    );
+  },
+};
+
+/** Under reduced motion the ring is simply there, at its value. */
+export const ReducedMotion: Story = { ...Motion, globals: { motion: 'reduce' } };

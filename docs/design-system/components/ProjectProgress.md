@@ -8,3 +8,4 @@ How far along a project is, in the rail beside its Overview (`ProjectRail`, unde
 - **Not in it:** the overdue tasks, which are among the counts above, so the rail gives them a row of their own under it, only when there are some.
 - Props: `stats`, core's `ProjectStats` (`numOfCompleted`, `numOfInProgress`, `numOfNotStarted`, `totalTasks`), of a project with tasks: with none the rail says "No tasks" instead.
 - In a narrow window there is no rail, and progress is the pill "3 of 12 · 25%" (`PropertyRow`).
+- **Motion:** the ring sweeps up from empty as the page draws it, in 500ms (twice `duration-slow`) on `ease-surface`; the percent and the rows are there at once. As tasks are completed it moves to its new value in `duration-medium` on `ease-move`. Under reduced motion neither moves. Stories **Motion** and **Reduced motion**.

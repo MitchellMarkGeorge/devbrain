@@ -23,7 +23,7 @@ export interface ProjectProgressProps {
  * How far along a project is, in its page's rail: a 64px ring with the percent completed in it,
  * beside a row per status ("3 completed", "2 in progress", "7 not started"), each opening its
  * tasks. A status with no tasks has no row, but Completed always has: at zero it says why the ring
- * is empty.
+ * is empty. The ring sweeps up as it is first drawn, and moves as tasks are completed.
  */
 export function ProjectProgress({ stats, onOpenStatus }: ProjectProgressProps) {
   const { numOfCompleted: completed, totalTasks: total } = stats;
@@ -41,6 +41,7 @@ export function ProjectProgress({ stats, onOpenStatus }: ProjectProgressProps) {
           size={64}
           stroke={5}
           color="var(--status-completed)"
+          fillIn
         />
         <span className={styles.percent}>{percentOf(completed, total)}%</span>
       </div>
