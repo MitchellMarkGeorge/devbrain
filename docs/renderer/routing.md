@@ -351,7 +351,7 @@ drawn, with Retry, and the page around it stays.**
   an old link) is drawn as a page's not-found, in the sheet's body (`SheetGone`): "This task was
   deleted", with Close and nothing to retry.
 - **A group of a grouped list** whose read failed stays in the list, its heading over a line saying
-  so with its own Retry (`GroupLoadError`, `useGroupedPages`' `retryGroup`), which reads that group
+  so with its own Retry (`GroupLoadError` in `components/lists`, `useGroupedPages`' `retryGroup`), which reads that group
   alone. Left out, the list would only look shorter. When every group fails, the list's own error
   replaces them.
 - **Retry reads what failed again,** and only that (the query's `refetch`), not every loader on

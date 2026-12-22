@@ -1,4 +1,4 @@
-import { GroupLoadError } from '@renderer/shared/components/GroupLoadError';
+import { GroupLoadError } from '@renderer/components';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Calendar, Alert, None, Projects } from '@renderer/components/ui/icons';

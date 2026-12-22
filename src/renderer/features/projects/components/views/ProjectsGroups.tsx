@@ -1,4 +1,4 @@
-import { GroupLoadError } from '@renderer/shared/components/GroupLoadError';
+import { GroupLoadError } from '@renderer/components';
 import { useGroupedPages } from '@renderer/shared/hooks/use-grouped-pages';
 import {
   Button,

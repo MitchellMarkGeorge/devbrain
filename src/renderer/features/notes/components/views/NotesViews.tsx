@@ -1,4 +1,4 @@
-import { GroupLoadError } from '@renderer/shared/components/GroupLoadError';
+import { GroupLoadError } from '@renderer/components';
 import { useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { NoteListItem } from '@common/types';

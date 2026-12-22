@@ -1,4 +1,5 @@
-import { Button, Text } from '@renderer/components';
+import { Button } from '../../ui/Button';
+import { Text } from '../../layout/Text';
 import styles from './GroupLoadError.module.css';
 
 export interface GroupLoadErrorProps {
@@ -11,10 +12,9 @@ export interface GroupLoadErrorProps {
 }
 
 /**
- * A group of a grouped list whose read failed, in its footer under its heading: what couldn't be
+ * A group of a grouped list whose read failed, as its footer under its heading: what couldn't be
  * loaded, and Retry, which reads that group again. The group stays in the list, so a failure
- * never reads as a shorter list (docs/renderer/routing.md, "Errors"). The rest of the list is as
- * it was.
+ * never reads as a shorter list. See docs/design-system/components/GroupLoadError.md
  */
 export function GroupLoadError({ noun, onRetry, retrying = false }: GroupLoadErrorProps) {
   return (
