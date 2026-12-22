@@ -197,7 +197,8 @@ export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksB
     openPicker: setPicker,
   });
 
-  if (columns.every((column) => column.query.isPending)) {
+  // no column at all (the Status filter leaves none of the view's) is empty, not loading
+  if (columns.length > 0 && columns.every((column) => column.query.isPending)) {
     return <TasksBoardLoading columns={columns.length} />;
   }
   if (columns.some((column) => column.query.isError)) {
