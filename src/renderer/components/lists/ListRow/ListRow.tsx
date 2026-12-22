@@ -126,7 +126,9 @@ export const ListRow = forwardRef<HTMLDivElement, ListRowProps>(function ListRow
       data-muted={muted ? '' : undefined}
       data-leaving={leaving ? '' : undefined}
       data-entering={entering ? '' : undefined}
-      aria-hidden={leaving || undefined}
+      // out of reach while it leaves: not focusable, not clickable, not read. `inert`, not
+      // `aria-hidden`, which may not hide the element focus is in (React 18 passes it as it is)
+      {...(leaving ? { inert: '' } : null)}
       onTransitionEnd={(event) => {
         onTransitionEnd?.(event);
         handleLeft(event);

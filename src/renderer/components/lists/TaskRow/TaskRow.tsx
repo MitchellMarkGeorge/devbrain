@@ -517,7 +517,9 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
       data-leaving={leaving ? '' : undefined}
       data-beat={beat && isClosed(status) ? '' : undefined}
       data-entering={entering ? '' : undefined}
-      aria-hidden={leaving || undefined}
+      // out of reach while it leaves: not focusable, not clickable, not read. `inert`, not
+      // `aria-hidden`, which may not hide the element focus is in (React 18 passes it as it is)
+      {...(leaving ? { inert: '' } : null)}
       data-menu-open={(menuOpen || priorityMenuOpen) && !synced ? '' : undefined}
       className={cn(taskRowVariants({ compact }), tree && styles.nested, className)}
       style={tree ? { ...style, ['--depth' as string]: tree.depth } : style}

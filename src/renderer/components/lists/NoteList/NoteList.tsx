@@ -19,6 +19,7 @@ import { cn } from '../../lib/cn';
 import { paddingBefore, useVirtualList } from '../../lib/virtual';
 import { SIZE, SPACING } from '@renderer/styles/tokens';
 import { rowWithFocus, useRangeSelection } from '../../lib/selection';
+import { useFocusOffLeavingRow } from '../../lib/use-leaving';
 import { ScrollArea } from '../../ui/ScrollArea';
 import type { OpenableEntity } from '../../entities/EntityPill';
 import { NoteRow, type NoteRowData } from '../NoteRow';
@@ -267,6 +268,14 @@ function NoteListInner<Note extends NoteListRow>(
     if (row) row.focus({ preventScroll: true });
     else pendingFocus.current = id;
   }
+
+  // a row that starts leaving with focus on it hands focus to the nearest row that stays
+  useFocusOffLeavingRow(
+    leaving,
+    notes.map((item) => item.id),
+    rows,
+    focusNote,
+  );
 
   // the row with focus now, read from the DOM, as a key can come before its focus has rendered;
   // else the row chosen before

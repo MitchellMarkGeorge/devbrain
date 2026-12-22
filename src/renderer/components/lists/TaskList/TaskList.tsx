@@ -17,6 +17,7 @@ import { paddingBefore, useVirtualList } from '../../lib/virtual';
 import { SIZE, SPACING } from '@renderer/styles/tokens';
 import { SelectionBar } from '../SelectionBar';
 import { rowWithFocus, useRangeSelection } from '../../lib/selection';
+import { useFocusOffLeavingRow } from '../../lib/use-leaving';
 import { ScrollArea } from '../../ui/ScrollArea';
 import type { PickableStatus } from '../../entities/StatusMenu';
 import type { SettablePriority } from '@common/types';
@@ -410,6 +411,8 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
 
   // the task rows' ids in order, for selecting ranges (a Shift-click, Shift+↓)
   const taskIds = taskEntries.map((index) => entries[index].id);
+  // a row that starts leaving with focus on it hands focus to the nearest row that stays
+  useFocusOffLeavingRow(leaving, taskIds, rows, focusTask);
   const range = useRangeSelection([taskIds], selected, setSelected);
 
   const taskAt = (index: number) => {

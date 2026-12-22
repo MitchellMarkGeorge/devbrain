@@ -19,6 +19,7 @@ import { cn } from '../../lib/cn';
 import { paddingBefore, useVirtualList } from '../../lib/virtual';
 import { SIZE, SPACING } from '@renderer/styles/tokens';
 import { rowWithFocus, useRangeSelection } from '../../lib/selection';
+import { useFocusOffLeavingRow } from '../../lib/use-leaving';
 import { ScrollArea } from '../../ui/ScrollArea';
 import { ProjectRow, type ProjectRowData } from '../ProjectRow';
 import { ItemContextMenu } from '../../ui/ContextMenu';
@@ -272,6 +273,14 @@ function ProjectListInner<Project extends ProjectListRow>(
     if (row) row.focus({ preventScroll: true });
     else pendingFocus.current = id;
   }
+
+  // a row that starts leaving with focus on it hands focus to the nearest row that stays
+  useFocusOffLeavingRow(
+    leaving,
+    projects.map((item) => item.id),
+    rows,
+    focusProject,
+  );
 
   // the row with focus now, read from the DOM, as a key can come before its focus has rendered;
   // else the row chosen before

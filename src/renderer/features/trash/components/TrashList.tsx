@@ -24,6 +24,7 @@ import {
   type TrashRowData,
 } from '@renderer/components';
 import { rowWithFocus, useRangeSelection } from '@renderer/components/lib/selection';
+import { useFocusOffLeavingRow } from '@renderer/components/lib/use-leaving';
 import { paddingBefore, useVirtualList } from '@renderer/components/lib/virtual';
 import type { ListKeyTarget } from '@renderer/keyboard';
 import { SIZE, SPACING } from '@renderer/styles/tokens';
@@ -129,6 +130,14 @@ export const TrashList = forwardRef<TrashListHandle, TrashListProps>(function Tr
     if (row) row.focus({ preventScroll: true });
     else pendingFocus.current = id;
   }
+
+  // a row that starts leaving with focus on it hands focus to the nearest row that stays
+  useFocusOffLeavingRow(
+    leaving,
+    items.map((item) => item.id),
+    rows,
+    focusRow,
+  );
 
   // the row with focus now, read from the DOM, as a key can come before its focus has rendered;
   // else the row chosen before

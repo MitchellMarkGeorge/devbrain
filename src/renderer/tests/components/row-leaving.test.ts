@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, createElement } from 'react';
+import { act, createElement, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { ListRow } from '@renderer/components/lists/ListRow';
+import { useFocusOffLeavingRow } from '@renderer/components/lib/use-leaving';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -44,7 +45,9 @@ describe('a leaving row', () => {
     render(false, onLeft);
     render(true, onLeft);
     expect(row().hasAttribute('data-leaving')).toBe(true);
-    expect(row().getAttribute('aria-hidden')).toBe('true');
+    // out of reach, with `inert`: `aria-hidden` may not hide a row that holds focus
+    expect(row().hasAttribute('inert')).toBe(true);
+    expect(row().hasAttribute('aria-hidden')).toBe(false);
     expect(onLeft).not.toHaveBeenCalled();
     endTransition('opacity');
     expect(onLeft).not.toHaveBeenCalled();
@@ -77,5 +80,55 @@ describe('a leaving row', () => {
     const onLeft = vi.fn();
     render(true, onLeft);
     expect(onLeft).toHaveBeenCalled();
+  });
+});
+
+describe('a list whose focused row starts leaving', () => {
+  const IDS = ['a', 'b', 'c'];
+  function List({ leaving }: { leaving: string[] }) {
+    const rows = useRef(new Map<string, HTMLElement>());
+    useFocusOffLeavingRow(leaving, IDS, rows, (id) => rows.current.get(id)?.focus());
+    return createElement(
+      'div',
+      null,
+      IDS.map((id) =>
+        createElement(
+          'div',
+          {
+            key: id,
+            id,
+            tabIndex: -1,
+            ref: (el: HTMLElement | null): void => {
+              if (el) rows.current.set(id, el);
+              else rows.current.delete(id);
+            },
+          },
+          createElement('button', { id: `${id}-status` }),
+        ),
+      ),
+    );
+  }
+  const draw = (leaving: string[]) => act(() => root.render(createElement(List, { leaving })));
+  const focused = () => document.activeElement?.id;
+
+  it('moves focus from a control in the row to the next row that stays', () => {
+    draw([]);
+    document.getElementById('b-status')!.focus();
+    draw(['b']);
+    expect(focused()).toBe('c');
+  });
+
+  it('goes to the row before when none follows', () => {
+    draw([]);
+    document.getElementById('c')!.focus();
+    draw(['b', 'c']);
+    expect(focused()).toBe('a');
+  });
+
+  it('leaves focus alone when it is on a row that stays', () => {
+    draw([]);
+    document.getElementById('a')!.focus();
+    draw(['b']);
+    expect(focused()).toBe('a');
   });
 });
