@@ -155,8 +155,20 @@ key outside it fires while it is open (`useConfirm` passes one as `ConfirmDialog
 
 A command that can be taken back returns an `Undoable` (`{ label, undo }`), which goes on the undo
 stack; `app.undo` (⌘Z, registered by the provider) pops it, and a toast's Undo takes back its own
-entry (`undoStack.take(entry)`). `useMoveToTrash` (`shared/hooks`) pushes one and shows the "Moved to
-trash · Undo" toast.
+entry (`undoStack.take(entry)`). An entry's `undo` throws when it fails, for whoever asked to say
+so.
+
+- **⌘Z says what it took back.** The change may be off screen, so the provider reports it
+  (`onUndone`, `onUndoError`) and the app (`AppWindow`) shows "Undid: " and the entry's label, or
+  that the change couldn't be undone. Write a label that reads after "Undid: " and names its kind
+  of item: "Project status changed", "Note renamed".
+- **A toast with Undo** is shown with `showUndoToast` (`shared/lib/undo-toast.ts`): it closes once
+  its entry has left the stack (taken back by ⌘Z, say), so it never offers an Undo that does
+  nothing. `useMoveToTrash` and the tasks' actions use it.
+- **Who pushes:** `useMoveToTrash`; a task's status, priority, due date and project
+  (`useTaskActions`); a project's status, dates, colour and name (`useProjectActions`); a note's
+  name and project (`useNoteActions`); the calendar's moves. A change is undoable only when what
+  it replaced is at hand (the row or page that made it carries the old value).
 
 ## How a key is handled
 

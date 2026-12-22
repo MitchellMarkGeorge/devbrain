@@ -1,12 +1,12 @@
 import { useCallback } from 'react';
 import { isId, type NoteId, type ProjectId, type TaskId } from '@common/ids';
 import type { TrashSelection } from '@common/types';
-import { toast } from '@renderer/components';
 import { ipc } from '@renderer/ipc';
 import { useCommandShortcut, useUndoStack, type Undoable } from '@renderer/keyboard';
 import { useConfirm } from './use-confirm';
 import { useMutationErrorToast } from '../lib/mutation-errors';
 import { TrashPreview } from '../components/TrashPreview';
+import { showUndoToast } from '../lib/undo-toast';
 
 /** What can be moved to the trash: a task, project or note, by its prefixed id. */
 export interface TrashItem {
@@ -91,19 +91,11 @@ export function useMoveToTrash(): (items: readonly TrashItem[]) => Promise<boole
       }
       const entry: Undoable = { label: `Moved ${what} to trash`, undo: () => restore(items) };
       undoStack.push(entry);
-      toast({
-        tone: 'success',
+      showUndoToast(undoStack, entry, {
         title: items.length === 1 ? 'Moved to trash' : `Moved ${what} to trash`,
         description: items.length === 1 ? items[0].title : undefined,
-        action: {
-          label: 'Undo',
-          keys: undoKeys,
-          onClick: () => {
-            undoStack
-              .take(entry)
-              .catch((error: unknown) => showError(error, `Couldn’t restore ${what}`));
-          },
-        },
+        keys: undoKeys,
+        onError: (error) => showError(error, `Couldn’t restore ${what}`),
       });
       return true;
     },

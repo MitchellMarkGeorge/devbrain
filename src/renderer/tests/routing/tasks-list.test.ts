@@ -394,6 +394,21 @@ describe('the list view', () => {
     });
   });
 
+  it('closes the toast once ⌘Z has taken the change back, and says what was undone', async () => {
+    const { main, app } = tasksPage();
+    await eventually(() => expect(row('Plan the launch')).toBeDefined());
+    row('Plan the launch')!.focus();
+    key(row('Plan the launch')!, '3');
+    await eventually(() => expect(byText(document.body, 'button', 'Undo')).not.toBeNull());
+    key(document.activeElement ?? document.body, 'z', { metaKey: true });
+    await eventually(() => expect(main.callsTo('tasks.updateStatus')).toHaveLength(2));
+    // its Undo would do nothing now
+    await eventually(() => expect(byText(document.body, 'button', 'Undo')).toBeNull());
+    await eventually(() =>
+      expect(app.text() + document.body.textContent).toContain('Undid: Completed'),
+    );
+  });
+
   it('says nothing when a change leaves the row in the view, and ⌘Z still takes it back', async () => {
     const { main } = tasksPage();
     await eventually(() => expect(row('Plan the launch')).toBeDefined());

@@ -42,6 +42,17 @@ The second step, the motion that was missing, followed in its own branch:
   Base UI gave it no starting style; `EntitySheet` now keeps the `Sheet` mounted, closed. The
   crossfade when a sheet shows another item is not built: see finding 8.
 
+The third and fourth steps were cut to what is worth it, and followed in one branch: from "Trust",
+only undo (5); drafts in create dialogs (6) and the trash's double step (4) are decided against.
+From "Decisions, then parity": keys (19), error states (20) and the focus ring's rule (10); how a
+task opens (7) and the card views' parity (18) are decided against, and feedback after actions
+(17) is left.
+
+- 5, but for events: a project's status, dates, colour and name, and a note's name and project,
+  go on the undo stack as a task's changes do. ⌘Z says what it took back ("Undid: Project status
+  changed"), and says when it couldn't. A toast's Undo closes once ⌘Z has taken its change back.
+  Deleting a local event still has no way back, and Convert to project no undo.
+
 Everything else is open.
 
 **How it was done.**
@@ -237,6 +248,9 @@ local copies. Red should mean data is lost. And "Deleted forever" toasts follow 
 (`features/trash/hooks/use-trash-actions.tsx:217,254,279`): the row going is the feedback.
 
 ### 5. Undo is tasks-only, and ⌘Z says nothing (high; read)
+
+**Fixed, but for events** (see the top): a deleted local event and Convert to project are as
+below.
 
 - A task's status, priority, due date and project push an undo entry
   (`features/tasks/hooks/use-task-actions.ts:143`). The same edits on projects and notes push none
