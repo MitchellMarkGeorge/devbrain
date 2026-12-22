@@ -272,6 +272,7 @@ and on a hovered row alike. Lines are the last resort (principle 2).
   hides and back in as it docks, and its drawer slides in from the window's left edge; toasts rise
   in from below the window's edge, the stack shifting back on the same curve. The app shell fades
   in as it appears (after the splash), growing from 99%.
+- **The focus ring appears at once,** and fades as focus leaves. A control draws its ring in its `box-shadow`, which it also transitions for its hover's edge, so it gives that transition `--ring-speed` (`box-shadow var(--ring-speed)`), never a duration of its own: `--ring-speed` is `duration-fast` everywhere but on the element keyboard focus is on, where it is 0ms (`styles/base.css`). A container that shows the ring for a field inside it (`CaptureBox`, `ProjectCard`) sets `--ring-speed: 0ms` in its own focus rule.
 - **A press** scales a button, pill or chip to `press-scale` (97%) while it is held.
 - **Completing a task** fills its status glyph from `complete-scale` (60%) in `duration-normal`, wherever it is drawn (`StatusIcon`), as its title greys in `duration-medium`.
 - Under `prefers-reduced-motion` every duration is 0ms, every scale (`press-scale`,

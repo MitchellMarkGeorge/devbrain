@@ -42,7 +42,7 @@
       min-width var(--duration-medium) var(--ease-move),
       max-width var(--duration-medium) var(--ease-move),
       background-color var(--duration-fast),
-      box-shadow var(--duration-fast);
+      box-shadow var(--ring-speed);
   }
   .column[data-folded] {
     flex: 0 0 var(--board-column-folded);

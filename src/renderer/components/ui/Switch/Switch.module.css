@@ -22,7 +22,7 @@
     outline: none;
     transition:
       background-color var(--duration-normal) var(--ease-out),
-      box-shadow var(--duration-fast);
+      box-shadow var(--ring-speed);
   }
   .switch:focus-visible {
     --switch-ring: var(--shadow-focus);

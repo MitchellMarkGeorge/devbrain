@@ -19,7 +19,7 @@
     text-decoration: none;
     cursor: pointer;
     outline: none;
-    transition: box-shadow var(--duration-fast);
+    transition: box-shadow var(--ring-speed);
   }
   /* pointed at, or its right-click menu open */
   .card:hover,
@@ -30,6 +30,7 @@
   }
   .card:focus-visible,
   .card:has(.open:focus-visible) {
+    --ring-speed: 0ms;
     box-shadow:
       inset 0 0 0 1px var(--control-edge-hover),
       var(--shadow-control),

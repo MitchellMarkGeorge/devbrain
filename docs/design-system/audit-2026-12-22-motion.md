@@ -60,6 +60,10 @@ task opens (7) and the card views' parity (18) are decided against, and feedback
   a group whose read failed stays in the tasks', notes' and projects' grouped lists, saying so
   with its own Retry, where notes and projects dropped it. Home's and Search's hand-rolled error
   states are as they were.
+- 10, the rule: every control's ring appears at once and fades as focus leaves, as `Button`'s
+  did. The ring's `box-shadow` transition takes `--ring-speed`, 0ms on the focused element
+  (measured by tabbing through Settings, the board and the notes' cards: 11 kinds of control,
+  none fading in). The ring's weight on rows (1px or 2px) is as it was.
 
 Everything else is open.
 
@@ -336,6 +340,8 @@ in the app. Let the title snap; move the box on `ease-move`, as the tokens say f
 size.
 
 ### 10. Focus rings (medium; read, measured on pills)
+
+**Fixed, but for the rows' ring weight** (see the top).
 
 The spec: the ring appears at once. In practice there are three behaviours:
 

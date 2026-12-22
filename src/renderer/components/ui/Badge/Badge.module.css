@@ -90,7 +90,7 @@
     cursor: pointer;
     transition:
       background-color var(--duration-fast),
-      box-shadow var(--duration-fast),
+      box-shadow var(--ring-speed),
       color var(--duration-fast),
       scale var(--duration-instant) var(--ease-out);
   }
