@@ -19,4 +19,4 @@ New project is written as a page, as its Overview is: `size="document"`, 800px w
 
 **Base UI:** `Dialog` through DevBrain's `DialogContent`; `Switch` for Create more.
 
-**Motion:** opening and closing are `Dialog`'s (rising 8px from 97% in 200ms, leaving in 150ms); Expand and Collapse move the box in `duration-slow` on `ease-surface`. Under reduced motion nothing moves (story `ReducedMotion`).
+**Motion:** opening and closing are `Dialog`'s (rising 8px from 97% in 200ms, leaving in 150ms; its own transition list repeats the quicker exit); Expand and Collapse move the box in `duration-slow` on `ease-surface`. Under reduced motion nothing moves (story `ReducedMotion`).

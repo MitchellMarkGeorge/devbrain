@@ -28,3 +28,8 @@ export const Values: Story = {
     </Stack>
   ),
 };
+
+/** No value: a wait of unknown length, as the splash's. Still under the Motion toolbar's Reduced. */
+export const Indeterminate: Story = {
+  args: { value: null, 'aria-label': 'Opening workspace…' },
+};

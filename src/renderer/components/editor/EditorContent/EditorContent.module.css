@@ -258,7 +258,7 @@
     border: solid currentColor;
     border-width: 0 1.5px 1.5px 0;
     transform: rotate(-45deg);
-    transition: transform var(--duration-fast);
+    transition: transform var(--duration-medium) var(--ease-move);
   }
   .content [data-type='details']:global(.is-open) > button::before {
     transform: rotate(45deg);

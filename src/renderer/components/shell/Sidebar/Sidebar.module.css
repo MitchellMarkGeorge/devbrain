@@ -193,7 +193,7 @@
   .groupAdd {
     opacity: 0;
     transition:
-      transform var(--duration-normal) var(--ease-move),
+      transform var(--duration-medium) var(--ease-move),
       opacity var(--duration-fast) var(--ease-out);
   }
   .group:hover :is(.groupChevron, .groupAdd),

@@ -41,7 +41,7 @@ The three durations and two curves stay. Two durations and one curve are added.
 | ------------------ | ------------------------------------ | ------------------------------------------------------------ |
 | `duration-instant` | 80ms (new)                           | a press                                                      |
 | `duration-fast`    | 100ms                                | hover, exits of overlays, crossfades                         |
-| `duration-normal`  | 150ms                                | overlays arriving, switches, chevrons                        |
+| `duration-normal`  | 150ms                                | overlays arriving, switches                                  |
 | `duration-medium`  | 200ms (new)                          | things that change size in place: thumbs, folds, drops, bars |
 | `duration-slow`    | 250ms                                | sheets, the sidebar, toasts                                  |
 | `ease-out`         | `cubic-bezier(0.16, 1, 0.3, 1)`      | overlays, the selection bar, a card lifted                   |
@@ -59,7 +59,7 @@ The three durations and two curves stay. Two durations and one curve are added.
 | Segmented control, switch                       | the thumb slides; the track's colour fades                                                                     | 150ms `ease-out`     |         |
 | Checkbox strip on a row                         | fades in on hover, focus, selection                                                                            | 100ms                | 100ms   |
 | Menus, pickers, popovers, tooltips, hover cards | grow from the anchor, 96% to full and 4px toward it, as they fade                                              | 150ms `ease-out`     | 100ms   |
-| The calendar's event and task cards             | as a popover, from the clicked block; the block's ring fades in                                                | 150ms `ease-out`     | 100ms   |
+| The calendar's event and task cards             | as a popover, from the clicked block; the block lifts 1px                                                      | 150ms `ease-out`     | 100ms   |
 | "To schedule" while dragging from it            | fades out as the drag starts, back after the drop                                                              | 100ms                | 150ms   |
 | Tooltip delay                                   | 400ms to first show, then instant between neighbours                                                           |                      |         |
 | Dialogs, the command palette                    | the backdrop fades; the dialog rises 8px from 97%                                                              | 200ms `ease-surface` | 150ms   |
@@ -76,11 +76,10 @@ The three durations and two curves stay. Two durations and one curve are added.
 | The sidebar collapsing                          | its column closes; the panel widens with it (as today)                                                         | 250ms `ease-surface` | 250ms   |
 | The calendar stepping a week (or day, month)    | the days slide 12px the way time went as they fade; the new ones come from the other side                      | 150ms `ease-out`     | 100ms   |
 | The calendar changing view                      | crossfade only                                                                                                 | 150ms                |         |
-| Settings: an integration's page and back        | the content crossfades, 8px from the side it came from                                                         | 150ms `ease-out`     |         |
 
 ## What doesn't move
 
-- **Navigating between pages.** A page is there at once: the router keeps the old page until the
+- **Navigating between pages,** Settings' included. A page is there at once: the router keeps the old page until the
   new one's data is ready, so there's never a half-drawn page to hide behind a fade.
 - **Lists reordering** after an edit (a new due date moves a task): the row is simply in its new
   place. Only a drop on the board animates, as you're watching that card.

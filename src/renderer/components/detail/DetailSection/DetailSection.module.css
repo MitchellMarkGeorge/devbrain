@@ -61,7 +61,7 @@
   }
   .chevron {
     color: var(--muted-foreground);
-    transition: transform var(--duration-fast) var(--ease-out);
+    transition: transform var(--duration-medium) var(--ease-move);
   }
   .trigger[data-panel-open] .chevron {
     transform: none;

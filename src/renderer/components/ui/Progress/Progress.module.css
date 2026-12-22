@@ -21,6 +21,35 @@
     background: var(--health-on-track);
     transition: width var(--duration-slow) var(--ease-out);
   }
+  /*
+   * No value (`value={null}`): a wait of unknown length, as the splash's. A third of the bar
+   * travels the track, at a steady speed, for as long as the wait lasts. Under reduced motion, the
+   * system's or the app's (`data-motion`), it holds still: the whole bar, dimmed.
+   */
+  .indicator[data-indeterminate] {
+    width: 33%;
+    animation: travel calc(var(--duration-spin) * 2) linear infinite;
+  }
+  @keyframes travel {
+    from {
+      translate: -100% 0;
+    }
+    to {
+      translate: 300% 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .indicator[data-indeterminate] {
+      width: 100%;
+      opacity: 0.5;
+      animation: none;
+    }
+  }
+  :root[data-motion='reduce'] .indicator[data-indeterminate] {
+    width: 100%;
+    opacity: 0.5;
+    animation: none;
+  }
   .label {
     display: flex;
     justify-content: space-between;

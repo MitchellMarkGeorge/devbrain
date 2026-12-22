@@ -25,4 +25,4 @@ The details panel for a task, an event or a note (shadcn's Sheet), 380px (`sheet
 
 - **Properties** are pills in every sheet (`PropertyRow` for a task and an event, a note's own row): no sheet lists them as named rows. `SheetCard` (a task's note, a note's event) is a rectangle with the field's fill and edge.
 
-**Motion:** docked, its column opens and the page narrows in one move (`WorkspaceShell`), and the sheet slides its last 16px in (`sheet-shift`) in `duration-slow` (250ms) on `ease-surface`, leaving in `duration-medium`. Floating, it slides in from the window's edge over a fading backdrop. Under reduced motion it only appears and goes (story `ReducedMotion`).
+**Motion:** docked, its column opens and the page narrows in one move (`WorkspaceShell`), and the sheet slides its last 16px in (`sheet-shift`) in `duration-slow` (250ms) on `ease-surface`, leaving in `duration-medium`. Floating, it slides in from the window's edge over a fading backdrop, and both leave in `duration-medium`. Under reduced motion it only appears and goes (story `ReducedMotion`).
