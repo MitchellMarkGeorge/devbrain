@@ -44,6 +44,7 @@ import { TASK_STATUS_LABELS } from '../../types';
 import { ScreenFrame } from '../Shell/AppFrame';
 import { DemoHeader, DemoToolbarEnd } from '../../lists/ListToolbar/fixtures';
 import { ProjectCard } from '../../projects/ProjectCard';
+import { ProjectProgress } from '../../projects/ProjectProgress';
 import { SAMPLE_PROJECTS } from '../../projects/ProjectCard/fixtures';
 import { StatusIcon } from '../../entities/StatusIcon';
 
@@ -74,8 +75,8 @@ export const Cards: Story = {
 /**
  * A project's Overview as the app draws it on a wide page, laid out as a task's page: the project
  * as a document (its tile and name, the description, then Up next, Notes and Mentioned in) beside
- * a rail of one Properties list: status, dates, progress (the ring, as its row and card show it),
- * the overdue tasks (only when there are some), then the Linear group. Its tasks are in the Tasks tab.
+ * a rail of its properties (status, dates), its progress (the ring and a row per status, then the
+ * overdue tasks, only when there are some) and where it's synced from. Its tasks are in the Tasks tab.
  */
 export const Overview: Story = {
   render: () => (
@@ -89,40 +90,55 @@ export const Overview: Story = {
         </div>
         <OverviewSections />
       </div>
-      <aside className={page.rail} aria-label="Project details">
-        <PropertyRail>
-          <PropertyGroup label="Properties" heading={false}>
-            <PropertyList layout="stacked">
+      <OverviewRail />
+    </OverviewFrame>
+  ),
+};
+
+/** The rail as the app draws it, flush to the page. */
+function OverviewRail() {
+  return (
+    <aside className={page.rail} aria-label="Project details">
+      <div className={page.railCards}>
+        <PropertyRail density="compact" surface="none">
+          <PropertyGroup label="Properties">
+            <PropertyList values="plain" names="hidden">
               <PropertyField label="Status">{statusPill(ProjectStatus.ACTIVE)}</PropertyField>
-              <PropertyField label="Start">
+              <PropertyField label="Dates">
                 <EntityPill interactive glyph={Calendar}>
-                  Jun 1
+                  Jun 1 → Jul 1
                 </EntityPill>
-              </PropertyField>
-              <PropertyField label="Due">
-                <EntityPill interactive glyph={Calendar}>
-                  Jul 1
-                </EntityPill>
-              </PropertyField>
-              <PropertyField label="Progress">{progressPill}</PropertyField>
-              <PropertyField label="Overdue">{overduePill}</PropertyField>
-            </PropertyList>
-          </PropertyGroup>
-          <PropertyGroup label="Linear" heading={false}>
-            <PropertyList layout="stacked">
-              <PropertyField label="Project">
-                <SourcePill provider="linear">Linear</SourcePill>
-              </PropertyField>
-              <PropertyField label="Synced">
-                <PropertyValue>3m ago</PropertyValue>
               </PropertyField>
             </PropertyList>
           </PropertyGroup>
         </PropertyRail>
-      </aside>
-    </OverviewFrame>
-  ),
-};
+        <PropertyRail density="compact" surface="none">
+          <PropertyGroup label="Progress">
+            <ProjectProgress
+              stats={{
+                numOfCompleted: 3,
+                numOfInProgress: 2,
+                numOfNotStarted: 7,
+                numOfOverdue: 2,
+                totalTasks: 12,
+              }}
+              onOpenStatus={() => {}}
+              onOpenOverdue={() => {}}
+            />
+          </PropertyGroup>
+        </PropertyRail>
+        <PropertyRail density="compact" surface="none">
+          <PropertyGroup label="Synced from Linear">
+            <div className={page.railSource}>
+              <SourcePill provider="linear">Linear</SourcePill>
+              <span className={page.railSourceNote}>3m ago</span>
+            </div>
+          </PropertyGroup>
+        </PropertyRail>
+      </div>
+    </aside>
+  );
+}
 
 /**
  * The Overview on a narrow page (960 wide): no rail; its properties are pill rows under the name,

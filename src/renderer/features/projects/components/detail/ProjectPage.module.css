@@ -139,6 +139,18 @@
   flex-wrap: wrap;
   gap: var(--space-1-5);
 }
+/* the rail's progress: the ring, and a 28px line per status beside it (`ProjectProgress`) */
+.pendingProgress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+.pendingStatuses {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  height: calc(3 * var(--control-md));
+}
 /* the Notes tab's list fills the page's region, the selection bar floating over its bottom */
 .region {
   position: relative;

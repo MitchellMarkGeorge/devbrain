@@ -275,6 +275,7 @@ and on a hovered row alike. Lines are the last resort (principle 2).
 - **The focus ring appears at once,** and fades as focus leaves. A control draws its ring in its `box-shadow`, which it also transitions for its hover's edge, so it gives that transition `--ring-speed` (`box-shadow var(--ring-speed)`), never a duration of its own: `--ring-speed` is `duration-fast` everywhere but on the element keyboard focus is on, where it is 0ms (`styles/base.css`). A container that shows the ring for a field inside it (`CaptureBox`, `ProjectCard`) sets `--ring-speed: 0ms` in its own focus rule.
 - **A press** scales a button, pill or chip to `press-scale` (97%) while it is held.
 - **Completing a task** fills its status glyph from `complete-scale` (60%) in `duration-normal`, wherever it is drawn (`StatusIcon`), as its title greys in `duration-medium`.
+- **Progress** moves to its new value where it is: a `ProgressRing` in `duration-medium` on `ease-move`. A project's page sweeps its one large ring up from empty as it opens (500ms, `ease-surface`), the only thing a page animates in.
 - Under `prefers-reduced-motion` every duration is 0ms, every scale (`press-scale`,
   `complete-scale`, `overlay-scale`, `dialog-scale`) 1 and every distance (`overlay-shift`, `dialog-shift`,
   `sheet-shift`) 0, and Motion drops its transforms: nothing moves, and every end state is the same. `data-motion='reduce'` on `<html>`

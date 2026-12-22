@@ -24,6 +24,8 @@ import {
   PROVIDER_LABELS,
   percentOf,
   ProgressRing,
+  ProjectProgress,
+  type ProjectProgressStatus,
   providerOf,
   ScrollArea,
   SourcePill,
@@ -38,7 +40,7 @@ import { TrashedStatus } from '@renderer/shared/components/Trashed';
 import { mentionsQuery } from '@renderer/shared/api/mentions';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { HomeTaskList } from '@renderer/features/home/components/HomeTaskList';
-import type { TasksSearch } from '@renderer/features/tasks/api/search';
+import type { StatusFilter, TasksSearch } from '@renderer/features/tasks/api/search';
 import { isSynced } from '@renderer/features/tasks/api/queries';
 import { DatePill } from '@renderer/features/tasks/components/menus/pickers';
 import { DatesPopover } from '@renderer/features/tasks/components/detail/TaskDatesPicker';
@@ -54,9 +56,9 @@ import styles from './ProjectPage.module.css';
  * The Overview tab, laid out as a task's page: the project as a document in a centred column (its
  * tile and name, what mentions it, then its description, the page's body) and, where the page is
  * wide (`usePageSize()`), a rail beside it, as the task page's (`TaskRail`): "Properties", flush to the page, as
- * values with no names (status, its dates as one value, progress as the project's row and card
- * show it, the overdue tasks only when there are some), then, for a synced project, a group for
- * where it comes from.
+ * values with no names (status, its dates as one value), its progress as a ring beside a row per
+ * status (`ProjectProgress`), the overdue tasks only when there are some, then, for a synced
+ * project, a group for where it comes from.
  * Where the page is narrow the rail goes, and the same are pills under the name. The tasks and notes are
  * in their tabs. It scrolls in its own scroller under the tabs.
  */
@@ -147,8 +149,14 @@ const ADD_ITEMS: PropertyRowAddItem[] = [
   { key: 'tasks', label: 'Move tasks here', icon: Tasks },
 ];
 
-/** What the progress pills open the Tasks tab on: all of them, or the overdue ones. */
-type TasksLink = Pick<TasksSearch, 'due'> & { view?: 'list' };
+/** What the progress opens the Tasks tab on: all of them, those in a status, or the overdue ones. */
+type TasksLink = Pick<TasksSearch, 'due' | 'status' | 'statuses'> & { view?: 'list' };
+
+const STATUS_PARAM: Record<ProjectProgressStatus, StatusFilter> = {
+  [TaskStatus.COMPLETED]: 'completed',
+  [TaskStatus.IN_PROGRESS]: 'in_progress',
+  [TaskStatus.NOT_STARTED]: 'not_started',
+};
 
 /**
  * The project's properties as the rail and the pill rows both draw them, as the task page's
@@ -336,6 +344,18 @@ function useProjectPills(project: Project) {
         <PropertyValue className={styles.empty}>No tasks</PropertyValue>
       )
     ) : null;
+  // in the rail, which has the room: the ring with the percent in it, and a row per status. Each
+  // opens the list on All, as the Open view, the default for some, holds no completed task
+  const railProgress =
+    stats && total > 0 && !trashed ? (
+      <ProjectProgress
+        stats={stats}
+        onOpenStatus={(status) =>
+          showTasks({ status: 'all', statuses: [STATUS_PARAM[status]], view: 'list' })
+        }
+        onOpenOverdue={() => showTasks({ due: 'overdue', view: 'list' })}
+      />
+    ) : null;
   // the overdue tasks, only when there are some: red is for what needs you
   const overdue = stats && !trashed && stats.numOfOverdue > 0 && (
     <EntityPill
@@ -347,18 +367,6 @@ function useProjectPills(project: Project) {
       {stats.numOfOverdue} {stats.numOfOverdue === 1 ? 'task' : 'tasks'}
     </EntityPill>
   );
-  // in the rail, which names no rows, it says what it counts
-  const railOverdue = stats && !trashed && stats.numOfOverdue > 0 && (
-    <EntityPill
-      interactive
-      glyph={Flag}
-      tone="overdue"
-      onClick={() => showTasks({ due: 'overdue', view: 'list' })}
-    >
-      {stats.numOfOverdue} overdue
-    </EntityPill>
-  );
-
   const addItems = trashed
     ? []
     : ADD_ITEMS.filter(
@@ -386,8 +394,8 @@ function useProjectPills(project: Project) {
     dates,
     railDates,
     progress,
+    railProgress,
     overdue,
-    railOverdue,
     // when it last synced, as the task page's Linear group says it
     syncedAgo: external ? formatRelative(external.lastSyncedAt) : undefined,
     addItems,
@@ -416,11 +424,12 @@ function dueToneOf(project: Project, now: Date): 'today' | 'overdue' | undefined
  * page, its sections each under a heading, the values alone, with no names beside them (they stay
  * for a screen reader, and a value's tooltip says its name). "Properties", what the project is:
  * its status, and its dates as one value opening the range picker ("Dec 1 → Dec 18", "Dec 18";
- * unset, the offer "Add dates"). "Progress", how far along it is: progress as its rows and cards
- * show it, the overdue tasks only when there are some, and "Move tasks here" while it has none.
+ * unset, the offer "Add dates"). "Progress", how far along it is: the ring and a row per status,
+ * each opening its tasks (`ProjectProgress`), the overdue tasks only when there are some, and while
+ * it has none, "No tasks" and "Move tasks here".
  * Then, for a synced project, a section for where it comes from ("Synced from Linear": the project,
  * opening it there, when it last synced, and Open in Linear). Everything else has a home of its
- * own: the colour on the tile, the notes in the Notes tab, the tasks by status in the Tasks tab.
+ * own: the colour on the tile, the notes in the Notes tab, the tasks in the Tasks tab.
  */
 function ProjectRail({ pills }: { pills: ProjectPills }) {
   const { external } = pills;
@@ -437,27 +446,27 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
           </PropertyList>
         </PropertyGroup>
       </PropertyRail>
-      {(pills.progress || pills.railOverdue || moveTasks) && (
+      {(pills.progress || moveTasks) && (
         <PropertyRail density="compact" surface="none">
           <PropertyGroup label="Progress">
-            <PropertyList values="plain" names="hidden">
-              {pills.progress && <PropertyField label="Progress">{pills.progress}</PropertyField>}
-              {pills.railOverdue && (
-                <PropertyField label="Overdue">{pills.railOverdue}</PropertyField>
-              )}
-              {moveTasks && (
-                <PropertyField label="Tasks">
-                  <EntityPill
-                    interactive
-                    glyph={Tasks}
-                    data-empty=""
-                    onClick={() => pills.onAdd('tasks')}
-                  >
-                    Move tasks here
-                  </EntityPill>
-                </PropertyField>
-              )}
-            </PropertyList>
+            {pills.railProgress}
+            {!pills.railProgress && (
+              <PropertyList values="plain" names="hidden">
+                {pills.progress && <PropertyField label="Progress">{pills.progress}</PropertyField>}
+                {moveTasks && (
+                  <PropertyField label="Tasks">
+                    <EntityPill
+                      interactive
+                      glyph={Tasks}
+                      data-empty=""
+                      onClick={() => pills.onAdd('tasks')}
+                    >
+                      Move tasks here
+                    </EntityPill>
+                  </PropertyField>
+                )}
+              </PropertyList>
+            )}
           </PropertyGroup>
         </PropertyRail>
       )}

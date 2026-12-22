@@ -1,0 +1,28 @@
+/* A project's progress in its page's rail. See docs/design-system/components/ProjectProgress.md */
+@layer components {
+  .progress {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+  }
+  .ring {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+  }
+  .percent {
+    position: absolute;
+    color: var(--foreground);
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  /* as tall as its three rows, so a row that goes at zero moves nothing under it */
+  .rows {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    min-height: calc(3 * var(--control-md));
+  }
+}
