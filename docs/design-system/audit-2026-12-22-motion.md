@@ -495,7 +495,7 @@ None is large. Together they are what "consistent" means at this level. Most are
 | "To schedule" while dragging                    | built                                                        |
 | Tooltip delay                                   | built in the shell (measured); not outside it (11)           |
 | Dialogs, the command palette                    | built (measured); create dialogs' exit differs (9)           |
-| A docked sheet                                  | column built (measured); slide in not seen (8)               |
+| A docked sheet                                  | built (measured)                                             |
 | A sheet showing another item                    | missing (8)                                                  |
 | The selection bar                               | built                                                        |
 | Toasts                                          | built (measured)                                             |
