@@ -136,35 +136,16 @@ export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksB
   const sensors = useBoardSensors();
 
   // Every card selects, as every row does: the checkbox on hover, on every card once any is
-  // selected, and the selection bar over the board. A shift-click selects from the card ticked
-  // last to this one, in its column
+  // selected, and the selection bar over the board. A shift-click and Shift+↓ ↑ select a range in
+  // the card's column
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const lastTicked = useRef<{ status: TaskStatus; id: string } | null>(null);
   const [picker, setPicker] = useState<ListPicker | null>(null);
   const selectedTasks = selectedIds.flatMap((id) => byId.get(id) ?? []);
-  // Shift+↓ ↑ (down a column) and ⌘A, over the cards in column order
-  const shiftRange = useRangeSelection([...byId.keys()], new Set(selectedIds), (next) =>
-    setSelectedIds([...next]),
+  const range = useRangeSelection(
+    placed.map((column) => column.tasks.map((task) => task.id)),
+    new Set(selectedIds),
+    (next) => setSelectedIds([...next]),
   );
-  const toggle = (status: TaskStatus, id: string, range: boolean) => {
-    const column = placed.find((c) => c.status === status)?.tasks ?? [];
-    const last = lastTicked.current;
-    if (range && last && last.status === status) {
-      const from = column.findIndex((task) => task.id === last.id);
-      const to = column.findIndex((task) => task.id === id);
-      if (from >= 0 && to >= 0) {
-        const ids = column.slice(Math.min(from, to), Math.max(from, to) + 1).map((t) => t.id);
-        setSelectedIds((selected) => [...new Set([...selected, ...ids])]);
-        lastTicked.current = { status, id };
-        return;
-      }
-    }
-    lastTicked.current = { status, id };
-    shiftRange.reset();
-    setSelectedIds((selected) =>
-      selected.includes(id) ? selected.filter((other) => other !== id) : [...selected, id],
-    );
-  };
 
   // the Completed column folded to a strip, from its "…" (the settings file's, so it stays so)
   const settings = useSettings();
@@ -183,32 +164,25 @@ export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksB
   const target = useRef<BoardKeyTarget<TaskListItem> | null>(null);
   // over the columns as drawn: a key reads it only once they have rendered
   useLayoutEffect(() => {
-    const base = boardTarget(
-      placed,
-      columnHandles.current,
-      lastCard,
-      byId,
-      picked,
-      shiftRange.extend,
-    );
+    const base = boardTarget(placed, columnHandles.current, lastCard, byId, picked, range.extend);
     target.current = {
       ...base,
       // a move without Shift ends an extending: the next begins where focus is then
       move: (columns, cards) => {
-        shiftRange.reset();
+        range.reset();
         base.move(columns, cards);
       },
       selectedItems: () => selectedTasks,
       toggleSelected: () => {
         const item = target.current?.focusedItem();
-        if (item) toggle(item.status, item.id, false);
+        if (item) range.toggle(item.id);
       },
       clearSelection: () => {
-        shiftRange.reset();
+        range.reset();
         setSelectedIds([]);
       },
       selectAll: () => {
-        shiftRange.reset();
+        range.reset();
         setSelectedIds([...byId.keys()]);
       },
     };
@@ -345,7 +319,7 @@ export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksB
                         selected={selectedIds.includes(task.id)}
                         open={task.id === openId}
                         selecting={selectedIds.length > 0}
-                        onSelect={(range) => toggle(status, task.id, range)}
+                        onSelect={(shift) => range.toggle(task.id, shift)}
                         showProject={showProjectPill}
                         onOpenEntity={openEntity}
                         // the sheet's task and subtasks start loading before the click
@@ -410,7 +384,7 @@ function boardTarget(
   lastCard: { current: { status: TaskStatus; id: string } | null },
   byId: ReadonlyMap<string, TaskListItem>,
   picked: { current: boolean },
-  /** selects from where the extending began (or `from`) to `to`, as `RangeSelection.extend` */
+  /** takes the selection from the card `from` to `to` (`RangeSelection.extend`) */
   extend: (from: string | undefined, to: string) => void,
 ): BoardKeyTarget<TaskListItem> {
   // the columns with cards, in order

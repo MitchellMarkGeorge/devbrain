@@ -96,7 +96,7 @@ export interface ProjectListHandle<Project extends ProjectListRow = ProjectListR
   moveFocus(by: number): void;
   focusFirst(): void;
   focusLast(): void;
-  /** moves focus by `by` rows, selecting the rows from where the extending began (Shift+↓) */
+  /** moves focus by `by` rows, growing or shrinking the selection with it (Shift+↓ and Shift+↑) */
   extendSelection(by: number): void;
   /** selects every loaded row */
   selectAll(): void;
@@ -182,7 +182,7 @@ function ProjectListInner<Project extends ProjectListRow>(
   };
   // the rows' ids in order, for selecting ranges (a Shift-click, Shift+↓)
   const rowIds = projects.map((item) => item.id as string);
-  const range = useRangeSelection(rowIds, selected, setSelected);
+  const range = useRangeSelection([rowIds], selected, setSelected);
   const isSelectedAt = (index: number) => {
     const entry = entries[index];
     return entry?.kind === 'project' && selected.has(entry.id);

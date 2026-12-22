@@ -19,8 +19,9 @@ export interface ListKeyTarget<Item> {
   focusFirst(): void;
   focusLast(): void;
   /**
-   * moves focus by `by` rows as `moveFocus` does, selecting the rows between the one the extending
-   * began on and the new one (Shift+↓ and Shift+↑, as in Linear); a list that selects has it
+   * moves focus by `by` rows as `moveFocus` does, taking the selection with it: it grows onto
+   * unselected rows and shrinks back over selected ones (Shift+↓ and Shift+↑); a list that selects
+   * has it
    */
   extendSelection?(by: number): void;
   /** selects every loaded row (⌘A); a list that selects has it */

@@ -118,7 +118,7 @@ export const TrashList = forwardRef<TrashListHandle, TrashListProps>(function Tr
 
   // the rows' ids in order, for selecting ranges (a Shift-click, Shift+↓)
   const rowIds = items.map((item) => item.id as string);
-  const range = useRangeSelection(rowIds, selected, (next) => onSelectedChange?.(next));
+  const range = useRangeSelection([rowIds], selected, (next) => onSelectedChange?.(next));
 
   useImperativeHandle(ref, () => {
     const current = () => currentId() ?? focusedId;

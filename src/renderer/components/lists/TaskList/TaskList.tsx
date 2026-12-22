@@ -179,8 +179,8 @@ export interface TaskListHandle {
   focusFirst(): void;
   focusLast(): void;
   /**
-   * moves focus by `by` rows, as `moveFocus` does, selecting the rows from where the extending
-   * began (Shift+↓ and Shift+↑)
+   * moves focus by `by` rows, as `moveFocus` does, taking the selection with it: it grows onto
+   * unselected rows and shrinks back over selected ones (Shift+↓ and Shift+↑)
    */
   extendSelection(by: number): void;
   /** selects every loaded row */
@@ -404,7 +404,7 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
 
   // the task rows' ids in order, for selecting ranges (a Shift-click, Shift+↓)
   const taskIds = taskEntries.map((index) => entries[index].id);
-  const range = useRangeSelection(taskIds, selected, setSelected);
+  const range = useRangeSelection([taskIds], selected, setSelected);
 
   const taskAt = (index: number) => {
     const entry = entries[index];
