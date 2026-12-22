@@ -2,16 +2,14 @@
 @layer components {
   .progress {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--space-5);
   }
-  /* level with the three statuses it is made of, whether or not the overdue row follows them */
   .ring {
     position: relative;
     display: grid;
     flex: none;
     place-items: center;
-    height: calc(3 * var(--control-md));
   }
   .percent {
     position: absolute;
