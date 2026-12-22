@@ -73,15 +73,6 @@ export interface TaskRowProps extends Omit<ComponentProps<'div'>, 'onSelect' | '
   /** a static hover or focus, for pictures of the row */
   state?: 'hover' | 'focus';
   /**
-   * the row is leaving the list (completed in a view that hides done tasks, moved to trash): its
-   * height closes up as it fades, and `onLeft` is called when it has, for the list to drop it.
-   * A virtualized list measures it shrinking, so the rows below follow it up.
-   */
-  leaving?: boolean;
-  onLeft?: () => void;
-  /** the row was just added (quick add, created): it opens to its height as it fades in */
-  entering?: boolean;
-  /**
    * where the row sits among subtasks drawn under their parents (`TaskList`'s `nested`): indented
    * by its depth, with guide lines from its parent's status icon to its own
    */
@@ -327,9 +318,6 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
     joinPrev,
     joinNext,
     state,
-    leaving,
-    onLeft,
-    entering,
     tree,
     subtasksShown,
     onSubtasksShownChange,
@@ -356,7 +344,6 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
     className,
     style,
     onClick,
-    onAnimationEnd,
     ...props
   },
   ref,
@@ -506,22 +493,10 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
       data-join-next={joinNext ? '' : undefined}
       data-state={state}
       data-completed={completed ? '' : undefined}
-      data-leaving={leaving ? '' : undefined}
-      data-entering={entering ? '' : undefined}
-      aria-hidden={leaving || undefined}
       data-menu-open={(menuOpen || priorityMenuOpen) && !synced ? '' : undefined}
       className={cn(taskRowVariants({ compact }), tree && styles.nested, className)}
       style={tree ? { ...style, ['--depth' as string]: tree.depth } : style}
       onClick={handleClick}
-      onAnimationEnd={(event) => {
-        onAnimationEnd?.(event);
-        if (
-          leaving &&
-          event.target === event.currentTarget &&
-          event.animationName.includes('leave')
-        )
-          onLeft?.();
-      }}
       {...props}
     >
       {/* one cell holding the whole row, as a grid's row needs a cell; it fills the row and is the

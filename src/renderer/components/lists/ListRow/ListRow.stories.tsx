@@ -106,7 +106,7 @@ export const StatesLight: Story = {
   render: States.render,
 };
 
-/** A leaving row closes up as it fades; under reduced motion it is simply gone. */
+/** Under reduced motion the hover fill and the checkbox change at once. */
 export const ReducedMotion: Story = {
   name: 'Reduced motion',
   globals: { motion: 'reduce' },
@@ -114,7 +114,6 @@ export const ReducedMotion: Story = {
     <div>
       <ListRow {...args} />
       <ListRow {...args} state="hover" />
-      <ListRow {...args} leaving />
       <ListRow {...args} />
     </div>
   ),

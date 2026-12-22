@@ -146,15 +146,6 @@ export interface TaskListBaseProps extends Omit<
   onOpenEntity?: (entity: OpenableEntity) => void;
   /** sets a due date on a task without one (its row's "Set due date") */
   onDueDateChange?: (task: TaskRowData, date: Date) => void;
-  /**
-   * the ids of rows leaving the list (completed in a view that hides done tasks, moved to trash):
-   * each stays listed while its height closes up, then `onLeft` is called for the page to drop it
-   * from the data. The virtualizer measures it shrinking, so the rows below follow it up.
-   */
-  leaving?: string[];
-  onLeft?: (task: TaskRowData) => void;
-  /** the ids of rows just added (quick add, created): each opens to its height as it fades in */
-  entering?: string[];
 }
 
 /** `tasks` for a flat list or `groups` for a grouped one: one of the two, never both. */
@@ -278,9 +269,6 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
     onOpen,
     onOpenEntity,
     onDueDateChange,
-    leaving,
-    onLeft,
-    entering,
     className,
     style,
     onFocus,
@@ -627,9 +615,6 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
                   onOpen={onOpen && (() => onOpen(task))}
                   onOpenEntity={onOpenEntity}
                   onDueDateChange={onDueDateChange && ((date) => onDueDateChange(task, date))}
-                  leaving={leaving?.includes(id)}
-                  onLeft={onLeft && (() => onLeft(task))}
-                  entering={entering?.includes(id)}
                 />
               }
             />

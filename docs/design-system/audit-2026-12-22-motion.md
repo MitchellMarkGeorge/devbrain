@@ -128,8 +128,8 @@ motion wasn't needed, and it cost too much. Every list frame kept a second copy 
 compared them on each change, a leaving row animated its height (layout for every row under it,
 each frame, through the virtualizer's measuring), and focus had to be moved off a row as it went.
 A row is simply gone, or there. Completing still shows in place (finding 14) wherever the row
-stays. `TaskRow`, `ListRow` and `TaskList` keep the `leaving`, `entering` and `onLeft` they had,
-which nothing passes: remove them, and the spec's two rows, in a change of their own.
+stays. The `leaving`, `entering` and `onLeft` that `TaskRow`, `ListRow` and `TaskList`
+had, which nothing passed, are removed with it, and the spec's rows are struck.
 
 The spec's rows "Completing a task", "A new row" and the virtualized lists' `leaving` state are
 built in the components and never used. `TaskRow`, `ListRow` and `TaskList` implement `leaving`,

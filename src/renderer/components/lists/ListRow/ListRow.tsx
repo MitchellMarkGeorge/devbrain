@@ -31,14 +31,6 @@ export interface ListRowProps extends Omit<ComponentProps<'div'>, 'title' | 'onS
   joinNext?: boolean;
   /** a static hover or focus, for pictures of the row */
   state?: 'hover' | 'focus';
-  /**
-   * the row is leaving its list (moved to trash, restored, filtered out by an edit): its height
-   * closes up as it fades, then `onLeft` is called for the list to drop it
-   */
-  leaving?: boolean;
-  onLeft?: () => void;
-  /** the row was just added: it opens to its height as it fades in */
-  entering?: boolean;
   /** dims the title and icon (a deleted item in Trash) */
   muted?: boolean;
   /**
@@ -78,15 +70,11 @@ export const ListRow = forwardRef<HTMLDivElement, ListRowProps>(function ListRow
     state,
     muted,
     compact = false,
-    leaving,
-    onLeft,
-    entering,
     onSelect,
     onOpen,
     className,
     onClick,
     onKeyDown,
-    onAnimationEnd,
     ...props
   },
   ref,
@@ -122,18 +110,6 @@ export const ListRow = forwardRef<HTMLDivElement, ListRowProps>(function ListRow
       data-join-next={joinNext ? '' : undefined}
       data-state={state}
       data-muted={muted ? '' : undefined}
-      data-leaving={leaving ? '' : undefined}
-      data-entering={entering ? '' : undefined}
-      aria-hidden={leaving || undefined}
-      onAnimationEnd={(event) => {
-        onAnimationEnd?.(event);
-        if (
-          leaving &&
-          event.target === event.currentTarget &&
-          event.animationName.includes('leave')
-        )
-          onLeft?.();
-      }}
       className={cn(styles.row, compact && styles.compact, className)}
       onKeyDown={handleKeyDown}
       onClick={(event) => {

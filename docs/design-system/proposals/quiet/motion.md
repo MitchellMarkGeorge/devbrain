@@ -6,7 +6,7 @@ each has a Play button. [motion.mp4](motion.mp4) is a recording of them, in dark
 The app's motion already does much of this: popovers grow from their anchor, sheets slide in,
 dialogs rise, and reduced motion turns it off. This page keeps that and fills in what Quiet adds:
 the views that slide, the sheet column, the floating selection bar, groups that fold, a task
-leaving when it's done, board drags, the calendar's cards and week steps.
+completing in place, board drags, the calendar's cards and week steps.
 
 ## Rules
 
@@ -50,37 +50,40 @@ The three durations and two curves stay. Two durations and one curve are added.
 
 ## What moves, and how
 
-| What                                            | Movement                                                                                                       | In                   | Out     |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------- | ------- |
-| Hover (rows, controls)                          | fill and edge only                                                                                             | 100ms                | 100ms   |
-| Press (buttons, pills, chips)                   | scale to 97%                                                                                                   | 80ms `ease-out`      | 80ms    |
-| Focus ring                                      | none: it appears at once                                                                                       | instant              | instant |
-| Views (Open, Upcoming…; a project's tabs)       | the current surface slides to the one chosen; the list below changes at once                                   | 200ms `ease-move`    |         |
-| Segmented control, switch                       | the thumb slides; the track's colour fades                                                                     | 150ms `ease-out`     |         |
-| Checkbox strip on a row                         | fades in on hover, focus, selection                                                                            | 100ms                | 100ms   |
-| Menus, pickers, popovers, tooltips, hover cards | grow from the anchor, 96% to full and 4px toward it, as they fade                                              | 150ms `ease-out`     | 100ms   |
-| The calendar's event and task cards             | as a popover, from the clicked block; the block lifts 1px                                                      | 150ms `ease-out`     | 100ms   |
-| "To schedule" while dragging from it            | fades out as the drag starts, back after the drop                                                              | 100ms                | 150ms   |
-| Tooltip delay                                   | 400ms to first show, then instant between neighbours                                                           |                      |         |
-| Dialogs, the command palette                    | the backdrop fades; the dialog rises 8px from 97%                                                              | 200ms `ease-surface` | 150ms   |
-| A docked sheet                                  | the column opens and the page narrows in one move; the sheet slides its last 16px in                           | 250ms `ease-surface` | 200ms   |
-| A sheet showing another item                    | the content crossfades in place; the sheet doesn't move                                                        | 100ms                |         |
-| The selection bar                               | rises 12px from the foot as the first item is picked; then only its count changes                              | 200ms `ease-out`     | 100ms   |
-| Toasts                                          | up from the foot; a second steps the first back; swiped away sideways                                          | 250ms `ease-surface` | 150ms   |
-| A group folding, subtasks showing               | the height closes up as the rows fade; the chevron turns; what's below follows                                 | 200ms `ease-move`    | 200ms   |
-| Completing a task                               | the glyph fills (from 60%), the title greys; a 600ms beat; then the row closes up if the view hides done tasks | 150ms, 200ms         |         |
-| A new row (quick add, created)                  | opens to its height and fades in                                                                               | 150ms `ease-move`    |         |
-| Board: picking up a card                        | grows 2%, tilts 1.5°, takes the floating shadow; its place fades to 35%; the target column tints               | 100ms `ease-out`     |         |
-| Board: dropping it                              | eases into its place and lies flat; the cards around it move over together                                     | 200ms `ease-move`    |         |
-| Board: a column folding                         | its width closes to the 44px strip; the cards fade first                                                       | 200ms `ease-move`    | 200ms   |
-| The sidebar collapsing                          | its column closes; the panel widens with it (as today)                                                         | 250ms `ease-surface` | 250ms   |
-| The calendar stepping a week (or day, month)    | the days slide 12px the way time went as they fade; the new ones come from the other side                      | 150ms `ease-out`     | 100ms   |
-| The calendar changing view                      | crossfade only                                                                                                 | 150ms                |         |
+| What                                            | Movement                                                                                         | In                   | Out     |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------- | ------- |
+| Hover (rows, controls)                          | fill and edge only                                                                               | 100ms                | 100ms   |
+| Press (buttons, pills, chips)                   | scale to 97%                                                                                     | 80ms `ease-out`      | 80ms    |
+| Focus ring                                      | none: it appears at once                                                                         | instant              | instant |
+| Views (Open, Upcoming…; a project's tabs)       | the current surface slides to the one chosen; the list below changes at once                     | 200ms `ease-move`    |         |
+| Segmented control, switch                       | the thumb slides; the track's colour fades                                                       | 150ms `ease-out`     |         |
+| Checkbox strip on a row                         | fades in on hover, focus, selection                                                              | 100ms                | 100ms   |
+| Menus, pickers, popovers, tooltips, hover cards | grow from the anchor, 96% to full and 4px toward it, as they fade                                | 150ms `ease-out`     | 100ms   |
+| The calendar's event and task cards             | as a popover, from the clicked block; the block lifts 1px                                        | 150ms `ease-out`     | 100ms   |
+| "To schedule" while dragging from it            | fades out as the drag starts, back after the drop                                                | 100ms                | 150ms   |
+| Tooltip delay                                   | 400ms to first show, then instant between neighbours                                             |                      |         |
+| Dialogs, the command palette                    | the backdrop fades; the dialog rises 8px from 97%                                                | 200ms `ease-surface` | 150ms   |
+| A docked sheet                                  | the column opens and the page narrows in one move; the sheet slides its last 16px in             | 250ms `ease-surface` | 200ms   |
+| A sheet showing another item                    | the content crossfades in place; the sheet doesn't move                                          | 100ms                |         |
+| The selection bar                               | rises 12px from the foot as the first item is picked; then only its count changes                | 200ms `ease-out`     | 100ms   |
+| Toasts                                          | up from the foot; a second steps the first back; swiped away sideways                            | 250ms `ease-surface` | 150ms   |
+| A group folding, subtasks showing               | the height closes up as the rows fade; the chevron turns; what's below follows                   | 200ms `ease-move`    | 200ms   |
+| Completing a task                               | the glyph fills (from 60%), the title greys, in place; the row doesn't move                      | 150ms, 200ms         |         |
+| Board: picking up a card                        | grows 2%, tilts 1.5°, takes the floating shadow; its place fades to 35%; the target column tints | 100ms `ease-out`     |         |
+| Board: dropping it                              | eases into its place and lies flat; the cards around it move over together                       | 200ms `ease-move`    |         |
+| Board: a column folding                         | its width closes to the 44px strip; the cards fade first                                         | 200ms `ease-move`    | 200ms   |
+| The sidebar collapsing                          | its column closes; the panel widens with it (as today)                                           | 250ms `ease-surface` | 250ms   |
+| The calendar stepping a week (or day, month)    | the days slide 12px the way time went as they fade; the new ones come from the other side        | 150ms `ease-out`     | 100ms   |
+| The calendar changing view                      | crossfade only                                                                                   | 150ms                |         |
 
 ## What doesn't move
 
 - **Navigating between pages,** Settings' included. A page is there at once: the router keeps the old page until the
   new one's data is ready, so there's never a half-drawn page to hide behind a fade.
+- **Rows arriving and leaving** in the lists (tasks, notes, projects, trash): a row completed in
+  a view that hides done tasks, moved to trash, filtered out by an edit or just created is simply
+  gone, or there. Holding a row for an exit was built and taken out: it wasn't needed, and it cost
+  a second copy of each list's rows and a height animation through the virtualizer.
 - **Lists reordering** after an edit (a new due date moves a task): the row is simply in its new
   place. Only a drop on the board animates, as you're watching that card.
 - **The property rail turning into pills** on a narrow page: it's a layout, not an event.
@@ -118,12 +121,6 @@ in the layout, and animating something out after React has removed it.
   `data-ending-style` hooks with the timings above. Base UI decides when these mount and unmount,
   and Motion would fight it.
 - The sheet column and the sidebar: the shell's registered-property width transition.
-- **Rows in the virtualized lists** (tasks, notes, projects, trash): a row that leaves (completed,
-  moved to trash, filtered out by an edit) stays in the list for its exit. It takes a `leaving`
-  state, its height closes up in CSS, and it's removed from the data when that ends, so the
-  virtualizer measures it shrinking instead of losing its space at once. A new row opens the same
-  way. `AnimatePresence` isn't used here: the virtualizer would drop the row's space before the
-  exit ran.
 
 **Shared rules for Motion**
 
