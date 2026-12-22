@@ -6,7 +6,23 @@ the `motion` tokens. The question asked of every surface: does it feel modern an
 quiet (motion only where it says something), and does the same thing behave the same way
 everywhere.
 
-It is a findings report. It changes no code, tokens or guides.
+It is a findings report. The first step of its suggested order, the fixes that needed no decision,
+followed it in the same branch and is marked **fixed** below:
+
+- 9: create dialogs leave in 150ms (measured after the fix).
+- 11: one `TooltipProvider` at the root; a tooltip in a dialog shows after 400ms (measured).
+- 12: the project's tabs name their thumb (`thumbId`), and it slides (measured).
+- 15: `Progress` with no value travels its track; still under reduced motion. Not seen on the
+  splash itself, which a fast open never shows.
+- 8, in part: a floating sheet's backdrop, and the sidebar's drawer and its backdrop, leave in
+  `duration-medium`.
+- 16, in part: a pill that opens a popup keeps its size when pressed; `NoteCard` keeps its
+  highlight while its menu is open; the chevrons of detail sections, the sidebar's groups and the
+  editor's sections turn in `duration-medium` on `ease-move`, as a group heading's.
+- 3, in part: the format toolbar waits 100ms, not 250ms.
+- 21: the tokens' and README's usages, `toast-shift`, and the proposal's rows.
+
+Everything else is open.
 
 **How it was done.**
 

@@ -2,7 +2,14 @@ import { lazy, Suspense, useEffect } from 'react';
 import { Outlet, useRouter } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Reload, Log } from '@renderer/components/ui/icons';
-import { Button, FormatProvider, Logomark, AppShell, ToastProvider } from '@renderer/components';
+import {
+  Button,
+  FormatProvider,
+  Logomark,
+  AppShell,
+  ToastProvider,
+  TooltipProvider,
+} from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { WorkspaceEditorHostProvider } from '@renderer/shared/components/WorkspaceEditorHostProvider';
 import { ModalProvider } from './modals';
@@ -22,7 +29,8 @@ const RouterDevtools = import.meta.env.DEV
   : () => null;
 
 /**
- * The window: toasts, the date formats (`FormatProvider`, in the settings' time format), every
+ * The window: toasts, the tooltips' delay (`TooltipProvider`: dialogs and the pages outside a
+ * workspace are drawn outside the workspace's shell, which has its own), the date formats (`FormatProvider`, in the settings' time format), every
  * rich text editor's host (`WorkspaceEditorHostProvider`), dialogs (`useModals`), each page's last
  * search (`usePageSearches`) and the page. The formats and the editor's host are here rather than
  * in the workspace layout as dialogs render here, outside the page. Dialogs and the undo stack belong to the workspace open, so
@@ -43,15 +51,17 @@ export function RootLayout() {
 
   return (
     <ToastProvider>
-      <FormatProvider timeFormat={timeFormat}>
-        <WorkspaceEditorHostProvider>
-          <ModalProvider closed={switching}>
-            <PageSearchesProvider>
-              <Outlet />
-            </PageSearchesProvider>
-          </ModalProvider>
-        </WorkspaceEditorHostProvider>
-      </FormatProvider>
+      <TooltipProvider>
+        <FormatProvider timeFormat={timeFormat}>
+          <WorkspaceEditorHostProvider>
+            <ModalProvider closed={switching}>
+              <PageSearchesProvider>
+                <Outlet />
+              </PageSearchesProvider>
+            </ModalProvider>
+          </WorkspaceEditorHostProvider>
+        </FormatProvider>
+      </TooltipProvider>
       {import.meta.env.DEV && import.meta.env.MODE !== 'test' && (
         <Suspense>
           <RouterDevtools router={router} position="bottom-right" />

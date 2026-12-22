@@ -249,9 +249,9 @@ and on a hovered row alike. Lines are the last resort (principle 2).
 ### Motion
 
 - **Durations by job:** `duration-instant` (80ms) a press; `duration-fast` (100ms) hover, overlays
-  leaving, crossfades; `duration-normal` (150ms) overlays arriving, switches, chevrons;
-  `duration-medium` (200ms) things that change size in place (thumbs, folds, drops, bars);
-  `duration-slow` (250ms) dialogs, sheets, toasts and the sidebar.
+  leaving, crossfades; `duration-normal` (150ms) overlays arriving, dialogs leaving, switches;
+  `duration-medium` (200ms) dialogs arriving, and things that change size in place (thumbs, folds and their chevrons, drops, bars);
+  `duration-slow` (250ms) sheets, toasts and the sidebar.
 - **Curves:** `ease-out` for arrivals of small things (overlays, the selection bar, a card lifted);
   `ease-surface` for large surfaces, so their motion reads; `ease-move` for a thing moving between
   two places or changing size. Exits run at about two thirds of the entry. Nothing bounces.
@@ -275,7 +275,7 @@ and on a hovered row alike. Lines are the last resort (principle 2).
 - **A press** scales a button, pill or chip to `press-scale` (97%) while it is held.
 - Under `prefers-reduced-motion` every duration is 0ms, every scale (`press-scale`,
   `overlay-scale`, `dialog-scale`) 1 and every distance (`overlay-shift`, `dialog-shift`,
-  `sheet-shift`, `toast-shift`) 0, and Motion drops its transforms: nothing moves, and every end state is the same. `data-motion='reduce'` on `<html>`
+  `sheet-shift`) 0, and Motion drops its transforms: nothing moves, and every end state is the same. `data-motion='reduce'` on `<html>`
   does the same whatever the system says: Storybook's **Motion › Reduced** toolbar sets it, and
   each component's `ReducedMotion` story uses it.
 

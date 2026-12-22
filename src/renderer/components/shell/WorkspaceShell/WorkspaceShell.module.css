@@ -343,6 +343,11 @@
   .backdrop[data-ending-style] {
     opacity: 0;
   }
+  /* the drawer and its backdrop leave a little quicker than they came, as a floating Sheet does */
+  .backdrop[data-ending-style],
+  .drawer[data-ending-style] {
+    transition-duration: var(--duration-medium);
+  }
   /* the drawer's viewport covers the shell but lets the pointer through to the page around it */
   .drawerViewport {
     position: absolute;

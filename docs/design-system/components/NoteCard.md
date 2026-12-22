@@ -1,6 +1,6 @@
 # NoteCard
 
-A note as a card, drawn from core's `NoteListItem` as it is (`note`, typed `NoteCardData`). A card holds something, so it is a rectangle: the field's fill (`field-fill`) with the control's edge (`control-edge`, as an inset shadow) and its soft drop (`shadow-control`), 12px corners (`radius-xl`) and 12px padding. Pointing at it lifts the edge to `control-edge-hover`; keyboard focus adds the focus ring (2px of the panel, then 2px of `focus-ring`).
+A note as a card, drawn from core's `NoteListItem` as it is (`note`, typed `NoteCardData`). A card holds something, so it is a rectangle: the field's fill (`field-fill`) with the control's edge (`control-edge`, as an inset shadow) and its soft drop (`shadow-control`), 12px corners (`radius-xl`) and 12px padding. Pointing at it, or opening its right-click menu, lifts the edge to `control-edge-hover`; keyboard focus adds the focus ring (2px of the panel, then 2px of `focus-ring`).
 
 - **Inside, top to bottom, 6px apart:** the 14px file icon in `muted-foreground` and the title (13px medium `foreground-strong`; "Untitled" when it has none); up to three lines of its preview (12px `muted-foreground`); then the foot: one pill, what the note links to (`link`, an event or a task) or else its project, none when it has neither, and when it was edited (`formatRelative`: "2h ago") at the end in 12px `muted-foreground`. The pill (`size="sm"`, 22px) opens its `EntityHoverCard` after about 400ms of pointing.
 - **One height:** 140px for every card, with or without a pill, so a grid's rows line up.

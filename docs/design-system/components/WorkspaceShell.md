@@ -66,7 +66,7 @@ The shell **fades in as it appears**, in `duration-slow` (`ease-surface`), growi
 ## Motion
 
 - **The sheet column:** opens in `duration-slow` and shuts in `duration-medium`, `ease-surface`; the page narrows and widens with it in the same transition.
-- **The sidebar's column:** slides shut and open in `duration-slow` (`ease-surface`), the panel widening with it; the drawer slides in from the window's edge in the same time.
+- **The sidebar's column:** slides shut and open in `duration-slow` (`ease-surface`), the panel widening with it; the drawer slides in from the window's edge in the same time, and leaves with its backdrop in `duration-medium`.
 - **The shell:** fades in from 99% in `duration-slow` as it appears.
 - **The search field:** its fill and edge change in `duration-fast` on hover; its focus ring appears at once.
 - **Reduced motion:** every duration is 0ms (tokens.css), so each of these reaches the same end state at once. The `DockedSheetReducedMotion` story checks it (Storybook's Motion toolbar: Reduced, `globals=motion:reduce`).

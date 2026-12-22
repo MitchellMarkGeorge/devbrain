@@ -34,6 +34,9 @@ import { selectionTaskTitle, turnSelectionIntoTask } from './turn-into-task';
  */
 
 // the toolbar's marks, by their names in the editor
+// how long the selection rests before the toolbar shows or follows it
+const FORMAT_TOOLBAR_DELAY_MS = 100;
+
 const MARK_NAMES: Record<FormatMark, string> = {
   bold: 'bold',
   italic: 'italic',
@@ -136,6 +139,8 @@ export function FormatBubble({
     <BubbleMenu
       editor={editor}
       pluginKey={FORMAT_TOOLBAR_KEY}
+      // long enough not to chase a selection being dragged; TipTap's own 250ms reads as a lag
+      updateDelay={FORMAT_TOOLBAR_DELAY_MS}
       getReferencedVirtualElement={() => {
         const range = bubbleAnchorRange(editor.state);
         if (!range) return null;

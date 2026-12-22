@@ -11,4 +11,4 @@ shadcn's Badge, drawn as DevBrain's pill: a capsule on the control surface (`con
 
 **Base UI:** No Base UI part: a `span` (a `button` when interactive). A badge that opens something renders as the trigger (`Popover.Trigger`, `Menu.Trigger`) via `render`.
 
-**Motion:** an interactive pill's hover fades in 100ms and a press scales it to 97% in 80ms (`press-scale`, 1 under reduced motion; story `ReducedMotion`).
+**Motion:** an interactive pill's hover fades in 100ms and a press scales it to 97% in 80ms (`press-scale`, 1 under reduced motion; story `ReducedMotion`). A pill that opens a popover or a menu (`aria-haspopup`) takes the pressed fill and keeps its size, as a Button does: it would shrink as what it opened grew.

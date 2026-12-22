@@ -289,7 +289,7 @@
   --duration-instant: 80ms; /* a press */
   --duration-fast: 100ms; /* hover, the exits of overlays, crossfades */
   --duration-normal: 150ms; /* overlays arriving */
-  --duration-medium: 200ms; /* things that change size in place */
+  --duration-medium: 200ms; /* dialogs arriving; things that change size in place */
   --duration-slow: 250ms; /* large surfaces */
   --duration-spin: 800ms; /* one turn of a loader */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* overlays, the selection bar, a card lifted */

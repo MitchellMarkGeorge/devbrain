@@ -17,6 +17,10 @@
   .backdrop[data-ending-style] {
     opacity: 0;
   }
+  /* it leaves with the sheet, a little quicker than it came */
+  .backdrop[data-ending-style] {
+    transition-duration: var(--duration-medium);
+  }
   .backdrop[data-swiping] {
     transition-duration: 0ms;
   }

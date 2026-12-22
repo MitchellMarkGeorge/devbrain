@@ -24,6 +24,10 @@
       max-width var(--duration-slow) var(--ease-surface),
       height var(--duration-slow) var(--ease-surface);
   }
+  /* it leaves as every dialog does: the list above replaces Dialog's, so its quicker exit is said again */
+  .content[data-ending-style] {
+    transition-duration: var(--duration-normal);
+  }
   .sizeTask {
     max-width: var(--create-dialog-width);
   }

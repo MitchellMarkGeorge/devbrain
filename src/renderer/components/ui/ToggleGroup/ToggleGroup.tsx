@@ -58,6 +58,11 @@ export interface ToggleGroupProps
   /** the item chosen at first (defaults to the first of `items`) */
   defaultValue?: string;
   onValueChange?: (value: string, details: BaseToggleGroup.ChangeEventDetails) => void;
+  /**
+   * a name for the thumb, when the group is drawn again somewhere else as its value changes (a
+   * page's tabs, in each tab's own header): the thumb then slides from the group that left
+   */
+  thumbId?: string;
   /** the items, as data; or pass `ToggleGroupItem` children */
   items?: ToggleGroupItemData[];
 }
@@ -84,10 +89,22 @@ const SLIDE = {
  * `aria-label`.
  */
 export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(function ToggleGroup(
-  { variant, size, value, defaultValue, onValueChange, items, className, children, ...props },
+  {
+    variant,
+    size,
+    value,
+    defaultValue,
+    onValueChange,
+    thumbId,
+    items,
+    className,
+    children,
+    ...props
+  },
   ref,
 ) {
-  const id = useId();
+  const ownId = useId();
+  const id = thumbId ?? ownId;
   const [uncontrolled, setUncontrolled] = useState(defaultValue ?? items?.[0]?.value);
   const current = value ?? uncontrolled;
   const group = useRef<HTMLDivElement>(null);

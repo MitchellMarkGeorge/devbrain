@@ -109,9 +109,14 @@
   .outline[data-popup-open] .prefix {
     color: var(--badge-foreground);
   }
-  /* pressed: a step past hover, at 97% (`press-scale`) while held */
+  /*
+   * pressed: a step past hover, at 97% (`press-scale`) while held. One that opens a popover or a
+   * menu keeps its size, as a Button does: it would shrink as what it opened grew
+   */
   .outline:is(button, a, [role='button']):active {
     --badge-fill: var(--control-fill-pressed);
+  }
+  .outline:is(button, a, [role='button']):active:not([aria-haspopup]) {
     scale: var(--press-scale);
   }
   .badge:focus-visible {

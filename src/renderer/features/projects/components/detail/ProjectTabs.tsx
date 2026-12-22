@@ -30,6 +30,8 @@ export function ProjectTabs({
       <ToggleGroup
         variant="views"
         aria-label="Project"
+        // each tab draws the tabs in its own header: named, the thumb slides between them
+        thumbId="project-tabs"
         items={items}
         value={tab}
         onValueChange={(value) => onTabChange(value as ProjectTab)}
