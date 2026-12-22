@@ -1,23 +1,28 @@
-import { useMemo, useRef, useState } from 'react';
+import { useContext, useMemo, useRef, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import type { TaskId } from '@common/ids';
-import type { TaskTreeItem } from '@common/types';
+import { TaskStatus, type TaskTreeItem } from '@common/types';
 import { TaskList, type TaskListGroup, type TaskListHandle } from '@renderer/components';
 import { KeyScope, useCommandShortcut, useListCommands, type ListPicker } from '@renderer/keyboard';
 import { parentsIn, subtasksShown, visibleRows, withSubtrees } from '../../lib/tree';
 import { subtreeQuery } from '../../api/queries';
 import type { TaskListInput } from '../../api/search';
 import { useMap } from '@renderer/shared/hooks/use-map';
+import { useRowPresence } from '@renderer/shared/hooks/use-row-presence';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { TaskMenuItems } from '../menus/TaskMenus';
 import { TasksSelectionBar } from './TasksSelectionBar';
 import { useTaskActions } from '../../hooks/use-task-actions';
+import { TasksSearchContextOrNull } from '../../hooks/use-tasks-search';
+import { leavesView } from '../../lib/leaves-view';
 import styles from './TasksView.module.css';
 
 /** A group of the group view: its rows as core's tree, and the input they were read with. */
 export interface TaskListFrameGroup extends Omit<TaskListGroup, 'tasks'> {
   tasks: TaskTreeItem[];
   input: TaskListInput;
+  /** the group has pages not shown yet ("Show more"): rows arriving at its end are a page */
+  hasMore?: boolean;
 }
 
 /**
@@ -38,6 +43,8 @@ interface TaskListFrameListProps extends TaskListFrameCommonProps {
   tasks: TaskTreeItem[];
   /** the input `tasks` were read with, which a big root's subtree is loaded with too */
   input: TaskListInput;
+  /** more pages are still to load: rows arriving at the list's end are a page, not new rows */
+  hasMore?: boolean;
   groups?: never;
 }
 
@@ -46,6 +53,7 @@ interface TaskListFrameGroupsProps extends TaskListFrameCommonProps {
   groups: TaskListFrameGroup[];
   tasks?: never;
   input?: never;
+  hasMore?: never;
 }
 
 export type TaskListFrameProps = TaskListFrameListProps | TaskListFrameGroupsProps;
@@ -64,6 +72,10 @@ const subtreeRowsOf = (results: readonly { data?: TaskTreeItem[] }[]) =>
  * Its rows are core's tree, each subtask under its parent. A parent shows or hides its subtasks
  * (its count, → / ←, its menu); a root core sent alone, with more subtasks than come inline,
  * starts hidden and loads them (`tasks.subtree`) once shown.
+ *
+ * A row that leaves the rows it is given (completed in a view that hides done tasks, moved to
+ * trash, filtered out by an edit) stays for its exit, and a row that arrives opens
+ * (`useRowPresence`); one just closed waits the beat first, so its check is seen to fill.
  */
 export function TaskListFrame(props: TaskListFrameProps) {
   const { groups, rowCount, onEndReached, showProjectPill } = props;
@@ -85,9 +97,13 @@ export function TaskListFrame(props: TaskListFrameProps) {
   const listsFromCore = useMemo(
     () =>
       props.groups
-        ? props.groups.map((group) => ({ rows: group.tasks, input: group.input }))
-        : [{ rows: props.tasks, input: props.input }],
-    [props.tasks, props.input, props.groups],
+        ? props.groups.map((group) => ({
+            rows: group.tasks,
+            input: group.input,
+            hasMore: group.hasMore,
+          }))
+        : [{ rows: props.tasks, input: props.input, hasMore: props.hasMore }],
+    [props.tasks, props.input, props.hasMore, props.groups],
   );
   // the roots sent alone (too many subtasks to come inline) that the user has shown, each with
   // its list's input: their subtrees load. The same array until the lists or the choices change,
@@ -119,10 +135,24 @@ export function TaskListFrame(props: TaskListFrameProps) {
   );
 
   // each list with its loaded subtrees placed under their roots: every row the frame knows of
-  const fullLists = useMemo(
-    () => listsFromCore.map((list) => withSubtrees(list.rows, subtreesByRootId)),
+  const readLists = useMemo(
+    () =>
+      listsFromCore.map((list) => ({
+        key: JSON.stringify(list.input),
+        rows: withSubtrees(list.rows, subtreesByRootId),
+        hasMore: list.hasMore,
+      })),
     [listsFromCore, subtreesByRootId],
   );
+  // the same lists as drawn: a row that left the data stays where it was while it closes up, and
+  // a row that arrived is marked to open
+  const presence = useRowPresence(readLists);
+  const fullLists = presence.lists;
+  // the view hides closed tasks (Open, Upcoming, Focus's open groups): a closed row leaving it was
+  // just closed, and waits the beat before it closes up
+  const view = useContext(TasksSearchContextOrNull);
+  const beat =
+    view !== null && leavesView(view.resolved, { status: TaskStatus.COMPLETED }, view.project);
   // The choices of parents no longer in any list (filtered out, trashed, in a subtree folded away)
   // are dropped once the rows change, so one doesn't come back if that parent shows up again.
   // Adjusted while rendering, as React suggests for state that follows props, not in an effect.
@@ -190,6 +220,10 @@ export function TaskListFrame(props: TaskListFrameProps) {
     onSelectedChange: setSelectedIds,
     selectionBar: false,
     nested: true,
+    leaving: presence.leaving,
+    entering: presence.entering,
+    onLeft: presence.onLeft,
+    beat,
     subtasksShown: (task: { id: string }) => subtasksShownFor(task.id),
     onSubtasksShownChange: (task: { id: string }, shown: boolean) =>
       setSubtasksShown(task.id, shown),

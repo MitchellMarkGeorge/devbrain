@@ -56,6 +56,14 @@ export interface NoteListProps<Note extends NoteListRow = NoteListRow> extends O
   rowCount?: number;
   /** called when the last rendered row comes within `endReachedThreshold` rows of the end */
   onEndReached?: () => void;
+  /**
+   * the ids of rows leaving the list (moved to trash, filtered out by an edit): each stays listed
+   * while its height closes up, then `onLeft` is called for the page to drop it
+   */
+  leaving?: string[];
+  onLeft?: (note: Note) => void;
+  /** the ids of rows just added: each opens to its height as it fades in */
+  entering?: string[];
   /** default 20 */
   endReachedThreshold?: number;
   /**
@@ -142,6 +150,9 @@ function NoteListInner<Note extends NoteListRow>(
     groups,
     rowCount,
     onEndReached,
+    leaving,
+    onLeft,
+    entering,
     endReachedThreshold,
     endSpace = SPACING['space-2'],
     rowMenu,
@@ -385,6 +396,9 @@ function NoteListInner<Note extends NoteListRow>(
                   onSelect={(shift) => range.toggle(id, shift)}
                   onOpen={onOpen && (() => onOpen(note))}
                   onOpenEntity={onOpenEntity}
+                  leaving={leaving?.includes(id)}
+                  onLeft={onLeft && (() => onLeft(note))}
+                  entering={entering?.includes(id)}
                 />
               }
             />

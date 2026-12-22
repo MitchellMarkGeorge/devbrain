@@ -1,6 +1,7 @@
 import { forwardRef, useId, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { isFromNestedControl } from '../../lib/nested-control';
+import { useLeaving } from '../../lib/use-leaving';
 import { Checkbox } from '../../ui/Checkbox';
 import { useShiftClick } from '../../lib/selection';
 import styles from './ListRow.module.css';
@@ -86,12 +87,13 @@ export const ListRow = forwardRef<HTMLDivElement, ListRowProps>(function ListRow
     className,
     onClick,
     onKeyDown,
-    onAnimationEnd,
+    onTransitionEnd,
     ...props
   },
   ref,
 ) {
   const shiftClick = useShiftClick();
+  const handleLeft = useLeaving(leaving, onLeft);
   const titleId = useId();
   const metaId = useId();
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -125,14 +127,9 @@ export const ListRow = forwardRef<HTMLDivElement, ListRowProps>(function ListRow
       data-leaving={leaving ? '' : undefined}
       data-entering={entering ? '' : undefined}
       aria-hidden={leaving || undefined}
-      onAnimationEnd={(event) => {
-        onAnimationEnd?.(event);
-        if (
-          leaving &&
-          event.target === event.currentTarget &&
-          event.animationName.includes('leave')
-        )
-          onLeft?.();
+      onTransitionEnd={(event) => {
+        onTransitionEnd?.(event);
+        handleLeft(event);
       }}
       className={cn(styles.row, compact && styles.compact, className)}
       onKeyDown={handleKeyDown}

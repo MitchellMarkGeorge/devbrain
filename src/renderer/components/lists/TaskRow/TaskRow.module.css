@@ -200,21 +200,31 @@
   }
 
   /*
-   * Leaving (completed in a view that hides done tasks, moved to trash): the row's height closes
-   * up as it fades, so the rows below follow it; TaskRow calls onLeft when it is done. A new row
-   * opens the same way. Both are 0ms under reduced motion: the row is simply gone, or there.
+   * Leaving (completed in a view that hides done tasks, moved to trash, filtered out by an edit):
+   * the row's height closes up as it fades, so the rows below follow it; TaskRow calls onLeft
+   * when it has. A transition, so a row that stops leaving (an undo) opens again from where it
+   * is. `data-beat` (a task just closed, in a view that hides closed ones) holds the row for
+   * `duration-beat` first, long enough to see its check fill; the delay is on the way out only.
+   * A new row opens to its height as it fades in. All are 0ms under reduced motion: the row is
+   * simply gone, or there.
    */
-  @keyframes leave {
-    from {
-      min-height: var(--row-height);
-      height: var(--row-height);
-      opacity: 1;
-    }
-    to {
-      min-height: 0;
-      height: 0;
-      opacity: 0;
-    }
+  .row {
+    interpolate-size: allow-keywords;
+    transition:
+      background-color var(--duration-fast),
+      height var(--duration-medium) var(--ease-move),
+      min-height var(--duration-medium) var(--ease-move),
+      opacity var(--duration-medium) var(--ease-move);
+  }
+  .row[data-leaving] {
+    height: 0;
+    min-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .row[data-leaving][data-beat] {
+    transition-delay: 0s, var(--duration-beat), var(--duration-beat), var(--duration-beat);
   }
   @keyframes enter {
     from {
@@ -227,11 +237,6 @@
       height: var(--row-height);
       opacity: 1;
     }
-  }
-  .row[data-leaving] {
-    overflow: hidden;
-    pointer-events: none;
-    animation: leave var(--duration-medium) var(--ease-move) forwards;
   }
   .row[data-entering] {
     overflow: hidden;

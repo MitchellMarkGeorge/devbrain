@@ -74,6 +74,7 @@ export const DURATION = {
   'duration-normal': 0.15,
   'duration-medium': 0.2,
   'duration-slow': 0.25,
+  'duration-beat': 0.6,
   'duration-spin': 0.8,
 } as const;
 

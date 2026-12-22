@@ -61,6 +61,14 @@ export interface ProjectListProps<Project extends ProjectListRow = ProjectListRo
   rowCount?: number;
   /** called when the last rendered row comes within `endReachedThreshold` rows of the end */
   onEndReached?: () => void;
+  /**
+   * the ids of rows leaving the list (moved to trash, filtered out by an edit): each stays listed
+   * while its height closes up, then `onLeft` is called for the page to drop it
+   */
+  leaving?: string[];
+  onLeft?: (project: Project) => void;
+  /** the ids of rows just added: each opens to its height as it fades in */
+  entering?: string[];
   /** default 20 */
   endReachedThreshold?: number;
   /**
@@ -145,6 +153,9 @@ function ProjectListInner<Project extends ProjectListRow>(
     showStatus,
     rowCount,
     onEndReached,
+    leaving,
+    onLeft,
+    entering,
     endReachedThreshold,
     endSpace = SPACING['space-2'],
     rowMenu,
@@ -388,6 +399,9 @@ function ProjectListInner<Project extends ProjectListRow>(
                   joinNext={on && isSelectedAt(item.index + 1)}
                   onSelect={(shift) => range.toggle(id, shift)}
                   onOpen={onOpen && (() => onOpen(project))}
+                  leaving={leaving?.includes(id)}
+                  onLeft={onLeft && (() => onLeft(project))}
+                  entering={entering?.includes(id)}
                 />
               }
             />

@@ -38,6 +38,7 @@ export function TasksList({ resolved, search, onClearFilters, showProjectPill }:
     <TaskListFrame
       tasks={tasks}
       input={input}
+      hasMore={query.hasNextPage}
       showProjectPill={showProjectPill}
       onEndReached={() => {
         if (query.hasNextPage && !query.isFetchingNextPage) query.fetchNextPage();

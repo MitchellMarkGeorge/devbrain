@@ -262,6 +262,7 @@ export function TasksGroups({
       ),
       tasks: state.items,
       input: taskListInput(resolved, now, def.filter),
+      hasMore: state.hasNextPage,
       footer: loading ? (
         // local tasks have no key: as the page's own skeleton, none here
         <TaskRowSkeleton sourceKey={false} />

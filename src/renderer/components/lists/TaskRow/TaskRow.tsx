@@ -18,6 +18,7 @@ import { DateTime } from 'luxon';
 import { Scheduled, ChevronDown, ChevronRight } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { isFromNestedControl } from '../../lib/nested-control';
+import { useLeaving } from '../../lib/use-leaving';
 import { Badge } from '../../ui/Badge';
 import { TooltipContent, TooltipLabel, TooltipRoot, TooltipTrigger } from '../../ui/Tooltip';
 import { Checkbox } from '../../ui/Checkbox';
@@ -79,6 +80,11 @@ export interface TaskRowProps extends Omit<ComponentProps<'div'>, 'onSelect' | '
    */
   leaving?: boolean;
   onLeft?: () => void;
+  /**
+   * the view hides closed tasks: a completed or cancelled row that leaves it was just closed, and
+   * waits `duration-beat` before closing up, so its check is seen to fill
+   */
+  beat?: boolean;
   /** the row was just added (quick add, created): it opens to its height as it fades in */
   entering?: boolean;
   /**
@@ -329,6 +335,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
     state,
     leaving,
     onLeft,
+    beat,
     entering,
     tree,
     subtasksShown,
@@ -356,12 +363,13 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
     className,
     style,
     onClick,
-    onAnimationEnd,
+    onTransitionEnd,
     ...props
   },
   ref,
 ) {
   const shiftClick = useShiftClick();
+  const handleLeft = useLeaving(leaving, onLeft);
   const nameId = useId();
   const dateId = useId();
   const rowRef = useRef<HTMLDivElement | null>(null);
@@ -383,8 +391,10 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
   const link = showLink ? task.link : null;
   const scheduled = showScheduled ? (task.scheduled ?? null) : null;
 
-  // a pick made on the row shows until core's status changes (the refetch after the write)
+  // a pick made on the row shows until core's status changes (the refetch after the write), and
+  // is forgotten then: the status coming back to what it was (an undo) must not show the pick again
   const [picked, setPicked] = useState<{ from: TaskStatus; to: TaskStatus } | null>(null);
+  if (picked && picked.from !== task.status) setPicked(null);
   const status = statusProp ?? (picked && picked.from === task.status ? picked.to : task.status);
   const [menuOpenState, setMenuOpenState] = useState(defaultMenuOpen);
   const menuOpen = menuOpenProp ?? menuOpenState;
@@ -400,6 +410,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
     from: TaskPriority;
     to: TaskPriority;
   } | null>(null);
+  if (pickedPriority && pickedPriority.from !== task.priority) setPickedPriority(null);
   const priority =
     pickedPriority && pickedPriority.from === task.priority ? pickedPriority.to : task.priority;
   const selected = !!selectedProp;
@@ -504,20 +515,16 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
       data-state={state}
       data-completed={completed ? '' : undefined}
       data-leaving={leaving ? '' : undefined}
+      data-beat={beat && isClosed(status) ? '' : undefined}
       data-entering={entering ? '' : undefined}
       aria-hidden={leaving || undefined}
       data-menu-open={(menuOpen || priorityMenuOpen) && !synced ? '' : undefined}
       className={cn(taskRowVariants({ compact }), tree && styles.nested, className)}
       style={tree ? { ...style, ['--depth' as string]: tree.depth } : style}
       onClick={handleClick}
-      onAnimationEnd={(event) => {
-        onAnimationEnd?.(event);
-        if (
-          leaving &&
-          event.target === event.currentTarget &&
-          event.animationName.includes('leave')
-        )
-          onLeft?.();
+      onTransitionEnd={(event) => {
+        onTransitionEnd?.(event);
+        handleLeft(event);
       }}
       {...props}
     >

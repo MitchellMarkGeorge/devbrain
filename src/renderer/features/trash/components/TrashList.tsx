@@ -35,6 +35,14 @@ export interface TrashListProps {
   actions: TrashActions;
   /** asks for the next page, once the rows drawn come near the end of those loaded */
   onEndReached?: () => void;
+  /**
+   * the ids of rows leaving the list (restored, deleted for good): each stays listed while its
+   * height closes up, then `onLeft` is called for the page to drop it
+   */
+  leaving?: readonly string[];
+  onLeft?: (item: ArchivedEntity) => void;
+  /** the ids of rows just moved to the trash: each opens to its height as it fades in */
+  entering?: readonly string[];
   /** a footnote after the last row */
   footer?: React.ReactNode;
   /** the selected rows' ids */
@@ -61,7 +69,17 @@ export type TrashListHandle = ListKeyTarget<ArchivedEntity>;
  * list keys move it through the ref (`TrashListHandle`), as the other lists' do.
  */
 export const TrashList = forwardRef<TrashListHandle, TrashListProps>(function TrashList(
-  { items, actions, onEndReached, footer, selected = NO_ROWS, onSelectedChange },
+  {
+    items,
+    actions,
+    onEndReached,
+    leaving,
+    onLeft,
+    entering,
+    footer,
+    selected = NO_ROWS,
+    onSelectedChange,
+  },
   ref,
 ) {
   const isSelectedAt = (index: number) => {
@@ -238,6 +256,9 @@ export const TrashList = forwardRef<TrashListHandle, TrashListProps>(function Tr
                   onSelect={onSelectedChange && ((shift) => range.toggle(item.id, shift))}
                   onOpen={() => actions.open(item)}
                   onRestore={() => actions.restore(item)}
+                  leaving={leaving?.includes(item.id)}
+                  onLeft={onLeft && (() => onLeft(item))}
+                  entering={entering?.includes(item.id)}
                   onDelete={() => actions.remove(item)}
                 >
                   {pills}

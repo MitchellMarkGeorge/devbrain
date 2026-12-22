@@ -31,6 +31,14 @@ The second step, the motion that was missing, followed in its own branch:
 - 14: completing a task fills its glyph from 60% in 150ms on `ease-out` and greys its title in
   200ms (both measured in the list), from `StatusIcon`, so the board's sheet and the calendar get
   it too.
+- 1: rows leave and arrive in the task, note, project and trash lists (`useRowPresence`). Measured
+  in the app: a row completed on Open holds for the 600ms beat, then closes its height and fades in
+  200ms on `ease-move`; one moved to trash, restored, or filtered out by an edit closes at once in
+  200ms; a new row opens in 150ms; Undo in the beat leaves the row as it was, and Undo mid-close
+  opens it again from where it is; under reduced motion each is gone or there with no wait. A
+  change of view, a row changing group and a page arriving move nothing (measured). Still open
+  here: Home's task list and the card views don't use it, and the last row of a list (or of a
+  group) goes at once, as the empty state or the group's removal replaces the list.
 
 Everything else is open.
 
@@ -112,6 +120,10 @@ app feels; 4, 5 and 6 are the ones that would most change how much it can be tru
 
 ### 1. Rows never animate in or out (high; read, and measured for trash)
 
+**Fixed** (see the top). The frames hold a row that has left its data with `useRowPresence`
+(`src/renderer/shared/hooks`), the leave is now a transition (so Undo turns it back), and the beat
+is `duration-beat`, a transition delay that is 0ms under reduced motion.
+
 The spec's rows "Completing a task", "A new row" and the virtualized lists' `leaving` state are
 built in the components and never used. `TaskRow`, `ListRow` and `TaskList` implement `leaving`,
 `entering` and `onLeft` (`components/lists/TaskRow/TaskRow.module.css:207-239`,
@@ -132,7 +144,11 @@ note, project and trash frames. The spec's 600ms beat after completing needs a t
 ### 2. Folds snap (high; read)
 
 **Fixed, but for the lists.** Sections, the editor's sections and the sidebar's rows now fold
-(below); groups and subtasks in the virtualized lists still drop their rows in one frame.
+(below); groups and subtasks in the virtualized lists still drop their rows in one frame. Finding
+1's mechanism doesn't cover them cheaply: it follows rows that leave the data, a few at a time,
+while a fold hides every row of a group at once, most of them outside the window, and the sticky
+heading and scroll position would have to move with it. Left as it is; decide whether to build it
+or strike the row from the spec.
 `DetailSection`'s only collapsible use in the app today is `MentionsSection`, which no page
 draws, so its fold was measured in its story, not in the app.
 
@@ -444,29 +460,29 @@ None is large. Together they are what "consistent" means at this level. Most are
 
 ## The proposal's rows, as built
 
-| Row                                             | Status                                             |
-| ----------------------------------------------- | -------------------------------------------------- |
-| Hover; press; views' thumb; segmented, switch   | built                                              |
-| Focus ring instant                              | differs (10)                                       |
-| Checkbox strip on a row                         | built (measured)                                   |
-| Menus, pickers, popovers, tooltips, hover cards | built (measured)                                   |
-| The calendar's cards                            | built (measured); lift in place of ring (21)       |
-| "To schedule" while dragging                    | built                                              |
-| Tooltip delay                                   | built in the shell (measured); not outside it (11) |
-| Dialogs, the command palette                    | built (measured); create dialogs' exit differs (9) |
-| A docked sheet                                  | column built (measured); slide in not seen (8)     |
-| A sheet showing another item                    | missing (8)                                        |
-| The selection bar                               | built                                              |
-| Toasts                                          | built (measured)                                   |
-| A group folding, subtasks showing               | missing but for the chevron (2)                    |
-| Completing a task                               | missing (1, 14)                                    |
-| A new row; a row leaving                        | built in the components, never used (1)            |
-| Board: pick up, drop, column fold               | built                                              |
-| The sidebar collapsing                          | built (measured)                                   |
-| The calendar stepping                           | built; can't be interrupted (13)                   |
-| The calendar changing view                      | differs (13)                                       |
-| Settings: an integration's page and back        | missing; strike it (21)                            |
-| A project's tabs                                | likely not sliding (12)                            |
+| Row                                             | Status                                                       |
+| ----------------------------------------------- | ------------------------------------------------------------ |
+| Hover; press; views' thumb; segmented, switch   | built                                                        |
+| Focus ring instant                              | differs (10)                                                 |
+| Checkbox strip on a row                         | built (measured)                                             |
+| Menus, pickers, popovers, tooltips, hover cards | built (measured)                                             |
+| The calendar's cards                            | built (measured); lift in place of ring (21)                 |
+| "To schedule" while dragging                    | built                                                        |
+| Tooltip delay                                   | built in the shell (measured); not outside it (11)           |
+| Dialogs, the command palette                    | built (measured); create dialogs' exit differs (9)           |
+| A docked sheet                                  | column built (measured); slide in not seen (8)               |
+| A sheet showing another item                    | missing (8)                                                  |
+| The selection bar                               | built                                                        |
+| Toasts                                          | built (measured)                                             |
+| A group folding, subtasks showing               | sections, the editor, the sidebar: built; lists: missing (2) |
+| Completing a task                               | built (measured)                                             |
+| A new row; a row leaving                        | built (measured); not on Home or in card views (1)           |
+| Board: pick up, drop, column fold               | built                                                        |
+| The sidebar collapsing                          | built (measured)                                             |
+| The calendar stepping                           | built; can't be interrupted (13)                             |
+| The calendar changing view                      | differs (13)                                                 |
+| Settings: an integration's page and back        | missing; strike it (21)                                      |
+| A project's tabs                                | likely not sliding (12)                                      |
 
 ## Suggested order
 

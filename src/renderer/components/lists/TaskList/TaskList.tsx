@@ -153,6 +153,11 @@ export interface TaskListBaseProps extends Omit<
    */
   leaving?: string[];
   onLeft?: (task: TaskRowData) => void;
+  /**
+   * the view hides closed tasks: a completed or cancelled row among `leaving` was just closed, and
+   * waits `duration-beat` before it closes up (`TaskRow`'s `beat`)
+   */
+  beat?: boolean;
   /** the ids of rows just added (quick add, created): each opens to its height as it fades in */
   entering?: string[];
 }
@@ -280,6 +285,7 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
     onDueDateChange,
     leaving,
     onLeft,
+    beat,
     entering,
     className,
     style,
@@ -629,6 +635,7 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
                   onDueDateChange={onDueDateChange && ((date) => onDueDateChange(task, date))}
                   leaving={leaving?.includes(id)}
                   onLeft={onLeft && (() => onLeft(task))}
+                  beat={beat}
                   entering={entering?.includes(id)}
                 />
               }

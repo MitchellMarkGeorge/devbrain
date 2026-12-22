@@ -28,6 +28,10 @@ where `notes` are core's `NoteListItem`s as they are (`NoteListRow`: a `NoteRow`
   focused row toggles it. Controlled with `selected` and `onSelectedChange` (note ids), or not,
   with `defaultSelected`. The list draws no `SelectionBar`: the page puts one over its bottom
   with the actions notes have.
+- **Leaving and entering.** As `TaskList`'s: `leaving` (note ids) keeps each of those rows listed
+  while its height closes up, then calls `onLeft(note)` for the page to drop it (moved to trash,
+  filtered out by an edit); `entering` (note ids) opens new rows to their height. The page gets
+  them from `useRowPresence`.
 - **Menus.** `rowMenu(note)` gives a row's right-click menu items: each row is the trigger of its
   own menu (`ItemContextMenu`), so a right-click between or below the rows opens nothing. Each row
   also carries `data-note-id`.

@@ -4,9 +4,7 @@ import {
   GroupHeading,
   PROJECT_STATUS_LABELS,
   ProjectStatusIcon,
-  type ProjectListGroup,
 } from '@renderer/components';
-import type { ProjectListItem } from '@common/types';
 import { today } from '@renderer/features/tasks/api/loaders';
 import { projectGroupQuery } from '../../api/queries';
 import {
@@ -15,7 +13,7 @@ import {
   projectGroupInput,
   type ResolvedProjectsSearch,
 } from '../../api/search';
-import { ProjectListFrame } from './ProjectListFrame';
+import { ProjectListFrame, type ProjectListFrameGroup } from './ProjectListFrame';
 import { ProjectsEmptyState, ProjectsErrorState, ProjectsLoading } from './ProjectsStates';
 import styles from './ProjectsView.module.css';
 
@@ -47,7 +45,7 @@ export function ProjectsGroups({ resolved, filtered, onClearFilters }: ProjectsG
     return <ProjectsErrorState onRetry={grouped.retry} />;
   }
 
-  const groups: ProjectListGroup<ProjectListItem>[] = PROJECT_GROUPS.flatMap((status) => {
+  const groups: ProjectListFrameGroup[] = PROJECT_GROUPS.flatMap((status) => {
     const state = grouped.groups[String(status)];
     const projects = state.items;
     if (projects.length === 0) return [];
@@ -64,6 +62,7 @@ export function ProjectsGroups({ resolved, filtered, onClearFilters }: ProjectsG
           />
         ),
         projects,
+        hasMore: more,
         footer: more ? (
           <div className={styles.more}>
             <Button
@@ -83,5 +82,5 @@ export function ProjectsGroups({ resolved, filtered, onClearFilters }: ProjectsG
   if (groups.length === 0) {
     return <ProjectsEmptyState view="all" filtered={filtered} onClearFilters={onClearFilters} />;
   }
-  return <ProjectListFrame groups={groups} />;
+  return <ProjectListFrame listKey={JSON.stringify(resolved)} groups={groups} />;
 }

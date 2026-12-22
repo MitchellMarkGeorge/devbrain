@@ -13,6 +13,7 @@ import {
 } from '@renderer/components';
 import { KeyScope, useListCommands, type ListPicker } from '@renderer/keyboard';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
+import { useRowPresence } from '@renderer/shared/hooks/use-row-presence';
 import { useCreateNote } from '@renderer/features/notes/hooks/use-create-note';
 import { useNoteActions } from '@renderer/features/notes/hooks/use-note-actions';
 import { NoteMenuItems } from '@renderer/features/notes/components/menus/NoteMenus';
@@ -69,7 +70,10 @@ function ProjectNotesList({ project, onNewNote }: { project: Project; onNewNote:
   const notes = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data]);
   const byId = useMemo(() => new Map(notes.map((note) => [note.id as string, note])), [notes]);
   // the rows as drawn: without their project, which is this page's
-  const rows = useMemo(() => notes.map((note) => ({ ...note, project: null })), [notes]);
+  const read = useMemo(() => notes.map((note) => ({ ...note, project: null })), [notes]);
+  // a row that leaves (moved to trash, to another project) stays for its exit; a new one opens
+  const presence = useRowPresence([{ key: project.id, rows: read, hasMore: query.hasNextPage }]);
+  const rows = presence.lists[0];
   const actions = useNoteActions();
   const openEntity = useOpenEntity();
   const list = useRef<NoteListHandle<NoteListItem>>(null);
@@ -115,7 +119,10 @@ function ProjectNotesList({ project, onNewNote }: { project: Project; onNewNote:
       <KeyScope name="list" ambient commands={keys} render={<div className={styles.region} />}>
         <NoteList
           ref={list}
-          notes={rows}
+          notes={[...rows]}
+          leaving={presence.leaving}
+          entering={presence.entering}
+          onLeft={presence.onLeft}
           aria-label="Notes"
           data-scroll-restoration-id="project-note-list"
           selected={selected}
