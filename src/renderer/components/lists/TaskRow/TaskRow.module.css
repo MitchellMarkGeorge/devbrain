@@ -335,6 +335,8 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    /* completing: the title greys as the glyph fills (StatusIcon), a little after it */
+    transition: color var(--duration-medium) var(--ease-out);
   }
   .row[data-completed] .name {
     color: var(--muted-foreground);

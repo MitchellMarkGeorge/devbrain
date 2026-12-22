@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Circle, None, type IconComponent } from '../../ui/icons';
 import { cva } from 'class-variance-authority';
 import { cn } from '../../lib/cn';
@@ -44,8 +45,22 @@ export interface StatusIconProps {
  * A task's status (core's `TaskStatus`) as an icon in its `status-*` colour: not started circle,
  * in progress circle with a solid core, completed filled check, cancelled slashed circle. It carries the status's name for screen readers. In a row it sits inside the button
  * that opens the `StatusMenu`.
+ *
+ * Completing plays in place: an icon that is showing another status when its `status` turns to
+ * completed draws the filled check growing from `complete-scale` (60%), in `duration-normal`. One
+ * drawn completed from the start (a done task's row scrolling into view) is simply there. An icon
+ * kept mounted to show a different task needs that task's id as its `key`, or a done task shown
+ * after an open one would play it.
  */
 export function StatusIcon({ status, size = 16, className, decorative }: StatusIconProps) {
+  // whether the status turned to completed while this icon was drawn: derived as the prop
+  // changes, so the check is drawn with its starting style in the same render that swaps it in
+  const [shown, setShown] = useState(status);
+  const [completing, setCompleting] = useState(false);
+  if (shown !== status) {
+    setShown(status);
+    setCompleting(status === TaskStatus.COMPLETED);
+  }
   // a decorative icon has no name: FilledCheck and CoreCircle drop their role, Icon hides itself
   const hidden = decorative
     ? { role: undefined, 'aria-label': undefined, 'aria-hidden': true as const }
@@ -58,6 +73,7 @@ export function StatusIcon({ status, size = 16, className, decorative }: StatusI
         size={size}
         label={decorative ? undefined : label}
         className={classes}
+        data-completing={completing ? '' : undefined}
         {...hidden}
       />
     );

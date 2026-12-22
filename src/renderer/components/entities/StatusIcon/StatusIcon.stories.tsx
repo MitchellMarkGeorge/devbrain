@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Button } from '../../ui/Button';
 import { Flex, Stack } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import { TaskStatus } from '@common/types';
@@ -51,3 +53,27 @@ export const Small: Story = {
     </Flex>
   ),
 };
+
+function CompletingDemo() {
+  const [status, setStatus] = useState(TaskStatus.IN_PROGRESS);
+  const done = status === TaskStatus.COMPLETED;
+  return (
+    <Flex gap="3" align="center">
+      <StatusIcon status={status} size={24} />
+      <Button
+        size="sm"
+        onClick={() => setStatus(done ? TaskStatus.IN_PROGRESS : TaskStatus.COMPLETED)}
+      >
+        {done ? 'Reopen' : 'Complete'}
+      </Button>
+    </Flex>
+  );
+}
+
+/**
+ * Completing, in place: an icon whose status turns to completed fills, the check growing from
+ * `complete-scale` (60%) in `duration-normal`, with no overshoot. Reopening swaps the glyph back
+ * at once, and a check drawn completed from the start (the stories above) doesn't move. Under
+ * reduced motion (Storybook's Motion toolbar) the check is simply there.
+ */
+export const Completing: Story = { render: () => <CompletingDemo /> };

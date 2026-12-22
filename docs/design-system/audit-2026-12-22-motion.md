@@ -28,6 +28,9 @@ The second step, the motion that was missing, followed in its own branch:
   fade, and the sidebar's rows fade as their group folds (each measured: `duration-medium` on
   `ease-move`, turning back when toggled mid-way, instant under reduced motion). Folds in the
   virtualized lists are still open.
+- 14: completing a task fills its glyph from 60% in 150ms on `ease-out` and greys its title in
+  200ms (both measured in the list), from `StatusIcon`, so the board's sheet and the calendar get
+  it too.
 
 Everything else is open.
 
@@ -316,6 +319,9 @@ pages keep one instance and do slide. Hoist the tabs above the switch.
 - A closed task's line is struck through here (`CalendarView.module.css:511`) and nowhere else.
 
 ### 14. Completing a task has no feedback of its own (medium; read)
+
+**Fixed.** `StatusIcon` plays it (`complete-scale`), and rows, cards and the calendar's blocks
+grey their titles in `duration-medium`.
 
 The glyph swaps and the title greys in one frame (`StatusIcon.module.css` has no transition;
 `TaskRow.module.css:339`). The spec asks for the glyph to fill and the title to grey over
