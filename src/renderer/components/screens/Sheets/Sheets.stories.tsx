@@ -4,6 +4,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { CalendarDate, Time, Place, Repeat, Meeting, More, Notes, OpenIn } from '../../ui/icons';
 import { AddSlot } from '../../detail/AddSlot';
 import { Button } from '../../ui/Button';
+import { EmptyIllustration, EmptyState } from '../../ui/EmptyState';
+import { Text } from '../../layout/Text';
 import { DetailSection } from '../../detail/DetailSection';
 import { PropertyRow, PropertyValue, TASK_ADD_ITEMS } from '../../detail/PropertyRow';
 import { TaskComposerTrigger } from '../../detail/TaskComposer';
@@ -41,8 +43,11 @@ function SheetColumn({
   name,
   actions,
   openAsPage = true,
+  menu = true,
   children,
 }: {
+  /** "…": the item's menu, which a sheet with no item to act on leaves out */
+  menu?: boolean;
   name: string;
   /** before "…": a synced event's Open in Google Calendar */
   actions?: ReactNode;
@@ -61,7 +66,7 @@ function SheetColumn({
               actions={
                 <>
                   {actions}
-                  <IconButton tone="muted" icon={More} label="More actions" />
+                  {menu && <IconButton tone="muted" icon={More} label="More actions" />}
                 </>
               }
               onOpenAsPage={openAsPage ? () => undefined : undefined}
@@ -355,3 +360,34 @@ function CalendarBar({ color }: { color: string }) {
     </span>
   );
 }
+
+/**
+ * A sheet whose item couldn't be read: the app's `LoadError`, as a page shows it, in the sheet's
+ * body. What couldn't be loaded, why, and Retry, which reads it again. The header keeps only
+ * Close: there is no item to open as a page or act on.
+ */
+export const SheetLoadError: Story = {
+  name: 'A sheet that couldn’t be loaded',
+  render: () => (
+    <SheetColumn name="Task" openAsPage={false} menu={false}>
+      <EmptyState
+        role="alert"
+        placement="inline"
+        illustration={<EmptyIllustration name="warning" />}
+        title="This task couldn’t be loaded"
+        description="Something went wrong reading this workspace."
+        action={<Button size="sm">Retry</Button>}
+      />
+    </SheetColumn>
+  ),
+};
+
+/** A sheet whose item is gone: one line, with nothing to retry. */
+export const SheetDeleted: Story = {
+  name: 'A sheet whose item was deleted',
+  render: () => (
+    <SheetColumn name="Task" openAsPage={false} menu={false}>
+      <Text tone="muted">This task was deleted.</Text>
+    </SheetColumn>
+  ),
+};
