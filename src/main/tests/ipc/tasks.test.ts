@@ -193,6 +193,15 @@ describe('tasks', () => {
     });
   });
 
+  it('matches nothing for a filter with an empty list, rather than refusing it', async () => {
+    await call('tasks.create', { title: 'Write the report' });
+    // the Completed view narrowed to Not started leaves no status
+    const filter = { status: [] };
+    expect(dataOf(await call<Page<TaskTreeItem>>('tasks.tree', { filter })).items).toEqual([]);
+    expect(dataOf(await call<Page<unknown>>('tasks.list', { filter })).items).toEqual([]);
+    expect(dataOf(await call<number>('tasks.count', { filter }))).toBe(0);
+  });
+
   it('counts the tasks a filter matches, as the list would list them', async () => {
     for (const title of ['One', 'Two', 'Three']) {
       dataOf(await mutate('tasks.create', { title, dueDate: '2026-11-02' }));

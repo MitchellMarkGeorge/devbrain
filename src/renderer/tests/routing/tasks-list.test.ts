@@ -102,6 +102,16 @@ describe('the list view', () => {
     expect(app.path()).toBe(`/app/${WORK}/tasks?sort=priority`);
   });
 
+  it.each(['list', 'board', 'group&group_by=status', 'group&group_by=priority'])(
+    'says no task matches when the Status filter leaves nothing of the view (view=%s)',
+    async (view) => {
+      const { app } = tasksPage(`?view=${view}&status=completed&statuses=${list('not_started')}`);
+      await eventually(() => expect(app.text()).toContain('No tasks match these filters'));
+      click(byText(app.container, 'button', 'Clear filters'));
+      await eventually(() => expect(app.text()).toContain('Ship it'));
+    },
+  );
+
   it('says when a view has no tasks, in its own words', async () => {
     const { app } = tasksPage('', []);
     await eventually(() => expect(app.text()).toContain('No open tasks'));
