@@ -105,8 +105,8 @@ outside the list:
 - ↓ ↑ Home End move focus into it; from no row yet, ↓ lands on the first row and ↑ on the last.
   They leave a widget that moves focus with arrows (a menu, a toolbar, a toggle group) its keys
   (`inArrowWidget`).
-- Shift+↓ ↑ (and Shift+j k) extend the selection as they move (`extendSelection`), and ⌘A
-  selects every loaded row (`selectAll`), as in Linear; a list that selects has both.
+- Shift+↓ ↑ (and Shift+j k) extend the selection as they move, or shrink it going back over
+  selected rows, however those were selected (`extendSelection`), and ⌘A selects every loaded row (`selectAll`), as in Linear; a list that selects has both.
 - The keys for the selection (1–3, `f`, ⌘⌫) act on it, as the selection bar shows it; with none,
   they let the key through.
 - ↵, `x`, `s`, → ← and Esc do nothing and let the key through: no row has focus, ↵ belongs to the

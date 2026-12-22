@@ -29,8 +29,8 @@ export interface BoardKeyTarget<Item> {
   toggleSelected?(): void;
   clearSelection?(): void;
   /**
-   * moves focus `by` cards down its column (negative for up), selecting the cards between the one
-   * the extending began on and the one it lands on, as a list's Shift+↓ does
+   * moves focus `by` cards down its column (negative for up), taking the selection with it, as a
+   * list's Shift+↓ does
    */
   extendSelection?(by: number): void;
   /** selects every loaded card */

@@ -474,6 +474,40 @@ describe('the board’s keys', () => {
     await eventually(() => expect(app.text()).not.toContain('selected'));
   });
 
+  it('mix with ticking cards by hand: Shift+↑ unselects them, and Shift-click goes on from it', async () => {
+    const { app } = keysBoard();
+    await eventually(() => expect(cardIn('In progress', 'Build the page')).toBeDefined());
+    const cards = () => [
+      ...document.querySelectorAll<HTMLElement>('section[aria-label="Not started"] [data-task-id]'),
+    ];
+    const selected = () => cards().map((el) => el.getAttribute('aria-selected') === 'true');
+    const box = (index: number) => cards()[index].querySelector<HTMLElement>('[role="checkbox"]')!;
+    const shiftUp = () =>
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'ArrowUp',
+          shiftKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    for (const index of [0, 1, 2]) {
+      // the browser focuses the checkbox a click lands on
+      box(index).focus();
+      click(box(index));
+      await eventually(() => expect(app.text()).toContain(`${index + 1} selected`));
+    }
+    shiftUp();
+    await eventually(() => expect(selected()).toEqual([true, true, false, false]));
+    shiftUp();
+    await eventually(() => expect(selected()).toEqual([true, false, false, false]));
+    // from the card the keys reached, not the one ticked last
+    for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
+      box(3).dispatchEvent(new MouseEvent(type, { bubbles: true, shiftKey: true }));
+    }
+    await eventually(() => expect(selected()).toEqual([true, true, true, true]));
+  });
+
   it('take ↑ from nothing to the first column’s last card', async () => {
     keysBoard();
     await eventually(() => expect(cardIn('In progress', 'Build the page')).toBeDefined());

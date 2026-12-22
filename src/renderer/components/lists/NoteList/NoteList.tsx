@@ -118,7 +118,7 @@ export interface NoteListHandle<Note extends NoteListRow = NoteListRow> {
   moveFocus(by: number): void;
   focusFirst(): void;
   focusLast(): void;
-  /** moves focus by `by` rows, selecting the rows from where the extending began (Shift+↓) */
+  /** moves focus by `by` rows, growing or shrinking the selection with it (Shift+↓ and Shift+↑) */
   extendSelection(by: number): void;
   /** selects every loaded row */
   selectAll(): void;
@@ -180,7 +180,7 @@ function NoteListInner<Note extends NoteListRow>(
   };
   // the rows' ids in order, for selecting ranges (a Shift-click, Shift+↓)
   const rowIds = notes.map((item) => item.id as string);
-  const range = useRangeSelection(rowIds, selected, setSelected);
+  const range = useRangeSelection([rowIds], selected, setSelected);
   // whether the entry at `index` is a selected note's row
   const isSelectedAt = (index: number) => {
     const entry = entries[index];

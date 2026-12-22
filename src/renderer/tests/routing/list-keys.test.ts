@@ -359,6 +359,25 @@ describe('selecting rows', () => {
     await eventually(() => expect(selectedText(app)).toBe('1'));
   });
 
+  it('unselects rows ticked by hand with Shift+↑, one at a time', async () => {
+    const { app } = start('/tasks');
+    await eventually(() => expect(pageRow('Build the page')).toBeDefined());
+    for (const [i, title] of ['Plan the launch', 'Draft the post', 'Review the post'].entries()) {
+      // the browser focuses the checkbox a click lands on
+      checkbox(title).focus();
+      click(checkbox(title));
+      await eventually(() => expect(selectedText(app)).toBe(String(i + 1)));
+    }
+    const isSelected = (title: string) => pageRow(title)?.getAttribute('aria-selected') === 'true';
+    shiftKey('ArrowUp');
+    await eventually(() => expect(isSelected('Review the post')).toBe(false));
+    expect(selectedText(app)).toBe('2');
+    shiftKey('ArrowUp');
+    await eventually(() => expect(isSelected('Draft the post')).toBe(false));
+    expect(selectedText(app)).toBe('1');
+    expect(focusedRow()).toBe(pageRow('Plan the launch'));
+  });
+
   it('selects every row with ⌘A, and Esc clears it', async () => {
     const { app } = start('/projects');
     await eventually(() => expect(pageRow('Billing Revamp')).toBeDefined());
