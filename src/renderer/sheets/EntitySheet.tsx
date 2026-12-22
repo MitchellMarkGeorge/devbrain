@@ -43,13 +43,15 @@ export function EntitySheet({ item, open, navigation, onClosed }: EntitySheetPro
     if (active && active !== document.body) return;
     document.querySelector<HTMLElement>('[data-sheet]')?.focus({ preventScroll: true });
   }, [item, open]);
-  if (!item) return null;
   // on a first render the shell hasn't mounted its column yet: the sheet joins it a moment later
   if (!floating && !sheetContainer) return null;
-  const { id } = item;
+  // The sheet itself is there before any item is, closed: Base UI then sees it open, and gives
+  // its content the starting style it slides in from. Drawn only once an item came, it would be
+  // mounted already open and simply appear. A page loaded with its sheet in the URL still shows
+  // it at once.
   return (
     <Sheet
-      open={open}
+      open={open && item !== undefined}
       variant={floating ? 'overlay' : 'docked'}
       onOpenChange={(next) => {
         if (!next) navigation.close();
@@ -58,20 +60,22 @@ export function EntitySheet({ item, open, navigation, onClosed }: EntitySheetPro
         if (!next) onClosed();
       }}
     >
-      <SheetContent
-        container={floating ? undefined : sheetContainer}
-        data-testid={`${sheetKindOf(id)}-sheet`}
-      >
-        {isId('task', id) ? (
-          <TaskSheet taskId={id} sheet={navigation} />
-        ) : isId('note', id) ? (
-          <NoteSheet noteId={id} created={item.created} sheet={navigation} />
-        ) : isId('timeBlock', id) ? (
-          <ScheduledTimeSheet blockId={id} sheet={navigation} />
-        ) : isId('event', id) ? (
-          <EventSheet eventId={id} originalStart={item.originalStart} sheet={navigation} />
-        ) : null}
-      </SheetContent>
+      {item && (
+        <SheetContent
+          container={floating ? undefined : sheetContainer}
+          data-testid={`${sheetKindOf(item.id)}-sheet`}
+        >
+          {isId('task', item.id) ? (
+            <TaskSheet taskId={item.id} sheet={navigation} />
+          ) : isId('note', item.id) ? (
+            <NoteSheet noteId={item.id} created={item.created} sheet={navigation} />
+          ) : isId('timeBlock', item.id) ? (
+            <ScheduledTimeSheet blockId={item.id} sheet={navigation} />
+          ) : isId('event', item.id) ? (
+            <EventSheet eventId={item.id} originalStart={item.originalStart} sheet={navigation} />
+          ) : null}
+        </SheetContent>
+      )}
     </Sheet>
   );
 }

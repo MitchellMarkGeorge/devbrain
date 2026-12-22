@@ -43,6 +43,10 @@ The second step, the motion that was missing, followed in its own branch:
   `ease-out` and leave in 100ms, as every overlay (measured; the table's size picker arrives the
   same way, and leaves with the menu). Still open in 3: the format and link toolbars' arrival and
   exit, and the table's toolbars, handles and add bars, which still pop.
+- 8, in part: a docked sheet slides its last 16px in as its column opens (measured: `translate`
+  from 16px in 250ms on `ease-surface`, with the column's width). It was mounted already open, so
+  Base UI gave it no starting style; `EntitySheet` now keeps the `Sheet` mounted, closed. The
+  crossfade when a sheet shows another item is not built: see finding 8.
 
 Everything else is open.
 
@@ -271,6 +275,20 @@ is the more modern pattern and keeps your place in the list; or the page everywh
 one.
 
 ### 8. The sheet (medium; measured)
+
+**The slide and the exits are fixed; the crossfade is open, and needs a choice.** The sheet's
+content is replaced in one render, so there is no old content left to fade. The ways to build it:
+
+- **Fade the new content in only** (100ms, from the sheet's ground). Cheap, but for a moment the
+  sheet is blank, which is not a crossfade and may read as a flicker.
+- **A view transition** on the navigation that changes the item (the router's `viewTransition`),
+  naming only the sheet's content. A true crossfade, but the whole window is snapshotted and
+  stops taking input while it runs, on pages as heavy as the calendar, and Back and Forward don't
+  get it.
+- **Keep the old content mounted** under the new for 100ms. A true crossfade, but two sheets'
+  queries, editors and key scopes are live at once.
+
+Or strike the row: at 100ms, the swap may not need it.
 
 - **Showing another item doesn't crossfade.** The spec asks for 100ms. Measured: clicking a second
   card with the sheet open animated nothing but the cards' own hover.
