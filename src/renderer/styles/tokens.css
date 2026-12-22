@@ -295,6 +295,7 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* overlays, the selection bar, a card lifted */
   --ease-surface: cubic-bezier(0.33, 1, 0.68, 1); /* dialogs, sheets, toasts, the sidebar */
   --ease-move: cubic-bezier(0.4, 0, 0.2, 1); /* moves and resizes */
+  --complete-scale: 0.6; /* completing a task */
   --press-scale: 0.97; /* a press */
   --overlay-scale: 0.96; /* menus, pickers, popovers, tooltips and hover cards grow from 96% as they arrive and shrink back as they leave */
   --dialog-scale: 0.97; /* dialogs and the command palette rise from 97% */
@@ -699,6 +700,7 @@
     --duration-medium: 0ms;
     --duration-slow: 0ms;
     --duration-spin: 0ms;
+    --complete-scale: 1;
     --press-scale: 1;
     --overlay-scale: 1;
     --dialog-scale: 1;
@@ -716,6 +718,7 @@
   --duration-medium: 0ms;
   --duration-slow: 0ms;
   --duration-spin: 0ms;
+  --complete-scale: 1;
   --press-scale: 1;
   --overlay-scale: 1;
   --dialog-scale: 1;

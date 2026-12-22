@@ -12,9 +12,13 @@ import {
 } from 'react';
 import { Popover as BasePopover } from '@base-ui/react/popover';
 import { cn } from '../../lib/cn';
+import { DURATION } from '@renderer/styles/tokens';
 import { menuStyles } from '../../ui/DropdownMenu';
 import { ScrollArea } from '../../ui/ScrollArea';
 import styles from './SlashMenu.module.css';
+
+// how long the popup is marked as arriving: an overlay's arrival, and a little
+const ARRIVAL_MS = DURATION['duration-normal'] * 1000 + 50;
 
 /** What an editor calls while its suggestion menu is open: the keys it should pass on. */
 export interface SuggestionMenuHandle {
@@ -216,9 +220,21 @@ export interface SuggestionPopupProps {
  * `--available-height`, which the menu's height reads). It never takes focus, since the caret
  * stays in the editor. Being a Base UI popup, it belongs to the dialog or sheet the editor is in,
  * wherever it is drawn: a press in it is not a press outside that dialog, and Esc closes the
- * innermost first. The editor opens and closes it: it stays open until unmounted.
+ * innermost first.
+ *
+ * The editor opens and closes it: it is mounted open, and stays open until unmounted. So Base UI
+ * never sees it open and gives it no starting style; its arrival is the overlay family's all the
+ * same, from the menu's `@starting-style` while the popup is `data-arriving`. It leaves at once,
+ * as the editor removes it.
  */
 export function SuggestionPopup({ anchor, onOutsidePress, children }: SuggestionPopupProps) {
+  // arriving until the arrival has run: after it, a part drawn anew inside (the menu, when the
+  // size picker joins it) is simply there
+  const [arriving, setArriving] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setArriving(false), ARRIVAL_MS);
+    return () => clearTimeout(timer);
+  }, []);
   return (
     <BasePopover.Root
       open
@@ -243,6 +259,7 @@ export function SuggestionPopup({ anchor, onOutsidePress, children }: Suggestion
             initialFocus={false}
             finalFocus={false}
             className={styles.popup}
+            data-arriving={arriving ? '' : undefined}
           >
             {children}
           </BasePopover.Popup>

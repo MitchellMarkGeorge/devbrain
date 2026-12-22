@@ -695,14 +695,16 @@ export function TableControls({ editor, minimal = false }: { editor: Editor; min
         </div>
       )}
 
-      {menuInfo && (
-        <DropdownMenu
-          open
-          onOpenChange={(open, details) => {
-            if (!open)
-              closeMenu(details.reason !== 'outside-press' && details.reason !== 'focus-out');
-          }}
-        >
+      {/* always there, and only its `open` changes, so Base UI sees the menu open and gives it
+          the overlay's arrival; its content goes the moment it closes */}
+      <DropdownMenu
+        open={menuInfo !== null}
+        onOpenChange={(open, details) => {
+          if (!open && menuInfo)
+            closeMenu(details.reason !== 'outside-press' && details.reason !== 'focus-out');
+        }}
+      >
+        {menuInfo && (
           <TableMenuFor
             menu={menuInfo}
             info={info}
@@ -716,8 +718,8 @@ export function TableControls({ editor, minimal = false }: { editor: Editor; min
             }
             editor={editor}
           />
-        </DropdownMenu>
-      )}
+        )}
+      </DropdownMenu>
     </div>
   );
 }

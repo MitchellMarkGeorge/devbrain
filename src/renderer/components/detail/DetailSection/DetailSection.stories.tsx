@@ -109,7 +109,10 @@ export const Empty: Story = {
   args: { title: 'Event note', children: <AddSlot>Add a note</AddSlot> },
 };
 
-/** Collapsible, on a page: the chevron folds it away */
+/**
+ * Collapsible, on a page: the chevron folds it away, the height closing up as the rows fade
+ * (`duration-medium`, `ease-move`); pressed again mid-way, it turns back from where it is
+ */
 export const Collapsible: Story = {
   decorators: [
     (Story) => (
@@ -149,6 +152,22 @@ export const Collapsible: Story = {
             dueDate: storyDay(-3),
           }}
         />
+      </div>
+    ),
+  },
+};
+
+/** Folded until opened, as a sheet's Mentioned in: only the heading line, the chevron pointing right */
+export const Folded: Story = {
+  args: {
+    title: 'Mentioned in',
+    collapsible: true,
+    defaultOpen: false,
+    count: <Badge variant="secondary">2</Badge>,
+    children: (
+      <div>
+        <TaskNoteRow title="Sprint retro" updated="Yesterday" />
+        <TaskNoteRow title="Proration working notes" updated="Dec 18" />
       </div>
     ),
   },

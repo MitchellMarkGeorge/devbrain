@@ -249,7 +249,33 @@ function findDetailsEnd(src: string): { bodyEnd: number; end: number } | null {
   return null;
 }
 
-export const DocumentDetails = Details.configure({ persist: true });
+/**
+ * Tiptap's section, kept open or closed in the note (`persist`). Its body folds with a transition
+ * (EditorContent's stylesheet) only once its chevron has been pressed, which the node view marks
+ * with `data-folds`: Tiptap opens an open section a moment after drawing it closed, and that
+ * must not play as a fold each time a note is shown.
+ */
+export const DocumentDetails = Details.extend({
+  addNodeView() {
+    const render = this.parent?.();
+    if (!render) return null;
+    return (props) => {
+      const view = render(props);
+      const dom = view.dom;
+      if (dom instanceof HTMLElement) {
+        // capture: before the chevron's own listener shows or hides the body
+        dom.addEventListener(
+          'click',
+          (event) => {
+            if (event.target === dom.querySelector(':scope > button')) dom.dataset.folds = '';
+          },
+          { capture: true },
+        );
+      }
+      return view;
+    };
+  },
+}).configure({ persist: true });
 
 // where the line ends and blank lines that start at `from` end
 function endOfBlankLines(src: string, from: number): number {

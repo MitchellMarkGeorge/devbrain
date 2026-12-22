@@ -15,13 +15,42 @@
   }
 }
 
+/*
+ * The menu's arrival, the overlay family's: it grows from the caret (96% and 4px toward it) as it
+ * fades in, in `duration-normal` on `ease-out`. The editor mounts the popup open, so Base UI gives
+ * it no starting style: SuggestionPopup marks it `data-arriving`, and the arrival is the menu's
+ * `@starting-style`. The size picker arrives beside the menu the same way whenever it shows. The
+ * menu leaves at once, as the editor removes it.
+ */
+@layer overrides {
+  .popup :is(.menu, .withPicker > :not(.menu)) {
+    transform-origin: var(--transform-origin);
+    transition:
+      opacity var(--duration-normal) var(--ease-out),
+      scale var(--duration-normal) var(--ease-out),
+      translate var(--duration-normal) var(--ease-out);
+  }
+  @starting-style {
+    .popup[data-arriving] .menu,
+    .popup .withPicker > :not(.menu) {
+      opacity: 0;
+      scale: var(--overlay-scale);
+      translate: var(--overlay-from);
+    }
+  }
+}
+
 @layer components {
   /* SuggestionPopup: above the page and its dialogs, drawing nothing of its own */
   .positioner {
     z-index: var(--z-overlay);
   }
   .popup {
+    --overlay-from: 0 calc(-1 * var(--overlay-shift));
     outline: none;
+  }
+  .popup[data-side='top'] {
+    --overlay-from: 0 var(--overlay-shift);
   }
   .scroll {
     flex: 0 1 auto;

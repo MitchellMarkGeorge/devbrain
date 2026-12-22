@@ -91,6 +91,8 @@
     overflow: hidden;
     padding-right: var(--space-6);
     overflow-wrap: anywhere;
+    /* completing: the title greys, as a row's does */
+    transition: color var(--duration-medium) var(--ease-out);
   }
 
   /* the selection checkbox at the card's top right: on hover, focus, when selected, once any is */

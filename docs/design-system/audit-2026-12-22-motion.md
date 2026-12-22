@@ -22,6 +22,26 @@ followed it in the same branch and is marked **fixed** below:
 - 3, in part: the format toolbar waits 100ms, not 250ms.
 - 21: the tokens' and README's usages, `toast-shift`, and the proposal's rows.
 
+The second step, the motion that was missing, followed in its own branch:
+
+- 2, in part: `DetailSection`'s panel and the editor's collapsible sections fold by height as they
+  fade, and the sidebar's rows fade as their group folds (each measured: `duration-medium` on
+  `ease-move`, turning back when toggled mid-way, instant under reduced motion). Folds in the
+  virtualized lists are still open.
+- 14: completing a task fills its glyph from 60% in 150ms on `ease-out` and greys its title in
+  200ms (both measured in the list), from `StatusIcon`, so the board's sheet and the calendar get
+  it too.
+- 3, in part: the slash and "@" menus and a table's row and column menu arrive in 150ms on
+  `ease-out`, as every overlay (the table's size picker arrives the same way). They still leave at
+  once: an exit was built and taken out again, as it meant keeping a menu the editor had already
+  closed (for the table's, with a copy of its table and of where its handle was) for a 100ms
+  fade. Still open in 3: the format and link toolbars, and the table's toolbars, handles and add
+  bars, which still pop.
+- 8, in part: a docked sheet slides its last 16px in as its column opens (measured: `translate`
+  from 16px in 250ms on `ease-surface`, with the column's width). It was mounted already open, so
+  Base UI gave it no starting style; `EntitySheet` now keeps the `Sheet` mounted, closed. The
+  crossfade when a sheet shows another item is not built: see finding 8.
+
 Everything else is open.
 
 **How it was done.**
@@ -102,6 +122,15 @@ app feels; 4, 5 and 6 are the ones that would most change how much it can be tru
 
 ### 1. Rows never animate in or out (high; read, and measured for trash)
 
+**Decided against.** Rows leaving and arriving were built (a hook that held a row gone from its
+list's data until it had closed up, with a 600ms beat after completing) and taken out again: the
+motion wasn't needed, and it cost too much. Every list frame kept a second copy of its rows and
+compared them on each change, a leaving row animated its height (layout for every row under it,
+each frame, through the virtualizer's measuring), and focus had to be moved off a row as it went.
+A row is simply gone, or there. Completing still shows in place (finding 14) wherever the row
+stays. The `leaving`, `entering` and `onLeft` that `TaskRow`, `ListRow` and `TaskList`
+had, which nothing passed, are removed with it, and the spec's rows are struck.
+
 The spec's rows "Completing a task", "A new row" and the virtualized lists' `leaving` state are
 built in the components and never used. `TaskRow`, `ListRow` and `TaskList` implement `leaving`,
 `entering` and `onLeft` (`components/lists/TaskRow/TaskRow.module.css:207-239`,
@@ -120,6 +149,14 @@ note, project and trash frames. The spec's 600ms beat after completing needs a t
 (`duration-beat`, 0 under reduced motion) so no timer waits when motion is off.
 
 ### 2. Folds snap (high; read)
+
+**Fixed, but for the lists.** Sections, the editor's sections and the sidebar's rows now fold
+(below); groups and subtasks in the virtualized lists still drop their rows in one frame. A
+fold there hides every row of a group at once, most of them outside the window, and the sticky
+heading and scroll position would have to move with it. Left as it is; with finding 1 decided
+against, strike the row from the spec for the lists.
+`DetailSection`'s only collapsible use in the app today is `MentionsSection`, which no page
+draws, so its fold was measured in its story, not in the app.
 
 Only the chevron turns. The spec: "the height closes up as the rows fade… what's below follows",
 200ms on `ease-move`.
@@ -140,6 +177,10 @@ if that costs too much for large groups, strike the row from the spec rather tha
 promised.
 
 ### 3. The editor's own overlays don't follow the family (high; read, measured for the slash menu)
+
+**Fixed in part:** the slash and "@" menus and the table's row and column menu arrive as the
+family does; they still leave at once (see the top). The toolbars and the table's controls are as
+described below.
 
 Every overlay the editor opens from a button (Turn into, the code language, hover cards) is
 standard. Every overlay it opens _itself_ pops:
@@ -234,6 +275,20 @@ one.
 
 ### 8. The sheet (medium; measured)
 
+**The slide and the exits are fixed; the crossfade is open, and needs a choice.** The sheet's
+content is replaced in one render, so there is no old content left to fade. The ways to build it:
+
+- **Fade the new content in only** (100ms, from the sheet's ground). Cheap, but for a moment the
+  sheet is blank, which is not a crossfade and may read as a flicker.
+- **A view transition** on the navigation that changes the item (the router's `viewTransition`),
+  naming only the sheet's content. A true crossfade, but the whole window is snapshotted and
+  stops taking input while it runs, on pages as heavy as the calendar, and Back and Forward don't
+  get it.
+- **Keep the old content mounted** under the new for 100ms. A true crossfade, but two sheets'
+  queries, editors and key scopes are live at once.
+
+Or strike the row: at 100ms, the swap may not need it.
+
 - **Showing another item doesn't crossfade.** The spec asks for 100ms. Measured: clicking a second
   card with the sheet open animated nothing but the cards' own hover.
 - **The 16px slide doesn't play on opening.** Measured: the column's width ran its 250ms, but the
@@ -304,6 +359,9 @@ pages keep one instance and do slide. Hoist the tabs above the switch.
 - A closed task's line is struck through here (`CalendarView.module.css:511`) and nowhere else.
 
 ### 14. Completing a task has no feedback of its own (medium; read)
+
+**Fixed.** `StatusIcon` plays it (`complete-scale`), and rows, cards and the calendar's blocks
+grey their titles in `duration-medium`.
 
 The glyph swaps and the title greys in one frame (`StatusIcon.module.css` has no transition;
 `TaskRow.module.css:339`). The spec asks for the glyph to fill and the title to grey over
@@ -426,29 +484,29 @@ None is large. Together they are what "consistent" means at this level. Most are
 
 ## The proposal's rows, as built
 
-| Row                                             | Status                                             |
-| ----------------------------------------------- | -------------------------------------------------- |
-| Hover; press; views' thumb; segmented, switch   | built                                              |
-| Focus ring instant                              | differs (10)                                       |
-| Checkbox strip on a row                         | built (measured)                                   |
-| Menus, pickers, popovers, tooltips, hover cards | built (measured)                                   |
-| The calendar's cards                            | built (measured); lift in place of ring (21)       |
-| "To schedule" while dragging                    | built                                              |
-| Tooltip delay                                   | built in the shell (measured); not outside it (11) |
-| Dialogs, the command palette                    | built (measured); create dialogs' exit differs (9) |
-| A docked sheet                                  | column built (measured); slide in not seen (8)     |
-| A sheet showing another item                    | missing (8)                                        |
-| The selection bar                               | built                                              |
-| Toasts                                          | built (measured)                                   |
-| A group folding, subtasks showing               | missing but for the chevron (2)                    |
-| Completing a task                               | missing (1, 14)                                    |
-| A new row; a row leaving                        | built in the components, never used (1)            |
-| Board: pick up, drop, column fold               | built                                              |
-| The sidebar collapsing                          | built (measured)                                   |
-| The calendar stepping                           | built; can't be interrupted (13)                   |
-| The calendar changing view                      | differs (13)                                       |
-| Settings: an integration's page and back        | missing; strike it (21)                            |
-| A project's tabs                                | likely not sliding (12)                            |
+| Row                                             | Status                                                                        |
+| ----------------------------------------------- | ----------------------------------------------------------------------------- |
+| Hover; press; views' thumb; segmented, switch   | built                                                                         |
+| Focus ring instant                              | differs (10)                                                                  |
+| Checkbox strip on a row                         | built (measured)                                                              |
+| Menus, pickers, popovers, tooltips, hover cards | built (measured)                                                              |
+| The calendar's cards                            | built (measured); lift in place of ring (21)                                  |
+| "To schedule" while dragging                    | built                                                                         |
+| Tooltip delay                                   | built in the shell (measured); not outside it (11)                            |
+| Dialogs, the command palette                    | built (measured); create dialogs' exit differs (9)                            |
+| A docked sheet                                  | built (measured)                                                              |
+| A sheet showing another item                    | missing (8)                                                                   |
+| The selection bar                               | built                                                                         |
+| Toasts                                          | built (measured)                                                              |
+| A group folding, subtasks showing               | sections, the editor, the sidebar: built; lists: missing (2)                  |
+| Completing a task                               | in place: built (measured); the beat and the row closing: decided against (1) |
+| A new row; a row leaving                        | decided against (1)                                                           |
+| Board: pick up, drop, column fold               | built                                                                         |
+| The sidebar collapsing                          | built (measured)                                                              |
+| The calendar stepping                           | built; can't be interrupted (13)                                              |
+| The calendar changing view                      | differs (13)                                                                  |
+| Settings: an integration's page and back        | missing; strike it (21)                                                       |
+| A project's tabs                                | likely not sliding (12)                                                       |
 
 ## Suggested order
 

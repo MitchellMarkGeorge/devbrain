@@ -327,7 +327,7 @@ Each component's guide gets a short "Motion" line, and its stories a reduced-mot
 Motion (the library) is used only where [motion](motion.md) ("Building it") says: the board's
 layout animations, the views' and segmented control's shared thumb, the calendar's week step, the
 selection bar's exit, and folds outside the virtualized lists. Everything Base UI opens stays on its
-CSS hooks, and rows in virtualized lists leave by a `leaving` state, not `AnimatePresence`.
+CSS hooks. Rows in the virtualized lists don't animate in or out.
 
 **Phase 2 is done when** every component's stories match its building-blocks counterpart in both
 themes, and the screen stories (`Screens/*`) have been rebuilt from the new components.

@@ -77,6 +77,8 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    /* completing the task: the title greys, as a row's does */
+    transition: color var(--duration-medium) var(--ease-out);
   }
   .time {
     flex: none;

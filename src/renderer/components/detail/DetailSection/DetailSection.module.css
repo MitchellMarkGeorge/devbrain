@@ -69,8 +69,33 @@
   .trigger:not([data-panel-open]) .chevron {
     transform: rotate(-90deg);
   }
+  /*
+   * the fold: the panel's height closes up as its content fades, and what's below follows. Base UI
+   * gives the height (`--collapsible-panel-height`) and the starting and ending styles, so it is a
+   * transition and turns back from where it is when toggled again. The panel clips only while it
+   * moves: `overflow-y` steps to `visible` as the opening ends (and to `clip` as a closing starts),
+   * so an open section never cuts off its rows' focus rings.
+   */
   .panel {
     display: flex;
     flex-direction: column;
+    flex: none;
+    /* a flex item that clips (rather than scrolls) keeps its content's height as its minimum */
+    min-height: 0;
+    height: var(--collapsible-panel-height);
+    overflow-y: visible;
+    transition:
+      height var(--duration-medium) var(--ease-move),
+      opacity var(--duration-medium) var(--ease-move),
+      overflow-y var(--duration-medium) step-end allow-discrete;
+  }
+  .panel[data-starting-style],
+  .panel[data-ending-style] {
+    height: 0;
+    overflow-y: clip;
+    opacity: 0;
+  }
+  .panel[data-ending-style] {
+    transition-timing-function: var(--ease-move), var(--ease-move), step-start;
   }
 }

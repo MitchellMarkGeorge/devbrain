@@ -273,8 +273,9 @@ and on a hovered row alike. Lines are the last resort (principle 2).
   in from below the window's edge, the stack shifting back on the same curve. The app shell fades
   in as it appears (after the splash), growing from 99%.
 - **A press** scales a button, pill or chip to `press-scale` (97%) while it is held.
+- **Completing a task** fills its status glyph from `complete-scale` (60%) in `duration-normal`, wherever it is drawn (`StatusIcon`), as its title greys in `duration-medium`.
 - Under `prefers-reduced-motion` every duration is 0ms, every scale (`press-scale`,
-  `overlay-scale`, `dialog-scale`) 1 and every distance (`overlay-shift`, `dialog-shift`,
+  `complete-scale`, `overlay-scale`, `dialog-scale`) 1 and every distance (`overlay-shift`, `dialog-shift`,
   `sheet-shift`) 0, and Motion drops its transforms: nothing moves, and every end state is the same. `data-motion='reduce'` on `<html>`
   does the same whatever the system says: Storybook's **Motion › Reduced** toolbar sets it, and
   each component's `ReducedMotion` story uses it.

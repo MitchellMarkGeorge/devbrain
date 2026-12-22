@@ -18,6 +18,21 @@
     color: var(--status-cancelled);
   }
 
+  /*
+   * Completing, in place: the check that replaces another status's glyph fills, growing from
+   * `complete-scale` (60%). A transition from its starting style, on the check StatusIcon marks
+   * as just completed, so a check drawn completed from the start doesn't move. No overshoot;
+   * under reduced motion the scale is 1 and the duration 0.
+   */
+  .completed[data-completing] {
+    transition: scale var(--duration-normal) var(--ease-out);
+  }
+  @starting-style {
+    .completed[data-completing] {
+      scale: var(--complete-scale);
+    }
+  }
+
   /* the filled check: a disc in the status colour with the page colour's tick */
   .check {
     fill: none;

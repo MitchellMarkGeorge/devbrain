@@ -279,11 +279,41 @@
   .content summary::-webkit-details-marker {
     display: none;
   }
+  /*
+   * the body folds as every section does: its height closes up as it fades. Tiptap shows and hides
+   * it with the `hidden` attribute alone, so the motion is CSS on that: `display` changes once the
+   * closing ends (`allow-discrete`), the opening starts from `@starting-style`, and
+   * `interpolate-size` lets the height run to and from `auto`. Only a section whose chevron has
+   * been pressed (`data-folds`, from the editor's node view) moves: Tiptap draws an open section
+   * closed and opens it a moment later, which must not play when a note is shown.
+   */
   .content [data-type='detailsContent'] {
     margin-top: var(--space-1);
   }
   .content [data-type='detailsContent'][hidden] {
     display: none;
+  }
+  .content [data-folds] > div > [data-type='detailsContent'] {
+    height: auto;
+    overflow-y: clip;
+    interpolate-size: allow-keywords;
+    transition:
+      height var(--duration-medium) var(--ease-move),
+      margin-top var(--duration-medium) var(--ease-move),
+      opacity var(--duration-medium) var(--ease-move),
+      display var(--duration-medium) allow-discrete;
+  }
+  .content [data-folds] > div > [data-type='detailsContent'][hidden] {
+    height: 0;
+    margin-top: 0;
+    opacity: 0;
+  }
+  @starting-style {
+    .content [data-folds] > div > [data-type='detailsContent']:not([hidden]) {
+      height: 0;
+      margin-top: 0;
+      opacity: 0;
+    }
   }
   .content [data-type='detailsContent'] > :last-child {
     margin-bottom: 0;

@@ -37,6 +37,7 @@ than its slot.
   the line at the column's start.
 
 **Motion:** hover deepens the tint, and a selected item rises into its lift, at `duration-fast` with
-`ease-out`; focus appears at once. Under reduced motion they change at once.
+`ease-out`; a scheduled task's glyph fills and its title greys as it is completed (`StatusIcon`,
+`duration-medium` for the title); focus appears at once. Under reduced motion they change at once.
 
 **Base UI:** No Base UI part: `useRender`, so `render` can make a block a link or a button.
