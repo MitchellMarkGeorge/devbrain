@@ -137,6 +137,7 @@ export const TrashList = forwardRef<TrashListHandle, TrashListProps>(function Tr
     items.map((item) => item.id),
     rows,
     focusRow,
+    chosenId,
   );
 
   // the row with focus now, read from the DOM, as a key can come before its focus has rendered;

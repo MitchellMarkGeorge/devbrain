@@ -34,35 +34,75 @@ export function useLeaving(leaving: boolean | undefined, onLeft: (() => void) | 
   };
 }
 
+// whether focus is nowhere: on the window's body, as after the element that held it went
+const focusIsNowhere = () =>
+  document.activeElement === null || document.activeElement === document.body;
+
+// a popup opened from a row (its status menu, its right-click menu, a confirmation), which gives
+// focus back to the row when it closes
+const POPUP = '[role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"]';
+
 /**
- * A list's part in a row leaving: when the row that holds focus (the row, or a control in it,
- * such as the status button a pick returns focus to) starts to leave, focus goes on to the
- * nearest row that stays, the next one or else the one before. A leaving row is `inert`, so focus
- * left on it would fall to the window's body, where the list's keys and a screen reader lose it.
+ * A list's part in a row leaving: focus never falls off the list with the row. A leaving row is
+ * `inert`, so focus left on it, or handed back to it, would fall to the window's body, where the
+ * list's keys and a screen reader lose it. Focus goes on to the nearest row that stays instead,
+ * the next one or else the one before:
  *
- * `ids` are the list's rows in order, `rows` its drawn rows by id, and `focus` puts focus on one.
+ * - when the row that holds focus starts to leave (the row, or a control in it, as after a
+ *   status picked from the keyboard);
+ * - when the list's `current` row (the one focus was last put on) starts to leave while focus is
+ *   in a popup opened from it, or nowhere. A status picked with the pointer leaves focus in the
+ *   menu as the row starts to leave; the menu then closes and can't give focus back to an inert
+ *   row. So the list waits for focus to come out of the popup, and takes it if it lands nowhere.
+ *
+ * Focus anywhere else (a field, another row) is left alone. `ids` are the list's rows in order,
+ * `rows` its drawn rows by id, and `focus` puts focus on one.
  */
 export function useFocusOffLeavingRow(
   leaving: readonly string[] | undefined,
   ids: readonly string[],
   rows: RefObject<ReadonlyMap<string, Element>>,
   focus: (id: string) => void,
+  current?: string,
 ) {
-  const latest = useRef({ ids, focus });
+  const latest = useRef({ ids, focus, current });
   useLayoutEffect(() => {
-    latest.current = { ids, focus };
+    latest.current = { ids, focus, current };
   });
   const key = leaving?.join(' ') ?? '';
   useLayoutEffect(() => {
     if (key === '') return;
     const going = new Set(key.split(' '));
+    // puts focus on the nearest row to `from` that stays
+    const moveOn = (from: string) => {
+      const { ids: listed, focus: focusRow } = latest.current;
+      const at = listed.indexOf(from);
+      const stays = (id: string) => !going.has(id);
+      const before = listed.slice(0, Math.max(at, 0)).reverse();
+      const next = listed.slice(at + 1).find(stays) ?? before.find(stays);
+      if (next !== undefined) focusRow(next);
+    };
     const held = rows.current ? rowWithFocus(rows.current) : undefined;
-    if (held === undefined || !going.has(held)) return;
-    const { ids: listed, focus: focusRow } = latest.current;
-    const at = listed.indexOf(held);
-    const stays = (id: string) => !going.has(id);
-    const before = listed.slice(0, Math.max(at, 0)).reverse();
-    const next = listed.slice(at + 1).find(stays) ?? before.find(stays);
-    if (next !== undefined) focusRow(next);
+    if (held !== undefined) {
+      if (going.has(held)) moveOn(held);
+      return;
+    }
+    // focus is in no row. Only the row focus was last put on has a claim to it
+    const row = latest.current.current;
+    if (row === undefined || !going.has(row)) return;
+    if (focusIsNowhere()) {
+      moveOn(row);
+      return;
+    }
+    if (!document.activeElement?.closest(POPUP)) return;
+    // in a popup opened from the row: once focus leaves it for nowhere, it is the list's
+    const onFocusOut = () =>
+      setTimeout(() => {
+        if (!focusIsNowhere()) return;
+        document.removeEventListener('focusout', onFocusOut);
+        moveOn(row);
+      });
+    document.addEventListener('focusout', onFocusOut);
+    return () => document.removeEventListener('focusout', onFocusOut);
   }, [key, rows]);
 }

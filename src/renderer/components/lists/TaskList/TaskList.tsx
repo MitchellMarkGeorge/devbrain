@@ -412,7 +412,7 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
   // the task rows' ids in order, for selecting ranges (a Shift-click, Shift+↓)
   const taskIds = taskEntries.map((index) => entries[index].id);
   // a row that starts leaving with focus on it hands focus to the nearest row that stays
-  useFocusOffLeavingRow(leaving, taskIds, rows, focusTask);
+  useFocusOffLeavingRow(leaving, taskIds, rows, focusTask, chosenId);
   const range = useRangeSelection([taskIds], selected, setSelected);
 
   const taskAt = (index: number) => {

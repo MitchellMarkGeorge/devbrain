@@ -85,9 +85,9 @@ describe('a leaving row', () => {
 
 describe('a list whose focused row starts leaving', () => {
   const IDS = ['a', 'b', 'c'];
-  function List({ leaving }: { leaving: string[] }) {
+  function List({ leaving, current }: { leaving: string[]; current?: string }) {
     const rows = useRef(new Map<string, HTMLElement>());
-    useFocusOffLeavingRow(leaving, IDS, rows, (id) => rows.current.get(id)?.focus());
+    useFocusOffLeavingRow(leaving, IDS, rows, (id) => rows.current.get(id)?.focus(), current);
     return createElement(
       'div',
       null,
@@ -108,7 +108,8 @@ describe('a list whose focused row starts leaving', () => {
       ),
     );
   }
-  const draw = (leaving: string[]) => act(() => root.render(createElement(List, { leaving })));
+  const draw = (leaving: string[], current?: string) =>
+    act(() => root.render(createElement(List, { leaving, current })));
   const focused = () => document.activeElement?.id;
 
   it('moves focus from a control in the row to the next row that stays', () => {
@@ -130,5 +131,65 @@ describe('a list whose focused row starts leaving', () => {
     document.getElementById('a')!.focus();
     draw(['b']);
     expect(focused()).toBe('a');
+  });
+
+  // a status picked with the pointer: focus is in the row's menu as the row starts to leave, and
+  // the menu can't give it back to an inert row
+  describe('while focus is in a popup opened from it', () => {
+    let menu: HTMLElement;
+    beforeEach(() => {
+      vi.useFakeTimers();
+      menu = document.createElement('div');
+      menu.setAttribute('role', 'menu');
+      menu.tabIndex = -1;
+      document.body.append(menu);
+    });
+    afterEach(() => {
+      menu.remove();
+      vi.useRealTimers();
+    });
+    const closeMenu = () =>
+      act(() => {
+        menu.blur();
+        vi.runAllTimers();
+      });
+
+    it('takes focus on to the next row once the popup lets go of it', () => {
+      draw([], 'b');
+      menu.focus();
+      draw(['b'], 'b');
+      expect(document.activeElement).toBe(menu);
+      closeMenu();
+      expect(focused()).toBe('c');
+    });
+
+    it('leaves focus alone when the leaving row is not the one focus was last on', () => {
+      draw([], 'a');
+      menu.focus();
+      draw(['b'], 'a');
+      closeMenu();
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('leaves focus alone when it went somewhere else', () => {
+      const field = document.createElement('input');
+      document.body.append(field);
+      draw([], 'b');
+      menu.focus();
+      draw(['b'], 'b');
+      act(() => {
+        field.focus();
+        vi.runAllTimers();
+      });
+      expect(document.activeElement).toBe(field);
+      field.remove();
+    });
+  });
+
+  it('takes focus that is nowhere when the row it was last on leaves', () => {
+    draw([], 'b');
+    (document.activeElement as HTMLElement | null)?.blur();
+    draw(['b'], 'b');
+    expect(focused()).toBe('c');
   });
 });

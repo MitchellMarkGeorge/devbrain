@@ -280,6 +280,7 @@ function ProjectListInner<Project extends ProjectListRow>(
     projects.map((item) => item.id),
     rows,
     focusProject,
+    chosenId,
   );
 
   // the row with focus now, read from the DOM, as a key can come before its focus has rendered;
