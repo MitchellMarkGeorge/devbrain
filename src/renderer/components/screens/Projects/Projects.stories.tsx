@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { CSSProperties, ReactNode } from 'react';
-import { ProjectStatus, TaskStatus } from '@common/types';
+import { ProjectStatus, TaskStatus, type ProjectStats } from '@common/types';
 import type { NoteId } from '@common/ids';
 import { ArrowRight, Calendar, Flag, Projects, Add, Tasks } from '../../ui/icons';
 
@@ -40,7 +40,7 @@ import { TaskList } from '../../lists/TaskList';
 import { NoteList } from '../../lists/NoteList';
 import { LIST_TASKS } from '../Tasks/data';
 import { NOTES as SAMPLE_NOTES } from '../Notes/data';
-import { TASK_STATUS_LABELS } from '../../types';
+import { percentOf, TASK_STATUS_LABELS } from '../../types';
 import { ScreenFrame } from '../Shell/AppFrame';
 import { DemoHeader, DemoToolbarEnd } from '../../lists/ListToolbar/fixtures';
 import { ProjectCard } from '../../projects/ProjectCard';
@@ -122,6 +122,188 @@ export const Overview: Story = {
       </aside>
     </OverviewFrame>
   ),
+};
+
+type MockStats = Omit<ProjectStats, 'numOfCancelled' | 'totalTasks'>;
+
+const MOCK_STATS: MockStats = {
+  numOfCompleted: 3,
+  numOfInProgress: 2,
+  numOfNotStarted: 7,
+  numOfOverdue: 2,
+};
+
+/**
+ * Proposed: the rail's Progress as a 64px ring with the percent in it (the completed status's
+ * colour, as completed tasks are what fills it), beside a row per status, each opening the Tasks tab
+ * on it. The overdue tasks stay a row of their own under them, as they are among the counts above.
+ */
+function MockProgressGroup({ stats }: { stats: MockStats }) {
+  const { numOfCompleted: done, numOfInProgress, numOfNotStarted, numOfOverdue } = stats;
+  const total = done + numOfInProgress + numOfNotStarted;
+  const rows = [
+    [TaskStatus.COMPLETED, done, 'completed'],
+    [TaskStatus.IN_PROGRESS, numOfInProgress, 'in progress'],
+    [TaskStatus.NOT_STARTED, numOfNotStarted, 'not started'],
+  ] as const;
+  return (
+    <PropertyRail density="compact" surface="none">
+      <PropertyGroup label="Progress">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-5)' }}>
+          <div
+            style={{ position: 'relative', display: 'grid', flex: 'none', placeItems: 'center' }}
+          >
+            <ProgressRing
+              value={done}
+              total={total}
+              size={64}
+              stroke={5}
+              color="var(--status-completed)"
+            />
+            <span
+              aria-hidden
+              style={{
+                position: 'absolute',
+                color: 'var(--foreground)',
+                font: 'var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans)',
+                fontVariantNumeric: 'tabular-nums',
+              }}
+            >
+              {percentOf(done, total)}%
+            </span>
+          </div>
+          <PropertyList values="plain" names="hidden">
+            {rows.map(([status, count, label]) => (
+              <PropertyField key={status} label={TASK_STATUS_LABELS[status]}>
+                <EntityPill interactive glyph={<StatusIcon status={status} size={16} decorative />}>
+                  {count} {label}
+                </EntityPill>
+              </PropertyField>
+            ))}
+          </PropertyList>
+        </div>
+        {numOfOverdue > 0 && (
+          <PropertyList values="plain" names="hidden">
+            <PropertyField label="Overdue">
+              <EntityPill interactive glyph={Flag} tone="overdue">
+                {numOfOverdue} overdue
+              </EntityPill>
+            </PropertyField>
+          </PropertyList>
+        )}
+      </PropertyGroup>
+    </PropertyRail>
+  );
+}
+
+/** The rail's Progress as the app has it now, to compare. */
+function CurrentProgressGroup() {
+  return (
+    <PropertyRail density="compact" surface="none">
+      <PropertyGroup label="Progress">
+        <PropertyList values="plain" names="hidden">
+          <PropertyField label="Progress">{progressPill}</PropertyField>
+          <PropertyField label="Overdue">
+            <EntityPill interactive glyph={Flag} tone="overdue">
+              2 overdue
+            </EntityPill>
+          </PropertyField>
+        </PropertyList>
+      </PropertyGroup>
+    </PropertyRail>
+  );
+}
+
+/** The rail as the app draws it, flush to the page, around the Progress group given. */
+function MockRail({ progress }: { progress: ReactNode }) {
+  return (
+    <aside className={page.rail} aria-label="Project details">
+      <div className={page.railCards}>
+        <PropertyRail density="compact" surface="none">
+          <PropertyGroup label="Properties">
+            <PropertyList values="plain" names="hidden">
+              <PropertyField label="Status">{statusPill(ProjectStatus.ACTIVE)}</PropertyField>
+              <PropertyField label="Dates">
+                <EntityPill interactive glyph={Calendar}>
+                  Jun 1 → Jul 1
+                </EntityPill>
+              </PropertyField>
+            </PropertyList>
+          </PropertyGroup>
+        </PropertyRail>
+        {progress}
+        <PropertyRail density="compact" surface="none">
+          <PropertyGroup label="Synced from Linear">
+            <div className={page.railSource}>
+              <SourcePill provider="linear">Linear</SourcePill>
+              <span className={page.railSourceNote}>3m ago</span>
+            </div>
+          </PropertyGroup>
+        </PropertyRail>
+      </div>
+    </aside>
+  );
+}
+
+/** Proposed, not in the app: the Overview with progress as a ring and a row per status. */
+export const OverviewProgressRing: Story = {
+  name: 'Overview, progress ring (proposal)',
+  render: () => (
+    <OverviewFrame title="Auth Overhaul">
+      <div className={page.main}>
+        <div className={page.titleBlock}>
+          <TitleRow color="blue" title="Auth Overhaul" />
+        </div>
+        <div className={page.fitted}>
+          <AuthDescription />
+        </div>
+        <OverviewSections />
+      </div>
+      <MockRail progress={<MockProgressGroup stats={MOCK_STATS} />} />
+    </OverviewFrame>
+  ),
+};
+
+/** The proposal beside the rail as it is now, and at none done, all done and large counts. */
+export const ProgressRingStates: Story = {
+  name: 'Progress ring states (proposal)',
+  render: () => {
+    const stats = (done: number, doing: number, todo: number, overdue = 0): MockStats => ({
+      numOfCompleted: done,
+      numOfInProgress: doing,
+      numOfNotStarted: todo,
+      numOfOverdue: overdue,
+    });
+    const states: [string, ReactNode][] = [
+      ['Now', <CurrentProgressGroup key="now" />],
+      ['Proposed', <MockProgressGroup key="new" stats={MOCK_STATS} />],
+      ['None completed', <MockProgressGroup key="none" stats={stats(0, 2, 4)} />],
+      ['All completed', <MockProgressGroup key="all" stats={stats(12, 0, 0)} />],
+      ['Large counts', <MockProgressGroup key="large" stats={stats(128, 14, 106, 11)} />],
+    ];
+    return (
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, var(--detail-rail-width))',
+          gap: 'var(--space-12)',
+          padding: 'var(--space-8)',
+        }}
+      >
+        {states.map(([label, progress]) => (
+          <div
+            key={label}
+            style={{ display: 'grid', alignContent: 'start', gap: 'var(--space-4)' }}
+          >
+            <strong style={{ font: 'var(--font-weight-medium) var(--text-xs) var(--font-sans)' }}>
+              {label}
+            </strong>
+            {progress}
+          </div>
+        ))}
+      </div>
+    );
+  },
 };
 
 /**
