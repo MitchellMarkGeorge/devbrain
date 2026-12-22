@@ -29,10 +29,6 @@ Rows are `row-height` (36px), so the virtualizer's estimate is exact.
   focused row toggles it. Controlled with `selected` and `onSelectedChange` (project ids), or not,
   with `defaultSelected`. The list draws no `SelectionBar`: the page puts one over its bottom with
   the actions projects have.
-- **Leaving and entering.** As `TaskList`'s: `leaving` (project ids) keeps each of those rows listed
-  while its height closes up, then calls `onLeft(project)` for the page to drop it (moved to trash,
-  filtered out by an edit); `entering` (project ids) opens new rows to their height. The page gets
-  them from `useRowPresence`.
 - **Menus.** `rowMenu(project)` gives a row's right-click menu items: each row is the trigger of
   its own menu (`ItemContextMenu`), so a right-click between or below the rows opens nothing. Each
   row also carries `data-project-id`.

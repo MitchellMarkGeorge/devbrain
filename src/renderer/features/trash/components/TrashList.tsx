@@ -24,7 +24,6 @@ import {
   type TrashRowData,
 } from '@renderer/components';
 import { rowWithFocus, useRangeSelection } from '@renderer/components/lib/selection';
-import { useFocusOffLeavingRow } from '@renderer/components/lib/use-leaving';
 import { paddingBefore, useVirtualList } from '@renderer/components/lib/virtual';
 import type { ListKeyTarget } from '@renderer/keyboard';
 import { SIZE, SPACING } from '@renderer/styles/tokens';
@@ -36,14 +35,6 @@ export interface TrashListProps {
   actions: TrashActions;
   /** asks for the next page, once the rows drawn come near the end of those loaded */
   onEndReached?: () => void;
-  /**
-   * the ids of rows leaving the list (restored, deleted for good): each stays listed while its
-   * height closes up, then `onLeft` is called for the page to drop it
-   */
-  leaving?: readonly string[];
-  onLeft?: (item: ArchivedEntity) => void;
-  /** the ids of rows just moved to the trash: each opens to its height as it fades in */
-  entering?: readonly string[];
   /** a footnote after the last row */
   footer?: React.ReactNode;
   /** the selected rows' ids */
@@ -70,17 +61,7 @@ export type TrashListHandle = ListKeyTarget<ArchivedEntity>;
  * list keys move it through the ref (`TrashListHandle`), as the other lists' do.
  */
 export const TrashList = forwardRef<TrashListHandle, TrashListProps>(function TrashList(
-  {
-    items,
-    actions,
-    onEndReached,
-    leaving,
-    onLeft,
-    entering,
-    footer,
-    selected = NO_ROWS,
-    onSelectedChange,
-  },
+  { items, actions, onEndReached, footer, selected = NO_ROWS, onSelectedChange },
   ref,
 ) {
   const isSelectedAt = (index: number) => {
@@ -130,15 +111,6 @@ export const TrashList = forwardRef<TrashListHandle, TrashListProps>(function Tr
     if (row) row.focus({ preventScroll: true });
     else pendingFocus.current = id;
   }
-
-  // a row that starts leaving with focus on it hands focus to the nearest row that stays
-  useFocusOffLeavingRow(
-    leaving,
-    items.map((item) => item.id),
-    rows,
-    focusRow,
-    chosenId,
-  );
 
   // the row with focus now, read from the DOM, as a key can come before its focus has rendered;
   // else the row chosen before
@@ -266,9 +238,6 @@ export const TrashList = forwardRef<TrashListHandle, TrashListProps>(function Tr
                   onSelect={onSelectedChange && ((shift) => range.toggle(item.id, shift))}
                   onOpen={() => actions.open(item)}
                   onRestore={() => actions.restore(item)}
-                  leaving={leaving?.includes(item.id)}
-                  onLeft={onLeft && (() => onLeft(item))}
-                  entering={entering?.includes(item.id)}
                   onDelete={() => actions.remove(item)}
                 >
                   {pills}

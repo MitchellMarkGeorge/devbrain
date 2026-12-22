@@ -1,7 +1,6 @@
 import { forwardRef, useId, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { isFromNestedControl } from '../../lib/nested-control';
-import { useLeaving } from '../../lib/use-leaving';
 import { Checkbox } from '../../ui/Checkbox';
 import { useShiftClick } from '../../lib/selection';
 import styles from './ListRow.module.css';
@@ -87,13 +86,12 @@ export const ListRow = forwardRef<HTMLDivElement, ListRowProps>(function ListRow
     className,
     onClick,
     onKeyDown,
-    onTransitionEnd,
+    onAnimationEnd,
     ...props
   },
   ref,
 ) {
   const shiftClick = useShiftClick();
-  const handleLeft = useLeaving(leaving, onLeft);
   const titleId = useId();
   const metaId = useId();
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -126,12 +124,15 @@ export const ListRow = forwardRef<HTMLDivElement, ListRowProps>(function ListRow
       data-muted={muted ? '' : undefined}
       data-leaving={leaving ? '' : undefined}
       data-entering={entering ? '' : undefined}
-      // out of reach while it leaves: not focusable, not clickable, not read. `inert`, not
-      // `aria-hidden`, which may not hide the element focus is in (React 18 passes it as it is)
-      {...(leaving ? { inert: '' } : null)}
-      onTransitionEnd={(event) => {
-        onTransitionEnd?.(event);
-        handleLeft(event);
+      aria-hidden={leaving || undefined}
+      onAnimationEnd={(event) => {
+        onAnimationEnd?.(event);
+        if (
+          leaving &&
+          event.target === event.currentTarget &&
+          event.animationName.includes('leave')
+        )
+          onLeft?.();
       }}
       className={cn(styles.row, compact && styles.compact, className)}
       onKeyDown={handleKeyDown}

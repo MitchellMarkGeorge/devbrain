@@ -21,7 +21,6 @@ import { TrashSelectionBar } from '../components/TrashSelectionBar';
 import { useDeletingIds, useTrashActions } from '../hooks/use-trash-actions';
 import styles from '../components/TrashPage.module.css';
 import { LoadError } from '@renderer/shared/components/LoadError';
-import { useRowPresence } from '@renderer/shared/hooks/use-row-presence';
 
 const trashRoute = getRouteApi('/app/$workspaceId/trash');
 
@@ -59,11 +58,7 @@ export function TrashPage() {
   const deleting = useDeletingIds();
   const listed = (page: { items: readonly ArchivedEntity[] }) =>
     page.items.filter((item) => !deleting.has(item.id));
-  const read = list.data?.pages.flatMap(listed) ?? [];
-  // the rows as drawn: one restored or deleted for good stays while it closes up, and one that
-  // arrives opens. The page is empty once the last has closed
-  const presence = useRowPresence([{ key: tab, rows: read, hasMore: list.hasNextPage }]);
-  const items = presence.lists[0];
+  const items = list.data?.pages.flatMap(listed) ?? [];
   // the selected rows, by id: those still listed count (a restored or deleted one leaves the list)
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const selectedItems = items.filter((item) => selected.has(item.id));
@@ -136,9 +131,6 @@ export function TrashPage() {
                 actions={actions}
                 selected={listedSelection}
                 onSelectedChange={setSelected}
-                leaving={presence.leaving}
-                entering={presence.entering}
-                onLeft={presence.onLeft}
                 onEndReached={() => {
                   if (list.hasNextPage && !list.isFetchingNextPage) list.fetchNextPage();
                 }}

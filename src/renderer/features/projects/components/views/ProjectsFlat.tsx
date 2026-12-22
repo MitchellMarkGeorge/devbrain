@@ -51,14 +51,7 @@ export function ProjectsFlat({ resolved, filtered, onClearFilters }: ProjectsFla
     );
   }
   if (resolved.view === 'list') {
-    return (
-      <ProjectListFrame
-        listKey={JSON.stringify(resolved)}
-        projects={projects}
-        hasMore={query.hasNextPage}
-        onEndReached={onEndReached}
-      />
-    );
+    return <ProjectListFrame projects={projects} onEndReached={onEndReached} />;
   }
   return (
     <div className={styles.region}>

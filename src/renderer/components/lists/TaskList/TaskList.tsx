@@ -17,7 +17,6 @@ import { paddingBefore, useVirtualList } from '../../lib/virtual';
 import { SIZE, SPACING } from '@renderer/styles/tokens';
 import { SelectionBar } from '../SelectionBar';
 import { rowWithFocus, useRangeSelection } from '../../lib/selection';
-import { useFocusOffLeavingRow } from '../../lib/use-leaving';
 import { ScrollArea } from '../../ui/ScrollArea';
 import type { PickableStatus } from '../../entities/StatusMenu';
 import type { SettablePriority } from '@common/types';
@@ -154,11 +153,6 @@ export interface TaskListBaseProps extends Omit<
    */
   leaving?: string[];
   onLeft?: (task: TaskRowData) => void;
-  /**
-   * the view hides closed tasks: a completed or cancelled row among `leaving` was just closed, and
-   * waits `duration-beat` before it closes up (`TaskRow`'s `beat`)
-   */
-  beat?: boolean;
   /** the ids of rows just added (quick add, created): each opens to its height as it fades in */
   entering?: string[];
 }
@@ -286,7 +280,6 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
     onDueDateChange,
     leaving,
     onLeft,
-    beat,
     entering,
     className,
     style,
@@ -411,8 +404,6 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
 
   // the task rows' ids in order, for selecting ranges (a Shift-click, Shift+↓)
   const taskIds = taskEntries.map((index) => entries[index].id);
-  // a row that starts leaving with focus on it hands focus to the nearest row that stays
-  useFocusOffLeavingRow(leaving, taskIds, rows, focusTask, chosenId);
   const range = useRangeSelection([taskIds], selected, setSelected);
 
   const taskAt = (index: number) => {
@@ -638,7 +629,6 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
                   onDueDateChange={onDueDateChange && ((date) => onDueDateChange(task, date))}
                   leaving={leaving?.includes(id)}
                   onLeft={onLeft && (() => onLeft(task))}
-                  beat={beat}
                   entering={entering?.includes(id)}
                 />
               }

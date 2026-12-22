@@ -189,9 +189,7 @@ columns, which have none, so it never meets the table's bar). The pointer counts
 table 28px above and left of it, for the handles, and 56px under it, for the bar. The parts are
 the design system's (`TableHandle`, `TableToolbar` and the rest): they draw, and `TableControls`
 decides where they go and what they do. The row and column menu's `DropdownMenu` is always
-mounted, first in the layer, and only its `open` changes, so it arrives and leaves as every menu
-does; a menu just closed keeps what it showed (its table as it was, and where its handle was)
-until it has faded, and does nothing if pressed.
+mounted and only its `open` changes, so it arrives as every menu does; it leaves at once.
 
 **Minimal, in a small space.** `RichTextEditor`'s `compact` (New task collapsed, New event) draws
 the controls minimal: only the two handles, centred on the table's top and left edges (7px out

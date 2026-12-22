@@ -19,7 +19,6 @@ import { cn } from '../../lib/cn';
 import { paddingBefore, useVirtualList } from '../../lib/virtual';
 import { SIZE, SPACING } from '@renderer/styles/tokens';
 import { rowWithFocus, useRangeSelection } from '../../lib/selection';
-import { useFocusOffLeavingRow } from '../../lib/use-leaving';
 import { ScrollArea } from '../../ui/ScrollArea';
 import type { OpenableEntity } from '../../entities/EntityPill';
 import { NoteRow, type NoteRowData } from '../NoteRow';
@@ -57,14 +56,6 @@ export interface NoteListProps<Note extends NoteListRow = NoteListRow> extends O
   rowCount?: number;
   /** called when the last rendered row comes within `endReachedThreshold` rows of the end */
   onEndReached?: () => void;
-  /**
-   * the ids of rows leaving the list (moved to trash, filtered out by an edit): each stays listed
-   * while its height closes up, then `onLeft` is called for the page to drop it
-   */
-  leaving?: string[];
-  onLeft?: (note: Note) => void;
-  /** the ids of rows just added: each opens to its height as it fades in */
-  entering?: string[];
   /** default 20 */
   endReachedThreshold?: number;
   /**
@@ -151,9 +142,6 @@ function NoteListInner<Note extends NoteListRow>(
     groups,
     rowCount,
     onEndReached,
-    leaving,
-    onLeft,
-    entering,
     endReachedThreshold,
     endSpace = SPACING['space-2'],
     rowMenu,
@@ -268,15 +256,6 @@ function NoteListInner<Note extends NoteListRow>(
     if (row) row.focus({ preventScroll: true });
     else pendingFocus.current = id;
   }
-
-  // a row that starts leaving with focus on it hands focus to the nearest row that stays
-  useFocusOffLeavingRow(
-    leaving,
-    notes.map((item) => item.id),
-    rows,
-    focusNote,
-    chosenId,
-  );
 
   // the row with focus now, read from the DOM, as a key can come before its focus has rendered;
   // else the row chosen before
@@ -406,9 +385,6 @@ function NoteListInner<Note extends NoteListRow>(
                   onSelect={(shift) => range.toggle(id, shift)}
                   onOpen={onOpen && (() => onOpen(note))}
                   onOpenEntity={onOpenEntity}
-                  leaving={leaving?.includes(id)}
-                  onLeft={onLeft && (() => onLeft(note))}
-                  entering={entering?.includes(id)}
                 />
               }
             />

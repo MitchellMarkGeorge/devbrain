@@ -18,7 +18,6 @@ import { DateTime } from 'luxon';
 import { Scheduled, ChevronDown, ChevronRight } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { isFromNestedControl } from '../../lib/nested-control';
-import { useLeaving } from '../../lib/use-leaving';
 import { Badge } from '../../ui/Badge';
 import { TooltipContent, TooltipLabel, TooltipRoot, TooltipTrigger } from '../../ui/Tooltip';
 import { Checkbox } from '../../ui/Checkbox';
@@ -80,11 +79,6 @@ export interface TaskRowProps extends Omit<ComponentProps<'div'>, 'onSelect' | '
    */
   leaving?: boolean;
   onLeft?: () => void;
-  /**
-   * the view hides closed tasks: a completed or cancelled row that leaves it was just closed, and
-   * waits `duration-beat` before closing up, so its check is seen to fill
-   */
-  beat?: boolean;
   /** the row was just added (quick add, created): it opens to its height as it fades in */
   entering?: boolean;
   /**
@@ -335,7 +329,6 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
     state,
     leaving,
     onLeft,
-    beat,
     entering,
     tree,
     subtasksShown,
@@ -363,13 +356,12 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
     className,
     style,
     onClick,
-    onTransitionEnd,
+    onAnimationEnd,
     ...props
   },
   ref,
 ) {
   const shiftClick = useShiftClick();
-  const handleLeft = useLeaving(leaving, onLeft);
   const nameId = useId();
   const dateId = useId();
   const rowRef = useRef<HTMLDivElement | null>(null);
@@ -515,18 +507,20 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
       data-state={state}
       data-completed={completed ? '' : undefined}
       data-leaving={leaving ? '' : undefined}
-      data-beat={beat && isClosed(status) ? '' : undefined}
       data-entering={entering ? '' : undefined}
-      // out of reach while it leaves: not focusable, not clickable, not read. `inert`, not
-      // `aria-hidden`, which may not hide the element focus is in (React 18 passes it as it is)
-      {...(leaving ? { inert: '' } : null)}
+      aria-hidden={leaving || undefined}
       data-menu-open={(menuOpen || priorityMenuOpen) && !synced ? '' : undefined}
       className={cn(taskRowVariants({ compact }), tree && styles.nested, className)}
       style={tree ? { ...style, ['--depth' as string]: tree.depth } : style}
       onClick={handleClick}
-      onTransitionEnd={(event) => {
-        onTransitionEnd?.(event);
-        handleLeft(event);
+      onAnimationEnd={(event) => {
+        onAnimationEnd?.(event);
+        if (
+          leaving &&
+          event.target === event.currentTarget &&
+          event.animationName.includes('leave')
+        )
+          onLeft?.();
       }}
       {...props}
     >

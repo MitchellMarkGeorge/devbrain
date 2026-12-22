@@ -251,7 +251,7 @@ and on a hovered row alike. Lines are the last resort (principle 2).
 - **Durations by job:** `duration-instant` (80ms) a press; `duration-fast` (100ms) hover, overlays
   leaving, crossfades; `duration-normal` (150ms) overlays arriving, dialogs leaving, switches;
   `duration-medium` (200ms) dialogs arriving, and things that change size in place (thumbs, folds and their chevrons, drops, bars);
-  `duration-slow` (250ms) sheets, toasts and the sidebar; `duration-beat` (600ms) is a wait, not a movement: the beat after completing a task, before its row closes.
+  `duration-slow` (250ms) sheets, toasts and the sidebar.
 - **Curves:** `ease-out` for arrivals of small things (overlays, the selection bar, a card lifted);
   `ease-surface` for large surfaces, so their motion reads; `ease-move` for a thing moving between
   two places or changing size. Exits run at about two thirds of the entry. Nothing bounces.
@@ -272,7 +272,6 @@ and on a hovered row alike. Lines are the last resort (principle 2).
   hides and back in as it docks, and its drawer slides in from the window's left edge; toasts rise
   in from below the window's edge, the stack shifting back on the same curve. The app shell fades
   in as it appears (after the splash), growing from 99%.
-- **Rows leave and arrive** in the virtualized lists (tasks, notes, projects, trash): a row that is completed in a view that hides done tasks, moved to trash, restored or filtered out by an edit stays for its exit, its height closing up as it fades in `duration-medium` on `ease-move`, and a new row opens in `duration-normal`. The page's frame holds the row with `useRowPresence` (`src/renderer/shared/hooks`): it keeps a row that has left the data in its place, hands the list `leaving`, `entering` and `onLeft`, and drops the row when the list reports it closed. A row that comes back meanwhile (Undo) opens again from where it is. A view or filter change, a row changing group and a page of rows arriving move nothing. A task just completed waits `duration-beat` (600ms, 0 under reduced motion) before it closes, a transition delay, not a timer.
 - **A press** scales a button, pill or chip to `press-scale` (97%) while it is held.
 - **Completing a task** fills its status glyph from `complete-scale` (60%) in `duration-normal`, wherever it is drawn (`StatusIcon`), as its title greys in `duration-medium`.
 - Under `prefers-reduced-motion` every duration is 0ms, every scale (`press-scale`,

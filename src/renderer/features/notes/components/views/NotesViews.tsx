@@ -13,7 +13,6 @@ import {
   type NoteListHandle,
 } from '@renderer/components';
 import { KeyScope, useListCommands, type ListPicker } from '@renderer/keyboard';
-import { useRowPresence } from '@renderer/shared/hooks/use-row-presence';
 import { useGroupedPages } from '@renderer/shared/hooks/use-grouped-pages';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { NoteMenuItems } from '../menus/NoteMenus';
@@ -119,14 +118,7 @@ function NotesList({ resolved, search, onClearFilters, onNewNote }: NotesViewPro
         onNewNote={onNewNote}
       />
     );
-  return (
-    <NoteListFrame
-      listKey={JSON.stringify(resolved)}
-      notes={notes}
-      hasMore={query.hasNextPage}
-      onEndReached={more}
-    />
-  );
+  return <NoteListFrame notes={notes} onEndReached={more} />;
 }
 
 /**
@@ -147,7 +139,7 @@ function NotesGroups({ resolved, search, onClearFilters, onNewNote }: NotesViewP
     })),
   );
 
-  const groups: NoteListFrameGroup[] = defs.flatMap((def) => {
+  const groups: NoteListGroup<NoteListItem>[] = defs.flatMap((def) => {
     const state = grouped.groups[def.id];
     const notes = state.items;
     if (state.pending || state.error || notes.length === 0) return [];
@@ -172,7 +164,6 @@ function NotesGroups({ resolved, search, onClearFilters, onNewNote }: NotesViewP
           />
         ),
         notes,
-        hasMore,
         footer: state.loadingMore ? (
           <NoteRowSkeleton />
         ) : hasMore ? (
@@ -203,53 +194,28 @@ function NotesGroups({ resolved, search, onClearFilters, onNewNote }: NotesViewP
         onNewNote={onNewNote}
       />
     );
-  return <NoteListFrame listKey={JSON.stringify(resolved)} groups={groups} />;
+  return <NoteListFrame groups={groups} />;
 }
-
-/** A group of the grouped list, and whether it has pages not shown yet ("Show more"). */
-type NoteListFrameGroup = NoteListGroup<NoteListItem> & { hasMore?: boolean };
 
 /**
  * A `NoteList` as the page mounts it, flat or grouped: in an ambient `list` key scope with the
  * list keys (open; Move `m`, favorite `f` and trash ⌘⌫ on the selection or the focused row), which
  * work on arriving at the page, wherever focus was left outside another region; the row's
- * right-click menu, and the selection bar over its bottom. A row that leaves the notes it is
- * given (moved to trash, filtered out by an edit) stays for its exit, and one that arrives opens
- * (`useRowPresence`).
+ * right-click menu, and the selection bar over its bottom.
  */
 function NoteListFrame({
-  listKey,
   notes: flat,
-  groups: readGroups,
-  hasMore,
+  groups,
   onEndReached,
 }: {
-  /** what the notes were read with: rows are followed only while it stays the same */
-  listKey: string;
   notes?: NoteListItem[];
-  groups?: NoteListFrameGroup[];
-  /** the flat list has pages still to load */
-  hasMore?: boolean;
+  groups?: NoteListGroup<NoteListItem>[];
   onEndReached?: () => void;
 }) {
-  const presence = useRowPresence(
-    readGroups
-      ? readGroups.map((group) => ({
-          key: `${listKey}:${group.id}`,
-          rows: group.notes,
-          hasMore: group.hasMore,
-        }))
-      : [{ key: listKey, rows: flat ?? [], hasMore }],
+  const notes = useMemo(
+    () => flat ?? groups?.flatMap((group) => group.notes) ?? [],
+    [flat, groups],
   );
-  const groups = useMemo(
-    () =>
-      readGroups?.map((group, i) => ({
-        ...group,
-        notes: [...presence.lists[i]],
-      })),
-    [readGroups, presence.lists],
-  );
-  const notes = useMemo(() => presence.lists.flat(), [presence.lists]);
   const actions = useNoteActions();
   const openEntity = useOpenEntity();
   const list = useRef<NoteListHandle<NoteListItem>>(null);
@@ -290,9 +256,6 @@ function NoteListFrame({
             onOpen={open}
             onOpenEntity={openEntity}
             rowMenu={rowMenu}
-            leaving={presence.leaving}
-            entering={presence.entering}
-            onLeft={presence.onLeft}
           />
         ) : (
           <NoteList
@@ -305,9 +268,6 @@ function NoteListFrame({
             onOpen={open}
             onOpenEntity={openEntity}
             rowMenu={rowMenu}
-            leaving={presence.leaving}
-            entering={presence.entering}
-            onLeft={presence.onLeft}
             onEndReached={onEndReached}
           />
         )}

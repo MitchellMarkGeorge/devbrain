@@ -352,29 +352,13 @@ export const SelectedBlock: Story = {
 
 function LeavingDemo() {
   const [tasks, setTasks] = useState(SAMPLE_TASKS.slice(0, 4));
-  // the row leaving, and whether it was completed (it waits the beat) or moved to trash
-  const [leaving, setLeaving] = useState<{ id: string; completed: boolean } | null>(null);
+  const [leaving, setLeaving] = useState<string | null>(null);
   const [entering, setEntering] = useState<string | null>(null);
-  const first = tasks[0];
   return (
     <Stack gap="2">
       <div style={{ display: 'flex', gap: 8 }}>
-        <Button
-          size="sm"
-          disabled={!first || leaving !== null}
-          onClick={() => first && setLeaving({ id: first.id, completed: true })}
-        >
+        <Button size="sm" disabled={!tasks.length} onClick={() => setLeaving(tasks[0]?.id ?? null)}>
           Complete the first
-        </Button>
-        <Button
-          size="sm"
-          disabled={!first || leaving !== null}
-          onClick={() => first && setLeaving({ id: first.id, completed: false })}
-        >
-          Trash the first
-        </Button>
-        <Button size="sm" disabled={leaving === null} onClick={() => setLeaving(null)}>
-          Undo
         </Button>
         <Button
           size="sm"
@@ -392,9 +376,7 @@ function LeavingDemo() {
           <TaskRow
             key={task.id}
             task={task}
-            status={leaving?.id === task.id && leaving.completed ? TaskStatus.COMPLETED : undefined}
-            leaving={leaving?.id === task.id}
-            beat
+            leaving={leaving === task.id}
             entering={entering === task.id}
             onLeft={() => {
               setTasks((list) => list.filter((t) => t.id !== task.id));
@@ -411,10 +393,6 @@ function LeavingDemo() {
  * A row that leaves (`leaving`) closes up as it fades, in `duration-medium` on `ease-move`, and
  * calls `onLeft` for the list to drop it; a new one (`entering`) opens to its height. A virtualized
  * list measures the row shrinking, so the rows below follow it up.
- *
- * Completed in a view that hides done tasks (`beat`), the row first holds for `duration-beat`
- * while its check fills and its title greys; moved to trash, it closes at once. Undo while it
- * leaves and it opens again from where it is.
  */
 export const LeavingAndEntering: Story = {
   name: 'Leaving and entering',
@@ -422,8 +400,8 @@ export const LeavingAndEntering: Story = {
 };
 
 /**
- * Reduced motion: the checkbox, the hover and a leaving row change at once, and end the same, with
- * no beat. Point at a row: its checkbox is there without fading.
+ * Reduced motion: the checkbox, the hover and a leaving row change at once, and end the same. Point
+ * at a row: its checkbox is there without fading.
  */
 export const ReducedMotion: Story = {
   name: 'Reduced motion',

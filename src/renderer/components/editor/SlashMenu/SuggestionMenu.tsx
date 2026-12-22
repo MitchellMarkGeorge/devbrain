@@ -3,7 +3,6 @@ import {
   useEffect,
   useId,
   useImperativeHandle,
-  useLayoutEffect,
   useRef,
   useState,
   type ComponentPropsWithoutRef,
@@ -13,7 +12,6 @@ import {
 } from 'react';
 import { Popover as BasePopover } from '@base-ui/react/popover';
 import { cn } from '../../lib/cn';
-import { motionIsOff } from '../../lib/use-leaving';
 import { DURATION } from '@renderer/styles/tokens';
 import { menuStyles } from '../../ui/DropdownMenu';
 import { ScrollArea } from '../../ui/ScrollArea';
@@ -213,13 +211,6 @@ export interface SuggestionPopupProps {
    * its own text, where typing goes on.
    */
   onOutsidePress?: (event: Event) => void;
-  /**
-   * the editor has closed the menu: it leaves as every overlay does (fading back toward the
-   * caret in `duration-fast`), inert, and `onClosed` is called once it has, for the editor to
-   * remove it. At once with motion off.
-   */
-  closing?: boolean;
-  onClosed?: () => void;
   children: ReactNode;
 }
 
@@ -231,18 +222,12 @@ export interface SuggestionPopupProps {
  * wherever it is drawn: a press in it is not a press outside that dialog, and Esc closes the
  * innermost first.
  *
- * The editor opens and closes it, so Base UI never sees it change (it is mounted open, and stays
- * open until unmounted) and gives it no starting or ending style. Its motion is the overlay
- * family's all the same, from this component: the menu arrives from its stylesheet's
- * `@starting-style` while the popup is `data-arriving`, and leaves while it is `data-closing`.
+ * The editor opens and closes it: it is mounted open, and stays open until unmounted. So Base UI
+ * never sees it open and gives it no starting style; its arrival is the overlay family's all the
+ * same, from the menu's `@starting-style` while the popup is `data-arriving`. It leaves at once,
+ * as the editor removes it.
  */
-export function SuggestionPopup({
-  anchor,
-  onOutsidePress,
-  closing,
-  onClosed,
-  children,
-}: SuggestionPopupProps) {
+export function SuggestionPopup({ anchor, onOutsidePress, children }: SuggestionPopupProps) {
   // arriving until the arrival has run: after it, a part drawn anew inside (the menu, when the
   // size picker joins it) is simply there
   const [arriving, setArriving] = useState(true);
@@ -250,20 +235,11 @@ export function SuggestionPopup({
     const timer = setTimeout(() => setArriving(false), ARRIVAL_MS);
     return () => clearTimeout(timer);
   }, []);
-  // closing: gone once the menu has faded, or at once where no transition runs
-  const closed = useRef(onClosed);
-  useLayoutEffect(() => {
-    closed.current = onClosed;
-  });
-  useLayoutEffect(() => {
-    if (closing && motionIsOff()) closed.current?.();
-  }, [closing]);
   return (
     <BasePopover.Root
       open
       modal={false}
       onOpenChange={(open, details) => {
-        if (closing) return;
         if (!open && details.reason === 'outside-press') onOutsidePress?.(details.event);
       }}
     >
@@ -284,13 +260,6 @@ export function SuggestionPopup({
             finalFocus={false}
             className={styles.popup}
             data-arriving={arriving ? '' : undefined}
-            data-closing={closing ? '' : undefined}
-            onTransitionEnd={(event) => {
-              // the menu's own fade, not a part's inside it (a scrollbar's)
-              const menu =
-                event.target instanceof Element && event.target.matches(`.${styles.menu}`);
-              if (closing && menu && event.propertyName === 'opacity') onClosed?.();
-            }}
           >
             {children}
           </BasePopover.Popup>

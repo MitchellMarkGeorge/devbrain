@@ -16,11 +16,11 @@
 }
 
 /*
- * The menu's motion, the overlay family's: it grows from the caret (96% and 4px toward it) as it
- * fades in, in `duration-normal` on `ease-out`, and leaves the same way in `duration-fast`. The
- * editor mounts the popup open and removes it itself, so Base UI gives it no starting or ending
- * style: SuggestionPopup marks it `data-arriving` (the arrival is the menu's `@starting-style`)
- * and `data-closing`. The size picker arrives beside the menu the same way whenever it shows.
+ * The menu's arrival, the overlay family's: it grows from the caret (96% and 4px toward it) as it
+ * fades in, in `duration-normal` on `ease-out`. The editor mounts the popup open, so Base UI gives
+ * it no starting style: SuggestionPopup marks it `data-arriving`, and the arrival is the menu's
+ * `@starting-style`. The size picker arrives beside the menu the same way whenever it shows. The
+ * menu leaves at once, as the editor removes it.
  */
 @layer overrides {
   .popup :is(.menu, .withPicker > :not(.menu)) {
@@ -38,12 +38,6 @@
       translate: var(--overlay-from);
     }
   }
-  .popup[data-closing] :is(.menu, .withPicker > :not(.menu)) {
-    opacity: 0;
-    scale: var(--overlay-scale);
-    translate: var(--overlay-from);
-    transition-duration: var(--duration-fast);
-  }
 }
 
 @layer components {
@@ -57,10 +51,6 @@
   }
   .popup[data-side='top'] {
     --overlay-from: 0 var(--overlay-shift);
-  }
-  /* closing: the menu can't be picked from while it fades */
-  .popup[data-closing] {
-    pointer-events: none;
   }
   .scroll {
     flex: 0 1 auto;
