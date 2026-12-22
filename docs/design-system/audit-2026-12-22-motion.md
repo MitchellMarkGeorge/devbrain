@@ -39,6 +39,10 @@ The second step, the motion that was missing, followed in its own branch:
   change of view, a row changing group and a page arriving move nothing (measured). Still open
   here: Home's task list and the card views don't use it, and the last row of a list (or of a
   group) goes at once, as the empty state or the group's removal replaces the list.
+- 3, in part: the slash and "@" menus and a table's row and column menu arrive in 150ms on
+  `ease-out` and leave in 100ms, as every overlay (measured; the table's size picker arrives the
+  same way, and leaves with the menu). Still open in 3: the format and link toolbars' arrival and
+  exit, and the table's toolbars, handles and add bars, which still pop.
 
 Everything else is open.
 
@@ -171,6 +175,9 @@ if that costs too much for large groups, strike the row from the spec rather tha
 promised.
 
 ### 3. The editor's own overlays don't follow the family (high; read, measured for the slash menu)
+
+**Fixed in part:** the slash and "@" menus and the table's row and column menu. The toolbars and
+the table's controls are as described below.
 
 Every overlay the editor opens from a button (Turn into, the code language, hover cards) is
 standard. Every overlay it opens _itself_ pops:

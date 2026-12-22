@@ -53,12 +53,15 @@ interface MenuViewProps<T> extends Omit<
   // the typed "/" and query, as TipTap measures it now; null while it can't
   clientRect: (() => DOMRect | null) | null | undefined;
   pluginKey: PluginKey;
+  // the editor has closed the menu: it fades, then `onClosed` removes it
+  closing?: boolean;
+  onClosed?: () => void;
 }
 
 export function createSuggestionMenu<T>(source: MenuSource<T>) {
   // ReactRenderer gives a forwardRef component its ref, which the menus take as handleRef
   const MenuView = forwardRef<SuggestionMenuHandle, MenuViewProps<T>>(function MenuView(
-    { render, editor, clientRect, pluginKey, ...props },
+    { render, editor, clientRect, pluginKey, closing, onClosed, ...props },
     ref,
   ) {
     const id = useId();
@@ -76,6 +79,8 @@ export function createSuggestionMenu<T>(source: MenuSource<T>) {
     return (
       <SuggestionPopup
         anchor={anchor}
+        closing={closing}
+        onClosed={onClosed}
         // as TipTap's own: a press outside the menu and the text closes it
         onOutsidePress={(event) => {
           if (event.target instanceof Node && editor.view.dom.contains(event.target)) return;
@@ -147,8 +152,12 @@ export function createSuggestionMenu<T>(source: MenuSource<T>) {
                 return renderer?.ref?.onKeyDown(event) ?? false;
               },
               onExit(props) {
-                renderer?.destroy();
+                // the menu leaves as an overlay does: it stays, closing, until it has faded
+                // (SuggestionPopup's `onClosed`), and is removed then. The plugin is done with
+                // it now: no key or item reaches a closing menu
+                const closing = renderer;
                 renderer = null;
+                closing?.updateProps({ closing: true, onClosed: () => closing.destroy() });
                 source.onExit?.(props.editor);
                 // after the plugin's own update, which this runs inside
                 queueMicrotask(() => setMenuAria(props.editor, null));

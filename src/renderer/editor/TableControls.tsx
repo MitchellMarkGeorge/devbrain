@@ -193,6 +193,14 @@ export function TableControls({ editor, minimal = false }: { editor: Editor; min
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const [hover, setHover] = useState<Hover | null>(null);
   const [menu, setMenu] = useState<MenuState | null>(null);
+  // the menu that was just closed, while it fades: what it showed (its table as it was), and
+  // where its handle was. The handle moves on, or goes with the table's controls, as soon as the
+  // menu closes, and the menu must neither follow it nor go with them
+  const [closingMenu, setClosingMenu] = useState<{
+    menu: MenuState;
+    info: tables.TableInfo;
+    at: DOMRect;
+  } | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [insertLine, setInsertLine] = useState(false);
   const pointer = useRef<{ x: number; y: number } | null>(null);
@@ -345,6 +353,7 @@ export function TableControls({ editor, minimal = false }: { editor: Editor; min
     acted.current = false;
     const selection = editor.state.selection;
     tables.selectLine(editor, info.pos, axis, index);
+    setClosingMenu(null);
     setMenu({ axis, tablePos: info.pos, index, selection, doc: editor.state.doc });
   };
 
@@ -360,6 +369,10 @@ export function TableControls({ editor, minimal = false }: { editor: Editor; min
         editor.view.dispatch(now.tr.setSelection(restored));
       }
     }
+    const handle = menu && (menu.axis === 'column' ? columnHandle : rowHandle).current;
+    setClosingMenu(
+      menu && handle && info ? { menu, info, at: handle.getBoundingClientRect() } : null,
+    );
     setMenu(null);
     if (refocusEditor) refocus();
   };
@@ -421,8 +434,65 @@ export function TableControls({ editor, minimal = false }: { editor: Editor; min
     refocus();
   };
 
+  // ---------- the row or column menu ----------
+
+  // the open menu with its table, or the one fading out with the table as it was
+  const menuInfo = info && menu && menu.tablePos === info.pos ? menu : null;
+  const drawnMenu =
+    menuInfo && info
+      ? { menu: menuInfo, info, at: null }
+      : !menuInfo && closingMenu
+        ? closingMenu
+        : null;
+  // Always drawn, and first in the layer whatever else is, so Base UI sees the menu open and
+  // close and gives it the overlay's arrival and exit; its content is there while it is open or
+  // fading.
+  const menuElement = (
+    <DropdownMenu
+      open={menuInfo !== null}
+      onOpenChange={(open, details) => {
+        if (!open && menuInfo)
+          closeMenu(details.reason !== 'outside-press' && details.reason !== 'focus-out');
+      }}
+      onOpenChangeComplete={(open) => {
+        if (!open) setClosingMenu(null);
+      }}
+    >
+      {drawnMenu && (
+        <TableMenuFor
+          menu={drawnMenu.menu}
+          info={drawnMenu.info}
+          anchor={
+            drawnMenu.at
+              ? { getBoundingClientRect: () => drawnMenu.at }
+              : drawnMenu.menu.axis === 'column'
+                ? columnHandle
+                : rowHandle
+          }
+          // a fading menu does nothing: a second press on an item is not a second change
+          act={menuInfo ? act : () => () => {}}
+          onDeleted={deleted}
+          onPreview={(on) => {
+            if (!menuInfo || !info) return;
+            const { index, axis } = menuInfo;
+            const rect: Rect =
+              axis === 'column'
+                ? { left: index, right: index + 1, top: 0, bottom: info.rows }
+                : { left: 0, right: info.cols, top: index, bottom: index + 1 };
+            preview(on ? { tablePos: info.pos, rect } : null);
+          }}
+          editor={editor}
+        />
+      )}
+    </DropdownMenu>
+  );
+
   if (!info || !geometry || !host) {
-    return <div ref={setHost} className={styles.layer} />;
+    return (
+      <div ref={setHost} className={styles.layer}>
+        {menuElement}
+      </div>
+    );
   }
 
   // ---------- what to draw ----------
@@ -474,15 +544,9 @@ export function TableControls({ editor, minimal = false }: { editor: Editor; min
       : null;
   const whole: Rect = { left: 0, top: 0, right: info.cols, bottom: info.rows };
 
-  // the menu's column or row
-  const menuInfo = menu && menu.tablePos === info.pos ? menu : null;
-  const menuLine = (index: number, axis: TableAxis): Rect =>
-    axis === 'column'
-      ? { left: index, right: index + 1, top: 0, bottom: info.rows }
-      : { left: 0, right: info.cols, top: index, bottom: index + 1 };
-
   return (
     <div ref={setHost} className={styles.layer}>
+      {menuElement}
       {showColumnHandle && (
         <TableHandle
           ref={columnHandle}
@@ -694,30 +758,6 @@ export function TableControls({ editor, minimal = false }: { editor: Editor; min
           />
         </div>
       )}
-
-      {menuInfo && (
-        <DropdownMenu
-          open
-          onOpenChange={(open, details) => {
-            if (!open)
-              closeMenu(details.reason !== 'outside-press' && details.reason !== 'focus-out');
-          }}
-        >
-          <TableMenuFor
-            menu={menuInfo}
-            info={info}
-            anchor={menuInfo.axis === 'column' ? columnHandle : rowHandle}
-            act={act}
-            onDeleted={deleted}
-            onPreview={(on) =>
-              preview(
-                on ? { tablePos: info.pos, rect: menuLine(menuInfo.index, menuInfo.axis) } : null,
-              )
-            }
-            editor={editor}
-          />
-        </DropdownMenu>
-      )}
     </div>
   );
 }
@@ -749,7 +789,7 @@ function TableMenuFor({
   editor: Editor;
   menu: MenuState;
   info: tables.TableInfo;
-  anchor: RefObject<HTMLButtonElement | null>;
+  anchor: RefObject<HTMLButtonElement | null> | { getBoundingClientRect: () => DOMRect };
   act: (run: () => void) => () => void;
   onDeleted: (title: string) => void;
   onPreview: (on: boolean) => void;

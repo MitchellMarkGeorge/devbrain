@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type TransitionEvent } from 'react';
 
 // whether motion is off: the tokens' durations are 0ms under reduced motion (the system's, or
 // `data-motion='reduce'`), and unset where no stylesheet is loaded (a test's document)
-function motionIsOff(): boolean {
+export function motionIsOff(): boolean {
   const medium = getComputedStyle(document.documentElement).getPropertyValue('--duration-medium');
   return !(parseFloat(medium) > 0);
 }
