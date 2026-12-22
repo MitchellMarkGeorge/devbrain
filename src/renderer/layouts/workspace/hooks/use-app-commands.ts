@@ -10,16 +10,21 @@ import { useCreateProject } from '@renderer/features/projects/hooks/use-create-p
 /**
  * Registers the app-wide commands (the default keymap's "Everywhere" keys) while a workspace is
  * open: ⌘K opens search, G H / G F / G T / G P / G N / G C / G I / G S / G X go to a page, C opens
- * Create task, N creates a note and opens it (New project has no key: ⌘K lists it), `?` shows
- * the shortcuts, ⌘\ runs `toggleSidebar` (the shell's, through its `controlsRef`). Called by the
+ * Create task, N creates a note and opens it, ⇧P opens New project, ⌘[ and ⌘] step back and
+ * forward through the window's history (`goBack`, `goForward`), `?` shows the shortcuts, ⌘\ runs `toggleSidebar` (the shell's, through its `controlsRef`). Called by the
  * workspace layout, which gives the search each section was last shown with (`searchOf`): a key
  * goes to a section as its sidebar link does.
  */
 export function useAppCommands({
   toggleSidebar,
+  goBack,
+  goForward,
   searchOf,
 }: {
   toggleSidebar: () => void;
+  /** a step back or forward in the window's history, where there is one */
+  goBack: () => void;
+  goForward: () => void;
   /** a page's search as it was last shown (the root layout keeps them), by its path */
   searchOf: (pathname: string) => Record<string, unknown> | undefined;
 }) {
@@ -50,6 +55,8 @@ export function useAppCommands({
       openShortcuts: ({ scopes }) =>
         modals.open((props) => createElement(ShortcutsDialog, { ...props, scopes })),
       toggleSidebar,
+      goBack,
+      goForward,
       newTask: () => createTask(),
       newNote: () => {
         createNote();

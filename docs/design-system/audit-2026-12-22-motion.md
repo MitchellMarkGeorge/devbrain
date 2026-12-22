@@ -52,6 +52,10 @@ task opens (7) and the card views' parity (18) are decided against, and feedback
   go on the undo stack as a task's changes do. ⌘Z says what it took back ("Undid: Project status
   changed"), and says when it couldn't. A toast's Undo closes once ⌘Z has taken its change back.
   Deleting a local event still has no way back, and Convert to project no undo.
+- 19, in part: ⌘[ and ⌘] step back and forward through the history, wherever focus is, and the
+  title bar's arrows name them in their tooltips; New project is ⇧P (P alone is a row's project),
+  shown in the New menu and the empty state; Home's task list is ambient, so ↓ and J work on
+  arriving. Not done: keys on detail pages and in Trash, and the patchy or hard-coded hints.
 
 Everything else is open.
 
@@ -442,6 +446,9 @@ None is large. Together they are what "consistent" means at this level. Most are
   loading more.
 
 ### 19. Keys (medium; read)
+
+**Fixed in part** (see the top): Back and Forward, New project, and Home's list. The last two
+bullets below are open.
 
 - **No Back or Forward shortcut**, in an app where every sheet opened and closed is a history
   entry. Add ⌘[ and ⌘] (Alt+← and → elsewhere) and show them in the buttons' tooltips.

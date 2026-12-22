@@ -52,7 +52,18 @@ export function AppLayout() {
   const shell = useRef<WorkspaceShellControls>(null);
   // a section's sidebar link and its key go back to it as it was left (its view and filters)
   const searchOf = usePageSearches();
-  useAppCommands({ toggleSidebar: () => shell.current?.toggleSidebar(), searchOf });
+  const goBack = () => {
+    if (position.canGoBack) router.history.back();
+  };
+  const goForward = () => {
+    if (position.canGoForward) router.history.forward();
+  };
+  useAppCommands({
+    toggleSidebar: () => shell.current?.toggleSidebar(),
+    goBack,
+    goForward,
+    searchOf,
+  });
   // import and export, as commands, for the app menu; then the menu's commands, from main
   useTransferCommands();
   useMenuCommands();
@@ -63,9 +74,16 @@ export function AppLayout() {
   // the keys the shell shows for its toggle and search, as the keymap binds them
   const toggleSidebarKeys = useCommandShortcut('sidebar.toggle');
   const searchKeys = useCommandShortcut('search.open');
+  const backKeys = useCommandShortcut('history.back');
+  const forwardKeys = useCommandShortcut('history.forward');
   const keys = useMemo(
-    () => ({ toggleSidebar: toggleSidebarKeys, search: searchKeys }),
-    [toggleSidebarKeys, searchKeys],
+    () => ({
+      toggleSidebar: toggleSidebarKeys,
+      search: searchKeys,
+      back: backKeys,
+      forward: forwardKeys,
+    }),
+    [toggleSidebarKeys, searchKeys, backKeys, forwardKeys],
   );
   useLayoutEffect(() => {
     if (modalShown) shell.current?.closeDrawer();
@@ -80,12 +98,8 @@ export function AppLayout() {
           <AppSidebar searchOf={searchOf} />
         )
       }
-      onBack={() => {
-        if (position.canGoBack) router.history.back();
-      }}
-      onForward={() => {
-        if (position.canGoForward) router.history.forward();
-      }}
+      onBack={goBack}
+      onForward={goForward}
       canGoBack={position.canGoBack}
       canGoForward={position.canGoForward}
       onSearch={openSearch}

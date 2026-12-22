@@ -64,6 +64,30 @@ describe('the app-wide keys', () => {
     expect(document.body.textContent).toContain('New note');
   });
 
+  it('step back and forward through the history with ⌘[ and ⌘]', async () => {
+    const app = await onWorkHome();
+    key('g');
+    key('t');
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks`));
+    key('[', { metaKey: true });
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/home`));
+    key(']', { metaKey: true });
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks`));
+    // with nowhere further to go, the key does nothing
+    key(']', { metaKey: true });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(app.path()).toBe(`/app/${WORK}/tasks`);
+  });
+
+  it('open New project with ⇧P', async () => {
+    await onWorkHome();
+    key('P', { shiftKey: true });
+    // the sidebar's drawer is a dialog too: the one named New project
+    await eventually(() =>
+      expect(document.querySelector('[role="dialog"][aria-label="New project"]')).not.toBeNull(),
+    );
+  });
+
   it('toggle the sidebar with ⌘\\', async () => {
     await onWorkHome();
     // the test window is compact, where the sidebar rests hidden: ⌘\ opens it as a drawer

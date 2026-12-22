@@ -25,6 +25,9 @@ export interface AppCommandActions {
   newNote?: () => void;
   newProject?: () => void;
   goTo?: (page: GoToPage) => void;
+  /** the window's history, a step back or forward: a sheet shown or closed is a step too */
+  goBack?: () => void;
+  goForward?: () => void;
   /** gets the scopes active where it was run, for the dialog to put that page's keys first */
   openShortcuts?: (ctx: CommandContext) => void;
   toggleSidebar?: () => void;
@@ -81,6 +84,8 @@ export function createAppCommands(actions: AppCommandActions): Command[] {
           }),
       ),
     ),
+    ...command('history.back', 'Back', actions.goBack),
+    ...command('history.forward', 'Forward', actions.goForward),
     ...command('help.shortcuts', 'Keyboard shortcuts', actions.openShortcuts),
     ...command('sidebar.toggle', 'Toggle sidebar', actions.toggleSidebar),
   ];
@@ -421,6 +426,25 @@ export const defaultKeymap: Keymap = {
     { scope: 'global', keys: '/', command: 'search.open', group: EVERYWHERE },
     { scope: 'global', keys: 'c', command: 'task.new', group: EVERYWHERE },
     { scope: 'global', keys: 'n', command: 'note.new', group: EVERYWHERE },
+    // P is a row's project; with Shift it is a new one
+    { scope: 'global', keys: 'shift+p', command: 'project.new', group: EVERYWHERE },
+    // as a browser's, and wherever focus is: a sheet shown or closed is a step of the history
+    {
+      scope: 'global',
+      keys: 'mod+[',
+      command: 'history.back',
+      allowInTyping: true,
+      allowInEditor: true,
+      group: EVERYWHERE,
+    },
+    {
+      scope: 'global',
+      keys: 'mod+]',
+      command: 'history.forward',
+      allowInTyping: true,
+      allowInEditor: true,
+      group: EVERYWHERE,
+    },
     { scope: 'global', keys: 'g h', command: 'nav.home', group: EVERYWHERE },
     { scope: 'global', keys: 'g f', command: 'nav.focus', group: EVERYWHERE },
     { scope: 'global', keys: 'g t', command: 'nav.tasks', group: EVERYWHERE },

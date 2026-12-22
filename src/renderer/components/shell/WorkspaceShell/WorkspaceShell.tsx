@@ -60,7 +60,7 @@ export interface WorkspaceShellProps extends Omit<ComponentPropsWithoutRef<'div'
    * the keys the app's keymap binds to the sidebar toggle and to search, as they are shown (from
    * `useCommandShortcut`, so another keymap's show); ⌘\ and ⌘K by default
    */
-  keys?: { toggleSidebar?: string; search?: string };
+  keys?: { toggleSidebar?: string; search?: string; back?: string; forward?: string };
   /**
    * What the code that renders the shell can ask of it: the app's keymap toggles the sidebar on ⌘\
    * through it. Inside the shell, `useWorkspaceShell()` gives the same
@@ -252,6 +252,8 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
         canGoBack,
         canGoForward,
         toggleSidebarKeys: keys?.toggleSidebar ?? formatKeys('⌘\\'),
+        backKeys: keys?.back ?? '',
+        forwardKeys: keys?.forward ?? '',
         sheetContainer,
         titleBarContainer,
         locationContainer,
@@ -273,6 +275,8 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
         canGoBack,
         canGoForward,
         keys?.toggleSidebar,
+        keys?.back,
+        keys?.forward,
         formatKeys,
       ],
     );
