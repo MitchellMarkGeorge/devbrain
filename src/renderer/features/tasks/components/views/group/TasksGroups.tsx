@@ -1,3 +1,4 @@
+import { GroupLoadError } from '@renderer/shared/components/GroupLoadError';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Calendar, Alert, None, Projects } from '@renderer/components/ui/icons';
@@ -262,7 +263,14 @@ export function TasksGroups({
       ),
       tasks: state.items,
       input: taskListInput(resolved, now, def.filter),
-      footer: loading ? (
+      footer: state.error ? (
+        // its read failed: said under its heading, with its own Retry
+        <GroupLoadError
+          noun="tasks"
+          onRetry={() => grouped.retryGroup(def.id)}
+          retrying={state.fetching}
+        />
+      ) : loading ? (
         // local tasks have no key: as the page's own skeleton, none here
         <TaskRowSkeleton sourceKey={false} />
       ) : state.hasNextPage ? (

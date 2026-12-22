@@ -1,3 +1,4 @@
+import { GroupLoadError } from '@renderer/shared/components/GroupLoadError';
 import { useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { NoteListItem } from '@common/types';
@@ -142,7 +143,8 @@ function NotesGroups({ resolved, search, onClearFilters, onNewNote }: NotesViewP
   const groups: NoteListGroup<NoteListItem>[] = defs.flatMap((def) => {
     const state = grouped.groups[def.id];
     const notes = state.items;
-    if (state.pending || state.error || notes.length === 0) return [];
+    // a group whose read failed stays, to say so: left out, the list would only look shorter
+    if (!state.error && (state.pending || notes.length === 0)) return [];
     const isCollapsed = collapsed.includes(def.id);
     const hasMore = state.hasNextPage;
     return [
@@ -154,7 +156,7 @@ function NotesGroups({ resolved, search, onClearFilters, onNewNote }: NotesViewP
             label={def.label}
             icon={null}
             // the count once every note in it is loaded
-            count={hasMore ? undefined : notes.length}
+            count={hasMore || state.error ? undefined : notes.length}
             collapsed={isCollapsed}
             onCollapsedChange={(value) =>
               setCollapsed((current) =>
@@ -164,7 +166,13 @@ function NotesGroups({ resolved, search, onClearFilters, onNewNote }: NotesViewP
           />
         ),
         notes,
-        footer: state.loadingMore ? (
+        footer: state.error ? (
+          <GroupLoadError
+            noun="notes"
+            onRetry={() => grouped.retryGroup(def.id)}
+            retrying={state.fetching}
+          />
+        ) : state.loadingMore ? (
           <NoteRowSkeleton />
         ) : hasMore ? (
           <div className={styles.more}>

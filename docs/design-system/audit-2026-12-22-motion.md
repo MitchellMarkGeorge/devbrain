@@ -56,6 +56,10 @@ task opens (7) and the card views' parity (18) are decided against, and feedback
   title bar's arrows name them in their tooltips; New project is ⇧P (P alone is a row's project),
   shown in the New menu and the empty state; Home's task list is ambient, so ↓ and J work on
   arriving. Not done: keys on detail pages and in Trash, and the patchy or hard-coded hints.
+- 20, in part: a sheet whose item can't be read shows a `LoadError` with Retry, as a page does;
+  a group whose read failed stays in the tasks', notes' and projects' grouped lists, saying so
+  with its own Retry, where notes and projects dropped it. Home's and Search's hand-rolled error
+  states are as they were.
 
 Everything else is open.
 
@@ -464,6 +468,8 @@ bullets below are open.
   will get wrong.
 
 ### 20. Error states that don't follow the pages' rule (medium; read)
+
+**Fixed, but for Home and Search** (see the top).
 
 - A sheet's failed read is one muted line with no Retry (`sheets/TaskSheet.tsx:84-89`,
   `NoteSheet.tsx:79`, `EventSheet.tsx:148`); pages use `LoadError`.

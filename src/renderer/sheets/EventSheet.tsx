@@ -1,3 +1,4 @@
+import { LoadError } from '@renderer/shared/components/LoadError';
 import { useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -146,11 +147,17 @@ export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
             actionsSlot={actionsSlot}
           />
         ) : query.isError ? (
-          <Text tone="muted">
-            {ipcErrorCode(query.error) === 'not_found'
-              ? 'This event was deleted.'
-              : 'This event couldn’t be loaded.'}
-          </Text>
+          ipcErrorCode(query.error) === 'not_found' ? (
+            <Text tone="muted">This event was deleted.</Text>
+          ) : (
+            // as a page's failed read: why, and Retry, which reads the event again
+            <LoadError
+              placement="inline"
+              title="This event couldn’t be loaded"
+              onRetry={() => void query.refetch()}
+              retrying={query.isFetching}
+            />
+          )
         ) : (
           <SheetBodySkeleton />
         )}
