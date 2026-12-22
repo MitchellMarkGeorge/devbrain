@@ -353,6 +353,7 @@ function useProjectPills(project: Project) {
         onOpenStatus={(status) =>
           showTasks({ status: 'all', statuses: [STATUS_PARAM[status]], view: 'list' })
         }
+        onOpenOverdue={() => showTasks({ due: 'overdue', view: 'list' })}
       />
     ) : null;
   // the overdue tasks, only when there are some: red is for what needs you
@@ -366,18 +367,6 @@ function useProjectPills(project: Project) {
       {stats.numOfOverdue} {stats.numOfOverdue === 1 ? 'task' : 'tasks'}
     </EntityPill>
   );
-  // in the rail, which names no rows, it says what it counts
-  const railOverdue = stats && !trashed && stats.numOfOverdue > 0 && (
-    <EntityPill
-      interactive
-      glyph={Flag}
-      tone="overdue"
-      onClick={() => showTasks({ due: 'overdue', view: 'list' })}
-    >
-      {stats.numOfOverdue} overdue
-    </EntityPill>
-  );
-
   const addItems = trashed
     ? []
     : ADD_ITEMS.filter(
@@ -407,7 +396,6 @@ function useProjectPills(project: Project) {
     progress,
     railProgress,
     overdue,
-    railOverdue,
     // when it last synced, as the task page's Linear group says it
     syncedAgo: external ? formatRelative(external.lastSyncedAt) : undefined,
     addItems,
@@ -458,18 +446,13 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
           </PropertyList>
         </PropertyGroup>
       </PropertyRail>
-      {(pills.progress || pills.railOverdue || moveTasks) && (
+      {(pills.progress || moveTasks) && (
         <PropertyRail density="compact" surface="none">
           <PropertyGroup label="Progress">
             {pills.railProgress}
-            {(!pills.railProgress || pills.railOverdue) && (
+            {!pills.railProgress && (
               <PropertyList values="plain" names="hidden">
-                {!pills.railProgress && pills.progress && (
-                  <PropertyField label="Progress">{pills.progress}</PropertyField>
-                )}
-                {pills.railOverdue && (
-                  <PropertyField label="Overdue">{pills.railOverdue}</PropertyField>
-                )}
+                {pills.progress && <PropertyField label="Progress">{pills.progress}</PropertyField>}
                 {moveTasks && (
                   <PropertyField label="Tasks">
                     <EntityPill

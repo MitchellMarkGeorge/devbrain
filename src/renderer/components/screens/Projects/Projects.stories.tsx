@@ -115,16 +115,16 @@ function OverviewRail() {
         <PropertyRail density="compact" surface="none">
           <PropertyGroup label="Progress">
             <ProjectProgress
-              stats={{ numOfCompleted: 3, numOfInProgress: 2, numOfNotStarted: 7, totalTasks: 12 }}
+              stats={{
+                numOfCompleted: 3,
+                numOfInProgress: 2,
+                numOfNotStarted: 7,
+                numOfOverdue: 2,
+                totalTasks: 12,
+              }}
               onOpenStatus={() => {}}
+              onOpenOverdue={() => {}}
             />
-            <PropertyList values="plain" names="hidden">
-              <PropertyField label="Overdue">
-                <EntityPill interactive glyph={Flag} tone="overdue">
-                  2 overdue
-                </EntityPill>
-              </PropertyField>
-            </PropertyList>
           </PropertyGroup>
         </PropertyRail>
         <PropertyRail density="compact" surface="none">
