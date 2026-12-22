@@ -298,7 +298,7 @@ function TaskSheetBody({
       <Inert when={trashed} data-trashed={trashed ? '' : undefined}>
         {/* the narrow task page's pill rows: its properties, then what it connects to, its task
             note and what mentions it */}
-        <TaskProperties key={task.id} {...properties} compactDates />
+        <TaskProperties key={`properties:${task.id}`} {...properties} compactDates />
         {/* edited in place, as on the task page */}
         <TaskDescription key={task.id} task={task} className={styles.description} />
         <TaskSubtasksSection task={task} quiet={!trashed} sheet onOpenTask={(id) => open({ id })} />

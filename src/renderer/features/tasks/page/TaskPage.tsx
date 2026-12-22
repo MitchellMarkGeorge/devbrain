@@ -226,7 +226,7 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
                   ) : (
                     <>
                       <TaskParentLine {...properties} />
-                      <TaskProperties key={task.id} {...properties} />
+                      <TaskProperties {...properties} />
                     </>
                   )}
                 </div>
