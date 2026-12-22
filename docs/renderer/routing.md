@@ -347,8 +347,9 @@ drawn, with Retry, and the page around it stays.**
   workspace in their shell's column. Each is a `LoadError`
   (`src/renderer/shared/components/LoadError.tsx`): what couldn't be read, why, and Retry.
 - **A sheet** shows the same `LoadError` (`placement="inline"`) in its body when its item can't be
-  read, the page beside it as it was. An item that is gone says so in one line ("This task was
-  deleted."), with nothing to retry.
+  read, the page beside it as it was. An item that is gone (deleted for good while the sheet was open, or opened from
+  an old link) is drawn as a page's not-found, in the sheet's body (`SheetGone`): "This task was
+  deleted", with Close and nothing to retry.
 - **A group of a grouped list** whose read failed stays in the list, its heading over a line saying
   so with its own Retry (`GroupLoadError`, `useGroupedPages`' `retryGroup`), which reads that group
   alone. Left out, the list would only look shorter. When every group fails, the list's own error

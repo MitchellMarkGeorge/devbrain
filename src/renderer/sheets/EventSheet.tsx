@@ -1,3 +1,4 @@
+import { SheetGone } from './SheetGone';
 import { LoadError } from '@renderer/shared/components/LoadError';
 import { useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -148,7 +149,7 @@ export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
           />
         ) : query.isError ? (
           ipcErrorCode(query.error) === 'not_found' ? (
-            <Text tone="muted">This event was deleted.</Text>
+            <SheetGone noun="event" onClose={() => sheet.close()} />
           ) : (
             // as a page's failed read: why, and Retry, which reads the event again
             <LoadError

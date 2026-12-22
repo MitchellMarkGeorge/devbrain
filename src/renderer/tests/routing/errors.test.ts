@@ -102,6 +102,21 @@ describe('errors', () => {
     );
   });
 
+  it('says a sheet’s item was deleted, with Close and nothing to retry', async () => {
+    const main = mainWithData();
+    main.routes.set('tasks.get', () => {
+      throw FakeMain.error('not_found', 'Task not found');
+    });
+    const app = startApp(main, { url: `/app/${WORK}/tasks?view=board&sheet=tsk_pkce` });
+    const gone = () => document.querySelector<HTMLElement>('[data-testid="sheet-gone"]');
+    await eventually(() => expect(gone()?.textContent).toContain('This task was deleted'));
+    // not an error to retry
+    expect(loadError()).toBeNull();
+    expect(byText(gone()!, 'button', 'Retry')).toBeNull();
+    click(byText(gone()!, 'button', 'Close'));
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks?view=board`));
+  });
+
   it('keeps a group whose read failed, saying so with its own Retry, not a shorter list', async () => {
     const main = mainWithData();
     // one group's read fails, every time it is tried; the others answer

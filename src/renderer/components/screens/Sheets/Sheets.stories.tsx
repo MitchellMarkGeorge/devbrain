@@ -5,7 +5,6 @@ import { CalendarDate, Time, Place, Repeat, Meeting, More, Notes, OpenIn } from 
 import { AddSlot } from '../../detail/AddSlot';
 import { Button } from '../../ui/Button';
 import { EmptyIllustration, EmptyState } from '../../ui/EmptyState';
-import { Text } from '../../layout/Text';
 import { DetailSection } from '../../detail/DetailSection';
 import { PropertyRow, PropertyValue, TASK_ADD_ITEMS } from '../../detail/PropertyRow';
 import { TaskComposerTrigger } from '../../detail/TaskComposer';
@@ -382,12 +381,21 @@ export const SheetLoadError: Story = {
   ),
 };
 
-/** A sheet whose item is gone: one line, with nothing to retry. */
+/**
+ * A sheet whose item is gone (deleted for good while it was open, or opened from an old link):
+ * as a page's not-found, in the sheet's body, with Close, as nothing here can be retried.
+ */
 export const SheetDeleted: Story = {
   name: 'A sheet whose item was deleted',
   render: () => (
     <SheetColumn name="Task" openAsPage={false} menu={false}>
-      <Text tone="muted">This task was deleted.</Text>
+      <EmptyState
+        placement="inline"
+        illustration={<EmptyIllustration name="broken-page" />}
+        title="This task was deleted"
+        description="It’s no longer in this workspace."
+        action={<Button size="sm">Close</Button>}
+      />
     </SheetColumn>
   ),
 };

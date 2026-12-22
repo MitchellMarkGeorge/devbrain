@@ -1,3 +1,4 @@
+import { SheetGone } from './SheetGone';
 import { LoadError } from '@renderer/shared/components/LoadError';
 import { useState, type KeyboardEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -84,7 +85,7 @@ export function TaskSheet({ taskId, block, onUnschedule, sheet }: TaskSheetProps
           />
         ) : query.isError ? (
           ipcErrorCode(query.error) === 'not_found' ? (
-            <Text tone="muted">This task was deleted.</Text>
+            <SheetGone noun="task" onClose={() => sheet.close()} />
           ) : (
             // as a page's failed read: why, and Retry, which reads the task again
             <LoadError
