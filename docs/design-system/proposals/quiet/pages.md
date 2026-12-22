@@ -333,7 +333,9 @@ See [the rail as a card](rail-card.md).
   property like the rest, drawn as a project's row and card draw it: the ring and "3 of 12 · 25%",
   opening the Tasks tab; with no tasks, "No tasks" in the empty value's grey, and Move tasks here
   in "+ Add". No big figure and no bar split by status: red marks only the overdue tasks, and the
-  split by status is the Tasks tab's. Everything else has a home of its own and is left out: the
+  split by status is the Tasks tab's. (Changed Dec 2026, the user: in the rail progress is a 64px
+  ring with the percent in it and a row per status, [`ProjectProgress`](../../components/ProjectProgress.md),
+  as "25%" alone doesn't say whether the rest is under way. Still no card and no bar.) Everything else has a home of its own and is left out: the
   colour is the tile's, the notes are the Notes tab's, and the time left is the due date's tone.
 - **The column (option A of Proposals/Quiet/Project overview):** the tile above the name, the
   description, then the task page's sections: **Up next** (the open tasks, in progress first, three

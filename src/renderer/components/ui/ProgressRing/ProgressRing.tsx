@@ -12,7 +12,7 @@ export interface ProgressRingProps {
   size?: number;
   /** the ring's width; defaults to an eighth of the size, at least 1.5px (the icons' stroke) */
   stroke?: number;
-  /** the fill: a swatch name or a CSS colour; `status-in-progress` by default, the health colour for projects */
+  /** the fill: a swatch name or a CSS colour; `status-in-progress` by default, `status-completed` for a project's in its rail */
   color?: Swatch | string;
   className?: string;
 }

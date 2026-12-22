@@ -8,19 +8,17 @@ import {
   usePageSize,
 } from '@renderer/components';
 
-// the rail's sections and their properties, as the Overview names them, with their pills' widths
-const RAIL: readonly (readonly [string, readonly (readonly [string, number])[]])[] = [
-  [
-    'Properties',
-    [
-      ['Status', 76],
-      ['Dates', 124],
-    ],
-  ],
-  ['Progress', [['Progress', 104]]],
-];
-const PILLS = RAIL.flatMap(([, fields]) => fields);
 import styles from './ProjectPage.module.css';
+
+// the rail's properties, as the Overview names them, with their values' widths
+const PROPERTIES = [
+  ['Status', 76],
+  ['Dates', 124],
+] as const;
+// narrow, the progress is a pill among them
+const PILLS = [...PROPERTIES, ['Progress', 104]] as const;
+// the progress: its statuses' rows beside the ring
+const STATUS_ROWS = [92, 96, 94] as const;
 
 /**
  * The Overview while it loads, laid out as it will be so nothing moves when it arrives: the tile
@@ -54,19 +52,29 @@ export function ProjectOverviewSkeleton() {
         {wide && (
           <div className={styles.rail}>
             <div className={styles.railCards}>
-              {RAIL.map(([group, fields]) => (
-                <PropertyRail key={group} density="compact" surface="none">
-                  <PropertyGroup label={group}>
-                    <PropertyList values="plain" names="hidden">
-                      {fields.map(([label, width]) => (
-                        <PropertyField key={label} label={label}>
-                          <Skeleton shape="circle" width={width} height={16} />
-                        </PropertyField>
+              <PropertyRail density="compact" surface="none">
+                <PropertyGroup label="Properties">
+                  <PropertyList values="plain" names="hidden">
+                    {PROPERTIES.map(([label, width]) => (
+                      <PropertyField key={label} label={label}>
+                        <Skeleton shape="circle" width={width} height={16} />
+                      </PropertyField>
+                    ))}
+                  </PropertyList>
+                </PropertyGroup>
+              </PropertyRail>
+              <PropertyRail density="compact" surface="none">
+                <PropertyGroup label="Progress">
+                  <div className={styles.pendingProgress}>
+                    <Skeleton shape="circle" width={64} height={64} />
+                    <div className={styles.pendingStatuses}>
+                      {STATUS_ROWS.map((width) => (
+                        <Skeleton key={width} shape="circle" width={width} height={16} />
                       ))}
-                    </PropertyList>
-                  </PropertyGroup>
-                </PropertyRail>
-              ))}
+                    </div>
+                  </div>
+                </PropertyGroup>
+              </PropertyRail>
             </div>
           </div>
         )}
