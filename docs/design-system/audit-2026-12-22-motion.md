@@ -22,6 +22,13 @@ followed it in the same branch and is marked **fixed** below:
 - 3, in part: the format toolbar waits 100ms, not 250ms.
 - 21: the tokens' and README's usages, `toast-shift`, and the proposal's rows.
 
+The second step, the motion that was missing, followed in its own branch:
+
+- 2, in part: `DetailSection`'s panel and the editor's collapsible sections fold by height as they
+  fade, and the sidebar's rows fade as their group folds (each measured: `duration-medium` on
+  `ease-move`, turning back when toggled mid-way, instant under reduced motion). Folds in the
+  virtualized lists are still open.
+
 Everything else is open.
 
 **How it was done.**
@@ -120,6 +127,11 @@ note, project and trash frames. The spec's 600ms beat after completing needs a t
 (`duration-beat`, 0 under reduced motion) so no timer waits when motion is off.
 
 ### 2. Folds snap (high; read)
+
+**Fixed, but for the lists.** Sections, the editor's sections and the sidebar's rows now fold
+(below); groups and subtasks in the virtualized lists still drop their rows in one frame.
+`DetailSection`'s only collapsible use in the app today is `MentionsSection`, which no page
+draws, so its fold was measured in its story, not in the app.
 
 Only the chevron turns. The spec: "the height closes up as the rows fade… what's below follows",
 200ms on `ease-move`.

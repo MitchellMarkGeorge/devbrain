@@ -237,15 +237,18 @@
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
-  /* a group folds by height as its rows go; what's below follows */
+  /* a group folds by height as its rows fade; what's below follows */
   .panel {
     overflow: hidden;
     height: var(--collapsible-panel-height);
-    transition: height var(--duration-medium) var(--ease-move);
+    transition:
+      height var(--duration-medium) var(--ease-move),
+      opacity var(--duration-medium) var(--ease-move);
   }
   .panel[data-starting-style],
   .panel[data-ending-style] {
     height: 0;
+    opacity: 0;
   }
 
   /* ---------- items: 30px capsules, a 16px glyph, a figure at the end ---------- */
