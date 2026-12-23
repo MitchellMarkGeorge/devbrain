@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { entityLinkTokenizer, entityUrl, formatLinkStart, parseLinkStart } from '../entity-links';
+import {
+  entityLinkTokenizer,
+  entityUrl,
+  formatLinkStart,
+  parseEntityUrl,
+  parseLinkStart,
+} from '../entity-links';
 import { parseDateString } from '@common/dates';
 
 describe('an event link naming an occurrence', () => {
@@ -93,5 +99,30 @@ describe('an event link to an all-day occurrence', () => {
       undefined,
     );
     expect(entityLinkTokenizer.tokenize('[x](devbrain://note/nte_1/20260605)')).toBe(undefined);
+  });
+});
+
+describe('a link’s address alone', () => {
+  it('names what a link with it would', () => {
+    expect(parseEntityUrl('devbrain://task/tsk_1')).toEqual({ type: 'task', id: 'tsk_1' });
+    expect(parseEntityUrl('devbrain://event/evt_o/20260605')).toEqual({
+      type: 'event',
+      id: 'evt_o',
+      originalStart: '20260605',
+    });
+  });
+
+  it('is none for what the tokenizer reads as an ordinary link, or with anything around it', () => {
+    for (const url of [
+      'devbrain://note/nte_1/20260605',
+      'devbrain://event/evt_o/20260230',
+      'devbrain://settings/all',
+      'devbrain://task/',
+      ' devbrain://task/tsk_1',
+      'devbrain://task/tsk_1 and more',
+      'https://example.com/devbrain://task/tsk_1',
+    ]) {
+      expect(parseEntityUrl(url)).toBeNull();
+    }
   });
 });

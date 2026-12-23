@@ -18,10 +18,36 @@ export const ENTITY_URL_PREFIX = 'devbrain://';
 export const ENTITY_LINK_TYPES = ['task', 'project', 'note', 'event'] as const;
 export type EntityLinkType = (typeof ENTITY_LINK_TYPES)[number];
 
-// [label](devbrain://type/id), or for an event [label](devbrain://event/id/start), the label
-// without unescaped brackets or line breaks. Groups: the escaped label, the type, the id, the start
-// (only an event's is read; another type's link with one is an ordinary link)
-const LINK = String.raw`\[((?:\\.|[^\\\]\n])*)\]\(devbrain:\/\/(task|project|note|event)\/([A-Za-z0-9_-]+)(?:\/(\d{8}(?:T\d{6}Z)?))?\)`;
+// devbrain://type/id, or for an event devbrain://event/id/start. Groups: the type, the id, the
+// start (only an event's is read; another type's link with one is an ordinary link)
+const ENTITY_URL_PATTERN = String.raw`devbrain:\/\/(task|project|note|event)\/([A-Za-z0-9_-]+)(?:\/(\d{8}(?:T\d{6}Z)?))?`;
+
+// [label](url), the label without unescaped brackets or line breaks. Groups: the escaped label,
+// then the URL's
+const LINK = String.raw`\[((?:\\.|[^\\\]\n])*)\]\(${ENTITY_URL_PATTERN}\)`;
+
+const ENTITY_URL = new RegExp(`^${ENTITY_URL_PATTERN}$`);
+
+/** What an entity link's URL names: the item, and for an event's the occurrence, as written. */
+export interface EntityUrlParts {
+  type: EntityLinkType;
+  id: string;
+  /** an event link's third segment, as written. Absent for none */
+  originalStart?: string;
+}
+
+/**
+ * A link's URL alone (`devbrain://task/tsk_…`) as what it names, or null when it is not one a
+ * link in markdown would be read with: the forms `entityLinkTokenizer` accepts, and no others.
+ */
+export function parseEntityUrl(url: string): EntityUrlParts | null {
+  const match = ENTITY_URL.exec(url);
+  if (!match) return null;
+  const type = match[1] as EntityLinkType;
+  const start = match[3];
+  if (start !== undefined && (type !== 'event' || !parseLinkStart(start))) return null;
+  return { type, id: match[2], ...(start !== undefined && { originalStart: start }) };
+}
 
 // a link at the start of the text, and where one may start (the tokenizer's `start`)
 const ENTITY_LINK = new RegExp(`^${LINK}`);
