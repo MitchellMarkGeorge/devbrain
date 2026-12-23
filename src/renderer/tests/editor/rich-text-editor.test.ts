@@ -261,6 +261,16 @@ describe('RichTextEditor', () => {
     expect(editor.getMarkdown()).toBe('See [Old title](devbrain://task/tsk_1)');
   });
 
+  it('shows a link to a note with no title as "Untitled"', async () => {
+    render({
+      initialValue: 'See [Untitled](devbrain://note/nte_1)',
+      entityPill: (props) =>
+        createElement(EditorEntityPill, { ...props, entity: { ...props, title: '' } }),
+    });
+    await act(async () => {});
+    expect(container.querySelector('[data-entity-type="note"]')!.textContent).toBe('Untitled');
+  });
+
   // a real click on the element, as the browser sends it: the browser follows a link on `click`,
   // so the editor must cancel that event itself
   function clickLink(init: MouseEventInit = {}) {
