@@ -4,6 +4,7 @@ export * from './CodeBlock';
 export * from './ColourMenu';
 export * from './EditorContent';
 export * from './FormatToolbar';
+export * from './LinkCard';
 export * from './LinkToolbar';
 export * from './MentionMenu';
 export * from './SlashMenu';
