@@ -579,6 +579,15 @@ A collapsible section is written as GitHub needs it to read the body as markdown
 </details>
 ```
 
+Writing a collapsible section (`DocumentDetails`): one inserted from the `/` menu starts open, with
+the caret in its summary, which shows "Summary" until it has text. ↵ in the summary goes to the
+body, opening the section if it is closed, onto an empty first line (a new one unless the body
+starts with one); it never splits the summary. ↵ on the body's empty last line leaves the section
+for a new line under it, as in a callout. ⌫ at the start of the body goes back to the end of the
+summary, and ⌫ at the start of the summary turns the section back into its lines. The caret never
+rests in a closed section's body: whether it is closed is read from the note (`open`), not from
+what is drawn.
+
 **Code blocks** are highlighted in their fence's language (` ```ts `), drawn by the design
 system's `CodeBlock` with the `syntax-*` tokens (`code-languages.ts`). The language is any name or
 alias of highlight.js's common set, about 35 languages; a block with none, or one it doesn't know,
