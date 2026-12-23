@@ -86,8 +86,8 @@ Nothing outside the layer reaches into it. The rest of the app uses four editor 
 - **A tokenizer's `raw` must be exactly the text it took,** including its line end and the blank
   lines after it, as `marked`'s own blocks have them. The source map finds each token by its
   `raw`, and blank lines are counted from it.
-- **`\s` matches a non-breaking space.** An empty paragraph is written `&nbsp;`; trimming with
-  `\s` eats it. Trim with `[ \t\n]`.
+- **`\s` matches a non-breaking space.** An empty paragraph can be written `&nbsp;` (in a list
+  item, and in older notes anywhere); trimming with `\s` eats it. Trim with `[ \t\n]`.
 - **Notes are untrusted.** Nothing read from a note is rendered as HTML or loaded from the
   network (`docs/security/untrusted-content.md`). A new node keeps to that, and gets a case in
   "untrusted content" and "untrusted content through a save".

@@ -402,14 +402,45 @@ the layer no longer has:
 - **A list after a list of its kind is written with another marker** (`-` then `*`, `1.` then
   `1)`; `withListsApart`, markup.ts), as two lists with one marker are one list in markdown. A
   numbered list ends where the delimiter changes, as a bullet list does where the bullet does.
-- **`<` stays `&lt;` where a `>` follows it in its block:** `marked` reads no emphasis between a
-  `<` with no space after it and the next `>`.
+- **`<` stays `&lt;` where a `>` follows it later in its block, past the run of text it is in:**
+  `marked` reads no emphasis between a `<` with no space after it and the next `>`, so a mark that
+  starts or ends between the two would go unread. Closed in the same run of text, it is written
+  as typed: `a <- b -> c`.
 - **A code block whose fence is indented is read.** A fence up to three spaces in (at the top
   level, or four spaces or a tab under a bullet, past the item's text) read as nothing, and the
   code was gone when its block was rewritten. Its lines lose the fence's indentation, and it is
   written back with the fence at the block's own indent.
 - **The blank lines after a collapsible section are kept** as empty paragraphs, as after any
   other block.
+- **So are the blank lines around a to-do list and after a callout.** The to-do list's tokenizer
+  took the blank lines before it, and both stopped at their own line end, so an empty paragraph
+  before a to-do list was gone when the note was read again, and one of those after either.
+- **An empty paragraph is blank lines, never `&nbsp;`, at the top level and in a quote.** Each is
+  two line ends more than the blank line between blocks, which is how blank lines are read there,
+  so two paragraphs with two empty ones between them are `a`, five blank lines, `b`. The second
+  of two in a row was written `&nbsp;`, which another app shows as text. `&nbsp;` alone on a line
+  still reads as an empty paragraph, and a block that holds one is kept as written until it is
+  edited. It is still written in three places, where blank lines are not read as paragraphs: for
+  the second of two empty paragraphs in a row inside a list item or a callout, in a quote that
+  holds nothing but empty paragraphs (`>` lines alone are an empty quote), and for a numbered
+  item with no text in a list inside an item (`2.` on an item's last line is read as its text).
+- **A bullet item with no text is its marker alone in a list inside an item too** (`-`); it was
+  `- &nbsp;`. A list that starts with such an item has a blank line before it: `-` straight
+  under a line of text would make a heading of it.
+- **Lists with only empty paragraphs between them get different markers,** as two lists side by
+  side do: blank lines end no list, so they read as one. A bullet list and a to-do list that far
+  apart do too.
+- **An address made a link as it is typed or pasted is written bare** (`https://…`), as one read
+  from a file is; it was `[https://…](https://…)`. A link made in the editor has
+  `form: 'bare'` (the attribute's default in `SafeLink`; reading a file sets the form it was
+  written in). It is written in full, as before, once its text
+  is no longer its address, and wherever a bare address would not read back as that link: when it
+  ends with punctuation or a bracket a bare address gives up, or text follows it with no space
+  between (`readsAsBareUrl`, `extensions/safe-link.ts`). That check holds for a bare address read
+  from a file too. A link with text of its own (the link toolbar's, an address pasted over a
+  selection) is `[text](url)` as it was.
+- **An address with a space or an unpaired bracket is written `[text](<url>)`.** Without the `<>`
+  it ended at the space or the bracket, and was no link, or another one, when read again.
 
 ### The source map
 
@@ -594,7 +625,9 @@ Here `!` was typed after "text": the paragraph is written anew (`**bold**`), and
   or rewritten in place. One whose surroundings are all gone is written at the end of the text,
   so the kept links that use it still read as links.
 - **Empty paragraphs** are blank lines: one the source read from blank lines is kept with the text
-  between its neighbours, a new one is a blank line more.
+  between its neighbours, and each new one is two line ends more, however many are added in a
+  row. (Two in a row were `&nbsp;`, and cost the save every other block's text: the document was
+  written whole.)
 - **The check.** What keeping wrote is read back and compared with the document, block for
   block: a kept block must read as itself, a new one as the editor's spelling of it reads on its
   own. If it doesn't (indented code kept after a new list would continue the list's item), it is
@@ -662,7 +695,10 @@ editor's spelling:
 - characters escaped only where they would read back as markup (`\*`, `\_`, `&lt;b`), so `A & B`
   and `x < y` stay as written;
 - links written in full: a reference link (`[text][label]`) in an edited block becomes
-  `[text](url)`, and its definition stays in the file.
+  `[text](url)`, and its definition stays in the file. A link keeps the form it was read in
+  (`<https://…>`, a bare `https://…`), and an address typed or pasted in the editor is bare;
+- an empty paragraph as two line ends more, with no `&nbsp;` (but in a list item or a callout,
+  for the second of two in a row).
 
 Blocks are matched in order, so of two blocks that swap places one is kept and the other written
 anew (with its markers). A list is one block: editing one item rewrites the list, with its

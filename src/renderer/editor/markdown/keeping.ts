@@ -468,7 +468,7 @@ class Keeping {
       if (separators.leftBetween !== null) out += writeBetween(separators.leftBetween);
       else if (left) out += own(blankLine);
       const from = out.length;
-      out += own(this.runMarkdown(run, markers));
+      out += own(this.runBetween(run, markers));
       parts.push({
         from,
         to: out.length,
@@ -604,6 +604,15 @@ class Keeping {
     const endsLine = /\n$/.test(text) && markdown !== '' && last && !isEmptyParagraph(last);
     const written = endsLine ? `${markdown}\n` : markdown;
     return lineEnd === '\n' ? written : written.replace(/\n/g, lineEnd);
+  }
+
+  // A run written anew as it stands among the document's other blocks. A run of nothing but
+  // empty paragraphs is the blank line between each two of them: with the blank line on each
+  // side of the run they read as that many. (Written as a document of its own, as `runMarkdown`
+  // does, it is an empty one, and nothing.)
+  private runBetween(run: ProseMirrorNode[], markers: boolean): string {
+    if (run.every(isEmptyParagraph)) return '\n\n'.repeat(Math.max(run.length - 1, 0));
+    return this.runMarkdown(run, markers);
   }
 
   // A run of blocks written anew, a blank line between them. With `markers`, each block that
