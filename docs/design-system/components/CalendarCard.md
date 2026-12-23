@@ -12,9 +12,11 @@ is drawn `selected` meanwhile (an event ringed in its colour, a task in the acce
   button. The trash deletes an event ("Delete event", asked first, as the sheet's) or unschedules
   the time of a task that was clicked ("Unschedule"); it's left out where there's nothing to remove
   (a synced event, a task on its due day). The sheet opens from "Open ↵" in the foot alone.
-- **`when`,** 4px under the title, 12px `muted-foreground`: for an event, when, how soon and
-  whether it repeats ("Today, 10:30 – 11:00 AM · **In 1h 44m** · Every Monday"); for a task, its
-  status, due date and time scheduled. A `<b>` in it is drawn in `date-today`, and one with `data-tone="overdue"` in `date-overdue` (a task's due date, as every due date takes its tone).
+- **`when`,** 4px under the title, 12px `muted-foreground`: its lines, a paragraph each, one under
+  the other and 2px apart, never run together with dots. For an event, when, how soon and
+  whether it repeats ("Today, 10:30 – 11:00 AM", "**In 1h 44m**", "Every Monday"); for a task, its
+  status, due date and time scheduled ("In progress", "Due tomorrow", "2h scheduled"). A line with
+  nothing to say is left out. A `<b>` in one is drawn in `date-today`, and one with `data-tone="overdue"` in `date-overdue` (a task's due date, as every due date takes its tone).
 - **Rows** (`CalendarCardRow`), 28px each: a 14px icon in the secondary grey (or a node: a status,
   a `SwatchDot`, a provider's logo), then what it says (13px `foreground`, one line).
   - An event: who, the calendar, its task and its last note.

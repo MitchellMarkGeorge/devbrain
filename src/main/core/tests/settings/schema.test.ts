@@ -35,6 +35,7 @@ const validSettings: SettingsFile = {
       firstDayOfWeek: 'monday',
       defaultView: 'week',
       hideWeekends: false,
+      onlyScheduledTasks: false,
     },
   },
   state: {

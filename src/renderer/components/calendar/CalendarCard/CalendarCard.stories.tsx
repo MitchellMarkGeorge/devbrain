@@ -27,11 +27,7 @@ function EventCardContent() {
     <CalendarCard
       glyph={<ColourBar color="green" height={16} />}
       title="Mitchell / Jesse 1:1"
-      when={
-        <>
-          Today, 10:30 – 11:00 AM · <b>In 1h 44m</b> · Every Monday
-        </>
-      }
+      when={['Today, 10:30 – 11:00 AM', <b key="soon">In 1h 44m</b>, 'Every Monday']}
       actions={
         <Button size="sm" icon={Meeting}>
           Join
@@ -54,12 +50,18 @@ function EventCardContent() {
 }
 
 // `inPopover`: drawn in a Popover, so its × is the popover's Close (false where it stands alone)
-function TaskCardContent({ when, inPopover = true }: { when?: ReactNode; inPopover?: boolean }) {
+function TaskCardContent({
+  when,
+  inPopover = true,
+}: {
+  when?: readonly ReactNode[];
+  inPopover?: boolean;
+}) {
   return (
     <CalendarCard
       glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />}
       title="Refresh token rotation"
-      when={when ?? <>In progress · Due tomorrow · 2h scheduled</>}
+      when={when ?? ['In progress', 'Due tomorrow', '2h scheduled']}
       actions={
         <>
           <Button size="sm" icon={Check}>
@@ -177,11 +179,12 @@ export const TaskCardOverdue: Story = {
     <div style={{ padding: 40, background: 'var(--panel)' }}>
       <TaskCardContent
         inPopover={false}
-        when={
+        when={[
+          'In progress',
           <>
-            In progress · Due <b data-tone="overdue">Oct 26</b>
-          </>
-        }
+            Due <b data-tone="overdue">Oct 26</b>
+          </>,
+        ]}
       />
     </div>
   ),

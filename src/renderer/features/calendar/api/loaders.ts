@@ -45,7 +45,11 @@ export async function loadCalendar(
   ]);
   const resolved = resolveCalendarSearch(search, settings, today());
   const range = visibleRange(resolved.view, resolved.date, rangeOptionsOf(settings, resolved.view));
-  const shown = tasksShown(workspace?.settings.calendar, resolved.view);
+  const shown = tasksShown(
+    workspace?.settings.calendar.showTasks ?? true,
+    settings.calendar.onlyScheduledTasks,
+    resolved.view,
+  );
   await loadPage(
     primeRange(context, range, shown),
     primeSheet(context, { id: resolved.sheet, originalStart: resolved.originalStart }),

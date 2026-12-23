@@ -44,6 +44,7 @@ import { useDebouncedValue } from '@renderer/shared/hooks/use-debounced-value';
 import { SEARCH_DEBOUNCE_MS } from '@renderer/features/search/components/SearchDialog';
 import { toScheduleGroups, type ToScheduleGrouping, type ToScheduleRow } from '../../lib/planning';
 import type { DayRange } from '../../lib/range';
+import { useScheduleTime } from '@renderer/features/tasks/hooks/use-schedule-time';
 import { useToSchedule } from '../../hooks/use-to-schedule';
 import styles from './ToSchedule.module.css';
 
@@ -52,8 +53,6 @@ export interface ToScheduleProps {
   shown: DayRange;
   /** the grid's span: "the week" or "the day", in the foot's hint */
   view: 'week' | 'day';
-  /** a row clicked (or ↵ on it): the task's card, beside the button (the popover closes) */
-  onOpenTask: (id: TaskId, anchor: Element) => void;
   /** the label left out (a narrow header): the icon and the count */
   compact?: boolean;
 }
@@ -63,16 +62,17 @@ export interface ToScheduleProps {
  * waiting for time, by when it's due, with the app's task search (any open task it finds). A row is dragged onto the grid, which gives
  * the task an hour where it's let go (the page's `onDrop`): the popover fades out while the drag is
  * on, so the grid under it takes the row, and comes back after the drop without closing. A click
- * on a row opens the task.
+ * on a row does nothing: it is there to be dragged. ↵ on one, for the keyboard, opens Schedule
+ * time on the days shown (the popover closes).
  */
-export function ToSchedule({ shown, view, onOpenTask, compact = false }: ToScheduleProps) {
+export function ToSchedule({ shown, view, compact = false }: ToScheduleProps) {
   const { now: today } = useFormat();
   const tasks = useToSchedule(today, shown);
   const [open, setOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
   // how the list is grouped: kept while the page is, as the popover opens and closes
   const [grouping, setGrouping] = useState<ToScheduleGrouping>('due');
-  const button = useRef<HTMLButtonElement>(null);
+  const scheduleTime = useScheduleTime();
   return (
     <Popover
       open={open}
@@ -83,7 +83,6 @@ export function ToSchedule({ shown, view, onOpenTask, compact = false }: ToSched
       <PopoverTrigger
         render={
           <Button
-            ref={button}
             icon={TodoList}
             aria-label={compact ? 'To schedule' : undefined}
             data-testid="calendar-to-schedule-button"
@@ -106,9 +105,9 @@ export function ToSchedule({ shown, view, onOpenTask, compact = false }: ToSched
           grouping={grouping}
           onGroupingChange={setGrouping}
           onDragChange={setDragging}
-          onOpenTask={(id) => {
+          onSchedule={(id) => {
             setOpen(false);
-            if (button.current) onOpenTask(id, button.current);
+            scheduleTime(id, shown.start);
           }}
         />
       </PopoverContent>
@@ -116,14 +115,13 @@ export function ToSchedule({ shown, view, onOpenTask, compact = false }: ToSched
   );
 }
 
-// a row opens on a click, and on Enter or Space while focused
-function activate(open: () => void) {
+// ↵ or Space on a focused row schedules it; a click does nothing, as a row is dragged
+function activate(schedule: () => void) {
   return {
-    onClick: open,
     onKeyDown: (event: KeyboardEvent) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
-        open();
+        schedule();
       }
     },
   };
@@ -136,11 +134,12 @@ function ToScheduleList({
   grouping,
   onGroupingChange,
   onDragChange,
-  onOpenTask,
+  onSchedule,
 }: Pick<ToScheduleProps, 'shown' | 'view'> & {
   grouping: ToScheduleGrouping;
   onGroupingChange: (grouping: ToScheduleGrouping) => void;
-  onOpenTask: (id: TaskId) => void;
+  /** ↵ on a row: Schedule time, for that task */
+  onSchedule: (id: TaskId) => void;
   onDragChange: (dragging: boolean) => void;
 }) {
   const { now: today } = useFormat();
@@ -188,7 +187,7 @@ function ToScheduleList({
                 key={row.task.id}
                 row={row}
                 grouping={grouping}
-                onOpen={() => onOpenTask(row.task.id)}
+                onSchedule={() => onSchedule(row.task.id)}
               />
             ))}
           </CalendarAgenda>
@@ -285,16 +284,16 @@ function GroupingMenu({
 
 /**
  * A task's compact card: its status, title (two lines at most) and due date, then its key and what
- * tells it apart on one line. Dragged onto the grid, it is scheduled; clicked, its card opens.
+ * tells it apart on one line. Dragged onto the grid, it is scheduled; ↵ on it opens Schedule time.
  */
 function ToScheduleItem({
   row,
   grouping,
-  onOpen,
+  onSchedule,
 }: {
   row: ToScheduleRow;
   grouping: ToScheduleGrouping;
-  onOpen: () => void;
+  onSchedule: () => void;
 }) {
   const { task, due, tone } = row;
   const { formatTime } = useFormat();
@@ -316,7 +315,7 @@ function ToScheduleItem({
       meta={metaOf(task, grouping, formatTime)}
       card
       dragId={task.id}
-      {...activate(onOpen)}
+      {...activate(onSchedule)}
     />
   );
 }
