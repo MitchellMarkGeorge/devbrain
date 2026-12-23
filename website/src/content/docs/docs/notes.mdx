@@ -141,8 +141,8 @@ Type <kbd>/</kbd> at the start of a line for the block menu, or type the Markdow
 | ---------------------- | ------------------------------ |
 | Heading 1, 2, 3        | `#`, `##`, `###` and a space   |
 | Bulleted list          | `-` and a space                |
-| Numbered list          | `1.` and a space               |
-| To-do list (checklist) | `[ ]` and a space              |
+| Numbered list          | `1.` or `1)` and a space       |
+| To-do list (checklist) | `[ ]` or `- [ ]` and a space   |
 | Quote                  | `>` and a space                |
 | Code block             | ` ``` `                        |
 | Divider                | `---`                          |
@@ -151,11 +151,20 @@ Type <kbd>/</kbd> at the start of a line for the block menu, or type the Markdow
 | Collapsible section    | <kbd>/</kbd> menu              |
 
 - **Code blocks** highlight about 35 languages. Click the label above a block to choose its
-  language; a block with none stays plain text.
+  language, or type its name right after the backticks and press <kbd>Enter</kbd> (` ```ts `); a
+  block with none stays plain text. <kbd>Tab</kbd> and <kbd>⇧ Tab</kbd> indent and outdent the
+  code.
 - **Callouts** are GitHub's alerts: Note, Tip, Important, Warning or Caution. Click the callout's
   title to change its kind.
 - **To-do items** are checkboxes in the note, saved as `- [ ]` and `- [x]`. They aren't DevBrain
-  tasks; use **+ Link** for those.
+  tasks; use **+ Link** for those. <kbd>⌘ Enter</kbd> (<kbd>Ctrl Enter</kbd>) ticks the one you're
+  in.
+- <kbd>Backspace</kbd> at the start of a heading, a list item, a to-do or a quote turns it back into
+  plain text. A nested list item moves out a level first.
+- <kbd>⌥↑</kbd> and <kbd>⌥↓</kbd> (<kbd>Alt</kbd> on Windows and Linux) move the block or list item
+  you're in up or down.
+- When a note starts with a callout, a quote or a code block, <kbd>↑</kbd> on its first line gives
+  you an empty line above it.
 - The block menu's **DevBrain** section links a note, a task or an event, like <kbd>@</kbd>. Its
   **Task** opens **New task** (see [Tasks from a note](#tasks-from-a-note)); in a project's or task's
   description, the task goes in that project.
@@ -191,7 +200,8 @@ colours or column widths.
 Select text for the format toolbar: **Turn into** another block, **Bold** (<kbd>⌘B</kbd>),
 **Italic** (<kbd>⌘I</kbd>), **Underline** (<kbd>⌘U</kbd>), **Strikethrough** (<kbd>⌘⇧X</kbd>),
 **Code** (<kbd>⌘E</kbd>), **Link** (<kbd>⌘K</kbd>) and **Turn into task**. Markdown typed inline
-works too: `**bold**`, `*italic*`, `~~strike~~` and `` `code` ``.
+works too: `**bold**`, `*italic*`, `~~strike~~` and `` `code` ``. With text selected, typing `` ` `` makes it
+code, `*` or `_` makes it italic (again for bold), and `[` opens the link editor.
 
 **Turn into task** creates a task titled with the selected text, with your default priority and due
 date, and replaces the text with a link to it. In a note, the task is linked to the note and in its

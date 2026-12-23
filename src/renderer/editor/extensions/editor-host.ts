@@ -1,4 +1,4 @@
-import { Extension, type Editor } from '@tiptap/core';
+import { Extension, isMacOS, type Editor } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { safeExternalUrl } from '@common/safe-url';
 import type { EditorHost, MentionType } from '../types';
@@ -39,13 +39,6 @@ export const EditorHostExtension = Extension.create({
 
   addKeyboardShortcuts() {
     return {
-      // ⌘K edits the link of the selection, or of the link the caret is in; with neither it is
-      // left to the app's ⌘K search
-      'Mod-k': ({ editor }) => {
-        if (editor.state.selection.empty && !editor.isActive('link')) return false;
-        setLinkEditing(editor, true);
-        return true;
-      },
       // Escape in the text closes a link editor left open; otherwise it is the app's
       Escape: ({ editor }) => {
         if (!editor.storage.editorHost.linkEditing) return false;
@@ -57,9 +50,25 @@ export const EditorHostExtension = Extension.create({
 
   addProseMirrorPlugins() {
     const storage = this.storage;
+    const editor = this.editor;
     return [
       new Plugin({
         props: {
+          // ⌘K edits the link of the selection, or of the link the caret is in; with neither it
+          // is left to the app's ⌘K search. Read from the event, not bound as "Mod-k": a keymap
+          // gives that binding ⌘⇧K too (it falls back to the unshifted name, and macOS reports
+          // the letter in lower case with ⌘ held), which is the key mark's (html-elements.ts).
+          handleKeyDown(_view, event) {
+            const mod = isMacOS()
+              ? event.metaKey && !event.ctrlKey
+              : event.ctrlKey && !event.metaKey;
+            if (!mod || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'k') {
+              return false;
+            }
+            if (editor.state.selection.empty && !editor.isActive('link')) return false;
+            setLinkEditing(editor, true);
+            return true;
+          },
           // the open menu's list and highlighted item, for a screen reader (setMenuAria)
           attributes: () => storage.menuAria ?? {},
           // the DOM's own click, not ProseMirror's handleClick: the browser follows a link on

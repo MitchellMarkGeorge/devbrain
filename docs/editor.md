@@ -101,7 +101,9 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
 - Selecting text shows the `FormatToolbar` above it (`FormatBubble.tsx`): the block type opens the
   `TurnIntoMenu`; Bold, Italic, Underline, Strikethrough and Code toggle; Link (⌘K) swaps in the
   `LinkToolbar`, which takes a bare address as https and refuses one `safeExternalUrl` won't open.
-  ⌘K with no selection and no link under the caret is left to the app's search. Turn into task
+  ⌘K with no selection and no link under the caret is left to the app's search. (The editor reads
+  ⌘K from the key event, `extensions/editor-host.ts`: bound as `Mod-k` it also took ⌘⇧K, the key
+  mark's, since a keymap falls back to the unshifted name.) Turn into task
   (`turn-into-task.ts`) makes a task titled with the selected text and puts a link to it, its
   pill, where the text was: `[Ship the notes](devbrain://task/tsk_…)`. It shows for a selection
   within one block, outside code, when the host can make tasks (`EditorHost.createTask`). The host
@@ -147,6 +149,41 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   every cell of it, and no merged cells, colours or widths. The slash menu's Table picks a size
   (`TableSizePicker`), and is left out in a cell, as a table can't hold another. How the
   controls are drawn is under "Table controls", below.
+- **Writing keys.** A node's own are on its extension, each extending TipTap's and keeping its
+  keys: the heading's in `extensions/heading.ts`, the lists' in `extensions/lists.ts`, the code
+  block's in `extensions/code-block.ts` (`DocumentCodeBlock`, listed after the lists and the table
+  in `createDocumentExtensions`: a later extension's keys are tried first, so Tab in code inside a
+  to-do indents the code). Those of no one node (Tab staying in the text, ↑ above a first block,
+  moving blocks, wrapping a selection) are `extensions/writing-keys.ts`, which `RichTextEditor`
+  registers after the menus and which stands aside while a `/` or `@` menu is open.
+  - ⌫ at the start of a heading makes it a paragraph. A list item, a to-do, a quote and a callout
+    already unwrap there (TipTap's list keymap and ProseMirror's lift), a nested item outdenting
+    first.
+  - Tab never leaves the text: in a code block it indents the caret's line or every selected line
+    by two spaces (⇧Tab outdents), in a list it sinks the item and in a table it goes to the next
+    cell, as before, and anywhere else it does nothing. The keyboard's ways out are ⇧Tab (outside
+    a list, a table and a code block) and Tab in an editor with nothing written, so Tab still
+    walks past an empty description in a dialog.
+  - `[ ] `, `[x] ` or `[] ` at the start of a bullet item turns that item into a to-do, so
+    `- [ ] ` typed in full works (the `- ` has made a bullet by then); the bullets before and
+    after stay bullets, and a to-do list beside it is joined. `1) ` starts a numbered list as
+    `1. ` does (written `1.`).
+  - A language's name or alias typed as the only text of a code block just opened, then ↵, sets
+    the block's language: ` ```ts ↵ `. Only ↵ does it, not a space (`go run` is code), only for a
+    language the label's menu offers, and only while the caret has not left the new block.
+  - ↑ on the first line of a document that starts with a callout, a quote, a code block or a
+    collapsible section makes an empty paragraph above it. → at the end of a last code block
+    leaves it as ↓ does. ⌘A in a code block selects the code, and the document on a second press.
+  - ⌘↵ in a to-do ticks or unticks it (in a table's cell it still inserts a row, in a code block
+    it still leaves the block, elsewhere it is still a line break).
+  - ⌥↑ and ⌥↓ move the caret's block, or every block the selection touches, among its siblings: a
+    paragraph in the document or its callout, a list item in its list (never out of it). Blocks
+    that are all their list, quote or callout holds move that instead. The table keeps ⌥⇧ with an
+    arrow for its rows and columns.
+  - `` ` ``, `*`, `_` or `[` typed over selected text wraps it instead of replacing it: code;
+    emphasis, counting as markdown's stars do (italic, then bold, then both, then none); and the
+    link editor. In a code block, and over inline code, the character replaces the selection as
+    any other does.
 
 ## Table controls
 
@@ -508,7 +545,8 @@ as HTML: the menus and shortcuts produce it, typing markdown syntax (`## `, `- [
 turns into formatting as you type, and pasted rich text is converted into it. A file in this
 format reads the same on GitHub. (A code block opens on the third backtick or tilde of a fence
 typed at the start of a line, `DocumentCodeBlock`'s input rule: TipTap's own waits for a
-language and a space, and the language is picked from the block's label here.)
+language and a space. The language is picked from the block's label, or typed as the new block's
+first word and ↵, "Writing keys" above.)
 
 **Markdown (GFM):** headings, paragraphs, bold, italic, strikethrough, inline code, bulleted,
 numbered and to-do lists (nested), quotes, code blocks, rules, tables, links and autolinks, images,

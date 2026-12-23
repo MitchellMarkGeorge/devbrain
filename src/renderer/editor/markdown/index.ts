@@ -1,19 +1,14 @@
-import {
-  getSchema,
-  mergeAttributes,
-  textblockTypeInputRule,
-  type AnyExtension,
-  type JSONContent,
-} from '@tiptap/core';
-import { CodeBlockLowlight } from '@tiptap/extension-code-block-lowlight';
+import { getSchema, type AnyExtension, type JSONContent } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
-import { TaskItem, TaskList } from '@tiptap/extension-list';
+import { TaskList } from '@tiptap/extension-list';
 import { Table, TableKit } from '@tiptap/extension-table';
 import { DetailsContent } from '@tiptap/extension-details';
-import { highlighter } from '../code-languages';
 import { Callout } from '../extensions/callout';
+import { DocumentCodeBlock } from '../extensions/code-block';
 import { EntityLink } from '../extensions/entity-link';
+import { DocumentHeading } from '../extensions/heading';
 import { ImageLink } from '../extensions/image-link';
+import { DocumentOrderedList, DocumentTaskItem } from '../extensions/lists';
 import {
   DocumentDetails,
   DocumentDetailsSummary,
@@ -63,15 +58,22 @@ export function createDocumentExtensions(
       // with its input rule, from html-elements.ts
       underline: false,
       codeBlock: false,
+      // with their writing keys, from heading.ts and lists.ts
+      heading: false,
+      orderedList: false,
       // the empty paragraph it adds after a final table or code block would be written to the file
       trailingNode: false,
     }),
-    options.codeBlock ?? DocumentCodeBlock,
+    DocumentHeading,
+    DocumentOrderedList,
     SafeLink,
     TaskList,
-    options.taskItem ?? TaskItem.configure({ nested: true }),
+    options.taskItem ?? DocumentTaskItem,
     TableKit.configure({ table: false }),
     Table.configure({ resizable: false }),
+    // after the lists and the table: a later extension's keys are tried first, and Tab in code
+    // (in a to-do, say) indents the code
+    options.codeBlock ?? DocumentCodeBlock,
     // the UI layer passes its own versions, with node views; they keep the same markdown rules
     options.entityLink ?? EntityLink,
     options.imageLink ?? ImageLink,
@@ -89,26 +91,6 @@ export function createDocumentExtensions(
     DocumentMarkdown,
   ];
 }
-
-// a code block, highlighted in its language (code-languages.ts); its `pre` carries the language,
-// which EditorContent shows as a label where the CodeBlock component doesn't draw it
-export const DocumentCodeBlock = CodeBlockLowlight.extend({
-  // Three backticks or tildes at the start of a line open a code block at once. (TipTap's rule
-  // waits for a language and a space or Enter, so the fence sat there as text; the language is
-  // picked from the block's label.)
-  addInputRules() {
-    return [/^```$/, /^~~~$/].map((find) => textblockTypeInputRule({ find, type: this.type }));
-  },
-
-  renderHTML({ node, HTMLAttributes }) {
-    const language: string | null = node.attrs.language || null;
-    return [
-      'pre',
-      mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, { 'data-language': language }),
-      ['code', { class: language ? this.options.languageClassPrefix + language : null }, 0],
-    ];
-  },
-}).configure({ lowlight: highlighter });
 
 let codec: MarkdownCodec | null = null;
 

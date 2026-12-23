@@ -6,7 +6,7 @@ import {
 } from '@tiptap/react';
 import { CodeBlock } from '@renderer/components/editor/CodeBlock';
 import { CODE_LANGUAGES, languageLabel, languageValue } from './code-languages';
-import { DocumentCodeBlock } from './markdown';
+import { DocumentCodeBlock } from './extensions/code-block';
 
 // a code block as the design system's CodeBlock; while editing, its label picks the language
 function CodeBlockNodeView({ node, updateAttributes, editor }: ReactNodeViewProps) {
