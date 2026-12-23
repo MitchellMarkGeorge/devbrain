@@ -231,6 +231,66 @@ describe('⌘K search', () => {
     expect(decodeURIComponent(app.path())).toContain(at(-5).toISOString());
   });
 
+  it('keeps the list on screen as the filter switches, until the next one’s is read', async () => {
+    const { main } = await openSearch();
+    await eventually(() => expect(dialog()?.textContent).toContain('Go to'));
+    const atRest = optionTexts();
+    let release = main.hold('tasks.list');
+    input()?.focus();
+    key('Tab');
+    await eventually(() =>
+      expect(filterButton('Tasks')?.getAttribute('aria-pressed')).toBe('true'),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    // Recent and Go to still, not an empty dialog
+    expect(optionTexts()).toEqual(atRest);
+    release();
+    await eventually(() => expect(dialog()?.textContent).toContain('Recently updated'));
+    expect(dialog()?.textContent).not.toContain('Go to');
+
+    // from one type to the next, the same
+    const tasks = optionTexts();
+    expect(tasks).not.toHaveLength(0);
+    release = main.hold('notes.list');
+    key('Tab');
+    await eventually(() => expect(main.callsTo('notes.list')).not.toHaveLength(0));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(optionTexts()).toEqual(tasks);
+    release();
+  });
+
+  it('empties the list, claiming nothing, when a type’s latest can’t be read', async () => {
+    const { main } = await openSearch();
+    await eventually(() => expect(dialog()?.textContent).toContain('Go to'));
+    main.routes.set('tasks.list', () => {
+      throw FakeMain.error('internal', 'The database is locked');
+    });
+    queryClient.removeQueries({ queryKey: trpc.tasks.list.pathKey() });
+    input()?.focus();
+    key('Tab');
+    await eventually(() => expect(optionTexts()).toEqual([]));
+    expect(dialog()?.textContent).not.toContain('No tasks yet');
+  });
+
+  it("keeps one type's results as the filter switches, until the next type's are found", async () => {
+    const { main } = await openSearch();
+    type('pkce');
+    await eventually(() => expect(optionTexts()).toHaveLength(4));
+    key('Tab');
+    await eventually(() => expect(optionTexts()).toHaveLength(2));
+    const tasks = optionTexts();
+    await eventually(() => expect(main.callsTo('search.search')).toHaveLength(2));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const release = main.hold('search.search');
+    key('Tab');
+    await eventually(() => expect(main.callsTo('search.search')).toHaveLength(3));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(filterButton('Notes')?.getAttribute('aria-pressed')).toBe('true');
+    expect(optionTexts()).toEqual(tasks);
+    release();
+    await eventually(() => expect(optionTexts()).toEqual([expect.stringContaining('notes')]));
+  });
+
   it('says which type has nothing under its filter', async () => {
     await openSearch(RESULTS.filter(({ entityType }) => entityType !== 'task'));
     type('pkce');
