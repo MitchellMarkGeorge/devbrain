@@ -1,12 +1,25 @@
-import { generateId, NoteId, type TaskId } from '@common/ids';
+import { generateId, NoteId } from '@common/ids';
 import { notes } from '@main/db/schema/notes';
 import { tasks } from '@main/db/schema/tasks';
-import { SQL, and, isNull, isNotNull, desc, eq, exists, gte, inArray, lt, not } from 'drizzle-orm';
+import {
+  SQL,
+  and,
+  isNull,
+  isNotNull,
+  desc,
+  eq,
+  exists,
+  gte,
+  inArray,
+  lt,
+  not,
+  or,
+} from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import path from 'node:path';
 import { deleteNoteFile, readNoteFile, updateNoteFile, writeNoteFile } from '../local/notes';
-import { listOf, Note, NoteDeleteResult, NoteListItem, Page } from '@common/types';
+import { listOf, Note, NotedItems, NoteDeleteResult, NoteListItem, Page } from '@common/types';
 import { CreateNoteOptions, NoteFilterOptions, NoteSortOptions, UpdateNoteOptions } from './types';
 import { stripMarkdown } from '../shared/markdown';
 import { InvalidInputError, NotArchivedError, NotFoundError } from '../shared/errors';
@@ -38,16 +51,29 @@ export type NoteChange =
   | ({ type: 'deleted' } & Omit<NoteDeleteResult, 'fileRemoved'>);
 
 /**
- * A task has one task note, one in the trash included: Restore brings it back as the task note.
- * A note made (or linked) as the task's note takes its place, so the trashed one is unlinked
- * first, staying in the trash as a plain note. Returns the notes unlinked.
+ * A task has one task note and an instance of an event one event note, one in the trash included:
+ * Restore brings it back as that note. A note made for (or linked to) the task or instance takes
+ * its place, so the trashed one is unlinked first, staying in the trash as a plain note. `link` is
+ * as it will be stored (an event link normalized). Returns the notes unlinked.
  */
-function releaseTrashedTaskNote(tx: Db, taskId: TaskId | null | undefined): Note[] {
-  if (!taskId) return [];
+function releaseTrashedNote(
+  tx: Db,
+  link: Partial<Pick<Note, 'linkedTaskId' | 'linkedEventId' | 'linkedEventOriginalStart'>>,
+): Note[] {
+  let linked: SQL | undefined;
+  if (link.linkedTaskId) {
+    linked = eq(notes.linkedTaskId, link.linkedTaskId);
+  } else if (link.linkedEventId && link.linkedEventOriginalStart) {
+    linked = and(
+      eq(notes.linkedEventId, link.linkedEventId),
+      eq(notes.linkedEventOriginalStart, link.linkedEventOriginalStart),
+    );
+  }
+  if (!linked) return [];
   return tx
     .update(notes)
-    .set({ linkedTaskId: null })
-    .where(and(eq(notes.linkedTaskId, taskId), isNotNull(notes.archivedAt)))
+    .set({ linkedTaskId: null, linkedEventId: null, linkedEventOriginalStart: null })
+    .where(and(linked, isNotNull(notes.archivedAt)))
     .returning()
     .all();
 }
@@ -140,19 +166,14 @@ export class NoteService {
         written.push(row.filePath);
       }
       return this.db.transaction((tx) => {
-        const released = prepared.flatMap(({ row }) =>
-          releaseTrashedTaskNote(tx, row.linkedTaskId),
-        );
-        const created = prepared.map(({ row, event, content }) => ({
+        const released: Note[] = [];
+        const created = prepared.map(({ row, event, content }) => {
           // the event link normalized in the transaction, so the occurrence it names can't get a
           // row or be cancelled in between
-          note: tx
-            .insert(notes)
-            .values({ ...row, ...linkColumns(tx, event.id, event.start) })
-            .returning()
-            .get(),
-          content,
-        }));
+          const values = { ...row, ...linkColumns(tx, event.id, event.start) };
+          released.push(...releaseTrashedNote(tx, values));
+          return { note: tx.insert(notes).values(values).returning().get(), content };
+        });
         for (const note of released) this.changes.emit({ type: 'updated', note });
         for (const { note, content } of created) {
           this.changes.emit({ type: 'created', note, content });
@@ -303,6 +324,33 @@ export class NoteService {
     return { ...result, items: withNoteListDetails(this.db, result.items) };
   }
 
+  /**
+   * The instances and tasks that have a note already (`NotedItems`), which a note's Link to leaves
+   * out: each takes one. Ids and starts alone, for every active note with a link.
+   */
+  listNotedItems(): NotedItems {
+    const linked = this.db
+      .select({
+        eventId: notes.linkedEventId,
+        originalStart: notes.linkedEventOriginalStart,
+        taskId: notes.linkedTaskId,
+      })
+      .from(notes)
+      .where(
+        and(
+          isNull(notes.archivedAt),
+          or(isNotNull(notes.linkedEventId), isNotNull(notes.linkedTaskId)),
+        ),
+      )
+      .all();
+    return {
+      events: linked.flatMap(({ eventId, originalStart }) =>
+        eventId && originalStart ? [{ eventId, originalStart }] : [],
+      ),
+      taskIds: linked.flatMap(({ taskId }) => (taskId ? [taskId] : [])),
+    };
+  }
+
   // Throws NotFoundError for an unknown note or event, AlreadyArchivedError for a note in the trash,
   // and InvalidInputError for links to both an event and a task, or an event link normalize
   // refuses (a series without a start, a start that is not one of its occurrences)
@@ -314,7 +362,6 @@ export class NoteService {
 
     let released: Note[] = [];
     const updatedNote = this.db.transaction((tx) => {
-      released = releaseTrashedTaskNote(tx, options.linkedTaskId);
       const updates: Partial<
         Pick<
           Note,
@@ -331,6 +378,7 @@ export class NoteService {
         );
       }
       if (options.linkedTaskId !== undefined) updates.linkedTaskId = options.linkedTaskId;
+      released = releaseTrashedNote(tx, updates);
       return tx.update(notes).set(updates).where(eq(notes.id, id)).returning().get();
     });
     if (!updatedNote) throw new NotFoundError(id);

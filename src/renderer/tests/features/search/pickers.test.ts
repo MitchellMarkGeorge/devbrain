@@ -107,6 +107,8 @@ function taskRow(id: string, title: string, fields: Record<string, unknown> = {}
     title,
     status: TaskStatus.NOT_STARTED,
     parentTaskId: null,
+    linkedEventId: null,
+    linkedNoteId: null,
     dueDate: null,
     external: null,
     ...fields,
@@ -382,16 +384,80 @@ describe('Link to › meetings', () => {
     });
   });
 
-  it('links a series search found as its meeting today, shown with that day', async () => {
+  it('expands a series search found into its meetings, the one Enter picks first', async () => {
     const onPick = renderPicker();
     main.searchResults = [found('event', series)];
     await type('Search events and notes', 'weekly');
-    await eventually(() => expect(items()).toEqual([`Weekly 1:1${day(at(0))}`]));
-    click(item('Weekly 1:1'));
+    // today's, then the others in time order; the cancelled one left out, and the one renamed too,
+    // which search finds on its own
+    await eventually(() =>
+      expect(items()).toEqual([
+        `Weekly 1:1${day(at(0))}`,
+        `Weekly 1:1${day(at(-7))}`,
+        `Weekly 1:1${day(at(21))}`,
+      ]),
+    );
+    expect(itemElements()[2].querySelector('b')?.textContent).toBe('Weekly');
+    click(itemElements()[2]);
     expect(onPick).toHaveBeenLastCalledWith({
       linkedEventId: 'evt_1on1',
-      linkedEventOriginalStart: at(0),
+      linkedEventOriginalStart: at(21),
     });
+  });
+
+  it('lists a found series with no meeting around now once, at its latest', async () => {
+    renderPicker();
+    const ended = event({
+      id: 'evt_ended',
+      title: 'Weekly standup',
+      startAt: at(-70),
+      endAt: at(-70, 10),
+      recurrenceRule: 'RRULE:FREQ=WEEKLY;COUNT=2',
+    });
+    main.searchResults = [found('event', ended)];
+    await type('Search events and notes', 'weekly');
+    await eventually(() => expect(items()).toEqual([`Weekly standup${day(at(-63))}`]));
+  });
+
+  it('leaves the meetings and tasks that have a note out of a note’s Link', async () => {
+    answer('events.listForCalendar', [series, moved, oneOff]);
+    answer('tasks.list', {
+      items: [taskRow('tsk_free', 'Free task'), taskRow('tsk_noted', 'Noted task')],
+      nextCursor: null,
+    });
+    answer('notes.notedItems', {
+      events: [
+        { eventId: 'evt_1on1', originalStart: at(0) },
+        { eventId: 'evt_1on1', originalStart: at(14) },
+        { eventId: 'evt_review', originalStart: at(1, 13) },
+      ],
+      taskIds: ['tsk_noted'],
+    });
+    render(
+      inMenu(
+        createElement(NoteLinkItems, {
+          note: { linkedEventId: null, linkedTaskId: null },
+          onPick: vi.fn(),
+        }),
+      ),
+    );
+    await eventually(() =>
+      expect(items()).toEqual([
+        `Weekly 1:1${day(at(-7))}`,
+        `Weekly 1:1${day(at(21))}`,
+        'Free task',
+      ]),
+    );
+    // and out of what search finds
+    main.searchResults = [
+      found('event', series),
+      found('event', oneOff),
+      ...foundTasks(taskRow('tsk_noted', 'Noted task')),
+    ];
+    await type('Search events and tasks', 'weekly');
+    await eventually(() =>
+      expect(items()).toEqual([`Weekly 1:1${day(at(-7))}`, `Weekly 1:1${day(at(21))}`]),
+    );
   });
 });
 
@@ -407,6 +473,8 @@ describe('Link existing task › (a note’s)', () => {
     main.searchResults = foundTasks(
       taskRow('tsk_far', 'Far task'),
       taskRow('tsk_linked', 'Linked task'),
+      taskRow('tsk_other', 'Other note’s task', { linkedNoteId: 'nte_other' }),
+      taskRow('tsk_event', 'Event’s task', { linkedEventId: 'evt_1' }),
       taskRow('tsk_done', 'Done task', { status: TaskStatus.COMPLETED }),
       taskRow('tsk_sub', 'Local subtask', { parentTaskId: 'tsk_far' }),
       taskRow('tsk_synced_sub', 'Synced subtask', { parentTaskId: 'tsk_x', external: synced }),

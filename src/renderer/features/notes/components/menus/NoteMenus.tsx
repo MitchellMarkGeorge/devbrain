@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { None, Code, LinkTo, Open, Favorite, Delete } from '@renderer/components/ui/icons';
-import type { TaskId } from '@common/ids';
-import type { Note } from '@common/types';
+import type { EventId, TaskId } from '@common/ids';
+import type { Note, OriginalStart } from '@common/types';
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -17,6 +17,7 @@ import {
   StatusIcon,
   useFormat,
 } from '@renderer/components';
+import { originalStartKey } from '@common/original-starts';
 import { trpc } from '@renderer/ipc';
 import { useCommandShortcut } from '@renderer/keyboard';
 import {
@@ -48,10 +49,15 @@ const linkTasksQuery = () =>
 
 const TASK_TYPES = ['task'] as const;
 
+// an instance of an event, as text to look up: two links to one instance have the same key
+const instanceKey = (eventId: EventId, originalStart: OriginalStart) =>
+  `${eventId}:${originalStartKey(originalStart)}`;
+
 /**
- * Link to › a meeting (the last week's and the next four's, each with its day) or a task (open, the 100 changed last),
- * or any event or open task matching what is typed; "Remove link" when the note has one. Inside
- * a `PickerSearchFilter`.
+ * Link to › a meeting (the last week's and the next four's, each with its day) or a task (open, the
+ * 100 changed last), or any event or open task matching what is typed; "Remove link" when the note
+ * has one. A meeting or task that has a note already, this one included, is left out, as each takes
+ * one; nothing is listed until those are known. Inside a `PickerSearchFilter`.
  */
 export function NoteLinkItems({
   note,
@@ -64,9 +70,22 @@ export function NoteLinkItems({
   const events = useEventLinkRows();
   const tasks = useQuery(linkTasksQuery());
   const taskSearch = usePickerSearch(TASK_TYPES);
-  const taskRows = pickerRows(taskSearch.results, tasks.data?.items ?? []).filter(
-    ({ entity }) => !isClosed(entity.status),
+  const noted = useQuery(trpc.notes.notedItems.queryOptions());
+  const notedEvents = new Set(
+    noted.data?.events.map(({ eventId, originalStart }) => instanceKey(eventId, originalStart)),
   );
+  const notedTasks = new Set(noted.data?.taskIds);
+  const eventRows = noted.isPending
+    ? []
+    : events.rows.filter(
+        ({ link }) =>
+          !notedEvents.has(instanceKey(link.linkedEventId, link.linkedEventOriginalStart)),
+      );
+  const taskRows = noted.isPending
+    ? []
+    : pickerRows(taskSearch.results, tasks.data?.items ?? []).filter(
+        ({ entity }) => !isClosed(entity.status) && !notedTasks.has(entity.id),
+      );
   const linked = note.linkedEventId !== null || note.linkedTaskId !== null;
   return (
     <>
@@ -75,7 +94,7 @@ export function NoteLinkItems({
         placeholder="Link to an event or task…"
       />
       <DropdownMenuList>
-        <EventLinkGroup rows={events.rows} onPick={onPick} />
+        <EventLinkGroup rows={eventRows} onPick={onPick} />
         {taskRows.length > 0 && (
           <DropdownMenuGroup>
             <DropdownMenuLabel>Tasks</DropdownMenuLabel>
@@ -93,7 +112,7 @@ export function NoteLinkItems({
           </DropdownMenuGroup>
         )}
       </DropdownMenuList>
-      <PickerEmpty searching={events.searching || taskSearch.searching}>
+      <PickerEmpty searching={events.searching || taskSearch.searching || noted.isPending}>
         Nothing matches
       </PickerEmpty>
       {linked && (
@@ -132,7 +151,8 @@ export function LinkSubmenu({
 
 /**
  * The open tasks a note can be linked from, loaded or matching what is typed, leaving out those
- * already linked and local subtasks (a subtask takes its links from its parent). Inside a
+ * already linked, to this note or to anything else (a task has one link, which picking it would
+ * replace), and local subtasks (a subtask takes its links from its parent). Inside a
  * `PickerSearchFilter`.
  */
 export function TaskPickerItems({
@@ -149,6 +169,8 @@ export function TaskPickerItems({
   const candidates = pickerRows(search.results, tasks.data?.items ?? []).filter(
     ({ entity }) =>
       !exclude.has(entity.id) &&
+      entity.linkedEventId === null &&
+      entity.linkedNoteId === null &&
       !isClosed(entity.status) &&
       (entity.parentTaskId === null || isSynced(entity)),
   );

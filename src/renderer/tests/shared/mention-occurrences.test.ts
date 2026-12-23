@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EventId } from '@common/ids';
-import { meetingsOf } from '@renderer/shared/hooks/use-workspace-editor-host';
+import { meetingsOf } from '@renderer/shared/lib/calendar/link-occurrences';
 import { fakeEvent } from '../routing/fake-calendar';
 
 // The meetings the editor's "@" menu offers for a repeating event (docs/calendar/occurrence-links.md,

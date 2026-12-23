@@ -16,6 +16,7 @@ import {
 } from '@renderer/components/ui/icons';
 import {
   TaskStatus,
+  type Event,
   type ExternalRef,
   type SearchCounts,
   type SearchEntityType,
@@ -61,6 +62,15 @@ import {
 } from '@renderer/keyboard';
 import type { ModalProps } from '@renderer/app/modals';
 import { eventEntityRef, type EntityRef } from '@renderer/shared/lib/entities';
+import { linkEventsQuery } from '@renderer/shared/api/events';
+import {
+  instancesOfFound,
+  linkRange,
+  meetingsAround,
+  occurrencesToPick,
+  type Meeting,
+} from '@renderer/shared/lib/calendar/link-occurrences';
+import { originalStartKey } from '@common/original-starts';
 import { useDebouncedValue } from '@renderer/shared/hooks/use-debounced-value';
 import {
   GROUP_LABELS,
@@ -101,7 +111,8 @@ const PAGE_ICONS: Record<string, IconComponent> = {
 const NEW_NOTE = 'note.new';
 
 type Row =
-  | { kind: 'result'; key: string; result: SearchResult }
+  // `meeting`: the one of a repeating event the row is
+  | { kind: 'result'; key: string; result: SearchResult; meeting?: Meeting }
   // a recent entity, or a type's latest while nothing is typed; `meta` is its right-hand text
   | { kind: 'entity'; key: string; item: EntityItem; meta: string }
   | { kind: 'command'; key: string; command: AppCommand; shortcut?: string };
@@ -159,6 +170,13 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
     ...trpc.recents.list.queryOptions({ limit: RECENT_LIMIT }),
     enabled: query.trim() === '',
   });
+  // what a repeating event found is expanded from, read as soon as something is typed so its
+  // meetings are there when the search answers
+  const linkEvents = useQuery({ ...linkEventsQuery(format.now), enabled: query.trim() !== '' });
+  const instances = useMemo(
+    () => occurrencesToPick(linkEvents.data ?? [], linkRange(format.now)),
+    [linkEvents.data, format.now],
+  );
   const goTo = useGoToRows();
   const commands = useCommandList();
   const canNewNote = commands.some(({ id }) => id === NEW_NOTE);
@@ -233,18 +251,42 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
     return groupResults(results, filter, shownCounts).map(({ label, count, results: matches }) => ({
       value: label,
       count,
-      items: matches.map((result): Row => ({ kind: 'result', key: result.entity.id, result })),
+      items: matches.flatMap((result): Row[] => {
+        const { id } = result.entity;
+        const meetings =
+          result.entityType === 'event' && result.entity.recurrenceRule
+            ? meetingsAround(instancesOfFound(instances, result.entity), format.now)
+            : [];
+        // none around now: the event alone, opening on its next meeting or its last
+        if (meetings.length === 0) return [{ kind: 'result', key: id, result }];
+        return meetings.map((meeting) => ({
+          kind: 'result',
+          key: `${id}:${originalStartKey(meeting.originalStart)}`,
+          result,
+          meeting,
+        }));
+      }),
     }));
-  }, [failed, showEmptyQuery, atRest, recents.data, goTo, results, filter, shownCounts, format]);
+  }, [
+    failed,
+    showEmptyQuery,
+    atRest,
+    recents.data,
+    goTo,
+    results,
+    filter,
+    shownCounts,
+    instances,
+    format,
+  ]);
 
   const open = (row: Row) => {
     close();
     switch (row.kind) {
       case 'result':
-        // a series opens on its next meeting
         onOpenEntity(
           row.result.entityType === 'event'
-            ? eventEntityRef(row.result.entity, format.now)
+            ? foundEventRef(row.result.entity, row.meeting, format.now)
             : { id: row.result.entity.id },
         );
         break;
@@ -455,13 +497,13 @@ function OccurrenceMeta({ title, day, color }: ResultOccurrence) {
 }
 
 function SearchRow({ row, onOpen }: { row: Row; onOpen: (row: Row) => void }) {
-  const { formatDate } = useFormat();
+  const format = useFormat();
   const shared = { value: row, onClick: () => onOpen(row) };
   switch (row.kind) {
     case 'result': {
       const { result } = row;
       const { entity } = result;
-      const occurrence = occurrenceOfResult(result, formatDate);
+      const occurrence = occurrenceOfResult(result, format.formatDate);
       return (
         <CommandItem
           {...shared}
@@ -477,7 +519,15 @@ function SearchRow({ row, onOpen }: { row: Row; onOpen: (row: Row) => void }) {
           )}
           trailing={'external' in entity ? sourcePill(entity.external, result.key) : undefined}
           description={result.body ? <SearchHighlight html={result.body} /> : undefined}
-          meta={occurrence && <OccurrenceMeta {...occurrence} />}
+          meta={
+            result.entityType === 'event'
+              ? eventTime(
+                  foundEventRef(result.entity, row.meeting, format.now).startAt,
+                  result.entity.allDay,
+                  format,
+                )
+              : occurrence && <OccurrenceMeta {...occurrence} />
+          }
         >
           <SearchHighlight html={result.title} />
         </CommandItem>
@@ -531,10 +581,28 @@ const TYPE_NAMES: Record<EntityItem['entityType'], string> = {
 // a recent row's right side: an event's day and time ("Today 10:30 AM"), else what it is
 function entityMeta(item: EntityItem, format: Format): string {
   if (item.entityType !== 'events') return TYPE_NAMES[item.entityType];
-  const { startAt, allDay } = item.entity;
+  return eventTime(item.entity.startAt, item.entity.allDay, format);
+}
+
+// when an event is: "Today 10:30 AM", or its day alone for an all-day one
+function eventTime(startAt: Date, allDay: boolean, format: Format): string {
   return allDay
     ? format.formatDue(startAt)
     : `${format.formatDue(startAt)} ${format.formatTime(startAt)}`;
+}
+
+/**
+ * What a found event's row opens, and so the time it shows: the meeting it is, or the event where
+ * it opens with none named (a one-off, or a repeating event with no meeting around now).
+ */
+function foundEventRef(
+  event: Event,
+  meeting: Meeting | undefined,
+  now: Date,
+): EntityRef & { startAt: Date } {
+  if (meeting) return { id: event.id, ...meeting };
+  const ref = eventEntityRef(event, now);
+  return { ...ref, startAt: ref.startAt ?? event.startAt };
 }
 
 /**

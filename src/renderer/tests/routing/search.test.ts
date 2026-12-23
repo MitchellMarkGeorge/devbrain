@@ -9,6 +9,7 @@ import {
 } from '@common/types';
 import { queryClient, trpc } from '@renderer/ipc';
 import { FakeMain, workspace } from './fake-main';
+import { fakeEvent } from './fake-calendar';
 import { eventually, startApp, stopApps } from './harness';
 
 // ⌘K search as the app mounts it: opened by ⌘K or the sidebar's button, over the fake main's
@@ -204,6 +205,30 @@ describe('⌘K search', () => {
       }),
     );
     await eventually(() => expect(optionTexts()).toHaveLength(2));
+  });
+
+  it('expands a repeating event into its next meeting and the one before, each opening itself', async () => {
+    const now = new Date();
+    const at = (days: number) =>
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, 9);
+    const series = fakeEvent('evt_1on1', 'Weekly 1:1', at(-19), {
+      recurrenceRule: 'RRULE:FREQ=WEEKLY',
+    });
+    const { app, main } = await openSearch([
+      result('evt_1on1', {
+        entityType: 'event',
+        title: '<b>Weekly</b> 1:1',
+        entity: { ...series },
+      }),
+    ]);
+    main.routes.set('events.listForCalendar', () => [[series], []]);
+    type('weekly');
+    await eventually(() => expect(optionTexts()).toHaveLength(2));
+    expect(optionTexts()[0]).toMatch(/^Weekly 1:1In 2 days/);
+    expect(optionTexts()[1]).toMatch(/^Weekly 1:15 days ago/);
+    options()[1].click();
+    await eventually(() => expect(app.path()).toContain('/calendar'));
+    expect(decodeURIComponent(app.path())).toContain(at(-5).toISOString());
   });
 
   it('says which type has nothing under its filter', async () => {

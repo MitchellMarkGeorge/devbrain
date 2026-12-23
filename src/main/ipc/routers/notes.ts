@@ -3,6 +3,7 @@ import { originalStartSchema } from '@common/original-starts';
 import {
   NOTE_LINK_KINDS,
   type Note,
+  type NotedItems,
   type NoteDeleteResult,
   type NoteListItem,
   type Page,
@@ -62,6 +63,9 @@ export const notesRouter = t.router({
       ({ ctx, input: { filter, sort, ...page } }): Page<NoteListItem> =>
         ctx.workspace.notes.listNotes(filter, sort, page),
     ),
+
+  // the event instances and tasks that have a note already: a note's Link to leaves them out
+  notedItems: wsProcedure.query(({ ctx }): NotedItems => ctx.workspace.notes.listNotedItems()),
 
   // a note as the notes list shows it (its project and link), in the trash too (its `archivedAt`
   // set): Trash opens it, and its page shows it read-only until it is restored

@@ -119,7 +119,8 @@ export function EventNoteSection({
 }
 
 /**
- * Link: a note edited lately, or any note matching what is typed, becomes the event's note.
+ * Link: a note edited lately, or any note matching what is typed, becomes the event's note. A note
+ * that is another event's or a task's already is left out: linking it here would take it from there.
  */
 function LinkNotePicker({ eventRef }: { eventRef: SheetEventRef }) {
   const [open, setOpen] = useState(false);
@@ -149,16 +150,20 @@ function LinkNoteItems({ eventRef, enabled }: { eventRef: SheetEventRef; enabled
   const actions = useNoteActions();
   const notes = useQuery({
     ...trpc.notes.list.queryOptions({
+      filter: { linkedTo: 'none' },
       sort: { sortBy: 'updatedAt', direction: 'desc' },
       limit: 50,
     }),
     enabled,
   });
   const search = usePickerSearch(NOTE_TYPES);
+  const rows = pickerRows(search.results, notes.data?.items ?? []).filter(
+    ({ entity }) => entity.linkedEventId === null && entity.linkedTaskId === null,
+  );
   return (
     <>
       <DropdownMenuList>
-        {pickerRows(search.results, notes.data?.items ?? []).map((row) => (
+        {rows.map((row) => (
           <DropdownMenuItem
             key={row.entity.id}
             icon={Notes}

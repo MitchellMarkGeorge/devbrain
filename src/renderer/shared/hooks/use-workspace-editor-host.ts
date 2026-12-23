@@ -15,8 +15,7 @@ import type {
 import { useOpenEntity } from './use-open-entity';
 import { eventEntityRef } from '../lib/entities';
 import { linkEventsQuery } from '../api/events';
-import { linkRange, occurrencesToPick } from '../lib/calendar/link-occurrences';
-import { occurrenceToLink } from '@common/occurrences';
+import { meetingsOf } from '../lib/calendar/link-occurrences';
 import { useFormat } from '@renderer/components';
 import { useMutationErrorToast } from '../lib/mutation-errors';
 import { defaultDueDate } from '../lib/task-defaults';
@@ -197,33 +196,4 @@ async function linkEvents(queryClient: QueryClient, now: Date): Promise<Event[]>
   } catch {
     return [];
   }
-}
-
-/**
- * The meetings of a series the "@" menu offers in its place (docs/calendar/occurrence-links.md,
- * "Mentions"): its next, counting today's, then the one before it, as the link pickers list them
- * (`occurrencesToPick`: an override at its own time, a cancelled one left out). When neither is in
- * the pickers' range, the one a picker links (`occurrenceToLink`). Each with its original start,
- * which the link names, and where it starts now.
- */
-export function meetingsOf(
-  events: readonly Event[],
-  series: Event,
-  now: Date,
-): { originalStart: OriginalStart; startAt: Date }[] {
-  const today = DateTime.fromJSDate(now).startOf('day').toJSDate();
-  const instances = occurrencesToPick(events, linkRange(now)).filter(
-    (instance) => instance.link.linkedEventId === series.id,
-  );
-  const next = instances.find((instance) => instance.start >= today);
-  const before = instances.filter((instance) => instance.start < today).at(-1);
-  const around = [next, before]
-    .filter((instance) => instance !== undefined)
-    .map((instance) => ({
-      originalStart: instance.link.linkedEventOriginalStart,
-      startAt: instance.start,
-    }));
-  if (around.length > 0) return around;
-  const start = occurrenceToLink(series, now);
-  return [{ originalStart: start, startAt: originalStartToDate(start) }];
 }
