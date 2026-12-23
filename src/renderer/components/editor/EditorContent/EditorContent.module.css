@@ -355,7 +355,8 @@
     place-items: center;
     flex: none;
     width: 20px;
-    height: var(--text-sm-leading);
+    /* the summary's line, in either size */
+    height: var(--editor-leading);
     padding: 0;
     border: 0;
     border-radius: var(--radius-xs);
