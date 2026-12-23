@@ -158,8 +158,17 @@
     flex: 1;
     min-width: 0;
   }
-  .content ul[data-type='taskList'] > li[data-checked='true'] > div,
-  .content ul[data-type='taskList'] > li[data-checked='true'] > [data-node-view-wrapper] > div {
+  /* a done to-do's own text, not the lists nested in it: their items are done or not themselves
+     (a line drawn through the whole item would run through them too, and can't be taken off).
+     In the editor the text is one div further in, the node view's content */
+  .content ul[data-type='taskList'] > li[data-checked='true'] > div > :not(ul, ol, div),
+  .content
+    ul[data-type='taskList']
+    > li[data-checked='true']
+    > [data-node-view-wrapper]
+    > div
+    > [data-node-view-content-react]
+    > :not(ul, ol) {
     color: var(--muted-foreground);
     text-decoration: line-through;
   }

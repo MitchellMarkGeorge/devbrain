@@ -6,7 +6,8 @@ The note editor's block styles, for whichever editor library DevBrain adopts: wr
 - **Text**: 14px / 20px `foreground`, blocks 12px apart. Headings in semibold `foreground-strong`: H1 24px, H2 20px, H3 16px, H4–H6 14px, 24px above them.
 - **Lists**: 20px indent, items 6px apart, markers in `muted-foreground`; a nested list keeps the same
   rhythm, its first item as far under its parent's text as a sibling would be, to-dos included.
-- **To-dos** (Tiptap's task list markup): the design system's `Checkbox` (the editor draws it in a React node view, `src/renderer/editor/TaskItemView.tsx`) then the text, 8px apart, 28px rows; done ones struck through in `muted-foreground`. The node view's wrapper between the item and its parts is `display: contents`, so plain markup and the editor's lay out alike.
+- **To-dos** (Tiptap's task list markup): the design system's `Checkbox` (the editor draws it in a React node view, `src/renderer/editor/TaskItemView.tsx`) then the text, 8px apart, 28px rows; done ones struck through in `muted-foreground`. The node view's wrapper between the item and its parts is `display: contents`, so plain markup and the editor's lay out alike. Only a done to-do's own text is struck through and muted: the to-dos
+  nested under it show their own state.
 - **Code blocks** (`pre[data-language]`): a `card` panel with 8px corners, 12px × 16px padding, the language as a 12px `muted-foreground` label, the code in 13px mono. The editor draws its code blocks with `CodeBlock`, which adds the language menu and the syntax colours.
 - **Quotes**: a 2px `border-strong` bar, the text 12px in from it in `muted-foreground`.
 - **Inline**: links underlined in `muted-foreground`, inline code on `item-hover` in 13px mono (`font-mono`), highlights on `item-hover` (or the ColourMenu's colours), the selection the accent at 35% (blue for selection, as everywhere: never a user's swatch).
