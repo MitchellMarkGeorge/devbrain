@@ -43,8 +43,13 @@
   .content :where(p, ul, ol, blockquote, pre, hr, table) {
     margin: 0 0 var(--space-3);
   }
+
+  /*
+   * headings: 24, 20 and 16px, then the text's own size. 24px above each and 8px under, less than
+   * the 12px between blocks, so a heading stands with what follows it.
+   */
   .content :where(h1, h2, h3, h4, h5, h6) {
-    margin: var(--space-6) 0 var(--space-3);
+    margin: var(--space-6) 0 var(--space-2);
     color: var(--foreground-strong);
     font-weight: var(--font-weight-semibold);
   }
@@ -67,8 +72,13 @@
     font-size: var(--text-body);
     line-height: var(--text-body-leading);
   }
+
+  /*
+   * lists: items a few pixels apart, and the same under an item's text when something follows it
+   * in the item (a nested list, a second paragraph), so a nested list reads as part of its item
+   */
   .content :where(ul, ol) {
-    padding-left: 20px;
+    padding-left: var(--space-5);
   }
   .content li + li {
     margin-top: var(--space-1-5);
@@ -76,8 +86,41 @@
   .content li p {
     margin: 0;
   }
+  /* a second block of text in an item sits an item's gap under the first */
+  .content li :where(p, pre, blockquote) + p,
+  .content li p + :where(pre, blockquote) {
+    margin-top: var(--space-1-5);
+  }
+  .content li :where(pre, blockquote):last-child {
+    margin-bottom: 0;
+  }
+  /* a list nested in an item sits as far under the item's text as the next item would, and adds
+     nothing after itself: the gap to the item after is that item's own */
+  .content li :where(ul, ol) {
+    margin: var(--space-1-5) 0 0;
+  }
+  /* numbered lists by depth: 1. a. i., then again. Only how they are drawn: the note keeps digits */
+  .content :where(ol) {
+    list-style-type: decimal;
+  }
+  .content :where(ol ol) {
+    list-style-type: lower-alpha;
+  }
+  .content :where(ol ol ol) {
+    list-style-type: lower-roman;
+  }
+  .content :where(ol ol ol ol) {
+    list-style-type: decimal;
+  }
+  .content :where(ol ol ol ol ol) {
+    list-style-type: lower-alpha;
+  }
+  .content :where(ol ol ol ol ol ol) {
+    list-style-type: lower-roman;
+  }
   .content li::marker {
     color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
   }
   .content a {
     color: var(--foreground-strong);
@@ -107,7 +150,7 @@
     background: var(--item-hover);
     color: var(--foreground-strong);
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: var(--text-sm);
   }
   .content hr {
     height: 1px;
@@ -131,6 +174,14 @@
     gap: var(--space-2);
     padding: var(--space-1) 0;
   }
+  /* nested to-dos keep the same rhythm: the gap above counts the items' own padding (in a to-do,
+     and in a bullet, which has none), and the last one's padding isn't added to its parent's */
+  .content li ul[data-type='taskList'] {
+    margin: calc(var(--space-1-5) - var(--space-1)) 0 calc(-1 * var(--space-1));
+  }
+  .content ul[data-type='taskList'] > li ul[data-type='taskList'] {
+    margin-top: calc(var(--space-1-5) + var(--space-1));
+  }
   .content ul[data-type='taskList'] > li > [data-node-view-wrapper] {
     display: contents;
   }
@@ -138,15 +189,33 @@
   .content ul[data-type='taskList'] > li > [data-node-view-wrapper] > label {
     display: inline-flex;
     flex: none;
-    margin-top: 2px;
+    /* centred on the text's first line */
+    margin-top: calc((var(--text-body-leading) - var(--check-size)) / 2);
   }
   .content ul[data-type='taskList'] > li > div,
   .content ul[data-type='taskList'] > li > [data-node-view-wrapper] > div {
     flex: 1;
     min-width: 0;
   }
-  .content ul[data-type='taskList'] > li[data-checked='true'] > div,
-  .content ul[data-type='taskList'] > li[data-checked='true'] > [data-node-view-wrapper] > div {
+  /*
+   * A done to-do's own text is struck through and muted, not the lists nested in it: their items
+   * are done or not themselves. So the style goes on the blocks of the item's text, one by one,
+   * leaving out a nested list, rather than on the div around them all: a line drawn through that
+   * div would run through the nested items too, and a child can't take it off.
+   *
+   * Two selectors, since the text is at a different depth in each markup:
+   * - plain markup (a read-only render, the stories): li > div > the blocks. `div` is left out
+   *   with the lists so this one never matches the editor's inner div, below.
+   * - the editor's node view: li > wrapper > div > React's content div > the blocks.
+   */
+  .content ul[data-type='taskList'] > li[data-checked='true'] > div > :not(ul, ol, div),
+  .content
+    ul[data-type='taskList']
+    > li[data-checked='true']
+    > [data-node-view-wrapper]
+    > div
+    > [data-node-view-content-react]
+    > :not(ul, ol) {
     color: var(--muted-foreground);
     text-decoration: line-through;
   }
@@ -243,7 +312,8 @@
     place-items: center;
     flex: none;
     width: 20px;
-    height: var(--text-sm-leading);
+    /* the summary's line, in either size */
+    height: var(--text-body-leading);
     padding: 0;
     border: 0;
     border-radius: var(--radius-xs);
@@ -278,6 +348,14 @@
   }
   .content summary::-webkit-details-marker {
     display: none;
+  }
+  /* a summary with no text yet says what goes there, as an empty block does */
+  .content summary:global(.is-empty)[data-placeholder]::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: var(--placeholder-foreground);
+    pointer-events: none;
   }
   /*
    * the body folds as every section does: its height closes up as it fades. Tiptap shows and hides
@@ -337,12 +415,13 @@
     border-top-color: var(--foreground);
   }
 
-  /* an empty block's hint: "Press / for commands…", "Heading 2". A truly empty element gets a
-     zero-width line so it keeps its height (Tiptap's empty blocks hold a <br> already). */
-  .content :is(p, h1, h2, h3):empty::after {
+  /* an empty block's hint: "Press / for commands…", "Heading 2", in the block's own type. A truly
+     empty element gets a zero-width line so it keeps its height (Tiptap's empty blocks hold a
+     <br> already). */
+  .content :is(p, h1, h2, h3, h4, h5, h6):empty::after {
     content: '\200b';
   }
-  .content :is(p, h1, h2, h3):is(:global(.is-empty), :empty)[data-placeholder]::before {
+  .content :is(p, h1, h2, h3, h4, h5, h6):is(:global(.is-empty), :empty)[data-placeholder]::before {
     content: attr(data-placeholder);
     float: left;
     height: 0;

@@ -17,6 +17,7 @@ A note's code block: a `card` panel with 8px corners and 12px × 16px padding, t
 
 Punctuation and plain names stay `foreground`. A block with no language, or one highlight.js doesn't know, is plain text: the colours are never guessed.
 
+- **Copy** (`onCopy`): a quiet button at the header's end, a 12px icon and "Copy" in the label's type, `item-hover` behind it when pointed at. It shows while the block is pointed at or holds the focus (always where nothing hovers), so a note at rest stays clean; Tab reaches it. Pressed, it says "Copied" with a tick for 1.5 seconds, announced to a screen reader, and the caret stays where it was. It copies the code as it is, without the fence, and is there in a read-only text too (a synced description). If the clipboard refuses, the button stays "Copy" and the editor says so in a toast.
 - In the editor the label is a button (`onLanguageChange`): pointing at it fills it with `item-hover` and shows a 12px chevron. It opens a 240px menu with a search ("Search languages…") over Plain text and the languages by name, the current one ticked.
 
 **Base UI:** `Menu` with a filter (DevBrain's `DropdownMenuFilter`, `DropdownMenuSearch`, `DropdownMenuList`) and `RadioGroup`, inside `DropdownMenuContent`.

@@ -1,11 +1,26 @@
+import type { JSONContent } from '@tiptap/core';
 import { markupOf, withMarkup } from '../markup';
 import type { MarkdownRule } from '../types';
 
 /** The document, paragraphs, headings, quotes, rules, code blocks, line breaks and text. */
 
-// an empty paragraph after another empty one; one alone is written as nothing, a blank line
+// An empty paragraph is written as nothing: with the blank line on each side of it, it is two
+// line ends more, which read back as an empty paragraph wherever blank lines are counted (the
+// document's own blocks, a quote's). Where they aren't (a list item, a callout), the second of
+// two is written `&nbsp;`, which reads as an empty paragraph everywhere.
 const EMPTY_PARAGRAPH = '&nbsp;';
 const NBSP = '\u00A0';
+
+function isEmptyParagraph(node: JSONContent | undefined): boolean {
+  return node?.type === 'paragraph' && (!Array.isArray(node.content) || node.content.length === 0);
+}
+
+// whether blank lines alone are read back as the empty paragraphs among `siblings`
+function readsBlankLines(parentType: string | undefined, siblings: JSONContent[]): boolean {
+  if (parentType === 'doc') return true;
+  // (a quote of nothing but empty paragraphs is `>` lines alone, which read as an empty quote)
+  return parentType === 'blockquote' && siblings.some((node) => !isEmptyParagraph(node));
+}
 
 // ---- the markers a block keeps in its `markup` attribute (markup.ts)
 
@@ -96,9 +111,8 @@ export const blockRules: Record<string, MarkdownRule> = {
     render: (node, h, context) => {
       const content = Array.isArray(node.content) ? node.content : [];
       if (content.length === 0) {
-        const previous = context.previousNode;
-        const previousEmpty = !Array.isArray(previous?.content) || previous.content.length === 0;
-        return previous?.type === 'paragraph' && previousEmpty ? EMPTY_PARAGRAPH : '';
+        if (!isEmptyParagraph(context.previousNode)) return '';
+        return readsBlankLines(context.parentType, context.siblings ?? []) ? '' : EMPTY_PARAGRAPH;
       }
       // a line break that ends the paragraph reads as nothing, and so do the spaces it ends
       // with: neither is written

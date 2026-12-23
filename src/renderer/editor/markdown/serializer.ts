@@ -52,9 +52,10 @@ function wrapInBlock(prefix: string, content: string): string {
  * Text is written with every `&`, `<` and `>` as an HTML entity, so "A & B" would be saved as
  * "A &amp; B". This keeps an entity only where the character could be read back as markup:
  * `&` before something that looks like an entity, `<` before a tag-like character or where a `>`
- * after it would make the text between them read as a tag's (`marked` reads no `**` in
- * `<0 a **b** >`; `closedLater` says a `>` follows this text in its block), and `>` at the start
- * of a line (where it could start a quote, written `\>`).
+ * after it would make the text between them read as a tag's (`marked` reads no `**`, `*` or `~~`
+ * in `<0 a **b** >`; `closedLater` says a `>` follows this text in its block, so a mark may start
+ * or end between the two), and `>` at the start of a line (where it could start a quote, written
+ * `\>`).
  */
 export function relaxEntities(text: string, closedLater = false): string {
   return text
@@ -62,7 +63,9 @@ export function relaxEntities(text: string, closedLater = false): string {
     .replace(/&lt;(?![A-Za-z/!?])/g, (entity, offset: number, whole: string) => {
       const rest = whole.slice(offset + entity.length);
       if (/^\s/.test(rest)) return '<';
-      return rest.includes('&gt;') || closedLater ? entity : '<';
+      // closed in this text itself, there is no mark between the two to go unread: `a <- b -> c`
+      if (rest.includes('&gt;')) return '<';
+      return closedLater ? entity : '<';
     })
     .replace(/(^|\n)&gt;/g, '$1\\>')
     .replace(/&gt;/g, '>');
@@ -103,14 +106,38 @@ function startsParagraphLine(node: JSONContent, parentNode: JSONContent): boolea
   );
 }
 
-// for each text node, the whole text of each mark's run through it
-function markSpanTexts(nodes: JSONContent[]): Map<string, string>[] {
-  const spans = nodes.map(() => new Map<string, string>());
+// a mark's run of text: all of its text, and what is written straight after it
+interface MarkSpan {
+  text: string;
+  after: string;
+}
+
+// what follows a run of text on its line, as far as its first space: the text after it, then a
+// line end for a line break written with spaces or a tag, a backslash for one written with one,
+// and U+FFFC for any other inline node
+const INLINE_NODE = '\uFFFC';
+function textAfter(nodes: JSONContent[], index: number): string {
+  let after = '';
+  for (const node of nodes.slice(index + 1)) {
+    if (node.type !== 'text') {
+      if (node.type !== 'hardBreak') return after + INLINE_NODE;
+      return after + (node.attrs?.markup === '\\' ? '\\' : '\n');
+    }
+    after += node.text ?? '';
+    if (/\s/.test(after)) break;
+  }
+  return after;
+}
+
+// for each text node, each mark's run through it
+function markSpans(nodes: JSONContent[]): Map<string, MarkSpan>[] {
+  const spans = nodes.map(() => new Map<string, MarkSpan>());
   const open = new Map<string, { indexes: number[]; text: string }>();
   const flush = (type: string) => {
     const run = open.get(type);
     if (!run) return;
-    run.indexes.forEach((index) => spans[index].set(type, run.text));
+    const span = { text: run.text, after: textAfter(nodes, run.indexes[run.indexes.length - 1]) };
+    run.indexes.forEach((index) => spans[index].set(type, span));
     open.delete(type);
   };
   nodes.forEach((node, index) => {
@@ -181,7 +208,7 @@ export class MarkdownSerializer {
     return this.isEmptyOutput(result) ? '' : result;
   }
 
-  // nothing but the `&nbsp;` of empty paragraphs
+  // nothing but empty paragraphs: blank lines, or the `&nbsp;` of one
   private isEmptyOutput(markdown: string): boolean {
     if (!markdown || markdown.trim() === '') return true;
     return (
@@ -236,13 +263,14 @@ export class MarkdownSerializer {
       indent: (content) => this.indentString + content,
       wrapInBlock,
     };
-    const previousNode =
-      Array.isArray(parentNode?.content) && index > 0 ? parentNode.content[index - 1] : undefined;
+    const siblings = Array.isArray(parentNode?.content) ? parentNode.content : undefined;
+    const previousNode = siblings && index > 0 ? siblings[index - 1] : undefined;
     const context: RenderContext = {
       index,
       level,
       parentType: parentNode?.type,
       previousNode,
+      siblings,
       meta: { parentAttrs: parentNode?.attrs },
     };
     return rule.render(node, helpers, context) || '';
@@ -273,7 +301,7 @@ export class MarkdownSerializer {
     const active = new Map<string, Mark>();
     const reopenWithHtml = new Set<string>();
     const openingModes = new Map<string, OpeningMode>();
-    const spans = markSpanTexts(nodes);
+    const spans = markSpans(nodes);
 
     nodes.forEach((node, i) => {
       const nextNode = i < nodes.length - 1 ? nodes[i + 1] : null;
@@ -505,8 +533,8 @@ export class MarkdownSerializer {
     return [...ending, ...continuing];
   }
 
-  // the mark written around the placeholder; markText is the whole text of its run
-  private renderMark(type: string, mark: Mark, markText?: string): string {
+  // the mark written around the placeholder; `span` is its whole run of text
+  private renderMark(type: string, mark: Mark, span?: MarkSpan): string {
     const rule = this.rules.rendererOf(type);
     if (!rule?.render) return '';
     const synthetic: JSONContent = {
@@ -522,20 +550,25 @@ export class MarkdownSerializer {
         indent: (content) => content,
         wrapInBlock: (prefix, content) => prefix + content,
       },
-      { index: 0, level: 0, parentType: 'text', meta: { markText } },
+      {
+        index: 0,
+        level: 0,
+        parentType: 'text',
+        meta: { markText: span?.text, textAfter: span?.after },
+      },
     );
   }
 
-  private markOpening(type: string, mark: Mark, mode: OpeningMode = 'markdown', markText?: string) {
+  private markOpening(type: string, mark: Mark, mode: OpeningMode = 'markdown', span?: MarkSpan) {
     if (mode === 'html') return this.rules.rendererOf(type)?.htmlReopen?.open || '';
-    const rendered = this.renderMark(type, mark, markText);
+    const rendered = this.renderMark(type, mark, span);
     const at = rendered.indexOf(PLACEHOLDER);
     return at >= 0 ? rendered.substring(0, at) : '';
   }
 
-  private markClosing(type: string, mark: Mark, mode: OpeningMode = 'markdown', markText?: string) {
+  private markClosing(type: string, mark: Mark, mode: OpeningMode = 'markdown', span?: MarkSpan) {
     if (mode === 'html') return this.rules.rendererOf(type)?.htmlReopen?.close || '';
-    const rendered = this.renderMark(type, mark, markText);
+    const rendered = this.renderMark(type, mark, span);
     const at = rendered.indexOf(PLACEHOLDER);
     return at >= 0 ? rendered.substring(at + PLACEHOLDER.length) : '';
   }

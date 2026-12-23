@@ -41,7 +41,13 @@ const TYPESCRIPT = (
 const meta = {
   title: 'Editor/CodeBlock',
   component: CodeBlock,
-  args: { languageLabel: 'TypeScript', language: 'typescript', children: TYPESCRIPT },
+  args: {
+    languageLabel: 'TypeScript',
+    language: 'typescript',
+    children: TYPESCRIPT,
+    // Copy shows on pointing at the block or tabbing to it, and says "Copied" for a moment
+    onCopy: () => undefined,
+  },
   decorators: [
     (Story) => (
       <EditorContent style={{ maxWidth: 720 }}>
@@ -54,7 +60,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Highlighted TypeScript: keywords, strings, numbers, comments, functions, types, properties */
+/**
+ * Highlighted TypeScript: keywords, strings, numbers, comments, functions, types, properties.
+ * Shown only, as in a synced description: no language menu, and Copy still there
+ */
 export const Highlighted: Story = {};
 
 /** No language: plain text, never guessed */
@@ -83,3 +92,6 @@ export const ChooseLanguage: Story = {
     );
   },
 };
+
+/** Without `onCopy`: the label alone */
+export const NoCopy: Story = { args: { onCopy: undefined } };
