@@ -45,7 +45,7 @@
   }
 
   /*
-   * headings on the app's type scale: 24, 20 and 16px, then the text's own size and 13px. The space above is larger than the space under, so a heading stands with what
+   * headings: 24, 20 and 16px, then the text's own size. The space above is larger than the space under, so a heading stands with what
    * follows it; one straight under another keeps the blocks' 12px.
    */
   .content :where(h1, h2, h3, h4, h5, h6) {
@@ -71,7 +71,6 @@
   .content h1 {
     font-size: var(--text-2xl);
     line-height: var(--text-2xl-leading);
-    letter-spacing: -0.01em;
   }
   .content h2 {
     font-size: var(--text-xl);
@@ -81,16 +80,9 @@
     font-size: var(--text-base);
     line-height: var(--text-base-leading);
   }
-  .content h4 {
+  .content :where(h4, h5, h6) {
     font-size: var(--text-body);
     line-height: var(--text-body-leading);
-  }
-  .content :where(h5, h6) {
-    font-size: var(--text-sm);
-    line-height: var(--text-sm-leading);
-  }
-  .content h6 {
-    color: var(--muted-foreground);
   }
 
   /*
