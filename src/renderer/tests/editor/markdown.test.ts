@@ -289,6 +289,125 @@ describe('markdown round trip', () => {
 // An edited block keeps the spelling it was read with (docs/editor.md, "What a save changes"):
 // each marker is in the `markup` attribute of its node or mark (markup.ts).
 describe('writing what reads back the same', () => {
+  const emptyParagraph: JSONContent = { type: 'paragraph' };
+  const text = (value: string): JSONContent => ({
+    type: 'paragraph',
+    content: [{ type: 'text', text: value }],
+  });
+  const asHeld = (doc: JSONContent) =>
+    documentSchema.nodeFromJSON(stripMarkup(doc)).toJSON() as JSONContent;
+  // `content` written, and read back as it is held
+  function expectWritten(content: JSONContent[], markdown: string) {
+    const doc = { type: 'doc', content };
+    expect(serializeMarkdown(doc)).toBe(markdown);
+    expect(asHeld(parseMarkdown(markdown))).toEqual(asHeld(doc));
+  }
+
+  it('writes empty paragraphs as blank lines, with no `&nbsp;` in the file', () => {
+    const E = emptyParagraph;
+    // each is two line ends more: one, two and three of them between two paragraphs
+    expectWritten([text('a'), E, text('b')], 'a\n\n\n\nb');
+    expectWritten([text('a'), E, E, text('b')], 'a\n\n\n\n\n\nb');
+    expectWritten([text('a'), E, E, E, text('b')], 'a\n\n\n\n\n\n\n\nb');
+    // at the document's start and end
+    expectWritten([E, E, text('a')], '\n\n\n\na');
+    expectWritten([text('a'), E, E], 'a\n\n\n\n');
+    // around every kind of block, a to-do list included
+    for (const block of [
+      '# Title',
+      '- item',
+      '1. item',
+      '- [ ] to do',
+      '```\ncode\n```',
+      '---',
+      '> quote',
+      '| a   |\n| --- |\n| 1   |',
+      '> [!NOTE]\n> callout',
+    ]) {
+      expectRoundTrip(`a\n\n\n\n\n\n${block}\n\n\n\n\n\nb`);
+      expect(parseMarkdown(`a\n\n\n\n\n\n${block}\n\n\n\n\n\nb`).content).toHaveLength(7);
+    }
+    // in a quote
+    const quote = (...content: JSONContent[]): JSONContent => ({ type: 'blockquote', content });
+    expectWritten([quote(text('a'), E, E, text('b'))], '> a\n>\n>\n>\n>\n>\n> b');
+    expectWritten([quote(E, E, text('a'))], '>\n>\n>\n>\n> a');
+    expectWritten([quote(text('a'), E, E), text('after')], '> a\n>\n>\n>\n>\n\nafter');
+  });
+
+  it('reads the `&nbsp;` it used to write for an empty paragraph, and writes blank lines', () => {
+    const old = 'a\n\n\n\n&nbsp;\n\nb';
+    expect(parseMarkdown(old)).toEqual(parseMarkdown('a\n\n\n\n\n\nb'));
+    expect(normalizeMarkdown(old)).toBe('a\n\n\n\n\n\nb');
+    expect(parseMarkdown('> a\n>\n>\n>\n> &nbsp;\n>\n> b')).toEqual(
+      parseMarkdown('> a\n>\n>\n>\n>\n>\n> b'),
+    );
+    // alone on its line, as the entity or the character
+    expect(parseMarkdown('&nbsp;').content).toEqual([{ type: 'paragraph', content: [] }]);
+    expect(parseMarkdown('\u00A0').content).toEqual([{ type: 'paragraph', content: [] }]);
+    expect(parseMarkdown('- a\n  - &nbsp;\n  - b')).toEqual(parseMarkdown('- a\n\n  -\n  - b'));
+    expect(normalizeMarkdown('- a\n  - &nbsp;\n  - b')).toBe('- a\n\n  -\n  - b');
+  });
+
+  it('writes `&nbsp;` only where blank lines are not read as empty paragraphs', () => {
+    const E = emptyParagraph;
+    const item = (...content: JSONContent[]): JSONContent => ({ type: 'listItem', content });
+    const bullets = (...content: JSONContent[]): JSONContent => ({ type: 'bulletList', content });
+    const numbers = (...content: JSONContent[]): JSONContent => ({ type: 'orderedList', content });
+    // the second of two in a list item: blank lines that end an item are not the item's
+    expectWritten([bullets(item(text('a'), E, E))], '- a\n\n\n\n  &nbsp;');
+    expectWritten([bullets(item(text('a'), E, E, text('b')))], '- a\n\n\n\n  &nbsp;\n\n  b');
+    // a quote of empty paragraphs alone: `>` lines alone are an empty quote
+    expectWritten([{ type: 'blockquote', content: [E, E] }], '>\n>\n> &nbsp;');
+    // a numbered item with no text, in a list in an item: `2.` on the text's last line is a word
+    expectWritten(
+      [bullets(item(text('a'), numbers(item(text('x')), item(E))))],
+      '- a\n  1. x\n  2. &nbsp;',
+    );
+  });
+
+  it('writes a bullet item with no text as its marker, in a list in an item too', () => {
+    const E = emptyParagraph;
+    const item = (...content: JSONContent[]): JSONContent => ({ type: 'listItem', content });
+    const bullets = (...content: JSONContent[]): JSONContent => ({ type: 'bulletList', content });
+    expectWritten([bullets(item(E), item(text('b')))], '-\n- b');
+    expectWritten(
+      [bullets(item(text('a'), bullets(item(text('x')), item(E), item(text('b')))))],
+      '- a\n  - x\n  -\n  - b',
+    );
+    expectWritten([bullets(item(text('a'), bullets(item(text('x')), item(E))))], '- a\n  - x\n  -');
+    // The list's first item: a blank line before the list. `-` straight under the text would
+    // make a heading of it, and no empty item ends a paragraph.
+    expectWritten(
+      [bullets(item(text('a'), bullets(item(E), item(text('b')))), item(text('next')))],
+      '- a\n\n  -\n  - b\n- next',
+    );
+    expectWritten([bullets(item(text('a'), bullets(item(E))))], '- a\n\n  -');
+    // (an item that holds only a list has it on the marker's line, and needs none)
+    expectWritten(
+      [bullets(item(text('a'), bullets(item(E, bullets(item(text('deep')))))))],
+      '- a\n  - - deep',
+    );
+    // in a to-do, and in a quote
+    expectRoundTrip('- [ ] a\n\n  -\n  - b');
+    expectRoundTrip('> - a\n>\n>   -\n>   - b');
+  });
+
+  it('keeps lists apart that have only empty paragraphs between them', () => {
+    // blank lines end no list: the second takes another marker, as it does straight after
+    const E = emptyParagraph;
+    const list = (type: string, itemType = 'listItem'): JSONContent => ({
+      type,
+      content: [{ type: itemType, content: [text('a')] }],
+    });
+    expectWritten([list('orderedList'), E, list('orderedList')], '1. a\n\n\n\n1) a');
+    expectWritten([list('bulletList'), E, E, list('bulletList')], '- a\n\n\n\n\n\n* a');
+    // (a bullet list and a to-do list would be read as one list, and split with nothing between)
+    const todo = { ...list('taskList', 'taskItem') };
+    todo.content = [{ type: 'taskItem', attrs: { checked: false }, content: [text('a')] }];
+    expectWritten([list('bulletList'), E, todo], '- a\n\n\n\n* [ ] a');
+    expectWritten([list('bulletList'), todo], '- a\n\n- [ ] a');
+  });
+
   // each of these was written differently the second time, or read back as something else
   const types = (node: JSONContent | undefined) => (node?.content ?? []).map((child) => child.type);
   const firstItem = (text: string) => parseMarkdown(text).content?.[0]?.content?.[0];
@@ -402,6 +521,24 @@ describe('writing what reads back the same', () => {
     expect(written).toBe('&lt;0 a **b** >c');
     expect(JSON.stringify(parseMarkdown(written))).toContain('"type":"bold"');
     expectRoundTrip('x < y and 1 <2 are fine');
+    // closed in the same run of text, nothing between the two is markup: arrows stay as typed
+    for (const text of [
+      'a <- b',
+      'a <- b -> c',
+      'x <-> y, then **bold** and *more*',
+      '**a <- b -> c** and ~~d <= e => f~~',
+      'a <- b\n-> c **d**',
+    ]) {
+      expectRoundTrip(text);
+      expect(JSON.stringify(parseMarkdown(text))).not.toContain('&lt;');
+    }
+    // (a mark between the two would not be read)
+    const across = '**a &lt;- b** -> c';
+    expectRoundTrip(across);
+    expect(nodesOfType(parseMarkdown(across), 'text')).toMatchObject([
+      { text: 'a <- b', marks: [{ type: 'bold' }] },
+      { text: ' -> c' },
+    ]);
   });
 
   it('reads a code block whose fence is indented', () => {
@@ -772,14 +909,16 @@ describe('reading the source', () => {
   });
 
   it('leaves the blank lines a to-do list was read with out of its slice', () => {
-    // the to-do list's tokenizer takes the blank lines before it, so none is an empty paragraph
-    const source = expectLinedUp('Above\n\n\n\n- [ ] to do\n  - [x] nested\n\nBelow');
+    // the blank lines around a to-do list are empty paragraphs, as around any other block
+    const source = expectLinedUp('Above\n\n\n\n- [ ] to do\n  - [x] nested\n\n\n\nBelow');
     expect(source.blocks.map((block) => block && sliceText(source, block))).toEqual([
       'Above',
+      null,
       '- [ ] to do\n  - [x] nested',
+      null,
       'Below',
     ]);
-    expect(source.between).toEqual(['', '\n\n\n\n', '\n\n', '']);
+    expect(source.between).toEqual(['', '\n\n\n\n', '\n\n\n\n', '']);
   });
 
   it('gives the empty paragraphs read from blank lines no slice', () => {
@@ -1244,6 +1383,82 @@ describe('saving what was read', () => {
     });
   });
 
+  it('writes empty paragraphs put in a row as blank lines, keeping the text around them', () => {
+    // Enter pressed three times between two blocks: two empty paragraphs, four line ends more
+    const E = { type: 'paragraph' };
+    const text = '* One\n\n__Two__\n\n+ Three\n';
+    const [one, two, three] = parseMarkdown(text).content ?? [];
+    const save = (...content: JSONContent[]) => writeKeepingSource(text, { type: 'doc', content });
+    expect(save(one, E, E, two, three)).toEqual({
+      markdown: '* One\n\n\n\n\n\n__Two__\n\n+ Three\n',
+      whole: null,
+    });
+    expect(save(one, E, E, E, two, three).markdown).toBe(
+      '* One\n\n\n\n\n\n\n\n__Two__\n\n+ Three\n',
+    );
+    // at the text's start and end, and in a block's place
+    expect(save(E, E, one, two, three).markdown).toBe(`\n\n\n\n${text}`);
+    expect(save(one, two, three, E, E)).toEqual({
+      markdown: '* One\n\n__Two__\n\n+ Three\n\n\n\n',
+      whole: null,
+    });
+    expect(save(one, E, E, three).markdown).toBe('* One\n\n\n\n\n\n+ Three\n');
+    // beside new text
+    expect(save(one, paragraph('New'), E, E, two, three).markdown).toBe(
+      '* One\n\nNew\n\n\n\n\n\n__Two__\n\n+ Three\n',
+    );
+    // one more where the text had one already, with the file's line ends
+    const spaced = '* One\r\n\r\n\r\n\r\n__Two__\r\n';
+    const [first, , second] = parseMarkdown(spaced).content ?? [];
+    expect(writeKeepingSource(spaced, { type: 'doc', content: [first, E, E, second] })).toEqual({
+      markdown: '* One\r\n\r\n\r\n\r\n\r\n\r\n__Two__\r\n',
+      whole: null,
+    });
+    // each reads back as it was saved
+    for (const content of [
+      [one, E, E, two, three],
+      [E, E, one, two, three],
+      [one, two, three, E, E],
+    ]) {
+      const saved = save(...content).markdown;
+      expect(parseMarkdown(saved).content?.map((node) => node.type)).toEqual(
+        content.map((node) => node.type),
+      );
+      expect(saved).not.toContain('&nbsp;');
+    }
+  });
+
+  it('leaves a `&nbsp;` paragraph of the text as it is while its block is kept', () => {
+    // written by an earlier version, or by hand: an empty paragraph, kept with its text
+    const text = 'One\n\n\n\n&nbsp;\n\nTwo\n\nThree\n';
+    expect(serializeKeepingSource(text, parseMarkdown(text))).toBe(text);
+    const types = parseMarkdown(text).content?.map((node) => node.content?.length ?? 0);
+    expect(types).toEqual([1, 0, 0, 1, 1]);
+    const last = (parseMarkdown(text).content?.length ?? 0) - 1;
+    expect(serializeKeepingSource(text, edit(text, last, paragraph('Changed')))).toBe(
+      text.replace('Three', 'Changed'),
+    );
+  });
+
+  it('keeps the blank lines around a to-do list when the list is edited', () => {
+    const text = 'Above\n\n\n\n\n\n- [ ] to do\n\n\n\nBelow\n';
+    const doc = parseMarkdown(text);
+    expect(doc.content?.map((node) => node.type)).toEqual([
+      'paragraph',
+      'paragraph',
+      'paragraph',
+      'taskList',
+      'paragraph',
+      'paragraph',
+    ]);
+    expect(serializeKeepingSource(text, doc)).toBe(text);
+    const done = parseMarkdown('- [x] to do').content![0];
+    expect(writeKeepingSource(text, edit(text, 3, done))).toEqual({
+      markdown: text.replace('[ ]', '[x]'),
+      whole: null,
+    });
+  });
+
   it('says why it wrote the whole document', () => {
     const text = '* One\n\n__Two__';
     const all = { type: 'doc', content: [paragraph('Other'), paragraph('Blocks')] };
@@ -1300,6 +1515,154 @@ describe('saving what was read', () => {
     expect(normalizeMarkdown(text)).not.toBe(text);
     const doc = edit(text, 0, paragraph('Edited again'));
     expect(serializeKeepingSource(text, doc)).toBe(text.replace('Edited', 'Edited again'));
+  });
+});
+
+describe('links made as an address is typed or pasted', () => {
+  // text typed at the caret, a character at a time, as the editor's input rules and autolink see it
+  function type(editor: Editor, text: string) {
+    for (const character of text) {
+      const { view } = editor;
+      const { from, to } = view.state.selection;
+      const insert = () => view.state.tr.insertText(character, from, to);
+      const handled = view.someProp('handleTextInput', (handle) =>
+        handle(view, from, to, character, insert),
+      );
+      if (!handled) view.dispatch(insert());
+    }
+  }
+  const editorWith = (content: string) => {
+    const editor = new Editor({
+      extensions: createDocumentExtensions(),
+      content,
+      contentType: 'markdown',
+    });
+    editor.commands.focus('end');
+    return editor;
+  };
+  const linkMarks = (editor: Editor) =>
+    nodesOfType(editor.getJSON(), 'text').flatMap((node) =>
+      (node.marks ?? []).filter((mark) => mark.type === 'link').map((mark) => mark.attrs),
+    );
+  const link = (href: string, form: string, text = href): JSONContent => ({
+    type: 'text',
+    text,
+    marks: [{ type: 'link', attrs: { href, title: null, form } }],
+  });
+  const plainText = (text: string): JSONContent => ({ type: 'text', text });
+  const written = (...content: JSONContent[]) =>
+    serializeMarkdown({ type: 'doc', content: [{ type: 'paragraph', content }] });
+
+  it('writes a typed address bare, as a bare address in a file is', () => {
+    const editor = editorWith('');
+    type(editor, 'See https://example.com/docs for more');
+    expect(linkMarks(editor)).toMatchObject([{ href: 'https://example.com/docs', form: 'bare' }]);
+    expect(editor.getMarkdown()).toBe('See https://example.com/docs for more');
+    expect(editor.saveMarkdown()).toBe('See https://example.com/docs for more');
+    // and reads back as the document it is
+    const read = parseMarkdown(editor.getMarkdown());
+    expect(documentSchema.nodeFromJSON(read).toJSON()).toEqual(editor.state.doc.toJSON());
+    editor.destroy();
+  });
+
+  it('writes a pasted address bare', () => {
+    const editor = editorWith('Docs: ');
+    editor.view.pasteText('https://example.com/a?b=1#c');
+    expect(linkMarks(editor)).toMatchObject([
+      { href: 'https://example.com/a?b=1#c', form: 'bare' },
+    ]);
+    expect(editor.saveMarkdown()).toBe('Docs: https://example.com/a?b=1#c');
+    editor.destroy();
+  });
+
+  it('leaves a link given text of its own, or made over a selection, as `[text](url)`', () => {
+    // the link toolbar's command, on a word
+    const editor = editorWith('Read the docs');
+    editor.commands.setTextSelection({ from: 10, to: 14 });
+    editor.chain().extendMarkRange('link').setLink({ href: 'https://example.com' }).run();
+    expect(linkMarks(editor)).toMatchObject([{ href: 'https://example.com', form: 'inline' }]);
+    expect(editor.getMarkdown()).toBe('Read the [docs](https://example.com)');
+    // an address pasted over the selected word
+    editor.commands.unsetLink();
+    editor.commands.setTextSelection({ from: 10, to: 14 });
+    editor.view.pasteText('https://example.com/pasted');
+    expect(editor.getMarkdown()).toBe('Read the [docs](https://example.com/pasted)');
+    editor.destroy();
+    // a link read from a file in the long form stays in it
+    expectRoundTrip('[https://example.com](https://example.com)');
+    expectRoundTrip('<https://example.com>');
+    expectRoundTrip('https://example.com');
+  });
+
+  it('writes `[text](url)` once the text of a typed address is no longer its address', () => {
+    const editor = editorWith('');
+    type(editor, 'https://example.com ');
+    expect(editor.getMarkdown()).toBe('https://example.com');
+    // typed into, the text is the link's own
+    const at = editor.state.doc.textContent.indexOf('example') + 1;
+    editor.commands.insertContentAt(at, 'www.');
+    expect(editor.getMarkdown()).toBe('[https://www.example.com](https://example.com)');
+    editor.destroy();
+  });
+
+  it('writes a bare address only where it reads back as that link', () => {
+    const url = 'https://example.com/a';
+    // punctuation after it is given up by the address, and a space or a line break ends it
+    for (const after of ['.', ', then', ') and', '?', ' next', '']) {
+      const text = written(plainText('('), link(url, 'bare'), plainText(after));
+      expect(text).toBe(`(${url}${after}`);
+      expect(nodesOfType(parseMarkdown(text), 'text')[1]).toMatchObject(link(url, 'bare'));
+    }
+    expect(written(link(url, 'bare'), { type: 'hardBreak' }, plainText('next'))).toBe(
+      `${url}  \nnext`,
+    );
+    // anything else straight after it would be read into the address
+    const glued: [JSONContent, string][] = [
+      [plainText('abc'), `[${url}](${url})abc`],
+      [plainText('/b'), `[${url}](${url})/b`],
+      [plainText('.x'), `[${url}](${url}).x`],
+      [{ ...plainText('bold'), marks: [{ type: 'bold' }] }, `[${url}](${url})**bold**`],
+    ];
+    for (const [after, text] of glued) {
+      expect(written(link(url, 'bare'), after)).toBe(text);
+      expect(nodesOfType(parseMarkdown(text), 'text')[0]).toMatchObject(link(url, 'inline'));
+    }
+    const beforeBackslash = [
+      link(url, 'bare'),
+      { type: 'hardBreak', attrs: { markup: '\\' } },
+      plainText('x'),
+    ];
+    expect(
+      documentCodec.serializeWithMarkup({
+        type: 'doc',
+        content: [{ type: 'paragraph', content: beforeBackslash }],
+      }),
+    ).toBe(`[${url}](${url})\\\nx`);
+    // an address that ends with what a bare one gives up, or whose brackets don't pair up
+    for (const href of [
+      'https://example.com/a.',
+      'https://example.com/a)',
+      'https://example.com/a(b',
+      'https://example.com/a(b))',
+      'https://example.com/a?',
+      "https://example.com/a'",
+    ]) {
+      const text = written(link(href, 'bare'));
+      expect(text.startsWith('[')).toBe(true);
+      expect(nodesOfType(parseMarkdown(text), 'text')).toMatchObject([link(href, 'inline')]);
+    }
+    // (in the long form such an address, and one with a space, is written between `<` and `>`)
+    expect(written(link('https://example.com/a)', 'inline', 'x'))).toBe(
+      '[x](<https://example.com/a)>)',
+    );
+    expectRoundTrip('[x](<https://example.com/a b>)');
+    expectRoundTrip('[x](https://example.com/a(b))');
+    // brackets that pair up are the address's
+    const paired = 'https://example.com/a(b)';
+    expect(written(link(paired, 'bare'))).toBe(paired);
+    expect(nodesOfType(parseMarkdown(paired), 'text')).toMatchObject([link(paired, 'bare')]);
+    const nested = 'https://example.com/a((b))';
+    expect(written(link(nested, 'bare'))).toBe(`[${nested}](${nested})`);
   });
 });
 

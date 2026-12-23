@@ -76,10 +76,15 @@ export interface RenderContext {
   level: number;
   parentType?: string;
   previousNode?: JSONContent;
+  // the parent's children, this node among them
+  siblings?: JSONContent[];
   meta: {
     parentAttrs?: Record<string, unknown>;
     // for a mark: the whole text it spans, not just the text node being written
     markText?: string;
+    // for a mark: what is written straight after its text on the line, as far as the first space
+    // (a line end for a line break, U+FFFC for another inline node)
+    textAfter?: string;
   };
 }
 
