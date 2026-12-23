@@ -146,7 +146,7 @@ export const Text: Story = {
   ),
 };
 
-const READING = (
+const OUTLINE = (
   <>
     <h1>Rollout plan</h1>
     <p>
@@ -207,17 +207,9 @@ const READING = (
   </>
 );
 
-/**
- * The two sizes side by side: `default` (14px / 20px, a description) and `reading` (15px / 24px, a
- * note's page). Headings keep one scale; numbered lists go 1., a., i. by depth
- */
-export const Sizes: Story = {
-  render: () => (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 48, maxWidth: 'none' }}>
-      <EditorContent>{READING}</EditorContent>
-      <EditorContent size="reading">{READING}</EditorContent>
-    </div>
-  ),
+/** A note at length: the heading scale over text, numbered lists 1., a., i. by depth */
+export const LongForm: Story = {
+  render: () => <EditorContent>{OUTLINE}</EditorContent>,
 };
 
 /** Editor — new empty note (7175:41157): the title and block placeholders */

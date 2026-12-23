@@ -74,16 +74,6 @@ describe("RichTextEditor's placeholders", () => {
   });
 });
 
-describe("RichTextEditor's text size", () => {
-  it('is the default unless the page asks for the reading size', () => {
-    render({});
-    const box = () => container.querySelector('[class*="content"]')!;
-    expect(box().className).not.toContain('reading');
-    render({ size: 'reading' });
-    expect(box().className).toContain('reading');
-  });
-});
-
 describe("RichTextEditor's code blocks", () => {
   const CODE = '```ts\nconst a = 1;\nconst b = 2;\n```';
   const copyButton = () =>

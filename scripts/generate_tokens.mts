@@ -140,10 +140,6 @@ const lines: string[] = [
       ['title-greeting', 36, 44],
       // a create dialog's title, typed in a large borderless field
       ['title-field', 17, 24],
-      // long-form text: a note's page, read and written at length (EditorContent's `reading` size)
-      ['reading', 15, 24],
-      // the editor's third heading, between h2 (xl) and the text; h1 is 2xl
-      ['editor-h3', 17, 24],
     ] as const
   ).flatMap(([name, size, leading]) => [
     `  --text-${name}: ${size}px;`,

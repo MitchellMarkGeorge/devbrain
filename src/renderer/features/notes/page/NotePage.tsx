@@ -210,8 +210,6 @@ function NotePageContent({ note }: { note: NoteListItem }) {
             <NoteEditor
               key={note.id}
               noteId={note.id}
-              // the note is the page: long-form text, a size up from a description's
-              size="reading"
               editable={!trashed}
               onReady={(ready) => {
                 editor.current = ready;

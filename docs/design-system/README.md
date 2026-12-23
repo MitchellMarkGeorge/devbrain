@@ -215,7 +215,7 @@ and on a hovered row alike. Lines are the last resort (principle 2).
   so titles from about 20px take Inter's Display cut on their own (`font-optical-sizing: auto`);
   Geist Mono for code. Bundled (`src/renderer/styles/fonts.css`), so nothing is fetched.
 - **Sizes by job:** `text-sm` (13/20) for UI text (rows, menus, controls, the sidebar);
-  `text-body` (14/20) for running text in the editor, and `text-reading` (15/24) for a note's page, read at length; `text-xs` (12/16) for metadata, badges,
+  `text-body` (14/20) for running text in the editor; `text-xs` (12/16) for metadata, badges,
   shortcuts and menu labels; `text-title-page` (28/36) for a page or a detail, `text-title-greeting` (36/44) for Home's greeting. The Tailwind scale (`text-base` to
   `text-3xl`) stays for what hasn't moved yet.
 - **Weights:** 400 running text and rows, 500 controls, labels and small titles, 600 titles.

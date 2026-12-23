@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Editor } from '@tiptap/react';
 import type { NoteId } from '@common/ids';
 import { ipc, trpc } from '@renderer/ipc';
-import { RichTextEditor, type RichTextEditorProps } from '@renderer/editor/RichTextEditor';
+import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import { writeSaveToCache, useEditorAutosave } from '@renderer/shared/hooks/use-autosave';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
@@ -22,12 +22,10 @@ export function NoteEditor({
   noteId,
   onReady,
   editable = true,
-  size,
 }: {
   noteId: NoteId;
   onReady?: (editor: Editor) => void;
   editable?: boolean;
-  size?: RichTextEditorProps['size'];
 }) {
   const content = useQuery(noteContentQuery(noteId));
   if (content.data === undefined) return null;
@@ -37,7 +35,6 @@ export function NoteEditor({
       content={content.data}
       onReady={onReady}
       editable={editable}
-      size={size}
     />
   );
 }
@@ -47,13 +44,11 @@ function NoteEditorLoaded({
   content,
   onReady,
   editable,
-  size,
 }: {
   noteId: NoteId;
   content: string;
   onReady?: (editor: Editor) => void;
   editable: boolean;
-  size?: RichTextEditorProps['size'];
 }) {
   const showError = useMutationErrorToast();
   const createTask = useCreateTask();
@@ -71,7 +66,6 @@ function NoteEditorLoaded({
       entityPill={WorkspaceEntityPill}
       label="Note"
       fill
-      size={size}
       initialValue={initialValue}
       ref={editor}
       onChange={onChange}

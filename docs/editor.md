@@ -49,11 +49,6 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   column's room, so a click anywhere under the text starts typing there (a note's page, the
   project page's description, New project, an expanded New task). `compact` draws a table's controls
   minimal, for a small space.
-- **The text's size** is the editor's `size` (`EditorContent`'s): `default`, 14px on a 20px line,
-  and `reading`, 15px on a 24px line. A note's page passes `reading`: there the text is the page,
-  read and written at length. Everything else keeps the default: a task's, project's or event's
-  description is one part of a page laid out in 13px UI text, a sheet is a narrow look at an
-  item beside another page, and a create dialog is a form. Headings keep one scale in both.
 - **Room around the caret.** When the view scrolls to follow the caret it keeps 72px under it and
   24px above (`CARET_ROOM`, ProseMirror's `scrollThreshold` and `scrollMargin`; its own is 5px), so
   the line being typed at the end of a long note never sits against the window's foot. A note's

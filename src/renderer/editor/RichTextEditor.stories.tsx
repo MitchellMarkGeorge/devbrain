@@ -122,11 +122,10 @@ interface PlaygroundProps {
   initial: string;
   editable?: boolean;
   label?: string;
-  size?: 'default' | 'reading';
 }
 
 // the editor with what it saves and what it opened beside it
-function Playground({ initial, editable = true, label = 'Note', size }: PlaygroundProps) {
+function Playground({ initial, editable = true, label = 'Note' }: PlaygroundProps) {
   const [value, setValue] = useState(initial);
   const [saves, setSaves] = useState(0);
   const [opened, setOpened] = useState<string[]>([]);
@@ -156,7 +155,6 @@ function Playground({ initial, editable = true, label = 'Note', size }: Playgrou
           label={label}
           initialValue={initial}
           editable={editable}
-          size={size}
           onChange={(markdown) => {
             setValue(markdown);
             setSaves((count) => count + 1);
@@ -192,11 +190,8 @@ type Story = StoryObj<typeof meta>;
  */
 export const Note: Story = { args: { initial: NOTE } };
 
-/** `size="reading"`: the same note as its page shows it, 15px on a 24px line */
-export const Reading: Story = { args: { initial: NOTE, size: 'reading' } };
-
 /** Headings one to six over text, and lists three deep: numbered 1., a., i. by depth */
-export const HeadingsAndLists: Story = { args: { initial: OUTLINE, size: 'reading' } };
+export const HeadingsAndLists: Story = { args: { initial: OUTLINE } };
 
 /** A new note: the placeholder; an empty heading says "Heading 2". "/" opens the slash menu, "@" searches the stand-in workspace */
 export const Empty: Story = { args: { initial: '' } };

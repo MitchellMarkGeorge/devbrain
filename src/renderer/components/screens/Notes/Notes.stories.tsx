@@ -83,7 +83,7 @@ function NoteScreen({ tasksOpen = false }: { tasksOpen?: boolean }) {
         </>
       }
     >
-      <EditorContent size="reading">
+      <EditorContent>
         <p>
           Status: accepted. The implicit flow returns tokens in the URL fragment, where they leak
           into browser history, logs and referrer headers.
