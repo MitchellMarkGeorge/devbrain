@@ -36,6 +36,19 @@ function columnWidth(text: string): number {
 const LIST_TYPES = new Set(['bulletList', 'orderedList', 'taskList']);
 const isList = (node?: JSONContent) => LIST_TYPES.has(node?.type ?? '');
 
+function hasEmptyLeadingParagraph(node: JSONContent): boolean {
+  const first = node.content?.[0];
+  return first?.type === 'paragraph' && !first.content?.length;
+}
+
+// Whether a bullet list starts with a marker alone on its line: its first item has no text, and
+// no list written on the marker's line (`- - item`). Such a line can't follow a line of text:
+// `-` under one makes a heading of it, and no empty item ends a paragraph.
+function startsWithBareMarker(list: JSONContent): boolean {
+  const first = list.type === 'bulletList' ? list.content?.[0] : undefined;
+  return Boolean(first && hasEmptyLeadingParagraph(first) && !isList(first.content?.[1]));
+}
+
 /**
  * An item after its marker: its first block on the marker's line, each block after it on lines
  * of its own, and every line but the first indented under the item's text so it stays the
@@ -80,10 +93,12 @@ function renderNestedContent(
       output = prefix + indented(childContent, false);
       return;
     }
-    // A blank line before a paragraph, which would run on from the block above it, and around
-    // HTML, which goes on to the next blank line and doesn't always end a paragraph.
+    // A blank line before a paragraph, which would run on from the block above it, before a
+    // list that starts with a marker alone, which would too, and around HTML, which goes on to
+    // the next blank line and doesn't always end a paragraph.
     const apart =
       child.type === 'paragraph' ||
+      startsWithBareMarker(child) ||
       child.type === 'rawHtmlBlock' ||
       previous.type === 'rawHtmlBlock';
     output += `${apart ? '\n\n' : '\n'}${indented(childContent)}`;
@@ -460,13 +475,9 @@ function ensureLeadingParagraph(content: JSONContent[]): JSONContent[] {
   return [{ type: 'paragraph', content: [] }, ...content];
 }
 
-function hasEmptyLeadingParagraph(node: JSONContent): boolean {
-  const first = node.content?.[0];
-  return first?.type === 'paragraph' && !first.content?.length;
-}
-
-// an empty item nested in a list is written `&nbsp;`, as `-` alone would end the list
-const EMPTY_ITEM_TEXT = '&nbsp;';
+// A numbered item with no text, nested in a list, is written `&nbsp;`: a number alone on the
+// last line of an item isn't read as an item of the list inside it, but as the text's last word.
+const EMPTY_NUMBERED_ITEM = '&nbsp;';
 
 // `1. 2. three` on one line reads as an item holding a list; it is read as the item's text
 function isSameLineOrderedListToken(token: MarkdownToken): boolean {
@@ -563,13 +574,16 @@ export const listRules: Record<string, MarkdownRule> = {
       // (a numbered item's first line is read as its text, so a list can't start on it)
       const ordered = context.parentType === 'orderedList';
       const listFirst = !ordered && hasEmptyLeadingParagraph(node) && isList(node.content?.[1]);
+      // (a bullet item with no text is its marker alone, nested too: a list that starts with one
+      // is written apart from the text above it, `renderNestedContent`)
       const output = renderNestedContent(node, h, prefix, {
         alignNestedToPrefix: ordered,
         listOnMarkerLine: listFirst,
         bareMarkerWhenEmpty: !ordered,
       });
-      if (!hasEmptyLeadingParagraph(node) || listFirst || (context.level ?? 1) <= 1) return output;
-      return `${prefix}${EMPTY_ITEM_TEXT}${output.slice(prefix.length)}`;
+      const nested = (context.level ?? 1) > 1;
+      if (!ordered || !nested || !hasEmptyLeadingParagraph(node)) return output;
+      return `${prefix}${EMPTY_NUMBERED_ITEM}${output.slice(prefix.length)}`;
     },
   },
 
@@ -628,9 +642,14 @@ export const listRules: Record<string, MarkdownRule> = {
       level: 'block',
       start: (src) => src.match(/^\s*[-+*]\s+\[([ xX])\]\s+/)?.index ?? -1,
       tokenize: (src, _tokens, lexer) => {
+        // The blank lines before a list are not the list's: left to `marked`, they are counted
+        // as the empty paragraphs they read as before any other block.
+        if (/^[^\S\n]*\n/.test(src)) return undefined;
         const result = parseTaskItems(src, lexer);
         if (!result) return undefined;
-        return { type: 'taskList', raw: result.raw, items: result.items };
+        // the blank lines after it are in its `raw`, as they are in a block of `marked`'s own
+        const blank = /^(?:[^\S\n]*\n)*/.exec(src.slice(result.raw.length))?.[0] ?? '';
+        return { type: 'taskList', raw: result.raw + blank, items: result.items };
       },
     },
     indentsContent: true,

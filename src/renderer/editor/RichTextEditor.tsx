@@ -14,6 +14,7 @@ import { LinkBubble } from './LinkBubble';
 import { MarkdownClipboard } from './extensions/clipboard';
 import { EditorHostExtension, setEditorHost } from './extensions/editor-host';
 import { TableControlsExtension } from './extensions/table-controls';
+import { WritingKeys } from './extensions/writing-keys';
 import { createDocumentExtensions } from './markdown';
 import type { MarkdownProblem } from './markdown/extension';
 import { EntityMenu } from './suggestion/entity-menu';
@@ -137,6 +138,9 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
       Placeholder.configure({ placeholder }),
       SlashMenu,
       EntityMenu,
+      // after the document's extensions, so its keys come before TipTap's (a later extension's
+      // keys are tried first); it stands aside while a menu is open
+      WritingKeys,
       // after the menus, so ↵ in a cell picks a menu item while one is open
       TableControlsExtension,
     ]);

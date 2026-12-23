@@ -76,6 +76,11 @@
   .content li p {
     margin: 0;
   }
+  /* a list nested in an item sits as far under the item's text as the next item would, and adds
+     nothing after itself: the gap to the item after is that item's own */
+  .content li :where(ul, ol) {
+    margin: var(--space-1-5) 0 0;
+  }
   .content li::marker {
     color: var(--muted-foreground);
   }
@@ -137,6 +142,14 @@
     gap: var(--space-2);
     padding: var(--space-1) 0;
   }
+  /* nested to-dos keep the same rhythm: the gap above counts the items' own padding (in a to-do,
+     and in a bullet, which has none), and the last one's padding isn't added to its parent's */
+  .content li ul[data-type='taskList'] {
+    margin: calc(var(--space-1-5) - var(--space-1)) 0 calc(-1 * var(--space-1));
+  }
+  .content ul[data-type='taskList'] > li ul[data-type='taskList'] {
+    margin-top: calc(var(--space-1-5) + var(--space-1));
+  }
   .content ul[data-type='taskList'] > li > [data-node-view-wrapper] {
     display: contents;
   }
@@ -151,8 +164,25 @@
     flex: 1;
     min-width: 0;
   }
-  .content ul[data-type='taskList'] > li[data-checked='true'] > div,
-  .content ul[data-type='taskList'] > li[data-checked='true'] > [data-node-view-wrapper] > div {
+  /*
+   * A done to-do's own text is struck through and muted, not the lists nested in it: their items
+   * are done or not themselves. So the style goes on the blocks of the item's text, one by one,
+   * leaving out a nested list, rather than on the div around them all: a line drawn through that
+   * div would run through the nested items too, and a child can't take it off.
+   *
+   * Two selectors, since the text is at a different depth in each markup:
+   * - plain markup (a read-only render, the stories): li > div > the blocks. `div` is left out
+   *   with the lists so this one never matches the editor's inner div, below.
+   * - the editor's node view: li > wrapper > div > React's content div > the blocks.
+   */
+  .content ul[data-type='taskList'] > li[data-checked='true'] > div > :not(ul, ol, div),
+  .content
+    ul[data-type='taskList']
+    > li[data-checked='true']
+    > [data-node-view-wrapper]
+    > div
+    > [data-node-view-content-react]
+    > :not(ul, ol) {
     color: var(--muted-foreground);
     text-decoration: line-through;
   }
