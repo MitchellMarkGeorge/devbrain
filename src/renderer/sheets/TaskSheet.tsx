@@ -18,6 +18,7 @@ import { ipc, trpc } from '@renderer/ipc';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
+import { useRecordView } from '@renderer/shared/hooks/use-record-view';
 import type { SheetId } from '@renderer/shared/lib/sheet';
 import type { SheetNavigation } from './types';
 import { isSynced, listedTask } from '@renderer/features/tasks/api/queries';
@@ -64,6 +65,8 @@ export function TaskSheet({ taskId, block, onUnschedule, sheet }: TaskSheetProps
   // a property being added from "…" or "+ Add": its picker opens on its pill
   const [adding, setAdding] = useState<AddingProperty>(null);
   const task = query.data;
+  // once the task itself is read, not only the row it is first drawn from
+  useRecordView(taskId, task !== undefined && !query.isPlaceholderData);
 
   return (
     <>
