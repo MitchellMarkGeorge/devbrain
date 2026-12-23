@@ -10,6 +10,8 @@
 
   .header {
     display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
     margin-bottom: var(--space-1);
     user-select: none;
   }
@@ -22,7 +24,8 @@
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
 
-  .trigger {
+  .trigger,
+  .copy {
     margin: 0 calc(-1 * var(--space-1));
     padding: 0 var(--space-1);
     border: 0;
@@ -31,13 +34,33 @@
     cursor: pointer;
   }
   .trigger:hover,
-  .trigger[data-popup-open] {
+  .trigger[data-popup-open],
+  .copy:hover {
     background: var(--item-hover);
     color: var(--foreground);
   }
-  .trigger:focus-visible {
+  .trigger:focus-visible,
+  .copy:focus-visible {
     outline: none;
     box-shadow: var(--shadow-focus);
+  }
+
+  /* Copy: at the header's end, there while the block is pointed at, holds the focus or has just
+     been copied; always where nothing hovers (touch) */
+  .copy {
+    margin-left: auto;
+    opacity: 0;
+    transition: opacity var(--duration-fast);
+  }
+  .block:hover .copy,
+  .block:focus-within .copy,
+  .copy[data-copied] {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .copy {
+      opacity: 1;
+    }
   }
 
   .chevron {

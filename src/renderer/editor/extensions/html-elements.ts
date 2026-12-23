@@ -1,5 +1,4 @@
 import { Mark, markInputRule, type JSONContent } from '@tiptap/core';
-import { Details, DetailsSummary } from '@tiptap/extension-details';
 import Subscript from '@tiptap/extension-subscript';
 import Superscript from '@tiptap/extension-superscript';
 import Underline from '@tiptap/extension-underline';
@@ -18,7 +17,7 @@ import type { MarkdownRule, MarkdownToken, MarkdownTokenizer } from '../markdown
  * | `<kbd>`                              | a key (⌘⇧K)                     |
  * | `<sub>`, `<sup>`                     | subscript (⌘,), superscript (⌘.) |
  * | `<br>`                               | a line break (in table cells)   |
- * | `<details>` with `<summary>`         | a collapsible section; the summary is plain text |
+ * | `<details>` with `<summary>`         | a collapsible section (details.ts)               |
  *
  * Typing a tag pair, such as `<kbd>K</kbd>`, applies the formatting too.
  */
@@ -187,156 +186,5 @@ export const htmlBreakMarkdown: MarkdownRule = {
       const match = /^<br\s*\/?>/i.exec(src);
       return match ? { type: 'br', raw: match[0] } : undefined;
     },
-  },
-};
-
-/**
- * A collapsible section, written as GitHub reads it:
- *
- *   <details>
- *   <summary>Title</summary>
- *
- *   Any markdown.
- *
- *   </details>
- *
- * `<details open>` keeps it open. The blank lines are what lets GitHub read the body as markdown.
- */
-const DETAILS_OPEN = /^<details(\s+open(?:=(?:""|''|"open"|'open'))?)?\s*>/i;
-const SUMMARY = /^\s*<summary>([\s\S]*?)<\/summary>[ \t]*\n?/i;
-
-// GitHub shows a summary's text as it is, markdown and all, so the summary is plain text: written
-// with only what HTML needs escaped, and read back the same way
-function encodeSummary(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-}
-
-function decodeSummary(html: string): string {
-  return html
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, '&');
-}
-
-// a summary is one line of plain text: no formatting, no line breaks
-export const DocumentDetailsSummary = DetailsSummary.extend({ marks: '' });
-
-// the end of the `<details>` that opens `src`, past nested sections and code fences
-function findDetailsEnd(src: string): { bodyEnd: number; end: number } | null {
-  const pattern = /^ {0,3}(```|~~~)|<details[\s>]|<\/details\s*>/gim;
-  let depth = 0;
-  let fence: string | null = null;
-  let match: RegExpExecArray | null;
-  while ((match = pattern.exec(src))) {
-    const found = match[0];
-    if (match[1]) {
-      if (!fence) fence = match[1];
-      else if (fence === match[1]) fence = null;
-      continue;
-    }
-    if (fence) continue;
-    if (found.toLowerCase().startsWith('<details')) {
-      depth += 1;
-    } else if (--depth === 0) {
-      // the rest of the closing tag's line belongs to it
-      const lineEnd = /^[ \t]*(?:\n|$)/.exec(src.slice(match.index + found.length));
-      if (!lineEnd) return null;
-      return { bodyEnd: match.index, end: match.index + found.length + lineEnd[0].length };
-    }
-  }
-  return null;
-}
-
-/**
- * Tiptap's section, kept open or closed in the note (`persist`). Its body folds with a transition
- * (EditorContent's stylesheet) only once its chevron has been pressed, which the node view marks
- * with `data-folds`: Tiptap opens an open section a moment after drawing it closed, and that
- * must not play as a fold each time a note is shown.
- */
-export const DocumentDetails = Details.extend({
-  addNodeView() {
-    const render = this.parent?.();
-    if (!render) return null;
-    return (props) => {
-      const view = render(props);
-      const dom = view.dom;
-      if (dom instanceof HTMLElement) {
-        // capture: before the chevron's own listener shows or hides the body
-        dom.addEventListener(
-          'click',
-          (event) => {
-            if (event.target === dom.querySelector(':scope > button')) dom.dataset.folds = '';
-          },
-          { capture: true },
-        );
-      }
-      return view;
-    };
-  },
-}).configure({ persist: true });
-
-// where the line ends and blank lines that start at `from` end
-function endOfBlankLines(src: string, from: number): number {
-  const blank = /(?:[^\S\n]*\n)*/y;
-  blank.lastIndex = from;
-  blank.exec(src);
-  return Math.max(from, blank.lastIndex);
-}
-
-export const detailsMarkdown: MarkdownRule = {
-  name: 'details',
-
-  tokenizer: {
-    name: 'details',
-    level: 'block',
-    start: (src) => src.search(/<details[\s>]/i),
-    tokenize(src, _tokens, lexer) {
-      const open = DETAILS_OPEN.exec(src);
-      if (!open) return undefined;
-      const bounds = findDetailsEnd(src);
-      if (!bounds) return undefined;
-      let body = src.slice(open[0].length, bounds.bodyEnd);
-      const summary = SUMMARY.exec(body);
-      if (summary) body = body.slice(summary[0].length);
-      return {
-        type: 'details',
-        // with its line's end and the blank lines after it, as `marked`'s own blocks have them
-        raw: src.slice(0, endOfBlankLines(src, bounds.end)),
-        open: Boolean(open[1]),
-        summary: summary ? decodeSummary(summary[1].trim()) : '',
-        tokens: lexer.blockTokens(body.trim()),
-      };
-    },
-  },
-
-  parse(token, helpers) {
-    const summary = token.summary ? [{ type: 'text', text: token.summary }] : [];
-    const body = helpers.parseChildren(token.tokens ?? []);
-    return {
-      type: 'details',
-      attrs: { open: token.open },
-      content: [
-        { type: 'detailsSummary', content: summary },
-        { type: 'detailsContent', content: body.length ? body : [{ type: 'paragraph' }] },
-      ],
-    };
-  },
-
-  render(node, helpers) {
-    const [summary, content] = node.content ?? [];
-    const title = encodeSummary(
-      (summary?.content ?? []).map((child: JSONContent) => child.text ?? '').join(''),
-    );
-    const body = content?.content ? helpers.renderChildren(content.content, '\n\n').trim() : '';
-    const openTag = node.attrs?.open ? '<details open>' : '<details>';
-    return [
-      openTag,
-      `<summary>${title}</summary>`,
-      '',
-      ...(body ? [body, ''] : []),
-      '</details>',
-    ].join('\n');
   },
 };

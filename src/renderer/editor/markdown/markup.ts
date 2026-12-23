@@ -100,18 +100,36 @@ function listMarker(node: JSONContent): string | null {
   return null;
 }
 
+function isEmptyParagraph(node: JSONContent): boolean {
+  return node.type === 'paragraph' && !node.content?.length;
+}
+
 /**
  * `nodes` with each list that follows a list of its kind given another marker than that one's:
  * two lists one after the other with the same marker are one list in markdown, and `- a` then
  * `* b` (`1. a` then `1) b`) are two. The first list of a run keeps its marker.
+ *
+ * Lists with nothing but empty paragraphs between them follow one another too: those are blank
+ * lines, which end no list. There a bullet list and a to-do list are of one kind as well: read
+ * as one list and split where its items change, they would lose the blank lines between them.
  */
 export function withListsApart(nodes: JSONContent[]): JSONContent[] {
+  const BULLETED = new Set(['bulletList', 'taskList']);
   let previousMarker: string | null = null;
+  let previousType: string | undefined;
+  let blankLinesBefore = false;
   let changed = false;
-  const result = nodes.map((node, index) => {
+  const result = nodes.map((node) => {
+    if (isEmptyParagraph(node)) {
+      blankLinesBefore = true;
+      return node;
+    }
     let written = node;
     const marker = listMarker(node);
-    if (marker !== null && nodes[index - 1]?.type === node.type && marker === previousMarker) {
+    const follows =
+      previousType === node.type ||
+      (blankLinesBefore && BULLETED.has(previousType ?? '') && BULLETED.has(node.type ?? ''));
+    if (marker !== null && follows && marker === previousMarker) {
       const other =
         node.type === 'orderedList' ? (marker === '.' ? ')' : '.') : marker === '-' ? '*' : '-';
       written = { ...node, attrs: { ...node.attrs, markup: other } };
@@ -119,6 +137,8 @@ export function withListsApart(nodes: JSONContent[]): JSONContent[] {
     } else {
       previousMarker = marker;
     }
+    previousType = node.type;
+    blankLinesBefore = false;
     if (written.content) {
       const content = withListsApart(written.content);
       if (content !== written.content) written = { ...written, content };

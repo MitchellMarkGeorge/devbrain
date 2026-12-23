@@ -13,6 +13,7 @@ import { FormatBubble } from './FormatBubble';
 import { MarkdownClipboard } from './extensions/clipboard';
 import { EditorHostExtension, setEditorHost } from './extensions/editor-host';
 import { TableControlsExtension } from './extensions/table-controls';
+import { WritingKeys } from './extensions/writing-keys';
 import { createDocumentExtensions } from './markdown';
 import type { MarkdownProblem } from './markdown/extension';
 import { EntityMenu } from './suggestion/entity-menu';
@@ -105,6 +106,10 @@ const PROBLEM_TOASTS: Record<MarkdownProblem, { title: string; description: stri
 // a pasted or dropped image, which the format can't hold yet (extensions/clipboard.ts)
 const IMAGE_REFUSED_TOAST = { title: 'Images can’t be added yet' };
 
+// the room kept around the caret when the view scrolls to it: about three lines under it, so
+// the text being typed has the page's foot in view, and one above
+const CARET_ROOM = { top: 24, right: 0, bottom: 72, left: 0 };
+
 export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorProps>(
   function RichTextEditor(
     {
@@ -137,9 +142,17 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
       }),
       EditorHostExtension,
       MarkdownClipboard.configure({ onImageRefused: () => toast(IMAGE_REFUSED_TOAST) }),
-      Placeholder.configure({ placeholder }),
+      // an empty heading says what it is ("Heading 2"), an empty paragraph the editor's hint; the
+      // caret's block only, and never a block inside another (a list item, a quote)
+      Placeholder.configure({
+        placeholder: ({ node }) =>
+          node.type.name === 'heading' ? `Heading ${String(node.attrs.level)}` : placeholder,
+      }),
       SlashMenu,
       EntityMenu,
+      // after the document's extensions, so its keys come before TipTap's (a later extension's
+      // keys are tried first); it stands aside while a menu is open
+      WritingKeys,
       // after the menus, so ↵ in a cell picks a menu item while one is open
       TableControlsExtension,
     ]);
@@ -154,6 +167,10 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
       // its base styles come from styles/tiptap.css, in a layer beneath the components'
       injectCSS: false,
       editorProps: {
+        // room around the caret when the view scrolls to follow it, so the line being typed
+        // never sits against the window's edge (ProseMirror's own is 5px)
+        scrollThreshold: CARET_ROOM,
+        scrollMargin: CARET_ROOM,
         attributes: {
           class: styles.content,
           role: 'textbox',
