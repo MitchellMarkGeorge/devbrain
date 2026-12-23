@@ -305,7 +305,7 @@ describe('RichTextEditor', () => {
     await act(async () => {
       editor.view.dom.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     });
-    expect(editor.getMarkdown()).toBe('<details>\n<summary></summary>\n\n</details>');
+    expect(editor.getMarkdown()).toBe('<details open>\n<summary></summary>\n\n</details>');
 
     await act(async () => {
       editor.commands.setContent('', { emitUpdate: false });

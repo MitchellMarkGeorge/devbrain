@@ -5,13 +5,12 @@ import { Table, TableKit } from '@tiptap/extension-table';
 import { DetailsContent } from '@tiptap/extension-details';
 import { Callout } from '../extensions/callout';
 import { DocumentCodeBlock } from '../extensions/code-block';
+import { DocumentDetails, DocumentDetailsSummary } from '../extensions/details';
 import { EntityLink } from '../extensions/entity-link';
 import { DocumentHeading } from '../extensions/heading';
 import { ImageLink } from '../extensions/image-link';
 import { DocumentOrderedList, DocumentTaskItem } from '../extensions/lists';
 import {
-  DocumentDetails,
-  DocumentDetailsSummary,
   DocumentSubscript,
   DocumentSuperscript,
   DocumentUnderline,
@@ -36,8 +35,8 @@ export type { Definition, MarkdownSource, SourceBlock, UnmappedReason } from './
  *
  * The format is GitHub-flavoured markdown (docs/editor.md): headings, lists, task lists, tables,
  * code blocks, quotes, strikethrough, links and autolinks; the HTML tags GitHub notes use for the
- * rest (html-elements.ts: underline, keys, sub- and superscript, line breaks, collapsible
- * sections); GitHub's alerts as callouts (callout.ts); and DevBrain's entity links. Other HTML,
+ * rest (html-elements.ts: underline, keys, sub- and superscript, line breaks; details.ts:
+ * collapsible sections); GitHub's alerts as callouts (callout.ts); and DevBrain's entity links. Other HTML,
  * and images, are kept as written but never rendered (raw-html.ts, image-link.ts).
  *
  * TipTap holds the schema; reading and writing markdown is DevBrain's own (codec.ts, and the rules

@@ -309,6 +309,14 @@
   .content summary::-webkit-details-marker {
     display: none;
   }
+  /* a summary with no text yet says what goes there, as an empty block does */
+  .content summary:global(.is-empty)[data-placeholder]::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: var(--placeholder-foreground);
+    pointer-events: none;
+  }
   /*
    * the body folds as every section does: its height closes up as it fades. Tiptap shows and hides
    * it with the `hidden` attribute alone, so the motion is CSS on that: `display` changes once the
