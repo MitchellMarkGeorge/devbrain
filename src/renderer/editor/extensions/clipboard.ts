@@ -2,7 +2,7 @@ import { Extension, type Editor } from '@tiptap/core';
 import { Fragment, Slice, type Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
-import { ENTITY_URL_PREFIX, parseEntityUrl, type EntityLinkType } from '@common/entity-links';
+import { parseEntityUrl, type EntityLinkType } from '@common/entity-links';
 import { detectPastedCode } from './pasted-code';
 
 /**
@@ -21,8 +21,7 @@ import { detectPastedCode } from './pasted-code';
  *   - other text is text, as are a paste into a code block and Shift+⌘V.
  * - Pasting from VS Code (which also puts its own HTML on the clipboard) reads a markdown file's
  *   text as markdown, and code from any other file as a code block in its language.
- * - Pasting from a web page or a document keeps TipTap's reading of its HTML; a link in it to an
- *   entity's address is its pill.
+ * - Pasting from a web page or a document keeps TipTap's reading of its HTML.
  * - A pasted or dropped image with no text beside it is refused, and the editor's owner told
  *   (`onImageRefused`): the format has no images yet. One that comes with text or HTML, as a copy
  *   from many apps does, pastes the text.
@@ -148,28 +147,6 @@ function listLinesSlice(view: EditorView, text: string): Slice | null {
   return new Slice(Fragment.from($from.node(-2).type.create(null, items)), 3, 3);
 }
 
-// Links to an entity's address in pasted HTML (`<a href="devbrain://…">`), as the element a
-// copied pill is, which EntityLink reads: TipTap's Link would drop the address and keep the text.
-function withEntityLinks(html: string): string {
-  if (!html.includes(ENTITY_URL_PREFIX)) return html;
-  const parsed = new DOMParser().parseFromString(html, 'text/html');
-  let changed = false;
-  for (const anchor of Array.from(parsed.querySelectorAll('a[href]'))) {
-    const link = parseEntityUrl(anchor.getAttribute('href') ?? '');
-    if (!link) continue;
-    const pill = parsed.createElement('span');
-    pill.setAttribute('data-entity-type', link.type);
-    pill.setAttribute('data-entity-id', link.id);
-    if (link.originalStart !== undefined) {
-      pill.setAttribute('data-original-start', link.originalStart);
-    }
-    pill.textContent = anchor.textContent;
-    anchor.replaceWith(pill);
-    changed = true;
-  }
-  return changed ? parsed.body.innerHTML : html;
-}
-
 // A code block alone, read from plain text (code found by pastedCode, or one markdown fence):
 // ProseMirror opens what a text parser gives, which would pour the code into the paragraph at
 // the caret.
@@ -232,8 +209,6 @@ export const MarkdownClipboard = Extension.create<MarkdownClipboardOptions>({
             if (looksLikeMarkdown(text)) return markdownSlice(editor, text) ?? READ_AS_TEXT;
             return listLinesSlice(view, text) ?? READ_AS_TEXT;
           },
-
-          transformPastedHTML: withEntityLinks,
 
           handlePaste(view, event, pasted) {
             if (carriesOnlyImages(event.clipboardData)) {

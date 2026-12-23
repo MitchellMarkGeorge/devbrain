@@ -396,15 +396,6 @@ describe('pasting an entity link’s address', () => {
     expect(editor.getMarkdown()).toBe('```\nxdevbrain://task/tsk_1\n```');
   });
 
-  it('reads a link to one in pasted HTML as its pill', () => {
-    load('');
-    paste({
-      'text/plain': 'Fix login',
-      'text/html': '<p>See <a href="devbrain://task/tsk_1">Fix <b>login</b></a> first</p>',
-    });
-    expect(editor.getMarkdown()).toBe('See [Fix login](devbrain://task/tsk_1) first');
-  });
-
   it('copies a pill and pastes it back as a pill', () => {
     load('[Fix login](devbrain://task/tsk_1)');
     const text = copyAll();
