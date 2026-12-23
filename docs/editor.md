@@ -104,7 +104,9 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   selected text and as tall as the selection, so TipTap's flip lands under it). The block type opens the
   `TurnIntoMenu`; Bold, Italic, Underline, Strikethrough and Code toggle; Link (⌘K) swaps in the
   `LinkToolbar`, which takes a bare address as https and refuses one `safeExternalUrl` won't open.
-  ⌘K with no selection and no link under the caret is left to the app's search.
+  ⌘K with no selection and no link under the caret is left to the app's search. A markdown link
+  typed in the text, `[text](address)`, becomes a link when its `)` is typed (`SafeLink`'s input
+  rule), with an address the `LinkToolbar` would take; any other stays as typed.
 - A link shows its `LinkCard` under it (`LinkBubble.tsx`) once the pointer has rested on it, or the
   caret in it, for 400ms: the address, with Open link, Copy link, Edit link (the `LinkToolbar`, as
   ⌘K) and Remove link. It is drawn as the `/` and `@` menus are, in the body at `--z-overlay`, so

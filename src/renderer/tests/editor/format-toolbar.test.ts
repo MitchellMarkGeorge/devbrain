@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Editor } from '@tiptap/core';
 import { applyBlockType, currentBlockType } from '@renderer/editor/block-types';
 import { EditorHostExtension, setLinkEditing } from '@renderer/editor/extensions/editor-host';
-import { bubbleAnchorBox, bubbleAnchorRange, linkHref } from '@renderer/editor/FormatBubble';
+import { bubbleAnchorBox, bubbleAnchorRange } from '@renderer/editor/FormatBubble';
+import { linkHref } from '@renderer/editor/extensions/safe-link';
 import { caretLink, linkAt } from '@renderer/editor/LinkBubble';
 import { createDocumentExtensions } from '@renderer/editor/markdown';
 
@@ -206,5 +207,44 @@ describe('the link a card is shown for', () => {
     expect(caretLink(editor.state)).toBeNull();
     editor.commands.setTextSelection(caretAt('first'));
     expect(caretLink(editor.state)).toBeNull();
+  });
+});
+
+describe('a markdown link typed in the text', () => {
+  // typed a character at a time, as the keyboard does: an input rule sees each before it lands
+  function type(text: string) {
+    for (const char of text) {
+      const { from, to } = editor.state.selection;
+      const handled = editor.view.someProp('handleTextInput', (handle) =>
+        handle(editor.view, from, to, char, () => editor.state.tr.insertText(char, from, to)),
+      );
+      if (!handled) editor.view.dispatch(editor.state.tr.insertText(char, from, to));
+    }
+  }
+
+  it('becomes a link when its ")" is typed, and the text after it is not part of it', () => {
+    load('');
+    type('See [www.google.com](https://www.google.com) now');
+    expect(editor.getMarkdown()).toBe('See [www.google.com](https://www.google.com/) now');
+    expect(linkAt(editor.state, 6)?.href).toBe('https://www.google.com/');
+  });
+
+  it('takes a bare address as https and keeps the marks in its text', () => {
+    load('');
+    type('[the **docs**](example.com/docs)');
+    expect(editor.getMarkdown()).toBe('[the **docs**](https://example.com/docs)');
+  });
+
+  it('stays as typed with an address that cannot be opened, or as an image', () => {
+    load('');
+    type('[x](javascript:alert) ![alt](https://example.com/a.png)');
+    expect(editor.state.doc.textContent).toBe(
+      '[x](javascript:alert) ![alt](https://example.com/a.png)',
+    );
+    let links = 0;
+    editor.state.doc.descendants((node) => {
+      if (node.marks.some((mark) => mark.type.name === 'link')) links += 1;
+    });
+    expect(links).toBe(0);
   });
 });

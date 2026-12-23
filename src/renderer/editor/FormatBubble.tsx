@@ -4,7 +4,6 @@ import { CellSelection } from '@tiptap/pm/tables';
 import { useEditorState } from '@tiptap/react';
 import { BubbleMenu } from '@tiptap/react/menus';
 import { useEffect, useRef, useState } from 'react';
-import { safeExternalUrl } from '@common/safe-url';
 import { BLOCK_TYPES, TurnIntoMenu } from '@renderer/components/editor/TurnIntoMenu';
 import { FormatToolbar, type FormatMark } from '@renderer/components/editor/FormatToolbar';
 import { LinkToolbar } from '@renderer/components/editor/LinkToolbar';
@@ -14,6 +13,7 @@ import {
   repositionFormatToolbar,
   setLinkEditing,
 } from './extensions/editor-host';
+import { linkHref } from './extensions/safe-link';
 import { selectionTaskTitle, turnSelectionIntoTask } from './turn-into-task';
 
 /**
@@ -47,13 +47,6 @@ const MARK_NAMES: Record<FormatMark, string> = {
 };
 
 const MARKS = Object.keys(MARK_NAMES) as FormatMark[];
-
-// a link as typed: a bare address ("example.com") is taken as https; null when it can't be opened
-export function linkHref(typed: string): string | null {
-  const value = typed.trim();
-  if (!value) return null;
-  return safeExternalUrl(/^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`);
-}
 
 /**
  * The text the bubble points at: the selected text in the selection's first block, from its first
