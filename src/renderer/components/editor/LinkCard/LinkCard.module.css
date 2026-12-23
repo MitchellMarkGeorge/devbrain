@@ -1,0 +1,63 @@
+/* A link's card in the editor. See docs/design-system/components/LinkCard.md */
+@layer components {
+  .card {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-0-5);
+    max-width: min(420px, calc(100vw - 16px));
+    height: var(--control-lg);
+    padding: var(--space-1);
+    /* an overlay, as a menu is: glass, 12px corners round 8px buttons 4px in */
+    border: none;
+    border-radius: var(--radius-xl);
+    background: var(--overlay);
+    backdrop-filter: blur(24px) saturate(1.5);
+    color: var(--foreground);
+    box-shadow: var(--shadow-overlay);
+  }
+  .address {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: 0 var(--space-1) 0 var(--space-2);
+  }
+  .icon {
+    flex: none;
+    color: var(--muted-foreground);
+  }
+  .href {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--foreground);
+    font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* LinkCardPopup: above the page and its dialogs, drawing nothing of its own */
+  .positioner {
+    z-index: var(--z-overlay);
+  }
+  /* it arrives as the overlays do, from the side it opened on; the editor removes it at once */
+  .popup {
+    --overlay-from: 0 calc(-1 * var(--overlay-shift));
+    outline: none;
+    transform-origin: var(--transform-origin);
+    transition:
+      opacity var(--duration-normal) var(--ease-out),
+      scale var(--duration-normal) var(--ease-out),
+      translate var(--duration-normal) var(--ease-out);
+  }
+  .popup[data-side='top'] {
+    --overlay-from: 0 var(--overlay-shift);
+  }
+  @starting-style {
+    .popup {
+      opacity: 0;
+      scale: var(--overlay-scale);
+      translate: var(--overlay-from);
+    }
+  }
+}

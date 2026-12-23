@@ -94,8 +94,8 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   outside React.
 - It is drawn by the design system's components (`src/renderer/components`): the blocks by
   `EditorContent`, entity links and images by `EntityPill`, keys by `Kbd`, the `/` menu by
-  `SlashMenu`, the `@` menu by `MentionMenu`, and the toolbar over a selection by `FormatToolbar`,
-  `TurnIntoMenu` and `LinkToolbar`. A change to how any of these look belongs in the
+  `SlashMenu`, the `@` menu by `MentionMenu`, the toolbar over a selection by `FormatToolbar`,
+  `TurnIntoMenu` and `LinkToolbar`, and the card under a link by `LinkCard`. A change to how any of these look belongs in the
   component and its guide (`docs/design-system/components/`), not here; `RichTextEditor.module.css`
   holds only the editor's own rules: its links, and the box its table controls are drawn over.
 - Copy and paste move markdown (`extensions/clipboard.ts`). Copying puts the selection's markdown
@@ -104,12 +104,27 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   link, bold or inline code) reads it as markdown; other text, Shift+⌘V and pastes into code stay
   text. From VS Code, a markdown file's text reads as markdown and several lines of other code
   become a code block in its language. Web pages and documents paste as TipTap reads their HTML.
-- Selecting text shows the `FormatToolbar` above it (`FormatBubble.tsx`): the block type opens the
+- Selecting text shows the `FormatToolbar` above it (`FormatBubble.tsx`), centred over what is
+  selected on its first line. It never covers selected text: with no room above that line it goes
+  under the selection's last one (`bubbleAnchorBox` gives it a box as wide as the first line's
+  selected text and as tall as the selection, so TipTap's flip lands under it). The block type opens the
   `TurnIntoMenu`; Bold, Italic, Underline, Strikethrough and Code toggle; Link (⌘K) swaps in the
   `LinkToolbar`, which takes a bare address as https and refuses one `safeExternalUrl` won't open.
   ⌘K with no selection and no link under the caret is left to the app's search. (The editor reads
   ⌘K from the key event, `extensions/editor-host.ts`: bound as `Mod-k` it also took ⌘⇧K, the key
-  mark's, since a keymap falls back to the unshifted name.) Turn into task
+  mark's, since a keymap falls back to the unshifted name.) A markdown link
+  typed in the text, `[text](address)`, becomes a link when its `)` is typed (`SafeLink`'s input
+  rule), with an address the `LinkToolbar` would take; any other stays as typed.
+- A link shows its `LinkCard` under it (`LinkBubble.tsx`) once the pointer has rested on it, or the
+  caret in it, for 400ms: the address, with Open link, Copy link, Edit link (the `LinkToolbar`, as
+  ⌘K) and Remove link. It is drawn as the `/` and `@` menus are, in the body at `--z-overlay`, so
+  it works in a dialog or sheet, and never takes focus. It keeps out of the way of writing: it
+  doesn't show while text is selected, a mouse button is down or the link editor is open; a
+  change to the text closes it until the pointer next reaches a link or the caret next moves; and
+  Escape closes it alone. Open goes through `EditorHost.onOpenUrl` with an address
+  `safeExternalUrl` accepts, as ⌘/Ctrl-click does. A read-only editor shows the card on pointing,
+  with Open and Copy only, and still opens a link on a plain click.
+- Turn into task
   (`turn-into-task.ts`) makes a task titled with the selected text and puts a link to it, its
   pill, where the text was: `[Ship the notes](devbrain://task/tsk_…)`. It shows for a selection
   within one block, outside code, when the host can make tasks (`EditorHost.createTask`). The host
@@ -642,7 +657,7 @@ written so nothing is lost, and so a supported tag added later picks it up.
 
 These follow [untrusted-content.md](security/untrusted-content.md): no raw HTML is rendered, no
 remote images are loaded, links open only through `safeExternalUrl` and `Workspace.openUrl`
-(⌘/Ctrl-click while editing, a click when read-only), and the window never navigates.
+(the link's card or ⌘/Ctrl-click while editing, a click when read-only), and the window never navigates.
 
 ### What a save changes
 

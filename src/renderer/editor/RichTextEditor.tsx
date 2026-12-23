@@ -10,6 +10,7 @@ import { CodeBlockView } from './CodeBlockView';
 import { TaskItemView } from './TaskItemView';
 import { EditorHostContext, EntityLinkView, ImageLinkView } from './EntityPillView';
 import { FormatBubble } from './FormatBubble';
+import { LinkBubble } from './LinkBubble';
 import { MarkdownClipboard } from './extensions/clipboard';
 import { EditorHostExtension, setEditorHost } from './extensions/editor-host';
 import { TableControlsExtension } from './extensions/table-controls';
@@ -38,8 +39,9 @@ import styles from './RichTextEditor.module.css';
  *   (`RichTextEditorHandle.load`), which `onChange` doesn't hear either. In the app
  *   `useEditorAutosave` does it, for a change its content query reports (docs/editor.md).
  * - What it can't do itself comes from the nearest EditorHostProvider (the app's, at the window's
- *   root): "@" search, Turn into task, "/task", and opening links (safe http/https only, with
- *   ⌘/Ctrl-click while editing and a plain click when read-only) and entity pills. Its own props
+ *   root): "@" search, Turn into task, "/task", and opening links (safe http/https only: from
+ *   the card under a link the pointer rests on or the caret is in, with ⌘/Ctrl-click while
+ *   editing and a plain click when read-only) and entity pills. Its own props
  *   say what the provider needs to know: `ownerId`, `newTaskOptions`, `openNewTaskDialog`. Outside
  *   a provider those do nothing.
  * - A page sizes it through `--editor-min-height` (a CSS variable on a container: the text's
@@ -251,6 +253,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
             canCreateTask={host.createTask !== undefined}
           />
         )}
+        <LinkBubble editor={editor} onOpenUrl={host.onOpenUrl} />
       </EditorHostContext.Provider>
     );
   },

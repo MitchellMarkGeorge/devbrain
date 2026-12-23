@@ -2,6 +2,15 @@
 
 How DevBrain's design system got here. The [README](README.md) describes the system as it is.
 
+## December 2026: links in the editor
+
+A link in a note's text was the text's own colour over a grey underline, and read as underlined
+text. It is the accent now, over a quiet underline of it: the one place the accent is text, for
+"this goes somewhere". Pointing at a link, or putting the caret in it, shows its `LinkCard`: the
+address, with Open, Copy, Edit and Remove. The `FormatToolbar` sits over the selected text's
+first line, centred on what is selected there, and goes under the selection when there is no room
+above, so it never covers selected text.
+
 ## December 2026: a quieter dark
 
 Dark's text and state colours were louder than light's: near-white text and bright amber and lime
