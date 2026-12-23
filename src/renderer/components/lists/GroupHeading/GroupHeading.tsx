@@ -125,7 +125,7 @@ export function GroupHeadingSkeleton({
   ...props
 }: GroupHeadingSkeletonProps) {
   return (
-    <div aria-hidden className={cn(styles.heading, className)} {...props}>
+    <div aria-hidden className={cn(styles.heading, styles.skeleton, className)} {...props}>
       <span className={styles.chevron} />
       <Skeleton shape="circle" width={14} height={14} />
       <Skeleton className={styles.skeletonLine} width={labelWidth} />
