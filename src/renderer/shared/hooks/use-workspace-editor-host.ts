@@ -17,7 +17,7 @@ import { eventEntityRef } from '../lib/entities';
 import { linkEventsQuery } from '../api/events';
 import { linkRange, occurrencesToPick } from '../lib/calendar/link-occurrences';
 import { occurrenceToLink } from '@common/occurrences';
-import { useFormat } from '@renderer/components';
+import { createFormat, useFormat } from '@renderer/components';
 import { useMutationErrorToast } from '../lib/mutation-errors';
 import { defaultDueDate } from '../lib/task-defaults';
 import { originalStartToDate } from '@common/original-starts';
@@ -43,7 +43,7 @@ export function useWorkspaceEditorHost(): (options: EditorHostOptions) => Editor
   const showError = useMutationErrorToast('Couldn’t create the task');
   const showNoteError = useMutationErrorToast('Couldn’t create the note');
   // the "@" menu's quiet text on the right, in the app's date format
-  const { formatDate, formatRelative } = useFormat();
+  const { formatDate } = useFormat();
   const openEntity = useOpenEntity();
 
   // the workspace's own actions, the same for every editor
@@ -133,7 +133,9 @@ export function useWorkspaceEditorHost(): (options: EditorHostOptions) => Editor
                   {
                     ...entity,
                     meta: result.entity.updatedAt
-                      ? formatRelative(result.entity.updatedAt)
+                      ? // against the moment of the search: the hook's own `now` is the start of
+                        // today, which would read a note changed this afternoon as "In 15h"
+                        createFormat(now).formatRelative(result.entity.updatedAt)
                       : undefined,
                   },
                 ];
@@ -185,12 +187,13 @@ export function useWorkspaceEditorHost(): (options: EditorHostOptions) => Editor
           : undefined,
       };
     },
-    [shared, queryClient, showError, showNoteError, formatDate, formatRelative],
+    [shared, queryClient, showError, showNoteError, formatDate],
   );
 }
 
 /**
- * A search result as the "@" menu's entity, read from the entity it found: its title, a task's
+ * A search result as the "@" menu's entity, read from the entity it found: its title ("Untitled"
+ * without one), a task's
  * status and a project's or event's own colour. Colours from core are untrusted, so one that isn't
  * #rrggbb is left out and the menu draws its default (docs/security/untrusted-content.md).
  */
@@ -202,7 +205,8 @@ export function toEditorEntity(result: SearchResult): EditorEntity {
   return {
     type: result.entityType,
     id: entity.id,
-    title: entity.title,
+    // a note not named yet reads as it does everywhere else, in its row and as its link's label
+    title: entity.title || 'Untitled',
     ...(result.entityType === 'task' && { status: result.entity.status }),
     ...(color.success && { color: color.data }),
   };
