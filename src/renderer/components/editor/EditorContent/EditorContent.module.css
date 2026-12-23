@@ -43,8 +43,13 @@
   .content :where(p, ul, ol, blockquote, pre, hr, table) {
     margin: 0 0 var(--space-3);
   }
+
+  /*
+   * headings: 24, 20 and 16px, then the text's own size. 24px above each and 8px under, less than
+   * the 12px between blocks, so a heading stands with what follows it.
+   */
   .content :where(h1, h2, h3, h4, h5, h6) {
-    margin: var(--space-6) 0 var(--space-3);
+    margin: var(--space-6) 0 var(--space-2);
     color: var(--foreground-strong);
     font-weight: var(--font-weight-semibold);
   }
@@ -67,8 +72,13 @@
     font-size: var(--text-body);
     line-height: var(--text-body-leading);
   }
+
+  /*
+   * lists: items a few pixels apart, and the same under an item's text when something follows it
+   * in the item (a nested list, a second paragraph), so a nested list reads as part of its item
+   */
   .content :where(ul, ol) {
-    padding-left: 20px;
+    padding-left: var(--space-5);
   }
   .content li + li {
     margin-top: var(--space-1-5);
@@ -76,13 +86,41 @@
   .content li p {
     margin: 0;
   }
+  /* a second block of text in an item sits an item's gap under the first */
+  .content li :where(p, pre, blockquote) + p,
+  .content li p + :where(pre, blockquote) {
+    margin-top: var(--space-1-5);
+  }
+  .content li :where(pre, blockquote):last-child {
+    margin-bottom: 0;
+  }
   /* a list nested in an item sits as far under the item's text as the next item would, and adds
      nothing after itself: the gap to the item after is that item's own */
   .content li :where(ul, ol) {
     margin: var(--space-1-5) 0 0;
   }
+  /* numbered lists by depth: 1. a. i., then again. Only how they are drawn: the note keeps digits */
+  .content :where(ol) {
+    list-style-type: decimal;
+  }
+  .content :where(ol ol) {
+    list-style-type: lower-alpha;
+  }
+  .content :where(ol ol ol) {
+    list-style-type: lower-roman;
+  }
+  .content :where(ol ol ol ol) {
+    list-style-type: decimal;
+  }
+  .content :where(ol ol ol ol ol) {
+    list-style-type: lower-alpha;
+  }
+  .content :where(ol ol ol ol ol ol) {
+    list-style-type: lower-roman;
+  }
   .content li::marker {
     color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
   }
   .content a {
     color: var(--foreground-strong);
@@ -112,7 +150,7 @@
     background: var(--item-hover);
     color: var(--foreground-strong);
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: var(--text-sm);
   }
   .content hr {
     height: 1px;
@@ -151,7 +189,8 @@
   .content ul[data-type='taskList'] > li > [data-node-view-wrapper] > label {
     display: inline-flex;
     flex: none;
-    margin-top: 2px;
+    /* centred on the text's first line */
+    margin-top: calc((var(--text-body-leading) - var(--check-size)) / 2);
   }
   .content ul[data-type='taskList'] > li > div,
   .content ul[data-type='taskList'] > li > [data-node-view-wrapper] > div {
@@ -273,7 +312,8 @@
     place-items: center;
     flex: none;
     width: 20px;
-    height: var(--text-sm-leading);
+    /* the summary's line, in either size */
+    height: var(--text-body-leading);
     padding: 0;
     border: 0;
     border-radius: var(--radius-xs);
@@ -375,12 +415,13 @@
     border-top-color: var(--foreground);
   }
 
-  /* an empty block's hint: "Press / for commands…", "Heading 2". A truly empty element gets a
-     zero-width line so it keeps its height (Tiptap's empty blocks hold a <br> already). */
-  .content :is(p, h1, h2, h3):empty::after {
+  /* an empty block's hint: "Press / for commands…", "Heading 2", in the block's own type. A truly
+     empty element gets a zero-width line so it keeps its height (Tiptap's empty blocks hold a
+     <br> already). */
+  .content :is(p, h1, h2, h3, h4, h5, h6):empty::after {
     content: '\200b';
   }
-  .content :is(p, h1, h2, h3):is(:global(.is-empty), :empty)[data-placeholder]::before {
+  .content :is(p, h1, h2, h3, h4, h5, h6):is(:global(.is-empty), :empty)[data-placeholder]::before {
     content: attr(data-placeholder);
     float: left;
     height: 0;

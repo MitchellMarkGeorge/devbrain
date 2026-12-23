@@ -49,6 +49,12 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   column's room, so a click anywhere under the text starts typing there (a note's page, the
   project page's description, New project, an expanded New task). `compact` draws a table's controls
   minimal, for a small space.
+- **Room around the caret.** When the view scrolls to follow the caret it keeps 72px under it and
+  24px above (`CARET_ROOM`, ProseMirror's `scrollThreshold` and `scrollMargin`; its own is 5px), so
+  the line being typed at the end of a long note never sits against the window's foot. A note's
+  page has 64px under its text (`PageContent`'s document layout) to scroll into.
+- **Placeholders.** The caret's block shows one when it is empty: a paragraph the editor's
+  `placeholder`, a heading what it is ("Heading 2"). A block inside another (a list item) has none.
 - Each entity link is drawn by the editor's `entityPill` prop, a component given
   `{ type, id, label }`. It finds the entity and draws it with the editor's `EditorEntityPill`:
   the current title, or the stored label while it is unknown; a deleted or trashed one keeps its
@@ -593,7 +599,8 @@ system's `CodeBlock` with the `syntax-*` tokens (`code-languages.ts`). The langu
 alias of highlight.js's common set, about 35 languages; a block with none, or one it doesn't know,
 stays plain text and is never guessed. The label over the code opens a searchable menu of the
 languages; picking one writes its name in the fence. Highlighting only colours the text, so the
-markdown is unchanged.
+markdown is unchanged. Copy, at the label's end while the block is pointed at or focused, puts the
+code on the clipboard as it is (`CodeBlockView.tsx`), in a read-only editor too.
 
 **Callouts**: GitHub's alerts, drawn by the design system's `Callout` (`extensions/callout.ts`).
 The marker is alone on the first line; the body is the `>` lines after it, any blocks. GitHub draws
