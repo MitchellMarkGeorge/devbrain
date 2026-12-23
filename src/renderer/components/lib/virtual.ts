@@ -109,3 +109,21 @@ export function paddingBefore(items: readonly VirtualItem[]): number {
   }
   return Math.max(0, items[index].start - ahead);
 }
+
+/**
+ * How far a drawn heading's group goes on below where the heading sits in the flow: what a
+ * `StickyHeading` has to stick within. `position` is the heading's place among the drawn `items`,
+ * and `all` every item of the list, drawn or not (the virtualizer's `measurementsCache`). A heading
+ * kept from further up sits just above the first drawn row, so its runway starts there.
+ */
+export function headingRunway(
+  items: readonly VirtualItem[],
+  position: number,
+  headingIndexes: readonly number[],
+  all: readonly VirtualItem[],
+): number {
+  const heading = items[position];
+  const next = headingIndexes.find((index) => index > heading.index);
+  const end = next === undefined ? all[all.length - 1]?.end : all[next]?.start;
+  return Math.max(0, (end ?? heading.end) - (items[position + 1]?.start ?? heading.end));
+}

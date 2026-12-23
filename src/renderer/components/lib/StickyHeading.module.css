@@ -1,0 +1,34 @@
+/* A group's heading in a virtualized list, stuck to the list's top while its group is there */
+@layer components {
+  /*
+   * As tall as the heading's whole group, so the heading sticks within it and no further: the
+   * group's end carries it away, just ahead of the next heading. The height past the heading
+   * (--runway) takes no room in the list: the margin gives it back, and the rows are drawn over it.
+   */
+  .group {
+    display: flow-root;
+    margin-bottom: calc(-1 * var(--runway));
+  }
+  .group::after {
+    content: '';
+    display: block;
+    height: var(--runway);
+  }
+
+  /*
+   * Over the rows, and over a focused row's raised outline. A list on a card or sheet sets
+   * --list-ground to its surface. The group-gap above every heading but the first scrolls away
+   * when it sticks. A heading's own margins stay inside what the list measures (flow-root).
+   */
+  .heading {
+    display: flow-root;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--list-ground, var(--panel));
+  }
+  .heading[data-gap] {
+    top: calc(-1 * var(--group-gap));
+    padding-top: var(--group-gap);
+  }
+}

@@ -13,7 +13,8 @@ import {
 } from 'react';
 import { defaultRangeExtractor, type Range } from '@tanstack/react-virtual';
 import { cn } from '../../lib/cn';
-import { paddingBefore, useVirtualList } from '../../lib/virtual';
+import { StickyHeading } from '../../lib/StickyHeading';
+import { headingRunway, paddingBefore, useVirtualList } from '../../lib/virtual';
 import { SIZE, SPACING } from '@renderer/styles/tokens';
 import { SelectionBar } from '../SelectionBar';
 import { rowWithFocus, useRangeSelection } from '../../lib/selection';
@@ -313,8 +314,8 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
   // the row whose priority menu is open (the P key), by task id
   const [priorityMenuOpenId, setPriorityMenuOpenId] = useState<string | null>(null);
 
-  // Every heading sticks to the top as it reaches it, the next one covering it. The heading of the
-  // group at the top of the view stays drawn, ahead of the drawn rows, so it stays stuck even
+  // Every heading sticks to the top as it reaches it, until the next one pushes it out. The heading
+  // of the group at the top of the view stays drawn, ahead of the drawn rows, so it stays stuck even
   // once its own place has scrolled far above them.
   const headingAt = useCallback(
     (start: number) => {
@@ -544,10 +545,28 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
         className={styles.rows}
         style={{ height: virtualizer.getTotalSize(), paddingTop: paddingBefore(items) }}
       >
-        {items.map((item) => {
+        {items.map((item, position) => {
           const entry = entries[item.index];
           if (!entry) return null;
           const rowIndex = item.index + 1;
+          if (entry.kind === 'heading') {
+            return (
+              <StickyHeading
+                key={item.key}
+                measureRef={virtualizer.measureElement}
+                index={item.index}
+                first={entry.first}
+                runway={headingRunway(
+                  items,
+                  position,
+                  headingIndexes,
+                  virtualizer.measurementsCache,
+                )}
+              >
+                {entry.group.heading}
+              </StickyHeading>
+            );
+          }
           if (entry.kind !== 'task') {
             return (
               <div
@@ -556,12 +575,9 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
                 data-index={item.index}
                 role="row"
                 aria-rowindex={rowIndex}
-                data-gap={entry.kind === 'heading' && !entry.first ? '' : undefined}
-                className={entry.kind === 'heading' ? styles.heading : styles.footer}
+                className={styles.footer}
               >
-                <div role="gridcell">
-                  {entry.kind === 'heading' ? entry.group.heading : entry.group.footer}
-                </div>
+                <div role="gridcell">{entry.group.footer}</div>
               </div>
             );
           }

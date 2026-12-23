@@ -16,7 +16,8 @@ import {
 import { defaultRangeExtractor, type Range } from '@tanstack/react-virtual';
 import type { ProjectListItem } from '@common/types';
 import { cn } from '../../lib/cn';
-import { paddingBefore, useVirtualList } from '../../lib/virtual';
+import { StickyHeading } from '../../lib/StickyHeading';
+import { headingRunway, paddingBefore, useVirtualList } from '../../lib/virtual';
 import { SIZE, SPACING } from '@renderer/styles/tokens';
 import { rowWithFocus, useRangeSelection } from '../../lib/selection';
 import { ScrollArea } from '../../ui/ScrollArea';
@@ -202,8 +203,8 @@ function ProjectListInner<Project extends ProjectListRow>(
   const chosenId = indexOfId(wanted) >= 0 ? wanted : undefined;
   const focusedId = chosenId ?? projects[0]?.id;
 
-  // Every heading sticks to the top as it reaches it, the next one covering it. The heading of the
-  // group at the top of the view stays drawn, ahead of the drawn rows, so it stays stuck even
+  // Every heading sticks to the top as it reaches it, until the next one pushes it out. The heading
+  // of the group at the top of the view stays drawn, ahead of the drawn rows, so it stays stuck even
   // once its own place has scrolled far above them.
   const rangeExtractor = useCallback(
     (range: Range) => {
@@ -341,9 +342,27 @@ function ProjectListInner<Project extends ProjectListRow>(
         className={styles.rows}
         style={{ height: virtualizer.getTotalSize(), paddingTop: paddingBefore(items) }}
       >
-        {items.map((item) => {
+        {items.map((item, position) => {
           const entry = entries[item.index];
           if (!entry) return null;
+          if (entry.kind === 'heading') {
+            return (
+              <StickyHeading
+                key={item.key}
+                measureRef={virtualizer.measureElement}
+                index={item.index}
+                first={entry.first}
+                runway={headingRunway(
+                  items,
+                  position,
+                  headingIndexes,
+                  virtualizer.measurementsCache,
+                )}
+              >
+                {entry.node}
+              </StickyHeading>
+            );
+          }
           if (entry.kind !== 'project') {
             return (
               <div
@@ -352,8 +371,7 @@ function ProjectListInner<Project extends ProjectListRow>(
                 data-index={item.index}
                 role="row"
                 aria-rowindex={item.index + 1}
-                data-gap={entry.kind === 'heading' && !entry.first ? '' : undefined}
-                className={entry.kind === 'heading' ? styles.heading : styles.footer}
+                className={styles.footer}
               >
                 <div role="gridcell">{entry.node}</div>
               </div>
