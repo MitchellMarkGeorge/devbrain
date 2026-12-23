@@ -1,7 +1,7 @@
 import { calloutMarkdown } from '../../extensions/callout';
 import { entityLinkMarkdown } from '../../extensions/entity-link';
+import { detailsMarkdown } from '../../extensions/details';
 import {
-  detailsMarkdown,
   htmlBreakMarkdown,
   kbdMarkdown,
   subscriptMarkdown,

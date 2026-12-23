@@ -579,7 +579,7 @@ A collapsible section is written as GitHub needs it to read the body as markdown
 </details>
 ```
 
-Writing a collapsible section (`DocumentDetails`): one inserted from the `/` menu starts open, with
+Writing a collapsible section (`DocumentDetails`, `extensions/details.ts`): one inserted from the `/` menu starts open, with
 the caret in its summary, which shows "Summary" until it has text. ↵ in the summary goes to the
 body, opening the section if it is closed, onto an empty first line (a new one unless the body
 starts with one); it never splits the summary. ↵ on the body's empty last line leaves the section
