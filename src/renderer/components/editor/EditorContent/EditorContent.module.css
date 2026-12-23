@@ -79,11 +79,17 @@
   .content li::marker {
     color: var(--muted-foreground);
   }
+  /* a link: the accent as text, over a quiet underline of it that fills in when pointed at */
   .content a {
-    color: var(--foreground-strong);
+    color: var(--accent);
     text-decoration: underline;
-    text-decoration-color: var(--muted-foreground);
+    text-decoration-color: color-mix(in oklab, var(--accent) 40%, transparent);
+    text-decoration-thickness: 1px;
     text-underline-offset: 3px;
+    transition: text-decoration-color var(--duration-fast);
+  }
+  .content a:hover {
+    text-decoration-color: currentColor;
   }
   .content strong {
     color: var(--foreground-strong);

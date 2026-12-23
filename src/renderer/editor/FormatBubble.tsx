@@ -17,8 +17,9 @@ import {
 import { selectionTaskTitle, turnSelectionIntoTask } from './turn-into-task';
 
 /**
- * The design system's FormatToolbar over a text selection, 8px above its first block's text
- * (`bubbleAnchorRange`): the block type (opening
+ * The design system's FormatToolbar over a text selection, 8px above the selected text's first
+ * line and centred on it, or under its last line when there is no room above, so never over the
+ * selected text (`bubbleAnchorRange`, `bubbleAnchorBox`): the block type (opening
  * the TurnIntoMenu), then Bold, Italic, Underline, Strikethrough, Code and Link, then Turn into
  * task. Link, or ⌘K, swaps it for the LinkToolbar, 4px under the selection. The colour button is
  * left out: notes have no text colours (they are not in the note format, docs/editor.md).
@@ -55,20 +56,68 @@ export function linkHref(typed: string): string | null {
 }
 
 /**
- * The range the bubble points at: the selected text in the selection's first block, from its first
- * selected character to the block's last. TipTap's own anchor measures the selection's two ends,
- * and Select all's are outside every block (the document's start and end): it would point at the
- * whole editor's box, its top edge, centred on its width. A selection over several blocks points
- * at the first, as one in a block points at itself. Null (TipTap's anchor) for a selection with no
- * text in it, or for selected cells or a node.
+ * The text the bubble points at: the selected text in the selection's first block, from its first
+ * selected character to the block's last (`from`, `to`), and where the selected text ends (`end`,
+ * in a later block when the selection spans several). TipTap's own anchor measures the selection's
+ * two ends, and Select all's are outside every block (the document's start and end): it would
+ * point at the whole editor's box, its top edge, centred on its width. Null (TipTap's anchor) for a
+ * selection with no text in it, or for selected cells or a node.
  */
-export function bubbleAnchorRange(state: EditorState): { from: number; to: number } | null {
+export function bubbleAnchorRange(
+  state: EditorState,
+): { from: number; to: number; end: number } | null {
   const { selection, doc } = state;
   if (selection instanceof NodeSelection || selection instanceof CellSelection) return null;
   const first = Selection.findFrom(doc.resolve(selection.from), 1, true);
   const last = Selection.findFrom(doc.resolve(selection.to), -1, true);
   if (!first || !last || first.from > last.to) return null;
-  return { from: first.from, to: Math.min(last.to, first.$from.end()) };
+  return { from: first.from, to: Math.min(last.to, first.$from.end()), end: last.to };
+}
+
+// a caret's box, as ProseMirror's coordsAtPos gives it
+interface Coords {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/**
+ * The box the format toolbar is placed against: as wide as the selected text on its first line,
+ * and as tall as the whole selection. So the toolbar is centred over what is selected on that
+ * line (a word, not the rest of its block), and when there is no room above, it goes under the
+ * selection's last line: either way clear of the selected text, never over its second line.
+ *
+ * `coordsAt` is the view's `coordsAtPos`. The first line ends at the last position of the range
+ * whose caret is still beside the first one's, found by halving the range.
+ */
+export function bubbleAnchorBox(
+  range: { from: number; to: number; end: number },
+  coordsAt: (pos: number, side: number) => Coords,
+): Coords {
+  const start = coordsAt(range.from, 1);
+  const onFirstLine = (pos: number) => {
+    const at = coordsAt(pos, -1);
+    return at.top < start.bottom && at.bottom > start.top;
+  };
+  let lineEnd = range.to;
+  if (!onFirstLine(lineEnd)) {
+    let low = range.from;
+    let high = range.to;
+    while (high - low > 1) {
+      const middle = Math.floor((low + high) / 2);
+      if (onFirstLine(middle)) low = middle;
+      else high = middle;
+    }
+    lineEnd = low;
+  }
+  const right = lineEnd > range.from ? coordsAt(lineEnd, -1).right : start.right;
+  return {
+    left: Math.min(start.left, right),
+    right: Math.max(start.right, right),
+    top: start.top,
+    bottom: Math.max(start.bottom, coordsAt(range.end, -1).bottom),
+  };
 }
 
 export function FormatBubble({
@@ -144,15 +193,23 @@ export function FormatBubble({
       getReferencedVirtualElement={() => {
         const range = bubbleAnchorRange(editor.state);
         if (!range) return null;
-        const rect = posToDOMRect(editor.view, range.from, range.to);
+        // the link editor sits under the start of the selection's first block, as it did
+        if (editor.storage.editorHost.linkEditing) {
+          const rect = posToDOMRect(editor.view, range.from, range.to);
+          return { getBoundingClientRect: () => rect, getClientRects: () => [rect] };
+        }
+        const box = bubbleAnchorBox(range, (pos, side) => editor.view.coordsAtPos(pos, side));
+        const rect = new DOMRect(box.left, box.top, box.right - box.left, box.bottom - box.top);
         return { getBoundingClientRect: () => rect, getClientRects: () => [rect] };
       }}
       // shift keeps it inside what clips it (a dialog's body, the page): centred on a short word
-      // at the start of a line, it would stick out past the text's left edge
+      // at the start of a line, it would stick out past the text's left edge. With no room above
+      // the first line it flips under the selection's last (bubbleAnchorBox): the padding is the
+      // offset, which TipTap applies after it has checked the room
       options={
         state.linkEditing
           ? { placement: 'bottom-start', offset: 4, flip: true, shift: { padding: 8 } }
-          : { placement: 'top', offset: 8, flip: true, shift: { padding: 8 } }
+          : { placement: 'top', offset: 8, flip: { padding: 8 }, shift: { padding: 8 } }
       }
       shouldShow={({ editor, view, state: editorState, element, from, to }) => {
         if (!editor.isEditable) return false;

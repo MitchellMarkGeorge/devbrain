@@ -1,6 +1,6 @@
 # FormatToolbar
 
-The floating toolbar over a text selection in the note editor (shown once the selection has rested 100ms, so it doesn't chase a drag), 8px above it, centred on the selected text in the selection's first block (so Select all puts it over the first line, not the editor's top edge), and kept 8px inside whatever clips it (the editor positions it, in `FormatBubble`; the component draws it). An overlay, drawn as a menu is: `overlay` glass with its backdrop blur and `shadow-overlay`, no outline, 12px corners (`radius-xl`), 4px in, its 8px-cornered (`radius-lg`) buttons 2px apart:
+The floating toolbar over a text selection in the note editor (shown once the selection has rested 100ms, so it doesn't chase a drag), 8px above the selected text's first line and centred on what is selected on that line (over a selected word, not the rest of its block), and kept 8px inside whatever clips it. It never covers selected text: with no room above the first line it goes 8px under the selection's last line instead, so Select all on a text at the top of its page puts it under the text (the editor positions it, in `FormatBubble`; the component draws it). An overlay, drawn as a menu is: `overlay` glass with its backdrop blur and `shadow-overlay`, no outline, 12px corners (`radius-xl`), 4px in, its 8px-cornered (`radius-lg`) buttons 2px apart:
 
 - the block type ("Text ⌄", 13px medium) opening the `TurnIntoMenu`;
 - a 16px `border-strong` rule, then Bold, Italic, Underline, Strikethrough, Code and Link: 24px buttons with 16px `muted-foreground` icons;

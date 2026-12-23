@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Editor } from '@tiptap/core';
 import { applyBlockType, currentBlockType } from '@renderer/editor/block-types';
 import { EditorHostExtension, setLinkEditing } from '@renderer/editor/extensions/editor-host';
-import { bubbleAnchorRange, linkHref } from '@renderer/editor/FormatBubble';
+import { bubbleAnchorBox, bubbleAnchorRange, linkHref } from '@renderer/editor/FormatBubble';
+import { caretLink, linkAt } from '@renderer/editor/LinkBubble';
 import { createDocumentExtensions } from '@renderer/editor/markdown';
 
 let editor: Editor;
@@ -135,5 +136,75 @@ describe('where the format toolbar points', () => {
     load('Some text here');
     editor.commands.setTextSelection({ from: caretAt('text') - 1, to: caretAt('text') + 3 });
     expect(text(bubbleAnchorRange(editor.state))).toBe('text');
+  });
+});
+
+// Text laid out as a browser would, for bubbleAnchorBox: every character 10px wide, 20px lines,
+// `perLine` characters to a line; position 1 is the first character
+describe('the box the format toolbar is placed against', () => {
+  const layout = (perLine: number) => (pos: number, side: number) => {
+    // the caret after a line's last character is at that line's end from the left (side -1), and
+    // at the next line's start from the right
+    const index = pos - 1;
+    const line =
+      side < 0 && index > 0 && index % perLine === 0
+        ? index / perLine - 1
+        : Math.floor(index / perLine);
+    const left = (index - line * perLine) * 10;
+    return { left, right: left, top: line * 20, bottom: line * 20 + 20 };
+  };
+
+  it('is the selected word, so the toolbar is centred over it and not the rest of its block', () => {
+    // characters 5 to 9 of a block of 30 on one line
+    expect(bubbleAnchorBox({ from: 5, to: 9, end: 9 }, layout(100))).toEqual({
+      left: 40,
+      right: 80,
+      top: 0,
+      bottom: 20,
+    });
+  });
+
+  it('is as wide as the first line of a selection that wraps, and as tall as all of it', () => {
+    // from the 6th character of a 20-character line, through three lines
+    expect(bubbleAnchorBox({ from: 6, to: 55, end: 55 }, layout(20))).toEqual({
+      left: 50,
+      right: 200,
+      top: 0,
+      bottom: 60,
+    });
+  });
+
+  it("reaches down to the selection's end in a later block, for Select all", () => {
+    // the first block's text is one line; the selection ends eight lines further down
+    const first = layout(100);
+    const coords = (pos: number, side: number) =>
+      pos === 500 ? { left: 30, right: 30, top: 160, bottom: 180 } : first(pos, side);
+    expect(bubbleAnchorBox({ from: 1, to: 17, end: 500 }, coords)).toEqual({
+      left: 0,
+      right: 160,
+      top: 0,
+      bottom: 180,
+    });
+  });
+});
+
+describe('the link a card is shown for', () => {
+  it('is the whole link around a position, with its address', () => {
+    load('Read [the RFC](https://example.com/rfc) first.');
+    const at = caretAt('RFC');
+    const link = linkAt(editor.state, at)!;
+    expect(editor.state.doc.textBetween(link.from, link.to)).toBe('the RFC');
+    expect(link.href).toBe('https://example.com/rfc');
+    expect(linkAt(editor.state, caretAt('first'))).toBeNull();
+  });
+
+  it('is the one the caret is in, and none for a selection or a caret in plain text', () => {
+    load('Read [the RFC](https://example.com/rfc) first.');
+    editor.commands.setTextSelection(caretAt('RFC'));
+    expect(caretLink(editor.state)?.href).toBe('https://example.com/rfc');
+    editor.commands.setTextSelection({ from: caretAt('RFC'), to: caretAt('RFC') + 2 });
+    expect(caretLink(editor.state)).toBeNull();
+    editor.commands.setTextSelection(caretAt('first'));
+    expect(caretLink(editor.state)).toBeNull();
   });
 });
