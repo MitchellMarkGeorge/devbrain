@@ -109,8 +109,17 @@ const bulletList = listOf('bulletList', item('listItem', noAttrs, nestedBullets)
 const orderedList = listOf('orderedList', item('listItem', noAttrs, nestedBullets));
 const taskList = listOf('taskList', item('taskItem', checked));
 
+// an empty paragraph, as Enter leaves one: written as blank lines, at the top level and in a quote
+const emptyParagraph = fc.constant<JSONContent>({ type: 'paragraph' });
+const isEmpty = (node: JSONContent) => node.type === 'paragraph' && !node.content?.length;
+
+// (a quote of nothing but empty paragraphs is no quote in markdown)
 const quote = fc
-  .array(paragraph, { minLength: 1, maxLength: 3 })
+  .array(fc.oneof({ weight: 4, arbitrary: paragraph }, emptyParagraph), {
+    minLength: 1,
+    maxLength: 4,
+  })
+  .filter((content) => !content.every(isEmpty))
   .map((content): JSONContent => ({ type: 'blockquote', content }));
 
 const cell = (type: string) =>
@@ -135,6 +144,7 @@ const table = fc
 
 const block = fc.oneof(
   { weight: 4, arbitrary: paragraph },
+  { weight: 2, arbitrary: emptyParagraph },
   heading,
   codeBlock,
   rule,
@@ -146,7 +156,8 @@ const block = fc.oneof(
 );
 
 // Two quotes side by side read as one quote: no markdown says otherwise, so a document never has
-// them. (Two lists of a kind side by side are written with different markers.)
+// them. (Two lists of a kind side by side are written with different markers.) Nor is it empty
+// paragraphs alone, which is an empty document and written as no text.
 const JOINS = new Set(['blockquote']);
 const document = fc
   .array(block, { minLength: 1, maxLength: 8 })
@@ -154,7 +165,8 @@ const document = fc
     blocks.filter(
       (node, index) => !(JOINS.has(node.type!) && blocks[index - 1]?.type === node.type),
     ),
-  );
+  )
+  .filter((blocks) => !blocks.every(isEmpty));
 
 // ---- texts as people write them: the real-world fixtures' blocks, in any order
 
@@ -187,7 +199,7 @@ const text = fc
     return windows ? joined.replace(/\n/g, '\r\n') : joined;
   });
 
-const newBlock = fc.oneof(paragraph, heading, bulletList, codeBlock);
+const newBlock = fc.oneof(paragraph, heading, bulletList, codeBlock, emptyParagraph);
 
 describe('the markdown layer, on generated cases', () => {
   it(

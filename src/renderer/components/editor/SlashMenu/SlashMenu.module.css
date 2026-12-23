@@ -4,7 +4,7 @@
   .menu {
     width: 260px;
     /* and no taller than the room beside the caret, which SuggestionPopup's positioner measures */
-    max-height: min(560px, 70vh, var(--available-height, 70vh));
+    max-height: min(420px, 70vh, var(--available-height, 70vh));
   }
   /* the surface holds the ScrollArea, which scrolls the items inside the surface's padding */
   .menu {

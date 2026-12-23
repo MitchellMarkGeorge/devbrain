@@ -40,10 +40,22 @@ function isTaskItem(item: MarkdownToken): { isTask: boolean; checked?: boolean }
   return match ? { isTask: true, checked: match[2].toLowerCase() === 'x' } : { isTask: false };
 }
 
-// a block's trailing blank lines as a `space` token of their own, unless one follows it already
+// A block's trailing blank lines as a `space` token of their own, unless one follows it already.
+// Where one does and the block's `raw` ends with its own line end (a tokenizer of ours that
+// stops at its last line), that line end goes to the `space` token: blank lines are counted
+// from the end of a block's last line, as after a paragraph.
 function extractAbsorbedBlankLines(tokens: MarkdownToken[]): MarkdownToken[] {
+  let lineEnd = '';
   return tokens.flatMap((token, index) => {
-    if (token.type === 'space' || tokens[index + 1]?.type === 'space') return [token];
+    if (token.type === 'space') {
+      const raw = lineEnd + (token.raw || '');
+      lineEnd = '';
+      return [{ ...token, raw }];
+    }
+    if (tokens[index + 1]?.type === 'space') {
+      lineEnd = /\n$/.test(token.raw || '') ? '\n' : '';
+      return lineEnd ? [{ ...token, raw: (token.raw || '').slice(0, -1) }] : [token];
+    }
     const blank = (token.raw || '').match(TRAILING_BLANK_LINES);
     if (!blank) return [token];
     return [

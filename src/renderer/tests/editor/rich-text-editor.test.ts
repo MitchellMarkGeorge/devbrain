@@ -663,6 +663,22 @@ describe('RichTextEditor to-dos', () => {
     expect(onChange).toHaveBeenLastCalledWith('- [x] Write tests\n- [ ] Ship it');
   });
 
+  it('ticks the to-do the caret is in on ⌘/Ctrl+Enter (the writing keys, writing-keys.test.ts)', async () => {
+    const onChange = vi.fn();
+    render({ initialValue: TODOS, onChange });
+    await act(async () => {});
+    act(() => {
+      editor.commands.setTextSelection(4);
+      for (const mod of [{ ctrlKey: true }, { metaKey: true }]) {
+        const event = new KeyboardEvent('keydown', { key: 'Enter', ...mod });
+        if (editor.view.someProp('handleKeyDown', (handle) => handle(editor.view, event))) break;
+      }
+    });
+    expect(onChange).toHaveBeenLastCalledWith('- [x] Write tests\n- [x] Ship it');
+    await act(async () => {});
+    expect(boxes()[0].getAttribute('aria-checked')).toBe('true');
+  });
+
   it("leaves a read-only note's to-dos as they are", async () => {
     const onChange = vi.fn();
     render({ initialValue: TODOS, onChange, editable: false });

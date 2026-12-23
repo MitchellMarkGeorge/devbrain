@@ -7,7 +7,7 @@ import {
 import { CodeBlock } from '@renderer/components/editor/CodeBlock';
 import { toast } from '@renderer/components/ui/Toast';
 import { CODE_LANGUAGES, languageLabel, languageValue } from './code-languages';
-import { DocumentCodeBlock } from './markdown';
+import { DocumentCodeBlock } from './extensions/code-block';
 
 // a code block as the design system's CodeBlock; while editing, its label picks the language.
 // Copy puts the code on the clipboard as it is, in a read-only text too

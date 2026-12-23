@@ -107,7 +107,9 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
 - Selecting text shows the `FormatToolbar` above it (`FormatBubble.tsx`): the block type opens the
   `TurnIntoMenu`; Bold, Italic, Underline, Strikethrough and Code toggle; Link (⌘K) swaps in the
   `LinkToolbar`, which takes a bare address as https and refuses one `safeExternalUrl` won't open.
-  ⌘K with no selection and no link under the caret is left to the app's search. Turn into task
+  ⌘K with no selection and no link under the caret is left to the app's search. (The editor reads
+  ⌘K from the key event, `extensions/editor-host.ts`: bound as `Mod-k` it also took ⌘⇧K, the key
+  mark's, since a keymap falls back to the unshifted name.) Turn into task
   (`turn-into-task.ts`) makes a task titled with the selected text and puts a link to it, its
   pill, where the text was: `[Ship the notes](devbrain://task/tsk_…)`. It shows for a selection
   within one block, outside code, when the host can make tasks (`EditorHost.createTask`). The host
@@ -153,6 +155,41 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   every cell of it, and no merged cells, colours or widths. The slash menu's Table picks a size
   (`TableSizePicker`), and is left out in a cell, as a table can't hold another. How the
   controls are drawn is under "Table controls", below.
+- **Writing keys.** A node's own are on its extension, each extending TipTap's and keeping its
+  keys: the heading's in `extensions/heading.ts`, the lists' in `extensions/lists.ts`, the code
+  block's in `extensions/code-block.ts` (`DocumentCodeBlock`, listed after the lists and the table
+  in `createDocumentExtensions`: a later extension's keys are tried first, so Tab in code inside a
+  to-do indents the code). Those of no one node (Tab staying in the text, ↑ above a first block,
+  moving blocks, wrapping a selection) are `extensions/writing-keys.ts`, which `RichTextEditor`
+  registers after the menus and which stands aside while a `/` or `@` menu is open.
+  - ⌫ at the start of a heading makes it a paragraph. A list item, a to-do, a quote and a callout
+    already unwrap there (TipTap's list keymap and ProseMirror's lift), a nested item outdenting
+    first.
+  - Tab never leaves the text: in a code block it indents the caret's line or every selected line
+    by two spaces (⇧Tab outdents), in a list it sinks the item and in a table it goes to the next
+    cell, as before, and anywhere else it does nothing. The keyboard's ways out are ⇧Tab (outside
+    a list, a table and a code block) and Tab in an editor with nothing written, so Tab still
+    walks past an empty description in a dialog.
+  - `[ ] `, `[x] ` or `[] ` at the start of a bullet item turns that item into a to-do, so
+    `- [ ] ` typed in full works (the `- ` has made a bullet by then); the bullets before and
+    after stay bullets, and a to-do list beside it is joined. `1) ` starts a numbered list as
+    `1. ` does (written `1.`).
+  - A language's name or alias typed as the only text of a code block just opened, then ↵, sets
+    the block's language: ` ```ts ↵ `. Only ↵ does it, not a space (`go run` is code), only for a
+    language the label's menu offers, and only while the caret has not left the new block.
+  - ↑ on the first line of a document that starts with a callout, a quote, a code block or a
+    collapsible section makes an empty paragraph above it. → at the end of a last code block
+    leaves it as ↓ does. ⌘A in a code block selects the code, and the document on a second press.
+  - ⌘↵ in a to-do ticks or unticks it (in a table's cell it still inserts a row, in a code block
+    it still leaves the block, elsewhere it is still a line break).
+  - ⌥↑ and ⌥↓ move the caret's block, or every block the selection touches, among its siblings: a
+    paragraph in the document or its callout, a list item in its list (never out of it). Blocks
+    that are all their list, quote or callout holds move that instead. The table keeps ⌥⇧ with an
+    arrow for its rows and columns.
+  - `` ` ``, `*`, `_` or `[` typed over selected text wraps it instead of replacing it: code;
+    emphasis, counting as markdown's stars do (italic, then bold, then both, then none); and the
+    link editor. In a code block, and over inline code, the character replaces the selection as
+    any other does.
 
 ## Table controls
 
@@ -408,14 +445,45 @@ the layer no longer has:
 - **A list after a list of its kind is written with another marker** (`-` then `*`, `1.` then
   `1)`; `withListsApart`, markup.ts), as two lists with one marker are one list in markdown. A
   numbered list ends where the delimiter changes, as a bullet list does where the bullet does.
-- **`<` stays `&lt;` where a `>` follows it in its block:** `marked` reads no emphasis between a
-  `<` with no space after it and the next `>`.
+- **`<` stays `&lt;` where a `>` follows it later in its block, past the run of text it is in:**
+  `marked` reads no emphasis between a `<` with no space after it and the next `>`, so a mark that
+  starts or ends between the two would go unread. Closed in the same run of text, it is written
+  as typed: `a <- b -> c`.
 - **A code block whose fence is indented is read.** A fence up to three spaces in (at the top
   level, or four spaces or a tab under a bullet, past the item's text) read as nothing, and the
   code was gone when its block was rewritten. Its lines lose the fence's indentation, and it is
   written back with the fence at the block's own indent.
 - **The blank lines after a collapsible section are kept** as empty paragraphs, as after any
   other block.
+- **So are the blank lines around a to-do list and after a callout.** The to-do list's tokenizer
+  took the blank lines before it, and both stopped at their own line end, so an empty paragraph
+  before a to-do list was gone when the note was read again, and one of those after either.
+- **An empty paragraph is blank lines, never `&nbsp;`, at the top level and in a quote.** Each is
+  two line ends more than the blank line between blocks, which is how blank lines are read there,
+  so two paragraphs with two empty ones between them are `a`, five blank lines, `b`. The second
+  of two in a row was written `&nbsp;`, which another app shows as text. `&nbsp;` alone on a line
+  still reads as an empty paragraph, and a block that holds one is kept as written until it is
+  edited. It is still written in three places, where blank lines are not read as paragraphs: for
+  the second of two empty paragraphs in a row inside a list item or a callout, in a quote that
+  holds nothing but empty paragraphs (`>` lines alone are an empty quote), and for a numbered
+  item with no text in a list inside an item (`2.` on an item's last line is read as its text).
+- **A bullet item with no text is its marker alone in a list inside an item too** (`-`); it was
+  `- &nbsp;`. A list that starts with such an item has a blank line before it: `-` straight
+  under a line of text would make a heading of it.
+- **Lists with only empty paragraphs between them get different markers,** as two lists side by
+  side do: blank lines end no list, so they read as one. A bullet list and a to-do list that far
+  apart do too.
+- **An address made a link as it is typed or pasted is written bare** (`https://…`), as one read
+  from a file is; it was `[https://…](https://…)`. A link made in the editor has
+  `form: 'bare'` (the attribute's default in `SafeLink`; reading a file sets the form it was
+  written in). It is written in full, as before, once its text
+  is no longer its address, and wherever a bare address would not read back as that link: when it
+  ends with punctuation or a bracket a bare address gives up, or text follows it with no space
+  between (`readsAsBareUrl`, `extensions/safe-link.ts`). That check holds for a bare address read
+  from a file too. A link with text of its own (the link toolbar's, an address pasted over a
+  selection) is `[text](url)` as it was.
+- **An address with a space or an unpaired bracket is written `[text](<url>)`.** Without the `<>`
+  it ended at the space or the bracket, and was no link, or another one, when read again.
 
 ### The source map
 
@@ -483,7 +551,8 @@ as HTML: the menus and shortcuts produce it, typing markdown syntax (`## `, `- [
 turns into formatting as you type, and pasted rich text is converted into it. A file in this
 format reads the same on GitHub. (A code block opens on the third backtick or tilde of a fence
 typed at the start of a line, `DocumentCodeBlock`'s input rule: TipTap's own waits for a
-language and a space, and the language is picked from the block's label here.)
+language and a space. The language is picked from the block's label, or typed as the new block's
+first word and ↵, "Writing keys" above.)
 
 **Markdown (GFM):** headings, paragraphs, bold, italic, strikethrough, inline code, bulleted,
 numbered and to-do lists (nested), quotes, code blocks, rules, tables, links and autolinks, images,
@@ -601,7 +670,9 @@ Here `!` was typed after "text": the paragraph is written anew (`**bold**`), and
   or rewritten in place. One whose surroundings are all gone is written at the end of the text,
   so the kept links that use it still read as links.
 - **Empty paragraphs** are blank lines: one the source read from blank lines is kept with the text
-  between its neighbours, a new one is a blank line more.
+  between its neighbours, and each new one is two line ends more, however many are added in a
+  row. (Two in a row were `&nbsp;`, and cost the save every other block's text: the document was
+  written whole.)
 - **The check.** What keeping wrote is read back and compared with the document, block for
   block: a kept block must read as itself, a new one as the editor's spelling of it reads on its
   own. If it doesn't (indented code kept after a new list would continue the list's item), it is
@@ -669,7 +740,10 @@ editor's spelling:
 - characters escaped only where they would read back as markup (`\*`, `\_`, `&lt;b`), so `A & B`
   and `x < y` stay as written;
 - links written in full: a reference link (`[text][label]`) in an edited block becomes
-  `[text](url)`, and its definition stays in the file.
+  `[text](url)`, and its definition stays in the file. A link keeps the form it was read in
+  (`<https://…>`, a bare `https://…`), and an address typed or pasted in the editor is bare;
+- an empty paragraph as two line ends more, with no `&nbsp;` (but in a list item or a callout,
+  for the second of two in a row).
 
 Blocks are matched in order, so of two blocks that swap places one is kept and the other written
 anew (with its markers). A list is one block: editing one item rewrites the list, with its
