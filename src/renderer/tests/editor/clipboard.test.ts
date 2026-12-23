@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Editor } from '@tiptap/core';
 import { looksLikeMarkdown, MarkdownClipboard } from '@renderer/editor/extensions/clipboard';
-import { detectPastedCode } from '@renderer/editor/extensions/pasted-code';
 import { createDocumentExtensions } from '@renderer/editor/markdown';
 
 let editor: Editor;
@@ -207,145 +206,19 @@ describe('pasting several lines into a list', () => {
   });
 });
 
-describe('pasting code as plain text', () => {
-  const TRACE = [
-    "TypeError: Cannot read properties of undefined (reading 'id')",
-    '    at getUser (/app/src/users.js:42:17)',
-    '    at async handler (/app/src/routes.js:10:3)',
-  ].join('\n');
-
-  it('pastes a stack trace as a code block', () => {
-    load('');
-    paste({ 'text/plain': TRACE });
-    expect(editor.getMarkdown()).toBe('```\n' + TRACE + '\n```');
-  });
-
-  it('pastes JSON as a json code block', () => {
-    load('');
-    const json = '{\n  "name": "devbrain",\n  "tags": ["a", "b"]\n}';
-    paste({ 'text/plain': json + '\n' });
-    expect(editor.getMarkdown()).toBe('```json\n' + json + '\n```');
-  });
-
-  it('pastes a shell session as a code block, its ">" lines no quote', () => {
-    load('');
-    const session = '$ npm test\n\n> devbrain@1.0.0 test\n> vitest run';
-    paste({ 'text/plain': session });
-    expect(editor.getMarkdown()).toBe('```\n' + session + '\n```');
-  });
-
-  it('puts the block in the list item the caret is in', () => {
-    load('- item');
-    caretAfter('item');
-    paste({ 'text/plain': 'const a = 1;\nconst b = 2;' });
-    expect(editor.getMarkdown()).toBe('- item\n  ```\n  const a = 1;\n  const b = 2;\n  ```');
-  });
-
-  it('keeps a pasted fence a block, in the middle of a line too', () => {
+describe('pasting a fence', () => {
+  it('keeps it a block, in the middle of a line too', () => {
     load('Before after');
     editor.commands.setTextSelection(8);
     paste({ 'text/plain': '```ts\nconst a = 1;\n```' });
     expect(editor.getMarkdown()).toBe('Before\n\n```ts\nconst a = 1;\n```\n\nafter');
   });
 
-  it('still reads markdown as markdown, a fence around code included', () => {
-    load('');
-    const markdown = '## Trace\n\n```\n' + TRACE + '\n```';
-    paste({ 'text/plain': markdown });
-    expect(editor.getMarkdown()).toBe(markdown);
-  });
-
-  it('keeps prose with line breaks as paragraphs', () => {
-    load('');
-    paste({ 'text/plain': 'Met Sam today.\nWe agreed to ship on Friday;\nmore soon.' });
-    expect(editor.getMarkdown()).toBe(
-      'Met Sam today.\n\nWe agreed to ship on Friday;\n\nmore soon.',
-    );
-  });
-
-  it('pastes code into a code block as text', () => {
-    load('```\nx\n```');
-    editor.commands.focus('end');
-    paste({ 'text/plain': '\n{\n  "a": 1\n}' });
-    expect(editor.getMarkdown()).toBe('```\nx\n{\n  "a": 1\n}\n```');
-  });
-});
-
-describe('detectPastedCode', () => {
-  const code: [name: string, text: string, language?: string][] = [
-    ['JSON object', '{\n  "a": 1,\n  "b": [1, 2]\n}', 'json'],
-    ['JSON array', '[\n  { "id": 1 },\n  { "id": 2 }\n]', 'json'],
-    [
-      'JavaScript stack trace',
-      'Error: boom\n    at run (/app/a.js:1:2)\n    at Object.<anonymous> (/app/b.js:3:4)',
-    ],
-    [
-      'Java stack trace',
-      'java.lang.NullPointerException\n\tat com.app.Main.run(Main.java:12)\n\tat com.app.Main.main(Main.java:5)',
-    ],
-    [
-      'Python traceback',
-      'Traceback (most recent call last):\n  File "app.py", line 3, in <module>\n    main()\n  File "app.py", line 2, in main\n    raise ValueError("no")\nValueError: no',
-    ],
-    ['shell session', '$ git status\nOn branch main\nnothing to commit, working tree clean'],
-    [
-      'log lines',
-      '2026-01-02 10:00:01 INFO Starting\n2026-01-02 10:00:02 WARN Slow query\n2026-01-02 10:00:03 ERROR Failed',
-    ],
-    ['levelled log lines', '[INFO] Building\n[INFO] Done\n[ERROR] Tests failed'],
-    ['statements', 'const a = 1;\nconst b = 2;'],
-    ['a function', 'function add(a, b) {\n  return a + b;\n}'],
-    ['Python', 'def add(a, b):\n    total = a + b\n    return total'],
-    [
-      'Python with a dunder, which markdown would embolden',
-      'class A:\n    def __init__(self):\n        self.x = 1\n        self.y = 2',
-    ],
-    ['an object literal that is not JSON', 'const user = {\n  name: "Sam",\n  roles: ["dev"],\n};'],
-    ['YAML', 'services:\n  web:\n    image: nginx\n    ports:\n      - "80:80"'],
-    ['HTML', '<ul>\n  <li>One</li>\n  <li>Two</li>\n</ul>'],
-    ['a script with # comments', '# build\nnpm run build;\nnpm test;\ncp -r dist out;'],
-    ['a template string with backticks', 'const a = `x`;\nconst b = `y`;'],
-    ['SQL', 'SELECT id, name\nFROM users\nWHERE id = 1;\nUPDATE users SET name = 1;\nCOMMIT;'],
-  ];
-  const prose: [name: string, text: string][] = [
-    ['a sentence', 'Just a sentence.'],
-    ['one line of code', 'const a = 1;'],
-    ['one line of JSON', '{"a": 1}'],
-    ['lines of prose', 'Met Sam today.\nWe agreed to ship on Friday.\nMore soon.'],
-    ['prose with a semicolon', 'Done for today;\nmore tomorrow.'],
-    ['plain list lines', 'one\ntwo\nthree'],
-    ['labelled lines', 'Owner: Sam\nDue: Friday'],
-    ['an indented outline', 'Shopping:\n  milk\n  eggs\n  bread'],
-    ['a poem', 'Roses are red,\n  violets are blue,\nsugar is sweet'],
-    ['an address', 'Sam Smith\n12 High Street\nLondon'],
-    ['dated notes', '2026-01-02 met Sam\n2026-01-03 called the bank'],
-    ['a question and answer', 'Why (really)?\nBecause it works (mostly).'],
-    ['prose after "for example:"', 'for example:\nthe first thing\nthe second thing'],
-    ['an email', 'Hi Sam,\n\nThanks for the notes.\n\nBest,\nAlex'],
-  ];
-  // markdown the caller also sees block signs in (looksLikeMarkdown): it stays markdown
-  const markdown: [name: string, text: string][] = [
-    ['a nested list', '- one\n  - two\n  - three\n- four'],
-    ['a list of settings', '# Config\n\n- name: web\n- port: 80\n- debug: true'],
-    ['a heading and prose', '# Plan\n\nShip it on Friday.\nThen rest.'],
-    ['a numbered list', '1. Install\n2. Run `npm ci`\n3. Done'],
-    ['a quote', '> One line;\n> another line.'],
-    ['a table', '| Step | Owner |\n| ---- | ----- |\n| One  | Sam   |'],
-  ];
-
-  it.each(code)('reads %s as code', (_name, text, language) => {
-    const blocks = /^ {0,3}(?:#{1,6}|[-*+]|>)[ \t]+\S/m.test(text);
-    expect(detectPastedCode(text, { markdownBlocks: blocks })).toEqual({
-      language: language ?? null,
-    });
-  });
-
-  it.each(prose)('leaves %s as text', (_name, text) => {
-    expect(detectPastedCode(text)).toBeNull();
-  });
-
-  it.each(markdown)('leaves %s to markdown', (_name, text) => {
-    expect(detectPastedCode(text, { markdownBlocks: true })).toBeNull();
+  it('puts the block in the list item the caret is in', () => {
+    load('- item');
+    caretAfter('item');
+    paste({ 'text/plain': '```\nconst a = 1;\n```' });
+    expect(editor.getMarkdown()).toBe('- item\n  ```\n  const a = 1;\n  ```');
   });
 });
 

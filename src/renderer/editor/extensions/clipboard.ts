@@ -3,7 +3,6 @@ import { Fragment, Slice, type Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { parseEntityUrl, type EntityLinkType } from '@common/entity-links';
-import { detectPastedCode } from './pasted-code';
 
 /**
  * Copy and paste in markdown, so notes move between DevBrain, GitHub, VS Code and chat apps intact.
@@ -13,8 +12,6 @@ import { detectPastedCode } from './pasted-code';
  * - Pasting plain text reads it as what it is, in this order:
  *   - an entity link's address alone (`devbrain://task/tsk_…`) is the link, its pill, labelled
  *     with the selected text when it is pasted over some;
- *   - several lines of code or logs (`detectPastedCode`: JSON, a stack trace, a shell session,
- *     lines shaped as code) are a code block, in `json` when they parse as it;
  *   - text that looks like markdown is read as markdown: headings, lists, tables, fences, quotes,
  *     links;
  *   - several lines pasted into a list item are an item each, in that list;
@@ -27,44 +24,20 @@ import { detectPastedCode } from './pasted-code';
  *   from many apps does, pastes the text.
  */
 
-// lines only markdown would write as blocks; with code's own signs the text may still be code
-// (`# a comment`, `- a: yaml list`), which detectPastedCode weighs
-const MARKDOWN_FENCE = /^ {0,3}(?:```|~~~)/m;
-const MARKDOWN_BLOCKS = [
+// lines and spans that only markdown would write; one is enough to read the text as markdown
+const MARKDOWN_SIGNS = [
   /^ {0,3}#{1,6}[ \t]+\S/m, // a heading
   /^ {0,3}(?:[-*+]|\d{1,9}[.)])[ \t]+\S/m, // a list item
+  /^ {0,3}(?:```|~~~)/m, // a code fence
   /^ {0,3}>[ \t]?\S/m, // a quote
   /^ {0,3}\|?.*\|.*\n {0,3}\|?[ \t]*:?-{3,}/m, // a table: a row over its delimiter row
-];
-// spans only markdown would write, though code holds them too (`__init__`, a template string)
-const MARKDOWN_SPANS = [
   /\[[^\]\n]+\]\([^)\s]+\)/, // a link
   /(?:\*\*|__)\S[^\n]*?\S?(?:\*\*|__)/, // bold
   /`[^`\n]+`/, // inline code
 ];
 
-// one sign is enough to read the text as markdown
 export function looksLikeMarkdown(text: string): boolean {
-  return (
-    MARKDOWN_FENCE.test(text) ||
-    MARKDOWN_BLOCKS.some((sign) => sign.test(text)) ||
-    MARKDOWN_SPANS.some((sign) => sign.test(text))
-  );
-}
-
-// the code block pasted plain text is, if it is code: never when it has a fence, which says
-// where its code is itself
-function pastedCode(text: string): { code: string; language: string | null } | null {
-  if (MARKDOWN_FENCE.test(text)) return null;
-  const found = detectPastedCode(text, {
-    markdownBlocks: MARKDOWN_BLOCKS.some((sign) => sign.test(text)),
-  });
-  if (!found) return null;
-  const code = text
-    .replace(/\r\n?/g, '\n')
-    .replace(/^(?:[ \t]*\n)+/, '')
-    .replace(/\s+$/, '');
-  return { code, language: found.language };
+  return MARKDOWN_SIGNS.some((sign) => sign.test(text));
 }
 
 // the markdown as a slice that pastes like copied content: open at both ends, so a single line
@@ -93,7 +66,7 @@ const READ_AS_TEXT = undefined as unknown as Slice;
 
 const inCode = (view: EditorView) => Boolean(view.state.selection.$from.parent.type.spec.code);
 
-function codeBlockSlice(editor: Editor, text: string, language: string | null): Slice {
+function codeBlockSlice(editor: Editor, text: string, language: string): Slice {
   const block: ProseMirrorNode = editor.schema.nodes.codeBlock.create(
     { language: language === 'plaintext' ? null : language },
     text ? editor.schema.text(text) : undefined,
@@ -147,7 +120,7 @@ function listLinesSlice(view: EditorView, text: string): Slice | null {
   return new Slice(Fragment.from($from.node(-2).type.create(null, items)), 3, 3);
 }
 
-// A code block alone, read from plain text (code found by pastedCode, or one markdown fence):
+// A code block alone, read from plain text (one markdown fence):
 // ProseMirror opens what a text parser gives, which would pour the code into the paragraph at
 // the caret.
 function loneCodeBlock(slice: Slice): Slice | null {
@@ -204,8 +177,6 @@ export const MarkdownClipboard = Extension.create<MarkdownClipboardOptions>({
             if (plain || inCode(view)) return READ_AS_TEXT;
             const address = entityAddressSlice(view, text);
             if (address) return address;
-            const code = pastedCode(text);
-            if (code) return codeBlockSlice(editor, code.code, code.language);
             if (looksLikeMarkdown(text)) return markdownSlice(editor, text) ?? READ_AS_TEXT;
             return listLinesSlice(view, text) ?? READ_AS_TEXT;
           },
