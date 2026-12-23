@@ -62,13 +62,13 @@ function linkElement(view: EditorView, from: number, to: number): Element | null
   return element?.closest('a[href]') ?? null;
 }
 
-export function LinkBubble({
-  editor,
-  onOpenUrl,
-}: {
-  editor: Editor;
-  onOpenUrl?: (url: string) => void;
-}) {
+/**
+ * Which link the card shows for, if any: the one the pointer has rested on, else the one the
+ * caret has rested in, and none while the card is kept out of the way (the rules above).
+ * `close` closes it until the pointer or the caret next moves; `hold` and `release` are for the
+ * card itself, which stays open while the pointer is on it.
+ */
+function useLinkCardTarget(editor: Editor) {
   const state = useEditorState({
     editor,
     selector: ({ editor }) => ({
@@ -93,6 +93,13 @@ export function LinkBubble({
     setPointed(null);
     setRested(null);
     setDismissed(true);
+  }, []);
+
+  // the pointer on the link or the card holds it open; off both, it closes after a moment
+  const hold = useCallback(() => clearTimeout(closeTimer.current), []);
+  const release = useCallback(() => {
+    clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => setPointed(null), LINK_CARD_CLOSE_DELAY_MS);
   }, []);
 
   // typing closes it; the caret moving on its own lets the caret's card show again
@@ -120,10 +127,6 @@ export function LinkBubble({
     const dom = editor.view.dom;
     const linkUnder = (target: EventTarget | null) =>
       target instanceof Element && dom.contains(target) ? target.closest('a[href]') : null;
-    const leaveSoon = () => {
-      clearTimeout(closeTimer.current);
-      closeTimer.current = setTimeout(() => setPointed(null), LINK_CARD_CLOSE_DELAY_MS);
-    };
     const onOver = (event: MouseEvent) => {
       const element = linkUnder(event.target);
       // not while a selection is being dragged through it
@@ -138,7 +141,7 @@ export function LinkBubble({
       const element = linkUnder(event.target);
       if (!element || element === linkUnder(event.relatedTarget)) return;
       clearTimeout(openTimer.current);
-      leaveSoon();
+      release();
     };
     // a press starts a click or a drag: no card arrives under it
     const onDown = () => clearTimeout(openTimer.current);
@@ -152,7 +155,7 @@ export function LinkBubble({
       clearTimeout(openTimer.current);
       clearTimeout(closeTimer.current);
     };
-  }, [editor]);
+  }, [editor, release]);
 
   // the caret's card is for the link the caret rested in, while it is still in it
   const shown = state.blocked ? null : (pointed ?? (rested === state.caret ? rested : null));
@@ -175,6 +178,17 @@ export function LinkBubble({
     return () => dom.removeEventListener('keydown', onKeyDown, true);
   }, [editor, close]);
 
+  return { link, caret: state.caret, editable: state.editable, close, hold, release };
+}
+
+export function LinkBubble({
+  editor,
+  onOpenUrl,
+}: {
+  editor: Editor;
+  onOpenUrl?: (url: string) => void;
+}) {
+  const { link, caret, editable, close, hold, release } = useLinkCardTarget(editor);
   if (!link) return null;
 
   const { from, to } = link;
@@ -199,11 +213,8 @@ export function LinkBubble({
       }}
       // mouse events, as the text's own are: a pointer event here would come before the text's
       // mouseout, which would then close the card under the pointer
-      onMouseEnter={() => clearTimeout(closeTimer.current)}
-      onMouseLeave={() => {
-        clearTimeout(closeTimer.current);
-        closeTimer.current = setTimeout(() => setPointed(null), LINK_CARD_CLOSE_DELAY_MS);
-      }}
+      onMouseEnter={hold}
+      onMouseLeave={release}
     >
       <LinkCard
         href={link.href}
@@ -223,7 +234,7 @@ export function LinkBubble({
           close();
         }}
         onEdit={
-          state.editable
+          editable
             ? () => {
                 // the link editor reads the link under the caret: the caret goes into this one,
                 // unless it is there already (a link of one character is selected instead)
@@ -232,14 +243,14 @@ export function LinkBubble({
                 const edit = () => setLinkEditing(editor, true);
                 if (editor.isFocused) edit();
                 else editor.once('focus', () => setTimeout(edit));
-                if (state.caret === link.from) return;
+                if (caret === link.from) return;
                 const inside = link.to - link.from > 1 ? link.from + 1 : link;
                 editor.chain().focus().setTextSelection(inside).run();
               }
             : undefined
         }
         onRemove={
-          state.editable
+          editable
             ? () => {
                 // the caret stays where it was in the link, or goes to its end
                 const { selection } = editor.state;
