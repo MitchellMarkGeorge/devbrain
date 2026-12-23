@@ -40,6 +40,7 @@ const VALID_SETTINGS = {
       firstDayOfWeek: 'monday',
       defaultView: 'week',
       hideWeekends: false,
+      onlyScheduledTasks: false,
     },
   },
   state: { lastWorkspaceId: null },

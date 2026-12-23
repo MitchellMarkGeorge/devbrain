@@ -106,11 +106,13 @@ export function CalendarPage() {
   const layout = headerLayout(useWidth(toolbar));
 
   const options = rangeOptionsOf(settings, resolved.view);
-  // the workspace's own settings (the Filter's "Tasks", and Settings' "Only scheduled tasks")
+  // the workspace's own setting (the Filter's "Tasks") and every workspace's (Settings ›
+  // Calendar's "Only scheduled tasks")
   const workspace = useOpenWorkspace();
   const showTasks = workspace?.settings.calendar.showTasks ?? true;
   const { due: showDue, scheduled: showScheduled } = tasksShown(
-    workspace?.settings.calendar,
+    showTasks,
+    settings.calendar.onlyScheduledTasks,
     resolved.view,
   );
   const shown = visibleRange(resolved.view, resolved.date, options);

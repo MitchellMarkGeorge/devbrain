@@ -236,6 +236,17 @@ export function CalendarSettingsSection() {
           }
         />
         <SettingsRow
+          label="Only scheduled tasks"
+          description="Show a task only where you’ve scheduled time for it, not on the day it’s due."
+          control={
+            <SettingSwitch
+              label="Only scheduled tasks"
+              checked={calendar.onlyScheduledTasks}
+              onChange={(value) => set({ path: 'settings.calendar.onlyScheduledTasks', value })}
+            />
+          }
+        />
+        <SettingsRow
           label="Event length"
           description="Given to a new event."
           control={

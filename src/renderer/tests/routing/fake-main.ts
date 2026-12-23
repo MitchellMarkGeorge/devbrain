@@ -155,6 +155,7 @@ export class FakeMain {
     firstDayOfWeek: 'monday',
     defaultView: 'week',
     hideWeekends: false,
+    onlyScheduledTasks: false,
   };
   // each workspace's calendars and events; a workspace without any has one calendar naming it
   readonly calendarStores = new Map<WorkspaceId, FakeCalendar>();
@@ -209,7 +210,7 @@ export class FakeMain {
   }
 
   // the settings the pages read (the general group), as settings.get answers
-  private appSettings(): AppSettings {
+  appSettings(): AppSettings {
     return {
       theme: 'system',
       devBrainPath: '/brain',

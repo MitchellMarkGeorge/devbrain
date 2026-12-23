@@ -36,6 +36,7 @@ const SETTINGS: AppSettings = {
     firstDayOfWeek: 'monday',
     defaultView: 'week',
     hideWeekends: false,
+    onlyScheduledTasks: false,
   },
 };
 

@@ -505,11 +505,11 @@ describe('WorkspaceService — setSetting', () => {
   it("keeps one value in the folder's manifest, and sends updated", () => {
     const { service, info, changes } = setup();
     expect(service.getById(info.id).settings).toEqual({
-      calendar: { showTasks: true, onlyScheduledTasks: false },
+      calendar: { showTasks: true },
     });
     const updated = service.setSetting(info.id, 'calendar.showTasks', false);
     expect(updated.settings).toEqual({
-      calendar: { showTasks: false, onlyScheduledTasks: false },
+      calendar: { showTasks: false },
     });
     expect(readManifest(info.path)).toMatchObject({
       name: info.name,
@@ -521,7 +521,7 @@ describe('WorkspaceService — setSetting', () => {
 
   it('writes a group whole, and nothing when the value is unchanged', () => {
     const { service, info, changes } = setup();
-    service.setSetting(info.id, 'calendar', { showTasks: false, onlyScheduledTasks: true });
+    service.setSetting(info.id, 'calendar', { showTasks: false });
     expect(service.getById(info.id).settings.calendar.showTasks).toBe(false);
     const before = fsSync.statSync(manifestFile(info.path)).mtimeMs;
     service.setSetting(info.id, 'calendar.showTasks', false);
@@ -555,15 +555,19 @@ describe('WorkspaceService — setSetting', () => {
     // a group without a value added since, and a wrong value
     fsSync.writeFileSync(file, JSON.stringify({ ...manifest, settings: { calendar: {} } }));
     expect(service.getById(info.id).settings).toEqual({
-      calendar: { showTasks: true, onlyScheduledTasks: false },
+      calendar: { showTasks: true },
     });
-    // written before "Only scheduled": its value is the default, the one it has is kept
+    // written while "Only scheduled" was the workspace's: it is the settings file's now, and the
+    // manifest's value is left out, the one still its own kept
     fsSync.writeFileSync(
       file,
-      JSON.stringify({ ...manifest, settings: { calendar: { showTasks: false } } }),
+      JSON.stringify({
+        ...manifest,
+        settings: { calendar: { showTasks: false, onlyScheduledTasks: true } },
+      }),
     );
     expect(service.getById(info.id).settings).toEqual({
-      calendar: { showTasks: false, onlyScheduledTasks: false },
+      calendar: { showTasks: false },
     });
     fsSync.writeFileSync(
       file,

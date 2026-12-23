@@ -248,7 +248,7 @@ export function filterGroups(calendars: readonly Calendar[]): Calendar[][] {
  * scheduled for them), then Show all. Core keeps each calendar's visibility
  * (`calendars.setVisible`) and the workspace's own settings whether tasks show
  * (`workspace.setSetting`, `calendar.showTasks`), not the URL. Which of the tasks show ("Only
- * scheduled tasks") is set once, in Settings › General.
+ * scheduled tasks") is set once, in Settings › Calendar.
  */
 export function CalendarFilterMenu({
   calendars,

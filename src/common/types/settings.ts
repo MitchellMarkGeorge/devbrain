@@ -48,6 +48,9 @@ export const appSettingsSchema = z.object({
     defaultView: z.enum(['month', 'week', 'day']),
     // the week and month views show Monday to Friday only
     hideWeekends: z.boolean(),
+    // of the tasks, only the time scheduled for them is drawn: none on the day it is due, so the
+    // all-day row holds events alone (Settings › Calendar's "Only scheduled tasks")
+    onlyScheduledTasks: z.boolean(),
   }),
 });
 

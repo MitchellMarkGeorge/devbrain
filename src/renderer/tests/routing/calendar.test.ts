@@ -1265,19 +1265,27 @@ describe('the calendar page', () => {
     await eventually(() => expect(events('Refresh token rotation')).toHaveLength(1));
     expect(events('Write PKCE migration guide')).toHaveLength(1);
 
-    // the Filter shows or hides the tasks; which of them show is the workspace's, in Settings
+    // the Filter shows or hides the tasks; which of them show is set in Settings › Calendar
     click(byText(app.container, 'button', 'Filter'));
     const menu = () => document.querySelector<HTMLElement>('[data-testid="calendar-filter"]');
     await eventually(() => expect(menu()).not.toBeNull());
     expect(menu()!.textContent).not.toContain('Only scheduled');
     pressEscape(menu()!);
-    app.router.history.push(`/app/${WORK}/settings`);
+    main.routes.set('settings.set', (args) => {
+      expect(args.path).toBe('settings.calendar.onlyScheduledTasks');
+      main.calendarSettings = {
+        ...main.calendarSettings,
+        onlyScheduledTasks: args.value as boolean,
+      };
+      return [main.appSettings(), ['settings']];
+    });
+    app.router.history.push(`/app/${WORK}/settings/calendar`);
     const toggle = () => document.querySelector<HTMLElement>('[aria-label="Only scheduled tasks"]');
     await eventually(() => expect(toggle()).not.toBeNull());
     click(toggle());
     await eventually(() =>
-      expect(main.callsTo('workspace.setSetting').map((call) => call.input)).toEqual([
-        { path: 'calendar.onlyScheduledTasks', value: true },
+      expect(main.callsTo('settings.set').map((call) => call.input)).toEqual([
+        { path: 'settings.calendar.onlyScheduledTasks', value: true },
       ]),
     );
     await eventually(() => expect(toggle()!.getAttribute('aria-checked')).toBe('true'));
