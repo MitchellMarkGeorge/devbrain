@@ -195,6 +195,12 @@ describe('Tab', () => {
     expect(markdown()).toBe('- a\n- b');
   });
 
+  it('indents code in a to-do, rather than sinking the to-do', () => {
+    load('- [ ] a\n- [ ] b\n\n  ```\n  code\n  ```', 'code');
+    expect(press('Tab')).toBe(true);
+    expect(markdown()).toBe('- [ ] a\n- [ ] b\n  ```\n    code\n  ```');
+  });
+
   it('still goes to the next cell in a table', () => {
     load('| a | b |\n| - | - |\n| c | d |', 'a');
     expect(press('Tab')).toBe(true);

@@ -149,8 +149,13 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   every cell of it, and no merged cells, colours or widths. The slash menu's Table picks a size
   (`TableSizePicker`), and is left out in a cell, as a table can't hold another. How the
   controls are drawn is under "Table controls", below.
-- **Writing keys** (`extensions/writing-keys.ts`, registered after the menus so its keys come
-  before TipTap's, each standing aside while a `/` or `@` menu is open):
+- **Writing keys.** A node's own are on its extension, each extending TipTap's and keeping its
+  keys: the heading's in `extensions/heading.ts`, the lists' in `extensions/lists.ts`, the code
+  block's in `extensions/code-block.ts` (`DocumentCodeBlock`, listed after the lists and the table
+  in `createDocumentExtensions`: a later extension's keys are tried first, so Tab in code inside a
+  to-do indents the code). Those of no one node (Tab staying in the text, ↑ above a first block,
+  moving blocks, wrapping a selection) are `extensions/writing-keys.ts`, which `RichTextEditor`
+  registers after the menus and which stands aside while a `/` or `@` menu is open.
   - ⌫ at the start of a heading makes it a paragraph. A list item, a to-do, a quote and a callout
     already unwrap there (TipTap's list keymap and ProseMirror's lift), a nested item outdenting
     first.
