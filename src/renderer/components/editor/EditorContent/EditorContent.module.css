@@ -30,12 +30,33 @@
     pointer-events: none;
   }
 
+  /*
+   * The text's size is the component's `size`, held in variables the block rules read:
+   * `default` is 14px on a 20px line (a description, a sheet, a dialog), `reading` 15px on a 24px
+   * line (a note's page, read and written at length).
+   */
   .content {
+    --editor-text: var(--text-body);
+    --editor-leading: var(--text-body-leading);
+    /* between two list items, and between an item's text and the list nested in it */
+    --editor-item-gap: var(--space-1-5);
+    /* above and under a to-do's line */
+    --editor-todo-pad: var(--space-1);
+    --editor-list-indent: var(--space-5);
+    --editor-code: var(--text-sm);
     color: var(--foreground);
-    /* running text stays 14px; the UI around it is 13px (text-sm) */
-    font: var(--font-weight-normal) var(--text-body) / var(--text-body-leading) var(--font-sans);
+    /* running text is 14px at least; the UI around it is 13px (text-sm) */
+    font: var(--font-weight-normal) var(--editor-text) / var(--editor-leading) var(--font-sans);
     overflow-wrap: break-word;
     outline: none;
+  }
+  .reading {
+    --editor-text: var(--text-reading);
+    --editor-leading: var(--text-reading-leading);
+    --editor-item-gap: var(--space-1);
+    --editor-todo-pad: var(--space-0-5);
+    --editor-list-indent: var(--space-6);
+    --editor-code: var(--text-body);
   }
   .content :global(.ProseMirror) {
     outline: none;
@@ -43,10 +64,28 @@
   .content :where(p, ul, ol, blockquote, pre, hr, table) {
     margin: 0 0 var(--space-3);
   }
+
+  /*
+   * headings: 24, 20 and 17px, each about a fifth larger than the next, then the text's own size
+   * and 13px. The space above is larger than the space under, so a heading stands with what
+   * follows it; one straight under another keeps the blocks' 12px.
+   */
   .content :where(h1, h2, h3, h4, h5, h6) {
-    margin: var(--space-6) 0 var(--space-3);
+    margin: var(--space-6) 0 var(--space-2);
     color: var(--foreground-strong);
     font-weight: var(--font-weight-semibold);
+  }
+  .content :where(h1) {
+    margin-top: var(--space-8);
+  }
+  .content :where(h3) {
+    margin: var(--space-5) 0 var(--space-1);
+  }
+  .content :where(h4, h5, h6) {
+    margin: var(--space-4) 0 var(--space-1);
+  }
+  .content :where(h1, h2, h3, h4, h5) + :where(h2, h3, h4, h5, h6) {
+    margin-top: var(--space-3);
   }
   .content :where(h1, h2, h3, h4, h5, h6):first-child {
     margin-top: 0;
@@ -54,30 +93,69 @@
   .content h1 {
     font-size: var(--text-2xl);
     line-height: var(--text-2xl-leading);
+    letter-spacing: -0.01em;
   }
   .content h2 {
     font-size: var(--text-xl);
     line-height: var(--text-xl-leading);
   }
   .content h3 {
-    font-size: var(--text-base);
-    line-height: var(--text-base-leading);
+    font-size: var(--text-editor-h3);
+    line-height: var(--text-editor-h3-leading);
   }
-  .content :where(h4, h5, h6) {
-    font-size: var(--text-body);
-    line-height: var(--text-body-leading);
+  .content h4 {
+    font-size: var(--editor-text);
+    line-height: var(--editor-leading);
   }
+  .content :where(h5, h6) {
+    font-size: var(--text-sm);
+    line-height: var(--text-sm-leading);
+  }
+  .content h6 {
+    color: var(--muted-foreground);
+  }
+
+  /*
+   * lists: items a few pixels apart, and the same under an item's text when something follows it
+   * in the item (a nested list, a second paragraph), so a nested list reads as part of its item
+   */
   .content :where(ul, ol) {
-    padding-left: 20px;
+    padding-left: var(--editor-list-indent);
   }
   .content li + li {
-    margin-top: var(--space-1-5);
+    margin-top: var(--editor-item-gap);
   }
   .content li p {
     margin: 0;
   }
+  .content li p:not(:last-child) {
+    margin-bottom: var(--editor-item-gap);
+  }
+  .content li :where(ul, ol, pre, blockquote):last-child {
+    margin-bottom: 0;
+  }
+  /* numbered lists by depth: 1. a. i., then again. Only how they are drawn: the note keeps digits */
+  .content :where(ol) {
+    list-style-type: decimal;
+  }
+  .content :where(ol ol) {
+    list-style-type: lower-alpha;
+  }
+  .content :where(ol ol ol) {
+    list-style-type: lower-roman;
+  }
+  .content :where(ol ol ol ol) {
+    list-style-type: decimal;
+  }
+  .content :where(ol ol ol ol ol) {
+    list-style-type: lower-alpha;
+  }
+  .content :where(ol ol ol ol ol ol) {
+    list-style-type: lower-roman;
+  }
   .content li::marker {
     color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
   }
   .content a {
     color: var(--foreground-strong);
@@ -99,7 +177,7 @@
     background: var(--item-hover);
     color: inherit;
   }
-  /* inline code: mono on `item-hover`, 13px in the line's height. (The `font` shorthand can't take
+  /* inline code: mono on `item-hover`, 13px in the line's height (14px in `reading` text). (The `font` shorthand can't take
      `inherit` for the line height, so the family and size are set apart.) */
   .content :not(pre) > code {
     padding: 1px var(--space-1);
@@ -107,7 +185,7 @@
     background: var(--item-hover);
     color: var(--foreground-strong);
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: var(--editor-code);
   }
   .content hr {
     height: 1px;
@@ -129,7 +207,7 @@
     display: flex;
     align-items: flex-start;
     gap: var(--space-2);
-    padding: var(--space-1) 0;
+    padding: var(--editor-todo-pad) 0;
   }
   .content ul[data-type='taskList'] > li > [data-node-view-wrapper] {
     display: contents;
@@ -138,7 +216,8 @@
   .content ul[data-type='taskList'] > li > [data-node-view-wrapper] > label {
     display: inline-flex;
     flex: none;
-    margin-top: 2px;
+    /* centred on the text's first line */
+    margin-top: calc((var(--editor-leading) - var(--check-size)) / 2);
   }
   .content ul[data-type='taskList'] > li > div,
   .content ul[data-type='taskList'] > li > [data-node-view-wrapper] > div {
@@ -337,12 +416,13 @@
     border-top-color: var(--foreground);
   }
 
-  /* an empty block's hint: "Press / for commands…", "Heading 2". A truly empty element gets a
-     zero-width line so it keeps its height (Tiptap's empty blocks hold a <br> already). */
-  .content :is(p, h1, h2, h3):empty::after {
+  /* an empty block's hint: "Press / for commands…", "Heading 2", in the block's own type. A truly
+     empty element gets a zero-width line so it keeps its height (Tiptap's empty blocks hold a
+     <br> already). */
+  .content :is(p, h1, h2, h3, h4, h5, h6):empty::after {
     content: '\200b';
   }
-  .content :is(p, h1, h2, h3):is(:global(.is-empty), :empty)[data-placeholder]::before {
+  .content :is(p, h1, h2, h3, h4, h5, h6):is(:global(.is-empty), :empty)[data-placeholder]::before {
     content: attr(data-placeholder);
     float: left;
     height: 0;

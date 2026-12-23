@@ -8,6 +8,13 @@ import {
 import { cn } from '../../lib/cn';
 import styles from './EditorContent.module.css';
 
+export type EditorContentSize = 'default' | 'reading';
+
+export interface EditorContentProps extends ComponentPropsWithoutRef<'div'> {
+  /** `default`: 14px / 20px; `reading`: 15px / 24px, long-form text on a page of its own */
+  size?: EditorContentSize;
+}
+
 /**
  * The look of a note's blocks, for whichever editor library renders them: wrap the editor's
  * content element in it (or pass `editorContentClassName` to the library). It styles the HTML the
@@ -31,12 +38,23 @@ import styles from './EditorContent.module.css';
  * - the selection: `::selection`, or a `span[data-selection]` for pictures
  * - placeholders: an empty block with `data-placeholder` shows it ("Press / for commands…"),
  *   on `.is-empty` (Tiptap) or `:empty`
+ *
+ * `size` is the text's: `default`, 14px on a 20px line, for text that is one part of something
+ * (a description, a sheet, a dialog); `reading`, 15px on a 24px line, where the text is the page
+ * (a note's). The page chooses it; nothing outside styles the text's size.
  */
-export const EditorContent = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<'div'>>(
-  function EditorContent({ className, ...props }, ref) {
-    return <div ref={ref} className={cn(styles.content, className)} {...props} />;
-  },
-);
+export const EditorContent = forwardRef<HTMLDivElement, EditorContentProps>(function EditorContent(
+  { size = 'default', className, ...props },
+  ref,
+) {
+  return (
+    <div
+      ref={ref}
+      className={cn(styles.content, size === 'reading' && styles.reading, className)}
+      {...props}
+    />
+  );
+});
 
 /** The class `EditorContent` puts on its element, for a library that takes a class name. */
 export const editorContentClassName = styles.content;

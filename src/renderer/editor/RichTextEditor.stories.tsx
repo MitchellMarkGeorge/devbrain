@@ -78,14 +78,55 @@ const heading = {
   font: 'var(--font-weight-medium) var(--text-xs) / var(--text-xs-leading) var(--font-sans)',
 } as const;
 
+const OUTLINE = `# Rollout plan
+
+The migration runs in three stages, each behind its own flag.
+
+## Stage one
+
+Dual-write to both stores while reads stay on the old one.
+
+### Checks
+
+Row counts match within a minute of each write.
+
+#### Owners
+
+Platform owns the flag; each service owns its backfill.
+
+##### Later
+
+Drop the old columns once a release has shipped without them.
+
+###### Archive
+
+Notes from the first attempt.
+
+1. Prepare
+   1. Snapshot the database
+      1. Verify the checksum
+      2. Copy it off the host
+   2. Announce the window
+2. Migrate
+   1. Run the backfill
+   2. Compare the counts
+3. Clean up
+
+- Risks
+  - Long locks on the events table
+    - Mitigated by batching
+- Open questions
+`;
+
 interface PlaygroundProps {
   initial: string;
   editable?: boolean;
   label?: string;
+  size?: 'default' | 'reading';
 }
 
 // the editor with what it saves and what it opened beside it
-function Playground({ initial, editable = true, label = 'Note' }: PlaygroundProps) {
+function Playground({ initial, editable = true, label = 'Note', size }: PlaygroundProps) {
   const [value, setValue] = useState(initial);
   const [saves, setSaves] = useState(0);
   const [opened, setOpened] = useState<string[]>([]);
@@ -115,6 +156,7 @@ function Playground({ initial, editable = true, label = 'Note' }: PlaygroundProp
           label={label}
           initialValue={initial}
           editable={editable}
+          size={size}
           onChange={(markdown) => {
             setValue(markdown);
             setSaves((count) => count + 1);
@@ -150,7 +192,13 @@ type Story = StoryObj<typeof meta>;
  */
 export const Note: Story = { args: { initial: NOTE } };
 
-/** A new note: the placeholder; "/" opens the slash menu, "@" searches the stand-in workspace */
+/** `size="reading"`: the same note as its page shows it, 15px on a 24px line */
+export const Reading: Story = { args: { initial: NOTE, size: 'reading' } };
+
+/** Headings one to six over text, and lists three deep: numbered 1., a., i. by depth */
+export const HeadingsAndLists: Story = { args: { initial: OUTLINE, size: 'reading' } };
+
+/** A new note: the placeholder; an empty heading says "Heading 2". "/" opens the slash menu, "@" searches the stand-in workspace */
 export const Empty: Story = { args: { initial: '' } };
 
 /**
