@@ -79,7 +79,7 @@ function emptyBodyParagraphAt($pos: ResolvedPos) {
   const body = $pos.depth > 1 ? $pos.node(-1) : null;
   if (body?.type.name !== 'detailsContent') return null;
   if ($pos.parent.type.name !== 'paragraph' || $pos.parent.childCount > 0) return null;
-  return { body, index: $pos.index(-1), pos: $pos.before(), sectionEnd: $pos.after(-2) };
+  return { body, pos: $pos.before() };
 }
 
 // ↵ in a summary goes to the body: it opens a closed section and puts the caret on an empty first
@@ -95,20 +95,6 @@ function enterBody(editor: Editor): boolean {
     tr.insert(at.bodyPos + 1, state.schema.nodes.paragraph.create());
   }
   tr.setSelection(TextSelection.create(tr.doc, at.bodyPos + 2));
-  view.dispatch(tr.scrollIntoView());
-  return true;
-}
-
-// ↵ on the body's empty last line leaves the section for a new line under it. The line is taken
-// out of the body unless it is the body's only one, which a section always has.
-function leaveBody(editor: Editor): boolean {
-  const { state, view } = editor;
-  if (!state.selection.empty) return false;
-  const at = emptyBodyParagraphAt(state.selection.$from);
-  if (!at || at.index !== at.body.childCount - 1) return false;
-  const tr = state.tr.insert(at.sectionEnd, state.schema.nodes.paragraph.create());
-  tr.setSelection(TextSelection.create(tr.doc, at.sectionEnd + 1));
-  if (at.body.childCount > 1) tr.delete(at.pos, at.pos + 2);
   view.dispatch(tr.scrollIntoView());
   return true;
 }
@@ -198,12 +184,11 @@ function summaryPlaceholders(editor: Editor): Plugin {
  * must not play as a fold each time a note is shown.
  *
  * Writing in one: a new section starts open with the caret in its summary; ↵ there goes to the
- * body (`enterBody`); ↵ on the body's empty last line leaves the section (`leaveBody`); ⌫ at the
- * body's start goes back to the summary (`backToSummary`). The arrow keys past a closed section
- * are Tiptap's.
+ * body (`enterBody`); ⌫ at the body's start goes back to the summary (`backToSummary`). Leaving the
+ * section with ↵ on the body's empty last line, and the arrow keys past a closed one, are Tiptap's.
  */
 export const DocumentDetails = Details.extend({
-  // before the keys of the blocks a body holds, and Tiptap's own ↵ for a body
+  // before the keys of the blocks a body holds
   priority: 150,
 
   addCommands() {
@@ -224,7 +209,7 @@ export const DocumentDetails = Details.extend({
     const parent = this.parent?.() ?? {};
     return {
       ...parent,
-      Enter: ({ editor }) => enterBody(editor) || leaveBody(editor),
+      Enter: ({ editor }) => enterBody(editor),
       Backspace: (props) => backToSummary(props.editor) || (parent.Backspace?.(props) ?? false),
     };
   },
