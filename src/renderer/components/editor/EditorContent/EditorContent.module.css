@@ -45,25 +45,13 @@
   }
 
   /*
-   * headings: 24, 20 and 16px, then the text's own size. The space above is larger than the space under, so a heading stands with what
-   * follows it; one straight under another keeps the blocks' 12px.
+   * headings: 24, 20 and 16px, then the text's own size. 24px above each and 8px under, less than
+   * the 12px between blocks, so a heading stands with what follows it.
    */
   .content :where(h1, h2, h3, h4, h5, h6) {
     margin: var(--space-6) 0 var(--space-2);
     color: var(--foreground-strong);
     font-weight: var(--font-weight-semibold);
-  }
-  .content :where(h1) {
-    margin-top: var(--space-8);
-  }
-  .content :where(h3) {
-    margin: var(--space-5) 0 var(--space-1);
-  }
-  .content :where(h4, h5, h6) {
-    margin: var(--space-4) 0 var(--space-1);
-  }
-  .content :where(h1, h2, h3, h4, h5) + :where(h2, h3, h4, h5, h6) {
-    margin-top: var(--space-3);
   }
   .content :where(h1, h2, h3, h4, h5, h6):first-child {
     margin-top: 0;
