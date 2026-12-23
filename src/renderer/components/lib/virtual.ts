@@ -111,19 +111,19 @@ export function paddingBefore(items: readonly VirtualItem[]): number {
 }
 
 /**
- * How far a drawn heading's group goes on below where the heading sits in the flow: what a
- * `StickyHeading` has to stick within. `position` is the heading's place among the drawn `items`,
- * and `all` every item of the list, drawn or not (the virtualizer's `measurementsCache`). A heading
- * kept from further up sits just above the first drawn row, so its runway starts there.
+ * The drawn rows of a grouped list, split at each heading: a heading, then the rows drawn under
+ * it. The list draws each in a box of its own, which is what its heading sticks within, so the
+ * heading leaves with its group, ahead of the next one, and is never slid over. Rows ahead of the
+ * first heading (a list with no groups) come as a run of their own.
  */
-export function headingRunway(
+export function drawnGroups(
   items: readonly VirtualItem[],
-  position: number,
-  headingIndexes: readonly number[],
-  all: readonly VirtualItem[],
-): number {
-  const heading = items[position];
-  const next = headingIndexes.find((index) => index > heading.index);
-  const end = next === undefined ? all[all.length - 1]?.end : all[next]?.start;
-  return Math.max(0, (end ?? heading.end) - (items[position + 1]?.start ?? heading.end));
+  isHeading: (index: number) => boolean,
+): VirtualItem[][] {
+  const groups: VirtualItem[][] = [];
+  for (const item of items) {
+    if (groups.length === 0 || isHeading(item.index)) groups.push([item]);
+    else groups[groups.length - 1].push(item);
+  }
+  return groups;
 }
