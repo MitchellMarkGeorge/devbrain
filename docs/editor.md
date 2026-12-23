@@ -431,8 +431,9 @@ the layer no longer has:
   side do: blank lines end no list, so they read as one. A bullet list and a to-do list that far
   apart do too.
 - **An address made a link as it is typed or pasted is written bare** (`https://…`), as one read
-  from a file is; it was `[https://…](https://…)`. `SafeLink` gives the mark `form: 'bare'` when
-  a link is put on text that is its own address. It is written in full, as before, once its text
+  from a file is; it was `[https://…](https://…)`. A link made in the editor has
+  `form: 'bare'` (the attribute's default in `SafeLink`; reading a file sets the form it was
+  written in). It is written in full, as before, once its text
   is no longer its address, and wherever a bare address would not read back as that link: when it
   ends with punctuation or a bracket a bare address gives up, or text follows it with no space
   between (`readsAsBareUrl`, `extensions/safe-link.ts`). That check holds for a bare address read

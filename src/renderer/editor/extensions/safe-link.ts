@@ -1,6 +1,4 @@
 import Link from '@tiptap/extension-link';
-import { Plugin, PluginKey } from '@tiptap/pm/state';
-import { AddMarkStep } from '@tiptap/pm/transform';
 import { safeExternalUrl } from '@common/safe-url';
 import type { MarkdownRule } from '../markdown/types';
 
@@ -41,49 +39,12 @@ export const SafeLink = Link.extend({
   addAttributes() {
     return {
       ...this.parent!(),
-      form: { default: 'inline', rendered: false },
+      // How the link is written. Reading a file sets the form it was written in; a link made in
+      // the editor has the default, so an address typed or pasted (TipTap's autolink and paste
+      // rule make the mark with an href alone) is written bare. `render` writes `[text](url)`
+      // whenever the text is not the address, so a link with text of its own is unchanged.
+      form: { default: 'bare', rendered: false },
     };
-  },
-
-  // A link put on text that is its own address (TipTap's autolink and its paste rule, which make
-  // the mark with an href alone) takes the bare form: every link made in the editor is added by
-  // an AddMarkStep, and a document that is loaded never is. A link with text of its own (the
-  // link toolbar's, a URL pasted over a selection, `[text](url)` typed) keeps the default.
-  addProseMirrorPlugins() {
-    const type = this.type;
-    return [
-      ...(this.parent?.() ?? []),
-      new Plugin({
-        key: new PluginKey('bareLinkForm'),
-        appendTransaction: (transactions, _oldState, newState) => {
-          const tr = newState.tr;
-          for (const transaction of transactions) {
-            if (!transaction.docChanged) continue;
-            transaction.steps.forEach((step, index) => {
-              if (!(step instanceof AddMarkStep) || step.mark.type !== type) return;
-              const { href, title, form } = step.mark.attrs as Record<string, unknown>;
-              if (form !== 'inline' || title || typeof href !== 'string') return;
-              // where the step's range is now, after the steps and transactions that followed
-              let from = transaction.mapping.slice(index + 1).map(step.from, 1);
-              let to = transaction.mapping.slice(index + 1).map(step.to, -1);
-              for (const later of transactions.slice(transactions.indexOf(transaction) + 1)) {
-                from = later.mapping.map(from, 1);
-                to = later.mapping.map(to, -1);
-              }
-              if (from >= to || to > newState.doc.content.size) return;
-              if (newState.doc.textBetween(from, to) !== href) return;
-              if (!newState.doc.rangeHasMark(from, to, type)) return;
-              let whole = true;
-              newState.doc.nodesBetween(from, to, (node) => {
-                if (node.isText && !step.mark.isInSet(node.marks)) whole = false;
-              });
-              if (whole) tr.addMark(from, to, type.create({ ...step.mark.attrs, form: 'bare' }));
-            });
-          }
-          return tr.steps.length > 0 ? tr : null;
-        },
-      }),
-    ];
   },
 
   renderHTML({ HTMLAttributes }) {
@@ -108,7 +69,7 @@ export const safeLinkMarkdown: MarkdownRule = {
   render(node, helpers, ctx) {
     const href: string = node.attrs?.href ?? '';
     const title: string = node.attrs?.title ?? '';
-    const form: LinkForm = node.attrs?.form ?? 'inline';
+    const form: LinkForm = node.attrs?.form ?? 'bare';
     // a mark renders around a placeholder for its text; the text itself is in meta.markText
     const text = helpers.renderChildren(node);
     const markText: string | undefined = ctx.meta.markText;

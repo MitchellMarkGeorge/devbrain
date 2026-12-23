@@ -1580,7 +1580,6 @@ describe('links made as an address is typed or pasted', () => {
     const editor = editorWith('Read the docs');
     editor.commands.setTextSelection({ from: 10, to: 14 });
     editor.chain().extendMarkRange('link').setLink({ href: 'https://example.com' }).run();
-    expect(linkMarks(editor)).toMatchObject([{ href: 'https://example.com', form: 'inline' }]);
     expect(editor.getMarkdown()).toBe('Read the [docs](https://example.com)');
     // an address pasted over the selected word
     editor.commands.unsetLink();
