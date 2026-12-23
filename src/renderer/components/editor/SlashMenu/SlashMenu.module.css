@@ -64,10 +64,12 @@
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
-  /* above the items, outside their viewport: where the empty text would be, less the gap below */
+  /*
+   * Above the items, outside their viewport, so it has the viewport's 4px padding to make up: 12px
+   * and 10px put its text where the empty text is, and 4px below leaves the row's own gap.
+   */
   .note {
-    padding: calc(var(--space-1) + var(--space-2)) calc(var(--space-1) + var(--space-1-5))
-      var(--space-1);
+    padding: var(--space-3) var(--space-2-5) var(--space-1);
   }
 
   /* the slash menu with the table size picker beside it, while Table is highlighted */
