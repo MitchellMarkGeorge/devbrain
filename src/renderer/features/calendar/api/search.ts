@@ -87,10 +87,10 @@ export interface TasksShown {
 }
 
 /**
- * Which of the tasks a view draws, from the workspace's settings (the Filter's "Tasks" and "Only
- * scheduled"). With the tasks, a task is drawn on the day it is due, and the time scheduled for it
+ * Which of the tasks a view draws, from the workspace's settings (the Filter's "Tasks" and
+ * Settings' "Only scheduled tasks"). With the tasks, a task is drawn on the day it is due, and the time scheduled for it
  * on the week's and day's grid; the month has no grid, and shows a task on its due day only. With
- * "Only scheduled", no task is drawn on its due day: the time scheduled for it alone, on the grid
+ * "Only scheduled tasks", no task is drawn on its due day: the time scheduled for it alone, on the grid
  * or, in the month, as a line on its day.
  */
 export function tasksShown(

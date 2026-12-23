@@ -26,6 +26,7 @@ import { useSetSetting } from '../hooks/use-set-setting';
 import styles from './SettingsPage.module.css';
 import { useSettings } from '@renderer/shared/hooks/use-settings';
 import { useOpenWorkspace } from '@renderer/shared/hooks/use-open-workspace';
+import { useSetWorkspaceSetting } from '@renderer/shared/hooks/use-set-workspace-setting';
 
 type General = AppSettings['general'];
 
@@ -180,8 +181,34 @@ function DangerZone({ workspace }: { workspace: WorkspaceInfo }) {
 }
 
 /**
- * Settings › General, under Current workspace: the open workspace's name, colour and folder, and
- * deleting it (pages.md "Settings", General).
+ * Calendar, in the workspace's General: of its tasks, whether the calendar shows only the time
+ * scheduled for them (`calendar.onlyScheduledTasks`, kept in the workspace's manifest). Whether it
+ * shows tasks at all is the calendar's own Filter ("Tasks"), changed while looking at it.
+ */
+function WorkspaceCalendarSection({ workspace }: { workspace: WorkspaceInfo }) {
+  const setSetting = useSetWorkspaceSetting();
+  return (
+    <SettingsSection title="Calendar">
+      <SettingsGroup>
+        <SettingsRow
+          label="Only scheduled tasks"
+          description="Show a task only where you’ve scheduled time for it, not on the day it’s due."
+          control={
+            <SettingSwitch
+              label="Only scheduled tasks"
+              checked={workspace.settings.calendar.onlyScheduledTasks}
+              onChange={(value) => void setSetting({ path: 'calendar.onlyScheduledTasks', value })}
+            />
+          }
+        />
+      </SettingsGroup>
+    </SettingsSection>
+  );
+}
+
+/**
+ * Settings › General, under Current workspace: the open workspace's name, colour and folder, which
+ * of its tasks its calendar shows, and deleting it (pages.md "Settings", General).
  */
 export function WorkspaceSettings() {
   const workspace = useOpenWorkspace();
@@ -189,6 +216,7 @@ export function WorkspaceSettings() {
   return (
     <>
       <WorkspaceSection workspace={workspace} />
+      <WorkspaceCalendarSection workspace={workspace} />
       <DangerZone workspace={workspace} />
     </>
   );

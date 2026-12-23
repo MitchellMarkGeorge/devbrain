@@ -228,11 +228,7 @@ export const EventCard: Story = {
         <CalendarCard
           glyph={<ColourBar color="green" height={16} />}
           title="Mitchell / Jesse 1:1"
-          when={
-            <>
-              Today, 10:30 AM – 11:00 AM · <b>In 1h 44m</b> · Every week on Monday
-            </>
-          }
+          when={['Today, 10:30 AM – 11:00 AM', <b key="soon">In 1h 44m</b>, 'Every week on Monday']}
           actions={
             <Button size="sm" icon={Meeting}>
               Join
@@ -281,7 +277,7 @@ export const TaskCard: Story = {
         <CalendarCard
           glyph={<StatusIcon status={TaskStatus.IN_PROGRESS} size={14} />}
           title="Refresh token rotation"
-          when={<>In progress · Due tomorrow · 2 hr scheduled</>}
+          when={['In progress', 'Due tomorrow', '2 hr scheduled']}
           actions={
             <>
               <Button size="sm" icon={Check}>

@@ -9,8 +9,8 @@ export const workspaceSettingsSchema = z.object({
   calendar: z.object({
     // tasks with a due date are drawn on that day, beside the events (the Filter's "Tasks")
     showTasks: z.boolean(),
-    // with the tasks, only the time scheduled for them: none on the day it is due (the Filter's
-    // "Only scheduled"), so the all-day row holds events alone
+    // with the tasks, only the time scheduled for them: none on the day it is due (Settings ›
+    // General's "Only scheduled tasks"), so the all-day row holds events alone
     onlyScheduledTasks: z.boolean(),
   }),
 });

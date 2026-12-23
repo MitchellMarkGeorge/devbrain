@@ -13,11 +13,12 @@ export interface CalendarCardProps extends Omit<ComponentPropsWithoutRef<'div'>,
   glyph: ReactNode;
   title: ReactNode;
   /**
-   * the line under the title: when, and how soon, for an event ("Today, 10:30 – 11:00 AM ·
-   * **In 1h 44m** · Every Monday"); a task's status, due date and time scheduled. A `<b>` in it
-   * is drawn in the today colour, or the overdue red with `data-tone="overdue"`
+   * the lines under the title, a paragraph each, one under the other: when, how soon and whether
+   * it repeats, for an event ("Today, 10:30 – 11:00 AM", "**In 1h 44m**", "Every Monday"); a
+   * task's status, due date and time scheduled. One that is null, false or '' is left out. A
+   * `<b>` in a line is drawn in the today colour, or the overdue red with `data-tone="overdue"`
    */
-  when?: ReactNode;
+  when?: readonly ReactNode[];
   /** the rows: `CalendarCardRow`s (who, the calendar, its task and note; a task's key, project…) */
   children?: ReactNode;
   /** the foot's actions at its start: Join; Mark done and Schedule */
@@ -48,7 +49,7 @@ export interface CalendarCardProps extends Omit<ComponentPropsWithoutRef<'div'>,
 
 /**
  * The card an event or a task on the calendar opens beside itself when clicked: a look, without
- * docking anything. Its glyph and title with its trash (when it can be removed) and ×; when; its rows; then its
+ * docking anything. Its glyph and title with its trash (when it can be removed) and ×; when, a line to each fact; its rows; then its
  * actions and "Open ↵". The page puts it in a `Popover` anchored to the block, which gives it the
  * overlay's glass and its movement.
  */
@@ -72,6 +73,7 @@ export const CalendarCard = forwardRef<HTMLDivElement, CalendarCardProps>(functi
 ) {
   const ownTitleId = useId();
   const titleId = titleIdProp ?? ownTitleId;
+  const lines = (when ?? []).filter((line) => line != null && line !== false && line !== '');
   return (
     <div
       ref={ref}
@@ -101,7 +103,13 @@ export const CalendarCard = forwardRef<HTMLDivElement, CalendarCardProps>(functi
             <IconButton icon={Close} label="Close" size="sm" onClick={onClose} />
           ))}
       </div>
-      {when != null && <div className={styles.when}>{when}</div>}
+      {lines.length > 0 && (
+        <div className={styles.when}>
+          {lines.map((line, index) => (
+            <p key={index}>{line}</p>
+          ))}
+        </div>
+      )}
       {children != null && <div className={styles.rows}>{children}</div>}
       {(actions != null || onOpen) && (
         <div className={styles.foot}>

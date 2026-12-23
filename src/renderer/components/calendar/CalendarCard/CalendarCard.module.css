@@ -33,11 +33,17 @@
     color: var(--foreground-strong);
     font: var(--font-weight-semibold) var(--text-body) / var(--text-body-leading) var(--font-sans);
   }
-  /* when: 12px in the secondary grey, how soon in the today colour */
+  /* when: its lines one under the other, 12px in the secondary grey, how soon in the today colour */
   .when {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-0-5);
     margin-top: calc(var(--space-1) * -1);
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  .when p {
+    margin: 0;
   }
   .when b,
   .when strong {

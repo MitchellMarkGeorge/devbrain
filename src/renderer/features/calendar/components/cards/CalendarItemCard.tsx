@@ -37,8 +37,8 @@ import { listedEvent } from '../../api/queries';
 import { scheduleWeekOf } from '../../lib/schedule-time';
 
 /**
- * What a card is open on: an event's occurrence as it was clicked, or a task (from its pill, the
- * time scheduled for it, or a row of "To schedule"), with the element it opens beside.
+ * What a card is open on: an event's occurrence as it was clicked, or a task (from its pill or
+ * the time scheduled for it), with the element it opens beside.
  */
 export type CardTarget =
   | {
@@ -222,18 +222,11 @@ function EventCardContent({
       onKeyDown={onKeyDown}
       glyph={<ColourBar color={color} height={16} />}
       title={event.title}
-      when={
-        <>
-          {whenText(target.start, target.end, target.allDay, format)}
-          {!ended && (
-            <>
-              {' · '}
-              {countdown.tone ? <b>{countdown.text}</b> : countdown.text}
-            </>
-          )}
-          {repeats && ` · ${repeats}`}
-        </>
-      }
+      when={[
+        whenText(target.start, target.end, target.allDay, format),
+        !ended && (countdown.tone ? <b>{countdown.text}</b> : countdown.text),
+        repeats,
+      ]}
       actions={
         event.meetingUrl && (
           <Button size="sm" icon={Meeting} onClick={() => openUrl({ url: event.meetingUrl! })}>
@@ -335,18 +328,11 @@ function TaskCardContent({
       onKeyDown={onKeyDown}
       glyph={<StatusIcon status={task.status} size={14} />}
       title={task.title}
-      when={
-        <>
-          {TASK_STATUS_LABELS[task.status]}
-          {due && (
-            <>
-              {' · Due '}
-              {tone ? <b data-tone={tone}>{lower(due)}</b> : lower(due)}
-            </>
-          )}
-          {scheduled > 0 && ` · ${durationText(scheduled)} scheduled`}
-        </>
-      }
+      when={[
+        TASK_STATUS_LABELS[task.status],
+        due && <>Due {tone ? <b data-tone={tone}>{lower(due)}</b> : lower(due)}</>,
+        scheduled > 0 && `${durationText(scheduled)} scheduled`,
+      ]}
       actions={
         <>
           {/* a synced task's status is its provider's: setting it here always fails */}

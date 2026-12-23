@@ -1102,14 +1102,48 @@ describe('the calendar page', () => {
     expect(list()!.textContent).toContain('Plan the offsite');
     expect(list()!.textContent).not.toContain('Audit the logs');
 
-    // a row opens the task's card, and the popover goes; the card's Open shows its sheet
+    // a row is there to be dragged: a click on one opens nothing, and the popover stays
     click(byText(list()!, 'li', 'Audit OAuth scopes'));
-    await eventually(() => expect(list()).toBeNull());
-    await eventually(() => expect(card()?.textContent).toContain('Audit OAuth scopes'));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(list()).not.toBeNull();
+    expect(card()).toBeNull();
     expect(search(app).get('sheet')).toBeNull();
-    click(byText(card()!, 'button', 'Open'));
-    await eventually(() => expect(search(app).get('sheet')).toBe('tsk_soon'));
-    await eventually(() => expect(card()).toBeNull());
+    expect(document.querySelector('[data-testid="schedule-time"]')).toBeNull();
+
+    // ↵ on it, from the keyboard, opens Schedule time for the task, and the popover goes
+    byText(list()!, 'li', 'Audit OAuth scopes')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
+    const dialog = () => document.querySelector<HTMLElement>('[data-testid="schedule-time"]');
+    await eventually(() => expect(dialog()).not.toBeNull());
+    await eventually(() => expect(list()).toBeNull());
+    await eventually(() =>
+      expect(dialog()!.querySelector('[data-testid="schedule-time-task"]')?.textContent).toBe(
+        'Audit OAuth scopes',
+      ),
+    );
+    expect(card()).toBeNull();
+  });
+
+  it('keeps the count on "To schedule" while another week’s tasks are read', async () => {
+    const tasks = new FakeTasks([fakeTask('tsk_soon', 'Audit OAuth scopes', {})]);
+    const main = mainWith(store(), tasks);
+    const app = startApp(main, { url: `/app/${WORK}/calendar` });
+    const button = () =>
+      app.container.querySelector<HTMLElement>('[data-testid="calendar-to-schedule-button"]');
+    await eventually(() => expect(button()?.textContent).toMatch(/^To schedule\d+$/));
+    const count = button()!.textContent;
+    // every frame until the later week's own list is in: the count never leaves the button
+    const seen = new Set<string | null | undefined>();
+    const watch = new MutationObserver(() => seen.add(button()?.textContent));
+    watch.observe(app.container, { childList: true, subtree: true, characterData: true });
+    const reads = main.callsTo('tasks.list').length;
+    click(document.querySelector('button[aria-label="Next week"]'));
+    await eventually(() => expect(main.callsTo('tasks.list').length).toBeGreaterThan(reads));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    watch.disconnect();
+    expect(button()!.textContent).toBe(count);
+    expect([...seen].filter((text) => text !== count)).toEqual([]);
   });
 
   it('has no "To schedule" in the month, which has no hours to drop on', async () => {
@@ -1212,7 +1246,7 @@ describe('the calendar page', () => {
     expect(eventEl('Design Review')).toBeDefined();
   });
 
-  it('shows only the time scheduled for tasks with "Only scheduled": none on its due day, in the week and the month', async () => {
+  it('shows only the time scheduled for tasks with Settings’ "Only scheduled tasks": none on its due day, in the week and the month', async () => {
     const tasks = new FakeTasks([
       fakeTask('tsk_refresh', 'Refresh token rotation', { dueDate: day(3) }),
       fakeTask('tsk_guide', 'Write PKCE migration guide', { dueDate: day(3) }),
@@ -1231,18 +1265,26 @@ describe('the calendar page', () => {
     await eventually(() => expect(events('Refresh token rotation')).toHaveLength(1));
     expect(events('Write PKCE migration guide')).toHaveLength(1);
 
+    // the Filter shows or hides the tasks; which of them show is the workspace's, in Settings
     click(byText(app.container, 'button', 'Filter'));
     const menu = () => document.querySelector<HTMLElement>('[data-testid="calendar-filter"]');
     await eventually(() => expect(menu()).not.toBeNull());
-    click(byText(menu()!, '[role="menuitemcheckbox"]', 'Only scheduled'));
+    expect(menu()!.textContent).not.toContain('Only scheduled');
+    pressEscape(menu()!);
+    app.router.history.push(`/app/${WORK}/settings`);
+    const toggle = () => document.querySelector<HTMLElement>('[aria-label="Only scheduled tasks"]');
+    await eventually(() => expect(toggle()).not.toBeNull());
+    click(toggle());
     await eventually(() =>
       expect(main.callsTo('workspace.setSetting').map((call) => call.input)).toEqual([
         { path: 'calendar.onlyScheduledTasks', value: true },
       ]),
     );
+    await eventually(() => expect(toggle()!.getAttribute('aria-checked')).toBe('true'));
+    app.router.history.back();
     // the task with no time leaves the all-day row; the time scheduled stays
-    await eventually(() => expect(events('Write PKCE migration guide')).toHaveLength(0));
-    expect(events('Refresh token rotation')).toHaveLength(1);
+    await eventually(() => expect(events('Refresh token rotation')).toHaveLength(1));
+    expect(events('Write PKCE migration guide')).toHaveLength(0);
     expect(eventEl('Design Review')).toBeDefined();
 
     // the month shows the scheduled time on its day, and still no task on its due day

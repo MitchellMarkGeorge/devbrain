@@ -106,10 +106,9 @@ export function CalendarPage() {
   const layout = headerLayout(useWidth(toolbar));
 
   const options = rangeOptionsOf(settings, resolved.view);
-  // the workspace's own settings (the Filter's "Tasks" and "Only scheduled")
+  // the workspace's own settings (the Filter's "Tasks", and Settings' "Only scheduled tasks")
   const workspace = useOpenWorkspace();
   const showTasks = workspace?.settings.calendar.showTasks ?? true;
-  const onlyScheduledTasks = workspace?.settings.calendar.onlyScheduledTasks ?? false;
   const { due: showDue, scheduled: showScheduled } = tasksShown(
     workspace?.settings.calendar,
     resolved.view,
@@ -304,19 +303,13 @@ export function CalendarPage() {
               view={resolved.view}
               calendars={calendars}
               showTasks={showTasks}
-              onlyScheduledTasks={onlyScheduledTasks}
               layout={layout}
               onViewChange={setView}
               onToday={today}
             >
               {/* the tasks waiting for time, dragged onto the grid, which only the week and day have */}
               {showScheduled && resolved.view !== 'month' && (
-                <ToSchedule
-                  shown={shown}
-                  view={resolved.view}
-                  compact={layout === 'compact'}
-                  onOpenTask={(id, anchor) => setCard({ kind: 'task', id, anchor })}
-                />
+                <ToSchedule shown={shown} view={resolved.view} compact={layout === 'compact'} />
               )}
             </CalendarHeaderEnd>
           }

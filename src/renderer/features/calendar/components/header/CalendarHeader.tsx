@@ -158,7 +158,6 @@ export function CalendarHeaderEnd({
   view,
   calendars,
   showTasks,
-  onlyScheduledTasks = false,
   layout = 'full',
   onViewChange,
   onToday,
@@ -170,8 +169,6 @@ export function CalendarHeaderEnd({
   calendars: readonly Calendar[];
   /** the workspace's "Tasks" filter: tasks are drawn on the day they're due */
   showTasks: boolean;
-  /** the workspace's "Only scheduled" filter: of the tasks, only the time scheduled for them */
-  onlyScheduledTasks?: boolean;
   layout?: CalendarHeaderLayout;
   onViewChange: (view: CalendarViewParam) => void;
   onToday: () => void;
@@ -183,7 +180,6 @@ export function CalendarHeaderEnd({
       <CalendarFilterMenu
         calendars={calendars}
         showTasks={showTasks}
-        onlyScheduledTasks={onlyScheduledTasks}
         display={layout === 'full' ? 'label' : 'icon'}
       />
       <DropdownMenu>
@@ -249,20 +245,18 @@ export function filterGroups(calendars: readonly Calendar[]): Calendar[][] {
  * while it shows, by
  * where it comes from ("On this Mac", "On this PC" or "On this computer" by platform, "Google
  * Calendar" with its account on the right), then Tasks (the tasks due each day and the time
- * scheduled for them) and Only scheduled (that time alone, so the all-day row holds events), then
- * Show all. Core keeps each calendar's visibility (`calendars.setVisible`) and the workspace's own
- * settings whether tasks show (`workspace.setSetting`, `calendar.showTasks` and
- * `calendar.onlyScheduledTasks`), not the URL.
+ * scheduled for them), then Show all. Core keeps each calendar's visibility
+ * (`calendars.setVisible`) and the workspace's own settings whether tasks show
+ * (`workspace.setSetting`, `calendar.showTasks`), not the URL. Which of the tasks show ("Only
+ * scheduled tasks") is set once, in Settings › General.
  */
 export function CalendarFilterMenu({
   calendars,
   showTasks,
-  onlyScheduledTasks = false,
   display = 'value',
 }: {
   calendars: readonly Calendar[];
   showTasks: boolean;
-  onlyScheduledTasks?: boolean;
   /** "Filter All calendars", "Filter", or the icon alone */
   display?: 'value' | 'label' | 'icon';
 }) {
@@ -275,12 +269,10 @@ export function CalendarFilterMenu({
   );
   const setSetting = useSetWorkspaceSetting();
   const setShowTasks = (value: boolean) => void setSetting({ path: 'calendar.showTasks', value });
-  const setOnlyScheduled = (value: boolean) =>
-    void setSetting({ path: 'calendar.onlyScheduledTasks', value });
   const groups = filterGroups(calendars);
   const listed = groups.flat();
   // something is hidden: the Filter draws pressed wherever its value doesn't show
-  const active = !showTasks || onlyScheduledTasks || listed.some((calendar) => !calendar.visible);
+  const active = !showTasks || listed.some((calendar) => !calendar.visible);
   const accountOf = (calendar: Calendar) =>
     integrations?.find((integration) =>
       integration.sources.some((source) => source.id === calendar.sourceId),
@@ -357,25 +349,12 @@ export function CalendarFilterMenu({
           >
             Tasks
           </DropdownMenuCheckboxItem>
-          {/* of the tasks, only their scheduled time: none on the day it's due */}
-          <DropdownMenuCheckboxItem
-            icon={<span aria-hidden />}
-            checked={onlyScheduledTasks}
-            disabled={!showTasks}
-            closeOnClick={false}
-            onCheckedChange={setOnlyScheduled}
-          >
-            Only scheduled
-          </DropdownMenuCheckboxItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          disabled={
-            showTasks && !onlyScheduledTasks && listed.every((calendar) => calendar.visible)
-          }
+          disabled={showTasks && listed.every((calendar) => calendar.visible)}
           onClick={() => {
             if (!showTasks) setShowTasks(true);
-            if (onlyScheduledTasks) setOnlyScheduled(false);
             for (const calendar of listed) {
               if (!calendar.visible) setVisible.mutate({ id: calendar.id, visible: true });
             }
