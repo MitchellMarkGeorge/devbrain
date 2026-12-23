@@ -158,14 +158,27 @@
     flex: 1;
     min-width: 0;
   }
-  /* a done to-do's own text: the scope stops at a list nested in it, whose items are done or not
-     themselves (a line drawn through the whole item would run through them too). `.content` is
-     in the rule, not the scope: CSS modules doesn't rename a class written there. */
-  @scope (ul[data-type='taskList'] > li[data-checked='true']) to (ul, ol) {
-    .content :scope :is(p, h1, h2, h3, h4, h5, h6, pre) {
-      color: var(--muted-foreground);
-      text-decoration: line-through;
-    }
+  /*
+   * A done to-do's own text is struck through and muted, not the lists nested in it: their items
+   * are done or not themselves. So the style goes on the blocks of the item's text, one by one,
+   * leaving out a nested list, rather than on the div around them all: a line drawn through that
+   * div would run through the nested items too, and a child can't take it off.
+   *
+   * Two selectors, since the text is at a different depth in each markup:
+   * - plain markup (a read-only render, the stories): li > div > the blocks. `div` is left out
+   *   with the lists so this one never matches the editor's inner div, below.
+   * - the editor's node view: li > wrapper > div > React's content div > the blocks.
+   */
+  .content ul[data-type='taskList'] > li[data-checked='true'] > div > :not(ul, ol, div),
+  .content
+    ul[data-type='taskList']
+    > li[data-checked='true']
+    > [data-node-view-wrapper]
+    > div
+    > [data-node-view-content-react]
+    > :not(ul, ol) {
+    color: var(--muted-foreground);
+    text-decoration: line-through;
   }
 
   /* code blocks: a `card` panel with the language as a quiet label */
