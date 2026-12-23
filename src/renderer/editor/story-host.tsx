@@ -4,7 +4,7 @@ import type { EditorEntity, EditorHost, EntityLinkPillProps } from './types';
 
 /**
  * A stand-in workspace for the editor in Storybook: these entities, searched by title by "@",
- * drawn by their pills, and added to by Turn into task. Every story's EditorHostProvider holds it
+ * drawn by their pills, and added to by Turn into task and the "@" menu's Create note. Every story's EditorHostProvider holds it
  * (.storybook/preview.tsx), so a component that shows an editor (a create dialog's description)
  * acts as in the app; a click on a pill or a link opens nothing.
  */
@@ -41,6 +41,12 @@ export const storyEditorHost: EditorHost = {
       (entity) =>
         (types as string[]).includes(entity.type) && entity.title.toLowerCase().includes(q),
     );
+  },
+  // the "@" menu's Create note: a note held only by the story, so its pill finds it
+  async createNote(title) {
+    const note: EditorEntity = { type: 'note', id: `nte_story${STORY_ENTITIES.length}`, title };
+    STORY_ENTITIES.push(note);
+    return note;
   },
   // Turn into task: a task held only by the story, so its pill finds it
   async createTask(title) {

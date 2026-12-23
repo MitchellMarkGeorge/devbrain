@@ -58,10 +58,16 @@
   .viewport {
     padding: var(--space-1);
   }
-  .empty {
+  .empty,
+  .note {
     padding: var(--space-2) var(--space-1-5);
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+  }
+  /* above the items, outside their viewport: where the empty text would be, less the gap below */
+  .note {
+    padding: calc(var(--space-1) + var(--space-2)) calc(var(--space-1) + var(--space-1-5))
+      var(--space-1);
   }
 
   /* the slash menu with the table size picker beside it, while Table is highlighted */

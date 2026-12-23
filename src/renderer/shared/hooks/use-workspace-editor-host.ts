@@ -28,7 +28,8 @@ import { originalStartToDate } from '@common/original-starts';
  * and a pill opens its entity where it lives (useOpenEntity; an event on its day, once its pill has
  * loaded it). A task made from text (Turn into task, only in an item's own text: `ownerId`) takes
  * the settings' default priority and due date, as the New task dialog does, and `newTaskOptions`'s
- * project and note. "/task" opens the New task dialog through `openNewTaskDialog`, with the same
+ * project and note. A note made from "@" (Create note, in an item's own text too) goes in that
+ * project. "/task" opens the New task dialog through `openNewTaskDialog`, with the same
  * project and note; without one there is no "/task". `ownerId` is the item whose text the editor
  * holds: "@" never offers it, as an item can't mention itself (core ignores such a link too).
  */
@@ -40,6 +41,7 @@ export function useWorkspaceEditorHost(): (options: EditorHostOptions) => Editor
     onError: useMutationErrorToast('Couldn’t open the link'),
   });
   const showError = useMutationErrorToast('Couldn’t create the task');
+  const showNoteError = useMutationErrorToast('Couldn’t create the note');
   // the "@" menu's quiet text on the right, in the app's date format
   const { formatDate, formatRelative } = useFormat();
   const openEntity = useOpenEntity();
@@ -161,12 +163,29 @@ export function useWorkspaceEditorHost(): (options: EditorHostOptions) => Editor
               }
             }
           : undefined,
+        // The "@" menu's Create note, in the page's project. As Turn into task, only in an item's
+        // own text: a create dialog can still be cancelled, which would leave a note nothing
+        // links to, and its project is not settled until it is saved.
+        createNote: ownerId
+          ? async (title: string): Promise<EditorEntity | null> => {
+              try {
+                const note = await ipc.notes.create.mutate({
+                  title,
+                  projectId: projectId ?? undefined,
+                });
+                return { type: 'note', id: note.id, title: note.title };
+              } catch (error) {
+                showNoteError(error);
+                return null;
+              }
+            }
+          : undefined,
         openNewTask: openNewTaskDialog
           ? (title?: string) => openNewTaskDialog({ defaults: { title, projectId, linkedNoteId } })
           : undefined,
       };
     },
-    [shared, queryClient, showError, formatDate, formatRelative],
+    [shared, queryClient, showError, showNoteError, formatDate, formatRelative],
   );
 }
 
