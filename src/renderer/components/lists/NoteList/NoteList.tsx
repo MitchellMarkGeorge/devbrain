@@ -1,4 +1,5 @@
 import {
+  Fragment,
   forwardRef,
   useCallback,
   useEffect,
@@ -16,9 +17,9 @@ import {
 import { defaultRangeExtractor, type Range } from '@tanstack/react-virtual';
 import type { NoteListItem } from '@common/types';
 import { cn } from '../../lib/cn';
-import { paddingBefore, useVirtualList } from '../../lib/virtual';
+import { drawnGroups, paddingBefore, useVirtualList } from '../../lib/virtual';
 import { SIZE, SPACING } from '@renderer/styles/tokens';
-import { rowWithFocus, useRangeSelection } from '../../lib/selection';
+import { rowWithFocus, useFocusFollowsRow, useRangeSelection } from '../../lib/selection';
 import { ScrollArea } from '../../ui/ScrollArea';
 import type { OpenableEntity } from '../../entities/EntityPill';
 import { NoteRow, type NoteRowData } from '../NoteRow';
@@ -196,9 +197,9 @@ function NoteListInner<Note extends NoteListRow>(
   const chosenId = indexOfId(wanted) >= 0 ? wanted : undefined;
   const focusedId = chosenId ?? notes[0]?.id;
 
-  // Every heading sticks to the top as it reaches it, the next one covering it. The heading of the
-  // group at the top of the view stays drawn, ahead of the drawn rows, so it stays stuck even once
-  // its own place has scrolled far above them (as `TaskList`'s)
+  // Every heading sticks to the top while its group is there, and leaves with it as the next one
+  // arrives. The heading of the group at the top of the view stays drawn, ahead of the drawn rows,
+  // so it stays stuck even once its own place has scrolled far above them.
   const rangeExtractor = useCallback(
     (range: Range) => {
       let active = -1;
@@ -308,12 +309,17 @@ function NoteListInner<Note extends NoteListRow>(
     };
   });
 
+  // a row that changes group is drawn anew in its new group's box: focus goes with it
+  const rowTookFocus = useFocusFollowsRow(rows);
+
   // tabbing into the list while its focused row is scrolled away brings that row back
   function handleFocus(event: FocusEvent<HTMLDivElement>) {
     onFocus?.(event);
+    rowTookFocus(event.target);
     if (event.target === event.currentTarget && focusedId) focusNote(focusedId);
   }
 
+  const isHeadingAt = (index: number) => entries[index]?.kind === 'heading';
   const items = virtualizer.getVirtualItems();
   const focusedDrawn = items.some((item) => entries[item.index]?.id === focusedId);
 
@@ -336,58 +342,68 @@ function NoteListInner<Note extends NoteListRow>(
         className={styles.rows}
         style={{ height: virtualizer.getTotalSize(), paddingTop: paddingBefore(items) }}
       >
-        {items.map((item) => {
-          const entry = entries[item.index];
-          if (!entry) return null;
-          if (entry.kind !== 'note') {
-            return (
-              <div
-                key={item.key}
-                ref={virtualizer.measureElement}
-                data-index={item.index}
-                role="row"
-                aria-rowindex={item.index + 1}
-                data-gap={entry.kind === 'heading' && !entry.first ? '' : undefined}
-                className={entry.kind === 'heading' ? styles.heading : styles.footer}
-              >
-                <div role="gridcell">
-                  {entry.kind === 'heading' ? entry.group.heading : entry.group.footer}
-                </div>
-              </div>
-            );
-          }
-          const { note } = entry;
-          const id = note.id;
-          const on = isSelectedAt(item.index);
-          return (
-            <ItemContextMenu
-              key={item.key}
-              menu={rowMenu?.(note)}
-              render={
-                <NoteRow
-                  ref={(el) => {
-                    virtualizer.measureElement(el);
-                    if (el) rows.current.set(id, el);
-                    else rows.current.delete(id);
-                  }}
+        {drawnGroups(items, isHeadingAt).map((group) => {
+          const drawn = group.map((item) => {
+            const entry = entries[item.index];
+            if (!entry) return null;
+            if (entry.kind !== 'note') {
+              return (
+                <div
+                  key={item.key}
+                  ref={virtualizer.measureElement}
                   data-index={item.index}
-                  data-note-id={id}
+                  role="row"
                   aria-rowindex={item.index + 1}
-                  note={note}
-                  tabIndex={id === focusedId ? 0 : -1}
-                  onFocus={() => {
-                    if (id !== chosenId) setFocused(id);
-                  }}
-                  selected={on}
-                  selecting={count > 0}
-                  joinPrev={on && isSelectedAt(item.index - 1)}
-                  joinNext={on && isSelectedAt(item.index + 1)}
-                  onSelect={(shift) => range.toggle(id, shift)}
-                  onOpen={onOpen && (() => onOpen(note))}
-                  onOpenEntity={onOpenEntity}
-                />
-              }
-            />
+                  data-gap={entry.kind === 'heading' && !entry.first ? '' : undefined}
+                  className={entry.kind === 'heading' ? styles.heading : styles.footer}
+                >
+                  <div role="gridcell">
+                    {entry.kind === 'heading' ? entry.group.heading : entry.group.footer}
+                  </div>
+                </div>
+              );
+            }
+            const { note } = entry;
+            const id = note.id;
+            const on = isSelectedAt(item.index);
+            return (
+              <ItemContextMenu
+                key={item.key}
+                menu={rowMenu?.(note)}
+                render={
+                  <NoteRow
+                    ref={(el) => {
+                      virtualizer.measureElement(el);
+                      if (el) rows.current.set(id, el);
+                      else rows.current.delete(id);
+                    }}
+                    data-index={item.index}
+                    data-note-id={id}
+                    aria-rowindex={item.index + 1}
+                    note={note}
+                    tabIndex={id === focusedId ? 0 : -1}
+                    onFocus={() => {
+                      if (id !== chosenId) setFocused(id);
+                    }}
+                    selected={on}
+                    selecting={count > 0}
+                    joinPrev={on && isSelectedAt(item.index - 1)}
+                    joinNext={on && isSelectedAt(item.index + 1)}
+                    onSelect={(shift) => range.toggle(id, shift)}
+                    onOpen={onOpen && (() => onOpen(note))}
+                    onOpenEntity={onOpenEntity}
+                  />
+                }
+              />
+            );
+          });
+          // a group's heading and rows share a box, which the heading sticks within
+          return isHeadingAt(group[0].index) ? (
+            <div key={group[0].key} role="rowgroup">
+              {drawn}
+            </div>
+          ) : (
+            <Fragment key={group[0].key}>{drawn}</Fragment>
           );
         })}
       </div>

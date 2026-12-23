@@ -109,3 +109,21 @@ export function paddingBefore(items: readonly VirtualItem[]): number {
   }
   return Math.max(0, items[index].start - ahead);
 }
+
+/**
+ * The drawn rows of a grouped list, split at each heading: a heading, then the rows drawn under
+ * it. The list draws each in a box of its own, which is what its heading sticks within, so the
+ * heading leaves with its group, ahead of the next one, and is never slid over. Rows ahead of the
+ * first heading (a list with no groups) come as a run of their own.
+ */
+export function drawnGroups(
+  items: readonly VirtualItem[],
+  isHeading: (index: number) => boolean,
+): VirtualItem[][] {
+  const groups: VirtualItem[][] = [];
+  for (const item of items) {
+    if (groups.length === 0 || isHeading(item.index)) groups.push([item]);
+    else groups[groups.length - 1].push(item);
+  }
+  return groups;
+}

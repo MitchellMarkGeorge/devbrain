@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 /**
  * The id of the drawn row that holds focus now, from a list's map of its drawn rows by id; none
@@ -12,6 +12,39 @@ export function rowWithFocus(
   if (!focused) return undefined;
   for (const [id, row] of rows) if (row.contains(focused)) return id;
   return undefined;
+}
+
+/**
+ * Keeps focus on a row that is drawn anew. A grouped list draws each group's rows in the group's
+ * own box, so a row that changes group (its status set, in a list grouped by status) is removed
+ * and drawn again in the other box, which would leave focus on the window's body, out of reach of
+ * the list's keys. `rows` is the list's map of its drawn rows by id. Returns what the list calls
+ * as focus arrives in it, with the event's target.
+ */
+export function useFocusFollowsRow(rows: {
+  readonly current: ReadonlyMap<string, HTMLElement>;
+}): (focused: Element) => void {
+  // the row that took focus last: its id, and the element it was then
+  const held = useRef<{ id: string; row: HTMLElement } | null>(null);
+  useLayoutEffect(() => {
+    const last = held.current;
+    if (!last) return;
+    const active = document.activeElement;
+    if (last.row.isConnected) {
+      // focus has since gone elsewhere
+      if (!last.row.contains(active)) held.current = null;
+      return;
+    }
+    const row = rows.current.get(last.id);
+    // not drawn again: it has left the list, or scrolled out of view
+    if (!row) held.current = null;
+    else if (!active || active === document.body) row.focus({ preventScroll: true });
+  });
+  return (focused) => {
+    const id = rowWithFocus(rows.current, focused);
+    const row = id === undefined ? undefined : rows.current.get(id);
+    held.current = id !== undefined && row ? { id, row } : null;
+  };
 }
 
 /**

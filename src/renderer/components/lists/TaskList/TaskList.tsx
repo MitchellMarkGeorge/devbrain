@@ -1,4 +1,5 @@
 import {
+  Fragment,
   forwardRef,
   useCallback,
   useEffect,
@@ -13,10 +14,10 @@ import {
 } from 'react';
 import { defaultRangeExtractor, type Range } from '@tanstack/react-virtual';
 import { cn } from '../../lib/cn';
-import { paddingBefore, useVirtualList } from '../../lib/virtual';
+import { drawnGroups, paddingBefore, useVirtualList } from '../../lib/virtual';
 import { SIZE, SPACING } from '@renderer/styles/tokens';
 import { SelectionBar } from '../SelectionBar';
-import { rowWithFocus, useRangeSelection } from '../../lib/selection';
+import { rowWithFocus, useFocusFollowsRow, useRangeSelection } from '../../lib/selection';
 import { ScrollArea } from '../../ui/ScrollArea';
 import type { PickableStatus } from '../../entities/StatusMenu';
 import type { SettablePriority } from '@common/types';
@@ -313,9 +314,9 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
   // the row whose priority menu is open (the P key), by task id
   const [priorityMenuOpenId, setPriorityMenuOpenId] = useState<string | null>(null);
 
-  // Every heading sticks to the top as it reaches it, the next one covering it. The heading of the
-  // group at the top of the view stays drawn, ahead of the drawn rows, so it stays stuck even
-  // once its own place has scrolled far above them.
+  // Every heading sticks to the top while its group is there, and leaves with it as the next one
+  // arrives. The heading of the group at the top of the view stays drawn, ahead of the drawn rows,
+  // so it stays stuck even once its own place has scrolled far above them.
   const headingAt = useCallback(
     (start: number) => {
       let active = -1;
@@ -488,9 +489,13 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
     focusTask(entries[taskEntries[Math.min(last.position, taskEntries.length - 1)]].id);
   });
 
+  // a row that changes group is drawn anew in its new group's box: focus goes with it
+  const rowTookFocus = useFocusFollowsRow(rows);
+
   // tabbing into the list while its focused row is scrolled away brings that row back
   function handleFocus(event: FocusEvent<HTMLDivElement>) {
     onFocus?.(event);
+    rowTookFocus(event.target);
     if (event.target === event.currentTarget && focusedId) focusTask(focusedId);
     const id = rowWithFocus(rows.current, event.target);
     withFocus.current = id ? { id, position: taskEntries.indexOf(indexOfId(id)) } : null;
@@ -515,6 +520,7 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
     return entry?.kind === 'task' && selected.has(idOf(entry.task));
   };
   const count = entries.filter((e) => e.kind === 'task' && selected.has(idOf(e.task))).length;
+  const isHeadingAt = (index: number) => entries[index]?.kind === 'heading';
   const items = virtualizer.getVirtualItems();
   const focusedDrawn = items.some((item) => entries[item.index]?.id === focusedId);
 
@@ -544,80 +550,92 @@ export const TaskList = forwardRef<TaskListHandle, TaskListProps>(function TaskL
         className={styles.rows}
         style={{ height: virtualizer.getTotalSize(), paddingTop: paddingBefore(items) }}
       >
-        {items.map((item) => {
-          const entry = entries[item.index];
-          if (!entry) return null;
-          const rowIndex = item.index + 1;
-          if (entry.kind !== 'task') {
-            return (
-              <div
-                key={item.key}
-                ref={virtualizer.measureElement}
-                data-index={item.index}
-                role="row"
-                aria-rowindex={rowIndex}
-                data-gap={entry.kind === 'heading' && !entry.first ? '' : undefined}
-                className={entry.kind === 'heading' ? styles.heading : styles.footer}
-              >
-                <div role="gridcell">
-                  {entry.kind === 'heading' ? entry.group.heading : entry.group.footer}
-                </div>
-              </div>
-            );
-          }
-          const { task, taskIndex, tree } = entry;
-          const id = idOf(task);
-          const on = isSelectedAt(item.index);
-          return (
-            <ItemContextMenu
-              key={item.key}
-              menu={rowMenu?.(task)}
-              render={
-                <TaskRow
-                  ref={(el) => {
-                    virtualizer.measureElement(el);
-                    if (el) rows.current.set(id, el);
-                    else rows.current.delete(id);
-                  }}
+        {drawnGroups(items, isHeadingAt).map((group) => {
+          const drawn = group.map((item) => {
+            const entry = entries[item.index];
+            if (!entry) return null;
+            const rowIndex = item.index + 1;
+            if (entry.kind !== 'task') {
+              return (
+                <div
+                  key={item.key}
+                  ref={virtualizer.measureElement}
                   data-index={item.index}
-                  data-task-id={id}
+                  role="row"
                   aria-rowindex={rowIndex}
-                  compact={compact}
-                  task={task}
-                  tabIndex={id === focusedId ? 0 : -1}
-                  onFocus={() => {
-                    if (id !== chosenId) setFocused(id);
-                  }}
-                  selected={on}
-                  selecting={selecting ?? count > 0}
-                  joinPrev={on && isSelectedAt(item.index - 1)}
-                  joinNext={on && isSelectedAt(item.index + 1)}
-                  state={states?.[taskIndex]}
-                  menuOpen={menuOpenId === id}
-                  onMenuOpenChange={(open) => setMenuOpenId(open ? id : null)}
-                  priorityMenuOpen={priorityMenuOpenId === id}
-                  onPriorityMenuOpenChange={(open) => setPriorityMenuOpenId(open ? id : null)}
-                  tree={tree}
-                  subtasksShown={subtasksShown?.(task)}
-                  onSubtasksShownChange={
-                    onSubtasksShownChange && ((shown) => onSubtasksShownChange(task, shown))
-                  }
-                  showProject={typeof showProject === 'function' ? showProject(task) : showProject}
-                  showParent={showParent}
-                  showLink={typeof showLink === 'function' ? showLink(task) : showLink}
-                  showKey={showKey}
-                  onSelect={(shift) => range.toggle(id, shift)}
-                  onStatusChange={onStatusChange && ((status) => onStatusChange(task, status))}
-                  menuKeys={menuKeys}
-                  onPriorityChange={
-                    onPriorityChange && ((priority) => onPriorityChange(task, priority))
-                  }
-                  onOpen={onOpen && (() => onOpen(task))}
-                  onOpenEntity={onOpenEntity}
-                  onDueDateChange={onDueDateChange && ((date) => onDueDateChange(task, date))}
-                />
-              }
-            />
+                  data-gap={entry.kind === 'heading' && !entry.first ? '' : undefined}
+                  className={entry.kind === 'heading' ? styles.heading : styles.footer}
+                >
+                  <div role="gridcell">
+                    {entry.kind === 'heading' ? entry.group.heading : entry.group.footer}
+                  </div>
+                </div>
+              );
+            }
+            const { task, taskIndex, tree } = entry;
+            const id = idOf(task);
+            const on = isSelectedAt(item.index);
+            return (
+              <ItemContextMenu
+                key={item.key}
+                menu={rowMenu?.(task)}
+                render={
+                  <TaskRow
+                    ref={(el) => {
+                      virtualizer.measureElement(el);
+                      if (el) rows.current.set(id, el);
+                      else rows.current.delete(id);
+                    }}
+                    data-index={item.index}
+                    data-task-id={id}
+                    aria-rowindex={rowIndex}
+                    compact={compact}
+                    task={task}
+                    tabIndex={id === focusedId ? 0 : -1}
+                    onFocus={() => {
+                      if (id !== chosenId) setFocused(id);
+                    }}
+                    selected={on}
+                    selecting={selecting ?? count > 0}
+                    joinPrev={on && isSelectedAt(item.index - 1)}
+                    joinNext={on && isSelectedAt(item.index + 1)}
+                    state={states?.[taskIndex]}
+                    menuOpen={menuOpenId === id}
+                    onMenuOpenChange={(open) => setMenuOpenId(open ? id : null)}
+                    priorityMenuOpen={priorityMenuOpenId === id}
+                    onPriorityMenuOpenChange={(open) => setPriorityMenuOpenId(open ? id : null)}
+                    tree={tree}
+                    subtasksShown={subtasksShown?.(task)}
+                    onSubtasksShownChange={
+                      onSubtasksShownChange && ((shown) => onSubtasksShownChange(task, shown))
+                    }
+                    showProject={
+                      typeof showProject === 'function' ? showProject(task) : showProject
+                    }
+                    showParent={showParent}
+                    showLink={typeof showLink === 'function' ? showLink(task) : showLink}
+                    showKey={showKey}
+                    onSelect={(shift) => range.toggle(id, shift)}
+                    onStatusChange={onStatusChange && ((status) => onStatusChange(task, status))}
+                    menuKeys={menuKeys}
+                    onPriorityChange={
+                      onPriorityChange && ((priority) => onPriorityChange(task, priority))
+                    }
+                    onOpen={onOpen && (() => onOpen(task))}
+                    onOpenEntity={onOpenEntity}
+                    onDueDateChange={onDueDateChange && ((date) => onDueDateChange(task, date))}
+                  />
+                }
+              />
+            );
+          });
+          // a group's heading and rows share a box, which the heading sticks within
+          return isHeadingAt(group[0].index) ? (
+            <div key={group[0].key} role="rowgroup">
+              {drawn}
+            </div>
+          ) : (
+            <Fragment key={group[0].key}>{drawn}</Fragment>
           );
         })}
       </div>

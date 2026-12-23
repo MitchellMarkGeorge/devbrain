@@ -28,21 +28,19 @@
     width: 100%;
   }
 
-  /* a heading's or footer's own margins stay inside what the list measures */
-  .heading,
-  .footer {
-    display: flow-root;
-  }
-
   /*
-   * Each heading sticks to the top of the list as it reaches it, over the rows, and the next heading
-   * covers it (as a grouped TaskList's). The group-gap above every heading but the first scrolls
-   * away when it sticks.
+   * Each heading sticks to the top of the list while its group is there, over the rows (and over a
+   * focused row's raised outline). It sticks within its group's box (the heading and its rows), so
+   * it leaves with the group, just ahead of the next heading, which never slides over it. A list on
+   * a card or sheet sets --list-ground to its surface. The group-gap above every heading but the
+   * first scrolls away when it sticks.
    */
   .heading {
     position: sticky;
     top: 0;
     z-index: 2;
+    /* the space under the band is the row's own, on the list's ground like the gap above */
+    padding-bottom: var(--space-0-5);
     background: var(--list-ground, var(--panel));
   }
   .heading[data-gap] {
