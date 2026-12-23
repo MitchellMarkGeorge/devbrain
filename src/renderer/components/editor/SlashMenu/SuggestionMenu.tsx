@@ -216,8 +216,9 @@ export interface SuggestionPopupProps {
 
 /**
  * Holds a `SuggestionMenu` on the page while it is open: a Base UI popover against `anchor`, 4px
- * under it and kept 8px inside the window, no taller than the room it has (its
- * `--available-height`, which the menu's height reads). It never takes focus, since the caret
+ * under it (over it when there is more room there, never beside it or on it) and kept 8px inside
+ * the window, no taller than the room it has (its `--available-height`, which the menu's height
+ * reads). It never takes focus, since the caret
  * stays in the editor. Being a Base UI popup, it belongs to the dialog or sheet the editor is in,
  * wherever it is drawn: a press in it is not a press outside that dialog, and Esc closes the
  * innermost first.
@@ -250,6 +251,10 @@ export function SuggestionPopup({ anchor, onOutsidePress, children }: Suggestion
           align="start"
           sideOffset={4}
           collisionPadding={8}
+          // with room neither under nor over the caret it takes the side with more, at the height
+          // that fits there. (Base UI's own fallback moves it beside the caret, where it has the
+          // window's whole height and covers the line being typed.)
+          collisionAvoidance={{ side: 'flip', align: 'shift', fallbackAxisSide: 'none' }}
           positionMethod="fixed"
           className={styles.positioner}
         >
