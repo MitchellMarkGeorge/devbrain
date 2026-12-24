@@ -89,4 +89,16 @@ describe('TableControls', () => {
     // then 4px
     expect(bar.style.top).toBe('15px');
   });
+
+  it('draws none of the controls in a read-only editor (a synced or trashed task’s description)', async () => {
+    act(() =>
+      root.render(
+        createElement(RichTextEditor, { initialValue: TABLE, label: 'Note', editable: false }),
+      ),
+    );
+    await moveOver(page.querySelector('td')!);
+    expect(handles()).toHaveLength(0);
+    expect(page.querySelector('button[aria-label="Add row"]')).toBeNull();
+    expect(page.querySelector('[aria-label="Table"]')).toBeNull();
+  });
 });

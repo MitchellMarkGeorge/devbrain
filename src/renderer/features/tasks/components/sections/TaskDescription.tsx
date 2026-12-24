@@ -13,13 +13,15 @@ import styles from './TaskDescription.module.css';
 /**
  * A task's description in the rich text editor, saved 500ms after typing stops and at once when it
  * unmounts: on the task page and in the board's sheet. Key it by the task's id, so a save still
- * pending goes to the task it was typed for. A synced task's description is its provider's: shown
- * read-only, and "No description" when it has none, as DevBrain can't add one.
+ * pending goes to the task it was typed for. A synced task's description is its provider's, and a
+ * task in the trash (a Linear issue that left scope too, its link `removed`) is read-only until it
+ * is restored: either is shown read-only, with no table controls or format toolbar, and "No
+ * description" when it has none, as none can be added.
  */
 export function TaskDescription({ task, className }: { task: Task; className?: string }) {
   const showError = useMutationErrorToast();
   const createTask = useCreateTask();
-  const synced = isSynced(task);
+  const readOnly = isSynced(task) || task.archivedAt !== null;
   const queryClient = useQueryClient();
   const { initialValue, editor, onChange } = useEditorAutosave(
     task.description ?? '',
@@ -35,7 +37,7 @@ export function TaskDescription({ task, className }: { task: Task; className?: s
         .catch((error: unknown) => showError(error, 'Couldn’t save the description'));
     },
   );
-  if (synced && !task.description) {
+  if (readOnly && !task.description) {
     return <p className={cn(styles.empty, className)}>No description</p>;
   }
   return (
@@ -45,7 +47,7 @@ export function TaskDescription({ task, className }: { task: Task; className?: s
       label="Description"
       initialValue={initialValue}
       ref={editor}
-      editable={!synced}
+      editable={!readOnly}
       placeholder="Add a description…"
       onChange={onChange}
       ownerId={task.id}
