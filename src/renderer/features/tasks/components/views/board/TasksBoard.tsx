@@ -117,6 +117,10 @@ export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksB
     now,
   );
   const sort = taskSortOf(resolved);
+  // On the Focus page a task added to a column must be in the period to show there: due today,
+  // as one added under a heading of its list is (`groupDefs`). With the default due date set to
+  // none it was created and never appeared.
+  const focusDefaults = resolved.scope === 'focus' ? { dueDate: now } : {};
 
   // the four, always called in the same order (hooks can't vary in number)
   const all = [
@@ -259,7 +263,9 @@ export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksB
                   {status !== TaskStatus.COMPLETED && status !== TaskStatus.CANCELLED && (
                     <DropdownMenuItem
                       icon={Add}
-                      onClick={() => createTask({ defaults: { status, projectId } })}
+                      onClick={() =>
+                        createTask({ defaults: { status, projectId, ...focusDefaults } })
+                      }
                     >
                       Add task
                     </DropdownMenuItem>
@@ -292,7 +298,7 @@ export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksB
                 else columnHandles.current.delete(status);
               }}
               add={status !== TaskStatus.COMPLETED && status !== TaskStatus.CANCELLED}
-              onAdd={() => createTask({ defaults: { status, projectId } })}
+              onAdd={() => createTask({ defaults: { status, projectId, ...focusDefaults } })}
               onOpen={(task) => onOpen(task.id as TaskId)}
               onDueDateChange={(task, date) => {
                 const full = byId.get(task.id);
