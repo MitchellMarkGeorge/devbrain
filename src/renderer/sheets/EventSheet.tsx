@@ -137,6 +137,9 @@ export function EventSheet({ eventId, originalStart, sheet, eventDraft }: EventS
   const calendars = useQuery(trpc.calendars.list.queryOptions()).data ?? [];
   const { now } = useFormat('minute');
   const occurrenceStart = occurrenceStartOf(query.data, originalStart, now);
+  // Deleted, which a read after the first says too: the event's card on the grid deletes it with
+  // this sheet open, and the query keeps the event it last read beside the error
+  const gone = query.isError && ipcErrorCode(query.error) === 'not_found';
 
   // where the loaded event draws its actions in the header ("…", Open in Google Calendar)
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
@@ -151,7 +154,9 @@ export function EventSheet({ eventId, originalStart, sheet, eventDraft }: EventS
         Event
       </SheetHeader>
       <SheetBody>
-        {query.data ? (
+        {gone ? (
+          <SheetGone noun="event" onClose={() => sheet.close()} />
+        ) : query.data ? (
           <EventSheetTarget
             key={`${query.data.id}@${occurrenceStart ? originalStartKey(occurrenceStart) : ''}`}
             event={query.data}
@@ -166,17 +171,13 @@ export function EventSheet({ eventId, originalStart, sheet, eventDraft }: EventS
             onSaving={setSaving}
           />
         ) : query.isError ? (
-          ipcErrorCode(query.error) === 'not_found' ? (
-            <SheetGone noun="event" onClose={() => sheet.close()} />
-          ) : (
-            // as a page's failed read: why, and Retry, which reads the event again
-            <LoadError
-              placement="inline"
-              title="This event couldn’t be loaded"
-              onRetry={() => void query.refetch()}
-              retrying={query.isFetching}
-            />
-          )
+          // as a page's failed read: why, and Retry, which reads the event again
+          <LoadError
+            placement="inline"
+            title="This event couldn’t be loaded"
+            onRetry={() => void query.refetch()}
+            retrying={query.isFetching}
+          />
         ) : (
           <SheetBodySkeleton />
         )}
