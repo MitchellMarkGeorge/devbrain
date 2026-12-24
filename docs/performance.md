@@ -442,6 +442,19 @@ a rare, one-off pause.
 - **Sync writes a page in one transaction** (`SyncWriter.applyTaskPage`, `applyEventPage`), with
   one multi-row insert per table; read in the code, not run, as no provider was connected.
 - **The group view** opens with one `tasks.tree` per group on screen (24 calls, 67–100 ms of main).
+- **What every IPC call does before its handler** (the context, a desktop object,
+  `BrowserWindow.fromWebContents`, the log line): the cheapest route, `workspaces.current`, takes
+  0.34 ms in main in a development build, most of it the devtools log line a packaged app doesn't
+  write, and 0.86 ms there and back.
+- **`PRAGMA foreign_key_check` on every open**: 6.5 ms of the 205–260 ms (a `quick_check` of the
+  same database takes 600 ms, and is not run).
+- **`TaskList` counting its selection** with a filter over every entry on each render: 0.17 ms
+  for 9,008 rows.
+- **A task page** makes 13 calls as it opens; `mentions.list` and `tasks.get` are each read twice
+  (under 2 ms together). `useTaskPills` running several times adds no calls: the reads share a
+  cache entry. `MentionService.count`, which runs the whole `list`, has no caller.
+- **Not measured**: sync's `removeEvents` and `adoptSeries`, said to scan a source's links through
+  `json_extract` a page; the seed has no synced rows. Worth a look with a connected calendar.
 - **P2** (project health) is a feature, not a cost; nothing here calls for it.
 
 ## What to check on real hardware
