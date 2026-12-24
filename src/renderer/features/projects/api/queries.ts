@@ -62,6 +62,19 @@ export function upNextQuery(projectId: Project['id']) {
   });
 }
 
+/**
+ * The tasks in progress Up next leads with, as many as it shows. Read on their own: among the
+ * twenty soonest due there may be none, when twenty open tasks are due before one in progress or
+ * it has no due date, and Up next then showed three not started.
+ */
+export function upNextInProgressQuery(projectId: Project['id']) {
+  return trpc.tasks.list.queryOptions({
+    filter: { projectId, status: [TaskStatus.IN_PROGRESS] },
+    sort: { sortBy: 'dueDate', direction: 'asc' },
+    limit: 3,
+  });
+}
+
 /** How many tasks Up next is drawn from (`tasks.count`): all of them, not only the page it read. */
 export function upNextCountQuery(projectId: Project['id']) {
   return trpc.tasks.count.queryOptions({ filter: upNextFilter(projectId) });
