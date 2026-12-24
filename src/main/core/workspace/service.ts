@@ -19,13 +19,14 @@ import {
   registryEntry,
   writeRegistry,
   type WorkspaceRegistry,
+  WORKSPACE_DB_FILE,
 } from './registry';
 import { readManifest, writeManifest, type WorkspaceManifest } from './manifest';
 import { Workspace } from './workspace';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
-import { directoryExists, isErrnoException, isNotFound } from '../local/fs';
+import { directoryExists, isNotFound } from '../local/fs';
 import {
   FileExistsError,
   InvalidInputError,
@@ -36,13 +37,13 @@ import {
 } from '../shared/errors';
 import { paginateArray, PageOptions } from '../shared/pagination';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
-
-// a workspace folder holds its database here
-const WORKSPACE_DB_FILE = 'db.sqlite';
-// Left behind in a folder by SQLite or by Workspace.open, and never copied by import: the shared
-// memory index is rebuilt on open, and the backup is of the other computer's last open. The WAL
-// (db.sqlite-wal) is copied, as it can hold committed writes not yet in db.sqlite.
-const NOT_IMPORTED = new Set([`${WORKSPACE_DB_FILE}-shm`, `${WORKSPACE_DB_FILE}.backup`]);
+import {
+  assertReadableFile,
+  copyWorkspaceFolder,
+  notAWorkspace,
+  realFolder,
+  unreadable,
+} from './import';
 
 // A workspace was registered (created here, or imported from a folder) or renamed/recoloured, or
 // the open workspace changed. Opening sends `opening` first, before anything closes, then
@@ -549,68 +550,6 @@ export class WorkspaceService {
     } finally {
       this.changes.emit({ type: 'closed', workspaceId: current.info.id });
     }
-  }
-}
-
-function notAWorkspace(folder: string): WorkspaceImportError {
-  return new WorkspaceImportError(
-    'not_a_workspace',
-    `${path.basename(folder)} is not a DevBrain workspace folder: it has no workspace database`,
-  );
-}
-
-// a permission error reading the folder or its files; anything else is thrown as it is
-function unreadable(error: unknown, folder: string): unknown {
-  if (isErrnoException(error) && (error.code === 'EACCES' || error.code === 'EPERM')) {
-    return new WorkspaceImportError(
-      'unreadable',
-      `DevBrain doesn't have permission to read ${path.basename(folder)}`,
-    );
-  }
-  return error;
-}
-
-// The folder's real path, symlinks resolved, so two paths to one folder compare equal. Throws
-// WorkspaceImportError for nothing there (`not_a_workspace`), a file, or a folder that can't be
-// read (`unreadable`).
-async function realFolder(folderPath: string): Promise<string> {
-  let real: string;
-  try {
-    real = await fs.realpath(folderPath);
-    if (!(await fs.stat(real)).isDirectory()) throw notAWorkspace(folderPath);
-    await fs.access(real, fs.constants.R_OK | fs.constants.X_OK);
-  } catch (error) {
-    if (isNotFound(error)) {
-      throw new WorkspaceImportError('not_a_workspace', `There is no folder at ${folderPath}`);
-    }
-    throw unreadable(error, folderPath);
-  }
-  return real;
-}
-
-// the folder's database must be a file this process can read
-async function assertReadableFile(filePath: string, folder: string): Promise<void> {
-  try {
-    if (!(await fs.stat(filePath)).isFile()) throw notAWorkspace(folder);
-    await fs.access(filePath, fs.constants.R_OK);
-  } catch (error) {
-    if (isNotFound(error)) throw notAWorkspace(folder);
-    throw unreadable(error, folder);
-  }
-}
-
-// Copies the whole folder (database, WAL, notes) except what NOT_IMPORTED lists. Never overwrites:
-// `destination` must not exist yet.
-async function copyWorkspaceFolder(source: string, destination: string): Promise<void> {
-  try {
-    await fs.cp(source, destination, {
-      recursive: true,
-      errorOnExist: true,
-      force: false,
-      filter: (from) => path.dirname(from) !== source || !NOT_IMPORTED.has(path.basename(from)),
-    });
-  } catch (error) {
-    throw unreadable(error, source);
   }
 }
 
