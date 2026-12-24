@@ -2,6 +2,11 @@
 
 How DevBrain's design system got here. The [README](README.md) describes the system as it is.
 
+## December 2026: no key in the title bar's search
+
+The title bar's search field ended in a ⌘K key, on every page. It is gone, so the field holds only
+its icon and the page's title. ⌘K still opens search, and the field still announces it.
+
 ## December 2026: links in the editor
 
 A link in a note's text was the text's own colour over a grey underline, and read as underlined

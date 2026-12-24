@@ -51,16 +51,17 @@ describe('the title bar', () => {
     await eventually(() => expect(document.title).toBe('Tasks'));
   });
 
-  it('names the field’s shortcut for the platform: Meta+K on macOS, Control+K elsewhere', async () => {
+  it('announces the field’s shortcut for the platform, and doesn’t draw it', async () => {
     await onWorkHome();
     expect(field()?.getAttribute('aria-keyshortcuts')).toBe('Meta+K');
+    expect(field()?.textContent).not.toContain('⌘K');
     stopApps();
     for (const platform of ['windows', 'linux'] as const) {
       const main = new FakeMain([workspace(WORK, 'Work')], WORK);
       const app = startApp(main, { url: `/app/${WORK}/home`, platform });
       await eventually(() => expect(app.text()).toContain('Work recents.list'));
       expect(field()?.getAttribute('aria-keyshortcuts')).toBe('Control+K');
-      expect(field()?.textContent).toContain('Ctrl+K');
+      expect(field()?.textContent).not.toContain('Ctrl+K');
       stopApps();
     }
   });
