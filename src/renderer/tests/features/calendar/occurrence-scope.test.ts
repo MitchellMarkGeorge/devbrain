@@ -339,6 +339,36 @@ describe('a series moved to another day', () => {
   });
 });
 
+describe('"All events" moved across a change of the clocks', () => {
+  it('keeps the series at the time of day it was moved to', () => {
+    const zone = process.env.TZ;
+    process.env.TZ = 'America/New_York';
+    try {
+      // weekly on Mondays at 10:00 from 2 March 2026; the clocks go forward on Sunday 8 March
+      const weekly = event({
+        id: id('evt_dst'),
+        startAt: new Date(2026, 2, 2, 10),
+        endAt: new Date(2026, 2, 2, 11),
+        recurrenceRule: 'RRULE:FREQ=WEEKLY',
+      });
+      const monday = new Date(2026, 2, 9, 10);
+      const target = { event: weekly, occurrenceStart: monday };
+      // that Monday's meeting, moved to the Saturday before at 10:00: 47 hours earlier
+      const plan = planEdit(target, 'all', {
+        startAt: new Date(2026, 2, 7, 10),
+        endAt: new Date(2026, 2, 7, 11),
+      });
+      expect(plan.input).toMatchObject({
+        startAt: new Date(2026, 1, 28, 10),
+        endAt: new Date(2026, 1, 28, 11),
+      });
+    } finally {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
+  });
+});
+
 describe('shiftWeekdays', () => {
   it('moves each weekday of the RRULE and EXRULE lines, keeping positions and other parts', () => {
     expect(shiftWeekdays('RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', 1)).toBe(

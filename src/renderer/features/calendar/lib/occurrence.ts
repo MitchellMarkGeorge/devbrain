@@ -212,16 +212,31 @@ function daysMoved(patch: EventPatch, occurrence: SeriesOccurrence): number {
   return Math.round(to.diff(from, 'days').days);
 }
 
+// `base` moved as `from` was moved to `to`, by the calendar and the clock: as many days, and as
+// many hours and minutes of the day. Not by the time between them: a meeting moved from Monday
+// 10:00 to the Saturday before at 10:00 is 47 hours earlier when the clocks changed that Sunday,
+// and the series, shifted by those 47 hours, met at 11:00.
+function movedAsOnClock(base: Date, from: Date, to: Date): Date {
+  const before = DateTime.fromJSDate(from);
+  const after = DateTime.fromJSDate(to);
+  const days = Math.round(after.startOf('day').diff(before.startOf('day'), 'days').days);
+  const minutes = after.hour * 60 + after.minute - (before.hour * 60 + before.minute);
+  return DateTime.fromJSDate(base)
+    .plus({ days })
+    .setZone('utc', { keepLocalTime: true })
+    .plus({ minutes })
+    .setZone('system', { keepLocalTime: true })
+    .toJSDate();
+}
+
 // a patch made on one occurrence, as the same change to the series: timing moved by the amount the
 // occurrence's moved, everything else as it is
 function onSeries(patch: EventPatch, occurrence: SeriesOccurrence, series: Event): EventPatch {
   const { startAt, endAt, startDate, endDate, ...rest } = patch;
   const out: EventPatch = { ...rest };
   if (startAt !== undefined || endAt !== undefined) {
-    const startShift = (startAt ?? occurrence.start).getTime() - occurrence.start.getTime();
-    const endShift = (endAt ?? occurrence.end).getTime() - occurrence.end.getTime();
-    out.startAt = new Date(series.startAt.getTime() + startShift);
-    out.endAt = new Date(series.endAt.getTime() + endShift);
+    out.startAt = movedAsOnClock(series.startAt, occurrence.start, startAt ?? occurrence.start);
+    out.endAt = movedAsOnClock(series.endAt, occurrence.end, endAt ?? occurrence.end);
   }
   if (startDate !== undefined || endDate !== undefined) {
     const from = toDateString(occurrence.start);
