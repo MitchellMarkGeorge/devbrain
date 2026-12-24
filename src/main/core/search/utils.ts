@@ -13,7 +13,13 @@ const ENDS_IN_TOKEN_CHAR = /[\p{L}\p{N}_+#]$/u;
 export function toFtsQuery(input: string): string | null {
   const phrases: string[] = [];
 
-  for (const term of input.trim().split(/\s+/).slice(0, 12)) {
+  // a NUL ends the query's text for SQLite ("unterminated string"): it and the other control
+  // characters separate terms, as spaces do
+  // eslint-disable-next-line no-control-regex
+  for (const term of input
+    .trim()
+    .split(/[\s\u0000-\u001f]+/)
+    .slice(0, 12)) {
     if (!HAS_TOKEN_CHAR.test(term)) continue;
     const escaped = term.replace(/"/g, '""');
     phrases.push(ENDS_IN_TOKEN_CHAR.test(term) ? `"${escaped}"*` : `"${escaped}"`);
