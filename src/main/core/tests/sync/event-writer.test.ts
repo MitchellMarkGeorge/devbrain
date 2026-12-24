@@ -1510,6 +1510,45 @@ describe('SyncWriter events — search of a repeating event', () => {
   });
 });
 
+// A disconnect that keeps local copies detaches every event link, and connecting the account again
+// matches them, still detached: the events are the user's own, and sync leaves them alone
+describe('SyncWriter events — a detached series', () => {
+  it("takes no cancelled or changed occurrence from the provider, and keeps the user's own", () => {
+    const OCCURRENCE_4 = new Date(OCCURRENCE_3.getTime() + 7 * 86_400_000);
+    const series = seriesItem();
+    const moved = occurrenceOf(series, OCCURRENCE_2);
+    writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved] }));
+    db.update(externalLinks).set({ state: LinkState.DETACHED }).run();
+
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({
+        events: [
+          { ...series, title: 'Renamed in Google', updatedAt: V2 },
+          occurrenceOf(series, OCCURRENCE_3, { cancelled: true }),
+          occurrenceOf(series, OCCURRENCE_4, { title: 'Moved in Google' }),
+        ],
+        // Google dropped the override
+        cancelledIds: [moved.externalId],
+      }),
+    );
+
+    expect(eventRow(series.externalId).title).toBe('Weekly sync');
+    expect(count(eventExceptions)).toBe(0);
+    expect(count(externalEventExceptions)).toBe(0);
+    // the series and its own override, and nothing new under it
+    expect(
+      db
+        .select({ title: eventsTable.title })
+        .from(eventsTable)
+        .all()
+        .map((row) => row.title)
+        .sort(),
+    ).toEqual(['Weekly sync', 'Weekly sync (moved)']);
+  });
+});
+
 describe('SyncWriter events — removal', () => {
   it('deletes a cancelled event nothing links to, and drops it from search', () => {
     const item = event({ title: 'Lunch' });
