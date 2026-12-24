@@ -314,7 +314,15 @@ function TaskSheetBody({
         <TaskProperties key={`properties:${task.id}`} {...properties} compactDates />
         {/* edited in place, as on the task page */}
         <TaskDescription key={task.id} task={task} className={styles.description} />
-        <TaskSubtasksSection task={task} quiet={!trashed} sheet onOpenTask={(id) => open({ id })} />
+        {/* keyed like the rest: a subtask opened in this sheet must not list its parent's
+            subtasks (the section keeps what it last read) while its own load */}
+        <TaskSubtasksSection
+          key={`subtasks:${task.id}`}
+          task={task}
+          quiet={!trashed}
+          sheet
+          onOpenTask={(id) => open({ id })}
+        />
       </Inert>
     </>
   );
