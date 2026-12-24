@@ -1,5 +1,6 @@
 import { CalendarId, EventId, NoteId, TaskId } from '@common/ids';
 import { calendars } from '@main/db/schema/calendars';
+import { DEFAULT_CALENDAR_ID } from '@main/db/schema/constants';
 import { eventExceptions, events } from '@main/db/schema/events';
 import {
   and,
@@ -62,7 +63,6 @@ import {
   hasLinkInState,
   withExternalRefs,
 } from '../integrations/refs';
-import { DEFAULT_CALENDAR_ID } from '../calendars/types';
 import {
   addDaysToDateString,
   datesSpanning,

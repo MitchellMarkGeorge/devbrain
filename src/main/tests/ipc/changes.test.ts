@@ -5,7 +5,7 @@ import type { IpcMainInvokeEvent } from 'electron';
 import type { AppEventName, AppEvents } from '@common/events';
 import type { IpcResult } from '@common/ipc/types';
 import type { DevBrain, Workspace } from '@main/core';
-import { DEFAULT_CALENDAR_ID } from '@main/core/calendars/types';
+import { DEFAULT_CALENDAR_ID } from '@main/db/schema/constants';
 import {
   ChangeTracker,
   entityOfFavoriteChange,

@@ -27,7 +27,7 @@ import type { WorkspaceInfo } from '@common/types';
 import type { WorkspaceOptions } from './types';
 import path from 'node:path';
 import fs from 'node:fs/promises';
-import { isDevBrainDatabase, runMigrations } from '@main/db/migrate';
+import { isDevBrainDatabase, runMigrations } from './migrate';
 import { fileExists } from '../local/utils';
 import {
   WorkspaceClosedError,

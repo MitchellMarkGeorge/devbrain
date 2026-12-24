@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
-import { runMigrations } from '@main/db/migrate';
+import { runMigrations } from '@main/core/workspace/migrate';
 import { WorkspaceMigrationError } from '@main/core/shared/errors';
 import { migrationsWithExtra } from '../utils';
 import fs from 'node:fs';

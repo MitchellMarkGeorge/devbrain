@@ -10,7 +10,7 @@ import {
 import { isNotNull, sql } from 'drizzle-orm';
 import { EventKind, EventResponse, EventStatus } from '@common/types';
 import { timesamps, date, day, boolean, originalStart, originalStartCheck } from './utils';
-import { DEFAULT_CALENDAR_ID } from '../../core/calendars/types';
+import { DEFAULT_CALENDAR_ID } from './constants';
 import { calendars } from './calendars';
 
 export const events = sqliteTable(

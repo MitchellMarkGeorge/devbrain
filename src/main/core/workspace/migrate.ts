@@ -2,7 +2,7 @@ import type Database from 'better-sqlite3';
 import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { readMigrationFiles } from 'drizzle-orm/migrator';
-import { WorkspaceMigrationError, WorkspaceTooNewError } from '@main/core/shared/errors';
+import { WorkspaceMigrationError, WorkspaceTooNewError } from '../shared/errors';
 
 // where drizzle records the migrations it has applied, one row each, `created_at` being the
 // migration's journal time

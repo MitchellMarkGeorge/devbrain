@@ -13,7 +13,7 @@ import { AlreadyArchivedError, NotArchivedError, NotFoundError } from '../../sha
 import { createDb, MIGRATIONS_PATH } from '../utils';
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
-import { runMigrations } from '@main/db/migrate';
+import { runMigrations } from '@main/core/workspace/migrate';
 import { InvalidCursorError } from '../../shared/pagination';
 import { tasks as tasksSchema } from '@main/db/schema/tasks';
 import { notes as notesSchema } from '@main/db/schema/notes';
