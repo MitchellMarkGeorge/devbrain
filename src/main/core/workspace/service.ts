@@ -13,6 +13,7 @@ import type { DotPathValue, DotPaths } from '../settings/types';
 import type { CreateWorkspaceOptions, UpdateWorkspaceOptions, WorkspaceOptions } from './types';
 import {
   describeWorkspace,
+  locateWorkspaces,
   parseRegistry,
   RECOVERED_COLOR,
   REGISTRY_FILE,
@@ -107,7 +108,10 @@ export class WorkspaceService {
   // folder's manifest; getById and listAll put the two together.
   private readWorkspaceFile(): WorkspaceRegistry {
     try {
-      return parseRegistry(fsSync.readFileSync(this.workspacesFilePath, 'utf8'));
+      return locateWorkspaces(
+        this.rootPath,
+        parseRegistry(fsSync.readFileSync(this.workspacesFilePath, 'utf8')),
+      );
     } catch (error) {
       if (isNotFound(error)) return {} as WorkspaceRegistry;
       throw error;

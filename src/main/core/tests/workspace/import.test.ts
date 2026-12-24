@@ -460,6 +460,56 @@ describe('WorkspaceService.import — integrations', () => {
   });
 });
 
+// workspaces.json stores each folder's absolute path, but a workspace lives in workspaces/<id>
+describe('a DevBrain folder that was moved or copied', () => {
+  const open = (root: string, createIfMissing = false) =>
+    DevBrain.open({
+      path: root,
+      settingsStore: openMemorySettingsStore,
+      createIfMissing,
+      workspace: WORKSPACE_OPTIONS,
+    });
+
+  async function folderWithWorkspace(root: string): Promise<WorkspaceId> {
+    const devBrain = await open(root, true);
+    const { id } = await devBrain.workspaces.create({ name: 'Acme', color: '#3b82f6' });
+    await devBrain.close();
+    return id;
+  }
+
+  it('still opens its workspaces after it is renamed', async () => {
+    const id = await folderWithWorkspace(path.join(dir, 'before'));
+    await fs.rename(path.join(dir, 'before'), path.join(dir, 'after'));
+
+    const devBrain = await open(path.join(dir, 'after'));
+    try {
+      const workspace = await devBrain.workspaces.open(id);
+      expect(workspace.info.path).toBe(path.join(dir, 'after', 'workspaces', id));
+    } finally {
+      await devBrain.close();
+    }
+  });
+
+  it("opens, writes and deletes its own copies, never the original's folders", async () => {
+    const original = path.join(dir, 'original');
+    const id = await folderWithWorkspace(original);
+    const copy = path.join(dir, 'copy');
+    await fs.cp(original, copy, { recursive: true });
+
+    const devBrain = await open(copy);
+    try {
+      expect(devBrain.workspaces.getById(id).path).toBe(path.join(copy, 'workspaces', id));
+      await devBrain.workspaces.open(id);
+      await devBrain.workspaces.delete(id);
+    } finally {
+      await devBrain.close();
+    }
+
+    expect(fsSync.existsSync(path.join(copy, 'workspaces', id))).toBe(false);
+    expect(fsSync.existsSync(path.join(original, 'workspaces', id, 'db.sqlite'))).toBe(true);
+  });
+});
+
 describe('workspace manifest', () => {
   // the manifest is the only place the name, colour and settings are kept
   it("is left alone by a close's last page when a newer DevBrain wrote it", async () => {
