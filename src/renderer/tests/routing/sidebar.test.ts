@@ -95,27 +95,37 @@ describe('the sidebar', () => {
     expect(main.callsTo('workspaces.list')).toHaveLength(2);
   });
 
-  it('says nothing of a sync that went well', async () => {
+  const linear = (lastSyncedAt: Date | null) => ({
+    sourceId: 'src_tasks',
+    integrationId: 'int_linear',
+    provider: Provider.LINEAR,
+    sourceType: SourceType.TASKS,
+    status: IntegrationStatus.CONNECTED,
+    enabled: true,
+    running: false,
+    lastSyncedAt,
+    lastError: null,
+    retryAt: null,
+  });
+
+  it('says how long ago a sync that went well ended, opening Integrations', async () => {
+    const app = await onWorkHome((main) =>
+      main.routes.set('sync.status', () => [[linear(new Date(Date.now() - 3 * 60_000))], []]),
+    );
+    // counted from the start of this minute, as every relative time is: three minutes ago or two
+    const line = () => sidebar().querySelector<HTMLButtonElement>('[role="status"] button');
+    await eventually(() => expect(line()?.textContent).toMatch(/^Synced [23]m ago$/));
+    // its time moves on every minute, so it is never announced
+    expect(sidebar().querySelector('[role="status"]')?.getAttribute('aria-live')).toBe('off');
+    click(line()!);
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/settings/integrations`));
+  });
+
+  it('says nothing before a source has synced once', async () => {
     let fake: FakeMain | undefined;
     await onWorkHome((main) => {
       fake = main;
-      main.routes.set('sync.status', () => [
-        [
-          {
-            sourceId: 'src_tasks',
-            integrationId: 'int_linear',
-            provider: Provider.LINEAR,
-            sourceType: SourceType.TASKS,
-            status: IntegrationStatus.CONNECTED,
-            enabled: true,
-            running: false,
-            lastSyncedAt: new Date(),
-            lastError: null,
-            retryAt: null,
-          },
-        ],
-        [],
-      ]);
+      main.routes.set('sync.status', () => [[linear(null)], []]);
     });
     await eventually(() => expect(fake!.callsTo('sync.status').length).toBeGreaterThan(0));
     expect(sidebar().querySelector('[role="status"]')).toBeNull();
@@ -176,6 +186,30 @@ describe('the sidebar', () => {
             enabled: false,
             running: false,
             lastSyncedAt: null,
+            lastError: null,
+            retryAt: null,
+          },
+        ],
+        [],
+      ]),
+    );
+    await eventually(() => expect(byText(sidebar(), 'button', 'Sync off')).toBeTruthy());
+    expect(sidebar().textContent).not.toContain('Set up sync');
+  });
+
+  it('says "Sync off", not "Set up sync", while the only integration is turned off', async () => {
+    await onWorkHome((main) =>
+      main.routes.set('sync.status', () => [
+        [
+          {
+            sourceId: 'src_tasks',
+            integrationId: 'int_linear',
+            provider: Provider.LINEAR,
+            sourceType: SourceType.TASKS,
+            status: IntegrationStatus.DISABLED,
+            enabled: true,
+            running: false,
+            lastSyncedAt: new Date(),
             lastError: null,
             retryAt: null,
           },

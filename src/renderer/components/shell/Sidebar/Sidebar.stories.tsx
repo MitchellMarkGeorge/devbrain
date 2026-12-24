@@ -153,7 +153,7 @@ function FullSidebar({
           <SidebarAction icon={Settings} label="Settings" shortcut="," tooltipSide="top" />
           <SidebarAction icon={Help} label="Help" shortcut="?" tooltipSide="top" />
         </SidebarFooterActions>
-        {sync && <SyncStatus state={sync} retryAt="9:15 AM" onRetry={() => {}} />}
+        {sync && <SyncStatus state={sync} retryAt="9:15 AM" syncedAt="2m ago" onRetry={() => {}} />}
       </SidebarFooter>
     </Sidebar>
   );
@@ -249,9 +249,8 @@ export const SettingsSidebarDark: Story = {
 };
 
 /**
- * The sync line after the footer's actions, while a sync needs attention: syncing, failed
- * (with Retry), rate limited, offline, off, none. Synced draws nothing. Pick one with the `sync`
- * control.
+ * The sync line after the footer's actions: synced ("Synced 2m ago"), syncing, failed (with
+ * Retry), rate limited, offline, off, none. Pick one with the `sync` control.
  */
 export const WithSyncStatus: StoryObj<{ sync: SyncState }> = {
   args: { sync: 'error' },
@@ -300,9 +299,8 @@ export const EmptyGroupHint: Story = {
 };
 
 /**
- * The footer's row in every sync state: the actions at its start, the line after them; synced draws
- * no line, and the actions keep their place; the
- * last has no source connected ("Set up sync", quieter). The line shortens before the actions do;
+ * The footer's row in every sync state: the actions at its start, the line after them; the
+ * last has no integration set up ("Set up sync", quieter). The line shortens before the actions do;
  * Settings is the current page in the last.
  */
 export const FooterStates: Story = {
@@ -330,7 +328,7 @@ export const FooterStates: Story = {
               />
               <SidebarAction icon={Help} label="Help" shortcut="?" tooltipSide="top" />
             </SidebarFooterActions>
-            <SyncStatus state={state} retryAt="9:15 AM" onRetry={() => {}} />
+            <SyncStatus state={state} retryAt="9:15 AM" syncedAt="2m ago" onRetry={() => {}} />
           </SidebarFooter>
         ))}
       </div>

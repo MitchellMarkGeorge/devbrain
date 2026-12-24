@@ -9,7 +9,7 @@ import {
 } from '@common/types';
 import { entityLink, eventEntityRef, instanceSummary } from '@renderer/shared/lib/entities';
 import { mutationErrorCopy } from '@renderer/shared/lib/mutation-errors';
-import { hasConnectedIntegration, summarizeSync } from '@renderer/shared/lib/sync-state';
+import { hasIntegration, summarizeSync } from '@renderer/shared/lib/sync-state';
 
 // The workspace layout's pure helpers: where an entity opens, a failed write's words, and the
 // sidebar's sync line.
@@ -252,17 +252,18 @@ function source(extra: Partial<SourceSyncStatus> = {}): SourceSyncStatus {
   } as SourceSyncStatus;
 }
 
-describe('hasConnectedIntegration', () => {
-  it('counts a connected account, or one that needs reconnecting, whether its sources are on or off', () => {
-    expect(hasConnectedIntegration([source({ enabled: false })])).toBe(true);
+describe('hasIntegration', () => {
+  it('counts an account that is set up, whatever its state and whether its sources are on or off', () => {
+    expect(hasIntegration([source({ enabled: false })])).toBe(true);
     expect(
-      hasConnectedIntegration([source({ status: IntegrationStatus.NEEDS_REAUTH, enabled: false })]),
+      hasIntegration([source({ status: IntegrationStatus.NEEDS_REAUTH, enabled: false })]),
     ).toBe(true);
+    // turned off, it is still set up: the sidebar says "Sync off", not "Set up sync"
+    expect(hasIntegration([source({ status: IntegrationStatus.DISABLED })])).toBe(true);
   });
 
-  it('counts nothing with no sources, or only turned-off accounts', () => {
-    expect(hasConnectedIntegration([])).toBe(false);
-    expect(hasConnectedIntegration([source({ status: IntegrationStatus.DISABLED })])).toBe(false);
+  it('counts nothing with no sources', () => {
+    expect(hasIntegration([])).toBe(false);
   });
 });
 
@@ -273,11 +274,25 @@ describe('summarizeSync', () => {
     expect(summarizeSync([source({ status: IntegrationStatus.DISABLED })], true, NOW)).toBeNull();
   });
 
-  it('says a sync that went well is synced', () => {
+  it('says a sync that went well is synced, as of the source that synced longest ago', () => {
     const earlier = source({ sourceId: 'src_2' as never, lastSyncedAt: new Date(2026, 6, 1, 7) });
     expect(summarizeSync([source(), earlier], true, NOW)).toEqual({
       state: 'synced',
       retryAt: null,
+      syncedAt: new Date(2026, 6, 1, 7),
+    });
+    // a source turned off is not counted: it brings nothing in
+    const off = source({ enabled: false, lastSyncedAt: new Date(2026, 5, 1) });
+    expect(summarizeSync([source(), off], true, NOW)?.syncedAt).toEqual(
+      new Date(2026, 6, 1, 8, 58),
+    );
+  });
+
+  it('gives no time until every source has synced once', () => {
+    const fresh = source({ sourceId: 'src_2' as never, lastSyncedAt: null });
+    expect(summarizeSync([source(), fresh], true, NOW)).toMatchObject({
+      state: 'synced',
+      syncedAt: null,
     });
   });
 

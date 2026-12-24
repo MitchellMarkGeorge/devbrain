@@ -3,6 +3,8 @@
   .status {
     display: flex;
     align-items: center;
+    /* in the middle of the room the footer's actions leave */
+    justify-content: center;
     gap: var(--space-1);
     width: 100%;
     min-width: 0;
@@ -27,10 +29,6 @@
     text-align: left;
     cursor: pointer;
     transition: background-color var(--duration-fast);
-  }
-  /* the line fills its room, except a failure, whose Retry follows it */
-  .status:not([data-state='error']) .main {
-    flex: 1;
   }
   .main:hover {
     background: var(--sidebar-accent);
@@ -66,7 +64,7 @@
     padding-right: var(--space-1);
     color: var(--danger);
   }
-  /* nothing syncs: sources turned off, or an invitation to set up; quieter than the states that
+  /* nothing syncs: turned off, or an invitation to set up; quieter than the states that
      report on syncing */
   .status[data-state='off'],
   .status[data-state='none'] {
