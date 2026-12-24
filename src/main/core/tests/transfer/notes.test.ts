@@ -166,6 +166,16 @@ describe('importing Markdown files', () => {
 });
 
 describe('exporting notes', () => {
+  it('exports a note whose long title is not ASCII, with the notes after it', async () => {
+    await notes.createNote({ title: '日'.repeat(100), content: 'a' });
+    await notes.createNote({ title: 'After', content: 'b' });
+
+    const result = await transfer.exportNotesToFolder(files);
+
+    expect(result).toMatchObject({ count: 2, errors: [] });
+    expect(await fs.readdir(result.path)).toHaveLength(2);
+  });
+
   it('writes a new folder of .md files that imports back as it was', async () => {
     const site = projects.createProject({ title: 'Website', dueDate: DUE });
     const kickoff = await notes.createNote({ title: 'Kickoff: "v2"', projectId: site.id });

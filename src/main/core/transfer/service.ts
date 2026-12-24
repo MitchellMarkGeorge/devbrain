@@ -243,11 +243,21 @@ export class TransferService {
       }
       const name = uniqueName(safeFileName(note.title || 'Untitled'), taken);
       const project = note.project?.title ?? null;
-      await fs.writeFile(
-        childPath(dir, `${name}.md`),
-        formatNoteMarkdown({ id: note.id, title: note.title, project }, content),
-        { encoding: 'utf8', flag: 'wx' },
-      );
+      try {
+        await fs.writeFile(
+          childPath(dir, `${name}.md`),
+          formatNoteMarkdown({ id: note.id, title: note.title, project }, content),
+          { encoding: 'utf8', flag: 'wx' },
+        );
+      } catch (error) {
+        // one note the folder refuses never stops the others being exported
+        errors.push({
+          noteId: note.id,
+          title: note.title,
+          message: `Its file could not be written (${errorClass(error)})`,
+        });
+        continue;
+      }
       count += 1;
     }
     return { path: dir, count, errors };

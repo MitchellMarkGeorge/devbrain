@@ -102,6 +102,15 @@ describe('readImportFile', () => {
 });
 
 describe('export file names', () => {
+  // a file system caps a name by its bytes: 100 CJK characters are 300
+  it('keeps a name within 200 bytes, cutting between characters', () => {
+    const name = safeFileName('日'.repeat(100));
+    expect(Buffer.byteLength(name, 'utf8')).toBeLessThanOrEqual(200);
+    expect(name).toBe('日'.repeat(66));
+    expect(safeFileName('😀'.repeat(100))).toBe('😀'.repeat(50));
+    expect(safeFileName('a'.repeat(150))).toBe('a'.repeat(100));
+  });
+
   it('never leave the folder, hide the file or use a reserved name', () => {
     expect(safeFileName('../../etc/passwd')).toBe('-..-etc-passwd');
     expect(safeFileName('..')).toBe('Untitled');
