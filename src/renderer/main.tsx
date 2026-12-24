@@ -20,12 +20,16 @@ import { readInitialLoadContext, seedQueryCache } from '@renderer/ipc/initial-lo
 import { applyThemeSetting } from '@renderer/app/theme';
 import { createAppRouter, followOutsideChanges } from '@renderer/app/router';
 import { AppWindow } from '@renderer/app/AppWindow';
+import { answerFlushRequests } from '@renderer/shared/lib/pending-saves';
 
 // this might have to be done in the App component so the stopCatching() method can be called
 log.errorHandler.startCatching();
 
 // refetch what main says changed outside any call: sync, and a switch of workspace
 queryInvalidator.listen(events);
+
+// save what is typed, and say so, when main asks before a quit, a close or a reload
+answerFlushRequests({ events, queryClient, flushed: (id) => ipc.app.flushed.mutate({ id }) });
 
 // what main holds now, so the first render shows the right screen with its data, in its theme
 const initialLoadContext = readInitialLoadContext();

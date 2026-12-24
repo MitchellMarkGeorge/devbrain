@@ -2,15 +2,16 @@ import type { DataTag, QueryClient, QueryKey } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
 import { useSwitchingWorkspace } from '@renderer/app/hooks/use-switching-workspace';
+import { registerPendingSave } from '@renderer/shared/lib/pending-saves';
 
 // Saving what is typed in an editor (a note's body, a task's description) as it is typed: one save
 // `delay` ms after the last change, and at once whenever it could otherwise be lost.
 
 /**
  * Saves the latest value `delay` ms after the last change, and at once when the component
- * unmounts (leaving the page), when the window loses focus, and when a switch to another workspace
+ * unmounts (leaving the page), when the window loses focus, when a switch to another workspace
  * starts (the page stays mounted under the splash, and a save after the switch would go to the
- * workspace opened next). `save` may change between renders; the latest is used.
+ * workspace opened next), and when main asks before a quit, the window closing or a reload. `save` may change between renders; the latest is used.
  */
 export function useAutosave<T>(save: (value: T) => void, delay = 500) {
   const latest = useRef(save);
@@ -48,6 +49,9 @@ export function useAutosave<T>(save: (value: T) => void, delay = 500) {
   useEffect(() => {
     if (switching) flush();
   }, [switching, flush]);
+
+  // main asks for it before a quit, the window closing or a reload (shared/lib/pending-saves.ts)
+  useEffect(() => registerPendingSave(flush), [flush]);
 
   // whether a change is waiting for its save
   const isPending = useCallback(() => pending.current !== null, []);
