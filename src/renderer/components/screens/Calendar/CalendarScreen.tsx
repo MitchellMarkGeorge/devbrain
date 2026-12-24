@@ -95,7 +95,7 @@ export function CalendarScreen({
             {sheet ? (
               <Button size="icon" icon={Filter} aria-label="Filter" />
             ) : (
-              <Button icon={Filter} value="All calendars" hideValue>
+              <Button icon={Filter} aria-label="Filter: All calendars">
                 Filter
               </Button>
             )}

@@ -404,8 +404,6 @@ export interface ListDisplayProps<
   sort?: Choice<Sort> & { dir: 'asc' | 'desc'; onDirChange: (dir: 'asc' | 'desc') => void };
   /** a line under the layout switch, for a layout with nothing else to set (the board) */
   note?: string;
-  /** a narrow window: the button keeps its name and drops its value */
-  compact?: boolean;
   /** draws the popover open at first, for a picture of it */
   defaultOpen?: boolean;
 }
@@ -437,26 +435,16 @@ function ChoiceSelect<Value extends string>({
 
 /**
  * How a list is drawn, at its toolbar's end: one "Display" button opening the layout, the grouping
- * and the sort with its direction. The button's value is what orders the page: the sort, or the
- * layout when it orders itself.
+ * and the sort with its direction. The button reads "Display" whatever is set, as Filter does.
  */
 export function ListDisplay<
   Layout extends string = string,
   GroupBy extends string = string,
   Sort extends string = string,
->({ layout, groupBy, sort, note, compact, defaultOpen }: ListDisplayProps<Layout, GroupBy, Sort>) {
-  const value = sort
-    ? sort.options.find((option) => option.value === sort.value)?.label
-    : layout.options.find((option) => option.value === layout.value)?.label;
+>({ layout, groupBy, sort, note, defaultOpen }: ListDisplayProps<Layout, GroupBy, Sort>) {
   return (
     <Popover defaultOpen={defaultOpen}>
-      <PopoverTrigger
-        render={
-          <Button icon={Display} value={value} hideValue={compact}>
-            Display
-          </Button>
-        }
-      />
+      <PopoverTrigger render={<Button icon={Display}>Display</Button>} />
       <PopoverContent align="end" aria-label="Display">
         <div className={styles.display}>
           <ToggleGroup

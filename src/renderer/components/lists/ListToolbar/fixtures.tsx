@@ -219,7 +219,6 @@ const LAYOUTS: Record<DemoList, ListToolbarOption[]> = {
 
 export interface DemoToolbarEndProps {
   list: DemoList;
-  compact?: boolean;
   /** `list` at first; `board` for tasks, `cards` for projects and notes */
   layout?: string;
   /** the tasks list's grouping at first; none otherwise */
@@ -231,7 +230,6 @@ export interface DemoToolbarEndProps {
 /** The end of a list page's toolbar: the Filter button, then Display. */
 export function DemoToolbarEnd({
   list,
-  compact,
   layout: initialLayout = 'list',
   groupBy: initialGroupBy = 'none',
   open,
@@ -246,7 +244,6 @@ export function DemoToolbarEnd({
     <>
       <ListFilterButton fields={fields} defaultOpen={open === 'filter'} onClear={clear} />
       <ListDisplay
-        compact={compact}
         defaultOpen={open === true}
         layout={{ options: LAYOUTS[list], value: layout, onChange: setLayout }}
         groupBy={
@@ -341,7 +338,7 @@ export function DemoHeader({
           />
         }
         // Display is its label alone in this header
-        end={<DemoToolbarEnd list={list} compact layout={layout} groupBy={groupBy} open={open} />}
+        end={<DemoToolbarEnd list={list} layout={layout} groupBy={groupBy} open={open} />}
       />
       {filtered && (
         <div style={{ padding: '0 var(--space-2) var(--space-3)' }}>

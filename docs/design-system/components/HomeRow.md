@@ -10,7 +10,7 @@ Home's rows for meetings (`HomeMeetingRow`) and projects (the generic `HomeRow`,
 - **When:**
   - the span, in `muted-foreground` ("10:30 AM – 11:00 AM", `eventTimeRange`);
   - for the `current` meeting (the next or running one), a countdown ("In 12m", "Now", `eventCountdown`): in `date-today` (amber) within the hour and while it runs, as the calendar's up-next and a sheet's event strip show it, else in the title colour.
-- **Join**, in a 56px column of its own, so the rows still line up without it. It is a default sm button with the video icon: Home's Add task is the page's primary. It shows when the row has `onJoin` and the event has a `meetingUrl`. The page passes `onJoin` on the next meeting only, from 5 minutes before the start until the end.
+- **Join**, after when, on the row that has one; a row without it ends at when, flush with the section's right edge (no column is kept empty for it). It is a default sm button with the video icon: Home's Add task is the page's primary. It shows when the row has `onJoin` and the event has a `meetingUrl`. The page passes `onJoin` on the next meeting only, from 5 minutes before the start until the end.
 
 The page leaves finished meetings out. Tomorrow's first meeting is `muted`: dimmed by tier, not opacity, as it is still content to read. Its title steps down to `muted-foreground` (the times are already there) and only its colour bar or glyph fades to 50%.
 

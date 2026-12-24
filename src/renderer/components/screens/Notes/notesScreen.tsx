@@ -16,7 +16,7 @@ export function NotesHeader({ layout = 'list' }: { layout?: 'list' | 'cards' }) 
     <PageToolbar
       style={{ paddingInline: 'var(--space-4)' }}
       start={<Button icon={Add}>New note</Button>}
-      end={<DemoToolbarEnd list="notes" compact layout={layout} />}
+      end={<DemoToolbarEnd list="notes" layout={layout} />}
     />
   );
 }
