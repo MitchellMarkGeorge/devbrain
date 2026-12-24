@@ -471,6 +471,8 @@ the layer no longer has:
 - **Every line of a paragraph is escaped where it would start a block,** not only the first:
   a line that starts `- `, `1. `, `# ` or `>`, or is only `-`s or `=`s (which would make a
   heading of the line above it).
+- **A `|` in an item is escaped where its bullet would make a table of it:** an item of only `|`s,
+  `:`s and `-`s (`- \|`), which under a line of text read as a table with that line as its header.
 - **Every line of a list item is indented under its text.** The lines after the first of an
   item's first paragraph were written at the list's own indent, where one starting with `#236` or
   `<https://…>` ended the item. A blank line in an item is written empty, without indentation.
