@@ -198,8 +198,24 @@ export function CreateTaskDialog({
             linkedEventOriginalStart: defaults.linkedEventOriginalStart,
             linkedNoteId: defaults.linkedNoteId,
           });
+      // The task is there once it is made, whatever becomes of its subtasks: one that can't be
+      // added is said so, and the rest still are. Said as "couldn't create the task", with the
+      // dialog left open, Create made the task a second time.
+      let subtaskError: unknown = null;
+      let notAdded = 0;
       for (const subtask of subtasks) {
-        await ipc.tasks.createSubtask.mutate({ parentTaskId: task.id, ...subtask });
+        try {
+          await ipc.tasks.createSubtask.mutate({ parentTaskId: task.id, ...subtask });
+        } catch (error) {
+          subtaskError = error;
+          notAdded += 1;
+        }
+      }
+      if (notAdded > 0) {
+        showError(
+          subtaskError,
+          `The ${kind} was created, but ${notAdded === 1 ? 'a subtask' : `${notAdded} subtasks`} couldn’t be added`,
+        );
       }
       if (scheduled) {
         try {
