@@ -120,7 +120,7 @@ export function SidebarMeetingCard() {
         <SidebarUpNext
           key={meeting.key}
           title={meeting.event.title}
-          when={`${relativeTime(meeting.start.getTime() - now)} · ${format.formatTime(meeting.start)}`}
+          when={`${relativeTime(meeting.start.getTime() - now, now)} · ${format.formatTime(meeting.start)}`}
           color={
             resolveColor(meeting.event.color) ??
             resolveColor(meeting.event.calendar.color, 'green')!
