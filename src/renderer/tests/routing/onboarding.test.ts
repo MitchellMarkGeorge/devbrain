@@ -79,6 +79,20 @@ describe('onboarding', () => {
     expect(main.open).toBe('wsp_new1');
   });
 
+  it('Create workspace clicked twice creates one workspace', async () => {
+    const main = new FakeMain([]);
+    const app = startApp(main, { url: '/workspaces/new' });
+    await eventually(() => expect(app.container.querySelector('form')).not.toBeNull());
+    type(app.container.querySelector('input')!, 'Open source');
+    const submit = byText(app.container, 'button[type="submit"]', 'Create workspace');
+    click(submit);
+    click(submit);
+    await eventually(() => expect(app.text()).toContain('Open source recents.list'));
+    // and once it is created, while the workspace opens under the splash
+    app.container.querySelector('form')?.requestSubmit();
+    expect(main.callsTo('workspaces.create')).toHaveLength(1);
+  });
+
   it('Create workspace’s Back returns to Welcome', async () => {
     const main = new FakeMain([]);
     const app = startApp(main, { url: '/onboarding' });
