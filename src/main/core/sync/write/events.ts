@@ -8,13 +8,8 @@ import { ExternalEvent } from '../../integrations/types';
 import { eventLinkMetadataSchema } from '../../integrations/schema';
 import { datesSpanning, toDateString } from '../../shared/dates';
 import { FullPass } from '../types';
-import {
-  addLinkChanges,
-  firstOccurrenceStart,
-  isLinked,
-  moveRefs,
-  noLinkChanges,
-} from '../../events/refs';
+import { firstOccurrenceStart } from '../../events/refs';
+import { addLinkChanges, isLinked, moveRefs, noLinkChanges } from '../../events/links';
 import { withAllDayDates, type EventRow } from '../../events/model';
 import { originalStartOf } from '@common/original-starts';
 

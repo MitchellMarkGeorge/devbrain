@@ -17,7 +17,7 @@ import {
   moveRefs,
   noLinkChanges,
   shiftRefs,
-} from './refs';
+} from './links';
 import { lengthFrom, movedStarts } from './timing';
 
 // What an edit of a series does to its occurrences: the overrides and cancellations it keeps,
