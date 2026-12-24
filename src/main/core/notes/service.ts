@@ -361,7 +361,42 @@ export class NoteService {
     if (!updatedNote) throw new NotFoundError(id);
     for (const note of released) this.changes.emit({ type: 'updated', note });
     this.changes.emit({ type: 'updated', note: updatedNote });
+    if (options.title !== undefined) this.queueTitleRewrite(id);
     return updatedNote;
+  }
+
+  /**
+   * Rewrites the front matter of a renamed note's file with its title, leaving the body as it is,
+   * behind the content saves queued for the note: the file says what the note is called to
+   * whatever else reads it. The title is read when its turn comes, so the last rename wins, and a
+   * save that was already writing the old title is followed by this. Never rejects: the row holds
+   * the title and the app reads it from there, so a file that can't be rewritten is logged (the
+   * error's class only) and catches up with the next content save.
+   */
+  private queueTitleRewrite(id: NoteId): void {
+    const rewrite = async () => {
+      try {
+        const note = this.db
+          .select({ title: notes.title })
+          .from(notes)
+          .where(eq(notes.id, id))
+          .get();
+        // deleted since
+        if (!note) return;
+        const filePath = this.noteFilePath(id);
+        const file = await readNoteFile(filePath);
+        if (file.title === note.title) return;
+        await updateNoteFile(filePath, { id, title: note.title }, file.content);
+      } catch (error) {
+        this.logger.warn(`Rewriting renamed note ${id}'s title failed error=${errorClass(error)}`);
+      }
+    };
+    const previous = this.contentSaves.get(id);
+    const queued = previous ? previous.catch(() => undefined).then(rewrite) : rewrite();
+    this.contentSaves.set(id, queued);
+    void queued.finally(() => {
+      if (this.contentSaves.get(id) === queued) this.contentSaves.delete(id);
+    });
   }
 
   // Saves to one note run one at a time, in the order they were called, so the last call wins: its
