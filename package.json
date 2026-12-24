@@ -1,5 +1,6 @@
 {
   "name": "devbrain",
+  "productName": "DevBrain",
   "version": "0.0.1",
   "description": "A local-first, personal second brain for developers",
   "homepage": "https://devbrainapp.dev",
@@ -31,6 +32,7 @@
     "build:renderer": "vite build --config vite/renderer.config.ts",
     "compile": "npm run build && electron-builder --config electron-builder.yml --publish never",
     "smoke:packaged": "tsx scripts/smoke_packaged.mts",
+    "test:update": "tsx scripts/test_update.mts",
     "typecheck": "tsc --build",
     "typecheck:node": "tsc -p tsconfig.node.json",
     "typecheck:web": "tsc -p tsconfig.web.json",
