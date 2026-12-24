@@ -298,6 +298,35 @@ async function main() {
       async () =>
         w.tasks.listSubtree(ids.bigParent as never, {}, { sortBy: 'priority', direction: 'desc' }),
     ],
+    // what a task page loads for its pickers before one opens (usePickerCandidates)
+    [
+      'tasks.list: a task’s Make subtask of (open local roots, last changed, 100)',
+      async () =>
+        w.tasks.listTasks(
+          { excludeSubtasks: true, excludeClosed: true, origin: 'local' },
+          { sortBy: 'updatedAt', direction: 'desc' },
+          { limit: 100 },
+        ),
+    ],
+    [
+      'notes.list: a task’s Link to (last edited, 50)',
+      async () => w.notes.listNotes({}, { sortBy: 'updatedAt', direction: 'desc' }, { limit: 50 }),
+    ],
+    // the calendar's tasks: every task due in the range, unpaged
+    [
+      'tasks.listDueBetween: a week',
+      async () => w.tasks.listDueBetween(toDateString(day(-7)), toDateString(day(0))),
+    ],
+    [
+      'tasks.listDueBetween: a month grid (6 weeks)',
+      async () => w.tasks.listDueBetween(toDateString(day(-21)), toDateString(day(21))),
+    ],
+    // the sidebar's and Home's figures
+    [
+      'tasks.count: due today, open',
+      async () => w.tasks.countTasks({ dueBefore: toDateString(day(1)), excludeClosed: true }),
+    ],
+    ['tasks.count: Focus, next 7 days', async () => w.tasks.countTasks({ focus: focusPeriod(6) })],
     ['tasks.get', async () => w.tasks.getById(ids.tasks[0] as never, { includeArchived: true })],
     ['tasks.subtasks', async () => w.tasks.listSubtasks(ids.tasks[0] as never, { limit: 100 })],
     [
