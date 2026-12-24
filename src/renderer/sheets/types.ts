@@ -1,4 +1,5 @@
 import type { SheetId } from '@renderer/shared/lib/sheet';
+import type { EventDraft, EventFields } from '@renderer/features/calendar/lib/event-draft';
 
 /** What a sheet shows: the item's id, and for one occurrence of a repeating event its start. */
 export interface SheetItem<I extends SheetId = SheetId> {
@@ -33,4 +34,26 @@ export interface SheetNavigation {
    * for an item that is gone (deleted), whose entry isn't worth returning to.
    */
   close: (options?: { replace?: boolean }) => void;
+}
+
+/**
+ * The unsaved changes to the event in the sheet, held by `useSheet`: the sheet edits them, the
+ * calendar draws them on its grid, and leaving the event asks before they are lost.
+ */
+export interface SheetEventDraft {
+  /** the draft of the event the sheet shows, or null with nothing changed */
+  draft: EventDraft | null;
+  /**
+   * Changes fields of the draft. `saved` is the event's fields as they are saved, which say what
+   * is a change; without it, what the draft was last given.
+   */
+  change: (change: Partial<EventFields>, saved?: EventFields) => void;
+  /** drops the draft, back to what is saved */
+  discard: () => void;
+  /**
+   * The draft was saved: dropped, or with `next`, shown until the sheet has moved to the item that
+   * now holds the event (an occurrence's own row, a new series), so it never draws the old values
+   * between the two.
+   */
+  settle: (next?: { id: SheetId; originalStart?: string }) => void;
 }

@@ -124,6 +124,31 @@ export interface EventRef {
   originalStart: OriginalStart;
 }
 
+/** Days from `start` to `end`, the midnight after the last. */
+export interface DayRange {
+  start: Date;
+  end: Date;
+}
+
+/**
+ * One occurrence of an event as a list of its meetings holds it: the original start that names it
+ * (with the event, or its series, an EventRef), and when it starts now, a moved one at its new time.
+ */
+export interface Meeting {
+  originalStart: OriginalStart;
+  startAt: Date;
+}
+
+/**
+ * An event with its meetings around now, in time order (`events.listMeetings`): a series'
+ * occurrences less its overrides, which are events of their own here, or the one meeting an override
+ * or a one-off is.
+ */
+export interface EventMeetings {
+  event: Event;
+  meetings: Meeting[];
+}
+
 /**
  * What an `EventRef` names, as it is now (`events.getInstance`): the event to show (an occurrence's
  * row when it has one, else the series or the one-off, with its calendar's colour) and where the

@@ -46,6 +46,8 @@ import styles from './RichTextEditor.module.css';
  *   a provider those do nothing.
  * - A page sizes it through `--editor-min-height` (a CSS variable on a container: the text's
  *   minimum, 120px if none) and `fill`, never by styling its insides (docs/editor.md).
+ * - An image pasted or dropped alone is left out, with a toast saying so: the format holds no
+ *   images yet (extensions/clipboard.ts).
  * - Each entity link is drawn by its `entityPill` prop, which finds its entity (the app's
  *   `WorkspaceEntityPill` reads React Query); without one, a pill shows the label stored in the
  *   markdown.
@@ -103,6 +105,9 @@ const PROBLEM_TOASTS: Record<MarkdownProblem, { title: string; description: stri
   },
 };
 
+// a pasted or dropped image, which the format can't hold yet (extensions/clipboard.ts)
+const IMAGE_REFUSED_TOAST = { title: 'Images can’t be added yet' };
+
 // the room kept around the caret when the view scrolls to it: about three lines under it, so
 // the text being typed has the page's foot in view, and one above
 const CARET_ROOM = { top: 24, right: 0, bottom: 72, left: 0 };
@@ -138,7 +143,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
         taskItem: TaskItemView,
       }),
       EditorHostExtension,
-      MarkdownClipboard,
+      MarkdownClipboard.configure({ onImageRefused: () => toast(IMAGE_REFUSED_TOAST) }),
       // an empty heading says what it is ("Heading 2"), an empty paragraph the editor's hint; the
       // caret's block only, and never a block inside another (a list item, a quote)
       Placeholder.configure({

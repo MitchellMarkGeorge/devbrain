@@ -9,6 +9,7 @@ import {
 } from '@common/types';
 import { queryClient, trpc } from '@renderer/ipc';
 import { FakeMain, workspace } from './fake-main';
+import { fakeEvent } from './fake-calendar';
 import { eventually, startApp, stopApps } from './harness';
 
 // ⌘K search as the app mounts it: opened by ⌘K or the sidebar's button, over the fake main's
@@ -171,7 +172,7 @@ describe('⌘K search', () => {
     await eventually(() => expect(filterButton('All')?.textContent).toBe('All4'));
     // debounced: the words typed in between were never asked for
     expect(main.callsTo('search.search').map(({ input }) => input)).toEqual([
-      { query: 'pkce', entityType: [], limit: 200 },
+      { query: 'pkce', entityType: [], limit: 200, withMeetings: true },
     ]);
     const text = dialog()?.textContent ?? '';
     expect(text).toMatch(/Tasks2/);
@@ -201,9 +202,119 @@ describe('⌘K search', () => {
         query: 'pkce',
         entityType: ['task'],
         limit: 200,
+        withMeetings: true,
       }),
     );
     await eventually(() => expect(optionTexts()).toHaveLength(2));
+  });
+
+  it('expands a repeating event into its next meeting and the one before, each opening itself', async () => {
+    const now = new Date();
+    const at = (days: number) =>
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, 9);
+    const series = fakeEvent('evt_1on1', 'Weekly 1:1', at(-19), {
+      recurrenceRule: 'RRULE:FREQ=WEEKLY',
+    });
+    const found = result('evt_1on1', {
+      entityType: 'event',
+      title: '<b>Weekly</b> 1:1',
+      entity: { ...series },
+    });
+    const meetings = [-5, 2, 9, 16, 23].map((days) => ({
+      originalStart: at(days),
+      startAt: at(days),
+    }));
+    const { app, main } = await openSearch([{ ...found, meetings } as SearchResult]);
+    type('weekly');
+    await eventually(() => expect(optionTexts()).toHaveLength(2));
+    expect(optionTexts()[0]).toMatch(/^Weekly 1:1In 2 days/);
+    expect(optionTexts()[1]).toMatch(/^Weekly 1:15 days ago/);
+    // from the search alone
+    expect(main.callsTo('search.search').at(-1)?.input).toMatchObject({ withMeetings: true });
+    expect(main.callsTo('events.listMeetings')).toEqual([]);
+    options()[1].click();
+    await eventually(() => expect(app.path()).toContain('/calendar'));
+    expect(decodeURIComponent(app.path())).toContain(at(-5).toISOString());
+  });
+
+  it('lists a repeating event with no meeting around now once, opening on its last', async () => {
+    const now = new Date();
+    const at = (days: number) =>
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, 9);
+    const series = fakeEvent('evt_ended', 'Weekly 1:1', at(-70), {
+      recurrenceRule: 'RRULE:FREQ=WEEKLY;COUNT=2',
+    });
+    const found = result('evt_ended', {
+      entityType: 'event',
+      title: '<b>Weekly</b> 1:1',
+      entity: { ...series },
+    });
+    const { app } = await openSearch([{ ...found, meetings: [] } as SearchResult]);
+    type('weekly');
+    await eventually(() => expect(optionTexts()).toHaveLength(1));
+    options()[0].click();
+    await eventually(() => expect(app.path()).toContain('/calendar'));
+    expect(decodeURIComponent(app.path())).toContain(at(-63).toISOString());
+  });
+
+  it('keeps the list on screen as the filter switches, until the next one’s is read', async () => {
+    const { main } = await openSearch();
+    await eventually(() => expect(dialog()?.textContent).toContain('Go to'));
+    const atRest = optionTexts();
+    let release = main.hold('tasks.list');
+    input()?.focus();
+    key('Tab');
+    await eventually(() =>
+      expect(filterButton('Tasks')?.getAttribute('aria-pressed')).toBe('true'),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    // Recent and Go to still, not an empty dialog
+    expect(optionTexts()).toEqual(atRest);
+    release();
+    await eventually(() => expect(dialog()?.textContent).toContain('Recently updated'));
+    expect(dialog()?.textContent).not.toContain('Go to');
+
+    // from one type to the next, the same
+    const tasks = optionTexts();
+    expect(tasks).not.toHaveLength(0);
+    release = main.hold('notes.list');
+    key('Tab');
+    await eventually(() => expect(main.callsTo('notes.list')).not.toHaveLength(0));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(optionTexts()).toEqual(tasks);
+    release();
+  });
+
+  it('empties the list, claiming nothing, when a type’s latest can’t be read', async () => {
+    const { main } = await openSearch();
+    await eventually(() => expect(dialog()?.textContent).toContain('Go to'));
+    main.routes.set('tasks.list', () => {
+      throw FakeMain.error('internal', 'The database is locked');
+    });
+    queryClient.removeQueries({ queryKey: trpc.tasks.list.pathKey() });
+    input()?.focus();
+    key('Tab');
+    await eventually(() => expect(optionTexts()).toEqual([]));
+    expect(dialog()?.textContent).not.toContain('No tasks yet');
+  });
+
+  it("keeps one type's results as the filter switches, until the next type's are found", async () => {
+    const { main } = await openSearch();
+    type('pkce');
+    await eventually(() => expect(optionTexts()).toHaveLength(4));
+    key('Tab');
+    await eventually(() => expect(optionTexts()).toHaveLength(2));
+    const tasks = optionTexts();
+    await eventually(() => expect(main.callsTo('search.search')).toHaveLength(2));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const release = main.hold('search.search');
+    key('Tab');
+    await eventually(() => expect(main.callsTo('search.search')).toHaveLength(3));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(filterButton('Notes')?.getAttribute('aria-pressed')).toBe('true');
+    expect(optionTexts()).toEqual(tasks);
+    release();
+    await eventually(() => expect(optionTexts()).toEqual([expect.stringContaining('notes')]));
   });
 
   it('says which type has nothing under its filter', async () => {

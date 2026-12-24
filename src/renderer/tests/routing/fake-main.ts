@@ -1,4 +1,6 @@
 import { addDaysToDateString } from '@common/dates';
+import { meetingRange } from '@common/occurrences';
+import { occurrencesBetween } from '@common/recurrence';
 import type { AppEvents } from '@common/events';
 import type { ChangedEntity } from '@common/changes';
 import type { WorkspaceId } from '@common/ids';
@@ -417,6 +419,18 @@ export class FakeMain {
           ),
           [],
         ];
+      // the visible calendars' meetings; a test of what `exclude` leaves out answers this itself
+      case 'events.listMeetings': {
+        const { start, end } = meetingRange(new Date());
+        const listed = store.listForCalendar(start, end).flatMap((found) => {
+          const meetings = occurrencesBetween(found, start, end).map((occurrence) => ({
+            originalStart: occurrence.originalStart,
+            startAt: occurrence.start,
+          }));
+          return meetings.length > 0 ? [{ event: found, meetings }] : [];
+        });
+        return [listed, []];
+      }
       case 'events.get':
         return [store.read(event()), []];
       case 'events.getInstance': {

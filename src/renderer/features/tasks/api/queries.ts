@@ -3,6 +3,7 @@ import type { TaskId } from '@common/ids';
 import {
   type AppSettings,
   type Event,
+  type EventMeetings,
   type NoteListItem,
   type Page,
   type TaskListItem,
@@ -194,8 +195,14 @@ export function listedNote(queryClient: QueryClient, id: string): NoteListItem |
   return undefined;
 }
 
-/** An event as a loaded calendar range holds it (a picker's), to draw while `events.get` loads. */
+/** An event as a picker's or a calendar's loaded range holds it, to draw while `events.get` loads. */
 export function listedEvent(queryClient: QueryClient, id: string): Event | undefined {
+  for (const [, data] of queryClient.getQueriesData<EventMeetings[]>({
+    queryKey: trpc.events.listMeetings.pathKey(),
+  })) {
+    const listed = data?.find(({ event }) => event.id === id);
+    if (listed) return listed.event;
+  }
   for (const [, data] of queryClient.getQueriesData<Event[]>({
     queryKey: trpc.events.listForCalendar.pathKey(),
   })) {

@@ -94,7 +94,7 @@
    * the search field: 24px, up to 480px and shrinking with the window. Pressed to open search, so
    * it takes the control surface (fill, a hairline edge as a shadow, the top shine, a soft drop),
    * keeping its 8px corners: it still reads as the place you type, not a pill. It shows the page's
-   * title (or "Search or jump to…" where the page gives none) and ⌘K at its end
+   * title (or "Search or jump to…" where the page gives none)
    */
   .search {
     --search-ring: 0 0 transparent;
@@ -104,7 +104,7 @@
     gap: var(--space-2);
     min-width: 160px;
     height: var(--control-sm);
-    padding: 0 var(--space-1-5) 0 var(--space-2);
+    padding: 0 var(--space-2);
     border: none;
     border-radius: var(--radius-md);
     background: var(--control-fill);
@@ -163,9 +163,6 @@
   /* "Search or jump to…": a placeholder, a step under real secondary text, as every field's is */
   .placeholder {
     color: var(--placeholder-foreground);
-  }
-  .searchKey {
-    flex: none;
   }
   /*
    * while the drawer is open it runs the window's full height, and the title bar's start (the

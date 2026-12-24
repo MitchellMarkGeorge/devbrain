@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Add } from '@renderer/components/ui/icons';
 import type { TaskId } from '@common/ids';
 import type { Note, NoteListItem } from '@common/types';
@@ -18,7 +18,6 @@ import { instanceSummary } from '@renderer/shared/lib/entities';
 import { ProjectPill } from '@renderer/features/tasks/components/menus/pickers';
 import { NoteTasksPill } from './NoteTasksPill';
 import { LinkSubmenu, TaskPickerSubmenu } from '../menus/NoteMenus';
-import { noteTasksQuery } from '../../api/queries';
 import type { NoteActions } from '../../hooks/use-note-actions';
 
 /**
@@ -77,10 +76,6 @@ function AddLinkPill({
   onNewTask: () => void;
   onLinkTask: (id: TaskId) => void;
 }) {
-  const tasks = useInfiniteQuery(noteTasksQuery(note.id));
-  const linked = new Set(
-    tasks.data?.pages.flatMap((page) => page.items.map((task) => task.id as string)) ?? [],
-  );
   const hasLink = note.linkedTaskId !== null || note.linkedEventId !== null;
   return (
     <DropdownMenu>
@@ -95,7 +90,7 @@ function AddLinkPill({
         <DropdownMenuItem icon={Add} onClick={onNewTask}>
           New task linked to this note
         </DropdownMenuItem>
-        <TaskPickerSubmenu exclude={linked} onPick={onLinkTask} />
+        <TaskPickerSubmenu onPick={onLinkTask} />
         <DropdownMenuSeparator />
         <LinkSubmenu
           note={note}

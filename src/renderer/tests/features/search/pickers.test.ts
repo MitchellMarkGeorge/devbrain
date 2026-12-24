@@ -226,7 +226,7 @@ describe('Make subtask of ›', () => {
 
 describe('Link to › (a task’s)', () => {
   it('draws a searched event as a loaded one, with its date, at any date', async () => {
-    answer('events.listForCalendar', []);
+    answer('events.listMeetings', []);
     answer('notes.list', { items: [], nextCursor: null });
     const lastYear = new Date(2025, 2, 4, 9);
     main.searchResults = [
@@ -312,8 +312,19 @@ describe('Link to › meetings', () => {
     originalStartAt: at(1, 13),
   });
 
+  // what core lists: the series' own meetings, then each other event's one
+  const meeting = (days: number, startAt = at(days)) => ({ originalStart: at(days), startAt });
+  const LISTED = [
+    { event: series, meetings: [meeting(-7), meeting(0), meeting(21)] },
+    { event: moved, meetings: [meeting(14, at(15, 10))] },
+    { event: oneOff, meetings: [{ originalStart: at(1, 13), startAt: at(1, 14) }] },
+  ];
+  // the series as a search finds it, with these meetings
+  const foundSeries = (fields: Partial<SearchResult<'event'>> = {}, event = series) =>
+    ({ ...found('event', event), meetings: LISTED[0].meetings, ...fields }) as SearchResult;
+
   function renderPicker(onPick = vi.fn()) {
-    answer('events.listForCalendar', [series, moved, oneOff]);
+    answer('events.listMeetings', LISTED);
     answer('notes.list', { items: [], nextCursor: null });
     render(
       createElement(TaskLinkPicker, {
@@ -362,7 +373,7 @@ describe('Link to › meetings', () => {
   });
 
   it('lists the same meetings in a note’s Link', async () => {
-    answer('events.listForCalendar', [series, moved, oneOff]);
+    answer('events.listMeetings', LISTED);
     answer('tasks.list', { items: [], nextCursor: null });
     const onPick = vi.fn();
     render(
@@ -382,21 +393,141 @@ describe('Link to › meetings', () => {
     });
   });
 
-  it('links a series search found as its meeting today, shown with that day', async () => {
+  it('expands a series search found into its meetings, the one Enter picks first', async () => {
     const onPick = renderPicker();
-    main.searchResults = [found('event', series)];
+    main.searchResults = [foundSeries()];
     await type('Search events and notes', 'weekly');
-    await eventually(() => expect(items()).toEqual([`Weekly 1:1${day(at(0))}`]));
-    click(item('Weekly 1:1'));
+    // today's, then the others in time order
+    await eventually(() =>
+      expect(items()).toEqual([
+        `Weekly 1:1${day(at(0))}`,
+        `Weekly 1:1${day(at(-7))}`,
+        `Weekly 1:1${day(at(21))}`,
+      ]),
+    );
+    expect(inputsTo('search.search')).toContainEqual({
+      query: 'weekly',
+      entityType: ['event'],
+      limit: 50,
+      withMeetings: true,
+    });
+    expect(itemElements()[2].querySelector('b')?.textContent).toBe('Weekly');
+    click(itemElements()[2]);
     expect(onPick).toHaveBeenLastCalledWith({
       linkedEventId: 'evt_1on1',
-      linkedEventOriginalStart: at(0),
+      linkedEventOriginalStart: at(21),
     });
+  });
+
+  it('lists a found series with no meeting around now once, at its latest', async () => {
+    renderPicker();
+    const ended = event({
+      id: 'evt_ended',
+      title: 'Weekly standup',
+      startAt: at(-70),
+      endAt: at(-70, 10),
+      recurrenceRule: 'RRULE:FREQ=WEEKLY;COUNT=2',
+    });
+    main.searchResults = [foundSeries({ meetings: [] }, ended)];
+    await type('Search events and notes', 'weekly');
+    await eventually(() => expect(items()).toEqual([`Weekly standup${day(at(-63))}`]));
+  });
+
+  it('leaves the meetings and tasks that have a note out of a note’s Link', async () => {
+    // core leaves out the meetings with a note: today's, the moved one, and the one-off
+    const free = [meeting(-7), meeting(21)];
+    answer('events.listMeetings', [{ event: series, meetings: free }]);
+    answer('tasks.list', { items: [taskRow('tsk_free', 'Free task')], nextCursor: null });
+    render(
+      inMenu(
+        createElement(NoteLinkItems, {
+          note: { linkedEventId: null, linkedTaskId: null },
+          onPick: vi.fn(),
+        }),
+      ),
+    );
+    await eventually(() =>
+      expect(items()).toEqual([
+        `Weekly 1:1${day(at(-7))}`,
+        `Weekly 1:1${day(at(21))}`,
+        'Free task',
+      ]),
+    );
+    // core leaves out the tasks, before the limit
+    expect(inputsTo('tasks.list')).toEqual([
+      expect.objectContaining({ filter: { hasTaskNote: false, excludeClosed: true } }),
+    ]);
+    expect(inputsTo('events.listMeetings')).toEqual([
+      expect.objectContaining({ exclude: { linkedFrom: ['note'] } }),
+    ]);
+    main.searchResults = [
+      foundSeries({
+        meetings: free,
+        excludedMeetings: { inRange: true, originalStarts: [at(0), at(14)] },
+      }),
+    ];
+    await type('Search events and tasks', 'weekly');
+    await eventually(() =>
+      expect(items()).toEqual([`Weekly 1:1${day(at(-7))}`, `Weekly 1:1${day(at(21))}`]),
+    );
+    const searches = inputsTo('search.search');
+    expect(searches).toHaveLength(2);
+    for (const input of searches)
+      expect(input).toMatchObject({ exclude: { linkedFrom: ['note'] } });
+  });
+
+  it('offers a found series no meeting further away when those around now are all taken', async () => {
+    answer('events.listMeetings', []);
+    answer('tasks.list', { items: [], nextCursor: null });
+    const ended = event({
+      id: 'evt_ended',
+      title: 'Weekly standup',
+      startAt: at(-70),
+      endAt: at(-70, 10),
+      recurrenceRule: 'RRULE:FREQ=WEEKLY;COUNT=2',
+    });
+    const none = (originalStarts: Date[]) => ({
+      meetings: [],
+      excludedMeetings: { inRange: false, originalStarts },
+    });
+    main.searchResults = [
+      // every one around now has a note; its last before then doesn't
+      foundSeries({
+        meetings: [],
+        excludedMeetings: { inRange: true, originalStarts: [at(-7), at(0), at(21)] },
+      }),
+      // none around now: its last, unless that one has a note
+      foundSeries(none([at(-70)]), ended),
+      foundSeries(none([at(-63)]), { ...ended, id: 'evt_taken', title: 'Weekly taken' }),
+    ];
+    render(
+      inMenu(
+        createElement(NoteLinkItems, {
+          note: { linkedEventId: null, linkedTaskId: null },
+          onPick: vi.fn(),
+        }),
+      ),
+    );
+    await type('Search events and tasks', 'weekly');
+    await eventually(() => expect(items()).toEqual([`Weekly standup${day(at(-63))}`]));
+  });
+
+  it('hides no meeting with a note from a task’s Link to', async () => {
+    renderPicker();
+    main.searchResults = [foundSeries()];
+    await type('Search events and notes', 'weekly');
+    await eventually(() => expect(inputsTo('search.search')).toHaveLength(2));
+    for (const input of inputsTo('search.search')) {
+      expect((input as { exclude?: unknown }).exclude).toBeUndefined();
+    }
+    for (const input of inputsTo('events.listMeetings')) {
+      expect(input).not.toHaveProperty('exclude');
+    }
   });
 });
 
 describe('Link existing task › (a note’s)', () => {
-  it('leaves out linked and closed tasks and local subtasks, and keeps a synced subtask', async () => {
+  it('asks for tasks linked to nothing, and leaves out closed ones and local subtasks, and keeps a synced subtask', async () => {
     answer('tasks.list', {
       items: [
         taskRow('tsk_loaded', 'Loaded task'),
@@ -406,18 +537,20 @@ describe('Link existing task › (a note’s)', () => {
     });
     main.searchResults = foundTasks(
       taskRow('tsk_far', 'Far task'),
-      taskRow('tsk_linked', 'Linked task'),
       taskRow('tsk_done', 'Done task', { status: TaskStatus.COMPLETED }),
       taskRow('tsk_sub', 'Local subtask', { parentTaskId: 'tsk_far' }),
       taskRow('tsk_synced_sub', 'Synced subtask', { parentTaskId: 'tsk_x', external: synced }),
     );
-    render(
-      inMenu(createElement(TaskPickerItems, { exclude: new Set(['tsk_linked']), onPick: vi.fn() })),
-    );
+    render(inMenu(createElement(TaskPickerItems, { onPick: vi.fn() })));
     await eventually(() => expect(items()).toEqual(['Loaded task']));
     await type('Search tasks', 'task');
     await eventually(() => expect(items()).toEqual(['Far task', 'Synced subtask']));
-    expect(inputsTo('search.search')).toEqual([{ query: 'task', entityType: ['task'], limit: 50 }]);
+    expect(inputsTo('tasks.list')).toEqual([
+      expect.objectContaining({ filter: { noteId: null, eventId: null, excludeClosed: true } }),
+    ]);
+    expect(inputsTo('search.search')).toEqual([
+      { query: 'task', entityType: ['task'], limit: 50, exclude: { linksTo: ['event', 'note'] } },
+    ]);
   });
 });
 

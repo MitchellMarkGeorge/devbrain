@@ -1,6 +1,8 @@
 /* The segmented control, and a page's views. See docs/design-system/components/ToggleGroup.md */
 @layer components {
   .group {
+    /* the items' stacking stays inside the group (see `.item`) */
+    isolation: isolate;
     display: inline-flex;
     align-items: stretch;
     align-self: flex-start;
@@ -9,7 +11,9 @@
 
   /*
    * An item: a capsule. The chosen one's thumb (`.thumb`, one per group) sits behind its label and
-   * slides to the next item chosen (Motion's `layoutId`), so the label and icon are drawn above it.
+   * slides to the next item chosen (Motion's `layoutId`), so the labels and icons are drawn above
+   * it: every item's, not only its own, as it slides over the items it passes. An item is no
+   * stacking context, so their `z-index` counts across the group.
    */
   .item {
     position: relative;
@@ -31,6 +35,7 @@
   }
   .item > :not(.thumb) {
     position: relative;
+    z-index: 1;
   }
   .item > svg {
     flex: none;

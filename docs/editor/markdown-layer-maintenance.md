@@ -249,7 +249,8 @@ Decided, with the reasoning in the plan. Don't undo one as a drive-by fix.
 Known and not fixed:
 
 - A mark that ends inside a word next to another (`~~a*b*~~c`) does not read back.
-- A `|` in a paragraph line above a line of `-`s and `|`s would read as a table.
+- A `|` in a paragraph line above a line of `-`s and `|`s would read as a table. (An item whose
+  bullet is the `-` is escaped: `escapeTableDelimiter`, `lists.ts`.)
 - A code block can't be made inside a list item by typing a fence or "Turn into" (the item must
   start with a paragraph); one read from a file is shown and saved correctly.
 - `stripMarkdown` in the main process reads notes for previews and search with its own patterns,

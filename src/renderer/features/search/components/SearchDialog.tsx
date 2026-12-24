@@ -16,7 +16,9 @@ import {
 } from '@renderer/components/ui/icons';
 import {
   TaskStatus,
+  type Event,
   type ExternalRef,
+  type Meeting,
   type SearchCounts,
   type SearchEntityType,
   type SearchResult,
@@ -61,6 +63,8 @@ import {
 } from '@renderer/keyboard';
 import type { ModalProps } from '@renderer/app/modals';
 import { eventEntityRef, type EntityRef } from '@renderer/shared/lib/entities';
+import { meetingsAround } from '@renderer/shared/lib/calendar/link-occurrences';
+import { originalStartKey } from '@common/original-starts';
 import { useDebouncedValue } from '@renderer/shared/hooks/use-debounced-value';
 import {
   GROUP_LABELS,
@@ -73,7 +77,7 @@ import {
 } from '../lib/results';
 import { highlightToText } from '@renderer/editor/highlight';
 import { SearchHighlight } from './SearchHighlight';
-import { useAtRest, type EntityItem } from '../hooks/use-at-rest';
+import { useAtRest, type AtRest, type EntityItem } from '../hooks/use-at-rest';
 import styles from './SearchDialog.module.css';
 
 /**
@@ -101,7 +105,8 @@ const PAGE_ICONS: Record<string, IconComponent> = {
 const NEW_NOTE = 'note.new';
 
 type Row =
-  | { kind: 'result'; key: string; result: SearchResult }
+  // `meeting`: the one of a repeating event the row is
+  | { kind: 'result'; key: string; result: SearchResult; meeting?: Meeting }
   // a recent entity, or a type's latest while nothing is typed; `meta` is its right-hand text
   | { kind: 'entity'; key: string; item: EntityItem; meta: string }
   | { kind: 'command'; key: string; command: AppCommand; shortcut?: string };
@@ -148,6 +153,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
       query: searched,
       entityType: filter === 'all' ? [] : [filter],
       limit: SEARCH_LIMIT,
+      withMeetings: true,
     }),
     enabled: searched !== '',
   });
@@ -172,13 +178,19 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
   // in core rather than failing.
   const [shown, setShown] = useState<ShownSearch | null>(null);
   const finished = search.data;
-  if (typed && finished && (shown?.results !== finished || shown.query !== searched)) {
+  if (
+    typed &&
+    finished &&
+    (shown?.results !== finished || shown.query !== searched || shown.filter !== filter)
+  ) {
     setShown({ query: searched, filter, results: finished });
   }
   const [shownCounts, setShownCounts] = useState<SearchCounts | null>(null);
   const counted = countsQuery.isError ? NO_COUNTS : countsQuery.data;
   if (typed && counted && shownCounts !== counted) setShownCounts(counted);
   const results = shown?.results ?? NO_RESULTS;
+  // the type they are of: the filter before, until the selected one's search lands
+  const resultsFilter = shown?.filter ?? filter;
   // the search failed (after React Query's retries): said so in place of the list, never as "No
   // results", until a search finishes
   // Retry's search, until it settles: a query with no results goes back to pending as it is read
@@ -193,12 +205,17 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
   // the counts go with results, so none show beside Recent and Go to, even when search.counts
   // answers before the first search does
   const counts = !showEmptyQuery && shownCounts ? withAll(shownCounts) : undefined;
-  // with a type filter, the type's latest instead of Recent and Go to
-  const atRest = useAtRest(showEmptyQuery && filter !== 'all' ? filter : null);
+  // With a type filter, the type's latest instead of Recent and Go to (null). As with the results,
+  // the list before stays until the next one is read, so switching the filter never empties the
+  // dialog for a frame.
+  const latest = useAtRest(showEmptyQuery && filter !== 'all' ? filter : null);
+  const [atRest, setAtRest] = useState<AtRest | null>(null);
+  const nextAtRest = filter === 'all' ? null : latest;
+  if (showEmptyQuery && nextAtRest !== undefined && nextAtRest !== atRest) setAtRest(nextAtRest);
   const groups = useMemo<Group[]>(() => {
     if (failed) return [];
-    if (showEmptyQuery && filter !== 'all') {
-      if (!atRest?.items.length) return [];
+    if (showEmptyQuery && atRest) {
+      if (!atRest.items.length) return [];
       return [
         {
           value: atRest.label,
@@ -230,21 +247,44 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
         ...(goTo.length ? [{ value: 'Go to', items: goTo }] : []),
       ];
     }
-    return groupResults(results, filter, shownCounts).map(({ label, count, results: matches }) => ({
-      value: label,
-      count,
-      items: matches.map((result): Row => ({ kind: 'result', key: result.entity.id, result })),
-    }));
-  }, [failed, showEmptyQuery, atRest, recents.data, goTo, results, filter, shownCounts, format]);
+    return groupResults(results, resultsFilter, shownCounts).map(
+      ({ label, count, results: matches }) => ({
+        value: label,
+        count,
+        items: matches.flatMap((result): Row[] => {
+          const { id } = result.entity;
+          const meetings =
+            result.entityType === 'event' ? meetingsAround(result.meetings ?? [], format.now) : [];
+          // none around now: the event alone, opening on its next meeting or its last
+          if (meetings.length === 0) return [{ kind: 'result', key: id, result }];
+          return meetings.map((meeting) => ({
+            kind: 'result',
+            key: `${id}:${originalStartKey(meeting.originalStart)}`,
+            result,
+            meeting,
+          }));
+        }),
+      }),
+    );
+  }, [
+    failed,
+    showEmptyQuery,
+    atRest,
+    recents.data,
+    goTo,
+    results,
+    resultsFilter,
+    shownCounts,
+    format,
+  ]);
 
   const open = (row: Row) => {
     close();
     switch (row.kind) {
       case 'result':
-        // a series opens on its next meeting
         onOpenEntity(
           row.result.entityType === 'event'
-            ? eventEntityRef(row.result.entity, format.now)
+            ? foundEventRef(row.result.entity, row.meeting, format.now)
             : { id: row.result.entity.id },
         );
         break;
@@ -267,12 +307,11 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
     setFilter((current) => nextFilter(current, event.shiftKey ? -1 : 1));
   };
 
-  // the selected type's own search found nothing (while another type's runs, the list waits)
-  const noResults =
-    !failed && typed && shown !== null && shown.filter === filter && results.length === 0;
+  // the search shown found nothing (it stays, as results do, while the next one runs)
+  const noResults = !failed && typed && shown !== null && results.length === 0;
   // a type filter with nothing typed, and none of that type to list
   const noneAtRest =
-    showEmptyQuery && filter !== 'all' && atRest !== undefined && atRest.items.length === 0;
+    showEmptyQuery && atRest && !atRest.failed && atRest.items.length === 0 ? atRest.type : null;
 
   return (
     <CommandDialog {...props}>
@@ -309,9 +348,9 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
           </CommandToolbar>
           {noneAtRest && (
             <CommandEmpty>
-              {filter === 'event'
+              {noneAtRest === 'event'
                 ? 'No events viewed yet'
-                : `No ${GROUP_LABELS[filter].toLowerCase()} yet`}
+                : `No ${GROUP_LABELS[noneAtRest].toLowerCase()} yet`}
             </CommandEmpty>
           )}
           {failed && (
@@ -350,7 +389,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
                 placement="inline"
                 className={styles.empty}
                 illustration={<EmptyIllustration name="search" />}
-                title={`No ${filter === 'all' ? 'results' : GROUP_LABELS[filter].toLowerCase()} for “${shown?.query}”`}
+                title={`No ${resultsFilter === 'all' ? 'results' : GROUP_LABELS[resultsFilter].toLowerCase()} for “${shown?.query}”`}
                 description="Try fewer words, or check the spelling. Items in the trash aren’t searched."
                 action={
                   (onNewTask || canNewNote) && (
@@ -455,13 +494,13 @@ function OccurrenceMeta({ title, day, color }: ResultOccurrence) {
 }
 
 function SearchRow({ row, onOpen }: { row: Row; onOpen: (row: Row) => void }) {
-  const { formatDate } = useFormat();
+  const format = useFormat();
   const shared = { value: row, onClick: () => onOpen(row) };
   switch (row.kind) {
     case 'result': {
       const { result } = row;
       const { entity } = result;
-      const occurrence = occurrenceOfResult(result, formatDate);
+      const occurrence = occurrenceOfResult(result, format.formatDate);
       return (
         <CommandItem
           {...shared}
@@ -477,7 +516,15 @@ function SearchRow({ row, onOpen }: { row: Row; onOpen: (row: Row) => void }) {
           )}
           trailing={'external' in entity ? sourcePill(entity.external, result.key) : undefined}
           description={result.body ? <SearchHighlight html={result.body} /> : undefined}
-          meta={occurrence && <OccurrenceMeta {...occurrence} />}
+          meta={
+            result.entityType === 'event'
+              ? eventTime(
+                  foundEventRef(result.entity, row.meeting, format.now).startAt,
+                  result.entity.allDay,
+                  format,
+                )
+              : occurrence && <OccurrenceMeta {...occurrence} />
+          }
         >
           <SearchHighlight html={result.title} />
         </CommandItem>
@@ -531,10 +578,28 @@ const TYPE_NAMES: Record<EntityItem['entityType'], string> = {
 // a recent row's right side: an event's day and time ("Today 10:30 AM"), else what it is
 function entityMeta(item: EntityItem, format: Format): string {
   if (item.entityType !== 'events') return TYPE_NAMES[item.entityType];
-  const { startAt, allDay } = item.entity;
+  return eventTime(item.entity.startAt, item.entity.allDay, format);
+}
+
+// when an event is: "Today 10:30 AM", or its day alone for an all-day one
+function eventTime(startAt: Date, allDay: boolean, format: Format): string {
   return allDay
     ? format.formatDue(startAt)
     : `${format.formatDue(startAt)} ${format.formatTime(startAt)}`;
+}
+
+/**
+ * What a found event's row opens, and so the time it shows: the meeting it is, or the event where
+ * it opens with none named (a one-off, or a repeating event with no meeting around now).
+ */
+function foundEventRef(
+  event: Event,
+  meeting: Meeting | undefined,
+  now: Date,
+): EntityRef & { startAt: Date } {
+  if (meeting) return { id: event.id, ...meeting };
+  const ref = eventEntityRef(event, now);
+  return { ...ref, startAt: ref.startAt ?? event.startAt };
 }
 
 /**

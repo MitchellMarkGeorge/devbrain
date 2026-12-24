@@ -6,18 +6,23 @@ import { errorClass } from '../shared/logger';
 import { isIndexBuilt, markIndexBuilt } from '../shared/index-builds';
 import { readNoteFile } from '../local/notes';
 import {
+  type DayRange,
   type Event,
   LinkState,
   type Note,
   type Project,
   type SearchCounts,
   type SearchEntityType,
+  type SearchExclude,
+  type SearchLinkSource,
+  type SearchLinkTarget,
   type SearchResult,
   type Task,
 } from '@common/types';
 import type { IndexEntity, RebuildResult, SearchOptions } from './types';
 import { HIGHLIGHT_END, HIGHLIGHT_START, highlightToHtml, toFtsQuery } from './utils';
-import { and, count, inArray, isNotNull, isNull, not, sql, SQL } from 'drizzle-orm';
+import { and, count, eq, inArray, isNotNull, isNull, not, notInArray, sql, SQL } from 'drizzle-orm';
+import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { tasks } from '@main/db/schema/tasks';
 import { externalLinks } from '@main/db/schema/integrations';
 import { projects } from '@main/db/schema/projects';
@@ -28,8 +33,10 @@ import { searchIndex } from './search-index';
 import { withListDetails } from '../tasks/details';
 import { withNoteListDetails } from '../notes/details';
 import { withProjectListDetails } from '../projects/details';
-import { withEventDetails } from '../events/service';
+import { overridesBetween, withEventDetails } from '../events/service';
+import { linkedMeetings, meetingsIn, withoutLinked } from '../events/meetings';
 import type { EventRow } from '../events/model';
+import { meetingRange } from '@common/occurrences';
 
 // rows per INSERT when writing many entries at once: five bound values each, well under SQLite's
 // limit on variables in one statement
@@ -55,6 +62,8 @@ export class SearchService {
   constructor(
     private readonly db: BetterSQLite3Database,
     workspacePath: string,
+    // the time meetings are offered around; fixed in tests
+    private readonly now: () => Date = () => new Date(),
   ) {
     this.workspaceNotesPath = path.join(workspacePath, 'notes');
   }
@@ -68,9 +77,17 @@ export class SearchService {
    *
    * The matches are ranked and cut to `limit` first, then the entities are read: one query per
    * type for the matches of that type, with the same details the type's list adds. An entry whose
-   * row is gone or archived is left out.
+   * row is gone or archived is left out. `exclude` narrows the matches before the
+   * cut, so a picker still gets `limit` rows it can offer. With `withMeetings`, each series
+   * among them carries its meetings around now (`meetingRange`), which take none of the limit.
    */
-  search({ query, entityType, limit }: SearchOptions): SearchResult[] {
+  search({
+    query,
+    entityType,
+    limit,
+    exclude = {},
+    withMeetings = false,
+  }: SearchOptions): SearchResult[] {
     const ftsQuery = toFtsQuery(query);
     if (!ftsQuery) return [];
 
@@ -92,6 +109,7 @@ export class SearchService {
         and(
           sql`${searchIndex} MATCH ${ftsQuery}`,
           entityType.length ? inArray(searchIndex.entityType, entityType) : undefined,
+          ...this.notExcluded(exclude),
         ),
       )
       .orderBy(sql`match_rank`)
@@ -101,6 +119,9 @@ export class SearchService {
 
     // 2. The entities, a query per type, kept in the matches' order
     const entities = this.entitiesOf(matches);
+    const meetings = withMeetings
+      ? this.seriesMeetings([...entities.event.values()], meetingRange(this.now()), exclude)
+      : undefined;
     return matches.flatMap(({ entityType: type, entityId, ...match }) => {
       const entity = entities[type].get(entityId);
       if (!entity) return [];
@@ -112,9 +133,102 @@ export class SearchService {
           body: highlightToHtml(match.body),
           key: match.key ? highlightToHtml(match.key) : null,
           rank: match.rank,
+          ...(type === 'event' && meetings?.get(entity.id as EventId)),
         } as SearchResult,
       ];
     });
+  }
+
+  /**
+   * What each series among `found` has in the range (`SearchResult.meetings`), on any calendar,
+   * shown or hidden, as search finds events on both. Its own occurrences, and its overrides that read as it
+   * does: any other is a result of its own (`searchableEvents`).
+   */
+  private seriesMeetings(
+    found: Event[],
+    range: DayRange,
+    { linkedFrom }: SearchExclude,
+  ): Map<EventId, Pick<SearchResult<'event'>, 'meetings' | 'excludedMeetings'>> {
+    const series = found.filter((event) => event.recurrenceRule !== null);
+    // a search finds few series, most without an override: nothing to read for those
+    const overridden = series.filter((event) => event.overrideStarts.length > 0);
+    const overrides = overridesBetween(
+      this.db,
+      overridden.map(({ id }) => id),
+      range,
+    );
+    const linked = linkedFrom
+      ? linkedMeetings(
+          this.db,
+          series.map(({ id }) => id),
+          linkedFrom,
+        )
+      : undefined;
+    return new Map(
+      series.map((event) => {
+        const own = overrides.filter((row) => row.seriesId === event.id && sameText(row, event));
+        const inRange = [event, ...own]
+          .flatMap((row) => meetingsIn(row, range))
+          .sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
+        if (!linked) return [event.id, { meetings: inRange }];
+        const taken = linked.get(event.id) ?? [];
+        const meetings = withoutLinked(inRange, taken);
+        return [
+          event.id,
+          {
+            meetings,
+            excludedMeetings: {
+              inRange: meetings.length < inRange.length,
+              originalStarts: taken,
+            },
+          },
+        ];
+      }),
+    );
+  }
+
+  /**
+   * The conditions `exclude` puts on the entries: each kind of link is the ids of the items that have
+   * it, which the entry is none of.
+   */
+  private notExcluded({ linksTo = [], linkedFrom = [] }: SearchExclude): SQL[] {
+    const { db } = this;
+    const noteIds = (link: SQLiteColumn) =>
+      db.select({ id: notes.id }).from(notes).where(isNotNull(link));
+    const taskIds = (link: SQLiteColumn) =>
+      db.select({ id: tasks.id }).from(tasks).where(isNotNull(link));
+    // the notes and tasks with a link to each
+    const linkingTo = {
+      event: () => [noteIds(notes.linkedEventId), taskIds(tasks.linkedEventId)],
+      task: () => [noteIds(notes.linkedTaskId)],
+      note: () => [taskIds(tasks.linkedNoteId)],
+    } satisfies Record<SearchLinkTarget, () => unknown>;
+    // the tasks and events each links to
+    const linkedBy = {
+      note: () => [
+        db
+          .select({ id: sql<string>`${notes.linkedTaskId}` })
+          .from(notes)
+          .where(and(isNull(notes.archivedAt), isNotNull(notes.linkedTaskId))),
+        // an instance by its ref in normal form: its series, or itself, and its original start. A
+        // series has no original start, so it never matches
+        db
+          .select({ id: events.id })
+          .from(events)
+          .innerJoin(
+            notes,
+            and(
+              eq(notes.linkedEventId, sql`coalesce(${events.seriesId}, ${events.id})`),
+              eq(notes.linkedEventOriginalStart, events.originalStartAt),
+            ),
+          )
+          .where(isNull(notes.archivedAt)),
+      ],
+    } satisfies Record<SearchLinkSource, () => unknown>;
+    return [
+      ...linksTo.flatMap((kind) => linkingTo[kind]()),
+      ...linkedFrom.flatMap((kind) => linkedBy[kind]()),
+    ].map((ids) => notInArray(searchIndex.entityId, ids));
   }
 
   // Each matched entity by id, per type: its unarchived row with the details its list adds.

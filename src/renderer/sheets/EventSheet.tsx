@@ -1,6 +1,6 @@
 import { SheetGone } from './SheetGone';
 import { LoadError } from '@renderer/shared/components/LoadError';
-import { useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -42,6 +42,7 @@ import {
   providerOf,
   resolveColor,
   SheetBody,
+  SheetFooter,
   SheetHeader,
   SheetItemHead,
   SheetItemTitle,
@@ -52,19 +53,23 @@ import {
 import { SheetBodySkeleton } from './SheetBodySkeleton';
 import { eventCountdown } from '@renderer/components/event-text';
 import { trpc } from '@renderer/ipc';
-import { RichTextEditor } from '@renderer/editor/RichTextEditor';
+import { RichTextEditor, type RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
-import { writeSaveToCache, useEditorAutosave } from '@renderer/shared/hooks/use-autosave';
 import { dayText, useEventActions } from '@renderer/features/calendar/hooks/use-event-actions';
 import {
   eventRefOf,
   seriesOccurrenceOf,
-  type EventPatch,
   type EventTarget,
 } from '@renderer/features/calendar/lib/occurrence';
 import { eventInstanceQuery } from '@renderer/shared/api/events';
 import { listedEvent } from '@renderer/features/calendar/api/queries';
-import { meetingUrlOf } from '@renderer/features/calendar/components/create/CreateEventDialog';
+import {
+  changedLabels,
+  draftPatch,
+  isMeetingLink,
+  listText,
+  type EventFields,
+} from '@renderer/features/calendar/lib/event-draft';
 import {
   CalendarPill,
   DayPill,
@@ -77,10 +82,11 @@ import { EventCarriedTasks } from './EventCarriedTasks';
 import { EventLinkedTasks } from './EventLinkedTasks';
 import { EventNoteSection } from './EventNoteSection';
 import { asksInstance, eventTargetOf, occurrenceStartOf } from './event-target';
-import type { SheetNavigation } from './types';
+import type { SheetEventDraft, SheetNavigation } from './types';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import { ItemMentionsPill } from '@renderer/shared/components/ItemMentions';
 import { mentionsQuery } from '@renderer/shared/api/mentions';
+import { useRecordView } from '@renderer/shared/hooks/use-record-view';
 import {
   moveEnd,
   moveStart,
@@ -104,12 +110,15 @@ export interface EventSheetProps {
   originalStart?: string;
   /** the sheet it is drawn in: to show a linked item in it, or close it */
   sheet: SheetNavigation;
+  /** its unsaved changes, which the page's `useSheet` holds */
+  eventDraft: SheetEventDraft;
 }
 
 /**
  * An event in the sheet beside the calendar (`?sheet=evt_…`, Figma `7175:30140`): the event's
  * detail view, as events have no page of their own, drawn in the page's `EntitySheet`. A local
- * event is edited in place; one of a series asks which occurrences each change applies to. A
+ * event is edited in place and saved explicitly: its changes are a draft until Save, in the bar the
+ * first one brings up, which for a series asks once which occurrences they apply to. A
  * synced (Google) event is read-only, with your response. Its note and its linked tasks open in
  * the same sheet, each a history entry of its own.
  *
@@ -117,7 +126,7 @@ export interface EventSheetProps {
  * (docs/calendar/occurrence-links.md): the URL's `originalStart`, or when it names none (a search result,
  * Recents, a mention of the series) its next occurrence, or its last once it has ended.
  */
-export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
+export function EventSheet({ eventId, originalStart, sheet, eventDraft }: EventSheetProps) {
   const queryClient = useQueryClient();
   // drawn at once from the grid's own row while the event itself loads, so moving from one event
   // to another never flashes the skeleton
@@ -131,6 +140,10 @@ export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
 
   // where the loaded event draws its actions in the header ("…", Open in Google Calendar)
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
+  // the form its fields are in, which the unsaved changes' bar submits: the bar is the sheet's, not
+  // the event's body's, so it can close as a save moves the sheet to another item
+  const formId = useId();
+  const [saving, setSaving] = useState(false);
 
   return (
     <>
@@ -142,10 +155,15 @@ export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
           <EventSheetTarget
             key={`${query.data.id}@${occurrenceStart ? originalStartKey(occurrenceStart) : ''}`}
             event={query.data}
+            loaded={!query.isPlaceholderData}
             occurrenceStart={occurrenceStart}
             calendars={calendars}
             sheet={sheet}
+            eventDraft={eventDraft}
             actionsSlot={actionsSlot}
+            formId={formId}
+            saving={saving}
+            onSaving={setSaving}
           />
         ) : query.isError ? (
           ipcErrorCode(query.error) === 'not_found' ? (
@@ -163,6 +181,7 @@ export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
           <SheetBodySkeleton />
         )}
       </SheetBody>
+      <DraftBar eventDraft={eventDraft} formId={formId} saving={saving} />
     </>
   );
 }
@@ -178,22 +197,35 @@ export function EventSheet({ eventId, originalStart, sheet }: EventSheetProps) {
  */
 function EventSheetTarget({
   event,
+  loaded,
   occurrenceStart,
   calendars,
   sheet,
+  eventDraft,
   actionsSlot,
+  formId,
+  saving,
+  onSaving,
 }: {
   event: Event;
+  /** the event itself is read, not only the grid's row it is first drawn from */
+  loaded: boolean;
   occurrenceStart: OriginalStart | undefined;
   calendars: readonly Calendar[];
   sheet: SheetNavigation;
+  eventDraft: SheetEventDraft;
   actionsSlot: HTMLElement | null;
+  formId: string;
+  saving: boolean;
+  onSaving: (saving: boolean) => void;
 }) {
   const asked = asksInstance(event, occurrenceStart);
   const instance = useQuery({
     ...eventInstanceQuery({ eventId: event.id, originalStart: occurrenceStart }),
     enabled: asked,
   });
+  // Recents holds the event shown: a series, or an occurrence's own row where it has one
+  useRecordView(instance.data?.event.id ?? event.id, loaded && (!asked || instance.isSuccess));
   if (asked && !instance.data) {
     return instance.isError ? (
       <Text tone="muted">This event couldn’t be loaded.</Text>
@@ -214,7 +246,11 @@ function EventSheetTarget({
       notInSeries={notInSeries}
       calendars={calendars}
       sheet={sheet}
+      eventDraft={eventDraft}
       actionsSlot={actionsSlot}
+      formId={formId}
+      saving={saving}
+      onSaving={onSaving}
     />
   );
 }
@@ -229,6 +265,12 @@ interface BodyProps {
   sheet: SheetNavigation;
   /** the header's slot for the event's actions: its "…" menu (Delete event), Open in Google Calendar */
   actionsSlot: HTMLElement | null;
+  eventDraft: SheetEventDraft;
+  /** the id of the form the fields are in, which the unsaved changes' bar submits */
+  formId: string;
+  /** a save is asking about a series, or being written */
+  saving: boolean;
+  onSaving: (saving: boolean) => void;
 }
 
 /**
@@ -241,7 +283,11 @@ function EventSheetBody({
   notInSeries,
   calendars,
   sheet,
+  eventDraft,
   actionsSlot,
+  formId,
+  saving,
+  onSaving,
 }: BodyProps) {
   // another event in the sheet: the row an edit of one occurrence made, a new series
   const showEvent = (id: EventId, start?: OriginalStart) =>
@@ -265,34 +311,56 @@ function EventSheetBody({
   const { formatTime } = useFormat();
   const actions = useEventActions();
 
-  const edit = (patch: EventPatch, summary?: string) =>
-    actions.edit(target, patch, {
-      summary,
-      onSaved: (saved, scope) => {
-        if (saved.id !== event.id) {
+  // the event as it is saved, and over it the changes not saved yet: what the fields show
+  const saved: EventFields = {
+    title: event.title,
+    timing: shown,
+    recurrenceRule: rule,
+    calendarId: event.calendarId,
+    location: event.location ?? '',
+    meetingUrl: (event.meetingUrl ?? '').replace(/^https:\/\//, ''),
+    description: event.description ?? '',
+  };
+  const draft = readOnly ? undefined : eventDraft.draft?.fields;
+  const fields: EventFields = { ...saved, ...draft };
+  const { timing } = fields;
+  const change = (next: Partial<EventFields>) => eventDraft.change(next, saved);
+  const changed = draft ? changedLabels({ fields: draft, saved }) : [];
+  const patch = draft ? draftPatch({ fields: draft, saved }) : null;
+  const save = () => {
+    if (!patch || saving) return;
+    onSaving(true);
+    void actions.edit(target, patch, {
+      changed: listText(changed),
+      // the question was cancelled, or the write failed: the changes are still there to save
+      onNotSaved: () => onSaving(false),
+      onSaved: (now, scope) => {
+        onSaving(false);
+        const at = (id: EventId, start?: OriginalStart) => ({
+          id,
+          originalStart: start && originalStartParam(start),
+        });
+        if (now.id !== event.id) {
           // a new series opens on its first occurrence (an all-day one's first day)
-          showEvent(saved.id, saved.recurrenceRule ? originalStartOf(saved) : undefined);
-        } else if (scope === 'all' && target.occurrenceStart && patch.startAt) {
+          eventDraft.settle(at(now.id, now.recurrenceRule ? originalStartOf(now) : undefined));
+        } else if (scope === 'all' && target.occurrenceStart && draft?.timing) {
           // the occurrence shown moved with the series: an all-day one to the day it moved to
-          const allDay = patch.allDay ?? event.allDay;
-          showEvent(
-            event.id,
-            allDay ? (patch.startDate ?? toDateString(patch.startAt)) : patch.startAt,
-          );
+          const { start, allDay } = draft.timing;
+          eventDraft.settle(at(event.id, allDay ? toDateString(start) : start));
+        } else {
+          eventDraft.settle();
         }
       },
     });
+  };
   // "11:30 PM – Sat, Dec 5, 7:15 AM": the end's day with it when it is a later one
   const timeRangeText = (start: Date, end: Date) =>
     `${formatTime(start)} – ${endTimeText(start, end, formatTime)}`;
-  const timeSummary = (patch: EventPatch) =>
-    patch.startAt || patch.endAt
-      ? timeRangeText(patch.startAt ?? shown.start, patch.endAt ?? shown.end)
-      : undefined;
 
   // the event's own colour, or else its calendar's (the event is read with it), or else green, as
   // the grid, the agenda and the calendar's pill draw an event with neither
-  const barColor = resolveColor(event.color) ?? resolveColor(calendar.color, 'green');
+  const shownCalendar = calendars.find((option) => option.id === fields.calendarId) ?? calendar;
+  const barColor = resolveColor(event.color) ?? resolveColor(shownCalendar.color, 'green');
   const zone = zoneAbbreviation(shown.start);
   const format = useFormat('minute');
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
@@ -305,161 +373,179 @@ function EventSheetBody({
     (useQuery(mentionsQuery(eventRef.eventId, eventRef.originalStart)).data?.length ?? 0) > 0;
   // a location or meeting link being added from "+ Add": its field opens, focused, among the pills
   const [adding, setAdding] = useState<'location' | 'meeting' | null>(null);
+  const hasLocation = event.location !== null || fields.location !== '';
+  const hasMeeting = event.meetingUrl !== null || fields.meetingUrl !== '';
   const addItems = readOnly
     ? []
     : [
-        ...(event.location ? [] : [{ key: 'location', label: 'Location', icon: Place }]),
-        ...(event.meetingUrl ? [] : [{ key: 'meeting', label: 'Meeting link', icon: Meeting }]),
+        ...(hasLocation ? [] : [{ key: 'location', label: 'Location', icon: Place }]),
+        ...(hasMeeting ? [] : [{ key: 'meeting', label: 'Meeting link', icon: Meeting }]),
       ];
 
   return (
     <>
-      <SheetItemHead>
-        <SheetTitle
-          event={event}
-          readOnly={readOnly}
-          barColor={barColor}
-          onRename={(title) => edit({ title })}
-        />
-        {/* how soon (amber within the hour), and Join: the sheet's main action, where it starts */}
-        {!cancelled && (
-          <div className={styles.line} data-testid="event-countdown">
-            <span className={cn(styles.countdown, countdown.tone === 'soon' && styles.soon)}>
-              {countdown.text}
-            </span>
-            {event.meetingUrl && <JoinButton url={event.meetingUrl} />}
-          </div>
-        )}
-      </SheetItemHead>
-      {/* its properties as the task sheet's: a row of pills that wraps, ending in "+ Add", then
+      {/* ⌘↵ saves from any of its fields, but where the description took it (a table's next row) */}
+      <form
+        id={formId}
+        className={styles.fields}
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+        onKeyDown={(e: KeyboardEvent) => {
+          if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey) || e.defaultPrevented) return;
+          e.preventDefault();
+          save();
+        }}
+      >
+        <SheetItemHead>
+          <SheetTitle
+            value={fields.title}
+            saved={event.title}
+            readOnly={readOnly}
+            barColor={barColor}
+            onChange={(title) => change({ title })}
+            onSubmit={save}
+          />
+          {/* how soon (amber within the hour), and Join: the sheet's main action, where it starts */}
+          {!cancelled && (
+            <div className={styles.line} data-testid="event-countdown">
+              <span className={cn(styles.countdown, countdown.tone === 'soon' && styles.soon)}>
+                {countdown.text}
+              </span>
+              {event.meetingUrl && <JoinButton url={event.meetingUrl} />}
+            </div>
+          )}
+        </SheetItemHead>
+        {/* its properties as the task sheet's: a row of pills that wraps, ending in "+ Add", then
           what mentions it. A synced or cancelled event's are words, as nothing here changes them */}
-      <PropertyRow
-        properties={
-          readOnly ? (
-            <>
-              <PropertyValue glyph={CalendarDate} title="Date">
-                {dayText(shown.start)}
-              </PropertyValue>
-              <PropertyValue glyph={Time} title="Time">
-                {shown.allDay ? 'All day' : `${timeRangeText(shown.start, shown.end)} (${zone})`}
-              </PropertyValue>
-              {rule && (
-                <PropertyValue glyph={Repeat} title="Repeats">
-                  {repeatText(rule, ruleStart)}
+        <PropertyRow
+          properties={
+            readOnly ? (
+              <>
+                <PropertyValue glyph={CalendarDate} title="Date">
+                  {dayText(shown.start)}
                 </PropertyValue>
-              )}
-              <PropertyValue
-                glyph={<CalendarBar color={resolveColor(calendar.color, 'green')} />}
-                title="Calendar"
-              >
-                {calendar.name}
-              </PropertyValue>
-              {event.location && (
-                <PropertyValue glyph={Place} title="Location">
-                  {event.location}
+                <PropertyValue glyph={Time} title="Time">
+                  {shown.allDay ? 'All day' : `${timeRangeText(shown.start, shown.end)} (${zone})`}
                 </PropertyValue>
-              )}
-              {event.meetingUrl && (
-                <PropertyValue glyph={Meeting} title="Meeting link">
-                  {event.meetingUrl.replace(/^https?:\/\//, '')}
+                {rule && (
+                  <PropertyValue glyph={Repeat} title="Repeats">
+                    {repeatText(rule, ruleStart)}
+                  </PropertyValue>
+                )}
+                <PropertyValue
+                  glyph={<CalendarBar color={resolveColor(calendar.color, 'green')} />}
+                  title="Calendar"
+                >
+                  {calendar.name}
                 </PropertyValue>
-              )}
-              {event.response && (
-                <PropertyValue glyph={Response} title="Response">
-                  {RESPONSE_LABELS[event.response]}
-                </PropertyValue>
-              )}
-            </>
-          ) : (
-            <>
-              <DayPill
-                withGlyph
-                value={shown.start}
-                onChange={(day) => edit(moveToDay(shown, day), dayText(day))}
-              />
-              {shown.allDay ? (
-                <EntityPill glyph={Time}>All day</EntityPill>
-              ) : (
-                // one value: its two ends stay together when the row wraps
-                <span className={styles.time}>
-                  <TimePill
-                    label="Start time"
-                    value={shown.start}
-                    onChange={(time) => {
-                      const patch = moveStart(shown, time);
-                      edit(patch, timeSummary(patch));
-                    }}
-                  />
-                  <Icon icon={ArrowRight} size={12} className={styles.arrow} />
-                  <TimePill
-                    label="End time"
-                    value={shown.end}
-                    after={shown.start}
-                    onChange={(time) => {
-                      const patch = moveEnd(shown, time);
-                      if (patch) edit(patch, timeSummary(patch));
-                    }}
-                  />
-                  <span className={styles.zone}>{zone}</span>
-                </span>
-              )}
-              <RepeatPill
-                withGlyph
-                rule={rule}
-                start={ruleStart}
-                onChange={(recurrenceRule) => edit({ recurrenceRule })}
-              />
-              <CalendarPill
-                value={calendar}
-                calendars={calendars}
-                onChange={(calendarId) => edit({ calendarId })}
-              />
-              {(event.location || adding === 'location') && (
-                <InlineText
-                  label="Location"
-                  glyph={Place}
-                  value={event.location ?? ''}
-                  placeholder="Add location"
-                  autoFocus={adding === 'location'}
-                  onDone={() => setAdding(null)}
-                  onSave={(location) => edit({ location })}
+                {event.location && (
+                  <PropertyValue glyph={Place} title="Location">
+                    {event.location}
+                  </PropertyValue>
+                )}
+                {event.meetingUrl && (
+                  <PropertyValue glyph={Meeting} title="Meeting link">
+                    {event.meetingUrl.replace(/^https?:\/\//, '')}
+                  </PropertyValue>
+                )}
+                {event.response && (
+                  <PropertyValue glyph={Response} title="Response">
+                    {RESPONSE_LABELS[event.response]}
+                  </PropertyValue>
+                )}
+              </>
+            ) : (
+              <>
+                <DayPill
+                  withGlyph
+                  value={timing.start}
+                  onChange={(day) => change({ timing: moveToDay(timing, day) })}
                 />
-              )}
-              {(event.meetingUrl || adding === 'meeting') && (
-                <InlineText
-                  label="Meeting link"
-                  glyph={Meeting}
-                  value={(event.meetingUrl ?? '').replace(/^https:\/\//, '')}
-                  placeholder="Add meeting link"
-                  autoFocus={adding === 'meeting'}
-                  onDone={() => setAdding(null)}
-                  valid={(text) => meetingUrlOf(text) !== null}
-                  onSave={(text) => {
-                    // an empty field removes the link; `valid` has already refused anything else
-                    // that isn't one
-                    const url = meetingUrlOf(text);
-                    if (url !== null) edit({ meetingUrl: url ?? null });
-                  }}
+                {shown.allDay ? (
+                  <EntityPill glyph={Time}>All day</EntityPill>
+                ) : (
+                  // one value: its two ends stay together when the row wraps
+                  <span className={styles.time}>
+                    <TimePill
+                      label="Start time"
+                      value={timing.start}
+                      onChange={(time) => change({ timing: moveStart(timing, time) })}
+                    />
+                    <Icon icon={ArrowRight} size={12} className={styles.arrow} />
+                    <TimePill
+                      label="End time"
+                      value={timing.end}
+                      after={timing.start}
+                      onChange={(time) => {
+                        const next = moveEnd(timing, time);
+                        if (next) change({ timing: next });
+                      }}
+                    />
+                    <span className={styles.zone}>{zone}</span>
+                  </span>
+                )}
+                <RepeatPill
+                  withGlyph
+                  rule={fields.recurrenceRule}
+                  start={ruleStart}
+                  onChange={(recurrenceRule) => change({ recurrenceRule })}
                 />
-              )}
-            </>
-          )
-        }
-        // an occurrence's: what mentions it and what mentions its series
-        links={
-          mentioned ? (
-            <ItemMentionsPill targetId={eventRef.eventId} originalStart={eventRef.originalStart} />
-          ) : undefined
-        }
-        addItems={addItems}
-        onAdd={(key) => setAdding(key as 'location' | 'meeting')}
-      />
-      <EventDescription
-        event={event}
-        editable={!readOnly}
-        series={occurrence !== null}
-        onSave={(description) => edit({ description })}
-      />
+                <CalendarPill
+                  value={shownCalendar}
+                  calendars={calendars}
+                  onChange={(calendarId) => change({ calendarId })}
+                />
+                {(hasLocation || adding === 'location') && (
+                  <InlineText
+                    label="Location"
+                    glyph={Place}
+                    value={fields.location}
+                    saved={saved.location}
+                    placeholder="Add location"
+                    autoFocus={adding === 'location'}
+                    onDone={() => setAdding(null)}
+                    onChange={(location) => change({ location })}
+                    onSubmit={save}
+                  />
+                )}
+                {(hasMeeting || adding === 'meeting') && (
+                  <InlineText
+                    label="Meeting link"
+                    glyph={Meeting}
+                    value={fields.meetingUrl}
+                    saved={saved.meetingUrl}
+                    placeholder="Add meeting link"
+                    autoFocus={adding === 'meeting'}
+                    onDone={() => setAdding(null)}
+                    valid={isMeetingLink(fields.meetingUrl)}
+                    onChange={(meetingUrl) => change({ meetingUrl })}
+                    onSubmit={save}
+                  />
+                )}
+              </>
+            )
+          }
+          // an occurrence's: what mentions it and what mentions its series
+          links={
+            mentioned ? (
+              <ItemMentionsPill
+                targetId={eventRef.eventId}
+                originalStart={eventRef.originalStart}
+              />
+            ) : undefined
+          }
+          addItems={addItems}
+          onAdd={(key) => setAdding(key as 'location' | 'meeting')}
+        />
+        <EventDescription
+          event={event}
+          draft={draft?.description}
+          editable={!readOnly}
+          onChange={(description) => change({ description })}
+        />
+      </form>
       {cancelled && (
         <Text size="sm" tone="subtle" data-testid="event-cancelled">
           {notInSeries
@@ -511,7 +597,12 @@ function EventSheetBody({
                     icon={Delete}
                     variant="destructive"
                     // gone for good: its entry is replaced, so Back doesn't return to it
-                    onClick={() => actions.remove(target, () => sheet.close({ replace: true }))}
+                    onClick={() =>
+                      actions.remove(target, () => {
+                        eventDraft.discard();
+                        sheet.close({ replace: true });
+                      })
+                    }
                   >
                     Delete event
                   </DropdownMenuItem>
@@ -525,96 +616,132 @@ function EventSheetBody({
   );
 }
 
-// the title, editable in place for a local event: saved on Enter or when it loses focus
+/**
+ * The unsaved changes' bar, at the sheet's foot: Discard, and Save, which submits the form the
+ * event's fields are in. When it goes with the focus in it (Save or Discard pressed), focus goes to
+ * the sheet, not the window's body.
+ */
+function DraftBar({
+  eventDraft,
+  formId,
+  saving,
+}: {
+  eventDraft: SheetEventDraft;
+  formId: string;
+  saving: boolean;
+}) {
+  const { draft } = eventDraft;
+  const open = draft !== null && !draft.settled && changedLabels(draft).length > 0;
+  // false for changes that can't be saved: no title, a meeting link that isn't one
+  const canSave = open && !saving && draftPatch(draft) !== null;
+  useEffect(() => {
+    if (!open) return;
+    return () => {
+      requestAnimationFrame(() => {
+        const active = document.activeElement;
+        if (active && active !== document.body && !active.closest('[inert]')) return;
+        document.querySelector<HTMLElement>('[data-sheet]')?.focus({ preventScroll: true });
+      });
+    };
+  }, [open]);
+  return (
+    <SheetFooter open={open} status="Event changed" data-testid="event-draft">
+      <Button size="sm" onClick={eventDraft.discard}>
+        Discard
+      </Button>
+      <Button type="submit" form={formId} size="sm" variant="primary" keys="⌘↵" disabled={!canSave}>
+        Save
+      </Button>
+    </SheetFooter>
+  );
+}
+
+// a one-line field's keys: Enter (and ⌘↵) saves the sheet's changes, and Esc puts this field back to what is
+// saved before it closes the sheet
+function fieldKeys(changed: boolean, revert: () => void, submit: () => void) {
+  return (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+      // handled here, so the fields' own ⌘↵ doesn't save a second time
+      e.preventDefault();
+      submit();
+    }
+    if (e.key === 'Escape' && changed) {
+      e.stopPropagation();
+      revert();
+    }
+  };
+}
+
+// the title, editable in place for a local event
 function SheetTitle({
-  event,
+  value,
+  saved,
   readOnly,
   barColor,
-  onRename,
+  onChange,
+  onSubmit,
 }: {
-  event: Event;
+  value: string;
+  saved: string;
   readOnly: boolean;
   barColor: string | undefined;
-  onRename: (title: string) => void;
+  onChange: (title: string) => void;
+  onSubmit: () => void;
 }) {
-  const [title, setTitle] = useState(event.title);
-  if (readOnly) return <SheetItemTitle barColor={barColor}>{event.title}</SheetItemTitle>;
-  const save = () => {
-    const next = title.trim();
-    if (next && next !== event.title) onRename(next);
-    else setTitle(event.title);
-  };
+  if (readOnly) return <SheetItemTitle barColor={barColor}>{value}</SheetItemTitle>;
   return (
     <SheetItemTitle barColor={barColor}>
       <SheetItemTitleInput
         aria-label="Title"
-        value={title}
-        onChange={(e) => setTitle(e.currentTarget.value)}
-        onBlur={save}
-        onKeyDown={(e: KeyboardEvent<HTMLTextAreaElement>) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
-          if (e.key === 'Escape' && title !== event.title) {
-            e.stopPropagation();
-            setTitle(event.title);
-          }
-        }}
+        aria-invalid={value.trim() === '' || undefined}
+        placeholder="Event title"
+        value={value}
+        onChange={(e) => onChange(e.currentTarget.value)}
+        onKeyDown={fieldKeys(value !== saved, () => onChange(saved), onSubmit)}
       />
     </SheetItemTitle>
   );
 }
 
-// a short text property edited in place (location, meeting link): saved on Enter or blur
+// a short text property edited in place (location, meeting link)
 function InlineText({
   label,
   glyph,
   value,
+  saved,
   placeholder,
-  valid = () => true,
+  valid = true,
   autoFocus = false,
   onDone,
-  onSave,
+  onChange,
+  onSubmit,
 }: {
   label: string;
   glyph: typeof Place;
   value: string;
+  saved: string;
   placeholder: string;
-  valid?: (text: string) => boolean;
+  /** false for text that can't be saved: marked, and Save waits */
+  valid?: boolean;
   /** just added from "+ Add": the caret goes in at once */
   autoFocus?: boolean;
   /** it was left: a row added from "+ Add" and left empty goes again */
-  onDone?: () => void;
-  onSave: (text: string) => void;
+  onDone: () => void;
+  onChange: (text: string) => void;
+  onSubmit: () => void;
 }) {
-  const [text, setText] = useState(value);
-  const [seen, setSeen] = useState(value);
-  // a save (or another window) changed it: show the new value
-  if (value !== seen) {
-    setSeen(value);
-    setText(value);
-  }
-  const save = () => {
-    const next = text.trim();
-    if (next !== value && valid(next)) onSave(next);
-    else setText(value);
-    onDone?.();
-  };
   return (
     <Input
       variant="inline"
       icon={glyph}
       aria-label={label}
+      aria-invalid={!valid || undefined}
       autoFocus={autoFocus}
-      value={text}
+      value={value}
       placeholder={placeholder}
-      onChange={(e) => setText(e.currentTarget.value)}
-      onBlur={save}
-      onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === 'Enter') e.currentTarget.blur();
-        if (e.key === 'Escape' && text !== value) {
-          e.stopPropagation();
-          setText(value);
-        }
-      }}
+      onChange={(e) => onChange(e.currentTarget.value)}
+      onBlur={onDone}
+      onKeyDown={fieldKeys(value !== saved, () => onChange(saved), onSubmit)}
     />
   );
 }
@@ -637,63 +764,43 @@ function CalendarBar({ color }: { color: string | undefined }) {
 }
 
 /**
- * The description, in the editor. A one-off saves as you type; a series saves once you leave the
- * editor, so the question of which occurrences is asked once for the edit, not per pause.
+ * The description, in the editor, which holds its own text. It is given the saved one whenever
+ * nothing in the draft changes it: after a discard, or a change from outside.
  */
 function EventDescription({
   event,
+  draft,
   editable,
-  series,
-  onSave,
+  onChange,
 }: {
   event: Event;
+  /** the text not saved yet */
+  draft: string | undefined;
   editable: boolean;
-  series: boolean;
-  onSave: (description: string) => Promise<unknown>;
+  onChange: (description: string) => void;
 }) {
-  const pending = useRef<string | null>(null);
   const createTask = useCreateTask();
-  const toDescription = (markdown: string) => (markdown.trim() === '' ? '' : markdown);
-  const queryClient = useQueryClient();
-  // a one-off's saves; a series' description is saved on leaving the editor (`onBlur`), not as
-  // it is typed, and reaches the editor as any change from outside does
-  const { initialValue, editor, onChange } = useEditorAutosave(
-    event.description ?? '',
-    (markdown) => {
-      const description = toDescription(markdown);
-      writeSaveToCache(queryClient, trpc.events.get.queryKey({ id: event.id }), (cached) => ({
-        ...cached,
-        description,
-      }));
-      void onSave(description);
-    },
-  );
+  const editor = useRef<RichTextEditorHandle>(null);
+  const saved = event.description ?? '';
+  const [initialValue] = useState(draft ?? saved);
+  const edited = draft !== undefined;
+  useEffect(() => {
+    const handle = editor.current;
+    if (!edited && handle && handle.markdown().trim() !== saved.trim()) handle.load(saved);
+  }, [saved, edited]);
   if (!editable && !event.description) return null;
-  const onBlur = (e: FocusEvent<HTMLDivElement>) => {
-    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
-    const markdown = pending.current;
-    pending.current = null;
-    if (markdown !== null && markdown !== (event.description ?? '')) {
-      onSave(toDescription(markdown));
-    }
-  };
   return (
-    <div onBlur={series ? onBlur : undefined}>
-      <RichTextEditor
-        entityPill={WorkspaceEntityPill}
-        className={styles.description}
-        label="Description"
-        initialValue={initialValue}
-        ref={editor}
-        editable={editable}
-        placeholder="Add a description…"
-        ownerId={event.id}
-        openNewTaskDialog={createTask}
-        onChange={(markdown) => {
-          if (series) pending.current = markdown;
-          else onChange(markdown);
-        }}
-      />
-    </div>
+    <RichTextEditor
+      entityPill={WorkspaceEntityPill}
+      className={styles.description}
+      label="Description"
+      initialValue={initialValue}
+      ref={editor}
+      editable={editable}
+      placeholder="Add a description…"
+      ownerId={event.id}
+      openNewTaskDialog={createTask}
+      onChange={onChange}
+    />
   );
 }

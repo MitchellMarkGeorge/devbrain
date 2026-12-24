@@ -161,7 +161,7 @@ not obvious from one file:
   what mentions it (and its series, in a link written before mentions named an occurrence). A save that adds or removes a link reports `mention`; a source
   renamed, re-statused or trashed reports its own kind, which the route reads too.
 - **`recents.recordView`** takes any task, project, note or event id and stamps it as viewed now;
-  the renderer calls it when a page for one opens. It reports `changed: ['recent']`, never the
+  the renderer calls it when a page or a sheet for one opens. It reports `changed: ['recent']`, never the
   entity's own kind, so a view refetches the recents list and not every list of that entity.
 - **`workspaces`** returns `WorkspaceInfo`, never a `Workspace`. `create` doesn't open the new
   workspace; `open` closes the open one first and remembers the new one for the next launch, when
@@ -338,7 +338,9 @@ and answers `null` when building the context throws.
 Main says which entities changed, but React Query caches by route, and many views read entities
 other than their own. [`ENTITIES_READ_BY_ROUTE`](../../src/renderer/ipc/query-invalidator.ts)
 maps one to the other: the entities each router's queries read, keyed by router, or by full path
-to override its router (`integrations.previewDisconnect`, which counts synced rows of every kind).
+to override its router (`integrations.previewDisconnect`, which counts synced rows of every kind). An entry can be a function
+of the route's input, for a route that reads an entity only for some (`events.listMeetings` reads
+notes only when it leaves out the meetings that have one).
 Its keys are typed by `RoutePath`, every path in `AppRouter`, so a key naming no route fails to
 compile. Read the file for the current table.
 

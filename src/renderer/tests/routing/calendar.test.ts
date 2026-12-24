@@ -69,6 +69,18 @@ async function addEventField(name: string) {
   click(byText(sheet, 'button', 'Add'));
   click(await menuItem(name));
 }
+// the bar an event's unsaved changes bring up at its sheet's foot, and its Save
+const draftBar = () => document.querySelector<HTMLElement>('[data-testid="event-draft"]');
+const saveButton = () => byText(draftBar()!, 'button', 'Save') as HTMLButtonElement;
+const pressSave = () => click(saveButton());
+const scopeDialog = () => document.querySelector<HTMLElement>('[data-testid="scope-dialog"]');
+const titleInput = () =>
+  sheet()?.querySelector<HTMLTextAreaElement>('textarea[aria-label="Title"]');
+function typeTitle(text: string) {
+  const field = titleInput()!;
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, text);
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+}
 const strip = () => document.querySelector<HTMLElement>('[data-testid="event-strip"]');
 // whichever sheet is on screen, and its ×
 const openSheet = () => document.querySelector<HTMLElement>('[data-sheet]');
@@ -678,6 +690,50 @@ describe('the calendar page', () => {
     await eventually(() => expect(search(app).get('sheet')).toBe('evt_review'));
   });
 
+  it('records each item its sheet shows in Recents, once, and never one that is gone', async () => {
+    const calendar = store();
+    // Wednesday's standup has a row of its own
+    calendar.events.push(
+      fakeEvent('evt_moved', 'Daily Standup', at(2, 11), {
+        seriesId: 'evt_standup' as never,
+        originalStartAt: at(2, 9),
+      }),
+    );
+    const standup = calendar.events.find(({ id }) => id === 'evt_standup')!;
+    standup.exdates = [at(2, 9)];
+    const main = mainWith(
+      calendar,
+      new FakeTasks(
+        [fakeTask('tsk_guide', 'Write the guide')],
+        [],
+        [fakeNote('nte_loose', 'Loose notes')],
+      ),
+    );
+    const app = startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_review` });
+    const viewed = () =>
+      main.callsTo('recents.recordView').map((call) => (call.input as { id: string }).id);
+    const show = (sheet: string, originalStart?: string) =>
+      app.router.navigate({
+        to: '/app/$workspaceId/calendar',
+        params: { workspaceId: WORK },
+        search: { date: '2026-06-22', sheet, originalStart } as never,
+      });
+    await eventually(() => expect(viewed()).toEqual(['evt_review']));
+    await show('tsk_guide');
+    await eventually(() => expect(viewed()).toEqual(['evt_review', 'tsk_guide']));
+    // an occurrence is recorded as its series, one with a row of its own as that row
+    await show('evt_standup', at(1, 9).toISOString());
+    await eventually(() => expect(viewed().slice(2)).toEqual(['evt_standup']));
+    await show('evt_standup', at(2, 9).toISOString());
+    await eventually(() => expect(viewed().slice(3)).toEqual(['evt_moved']));
+    await show('nte_loose');
+    await eventually(() => expect(viewed().slice(4)).toEqual(['nte_loose']));
+    await show('tsk_gone');
+    await eventually(() => expect(openSheet()?.textContent).toContain('task'));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(viewed()).toHaveLength(5);
+  });
+
   it('keeps the sheet through another week or view, and closes it for good after', async () => {
     const app = startApp(mainWith(store()), { url: `/app/${WORK}/calendar?date=2026-06-22` });
     await eventually(() => expect(eventEl('Design Review')).toBeDefined());
@@ -755,9 +811,13 @@ describe('the calendar page', () => {
     location.focus();
     setInput(location, 'Room 2A');
     location.blur();
-
     const dialog = () => document.querySelector<HTMLElement>('[data-testid="scope-dialog"]');
+    // leaving the field asks nothing: Save does
+    await eventually(() => expect(draftBar()?.textContent).toContain('Event changed'));
+    expect(dialog()).toBeNull();
+    pressSave();
     await eventually(() => expect(dialog()?.textContent).toContain('Change “Daily Standup”?'));
+    expect(dialog()!.textContent).toContain('you changed its location');
     expect(dialog()!.textContent).toContain('This event');
     expect(dialog()!.textContent).toContain('This and following events');
     expect(dialog()!.textContent).toContain('All events');
@@ -782,7 +842,7 @@ describe('the calendar page', () => {
     main.routes.set('events.get', (args) => [structuredClone(calendar.find(args.id)), []]);
   }
 
-  it('saves a one-off event’s description as it is typed, and leaves the editor alone', async () => {
+  it('saves a description on Save, not as it is typed, and leaves the editor alone', async () => {
     const calendar = store();
     const main = mainWith(calendar);
     copyingReads(main, calendar);
@@ -790,23 +850,34 @@ describe('the calendar page', () => {
     await eventually(() => expect(descriptionOf()).toBeTruthy());
     const editor = (descriptionOf() as unknown as { editor: Editor }).editor;
 
-    const reads = main.callsTo('events.get').length;
     editor.chain().focus('end').insertContent('Bring the mocks').run();
     const document = editor.state.doc;
+    await eventually(() => expect(draftBar()?.textContent).toContain('Event changed'));
     window.dispatchEvent(new Event('blur'));
-    await eventually(() => expect(main.callsTo('events.update')).toHaveLength(1));
-    expect(main.callsTo('events.update')[0].input).toEqual({
-      id: 'evt_review',
-      description: 'Bring the mocks',
-    });
-    await eventually(() => expect(main.callsTo('events.get').length).toBeGreaterThan(reads));
+    descriptionOf()!.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(main.callsTo('events.update')).toHaveLength(0);
+
+    pressSave();
+    await eventually(() => expect(draftBar()).toBeNull());
+    expect(main.callsTo('events.update').map((call) => call.input)).toEqual([
+      { id: 'evt_review', description: 'Bring the mocks' },
+    ]);
     expect(editor.state.doc).toBe(document);
 
-    // a change from outside is shown
+    // a change from outside is shown, and one made while editing waits for the draft
     calendar.update('evt_review', { description: 'Rewritten elsewhere' });
     main.push('db.changes', { entities: ['event'] });
     await eventually(() => expect(editor.getMarkdown()).toBe('Rewritten elsewhere'));
+    editor.chain().focus('end').insertContent(', mine').run();
+    await eventually(() => expect(draftBar()).not.toBeNull());
+    calendar.update('evt_review', { description: 'Again elsewhere' });
+    main.push('db.changes', { entities: ['event'] });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(editor.getMarkdown()).toBe('Rewritten elsewhere, mine');
+    click(byText(draftBar()!, 'button', 'Discard'));
+    await eventually(() => expect(editor.getMarkdown()).toBe('Again elsewhere'));
+    expect(main.callsTo('events.update')).toHaveLength(1);
   });
 
   it('removes a meeting link when its field is cleared, and keeps one that is not a link', async () => {
@@ -819,16 +890,14 @@ describe('the calendar page', () => {
     await eventually(() => expect(meetingInput()?.value).toBe('meet.example.com/review'));
     expect(join()).not.toBeNull();
 
-    // not a link: refused, and the field goes back to the link
-    meetingInput()!.focus();
+    // not a link: marked, and it can't be saved
     setInput(meetingInput()!, 'javascript:alert(1)');
-    meetingInput()!.blur();
-    await eventually(() => expect(meetingInput()?.value).toBe('meet.example.com/review'));
-    expect(main.callsTo('events.update')).toHaveLength(0);
+    await eventually(() => expect(saveButton().disabled).toBe(true));
+    expect(meetingInput()!.getAttribute('aria-invalid')).toBe('true');
 
-    meetingInput()!.focus();
     setInput(meetingInput()!, '');
-    meetingInput()!.blur();
+    await eventually(() => expect(saveButton().disabled).toBe(false));
+    pressSave();
     await eventually(() => expect(main.callsTo('events.update')).toHaveLength(1));
     expect(main.callsTo('events.update')[0].input).toEqual({
       id: 'evt_review',
@@ -840,37 +909,112 @@ describe('the calendar page', () => {
     expect(calendar.find('evt_review')?.meetingUrl).toBeNull();
   });
 
-  it('saves a series’ description on leaving the editor, through the question of which events', async () => {
+  const standup = `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_standup&originalStart=${at(2, 9).toISOString()}`;
+
+  it('asks once which events all the changes are for, and saves them as one edit', async () => {
     const calendar = store();
     const main = mainWith(calendar);
     copyingReads(main, calendar);
-    startApp(main, {
-      url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_standup&originalStart=${at(2, 9).toISOString()}`,
-    });
-    await eventually(() => expect(descriptionOf()).toBeTruthy());
-    const element = descriptionOf()!;
-    const editor = (element as unknown as { editor: Editor }).editor;
+    startApp(main, { url: standup });
+    await eventually(() => expect(titleInput()?.value).toBe('Daily Standup'));
+    typeTitle('Team Sync');
+    const editor = (descriptionOf() as unknown as { editor: Editor }).editor;
+    editor.chain().focus('end').insertContent('What changed').run();
+    await eventually(() => expect(draftBar()?.textContent).toContain('Event changed'));
+    // the grid draws the meeting as edited, and no other of its series
+    await eventually(() => expect(events('Team Sync')).toHaveLength(1));
+    expect(events('Daily Standup')).toHaveLength(6);
 
-    editor.chain().focus('end').insertContent('What changed since yesterday').run();
-    // not as it is typed: a pause and the window losing focus save nothing
-    window.dispatchEvent(new Event('blur'));
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    // Cancel keeps the changes, still unsaved and still saying so
+    pressSave();
+    await eventually(() => expect(scopeDialog()).not.toBeNull());
+    click(byText(scopeDialog()!, 'button', 'Cancel'));
+    await eventually(() => expect(scopeDialog()).toBeNull());
+    expect(titleInput()?.value).toBe('Team Sync');
+    expect(draftBar()?.textContent).toContain('Event changed');
+    await eventually(() => expect(saveButton().disabled).toBe(false));
+
+    pressSave();
+    await eventually(() => expect(scopeDialog()).not.toBeNull());
+    click(byText(scopeDialog()!, '[role="radio"], label, button', 'All events'));
+    click(byText(scopeDialog()!, 'button', 'Save'));
+    await eventually(() => expect(events('Team Sync')).toHaveLength(7));
+    await eventually(() => expect(draftBar()).toBeNull());
+    expect(main.callsTo('events.update').map((call) => call.input)).toEqual([
+      { id: 'evt_standup', title: 'Team Sync', description: 'What changed' },
+    ]);
+  });
+
+  it('puts everything back on Discard, writing nothing', async () => {
+    const main = mainWith(store());
+    startApp(main, { url: standup });
+    await eventually(() => expect(titleInput()?.value).toBe('Daily Standup'));
+    typeTitle('');
+    // an event needs a title
+    await eventually(() => expect(saveButton().disabled).toBe(true));
+    typeTitle('Team Sync');
+    await eventually(() => expect(events('Team Sync')).toHaveLength(1));
+    click(byText(draftBar()!, 'button', 'Discard'));
+    await eventually(() => expect(titleInput()?.value).toBe('Daily Standup'));
+    await eventually(() => expect(draftBar()).toBeNull());
+    await eventually(() => expect(events('Daily Standup')).toHaveLength(7));
     expect(main.callsTo('events.update')).toHaveLength(0);
-    expect(document.querySelector('[data-testid="scope-dialog"]')).toBeNull();
+    // typed back to what is saved, nothing is unsaved
+    typeTitle('Daily Standup!');
+    await eventually(() => expect(draftBar()).not.toBeNull());
+    typeTitle('Daily Standup');
+    await eventually(() => expect(draftBar()).toBeNull());
+  });
 
-    element.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
-    const dialog = () => document.querySelector<HTMLElement>('[data-testid="scope-dialog"]');
-    await eventually(() => expect(dialog()?.textContent).toContain('Change “Daily Standup”?'));
-    click(byText(dialog()!, '[role="radio"], label, button', 'All events'));
-    click(byText(dialog()!, 'button', 'Save'));
-    await eventually(() =>
-      expect(calendar.find('evt_standup')?.description).toBe('What changed since yesterday'),
-    );
-    const saved = editor.state.doc;
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    // saved, it comes back as the text the editor holds: nothing is loaded
-    expect(editor.state.doc).toBe(saved);
-    expect(editor.getMarkdown()).toBe('What changed since yesterday');
+  it('keeps the changes when the save fails', async () => {
+    const main = mainWith(store());
+    main.routes.set('events.update', () => {
+      throw new Error('disk full');
+    });
+    startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_review` });
+    await eventually(() => expect(titleInput()?.value).toBe('Design Review'));
+    typeTitle('Design Crit');
+    await eventually(() => expect(draftBar()).not.toBeNull());
+    pressSave();
+    await eventually(() => expect(main.callsTo('events.update')).toHaveLength(1));
+    await eventually(() => expect(saveButton().disabled).toBe(false));
+    expect(titleInput()?.value).toBe('Design Crit');
+  });
+
+  it('asks before leaving unsaved changes, but not to show another week beside them', async () => {
+    const main = mainWith(store());
+    const app = startApp(main, { url: standup });
+    await eventually(() => expect(titleInput()?.value).toBe('Daily Standup'));
+    typeTitle('Team Sync');
+    await eventually(() => expect(draftBar()).not.toBeNull());
+    const question = () =>
+      [...document.querySelectorAll<HTMLElement>('[role="alertdialog"]')].find((dialog) =>
+        dialog.textContent?.includes('Discard your changes?'),
+      );
+
+    // another week, with the event still in the sheet
+    const search0 = search(app);
+    await app.router.navigate({
+      href: `/app/${WORK}/calendar?date=2026-06-29&sheet=evt_standup&originalStart=${search0.get('originalStart')}`,
+    });
+    expect(search(app).get('date')).toBe('2026-06-29');
+    expect(question()).toBeUndefined();
+    expect(titleInput()?.value).toBe('Team Sync');
+
+    // ×: Keep editing stays, with the changes
+    click(closeButton());
+    await eventually(() => expect(question()?.textContent).toContain('title of “Daily Standup”'));
+    click(byText(question()!, 'button', 'Keep editing'));
+    await eventually(() => expect(question()).toBeUndefined());
+    expect(search(app).get('sheet')).toBe('evt_standup');
+    expect(titleInput()?.value).toBe('Team Sync');
+
+    // another page: Discard changes goes there
+    void app.router.navigate({ href: `/app/${WORK}/tasks` });
+    await eventually(() => expect(question()).toBeDefined());
+    click(byText(question()!, 'button', 'Discard changes'));
+    await eventually(() => expect(app.path()).toContain('/tasks'));
+    expect(main.callsTo('events.update')).toHaveLength(0);
   });
 
   it('shows how soon a meeting is with Join under its title, and stars it from “…”', async () => {
@@ -1325,6 +1469,50 @@ describe('the calendar page', () => {
     );
     await eventually(() => expect(eventEl('Gym')).toBeUndefined());
     await eventually(() => expect(eventEl('Design Review')).toBeDefined());
+  });
+
+  it('offers an event only the notes linked to nothing', async () => {
+    const free = fakeNote('nte_free', 'Free note');
+    const others = [
+      fakeNote('nte_event', 'Another event’s note', {
+        linkedEventId: 'evt_2' as never,
+        linkedEventOriginalStart: at(0, 9),
+      }),
+      fakeNote('nte_task', 'A task’s note', { linkedTaskId: 'tsk_1' as never }),
+    ];
+    const main = mainWith(
+      new FakeCalendar(
+        [fakeCalendar('cal_work', 'Work')],
+        [fakeEvent('evt_review', 'Design Review', at(1, 14), { originalStartAt: at(1, 14) })],
+      ),
+      new FakeTasks([], [], [free, ...others]),
+    );
+    main.searchResults = [
+      { entityType: 'note', entity: free, title: free.title, body: '', key: null, rank: -1 },
+    ];
+    startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-23&sheet=evt_review` });
+    const link = () =>
+      document.querySelector<HTMLElement>('button[aria-label="Link an existing note"]');
+    await eventually(() => expect(link()).not.toBeNull());
+    click(link());
+    const field = () =>
+      document.querySelector<HTMLInputElement>('input[aria-label="Search notes"]');
+    await eventually(() => expect(field()).not.toBeNull());
+    expect(
+      main.callsTo('notes.list').map(({ input }) => (input as { filter: unknown }).filter),
+    ).toContainEqual({ linkedTo: 'none' });
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    setter?.call(field()!, 'note');
+    field()!.dispatchEvent(new Event('input', { bubbles: true }));
+    await eventually(() => expect(main.callsTo('search.search')).toHaveLength(1));
+    // core leaves out the linked ones, before the limit
+    expect(main.callsTo('search.search')[0].input).toMatchObject({
+      exclude: { linksTo: ['event', 'task'] },
+    });
+    await eventually(() => {
+      const rows = [...document.querySelectorAll('[role^="menuitem"]')].map((r) => r.textContent);
+      expect(rows).toEqual(['Free note']);
+    });
   });
 
   it('opens the event’s note in the sheet from its card, under the meeting, and goes back to the event', async () => {
@@ -1918,7 +2106,8 @@ describe('the calendar page', () => {
       const location = locationInput()!;
       location.focus();
       setInput(location, 'Library');
-      location.blur();
+      await eventually(() => expect(draftBar()).not.toBeNull());
+      pressSave();
       const dialog = () => document.querySelector<HTMLElement>('[data-testid="scope-dialog"]');
       await eventually(() => expect(dialog()).not.toBeNull());
       click(byText(dialog()!, 'button', 'Save'));

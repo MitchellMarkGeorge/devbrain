@@ -4,6 +4,7 @@ import type { WorkspaceId } from '@common/ids';
 import { addDaysToDateString, todayString } from '@common/dates';
 import { LinkState, Provider, TaskPriority, TaskStatus } from '@common/types';
 import { FakeMain, workspace } from './fake-main';
+import { fakeEvent } from './fake-calendar';
 import { fakeNote, fakeProject, fakeTask, FakeTasks } from './fake-tasks';
 import { byText, click, eventually, menuItem, rightClick, startApp, stopApps } from './harness';
 
@@ -1344,6 +1345,24 @@ describe('the task page', () => {
     const host = editor.storage.editorHost.host;
     await host.searchEntities!('mobile', ['task']);
     expect(main.callsTo('search.search').at(-1)?.input).toMatchObject({ query: 'mobile' });
+    // a repeating event as two of the meetings search gives it: its next, and the one before
+    const series = fakeEvent('evt_1on1', 'Weekly 1:1', new Date(2026, 5, 2, 10), {
+      recurrenceRule: 'RRULE:FREQ=WEEKLY',
+    });
+    const today = new Date();
+    const meetings = [-6, 1, 8].map((days) => {
+      const at = new Date(today.getFullYear(), today.getMonth(), today.getDate() + days, 10);
+      return { originalStart: at, startAt: at };
+    });
+    main.searchResults = [
+      { entityType: 'event', entity: series, title: '', body: '', key: null, rank: -1, meetings },
+    ];
+    const offered = await host.searchEntities!('weekly', ['event']);
+    expect(offered).toMatchObject([
+      { id: series.id, ...meetings[1] },
+      { id: series.id, ...meetings[0] },
+    ]);
+    expect(main.callsTo('search.search').at(-1)?.input).toMatchObject({ withMeetings: true });
     expect(host.createTask).toBeUndefined();
     expect(host.openNewTask).toBeUndefined();
     // a click on the pill opens its task's page

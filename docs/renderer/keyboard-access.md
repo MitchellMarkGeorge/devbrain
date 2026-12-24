@@ -58,6 +58,7 @@ not.
 | A row's or card's right-click menu                         | Right-click. Shift+F10 or the menu key may open it, as Chromium sends them as a right-click; _verify_ | Mouse |
 | Dialogs (New task, New event, confirms)                    | Tab through fields, ⌘↵ to create, Esc to close                                                        | Key   |
 | A title being edited                                       | ↵ saves, Esc puts it back                                                                             | Key   |
+| An event's changes in its sheet                            | ⌘↵ saves them (↵ in a one-line field too), Esc puts the field back, then asks before closing          | Key   |
 
 The app menu also offers its items from the keyboard on Windows and Linux (Alt), and through the
 menu bar's own keys on macOS.

@@ -73,16 +73,22 @@ export type AppRouter = ReturnType<typeof createAppRouter>;
  * Follows changes to what is open that come from no navigation of this window's: the open
  * workspace deleted or closed (to onboarding), or another one opened (to its page). The steps of
  * an open (`opening` set), and anything while the router loads (this window's own open, whose
- * route shows how it ended), are left alone. Returns the function that stops.
+ * route shows how it ended), are left alone. It has already happened, so unsaved changes in a sheet
+ * can't hold it (`ignoreBlocker`). Returns the function that stops.
  */
 export function followOutsideChanges(router: AppRouter, events: typeof appEvents): () => void {
   return events.on('workspace.changed', ({ id, opening }) => {
     if (opening !== null || router.state.isLoading) return;
     const shown = workspaceIdOfPage(router.latestLocation.pathname);
     if (id === null) {
-      if (shown !== null) router.navigate({ to: '/onboarding', replace: true });
+      if (shown !== null)
+        router.navigate({ to: '/onboarding', replace: true, ignoreBlocker: true });
     } else if (shown !== id) {
-      router.navigate({ to: '/app/$workspaceId', params: { workspaceId: id } });
+      router.navigate({
+        to: '/app/$workspaceId',
+        params: { workspaceId: id },
+        ignoreBlocker: true,
+      });
     }
   });
 }

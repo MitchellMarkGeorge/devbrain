@@ -1,4 +1,4 @@
-import { generateId, NoteId, type TaskId } from '@common/ids';
+import { generateId, NoteId } from '@common/ids';
 import { notes } from '@main/db/schema/notes';
 import { tasks } from '@main/db/schema/tasks';
 import { SQL, and, isNull, isNotNull, desc, eq, exists, gte, inArray, lt, not } from 'drizzle-orm';
@@ -9,7 +9,12 @@ import { deleteNoteFile, readNoteFile, updateNoteFile, writeNoteFile } from '../
 import { listOf, Note, NoteDeleteResult, NoteListItem, Page } from '@common/types';
 import { CreateNoteOptions, NoteFilterOptions, NoteSortOptions, UpdateNoteOptions } from './types';
 import { stripMarkdown } from '../shared/markdown';
-import { InvalidInputError, NotArchivedError, NotFoundError } from '../shared/errors';
+import {
+  AlreadyHasNoteError,
+  InvalidInputError,
+  NotArchivedError,
+  NotFoundError,
+} from '../shared/errors';
 import { anyOf, isOneOf } from '../shared/filters';
 import { keyset, PageOptions } from '../shared/pagination';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
@@ -38,16 +43,39 @@ export type NoteChange =
   | ({ type: 'deleted' } & Omit<NoteDeleteResult, 'fileRemoved'>);
 
 /**
- * A task has one task note, one in the trash included: Restore brings it back as the task note.
- * A note made (or linked) as the task's note takes its place, so the trashed one is unlinked
- * first, staying in the trash as a plain note. Returns the notes unlinked.
+ * Makes way for a note about to be linked to `link`'s task or instance, as it will be stored (an
+ * event link normalized): each has one note. Throws AlreadyHasNoteError when another active note
+ * has it. One in the trash gives it up (Restore would have brought it back as that note), staying
+ * there as a plain note. `noteId` is the note being linked, when it exists already. Returns the
+ * notes unlinked.
  */
-function releaseTrashedTaskNote(tx: Db, taskId: TaskId | null | undefined): Note[] {
-  if (!taskId) return [];
+function claimLink(
+  tx: Db,
+  link: Partial<Pick<Note, 'linkedTaskId' | 'linkedEventId' | 'linkedEventOriginalStart'>>,
+  noteId?: NoteId,
+): Note[] {
+  let linked: SQL | undefined;
+  if (link.linkedTaskId) {
+    linked = eq(notes.linkedTaskId, link.linkedTaskId);
+  } else if (link.linkedEventId && link.linkedEventOriginalStart) {
+    linked = and(
+      eq(notes.linkedEventId, link.linkedEventId),
+      eq(notes.linkedEventOriginalStart, link.linkedEventOriginalStart),
+    );
+  }
+  if (!linked) return [];
+  const holder = tx
+    .select({ id: notes.id })
+    .from(notes)
+    .where(and(linked, isNull(notes.archivedAt)))
+    .get();
+  if (holder && holder.id !== noteId) {
+    throw new AlreadyHasNoteError(link.linkedTaskId ? 'task' : 'event');
+  }
   return tx
     .update(notes)
-    .set({ linkedTaskId: null })
-    .where(and(eq(notes.linkedTaskId, taskId), isNotNull(notes.archivedAt)))
+    .set({ linkedTaskId: null, linkedEventId: null, linkedEventOriginalStart: null })
+    .where(and(linked, isNotNull(notes.archivedAt)))
     .returning()
     .all();
 }
@@ -105,7 +133,8 @@ export class NoteService {
    * Creates notes, all or none: every file is written first, then every row in one transaction, and
    * on any failure the files written are removed again. A `created` is sent for each note, with its
    * content, as the transaction's last step, so the search index commits with the rows. Returns the
-   * notes in the order given. Throws InvalidInputError for a note linked to both an event and a task.
+   * notes in the order given. Throws InvalidInputError for a note linked to both an event and a task,
+   * and AlreadyHasNoteError for one linked to an instance or a task that has a note.
    */
   async createNotes(batch: CreateNoteOptions[]): Promise<Note[]> {
     for (const options of batch) {
@@ -140,19 +169,14 @@ export class NoteService {
         written.push(row.filePath);
       }
       return this.db.transaction((tx) => {
-        const released = prepared.flatMap(({ row }) =>
-          releaseTrashedTaskNote(tx, row.linkedTaskId),
-        );
-        const created = prepared.map(({ row, event, content }) => ({
+        const released: Note[] = [];
+        const created = prepared.map(({ row, event, content }) => {
           // the event link normalized in the transaction, so the occurrence it names can't get a
           // row or be cancelled in between
-          note: tx
-            .insert(notes)
-            .values({ ...row, ...linkColumns(tx, event.id, event.start) })
-            .returning()
-            .get(),
-          content,
-        }));
+          const values = { ...row, ...linkColumns(tx, event.id, event.start) };
+          released.push(...claimLink(tx, values));
+          return { note: tx.insert(notes).values(values).returning().get(), content };
+        });
         for (const note of released) this.changes.emit({ type: 'updated', note });
         for (const { note, content } of created) {
           this.changes.emit({ type: 'created', note, content });
@@ -305,7 +329,8 @@ export class NoteService {
 
   // Throws NotFoundError for an unknown note or event, AlreadyArchivedError for a note in the trash,
   // and InvalidInputError for links to both an event and a task, or an event link normalize
-  // refuses (a series without a start, a start that is not one of its occurrences)
+  // refuses (a series without a start, a start that is not one of its occurrences), and
+  // AlreadyHasNoteError for a link to an instance or a task that has another note
   updateNote(id: NoteId, options: UpdateNoteOptions): Note {
     if (options.linkedEventId && options.linkedTaskId) {
       throw new InvalidInputError('Notes cannot be linked to both an event and a task');
@@ -314,7 +339,6 @@ export class NoteService {
 
     let released: Note[] = [];
     const updatedNote = this.db.transaction((tx) => {
-      released = releaseTrashedTaskNote(tx, options.linkedTaskId);
       const updates: Partial<
         Pick<
           Note,
@@ -331,6 +355,7 @@ export class NoteService {
         );
       }
       if (options.linkedTaskId !== undefined) updates.linkedTaskId = options.linkedTaskId;
+      released = claimLink(tx, updates, id);
       return tx.update(notes).set(updates).where(eq(notes.id, id)).returning().get();
     });
     if (!updatedNote) throw new NotFoundError(id);

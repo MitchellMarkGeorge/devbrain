@@ -102,9 +102,16 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
 - Copy and paste move markdown (`extensions/clipboard.ts`). Copying puts the selection's markdown
   on the clipboard as plain text beside the HTML (inside a code block, the code as it is).
   Pasting plain text that looks like markdown (a heading, a list, a fence, a quote, a table, a
-  link, bold or inline code) reads it as markdown; other text, Shift+⌘V and pastes into code stay
-  text. From VS Code, a markdown file's text reads as markdown and several lines of other code
-  become a code block in its language. Web pages and documents paste as TipTap reads their HTML.
+  link, bold or inline code) is read as markdown, a fence alone staying a block wherever it
+  lands; several lines pasted into a bulleted, numbered or to-do item are an item each, blank
+  lines left out. Other
+  text, Shift+⌘V and pastes into code stay text: code or logs pasted as plain text are a
+  paragraph per line unless pasted into a code block. From VS Code, a markdown file's text reads
+  as markdown and several lines of other code become a code block in its language. Web pages and
+  documents paste as TipTap reads their HTML. An image pasted or dropped with no text beside it
+  is left out, with a toast ("Images can’t be added yet"): the format has none yet. One that
+  comes with text or HTML pastes the text. A URL pasted over selected text links the text
+  (TipTap's Link).
 - Selecting text shows the `FormatToolbar` above it (`FormatBubble.tsx`), centred over what is
   selected on its first line. It never covers selected text: with no room above that line it goes
   under the selection's last one (`bubbleAnchorBox` gives it a box as wide as the first line's
@@ -125,6 +132,10 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   Escape closes it alone. Open goes through `EditorHost.onOpenUrl` with an address
   `safeExternalUrl` accepts, as ⌘/Ctrl-click does. A read-only editor shows the card on pointing,
   with Open and Copy only, and still opens a link on a plain click.
+- A click selects no node it wasn't aimed at (`extensions/editor-host.ts`): ProseMirror would
+  select the pill clicked, or on ⌘/Ctrl-click the whole block clicked in (the paragraph around a
+  link, or around any text), and leave it drawn selected (a focus ring, an outline).
+  ⌘/Ctrl-click places the caret, as a plain click does. The arrow keys still select a pill.
 - Turn into task
   (`turn-into-task.ts`) makes a task titled with the selected text and puts a link to it, its
   pill, where the text was: `[Ship the notes](devbrain://task/tsk_…)`. It shows for a selection
@@ -460,6 +471,8 @@ the layer no longer has:
 - **Every line of a paragraph is escaped where it would start a block,** not only the first:
   a line that starts `- `, `1. `, `# ` or `>`, or is only `-`s or `=`s (which would make a
   heading of the line above it).
+- **A `|` in an item is escaped where its bullet would make a table of it:** an item of only `|`s,
+  `:`s and `-`s (`- \|`), which under a line of text read as a table with that line as its header.
 - **Every line of a list item is indented under its text.** The lines after the first of an
   item's first paragraph were written at the list's own indent, where one starting with `#236` or
   `<https://…>` ended the item. A blank line in an item is written empty, without indentation.

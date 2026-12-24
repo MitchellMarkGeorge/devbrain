@@ -22,16 +22,17 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A sync that went well says nothing: the line isn't drawn (this story is empty on purpose). */
-export const Synced: Story = { args: { state: 'synced' } };
+/** A sync that went well says how long ago, as quietly as the footer's actions. */
+export const Synced: Story = { args: { state: 'synced', syncedAt: '2m ago' } };
 
 /**
- * The seven states that need attention, in their short form; signed out, paused, offline, sync off
- * and set up sync say the rest in a tooltip.
+ * The eight states, in their short form; signed out, paused, offline, sync off and set up sync say
+ * the rest in a tooltip.
  */
 export const States: Story = {
   render: () => (
     <Stack gap="3">
+      <SyncStatus state="synced" syncedAt="2m ago" />
       <SyncStatus state="syncing" />
       <SyncStatus state="error" onRetry={() => {}} />
       <SyncStatus state="signed-out" />

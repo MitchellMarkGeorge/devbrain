@@ -89,7 +89,7 @@ export interface DemoSidebarProps {
   active?: PageName;
   /** a first-run workspace: nothing favorited or opened yet, so each group says what it will hold */
   empty?: boolean;
-  /** the sync line in the footer's row (none while synced: it shows only while it needs attention) */
+  /** the sync line in the footer's row (none before an integration's first sync) */
   sync?: SyncState;
   /** open the workspace menu (the switcher screen) */
   workspaceMenuOpen?: boolean;
@@ -178,7 +178,7 @@ export function DemoSidebar({ active, empty, sync, workspaceMenuOpen }: DemoSide
           />
           <SidebarAction icon={Help} label="Help" shortcut="?" tooltipSide="top" />
         </SidebarFooterActions>
-        {sync && <SyncStatus state={sync} retryAt="9:15 AM" onRetry={() => {}} />}
+        {sync && <SyncStatus state={sync} retryAt="9:15 AM" syncedAt="2m ago" onRetry={() => {}} />}
       </SidebarFooter>
     </Sidebar>
   );

@@ -51,6 +51,7 @@ export const taskFilterSchema = z.object({
     .optional(),
   // open tasks due after `today`: the tasks page's Upcoming view
   upcoming: z.object({ today: dateStringSchema }).optional(),
+  hasTaskNote: z.boolean().optional(),
   excludeSubtasks: z.boolean().optional(),
   excludeClosed: z.boolean().optional(),
   onlyClosed: z.boolean().optional(),

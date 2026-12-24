@@ -21,7 +21,6 @@ import { useWindowFrame } from '../../lib/platform';
 import { TooltipProvider } from '../../ui/Tooltip';
 import { ariaKeyShortcuts, useFormatKeys } from '../../lib/platform';
 import { Inert } from '../../layout/Inert';
-import { Kbd } from '../../ui/Kbd';
 import { CaptionButtons, HistoryControls, WindowBar } from '../WindowBar';
 import {
   PinnedShellSizesContext,
@@ -58,10 +57,10 @@ export interface WorkspaceShellProps extends Omit<ComponentPropsWithoutRef<'div'
   /** after the search field: the app's New menu (a `DropdownMenu` on a "+" `IconButton`) */
   create?: ReactNode;
   /**
-   * the keys the app's keymap binds to the sidebar toggle and to search, as they are shown (from
-   * `useCommandShortcut`, so another keymap's show); ⌘\ and ⌘K by default
+   * the keys the app's keymap binds to the sidebar toggle, back and forward, as their tooltips show
+   * them (from `useCommandShortcut`, so another keymap's show); the toggle's is ⌘\ by default
    */
-  keys?: { toggleSidebar?: string; search?: string; back?: string; forward?: string };
+  keys?: { toggleSidebar?: string; back?: string; forward?: string };
   /**
    * What the code that renders the shell can ask of it: the app's keymap toggles the sidebar on ⌘\
    * through it. Inside the shell, `useWorkspaceShell()` gives the same
@@ -367,9 +366,6 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
                   <span id={`${searchId}-placeholder`} className={styles.placeholder}>
                     Search or jump to…
                   </span>
-                  <Kbd className={styles.searchKey} aria-hidden>
-                    {keys?.search ?? formatKeys('⌘K')}
-                  </Kbd>
                 </button>
                 {create}
               </div>

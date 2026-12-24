@@ -54,7 +54,7 @@ A note can be:
   usual case: start one from the event in the [calendar](/docs/calendar/#meeting-notes), and it
   opens beside the event while the meeting happens. **Link to** lists the meetings of the last week
   and the next four, each with its day, so a note links to one meeting of a repeating event; or
-  search for any event or task.
+  search for any event or task. Each takes one note, so those that have one already aren't listed.
 
 Its project and what it links to show as pills under the title. Click one to open the project,
 task or event.
@@ -64,7 +64,7 @@ task or event.
 Any number of tasks can point back at a note, such as the follow-ups from a meeting. To make one:
 
 - **+ Link**, under the title, creates a **New task linked to this note**, or links an existing
-  one (**Link existing task**).
+  one that isn't linked to anything yet (**Link existing task**).
 - **<kbd>/</kbd>task**, typed in the text, opens **New task** linked to the note and in its project.
   Type it at the end of a line, such as `Send Ana the proration rules /task`, and the line becomes
   the task's title. Only the `/task` is removed: the line stays as you wrote it.
@@ -231,6 +231,9 @@ Linux) to open it in your browser straight away.
 - Pasting Markdown, from a README or an issue, turns it into formatting. Pasting from a web page or
   a document keeps its formatting. <kbd>⌘⇧V</kbd> (<kbd>Ctrl Shift V</kbd>) pastes plain text.
 - Code copied from VS Code becomes a code block in its language.
+- Several lines pasted into a list become an item each.
+- Pasting a link over selected text links the text.
+- Images can't be added yet. Pasting or dropping one adds nothing.
 - Right-click for **Cut**, **Copy**, **Paste** and **Select All**, here and in any field, and
   **Copy Link** on a link.
 

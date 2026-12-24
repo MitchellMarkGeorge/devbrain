@@ -49,6 +49,20 @@ function startsWithBareMarker(list: JSONContent): boolean {
   return Boolean(first && hasEmptyLeadingParagraph(first) && !isList(first.content?.[1]));
 }
 
+// A table's line under its header, as `marked` reads one: `| --- | :-: |`, `- |`.
+const TABLE_DELIMITER = /^(?:\| *)?:?-+:? *(?:\| *:?-+:? *)*(?:\| *)?$/;
+
+/**
+ * A bullet item's text, with its first `|` escaped where the bullet makes a table's delimiter of
+ * the line: `- |` under a line of text would read as a table with that line as its header.
+ */
+function escapeTableDelimiter(prefix: string, text: string): string {
+  const [line] = text.split('\n', 1);
+  return line.includes('|') && TABLE_DELIMITER.test(prefix + line)
+    ? text.replace('|', '\\|')
+    : text;
+}
+
 /**
  * An item after its marker: its first block on the marker's line, each block after it on lines
  * of its own, and every line but the first indented under the item's text so it stays the
@@ -80,7 +94,11 @@ function renderNestedContent(
       )
       .join('\n');
 
-  const first = indented(h.renderChildren([content]), false);
+  const written = h.renderChildren([content]);
+  const first = indented(
+    content.type === 'paragraph' ? escapeTableDelimiter(prefix, written) : written,
+    false,
+  );
   // (`- ` and a line end isn't an item's start: a marker with no text on its line has no space)
   let output = first === '' && options.bareMarkerWhenEmpty ? prefix.trimEnd() : prefix + first;
   children.forEach((child, index) => {

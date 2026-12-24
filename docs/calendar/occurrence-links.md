@@ -35,10 +35,11 @@ series and original start.
    (`occurrenceBefore`).
 4. **The event sheet is the one every event has** (Date, Time, Repeats, Meeting, Event note, Linked
    tasks, Mentioned in), for the occurrence it shows.
-5. **A series opened without an occurrence** (a search result, a link to the series, Recents,
-   Favorites) shows its next occurrence, or its last once it has ended (`occurrenceToOpen`).
+5. **A series opened without an occurrence** (a link to the series, Recents, Favorites, a search
+   result with no meeting around now) shows its next occurrence, or its last once it has ended (`occurrenceToOpen`).
 6. **Search finds things by what is in them**, and the calendar finds them by date. An occurrence
-   without an override has nothing its siblings don't but its date, so it isn't indexed (see
+   without an override has nothing its siblings don't but its date, so it isn't indexed: search
+   finds the series, and gives it with its meetings around now for the caller to choose from (see
    "Search").
 7. **Pickers choose occurrences** (see "Link pickers").
 8. **A link names an instance by when it was scheduled, not when it is.** Every note and task link
@@ -360,10 +361,10 @@ itself is never shown in the app. A series link written before still reads, and 
 
 **The mention menu** lists each repeating event it finds as its next occurrence (today's counted) and
 the one before, each a row of its own: the series' title, and the occurrence's day on the right
-("Tue, Jun 23"), as a link picker draws it. When neither is in the pickers' range, it offers the one
-a picker links (`occurrenceToLink`). They come from the pickers' listing (`occurrencesToPick` over
-`linkEventsQuery`, `shared/lib/calendar/link-occurrences.ts`, `shared/api/events.ts`), so an override
-is offered at its own time and a cancelled occurrence not at all.
+("Tue, Jun 23"), as a link picker draws it. When it has none around now, it offers the one
+a picker links (`occurrenceToLink`). They are picked from the meetings search gives the series
+(`meetingsToMention`, `shared/lib/calendar/link-occurrences.ts`; see "Search"), so an override is
+offered at its own time and a cancelled occurrence not at all.
 
 **The pill** (`WorkspaceEntityPill`): a link with a start reads `events.getInstance` by the series
 and start and is drawn as task and note pills draw one: "Mitchell / Jesse 1:1" with "Jun 16" a step quieter
@@ -408,7 +409,22 @@ when its occurrence moves can come later, if static links prove a problem in use
 
 ## Search
 
-- **A series is one result.** It opens on its next occurrence (decision 5).
+- **A series is one result of `search.search`, carrying its meetings.** With `withMeetings`, a
+  series' result has `meetings`: the original start and the time now of each occurrence of the last
+  week and the next four, in time order. Core chooses those days (`meetingRange`,
+  `src/common/occurrences.ts`, around the service's own clock), so every caller is offered the same
+  meetings, and expands them (`SearchService`, over `core/events/meetings.ts` and the calendar's own
+  `occurrencesBetween`): an override at its new time, a cancelled occurrence not at all, and an
+  override that is a result of its own (next point) not under its series too. They are attached to
+  the one result rather than being results themselves: a daily series has 35 in those weeks, which
+  would use up the limit. So the limit and the counts still count a series once. A search that
+  doesn't ask has no `meetings`.
+- **Each caller picks which to show.** ⌘K and "@" show the next (today's counted) and the one before
+  (`meetingsAround`), ⌘K's each a row with its day and time that opens that occurrence; the pickers
+  show them all (see "Link pickers"). With none around now, ⌘K shows one row, opening as decision 5
+  says, and the others the one `occurrenceToLink` picks.
+- **Every calendar's events are found and expanded,** a hidden one's too. Only the list a picker
+  shows while nothing is typed keeps to the visible calendars.
 - **An override is a result of its own only while its title or description differs from its
   series'** ("1:1 – performance review"); otherwise the series' result stands for it.
 - **An occurrence without an override isn't indexed**: it would be the same text as its series, and a
@@ -428,12 +444,33 @@ all go through it.
 Choosing what a task or note is for is choosing an occurrence, by when it is.
 
 - With nothing typed, a task's Link to › and a note's Link list the **occurrences** of the last week
-  and the next four (`useEventLinkRows`, `EventLinkGroup`): the events `listForCalendar` reads,
-  expanded with `occurrencesBetween` as the calendar draws them, so an override is listed at its own
-  time and a cancelled occurrence not at all. Each row shows its day on the right ("Tue, Jun 23"),
-  as the menu item's `meta`.
-- Typing searches. A series search finds is one row, shown with the day of the occurrence a pick
-  links.
+  and the next four (`useEventLinkRows`, `EventLinkGroup`), from `events.listMeetings`: the events
+  `listForCalendar` reads for the same days as a search's meetings (`meetingRange`), each with its
+  meetings then, expanded by the same code. An override is an event of its own here, so it is listed at its own time and with its
+  own title, and a cancelled occurrence not at all. Each row shows its day on the right ("Tue, Jun
+  23"), as the menu item's `meta`.
+- Typing searches. A series search finds is shown as its `meetings` (`foundRows`): the
+  one `occurrenceToLink` picks first, so Enter links it, then the others in time order. An override
+  search finds on its own (its title or description differs) is only its own row. A series with
+  none around now is one row, shown with the day of the occurrence a pick links.
+- A note's Link leaves out the occurrences and tasks that have a note already, as each takes one.
+  Core leaves out what is one item, before its limit, so the hidden ones don't use up the rows
+  asked for: search's `exclude: { linkedFrom: ['note'] }` (tasks, one-offs and overrides found on their own) and
+  `tasks.list`'s `hasTaskNote: false`. A series is one result for all its
+  occurrences, so the same option drops those taken from its `meetings`, and `excludedMeetings` says
+  what it dropped: `inRange`, whether any was around now, and `originalStarts`, every one taken at
+  any date. A series whose meetings around now are all taken (`meetings` empty, `inRange` true) is
+  not offered, where one with none around now is offered as the occurrence `occurrenceToLink` picks,
+  unless that one is taken. `events.listMeetings` takes the same `exclude.linkedFrom`. ⌘K, "@" and a
+  task's Link to exclude nothing and find everything. `events.listMeetings` has its own entry in
+  `ENTITIES_READ_BY_ROUTE`: it reads notes only when it excludes by them, so a note's save refetches
+  neither the calendar nor the list a task page keeps loaded. One whose note is in the trash is offered: linking a note there, or Add a note,
+  takes the trashed one's place, which stays in the trash as a plain note (`claimLink`). One that gets a
+  note while the menu is open is refused (`AlreadyHasNoteError`), and the toast says why. A
+  task's Link to leaves nothing out, as an occurrence or a note takes any number of tasks.
+- The event sheet's Link (an existing note) lists only notes linked to nothing, and a note's Link
+  existing task only tasks linked to nothing: picking one that has a link would take it from
+  there. Core filters these too (search's `exclude.linksTo`).
 - Every pick sends the full ref (`EventLink`: an override as its series and original start, a one-off
   with its own).
 
@@ -652,7 +689,7 @@ start, and an override it dropped with its series' change as a cancelled id (`Ca
 
 `website/src/content/docs/docs/calendar.mdx` says each meeting of a repeating event has its own note
 and tasks, what Add a note does, Move here, and the sheet's Mentioned in. The search docs say a
-repeating event is one result and opens on its next meeting; the tasks and notes docs say Link to
+repeating event is listed as its next meeting and the one before; the tasks and notes docs say Link to
 lists meetings; the notes docs say "@" offers a repeating event as its meetings, what a meeting's
 link shows and does, and how it is written in the file.
 

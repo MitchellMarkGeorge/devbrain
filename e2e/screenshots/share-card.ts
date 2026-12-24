@@ -79,10 +79,16 @@ export async function captureShareCard(
       const win = new BrowserWindow({ show: false, width, height, useContentSize: true });
       try {
         await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
-        // the inlined fonts and the screenshot, decoded before the capture
-        await win.webContents.executeJavaScript(
-          'Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode())])',
-        );
+        // The inlined font and the screenshot, decoded, then two frames drawn with them. Ready
+        // isn't drawn: until the font is in, its text is drawn invisible, and a capture taken at
+        // once could copy that frame, a card with no words. The second frame starts once the first
+        // is done.
+        await win.webContents.executeJavaScript(`(async () => {
+          await Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode())]);
+          const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+          await frame();
+          await frame();
+        })()`);
         const image = await win.webContents.capturePage();
         // captured at the display's scale (2x here): stored at the size share cards expect
         return image.resize({ width, height, quality: 'best' }).toPNG().toString('base64');

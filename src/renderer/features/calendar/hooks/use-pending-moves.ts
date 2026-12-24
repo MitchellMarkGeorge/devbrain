@@ -3,6 +3,7 @@ import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import type { CalendarViewChange } from '@renderer/components';
 import type { EventInput } from '@fullcalendar/react';
 import { toDateString } from '@common/dates';
+import { startsAt } from '../lib/event-draft';
 
 /**
  * The moves made on the calendar whose saves the rows read don't show yet, for the page to draw
@@ -94,7 +95,5 @@ export function withPendingMoves(
 // whether the item is the move's: any with its id, or of a series the occurrence that was dragged
 function isItemOf(item: EventInput, move: PendingMove): boolean {
   if (move.from === undefined) return true;
-  return item.start instanceof Date
-    ? item.start.getTime() === move.from.getTime()
-    : item.start === toDateString(move.from);
+  return startsAt(item, move.from);
 }

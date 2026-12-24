@@ -8,6 +8,7 @@ import {
   type RichTextEditorHandle,
   type RichTextEditorProps,
 } from '@renderer/editor/RichTextEditor';
+import { toastManager } from '@renderer/components/ui/Toast';
 import { setLinkEditing } from '@renderer/editor/extensions/editor-host';
 import { MarkdownParser } from '@renderer/editor/markdown/parser';
 import { MarkdownSerializer } from '@renderer/editor/markdown/serializer';
@@ -308,6 +309,37 @@ describe('RichTextEditor', () => {
     expect(onOpenUrl).not.toHaveBeenCalled();
     expect(clickLink({ ctrlKey: true }).defaultPrevented).toBe(true);
     expect(onOpenUrl).toHaveBeenCalledWith('https://example.com/docs');
+  });
+
+  it('selects no node on a click on a pill or a ⌘/Ctrl-click, so nothing is left outlined', () => {
+    render({
+      initialValue: 'See [Fix login](devbrain://task/tsk_1) and [docs](https://example.com/docs)',
+    });
+    const view = editor.view;
+    // ProseMirror asks these before it selects what was clicked as a node (the pill; the
+    // paragraph on ⌘/Ctrl-click), and a handler that answers true stops it
+    let pill = -1;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.type.name === 'entityLink') pill = pos;
+    });
+    const click = (init: MouseEventInit, target: Element) => {
+      const event = new MouseEvent('mouseup', init);
+      Object.defineProperty(event, 'target', { value: target });
+      return event;
+    };
+    const link = container.querySelector('a[href]')!;
+    const onPill = view.someProp('handleClickOn', (handle) =>
+      handle(view, pill, editor.state.doc.nodeAt(pill)!, pill, click({}, link), true),
+    );
+    expect(onPill).toBe(true);
+    const handleClick = (init: MouseEventInit, target: Element) =>
+      view.someProp('handleClick', (handle) => handle(view, 1, click(init, target))) ?? false;
+    expect(handleClick({ metaKey: true }, link)).toBe(true);
+    expect(handleClick({ ctrlKey: true }, link)).toBe(true);
+    // ⌘/Ctrl-click on any other text doesn't select its paragraph either
+    expect(handleClick({ metaKey: true }, container.querySelector('p')!)).toBe(true);
+    // a plain click is ProseMirror's own: it places the caret
+    expect(handleClick({}, link)).toBe(false);
   });
 
   it('opens the design system\'s slash menu on "/", without Task, and runs the picked command', async () => {
@@ -774,6 +806,23 @@ describe('RichTextEditor', () => {
 // The markdown layer must never lose a note (docs/editor.md, "When reading or writing fails").
 describe('RichTextEditor when the markdown layer fails', () => {
   afterEach(() => vi.restoreAllMocks());
+
+  it('says an image can’t be added when one is pasted alone, and changes nothing', () => {
+    const added = vi.spyOn(toastManager, 'add');
+    const onChange = vi.fn();
+    render({ onChange });
+    const data = new DataTransfer();
+    data.items.add(new File(['png'], 'shot.png', { type: 'image/png' }));
+    act(() => {
+      editor.view.dom.dispatchEvent(
+        new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+      );
+    });
+    expect(added).toHaveBeenCalledTimes(1);
+    expect(added.mock.calls[0][0].title).toBe('Images can’t be added yet');
+    expect(onChange).not.toHaveBeenCalled();
+    added.mockRestore();
+  });
 
   it('shows a text it cannot read as plain text, read-only, and leaves it as stored', () => {
     const reading = vi.spyOn(MarkdownParser.prototype, 'read').mockImplementation(() => {

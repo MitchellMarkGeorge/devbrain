@@ -123,6 +123,7 @@ Time scheduled for a task (a time block: `time_blocks`, `TimeBlockService`, the 
   - **Timed stays timed**: an event can't go between the hours and the all-day row (`dropAllowed`), as that would change what it is, which the sheet does.
   - **A synced event** doesn't move (`editable: false`).
   - **Undo**: each saved move goes on the undo stack, "Moved “Standup”", with the same scope (`undoEventMove`): a one-off or an occurrence's row back to its old timing, a series back by as much, and its weekdays with it.
+  - **An event being edited in the sheet** (one with unsaved changes, drawn on the grid as they have it, `withEventDraft`): a drag changes its draft's timing and saves nothing; Save in the sheet does, with the rest.
   - **The sheet follows**: an event shown in the sheet when it is dragged stays shown at its new place (its occurrence row, or the series' occurrence at its new start).
 
 ## Example
@@ -202,7 +203,7 @@ The routes' writes reach the other windows as `events` changes, like any other e
 
 ## Occurrences outside FullCalendar
 
-`occurrencesBetween(event, start, end)` lists one event's occurrences overlapping a range, for Home, the agenda and the link pickers: a one-off (or override) is its own occurrence when it overlaps (an all-day one on its dates); a series is expanded from the same reading (`seriesRule`), its `RRULE`s and `RDATE`s less its `EXRULE`s, `EXDATE`s and `exdates`. Each has its `start` and `end`, the times it is shown at, and its `originalStart`, which identifies it (an all-day occurrence's day): the agenda opens it, and a picker links it, by that. It is in `src/common/recurrence.ts`, with the expansion core's occurrence checks (`isOccurrence`, `hasOccurrenceBefore`) use: in local time with no zone, each occurrence turned back into an instant with Luxon. Pass the series' overrides too, as `listForCalendar` returns them.
+`occurrencesBetween(event, start, end)` lists one event's occurrences overlapping a range, for Home, the agenda, and core's lists of meetings (search's and the link pickers'): a one-off (or override) is its own occurrence when it overlaps (an all-day one on its dates); a series is expanded from the same reading (`seriesRule`), its `RRULE`s and `RDATE`s less its `EXRULE`s, `EXDATE`s and `exdates`. Each has its `start` and `end`, the times it is shown at, and its `originalStart`, which identifies it (an all-day occurrence's day): the agenda opens it, and a picker links it, by that. It is in `src/common/recurrence.ts`, with the expansion core's occurrence checks (`isOccurrence`, `hasOccurrenceBefore`) use: in local time with no zone, each occurrence turned back into an instant with Luxon. Pass the series' overrides too, as `listForCalendar` returns them.
 
 The calendar's grid draws the same occurrences (`toEventInputs`). A test expands series under four system zones (Toronto, London, Tokyo, UTC) and checks every start against the instant core expects (`recurrence.test.ts`); the expected starts were checked against FullCalendar's RRule plugin while it still drew series. A timed occurrence's end is its start plus the series' length as elapsed time, so one spanning a DST change of the system zone keeps its length.
 

@@ -63,7 +63,7 @@ function choicesOf(
  */
 export function useProjectChoices(enabled = true): ProjectChoices {
   const loaded = useQuery({ ...openProjectsQuery(), enabled });
-  return choicesOf(loaded.data?.items, usePickerSearch(['project'], enabled), true);
+  return choicesOf(loaded.data?.items, usePickerSearch(['project'], { enabled }), true);
 }
 
 /**
