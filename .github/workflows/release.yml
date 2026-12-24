@@ -15,8 +15,6 @@ name: Release
 on:
   push:
     tags: ['v*']
-    # TEMPORARY, while the workflow is first validated on the runners: remove before merging
-    branches: ['claude/release-engineering']
   workflow_dispatch:
   pull_request:
     paths:

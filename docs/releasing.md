@@ -181,20 +181,23 @@ installs `chrome-sandbox` setuid, and keeps it.
 
 ### Size
 
-Measured on Linux x64 before and after this work (`npm run compile`); Windows and macOS as the
-workflow builds them.
+Measured on Linux x64 before and after the first release's size work (`npm run compile`);
+Windows and macOS as the workflow's runners build them, where there is no earlier build to compare
+with. The Release workflow prints each installer's size in its summary.
 
-| What                           | Before   | After    |
-| ------------------------------ | -------- | -------- |
-| AppImage                       | 130.3 MB | 102.3 MB |
-| `.deb`                         | n/a      | 102.8 MB |
-| Windows installer              | n/a      | 106.8 MB |
-| Installed (Linux, unpacked)    | 301.1 MB | 289.5 MB |
-| of which Electron's own binary | 235.3 MB | 235.3 MB |
-| `app.asar`                     | 9.1 MB   | 7.3 MB   |
-| main bundle (`dist/main`)      | 4.6 MB   | 3.0 MB   |
-| migrations                     | 2.2 MB   | 0.1 MB   |
-| Chromium locales               | 8.0 MB   | 0.1 MB   |
+| What                            | Before   | After    |
+| ------------------------------- | -------- | -------- |
+| AppImage                        | 130.3 MB | 102.3 MB |
+| `.deb`                          | n/a      | 102.8 MB |
+| Windows installer               | n/a      | 106 MB   |
+| macOS disk image, Apple silicon | n/a      | 111 MB   |
+| macOS disk image, Intel         | n/a      | 114 MB   |
+| Installed (Linux, unpacked)     | 301.1 MB | 289.5 MB |
+| of which Electron's own binary  | 235.3 MB | 235.3 MB |
+| `app.asar`                      | 9.1 MB   | 7.3 MB   |
+| main bundle (`dist/main`)       | 4.6 MB   | 3.0 MB   |
+| migrations                      | 2.2 MB   | 0.1 MB   |
+| Chromium locales                | 8.0 MB   | 0.1 MB   |
 
 Where it went: `compression: maximum` (most of the installer's drop); English only of Chromium's
 55 locales (`electronLanguages`; the app's own text is English); the migrations without
@@ -418,8 +421,10 @@ platform says about the app (name, copyright, description, category, keywords) i
 
 ## Before the first release
 
-Done and verified here: the packaging, sizes, the update service and its UI, the workflow's Linux
-and Windows builds with their smoke tests, and an update end to end on Linux.
+Done and verified: the packaging and its sizes; the update service and its UI; a dry run of the
+Release workflow on macOS, Windows and Linux runners, unsigned, with each packaged app passing the
+smoke test; and an update end to end on Linux, installed both by quitting and by Restart to
+update.
 
 **Only the owner can do:**
 
