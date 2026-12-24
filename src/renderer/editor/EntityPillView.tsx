@@ -26,8 +26,8 @@ export interface EditorEntityPillProps extends EntityLinkPillProps {
 }
 
 /**
- * An entity link as the design system's EntityPill: the entity's glyph and its current title, or
- * the stored label while it is unknown. One known to be gone keeps its label, drawn as missing. A
+ * An entity link as the design system's EntityPill: the entity's glyph and its current title
+ * ("Untitled" without one), or the stored label while it is unknown. One known to be gone keeps its label, drawn as missing. A
  * click opens the entity. RichTextEditor's `entityPill` finds the entity and draws it with this.
  */
 export function EditorEntityPill({
@@ -38,7 +38,8 @@ export function EditorEntityPill({
   entity,
 }: EditorEntityPillProps) {
   const { onOpenEntity } = useContext(EditorHostContext);
-  const title = entity?.title ?? label;
+  // one with no title (a note not named yet) reads "Untitled", as it does everywhere else
+  const title = (entity?.title ?? label) || 'Untitled';
   return (
     <EntityPill
       entity={

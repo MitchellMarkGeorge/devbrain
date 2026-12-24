@@ -63,3 +63,13 @@ export function languageValue(language: string | null | undefined): string {
     language
   );
 }
+
+// whether a word names a language the menu offers ("ts", "python"): what a fence's info string
+// typed into a new block may be (extensions/writing-keys.ts)
+export function isKnownLanguage(name: string): boolean {
+  const grammar = name ? hljs.getLanguage(name) : undefined;
+  return (
+    grammar !== undefined &&
+    CODE_LANGUAGES.some((item) => item.value && hljs.getLanguage(item.value) === grammar)
+  );
+}

@@ -16,7 +16,7 @@ import { useOpenEntity } from './use-open-entity';
 import { eventEntityRef } from '../lib/entities';
 import { linkEventsQuery } from '../api/events';
 import { meetingsOf } from '../lib/calendar/link-occurrences';
-import { useFormat } from '@renderer/components';
+import { createFormat, useFormat } from '@renderer/components';
 import { useMutationErrorToast } from '../lib/mutation-errors';
 import { defaultDueDate } from '../lib/task-defaults';
 import { originalStartToDate } from '@common/original-starts';
@@ -27,7 +27,8 @@ import { originalStartToDate } from '@common/original-starts';
  * and a pill opens its entity where it lives (useOpenEntity; an event on its day, once its pill has
  * loaded it). A task made from text (Turn into task, only in an item's own text: `ownerId`) takes
  * the settings' default priority and due date, as the New task dialog does, and `newTaskOptions`'s
- * project and note. "/task" opens the New task dialog through `openNewTaskDialog`, with the same
+ * project and note. A note made from "@" (Create note, in an item's own text too) goes in that
+ * project. "/task" opens the New task dialog through `openNewTaskDialog`, with the same
  * project and note; without one there is no "/task". `ownerId` is the item whose text the editor
  * holds: "@" never offers it, as an item can't mention itself (core ignores such a link too).
  */
@@ -39,8 +40,9 @@ export function useWorkspaceEditorHost(): (options: EditorHostOptions) => Editor
     onError: useMutationErrorToast('Couldn’t open the link'),
   });
   const showError = useMutationErrorToast('Couldn’t create the task');
+  const showNoteError = useMutationErrorToast('Couldn’t create the note');
   // the "@" menu's quiet text on the right, in the app's date format
-  const { formatDate, formatRelative } = useFormat();
+  const { formatDate } = useFormat();
   const openEntity = useOpenEntity();
 
   // the workspace's own actions, the same for every editor
@@ -130,7 +132,9 @@ export function useWorkspaceEditorHost(): (options: EditorHostOptions) => Editor
                   {
                     ...entity,
                     meta: result.entity.updatedAt
-                      ? formatRelative(result.entity.updatedAt)
+                      ? // against the moment of the search: the hook's own `now` is the start of
+                        // today, which would read a note changed this afternoon as "In 15h"
+                        createFormat(now).formatRelative(result.entity.updatedAt)
                       : undefined,
                   },
                 ];
@@ -160,17 +164,35 @@ export function useWorkspaceEditorHost(): (options: EditorHostOptions) => Editor
               }
             }
           : undefined,
+        // The "@" menu's Create note, in the page's project. As Turn into task, only in an item's
+        // own text: a create dialog can still be cancelled, which would leave a note nothing
+        // links to, and its project is not settled until it is saved.
+        createNote: ownerId
+          ? async (title: string): Promise<EditorEntity | null> => {
+              try {
+                const note = await ipc.notes.create.mutate({
+                  title,
+                  projectId: projectId ?? undefined,
+                });
+                return { type: 'note', id: note.id, title: note.title };
+              } catch (error) {
+                showNoteError(error);
+                return null;
+              }
+            }
+          : undefined,
         openNewTask: openNewTaskDialog
           ? (title?: string) => openNewTaskDialog({ defaults: { title, projectId, linkedNoteId } })
           : undefined,
       };
     },
-    [shared, queryClient, showError, formatDate, formatRelative],
+    [shared, queryClient, showError, showNoteError, formatDate],
   );
 }
 
 /**
- * A search result as the "@" menu's entity, read from the entity it found: its title, a task's
+ * A search result as the "@" menu's entity, read from the entity it found: its title ("Untitled"
+ * without one), a task's
  * status and a project's or event's own colour. Colours from core are untrusted, so one that isn't
  * #rrggbb is left out and the menu draws its default (docs/security/untrusted-content.md).
  */
@@ -182,7 +204,8 @@ export function toEditorEntity(result: SearchResult): EditorEntity {
   return {
     type: result.entityType,
     id: entity.id,
-    title: entity.title,
+    // a note not named yet reads as it does everywhere else, in its row and as its link's label
+    title: entity.title || 'Untitled',
     ...(result.entityType === 'task' && { status: result.entity.status }),
     ...(color.success && { color: color.data }),
   };

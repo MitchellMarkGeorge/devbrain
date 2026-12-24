@@ -1,15 +1,19 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Editor } from '@tiptap/core';
 import { looksLikeMarkdown, MarkdownClipboard } from '@renderer/editor/extensions/clipboard';
 import { createDocumentExtensions } from '@renderer/editor/markdown';
 
 let editor: Editor;
 
+// called when an image is refused, as RichTextEditor's toast is
+const onImageRefused = vi.fn();
+
 function load(markdown: string) {
   // a test may load more than one: destroy the last, or its DOM observer outlives the test
   editor?.destroy();
+  onImageRefused.mockClear();
   editor = new Editor({
-    extensions: [...createDocumentExtensions(), MarkdownClipboard],
+    extensions: [...createDocumentExtensions(), MarkdownClipboard.configure({ onImageRefused })],
     content: markdown,
     contentType: 'markdown',
   });
@@ -17,14 +21,34 @@ function load(markdown: string) {
 
 afterEach(() => editor?.destroy());
 
-// a paste as the browser sends one, with these clipboard entries, to the editor's element
-function paste(entries: Record<string, string>) {
+function clipboard(entries: Record<string, string>, files: File[] = []) {
   const data = new DataTransfer();
   for (const [type, value] of Object.entries(entries)) data.setData(type, value);
+  for (const file of files) data.items.add(file);
+  return data;
+}
+
+// a paste as the browser sends one, with these clipboard entries, to the editor's element
+function paste(entries: Record<string, string>, files: File[] = []) {
   editor.view.dom.dispatchEvent(
-    new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+    new ClipboardEvent('paste', {
+      clipboardData: clipboard(entries, files),
+      bubbles: true,
+      cancelable: true,
+    }),
   );
 }
+
+// the caret at the end of the first block holding `text`
+function caretAfter(text: string) {
+  let at = -1;
+  editor.state.doc.descendants((node, pos) => {
+    if (at < 0 && node.isTextblock && node.textContent === text) at = pos + 1 + node.content.size;
+  });
+  editor.commands.setTextSelection(at);
+}
+
+const png = () => new File(['png'], 'shot.png', { type: 'image/png' });
 
 // what a copy of the whole note puts on the clipboard as plain text
 function copyAll(): string {
@@ -136,6 +160,127 @@ describe('copying', () => {
     // the code starts inside the block, at position 1
     editor.commands.setTextSelection({ from: 1, to: 6 });
     expect(editor.view.serializeForClipboard(editor.state.selection.content()).text).toBe('const');
+  });
+});
+
+describe('pasting several lines into a list', () => {
+  it('makes an item per line in a bulleted list, leaving out blank lines', () => {
+    load('- first\n- last');
+    caretAfter('first');
+    paste({ 'text/plain': ', one\n\ntwo\n  three\n' });
+    expect(editor.getMarkdown()).toBe('- first, one\n- two\n- three\n- last');
+  });
+
+  it('fills an empty item, and numbers the items of a numbered list', () => {
+    load('1. start');
+    caretAfter('start');
+    editor.commands.splitListItem('listItem');
+    paste({ 'text/plain': 'one\ntwo\nthree' });
+    expect(editor.getMarkdown()).toBe('1. start\n2. one\n3. two\n4. three');
+  });
+
+  it('makes unchecked to-dos in a to-do list', () => {
+    load('- [x] done');
+    caretAfter('done');
+    editor.commands.splitListItem('taskItem');
+    paste({ 'text/plain': 'buy milk\ncall Sam' });
+    expect(editor.getMarkdown()).toBe('- [x] done\n- [ ] buy milk\n- [ ] call Sam');
+  });
+
+  it('keeps what followed the caret at the end of the last item', () => {
+    load('- ab');
+    editor.commands.setTextSelection(4);
+    paste({ 'text/plain': '1\n2' });
+    expect(editor.getMarkdown()).toBe('- a1\n- 2b');
+  });
+
+  it('leaves one line in the item, and lines outside a list as paragraphs', () => {
+    load('- item');
+    caretAfter('item');
+    paste({ 'text/plain': ' more' });
+    expect(editor.getMarkdown()).toBe('- item more');
+    load('Text');
+    caretAfter('Text');
+    paste({ 'text/plain': ' one\ntwo' });
+    expect(editor.getMarkdown()).toBe('Text one\n\ntwo');
+  });
+});
+
+describe('pasting a fence', () => {
+  it('keeps it a block, in the middle of a line too', () => {
+    load('Before after');
+    editor.commands.setTextSelection(8);
+    paste({ 'text/plain': '```ts\nconst a = 1;\n```' });
+    expect(editor.getMarkdown()).toBe('Before\n\n```ts\nconst a = 1;\n```\n\nafter');
+  });
+
+  it('puts the block in the list item the caret is in', () => {
+    load('- item');
+    caretAfter('item');
+    paste({ 'text/plain': '```\nconst a = 1;\n```' });
+    expect(editor.getMarkdown()).toBe('- item\n  ```\n  const a = 1;\n  ```');
+  });
+});
+
+describe('pasting an entity link', () => {
+  it('copies a pill and pastes it back as a pill', () => {
+    load('[Fix login](devbrain://task/tsk_1)');
+    const text = copyAll();
+    load('');
+    paste({ 'text/plain': text });
+    expect(editor.state.doc.firstChild?.firstChild?.type.name).toBe('entityLink');
+    expect(editor.getMarkdown()).toBe('[Fix login](devbrain://task/tsk_1)');
+  });
+});
+
+describe('pasting a URL', () => {
+  it('links the selected text', () => {
+    load('Read the docs');
+    editor.commands.setTextSelection({ from: 10, to: 14 });
+    paste({ 'text/plain': 'https://example.com/docs' });
+    expect(editor.getMarkdown()).toBe('Read the [docs](https://example.com/docs)');
+  });
+});
+
+describe('pasting and dropping an image', () => {
+  it('refuses an image alone, changing nothing', () => {
+    load('Text');
+    paste({}, [png()]);
+    expect(onImageRefused).toHaveBeenCalledTimes(1);
+    expect(editor.getMarkdown()).toBe('Text');
+  });
+
+  it('refuses an image whose HTML is only its <img>', () => {
+    load('Text');
+    paste({ 'text/html': '<meta charset="utf-8"><img src="https://example.com/a.png">' }, [png()]);
+    expect(onImageRefused).toHaveBeenCalledTimes(1);
+    expect(editor.getMarkdown()).toBe('Text');
+  });
+
+  it('pastes the text that comes with an image', () => {
+    load('');
+    paste({ 'text/plain': 'A caption' }, [png()]);
+    expect(onImageRefused).not.toHaveBeenCalled();
+    expect(editor.getMarkdown()).toBe('A caption');
+    load('');
+    paste({ 'text/html': '<p>From a <b>document</b></p><img src="a.png">' }, [png()]);
+    expect(onImageRefused).not.toHaveBeenCalled();
+    expect(editor.getMarkdown()).toBe('From a **document**');
+  });
+
+  it('refuses a dropped image, and leaves other files alone', () => {
+    load('Text');
+    const drop = (files: File[]) => {
+      const event = new Event('drop', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'dataTransfer', { value: clipboard({}, files) });
+      editor.view.dom.dispatchEvent(event);
+      return event;
+    };
+    expect(drop([png()]).defaultPrevented).toBe(true);
+    expect(onImageRefused).toHaveBeenCalledTimes(1);
+    drop([new File(['a'], 'a.pdf', { type: 'application/pdf' })]);
+    expect(onImageRefused).toHaveBeenCalledTimes(1);
+    expect(editor.getMarkdown()).toBe('Text');
   });
 });
 

@@ -306,6 +306,50 @@ describe('the note page', () => {
     expect(menu!.textContent).not.toContain('Architecture ADR #4');
   });
 
+  it('says when a note on "@" last changed, counted from now, and names one without a title', async () => {
+    const { app } = notePage('Draft', NOTE, {}, (main) => {
+      main.searchResults = [
+        {
+          entityType: 'note',
+          // changed two hours ago, whatever the time of day
+          entity: { id: 'nte_other', title: '', updatedAt: new Date(Date.now() - 2 * 3_600_000) },
+          title: '',
+          body: '',
+          key: null,
+          rank: -1,
+        } as unknown as SearchResult,
+      ];
+    });
+    await eventually(() => expect(app.text()).toContain('Draft'));
+    editorOf(app.container).chain().focus('end').insertContent(' @cool').run();
+    await eventually(() =>
+      expect(document.querySelector('[aria-label="Mention"] [role="option"]')?.textContent).toBe(
+        'Untitled2h ago',
+      ),
+    );
+  });
+
+  it('creates a note from "@" in the note\'s project, and links it where it was typed', async () => {
+    const { main, app } = notePage('Draft');
+    await eventually(() => expect(app.text()).toContain('Draft'));
+    const editor = editorOf(app.container);
+    editor.chain().focus('end').insertContent(' @New idea').run();
+    // nothing matches, so the row is the only one
+    await eventually(() =>
+      expect(byText(document.body, '[role="option"]', 'Create note “New idea”')).not.toBeNull(),
+    );
+    editor.view.dom.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+    await eventually(() => expect(main.callsTo('notes.create')).toHaveLength(1));
+    expect(main.callsTo('notes.create')[0].input).toEqual({
+      title: 'New idea',
+      projectId: PROJECT.id,
+    });
+    await eventually(() =>
+      expect(editor.getMarkdown()).toMatch(/^Draft \[New idea\]\(devbrain:\/\/note\/nte_new\d+\)$/),
+    );
+  });
+
   it('opens New task on "/task", connected to the note and its project', async () => {
     const { main, app } = notePage('Draft');
     await eventually(() => expect(app.text()).toContain('Draft'));

@@ -36,6 +36,10 @@ describe('toEditorEntity', () => {
     }
   });
 
+  it('names a note with no title "Untitled", as its row and its link\'s label', () => {
+    expect(toEditorEntity(result('note', { title: '' })).title).toBe('Untitled');
+  });
+
   it('gives a note neither', () => {
     expect(toEditorEntity(result('note', {}))).toEqual({
       type: 'note',

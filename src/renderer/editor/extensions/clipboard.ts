@@ -8,11 +8,17 @@ import type { EditorView } from '@tiptap/pm/view';
  *
  * - Copy puts the selection's markdown on the clipboard as plain text, beside the HTML that rich
  *   apps read. Inside a code block it copies the code as it is.
- * - Pasting plain text that looks like markdown reads it as markdown: headings, lists, tables,
- *   fences, quotes, links. Other plain text, a paste into a code block, and Shift+⌘V paste text.
+ * - Pasting plain text reads it as what it is, in this order:
+ *   - text that looks like markdown is read as markdown: headings, lists, tables, fences, quotes,
+ *     links;
+ *   - several lines pasted into a list item are an item each, in that list;
+ *   - other text is text, as are a paste into a code block and Shift+⌘V.
  * - Pasting from VS Code (which also puts its own HTML on the clipboard) reads a markdown file's
  *   text as markdown, and code from any other file as a code block in its language.
  * - Pasting from a web page or a document keeps TipTap's reading of its HTML.
+ * - A pasted or dropped image with no text beside it is refused, and the editor's owner told
+ *   (`onImageRefused`): the format has no images yet. One that comes with text or HTML, as a copy
+ *   from many apps does, pastes the text.
  */
 
 // lines and spans that only markdown would write; one is enough to read the text as markdown
@@ -65,13 +71,65 @@ function codeBlockSlice(editor: Editor, text: string, language: string): Slice {
   return new Slice(Fragment.from(block), 0, 0);
 }
 
-export const MarkdownClipboard = Extension.create({
+// Several lines pasted into a list item, as an item each in the list the caret is in (a to-do
+// item's are unchecked). Open at both ends, as copied items are: the first line joins the item at
+// the caret, and what followed the caret ends the last.
+function listLinesSlice(view: EditorView, text: string): Slice | null {
+  const { $from } = view.state.selection;
+  if ($from.depth < 2 || $from.parent.type.name !== 'paragraph') return null;
+  const item = $from.node(-1);
+  if (item.type.name !== 'listItem' && item.type.name !== 'taskItem') return null;
+  const lines = text
+    .split(/\r\n?|\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (lines.length < 2) return null;
+  const { schema } = view.state;
+  const items = lines.map((line) =>
+    item.type.create(null, schema.nodes.paragraph.create(null, schema.text(line))),
+  );
+  return new Slice(Fragment.from($from.node(-2).type.create(null, items)), 3, 3);
+}
+
+// A code block alone, read from plain text (one markdown fence):
+// ProseMirror opens what a text parser gives, which would pour the code into the paragraph at
+// the caret.
+function loneCodeBlock(slice: Slice): Slice | null {
+  const block = slice.content.childCount === 1 ? slice.content.firstChild : null;
+  if (block?.type.name !== 'codeBlock' || slice.openStart === 0) return null;
+  return new Slice(slice.content, 0, 0);
+}
+
+// what a paste or a drop carries: image files, and whether any text comes with them
+function carriesOnlyImages(data: DataTransfer | null): boolean {
+  if (!data) return false;
+  const images = Array.from(data.files).some((file) => file.type.startsWith('image/'));
+  if (!images || data.getData('text/plain').trim()) return false;
+  const html = data.getData('text/html');
+  if (!html) return true;
+  // HTML beside the image is often only its <img>, which the editor reads nothing from
+  const body = new DOMParser().parseFromString(html, 'text/html').body;
+  return !body.textContent?.trim();
+}
+
+export interface MarkdownClipboardOptions {
+  // an image was pasted or dropped with no text beside it, and left out: the format has no images
+  // yet. RichTextEditor says so in a toast.
+  onImageRefused?: () => void;
+}
+
+export const MarkdownClipboard = Extension.create<MarkdownClipboardOptions>({
   name: 'markdownClipboard',
   // ahead of TipTap's own clipboard text serializer, which writes plain text
   priority: 1000,
 
+  addOptions() {
+    return { onImageRefused: undefined };
+  },
+
   addProseMirrorPlugins() {
     const editor = this.editor;
+    const refuseImage = () => this.options.onImageRefused?.();
     return [
       new Plugin({
         key: new PluginKey('markdownClipboard'),
@@ -84,13 +142,25 @@ export const MarkdownClipboard = Extension.create({
             return editor.contentToMarkdown(slice.content.toJSON() ?? []);
           },
 
+          // plain text with no HTML beside it (ProseMirror reads the HTML otherwise)
           clipboardTextParser(text, _context, plain, view) {
             // Shift+⌘V, and text pasted into code, stay text
-            if (plain || inCode(view) || !looksLikeMarkdown(text)) return READ_AS_TEXT;
-            return markdownSlice(editor, text) ?? READ_AS_TEXT;
+            if (plain || inCode(view)) return READ_AS_TEXT;
+            if (looksLikeMarkdown(text)) return markdownSlice(editor, text) ?? READ_AS_TEXT;
+            return listLinesSlice(view, text) ?? READ_AS_TEXT;
           },
 
-          handlePaste(view, event) {
+          handlePaste(view, event, pasted) {
+            if (carriesOnlyImages(event.clipboardData)) {
+              refuseImage();
+              return true;
+            }
+            // read from plain text by clipboardTextParser (HTML is ProseMirror's to place)
+            const block = event.clipboardData?.getData('text/html') ? null : loneCodeBlock(pasted);
+            if (block && !inCode(view)) {
+              view.dispatch(view.state.tr.replaceSelection(block).scrollIntoView());
+              return true;
+            }
             const language = vscodeLanguage(event);
             const text = event.clipboardData?.getData('text/plain') ?? '';
             if (!language || !text || inCode(view)) return false;
@@ -107,6 +177,17 @@ export const MarkdownClipboard = Extension.create({
             if (!slice) return false;
             view.dispatch(view.state.tr.replaceSelection(slice).scrollIntoView());
             return true;
+          },
+
+          // a dropped image file, which would otherwise do nothing (or open in the window);
+          // heard before ProseMirror looks for where it was dropped
+          handleDOMEvents: {
+            drop(_view, event) {
+              if (!carriesOnlyImages(event.dataTransfer)) return false;
+              event.preventDefault();
+              refuseImage();
+              return true;
+            },
           },
         },
       }),

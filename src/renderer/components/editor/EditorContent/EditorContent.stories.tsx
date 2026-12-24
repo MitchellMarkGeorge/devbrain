@@ -124,6 +124,9 @@ export const Text: Story = {
       <h1>Heading 1</h1>
       <h2>Heading 2</h2>
       <h3>Heading 3</h3>
+      <h4>Heading 4</h4>
+      <h5>Heading 5</h5>
+      <h6>Heading 6</h6>
       <p>
         Body text with <strong>bold</strong>, <em>italic</em>, <u>underline</u>, <s>strike</s>,{' '}
         <code>inline code</code>, a <a href="#">link</a>, a <mark>highlight</mark> and a{' '}
@@ -143,6 +146,72 @@ export const Text: Story = {
   ),
 };
 
+const OUTLINE = (
+  <>
+    <h1>Rollout plan</h1>
+    <p>
+      The migration runs in three stages, each behind its own flag. Nothing reads from the new store
+      until the counts have matched for a week, and every stage can be turned back without a deploy.
+    </p>
+    <h2>Stage one</h2>
+    <p>
+      Dual-write to both stores while reads stay on the old one. <code>events</code> goes first: it
+      is the largest table and the one most likely to surprise us.
+    </p>
+    <h3>Checks</h3>
+    <p>Row counts match within a minute of each write.</p>
+    <ol>
+      <li>
+        <p>Prepare</p>
+        <ol>
+          <li>
+            <p>Snapshot the database</p>
+            <ol>
+              <li>
+                <p>Verify the checksum</p>
+              </li>
+              <li>
+                <p>Copy it off the host</p>
+              </li>
+            </ol>
+          </li>
+          <li>
+            <p>Announce the window</p>
+          </li>
+        </ol>
+      </li>
+      <li>
+        <p>Migrate</p>
+      </li>
+    </ol>
+    <ul>
+      <li>
+        <p>Risks</p>
+        <ul>
+          <li>
+            <p>Long locks on the events table</p>
+            <ul>
+              <li>
+                <p>Mitigated by batching</p>
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+      <li>
+        <p>Open questions</p>
+      </li>
+    </ul>
+    <h4>Owners</h4>
+    <p>Platform owns the flag; each service owns its backfill.</p>
+  </>
+);
+
+/** A note at length: the heading scale over text, numbered lists 1., a., i. by depth */
+export const LongForm: Story = {
+  render: () => <EditorContent>{OUTLINE}</EditorContent>,
+};
+
 /** Editor — new empty note (7175:41157): the title and block placeholders */
 export const Placeholders: Story = {
   render: () => (
@@ -151,7 +220,9 @@ export const Placeholders: Story = {
       <EditorContent>
         <p data-placeholder="Start writing, or press / for commands…" />
         <p data-placeholder="Press / for commands…" />
+        <h1 data-placeholder="Heading 1" />
         <h2 data-placeholder="Heading 2" />
+        <h3 data-placeholder="Heading 3" />
       </EditorContent>
     </div>
   ),

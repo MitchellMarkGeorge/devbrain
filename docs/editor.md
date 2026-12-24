@@ -22,7 +22,7 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
 />;
 ```
 
-- **Its host.** What the editor can't do itself (`EditorHost` in `editor/types.ts`: "@" search,
+- **Its host.** What the editor can't do itself (`EditorHost` in `editor/types.ts`: "@" search and its Create note,
   opening a pill or a link, Turn into task, "/task") comes from the nearest `EditorHostProvider` (`editor/EditorHostProvider.tsx`), through React context,
   as the date formats do. The root layout (`app/Root.tsx`) holds the workspace's,
   `WorkspaceEditorHostProvider` (`shared/components`), around the dialogs as well as the pages: "@"
@@ -35,9 +35,10 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   props: `ownerId` (the item whose text it is), `newTaskOptions` (where a task made from it goes)
   and `openNewTaskDialog` (the "/task" opener). The editor calls it again only when those change.
   Turn into task needs an `ownerId`: a create dialog's description has none, as the task would be
-  made before the item it belongs in.
-- Outside a provider an editor has a bare host: "@" finds nothing, a click on a pill or a link does nothing, and there is no Turn into task or
-  "/task". Storybook wraps every story in a provider over a stand-in workspace
+  made before the item it belongs in. The "@" menu's Create note needs one too: a dialog can still
+  be cancelled, which would leave a note nothing links to.
+- Outside a provider an editor has a bare host: "@" finds nothing, a click on a pill or a link does nothing, and there is no Turn into task,
+  "/task" or Create note. Storybook wraps every story in a provider over a stand-in workspace
   (`editor/story-host.tsx`, `.storybook/preview.tsx`); the editor's tests wrap the editor in one
   with a fake host.
 - **Sizing it.** A page sizes the editor through what the editor offers, never by styling its
@@ -49,6 +50,12 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   column's room, so a click anywhere under the text starts typing there (a note's page, the
   project page's description, New project, an expanded New task). `compact` draws a table's controls
   minimal, for a small space.
+- **Room around the caret.** When the view scrolls to follow the caret it keeps 72px under it and
+  24px above (`CARET_ROOM`, ProseMirror's `scrollThreshold` and `scrollMargin`; its own is 5px), so
+  the line being typed at the end of a long note never sits against the window's foot. A note's
+  page has 64px under its text (`PageContent`'s document layout) to scroll into.
+- **Placeholders.** The caret's block shows one when it is empty: a paragraph the editor's
+  `placeholder`, a heading what it is ("Heading 2"). A block inside another (a list item) has none.
 - Each entity link is drawn by the editor's `entityPill` prop, a component given
   `{ type, id, label }`. It finds the entity and draws it with the editor's `EditorEntityPill`:
   the current title, or the stored label while it is unknown; a deleted or trashed one keeps its
@@ -88,20 +95,44 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   outside React.
 - It is drawn by the design system's components (`src/renderer/components`): the blocks by
   `EditorContent`, entity links and images by `EntityPill`, keys by `Kbd`, the `/` menu by
-  `SlashMenu`, the `@` menu by `MentionMenu`, and the toolbar over a selection by `FormatToolbar`,
-  `TurnIntoMenu` and `LinkToolbar`. A change to how any of these look belongs in the
+  `SlashMenu`, the `@` menu by `MentionMenu`, the toolbar over a selection by `FormatToolbar`,
+  `TurnIntoMenu` and `LinkToolbar`, and the card under a link by `LinkCard`. A change to how any of these look belongs in the
   component and its guide (`docs/design-system/components/`), not here; `RichTextEditor.module.css`
   holds only the editor's own rules: its links, and the box its table controls are drawn over.
 - Copy and paste move markdown (`extensions/clipboard.ts`). Copying puts the selection's markdown
   on the clipboard as plain text beside the HTML (inside a code block, the code as it is).
   Pasting plain text that looks like markdown (a heading, a list, a fence, a quote, a table, a
-  link, bold or inline code) reads it as markdown; other text, Shift+⌘V and pastes into code stay
-  text. From VS Code, a markdown file's text reads as markdown and several lines of other code
-  become a code block in its language. Web pages and documents paste as TipTap reads their HTML.
-- Selecting text shows the `FormatToolbar` above it (`FormatBubble.tsx`): the block type opens the
+  link, bold or inline code) is read as markdown, a fence alone staying a block wherever it
+  lands; several lines pasted into a bulleted, numbered or to-do item are an item each, blank
+  lines left out. Other
+  text, Shift+⌘V and pastes into code stay text: code or logs pasted as plain text are a
+  paragraph per line unless pasted into a code block. From VS Code, a markdown file's text reads
+  as markdown and several lines of other code become a code block in its language. Web pages and
+  documents paste as TipTap reads their HTML. An image pasted or dropped with no text beside it
+  is left out, with a toast ("Images can’t be added yet"): the format has none yet. One that
+  comes with text or HTML pastes the text. A URL pasted over selected text links the text
+  (TipTap's Link).
+- Selecting text shows the `FormatToolbar` above it (`FormatBubble.tsx`), centred over what is
+  selected on its first line. It never covers selected text: with no room above that line it goes
+  under the selection's last one (`bubbleAnchorBox` gives it a box as wide as the first line's
+  selected text and as tall as the selection, so TipTap's flip lands under it). The block type opens the
   `TurnIntoMenu`; Bold, Italic, Underline, Strikethrough and Code toggle; Link (⌘K) swaps in the
   `LinkToolbar`, which takes a bare address as https and refuses one `safeExternalUrl` won't open.
-  ⌘K with no selection and no link under the caret is left to the app's search. Turn into task
+  ⌘K with no selection and no link under the caret is left to the app's search. (The editor reads
+  ⌘K from the key event, `extensions/editor-host.ts`: bound as `Mod-k` it also took ⌘⇧K, the key
+  mark's, since a keymap falls back to the unshifted name.) A markdown link
+  typed in the text, `[text](address)`, becomes a link when its `)` is typed (`SafeLink`'s input
+  rule), with an address the `LinkToolbar` would take; any other stays as typed.
+- A link shows its `LinkCard` under it (`LinkBubble.tsx`) once the pointer has rested on it, or the
+  caret in it, for 400ms: the address, with Open link, Copy link, Edit link (the `LinkToolbar`, as
+  ⌘K) and Remove link. It is drawn as the `/` and `@` menus are, in the body at `--z-overlay`, so
+  it works in a dialog or sheet, and never takes focus. It keeps out of the way of writing: it
+  doesn't show while text is selected, a mouse button is down or the link editor is open; a
+  change to the text closes it until the pointer next reaches a link or the caret next moves; and
+  Escape closes it alone. Open goes through `EditorHost.onOpenUrl` with an address
+  `safeExternalUrl` accepts, as ⌘/Ctrl-click does. A read-only editor shows the card on pointing,
+  with Open and Copy only, and still opens a link on a plain click.
+- Turn into task
   (`turn-into-task.ts`) makes a task titled with the selected text and puts a link to it, its
   pill, where the text was: `[Ship the notes](devbrain://task/tsk_…)`. It shows for a selection
   within one block, outside code, when the host can make tasks (`EditorHost.createTask`). The host
@@ -124,7 +155,22 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   `shared` doesn't import); without it the menu has no Task. `@` searches
   tasks, notes and events, as the `MentionMenu` shows them (a project link in a note still reads
   as a pill), leaving out the item whose text it is (`RichTextEditor`'s `ownerId`):
-  nothing mentions itself, and core ignores such a link if one is pasted in. The `/` and `@` menus
+  nothing mentions itself, and core ignores such a link if one is pasted in. Before a query the
+  `@` menu says what to type ("Type to search tasks, notes and events", or the one kind the slash
+  menu opened it for); with nothing found it stays open and says so ("Nothing matches", "No notes
+  match"). It closes, leaving the text as prose, on a space straight after the `@` ("@ noon") and on
+  a space after a query that found nothing ("@zzz "), and stays closed while that text is typed on.
+  Where the host can make a note (`EditorHost.createNote`) and notes are searched, a last row,
+  Create note “<query>”, is offered once the search has answered, under the matches or alone; the
+  first match is highlighted, so Enter makes a note only when nothing matches or the row was
+  chosen. Picking it closes the menu, makes the note through the host (the app: `notes.create`, in
+  the project the editor's `newTaskOptions` names) and puts its pill where the `@query` was
+  (`createNoteFromMention`, `suggestion/entity-menu.tsx`). As Turn into task: if the text changes
+  while the note is being made the note is kept and the text left as it is, and if making it fails
+  (a toast says so) the text stays. There a query may have spaces ("@New idea"), so a space
+  doesn't close the menu after one that found nothing: Escape or a press outside does. A create
+  dialog's description has no such row (no `ownerId`), nor do "Link to task" and "Mention event".
+  The `/` and `@` menus
   are drawn in a `SuggestionPopup` (`suggestion.tsx`), a Base UI popover like every other popup in
   the app: in the body, at `--z-overlay`, so above any dialog or sheet the editor is in (a menu
   under a modal dialog's backdrop could not be clicked, and a click there would close the dialog).
@@ -147,6 +193,41 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   every cell of it, and no merged cells, colours or widths. The slash menu's Table picks a size
   (`TableSizePicker`), and is left out in a cell, as a table can't hold another. How the
   controls are drawn is under "Table controls", below.
+- **Writing keys.** A node's own are on its extension, each extending TipTap's and keeping its
+  keys: the heading's in `extensions/heading.ts`, the lists' in `extensions/lists.ts`, the code
+  block's in `extensions/code-block.ts` (`DocumentCodeBlock`, listed after the lists and the table
+  in `createDocumentExtensions`: a later extension's keys are tried first, so Tab in code inside a
+  to-do indents the code). Those of no one node (Tab staying in the text, ↑ above a first block,
+  moving blocks, wrapping a selection) are `extensions/writing-keys.ts`, which `RichTextEditor`
+  registers after the menus and which stands aside while a `/` or `@` menu is open.
+  - ⌫ at the start of a heading makes it a paragraph. A list item, a to-do, a quote and a callout
+    already unwrap there (TipTap's list keymap and ProseMirror's lift), a nested item outdenting
+    first.
+  - Tab never leaves the text: in a code block it indents the caret's line or every selected line
+    by two spaces (⇧Tab outdents), in a list it sinks the item and in a table it goes to the next
+    cell, as before, and anywhere else it does nothing. The keyboard's ways out are ⇧Tab (outside
+    a list, a table and a code block) and Tab in an editor with nothing written, so Tab still
+    walks past an empty description in a dialog.
+  - `[ ] `, `[x] ` or `[] ` at the start of a bullet item turns that item into a to-do, so
+    `- [ ] ` typed in full works (the `- ` has made a bullet by then); the bullets before and
+    after stay bullets, and a to-do list beside it is joined. `1) ` starts a numbered list as
+    `1. ` does (written `1.`).
+  - A language's name or alias typed as the only text of a code block just opened, then ↵, sets
+    the block's language: ` ```ts ↵ `. Only ↵ does it, not a space (`go run` is code), only for a
+    language the label's menu offers, and only while the caret has not left the new block.
+  - ↑ on the first line of a document that starts with a callout, a quote, a code block or a
+    collapsible section makes an empty paragraph above it. → at the end of a last code block
+    leaves it as ↓ does. ⌘A in a code block selects the code, and the document on a second press.
+  - ⌘↵ in a to-do ticks or unticks it (in a table's cell it still inserts a row, in a code block
+    it still leaves the block, elsewhere it is still a line break).
+  - ⌥↑ and ⌥↓ move the caret's block, or every block the selection touches, among its siblings: a
+    paragraph in the document or its callout, a list item in its list (never out of it). Blocks
+    that are all their list, quote or callout holds move that instead. The table keeps ⌥⇧ with an
+    arrow for its rows and columns.
+  - `` ` ``, `*`, `_` or `[` typed over selected text wraps it instead of replacing it: code;
+    emphasis, counting as markdown's stars do (italic, then bold, then both, then none); and the
+    link editor. In a code block, and over inline code, the character replaces the selection as
+    any other does.
 
 ## Table controls
 
@@ -508,7 +589,8 @@ as HTML: the menus and shortcuts produce it, typing markdown syntax (`## `, `- [
 turns into formatting as you type, and pasted rich text is converted into it. A file in this
 format reads the same on GitHub. (A code block opens on the third backtick or tilde of a fence
 typed at the start of a line, `DocumentCodeBlock`'s input rule: TipTap's own waits for a
-language and a space, and the language is picked from the block's label here.)
+language and a space. The language is picked from the block's label, or typed as the new block's
+first word and ↵, "Writing keys" above.)
 
 **Markdown (GFM):** headings, paragraphs, bold, italic, strikethrough, inline code, bulleted,
 numbered and to-do lists (nested), quotes, code blocks, rules, tables, links and autolinks, images,
@@ -541,12 +623,22 @@ A collapsible section is written as GitHub needs it to read the body as markdown
 </details>
 ```
 
+Writing a collapsible section (`DocumentDetails`, `extensions/details.ts`): one inserted from the `/` menu starts open, with
+the caret in its summary, which shows "Summary" until it has text. ↵ in the summary goes to the
+body, opening the section if it is closed, onto an empty first line (a new one unless the body
+starts with one); it never splits the summary. ↵ on the body's empty last line leaves the section
+for a new line under it, as in a callout. ⌫ at the start of the body goes back to the end of the
+summary, and ⌫ at the start of the summary turns the section back into its lines. The caret never
+rests in a closed section's body: whether it is closed is read from the note (`open`), not from
+what is drawn.
+
 **Code blocks** are highlighted in their fence's language (` ```ts `), drawn by the design
 system's `CodeBlock` with the `syntax-*` tokens (`code-languages.ts`). The language is any name or
 alias of highlight.js's common set, about 35 languages; a block with none, or one it doesn't know,
 stays plain text and is never guessed. The label over the code opens a searchable menu of the
 languages; picking one writes its name in the fence. Highlighting only colours the text, so the
-markdown is unchanged.
+markdown is unchanged. Copy, at the label's end while the block is pointed at or focused, puts the
+code on the clipboard as it is (`CodeBlockView.tsx`), in a read-only editor too.
 
 **Callouts**: GitHub's alerts, drawn by the design system's `Callout` (`extensions/callout.ts`).
 The marker is alone on the first line; the body is the `>` lines after it, any blocks. GitHub draws
@@ -588,7 +680,7 @@ written so nothing is lost, and so a supported tag added later picks it up.
 
 These follow [untrusted-content.md](security/untrusted-content.md): no raw HTML is rendered, no
 remote images are loaded, links open only through `safeExternalUrl` and `Workspace.openUrl`
-(⌘/Ctrl-click while editing, a click when read-only), and the window never navigates.
+(the link's card or ⌘/Ctrl-click while editing, a click when read-only), and the window never navigates.
 
 ### What a save changes
 

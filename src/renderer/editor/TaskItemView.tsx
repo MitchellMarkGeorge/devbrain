@@ -1,4 +1,3 @@
-import { TaskItem } from '@tiptap/extension-list';
 import {
   NodeViewContent,
   NodeViewWrapper,
@@ -6,6 +5,7 @@ import {
   type ReactNodeViewProps,
 } from '@tiptap/react';
 import { Checkbox } from '@renderer/components/ui/Checkbox';
+import { DocumentTaskItem } from './extensions/lists';
 
 // a to-do as the design system's Checkbox, then its text; ticking it sets the item's `checked`
 function TaskItemNodeView({ node, editor, updateAttributes }: ReactNodeViewProps) {
@@ -35,9 +35,10 @@ function TaskItemNodeView({ node, editor, updateAttributes }: ReactNodeViewProps
 
 /**
  * Tiptap's task item, drawn with the design system's `Checkbox` (the editor's own uses a native
- * input). Its markdown and keys are TaskItem's: `- [ ]` and `- [x]`, Enter for the next to-do.
+ * input). Its markdown and keys are the task item's (extensions/lists.ts): `- [ ]` and `- [x]`,
+ * Enter for the next to-do.
  */
-export const TaskItemView = TaskItem.extend({
+export const TaskItemView = DocumentTaskItem.extend({
   addNodeView() {
     return ReactNodeViewRenderer(TaskItemNodeView, {
       // the item itself is the list's li, carrying what EditorContent styles it by

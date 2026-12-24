@@ -11,7 +11,7 @@ import type { EditorHost, EditorHostOptions } from './types';
  * `host` is one host for every editor, or a function making each editor's from its options (the
  * item its text belongs to, where a task made from it goes, the "/task" opener): the editor calls
  * it again only when those change. Outside a provider an editor has a bare host: "@" finds
- * nothing, a pill or link click does nothing, and there's no Turn into task or "/task". The pill
+ * nothing, a pill or link click does nothing, and there's no Turn into task, "/task" or Create note. The pill
  * drawn for each entity link is the editor's own `entityPill` prop, not the host's.
  */
 export interface EditorHostProviderProps {

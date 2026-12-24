@@ -1,4 +1,4 @@
-import { forwardRef, type ComponentPropsWithoutRef } from 'react';
+import { forwardRef, useEffect, useRef, type ComponentPropsWithoutRef } from 'react';
 import { Toolbar } from '@base-ui/react/toolbar';
 import { Enter, LinkTo, Open, Unlink } from '../../ui/icons';
 import { cn } from '../../lib/cn';
@@ -44,6 +44,14 @@ export const LinkToolbar = forwardRef<HTMLDivElement, LinkToolbarProps>(function
   ref,
 ) {
   const filled = value.length > 0;
+  // Focused without scrolling to it: the editor places the toolbar after it is drawn, and until
+  // then it sits where the page would scroll to (the end of the text), away from the link.
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (autoFocus) input.current?.focus({ preventScroll: true });
+    // when it opens only
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <Toolbar.Root
       ref={ref}
@@ -59,7 +67,7 @@ export const LinkToolbar = forwardRef<HTMLDivElement, LinkToolbarProps>(function
           value={value}
           placeholder={placeholder}
           aria-label="Link address"
-          autoFocus={autoFocus}
+          ref={input}
           onChange={(event) => onValueChange?.(event.currentTarget.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {

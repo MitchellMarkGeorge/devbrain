@@ -8,6 +8,7 @@ import {
   type RichTextEditorHandle,
   type RichTextEditorProps,
 } from '@renderer/editor/RichTextEditor';
+import { toastManager } from '@renderer/components/ui/Toast';
 import { setLinkEditing } from '@renderer/editor/extensions/editor-host';
 import { MarkdownParser } from '@renderer/editor/markdown/parser';
 import { MarkdownSerializer } from '@renderer/editor/markdown/serializer';
@@ -38,11 +39,19 @@ function render({
   onOpenEntity,
   onOpenUrl,
   createTask,
+  createNote,
   openNewTask,
   bare,
   ...props
 }: RenderProps) {
-  const host: EditorHost = { searchEntities, onOpenEntity, onOpenUrl, createTask, openNewTask };
+  const host: EditorHost = {
+    searchEntities,
+    onOpenEntity,
+    onOpenUrl,
+    createTask,
+    createNote,
+    openNewTask,
+  };
   const element = createElement(RichTextEditor, {
     initialValue: STORED,
     label: 'Note',
@@ -253,6 +262,16 @@ describe('RichTextEditor', () => {
     expect(editor.getMarkdown()).toBe('See [Old title](devbrain://task/tsk_1)');
   });
 
+  it('shows a link to a note with no title as "Untitled"', async () => {
+    render({
+      initialValue: 'See [Untitled](devbrain://note/nte_1)',
+      entityPill: (props) =>
+        createElement(EditorEntityPill, { ...props, entity: { ...props, title: '' } }),
+    });
+    await act(async () => {});
+    expect(container.querySelector('[data-entity-type="note"]')!.textContent).toBe('Untitled');
+  });
+
   // a real click on the element, as the browser sends it: the browser follows a link on `click`,
   // so the editor must cancel that event itself
   function clickLink(init: MouseEventInit = {}) {
@@ -305,7 +324,7 @@ describe('RichTextEditor', () => {
     await act(async () => {
       editor.view.dom.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     });
-    expect(editor.getMarkdown()).toBe('<details>\n<summary></summary>\n\n</details>');
+    expect(editor.getMarkdown()).toBe('<details open>\n<summary></summary>\n\n</details>');
 
     await act(async () => {
       editor.commands.setContent('', { emitUpdate: false });
@@ -425,24 +444,233 @@ describe('RichTextEditor', () => {
     });
     expect(menuText()).toContain('Fix login');
 
-    // the next search waits: the menu keeps what it showed, rather than "No results"
+    // the next search waits: the menu keeps what it showed, rather than "Nothing matches"
     await act(async () => {
       editor.commands.insertContent('in');
       await new Promise((resolve) => setTimeout(resolve, 150));
     });
     expect(searchEntities).toHaveBeenLastCalledWith('login', ['task', 'note', 'event']);
     expect(menuText()).toContain('Fix login');
-    expect(menuText()).not.toContain('No results');
+    expect(menuText()).not.toContain('Nothing matches');
 
     await act(async () => {
       release([]);
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    expect(menuText()).toContain('No results');
+    expect(menuText()).toContain('Nothing matches');
     // with nothing found there is no listbox (it would hold no options): the text is a status
     const empty = document.querySelector('[aria-label="Mention"]')!;
     expect(empty.getAttribute('role')).toBe('status');
     expect(document.querySelector('[role="listbox"]')).toBeNull();
+  });
+
+  describe('the "@" menu with nothing found, and Create note', () => {
+    const type = async (text: string) => {
+      await act(async () => {
+        editor.chain().focus().insertContent(text).run();
+        await new Promise((resolve) => setTimeout(resolve, 150));
+      });
+    };
+    const press = async (key: string) => {
+      await act(async () => {
+        editor.view.dom.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    };
+    const menu = () => document.querySelector('[aria-label="Mention"]');
+    const status = () => document.querySelector('[role="status"]')?.textContent ?? null;
+    const options = () =>
+      [...document.querySelectorAll('[aria-label="Mention"] [role="option"]')].map(
+        (row) => row.textContent,
+      );
+    const highlighted = () =>
+      document.querySelector('[aria-label="Mention"] [aria-selected="true"]')?.textContent;
+    const text = () => editor.state.doc.textBetween(0, editor.state.doc.content.size, '', '¤');
+    const nothing = async () => [];
+    const login = async () => [{ type: 'task' as const, id: 'tsk_1', title: 'Fix login' }];
+    const made = (title: string) => ({ type: 'note' as const, id: 'nte_new', title });
+
+    it('stays open saying nothing matches, and closes on a space, leaving the text', async () => {
+      render({ initialValue: '', searchEntities: vi.fn(nothing) });
+      await type('@zzz');
+      expect(status()).toBe('Nothing matches');
+      expect(options()).toEqual([]);
+
+      await type(' ');
+      expect(menu()).toBeNull();
+      // and stays closed as the sentence goes on
+      await type('more');
+      expect(menu()).toBeNull();
+      expect(text()).toBe('@zzz more');
+    });
+
+    it('keeps the menu through a space while the query still finds something', async () => {
+      render({ initialValue: '', searchEntities: vi.fn(login) });
+      await type('@fix');
+      await type(' ');
+      expect(options()).toEqual(['Fix login']);
+    });
+
+    it('closes on a space straight after the "@", whatever the host', async () => {
+      const searchEntities = vi.fn(login);
+      render({ initialValue: '', searchEntities, createNote: vi.fn() });
+      await type('@');
+      expect(status()).toBe('Type to search tasks, notes and events');
+      await type(' ');
+      expect(menu()).toBeNull();
+      await type('noon');
+      expect(menu()).toBeNull();
+      expect(searchEntities).not.toHaveBeenCalled();
+    });
+
+    it('closes on Escape with nothing found', async () => {
+      render({ initialValue: '', searchEntities: vi.fn(nothing) });
+      await type('@zzz');
+      await press('Escape');
+      expect(menu()).toBeNull();
+      expect(text()).toBe('@zzz');
+    });
+
+    it('offers Create note last, under the matches, with the first match highlighted', async () => {
+      const createNote = vi.fn();
+      render({ initialValue: '', searchEntities: vi.fn(login), createNote });
+      await type('@login');
+      expect(options()).toEqual(['Fix login', 'Create note “login”']);
+      expect(highlighted()).toBe('Fix login');
+      expect(status()).toBeNull();
+      await press('Enter');
+      expect(createNote).not.toHaveBeenCalled();
+      expect(editor.getMarkdown()).toBe('[Fix login](devbrain://task/tsk_1)');
+    });
+
+    it('creates a note titled with what was typed, spaces and all, and links it in place', async () => {
+      const createNote = vi.fn(async (title: string) => made(title));
+      render({ initialValue: '', searchEntities: vi.fn(nothing), createNote });
+      await type('See @New');
+      expect(status()).toBe('Nothing matches');
+      expect(options()).toEqual(['Create note “New”']);
+      // a title has spaces: the menu stays
+      await type('  idea');
+      expect(options()).toEqual(['Create note “New idea”']);
+      expect(highlighted()).toBe('Create note “New idea”');
+      // the caret is in the text, which names the row for a screen reader
+      const row = document.querySelector('[aria-label="Mention"] [role="option"]')!;
+      expect(editor.view.dom.getAttribute('aria-activedescendant')).toBe(row.id);
+
+      await press('Enter');
+      expect(createNote).toHaveBeenCalledExactlyOnceWith('New idea');
+      expect(menu()).toBeNull();
+      expect(editor.getMarkdown()).toBe('See [New idea](devbrain://note/nte_new)');
+      expect(text()).toBe('See ¤ ');
+    });
+
+    it('picks Create note from under the matches with the arrow keys', async () => {
+      const createNote = vi.fn(async (title: string) => made(title));
+      render({ initialValue: '', searchEntities: vi.fn(login), createNote });
+      await type('@login');
+      await press('ArrowDown');
+      expect(highlighted()).toBe('Create note “login”');
+      await press('Enter');
+      expect(editor.getMarkdown()).toBe('[login](devbrain://note/nte_new)');
+    });
+
+    it('lets go of a highlighted Create note when the query changes and something matches', async () => {
+      const searchEntities = vi.fn(login);
+      render({ initialValue: '', searchEntities, createNote: vi.fn() });
+      await type('@log');
+      await press('ArrowDown');
+      expect(highlighted()).toBe('Create note “log”');
+      await type('in');
+      expect(highlighted()).toBe('Fix login');
+    });
+
+    it('keeps the note and leaves the text when it changed while the note was made', async () => {
+      let finish: (note: ReturnType<typeof made>) => void = () => {};
+      const createNote = vi.fn(
+        () => new Promise<ReturnType<typeof made>>((resolve) => (finish = resolve)),
+      );
+      render({ initialValue: '', searchEntities: vi.fn(nothing), createNote });
+      await type('@New idea');
+      await press('Enter');
+      // the menu is gone and the text waits as typed
+      expect(menu()).toBeNull();
+      expect(text()).toBe('@New idea');
+      await type(' and more');
+      expect(menu()).toBeNull();
+      await act(async () => {
+        finish(made('New idea'));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(text()).toBe('@New idea and more');
+    });
+
+    it('leaves the text when the note could not be made', async () => {
+      const createNote = vi.fn(async () => null);
+      render({ initialValue: '', searchEntities: vi.fn(nothing), createNote });
+      await type('@New idea');
+      await press('Enter');
+      expect(createNote).toHaveBeenCalledOnce();
+      expect(text()).toBe('@New idea');
+      expect(menu()).toBeNull();
+    });
+
+    it('offers no Create note before the search for what is typed has answered', async () => {
+      let release: (found: never[]) => void = () => {};
+      const searchEntities = vi.fn(() => new Promise<never[]>((resolve) => (release = resolve)));
+      render({ initialValue: '', searchEntities, createNote: vi.fn() });
+      await type('@login');
+      expect(options()).toEqual([]);
+      await act(async () => {
+        release([]);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(options()).toEqual(['Create note “login”']);
+    });
+
+    it('has no Create note without a host that makes notes', async () => {
+      render({ initialValue: '', searchEntities: vi.fn(login) });
+      await type('@login');
+      expect(options()).toEqual(['Fix login']);
+    });
+
+    it('says what one kind lacks from the slash menu, with Create note only for notes', async () => {
+      const searchEntities = vi.fn(nothing);
+      render({ initialValue: '', searchEntities, createNote: vi.fn() });
+      // "/link" lists Link to note, then Link to task
+      const open = async (command: string, down = 0) => {
+        await act(async () => {
+          editor.commands.clearContent();
+        });
+        await type(`/${command}`);
+        for (let i = 0; i < down; i += 1) await press('ArrowDown');
+        await press('Enter');
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+      };
+
+      await open('link', 1);
+      expect(status()).toBe('Type to search tasks');
+      await type('zzz');
+      expect(searchEntities).toHaveBeenLastCalledWith('zzz', ['task']);
+      expect(status()).toBe('No tasks match');
+      expect(options()).toEqual([]);
+      // nothing to create here, so a space closes it
+      await type(' ');
+      expect(menu()).toBeNull();
+
+      await open('mention');
+      expect(status()).toBe('Type to search events');
+      await type('zzz');
+      expect(status()).toBe('No events match');
+      await press('Escape');
+
+      await open('link');
+      expect(status()).toBe('Type to search notes');
+      await type('zzz');
+      expect(status()).toBe('No notes match');
+      expect(options()).toEqual(['Create note “zzz”']);
+    });
   });
 
   it("inserts a Note callout from the slash menu, drawn by the design system's Callout", async () => {
@@ -547,6 +775,23 @@ describe('RichTextEditor', () => {
 // The markdown layer must never lose a note (docs/editor.md, "When reading or writing fails").
 describe('RichTextEditor when the markdown layer fails', () => {
   afterEach(() => vi.restoreAllMocks());
+
+  it('says an image can’t be added when one is pasted alone, and changes nothing', () => {
+    const added = vi.spyOn(toastManager, 'add');
+    const onChange = vi.fn();
+    render({ onChange });
+    const data = new DataTransfer();
+    data.items.add(new File(['png'], 'shot.png', { type: 'image/png' }));
+    act(() => {
+      editor.view.dom.dispatchEvent(
+        new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+      );
+    });
+    expect(added).toHaveBeenCalledTimes(1);
+    expect(added.mock.calls[0][0].title).toBe('Images can’t be added yet');
+    expect(onChange).not.toHaveBeenCalled();
+    added.mockRestore();
+  });
 
   it('shows a text it cannot read as plain text, read-only, and leaves it as stored', () => {
     const reading = vi.spyOn(MarkdownParser.prototype, 'read').mockImplementation(() => {
@@ -661,6 +906,22 @@ describe('RichTextEditor to-dos', () => {
     expect(container.querySelector('li[data-checked="true"]')?.textContent).toContain('Write');
     act(() => boxes()[1].click());
     expect(onChange).toHaveBeenLastCalledWith('- [x] Write tests\n- [ ] Ship it');
+  });
+
+  it('ticks the to-do the caret is in on ⌘/Ctrl+Enter (the writing keys, writing-keys.test.ts)', async () => {
+    const onChange = vi.fn();
+    render({ initialValue: TODOS, onChange });
+    await act(async () => {});
+    act(() => {
+      editor.commands.setTextSelection(4);
+      for (const mod of [{ ctrlKey: true }, { metaKey: true }]) {
+        const event = new KeyboardEvent('keydown', { key: 'Enter', ...mod });
+        if (editor.view.someProp('handleKeyDown', (handle) => handle(editor.view, event))) break;
+      }
+    });
+    expect(onChange).toHaveBeenLastCalledWith('- [x] Write tests\n- [x] Ship it');
+    await act(async () => {});
+    expect(boxes()[0].getAttribute('aria-checked')).toBe('true');
   });
 
   it("leaves a read-only note's to-dos as they are", async () => {

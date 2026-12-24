@@ -1,5 +1,12 @@
-import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
-import { ChevronDown } from '../../ui/icons';
+import {
+  forwardRef,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+} from 'react';
+import { Check, ChevronDown, Copy } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import {
   DropdownMenu,
@@ -29,6 +36,11 @@ export interface CodeBlockProps extends ComponentPropsWithoutRef<'div'> {
   /** the languages the menu offers; with `onLanguageChange` the label opens it */
   languages?: readonly CodeLanguage[];
   onLanguageChange?: (language: string) => void;
+  /**
+   * Copies the code; with it the block has a Copy button. Return the write's promise: the button
+   * says "Copied" once it settles, and nothing if it is refused (say that yourself, in a toast).
+   */
+  onCopy?: () => void | Promise<void>;
   /** the code: a `code` element, highlighted with highlight.js's `hljs-*` classes */
   children?: ReactNode;
 }
@@ -36,7 +48,8 @@ export interface CodeBlockProps extends ComponentPropsWithoutRef<'div'> {
 /**
  * A note's code block: a `card` panel with the language's name as a quiet label over the code in
  * 13px mono, coloured by the `syntax-*` tokens. With `onLanguageChange` the label is a button
- * that opens a searchable menu of the languages.
+ * that opens a searchable menu of the languages. With `onCopy` a quiet Copy button sits at the
+ * header's end, shown while the block is pointed at or holds the focus, in a read-only text too.
  */
 export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(function CodeBlock(
   {
@@ -44,6 +57,7 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(function Cod
     language = '',
     languages = [],
     onLanguageChange,
+    onCopy,
     className,
     children,
     ...props
@@ -84,8 +98,44 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(function Cod
         ) : (
           <span className={styles.label}>{languageLabel}</span>
         )}
+        {onCopy && <CopyButton onCopy={onCopy} />}
       </div>
       <pre className={styles.code}>{children}</pre>
     </div>
   );
 });
+
+/** How long the button says "Copied". */
+const COPIED_MS = 1500;
+
+// Copy, at the header's end: "Copied" with a tick for a moment once the write settles
+function CopyButton({ onCopy }: { onCopy: () => void | Promise<void> }) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const copy = async () => {
+    try {
+      await onCopy();
+    } catch {
+      // refused: the caller says so
+      return;
+    }
+    setCopied(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), COPIED_MS);
+  };
+  return (
+    <button
+      type="button"
+      className={cn(styles.label, styles.copy)}
+      data-copied={copied ? '' : undefined}
+      // the caret stays where it is in the text
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => void copy()}
+    >
+      <Icon icon={copied ? Check : Copy} size={12} />
+      {/* said by a screen reader as it changes */}
+      <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
+    </button>
+  );
+}
