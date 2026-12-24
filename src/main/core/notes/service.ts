@@ -514,6 +514,17 @@ export class NoteService {
     return [note, content];
   }
 
+  /**
+   * Resolves once no content save or delete is queued or running. A save writes the note's file,
+   * then its row: the workspace waits for this before it closes SQLite, so one in flight never
+   * leaves the file ahead of the row (and of the search and mentions indexes built from it).
+   */
+  async whenIdle(): Promise<void> {
+    while (this.contentSaves.size > 0) {
+      await Promise.allSettled([...this.contentSaves.values()]);
+    }
+  }
+
   private noteFilePath(id: NoteId): string {
     return path.join(this.workspaceNotesPath, `${id}.md`);
   }
