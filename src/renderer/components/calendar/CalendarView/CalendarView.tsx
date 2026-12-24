@@ -5,7 +5,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type ReactNode,
   type RefObject,
 } from 'react';
 import FullCalendar, {
@@ -18,7 +17,6 @@ import FullCalendar, {
   type EventClickInfo,
   type EventDisplayInfo,
   type EventDropInfo,
-  type EventInput,
   type EventResizeDoneInfo,
 } from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/react/daygrid';
@@ -29,18 +27,21 @@ import '@fullcalendar/react/skeleton.css';
 import { animate, useReducedMotionConfig, type DOMKeyframesDefinition } from 'motion/react';
 import { DURATION, EASE } from '@renderer/styles/tokens';
 import { cn } from '../../lib/cn';
-import { ColourBar } from '../../ui/ColourBar';
-import { Icon } from '../../ui/Icon';
-import { Add, Close } from '../../ui/icons';
 import { TaskStatus } from '@common/types';
-import { StatusIcon } from '../../entities/StatusIcon';
-import type { CalendarEvent } from '../../types';
-import { AllDayEvent, EventBlock, NowIndicator } from '../EventBlock';
+import { NowIndicator } from '../EventBlock';
 import { calendarEventOrder } from './event-order';
-import { formatHour, formatShortTime, formatTimeRange, type TimeFormat } from '../calendar-events';
+import { formatHour } from '../calendar-events';
 import styles from './CalendarView.module.css';
-
-export type CalendarViewMode = 'week' | 'day' | 'month';
+import {
+  CalendarViewEvent,
+  CalendarViewEventProps,
+  CalendarViewMode,
+  CalendarViewProps,
+} from './types';
+import { THEME } from './theme';
+import { EventContent } from './EventContent';
+import { DayHeader, DayNumber } from './DayCells';
+import { useMonthFits } from './use-month-fits';
 
 const FULLCALENDAR_VIEW: Record<CalendarViewMode, string> = {
   week: 'timeGridWeek',
@@ -53,14 +54,6 @@ const PLUGINS = [timeGridPlugin, dayGridPlugin, interactionPlugin];
 /** pixels per hour, and the height under which a block is compact (title only) */
 const HOUR_HEIGHT = 48;
 const COMPACT_BELOW = 40;
-/**
- * A month week's height with `maxEvents` lines in each cell: 6px padding top and bottom, the 24px
- * date, the 20px lines 2px apart, and the "+N more" line. Six such weeks under the 32px weekday row
- * need ~760px; a shorter view (a 640px window) fits fewer lines a cell instead of scrolling.
- */
-const monthWeekHeight = (lines: number) => 12 + 24 + lines * 22 + 20;
-const MONTH_WEEKS = 6;
-const WEEKDAY_ROW = 32;
 /** the week and day views open a quarter hour above `scrollToHour`, so its label shows whole */
 const SCROLL_MARGIN_MINUTES = 15;
 
@@ -69,54 +62,6 @@ function scrollTimeBefore(hour: number): string {
   const minutes = Math.max(0, hour * 60 - SCROLL_MARGIN_MINUTES);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}:00`;
-}
-
-const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
-
-/**
- * The display hints CalendarView reads from an event's `extendedProps` (the adapter's
- * `toEventInputs` sets them from core's event).
- */
-export interface CalendarViewEventProps {
-  /**
-   * `event` (default), a `task` (its status icon in place of the colour bar: all-day on the day
-   * it is due, or scheduled on the grid), `focus` time (neutral, dashed) or `out-of-office` (a
-   * neutral all-day chip; a timed one is drawn as focus time)
-   */
-  kind?: 'event' | 'task' | 'focus' | 'out-of-office';
-  /** a task's status: its icon, and a completed or cancelled one is struck through */
-  status?: TaskStatus;
-  /** the event is tentative, or you answered "maybe": dashed at 70% */
-  tentative?: boolean;
-  /** you declined: dimmed */
-  declined?: boolean;
-  /**
-   * a time offered, nobody's yet: a dashed outline with a "+" (Schedule time draws the next free
-   * hours so). Give its input `interactive: true` and `editable: false`: a click, or ↵ with it
-   * focused, calls `onSuggestionTake` in place of `onEventClick`
-   */
-  suggested?: boolean;
-  /** the event has a meeting link: the video icon */
-  meeting?: boolean;
-  /**
-   * what `selectedEventId` is matched against besides the item's own id: the task a scheduled
-   * stretch is for, so each of them is selected while that task's sheet is open
-   */
-  selectionId?: string;
-  /**
-   * an occurrence drawn from a repeating event's rule: the series' id. The view hands it on as the
-   * item's `id` and matches `selectedEventId` against it, with `selectedStart` saying which
-   * occurrence is selected. The input's own `id` must still be its own (FullCalendar keys what it
-   * draws by `id`, so inputs sharing one are drawn as one, and drags them together)
-   */
-  occurrenceOf?: string;
-  /**
-   * Where a drag may let a movable item go (`startEditable`): `'days'`, the all-day row and the
-   * month's days; `'times'`, the hours; `'both'`. By default it stays where it is drawn: an all-day
-   * item on days, a timed one on the hours. A task due on a day takes `'both'` (dropped on the
-   * hours it is scheduled there), or `'times'` when its due date is its provider's
-   */
-  dropOn?: 'days' | 'times' | 'both';
 }
 
 /**
@@ -130,181 +75,6 @@ export function dropAllowed(
   const on = item.props.dropOn ?? (item.allDay ? 'days' : 'times');
   return on === 'both' || on === (allDay ? 'days' : 'times');
 }
-
-/** An event as CalendarView hands it to a callback: one occurrence, as drawn. */
-export interface CalendarViewEvent {
-  id: string;
-  title: string;
-  /** where this occurrence starts: for an expanded series, its start in the series */
-  start: Date;
-  end: Date | null;
-  allDay: boolean;
-  /** the event's `extendedProps`: the display hints and whatever the adapter put beside them */
-  props: CalendarViewEventProps & Record<string, unknown>;
-}
-
-export interface CalendarViewSelection {
-  start: Date;
-  /** exclusive; a click selects one 15-minute slot, or one day in the month and all-day row */
-  end: Date;
-  allDay: boolean;
-}
-
-/**
- * An item on the view moved (dragged) or resized: where it is drawn now, and where it was. The view
- * draws it at once where it was let go; the page saves the change, or calls `revert` to put it back
- * (the change was refused, failed or became something else, such as time scheduled for a task).
- */
-export interface CalendarViewChange {
-  kind: 'move' | 'resize';
-  event: CalendarViewEvent;
-  oldEvent: CalendarViewEvent;
-  revert: () => void;
-}
-
-/** A row dragged from outside the view (a `useCalendarDragSource` item) and let go on it. */
-export interface CalendarViewDrop {
-  /** the row's `data-calendar-drag` */
-  id: string;
-  /** where it was let go, snapped to 15 minutes; a day's midnight on the all-day row or a month day */
-  start: Date;
-  allDay: boolean;
-}
-
-export interface CalendarViewProps {
-  view: CalendarViewMode;
-  /** a day in the range shown: the week, the day or the month */
-  date: Date;
-  /**
-   * What is drawn, as FullCalendar event input: every event (and task) that may occur in the
-   * range shown, each with its own `color`; a series as one input per occurrence, with no
-   * `groupId` (FullCalendar drags items that share one together). Pass the same objects for
-   * events that did not change: it compares the array item by item, takes the same items as no change, and otherwise keeps an event's element by its `id`.
-   */
-  events: EventInput[];
-  /** the first column: 1 for Monday (default), 0 for Sunday */
-  firstDay?: 0 | 1;
-  timeFormat?: TimeFormat;
-  /** leaves Saturday and Sunday out */
-  hideWeekends?: boolean;
-  /** the current time (the red line, today's disc); defaults to the clock */
-  now?: Date;
-  /** the first and last hour drawn by the week and day views (0 and 24) */
-  startHour?: number;
-  endHour?: number;
-  /** the hour the week and day views scroll to (8) */
-  scrollToHour?: number;
-  /** events listed in a month day, or the all-day row's day, before "+N more" (3) */
-  maxEvents?: number;
-  /**
-   * the week's and day's all-day row held at least this many lines tall (each 22px chip and its
-   * 4px), while what fills it is still being read: the lines it had when it was last drawn, so
-   * the hours under it don't move when the events arrive. One line by default
-   */
-  allDayRows?: number;
-  /** the event or task shown as selected (its sheet is open): an item's id, or its `selectionId` */
-  selectedEventId?: string;
-  /**
-   * with `selectedEventId` of a repeating event: the start of the one occurrence selected, so the
-   * series' other occurrences are not marked with it. It narrows only occurrences drawn from the
-   * series' rule; an event drawn from a row of its own (a one-off, or a moved occurrence) is
-   * selected by its id whatever this says
-   */
-  selectedStart?: Date;
-  /** the label of the all-day row's gutter */
-  allDayLabel?: ReactNode;
-  onEventClick?: (event: CalendarViewEvent, info: EventClickInfo) => void;
-  /**
-   * given, each selected timed item (`selectedEventId`) has a × in its corner, on hover or focus,
-   * which calls this in place of `onEventClick`: `removeLabel` names it ("Unschedule")
-   */
-  onEventRemove?: (event: CalendarViewEvent) => void;
-  removeLabel?: string;
-  /** a `suggested` item clicked (or ↵ on it): take the time it offers */
-  onSuggestionTake?: (event: CalendarViewEvent) => void;
-  /** a range dragged (or a slot clicked) on empty grid */
-  onSelect?: (selection: CalendarViewSelection) => void;
-  /** a month date or "+N more": opens that day */
-  onDayClick?: (day: Date) => void;
-  /** a row dragged in from a `useCalendarDragSource` list was let go on the view */
-  onDrop?: (drop: CalendarViewDrop) => void;
-  /**
-   * given, items move (dragged where their `dropOn` allows) and resize (by either end), except
-   * those whose input turns it off: `editable: false` for both, `startEditable: false` or
-   * `durationEditable: false` for one. Without it nothing on the view moves.
-   */
-  onEventChange?: (change: CalendarViewChange) => void;
-  className?: string;
-  style?: CSSProperties;
-}
-
-/** Saturday and Sunday, by FullCalendar's day of the week (0 for Sunday). */
-const isWeekend = (dow: number) => dow === 0 || dow === 6;
-
-/**
- * DevBrain's FullCalendar theme: a class from the CSS module for each part FullCalendar draws,
- * in place of one of its own themes. `skeleton.css` gives the layout and nothing else.
- */
-const THEME = {
-  className: styles.calendar,
-  viewClass: styles.calendarView,
-  tableHeaderClass: styles.tableHeader,
-  // the week and day views' headers, and the month's weekday row
-  dayHeaderRowClass: styles.headerRow,
-  dayHeaderClass: styles.dayHeader,
-  dayHeaderInnerClass: styles.dayHeaderInner,
-  dayHeaderDividerClass: styles.headerDivider,
-  dayHeaderAlign: 'start' as const,
-  // the all-day row
-  allDayHeaderClass: styles.allDayHeader,
-  allDayHeaderInnerClass: styles.allDayHeaderInner,
-  allDayDividerClass: styles.divider,
-  // the hours
-  slotHeaderRowClass: styles.slotRow,
-  slotHeaderClass: styles.slotHeader,
-  slotHeaderDividerClass: styles.slotHeaderDivider,
-  slotLaneClass: styles.slotLane,
-  // a day's column: the line at its start; a weekend's a shade quieter
-  dayLaneClass: (info: { dow: number }) =>
-    cn(styles.dayLane, isWeekend(info.dow) && styles.weekend),
-  dayLaneInnerClass: styles.dayLaneInner,
-  // the gutter shows the hours alone, as a calendar's does: now is the red line across today
-  nowIndicatorHeaderClass: styles.hidden,
-  nowIndicatorLineClass: styles.nowLine,
-  // the month's weeks and cells, and the all-day row's cells
-  dayRowClass: styles.dayRow,
-  dayCellClass: (info: { dow: number }) =>
-    cn(styles.dayCell, isWeekend(info.dow) && styles.weekend),
-  dayCellInnerClass: styles.dayCellInner,
-  dayCellTopClass: styles.dayCellTop,
-  dayCellBottomClass: styles.dayCellBottom,
-  fillerClass: styles.filler,
-  // events: FullCalendar's own frame is bare, the content draws the event
-  blockEventClass: styles.blockEvent,
-  blockEventInnerClass: styles.eventInner,
-  rowEventClass: styles.rowEvent,
-  rowEventInnerClass: styles.eventInner,
-  columnEventClass: styles.columnEvent,
-  columnEventInnerClass: styles.eventInner,
-  // a timed item that resizes: FullCalendar takes the elements before and after its content as
-  // the handles, and draws them only when they have a class
-  columnEventBeforeClass: (info: { isStartResizable: boolean }) =>
-    info.isStartResizable ? cn(styles.resizer, styles.resizerStart) : '',
-  columnEventAfterClass: (info: { isEndResizable: boolean }) =>
-    info.isEndResizable ? cn(styles.resizer, styles.resizerEnd) : '',
-  // and an all-day one, along its left and right ends
-  rowEventBeforeClass: (info: { isStartResizable: boolean }) =>
-    info.isStartResizable ? cn(styles.rowResizer, styles.rowResizerStart) : '',
-  rowEventAfterClass: (info: { isEndResizable: boolean }) =>
-    info.isEndResizable ? cn(styles.rowResizer, styles.rowResizerEnd) : '',
-  listItemEventClass: styles.rowEvent,
-  listItemEventInnerClass: styles.eventInner,
-  moreLinkClass: styles.moreLink,
-  rowMoreLinkClass: styles.rowMoreLink,
-  navLinkClass: styles.navLink,
-  highlightClass: styles.highlight,
-  popoverClass: styles.popover,
-};
 
 /**
  * The calendar's week, day and month views: FullCalendar, drawn as the design system. Timed events
@@ -634,164 +404,6 @@ function viewEventOf(event: EventApi): CalendarViewEvent {
   };
 }
 
-function EventContent({
-  arg,
-  timeFormat,
-  removeLabel,
-}: {
-  arg: EventDisplayInfo;
-  timeFormat: TimeFormat;
-  /** the item has a × that removes it, named this */
-  removeLabel?: string | false;
-}) {
-  const { event } = arg;
-  const hints = event.extendedProps as CalendarViewEventProps;
-  const color = arg.color || undefined;
-  const neutral = hints.kind === 'out-of-office' || hints.kind === 'focus';
-  const start = event.start!;
-  const end = event.end ?? new Date(start.getTime() + 60 * 60 * 1000);
-
-  const task = hints.kind === 'task';
-  const closed =
-    task && (hints.status === TaskStatus.COMPLETED || hints.status === TaskStatus.CANCELLED);
-
-  // an all-day event in the month: its chip, in its colour, across the days it lasts (a week's
-  // part of it each week); a task due that day stays a line
-  if (arg.view.type === 'dayGridMonth' && event.allDay && !task) {
-    return (
-      <AllDayEvent
-        title={event.title}
-        color={color}
-        kind={hints.kind === 'out-of-office' ? 'out-of-office' : 'event'}
-        tabIndex={-1}
-        className={cn(styles.chip, styles.monthChip)}
-      />
-    );
-  }
-
-  if (arg.view.type === 'dayGridMonth') {
-    return (
-      <span
-        className={cn(
-          styles.line,
-          hints.tentative && styles.tentative,
-          neutral && styles.neutral,
-          closed && styles.closed,
-        )}
-      >
-        {task ? (
-          <StatusIcon status={hints.status ?? TaskStatus.NOT_STARTED} size={12} />
-        ) : (
-          <ColourBar color={neutral ? 'var(--muted-foreground)' : color} />
-        )}
-        {!event.allDay && arg.isStart && (
-          <span className={styles.lineTime}>{formatShortTime(start, timeFormat)}</span>
-        )}
-        {/* a cell is narrow, so most titles are cut: the whole one shows on hover */}
-        <span className={styles.lineTitle} title={event.title}>
-          {event.title}
-        </span>
-      </span>
-    );
-  }
-
-  // a time offered: a dashed outline, "+", what taking it does and its hours
-  if (hints.suggested && !event.allDay) {
-    return (
-      <span className={styles.suggested}>
-        <Icon icon={Add} size={12} />
-        <span className={styles.suggestedText}>
-          <span className={styles.suggestedTitle}>{event.title}</span>
-          {!arg.isShort && (
-            <span className={styles.suggestedTime}>{formatTimeRange(start, end, timeFormat)}</span>
-          )}
-        </span>
-      </span>
-    );
-  }
-
-  if (event.allDay && task) {
-    return (
-      <AllDayEvent
-        title={event.title}
-        kind="task"
-        status={hints.status}
-        tabIndex={-1}
-        className={styles.chip}
-      />
-    );
-  }
-
-  if (event.allDay) {
-    return (
-      <AllDayEvent
-        title={event.title}
-        color={color}
-        kind={hints.kind === 'out-of-office' ? 'out-of-office' : 'event'}
-        tabIndex={-1}
-        className={styles.chip}
-      />
-    );
-  }
-
-  // by the height of what is drawn, which for an event that lasts past midnight is each day's
-  // part of it, not the whole event
-  const compact = arg.isShort;
-  const range = formatTimeRange(start, end, timeFormat);
-  const block = (
-    <EventBlock
-      title={event.title}
-      time={compact ? undefined : range}
-      color={color}
-      kind={hints.kind === 'out-of-office' ? 'focus' : (hints.kind ?? 'event')}
-      status={hints.status}
-      tentative={hints.tentative}
-      meeting={!compact && hints.meeting}
-      size={compact ? 'compact' : 'default'}
-      tabIndex={-1}
-      className={styles.block}
-    />
-  );
-  if (!removeLabel) return block;
-  return (
-    <>
-      {block}
-      <button
-        type="button"
-        className={styles.remove}
-        data-event-remove=""
-        aria-label={removeLabel}
-        title={removeLabel}
-      >
-        <Icon icon={Close} size={12} />
-      </button>
-    </>
-  );
-}
-
-function DayHeader({ arg }: { arg: DayHeaderInfo }) {
-  const weekday = <span className={styles.weekday}>{WEEKDAY.format(arg.date)}</span>;
-  if (arg.view.type === 'dayGridMonth') return weekday;
-  return (
-    <span className={styles.dayHead}>
-      {weekday}
-      <span className={cn(styles.date, arg.isToday && styles.today)}>{arg.date.getDate()}</span>
-    </span>
-  );
-}
-
-function DayNumber({ arg }: { arg: DayCellInfo }) {
-  if (arg.view.type !== 'dayGridMonth') return null;
-  // `arg.date` is FullCalendar's own marker (the local date written as UTC): use its text
-  return (
-    <span
-      className={cn(styles.dayNumber, arg.isToday && styles.today, arg.isOther && styles.outside)}
-    >
-      {arg.dayNumberText}
-    </span>
-  );
-}
-
 // the row a drag started on: read when it is let go, as FullCalendar's drop may not name it.
 // Shared by the list dragged from (`useCalendarDragSource`) and the view dropped on, which are
 // apart in the tree; one pointer drags one row at a time. Cleared when the drop is handled
@@ -887,45 +499,4 @@ export function useCalendarDragSource(
       window.removeEventListener('pointercancel', onUp);
     };
   }, [ref, enabled]);
-}
-
-/**
- * A `CalendarEvent` (the shape the stories and screens describe events in) as FullCalendar input,
- * its colour a swatch name and its kind, status, tentative and meeting in `extendedProps`.
- */
-export function calendarEventInput(event: CalendarEvent): EventInput {
-  const props: CalendarViewEventProps = {
-    kind: event.kind,
-    status: event.status,
-    tentative: event.tentative,
-    meeting: event.meeting,
-  };
-  // FullCalendar refines every key present, so a missing colour is left out, not undefined
-  return {
-    id: event.id,
-    title: event.title,
-    start: event.start,
-    end: event.end,
-    allDay: event.allDay ?? false,
-    ...(event.color && { color: event.color }),
-    extendedProps: props,
-  };
-}
-
-/**
- * Whether six month weeks of `maxEvents` lines each fit the view's height, measured as the view
- * resizes. Assumed to fit until measured (and where there is no ResizeObserver).
- */
-function useMonthFits(maxEvents: number) {
-  const [height, setHeight] = useState<number | null>(null);
-  const observer = useRef<ResizeObserver | null>(null);
-  const ref = useCallback((element: HTMLDivElement | null) => {
-    observer.current?.disconnect();
-    observer.current = null;
-    if (!element || typeof ResizeObserver === 'undefined') return;
-    observer.current = new ResizeObserver(([entry]) => setHeight(entry.contentRect.height));
-    observer.current.observe(element);
-  }, []);
-  const fits = height === null || height >= WEEKDAY_ROW + MONTH_WEEKS * monthWeekHeight(maxEvents);
-  return [ref, fits] as const;
 }

@@ -10,14 +10,14 @@ import { storyDay } from '../../lib/story-dates';
 import { BUSY_TASK, manyTasks, SAMPLE_TASKS, SAMPLE_TREE } from '../TaskRow/fixtures';
 import { Text } from '../../layout/Text';
 import { defaultKeymap, KeyboardProvider, KeyScope, useListCommands } from '@renderer/keyboard';
+import { TaskList as TaskListComponent } from './TaskList';
 import {
-  TaskList as TaskListComponent,
   type FlatTaskListProps,
   type TaskListBaseProps,
   type TaskListGroup,
   type TaskListHandle,
   type TaskListProps,
-} from './TaskList';
+} from './types';
 
 /**
  * The list as the app mounts it: in an ambient `list` key scope, driven by the default keymap's list

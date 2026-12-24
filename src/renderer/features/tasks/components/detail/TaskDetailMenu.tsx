@@ -33,7 +33,8 @@ import { useModals } from '@renderer/app/modals';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { useScheduleTime } from '../../hooks/use-schedule-time';
-import { useSetTaskLink, type AddingProperty } from './TaskProperties';
+import { type AddingProperty } from './TaskProperties';
+import { useSetTaskLink } from '../../hooks/use-task-link';
 import { taskNoteQuery, useAddTaskNote } from '../sections/TaskNoteSection';
 
 /**
