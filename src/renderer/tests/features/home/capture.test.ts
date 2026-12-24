@@ -16,6 +16,33 @@ describe('parseCapture', () => {
     });
   });
 
+  it('counts a span of hours or minutes from now, not from midnight', () => {
+    const at = (hour: number, minute: number) =>
+      parseCapture('Call Sam in 2 hours', {
+        today: TODAY,
+        now: new Date(2026, 10, 10, hour, minute),
+        times: true,
+      });
+    expect(at(15, 20)).toEqual({ title: 'Call Sam', date: day(10, 10), time: 17 * 60 + 20 });
+    // past midnight, it is tomorrow's
+    expect(at(23, 0)).toEqual({ title: 'Call Sam', date: day(10, 11), time: 60 });
+    // a time named is the same whenever it is read
+    expect(
+      parseCapture('Standup tomorrow at 3pm', {
+        today: TODAY,
+        now: new Date(2026, 10, 10, 16, 0),
+        times: true,
+      }),
+    ).toEqual({ title: 'Standup', date: day(10, 11), time: 15 * 60 });
+    expect(
+      parseCapture('Standup at 3pm', {
+        today: TODAY,
+        now: new Date(2026, 10, 10, 16, 0),
+        times: true,
+      }),
+    ).toEqual({ title: 'Standup', time: 15 * 60 });
+  });
+
   it('leaves a "#" alone: projects are picked, not typed', () => {
     expect(parse('Audit #Auth Overhaul storage')).toEqual({
       title: 'Audit #Auth Overhaul storage',

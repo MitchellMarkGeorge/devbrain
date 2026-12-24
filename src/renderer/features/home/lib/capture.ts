@@ -17,6 +17,8 @@ export interface ParsedCapture {
 
 export interface ParseCaptureOptions {
   today: Date;
+  /** the current time, which a span is counted from ("in 2 hours"); the start of `today` without it */
+  now?: Date;
   /** read a time of day too (the Event mode) */
   times?: boolean;
 }
@@ -41,7 +43,21 @@ export function parseCapture(text: string, options: ParseCaptureOptions): Parsed
       forwardDate: true,
     })
     .filter((match) => !SHORT_WEEKDAY.test(match.text))
-    .map((match) => {
+    .map((found) => {
+      // A span of hours or minutes is counted from now, not from the start of the day the rest is
+      // read against ("in 2 hours" is not 2 AM). It is the one thing whose time of day moves with
+      // the time it is read at, so that is how it is told from a time named ("at 3pm").
+      let match = found;
+      if (options.now && found.start.isCertain('hour')) {
+        const fromNow = chrono.parse(found.text, options.now, { forwardDate: true })[0];
+        const timeOf = (at: Date) => at.getHours() * 60 + at.getMinutes();
+        if (
+          fromNow?.text === found.text &&
+          timeOf(fromNow.start.date()) !== timeOf(found.start.date())
+        ) {
+          match = Object.assign(fromNow, { index: found.index });
+        }
+      }
       const { start } = match;
       const isDate = DATE_PARTS.some((part) => start.isCertain(part));
       const isTime = options.times === true && start.isCertain('hour');
