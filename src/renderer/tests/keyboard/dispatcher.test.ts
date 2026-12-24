@@ -520,6 +520,20 @@ describe('typing targets', () => {
     expect(search.calls).toHaveLength(1);
   });
 
+  it.each(['menu', 'listbox'])('leaves an open %s its letters, to jump to an item', (role) => {
+    const { newTask, search } = mount();
+    const popup = document.createElement('div');
+    popup.setAttribute('role', role);
+    const item = document.createElement('div');
+    item.tabIndex = -1;
+    popup.appendChild(item);
+    document.body.appendChild(popup);
+    expect(press(item, 'c').defaultPrevented).toBe(false);
+    expect(newTask.calls).toHaveLength(0);
+    press(item, 'k', { meta: true });
+    expect(search.calls).toHaveLength(1);
+  });
+
   it('treats checkboxes and buttons as not typing', () => {
     const { newTask } = mount();
     const checkbox = document.createElement('input');
