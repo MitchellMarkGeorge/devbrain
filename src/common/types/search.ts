@@ -1,4 +1,4 @@
-import type { Event } from './events';
+import type { Event, Meeting, OriginalStart } from './events';
 import type { NoteListItem } from './notes';
 import type { ProjectListItem } from './projects';
 import type { TaskListItem } from './tasks';
@@ -28,8 +28,27 @@ export type SearchResult<Type extends SearchEntityType = SearchEntityType> = {
     // a synced task's provider key (ENG-123), highlighted; null for a task with none and other types
     key: string | null;
     rank: number;
+    /**
+     * A series' meetings around now (`meetingRange`), when the search asks for them
+     * (`withMeetings`), in time order: those its
+     * result stands for. An override is at its new time, but left out when its title or description
+     * differs from the series' (it is a result of its own), as is a cancelled one, and one `exclude`
+     * leaves out. A series is one result however many it has, so it takes one of the limit's rows
+     * and counts once; the caller picks which to show. Absent from any other result.
+     */
+    meetings?: K extends 'event' ? Meeting[] : undefined;
+    /** With `exclude.linkedFrom` as well, what it left out of the series' meetings. */
+    excludedMeetings?: K extends 'event' ? ExcludedMeetings : undefined;
   };
 }[Type];
+
+export interface ExcludedMeetings {
+  // whether any was in the range: with `meetings` empty, true says every one there is taken, and
+  // false that the series has none there
+  inRange: boolean;
+  // every one, at any date, so a caller offering a meeting outside the range doesn't offer these
+  originalStarts: OriginalStart[];
+}
 
 // What an item found can link to: a note to an event or a task, a task to an event or a note.
 export const SEARCH_LINK_TARGETS = ['event', 'task', 'note'] as const;
@@ -50,7 +69,8 @@ export interface SearchExclude {
   linksTo?: SearchLinkTarget[];
   // The items any of these link to, a note in the trash not counting. An event is left out only
   // when it is a single instance (a one-off, or an override found on its own): a series is one match
-  // for all its occurrences, and some may have no link (`notes.linkedMeetings` says which do).
+  // for all its occurrences, and some may have no link. Those that have one are left out of its
+  // `meetings` instead.
   linkedFrom?: SearchLinkSource[];
 }
 

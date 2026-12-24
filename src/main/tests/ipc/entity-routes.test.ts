@@ -4,6 +4,7 @@ import type { CalendarId, ProjectId } from '@common/ids';
 import {
   AuthType,
   type Event,
+  type EventMeetings,
   type FavoritedEntity,
   type Mention,
   type Note,
@@ -388,6 +389,46 @@ describe('events', () => {
     expect(await call('events.get', { id })).toMatchObject({
       error: { data: { code: 'not_found' } },
     });
+  });
+
+  it('lists the meetings around now, and gives them to a series a search finds', async () => {
+    // weekly from today at 9:00: today's and the next three, in the last week and the next four
+    const now = new Date();
+    const at = (days: number) =>
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, 9);
+    const { data: series } = (await mutate('events.create', {
+      title: 'Weekly sync',
+      startAt: at(0),
+      endAt: new Date(at(0).getTime() + 3_600_000),
+      recurrenceRule: 'RRULE:FREQ=WEEKLY',
+    })) as { data: Event };
+    const meetings = [0, 7, 14, 21].map((days) => ({ originalStart: at(days), startAt: at(days) }));
+    // the first has a note
+    await mutate('notes.create', {
+      title: 'Agenda',
+      linkedEventId: series.id,
+      linkedEventOriginalStart: at(0),
+    });
+    const exclude = { linkedFrom: ['note'] };
+
+    expect(await data<EventMeetings[]>('events.listMeetings', {})).toMatchObject([
+      { event: { id: series.id }, meetings },
+    ]);
+    expect(await data<EventMeetings[]>('events.listMeetings', { exclude })).toMatchObject([
+      { event: { id: series.id }, meetings: meetings.slice(1) },
+    ]);
+    const [found] = await data<SearchResult[]>('search.search', {
+      query: 'sync',
+      entityType: ['event'],
+      withMeetings: true,
+    });
+    expect(found).toMatchObject({ entity: { id: series.id }, meetings });
+    // and none unless asked
+    const [plain] = await data<SearchResult[]>('search.search', {
+      query: 'sync',
+      entityType: ['event'],
+    });
+    expect(plain).not.toHaveProperty('meetings');
   });
 
   it("refuses an event on a synced calendar with core's external_read_only", async () => {

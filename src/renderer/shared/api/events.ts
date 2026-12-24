@@ -1,6 +1,5 @@
 import type { EventId } from '@common/ids';
 import { trpc } from '@renderer/ipc';
-import { linkRange } from '../lib/calendar/link-occurrences';
 import type { OriginalStart } from '@common/types';
 
 /** A note's or task's event link: its event and, for a meeting of a series, the meeting's start. */
@@ -21,10 +20,12 @@ export function eventInstanceQuery(ref: EventLinkRef) {
 }
 
 /**
- * The events a link picker, or the editor's "@" menu, expands into occurrences: every visible
- * calendar's over `linkRange` (the last week and the next four).
+ * What a link picker lists while nothing is typed: every visible calendar's meetings of the
+ * last week and the next four (core's `meetingRange`). `withoutNote`: only those no note is linked
+ * to.
  */
-export function linkEventsQuery(now: Date) {
-  const range = linkRange(now);
-  return trpc.events.listForCalendar.queryOptions({ start: range.start, end: range.end });
+export function linkMeetingsQuery({ withoutNote = false } = {}) {
+  return trpc.events.listMeetings.queryOptions(
+    withoutNote ? { exclude: { linkedFrom: ['note'] } } : {},
+  );
 }

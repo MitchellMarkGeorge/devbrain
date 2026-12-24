@@ -156,7 +156,7 @@ function LinkNoteItems({ eventRef, enabled }: { eventRef: SheetEventRef; enabled
     }),
     enabled,
   });
-  const search = usePickerSearch(NOTE_TYPES, true, { linksTo: ['event', 'task'] });
+  const search = usePickerSearch(NOTE_TYPES, { exclude: { linksTo: ['event', 'task'] } });
   return (
     <>
       <DropdownMenuList>

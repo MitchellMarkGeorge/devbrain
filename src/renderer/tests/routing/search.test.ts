@@ -172,7 +172,7 @@ describe('⌘K search', () => {
     await eventually(() => expect(filterButton('All')?.textContent).toBe('All4'));
     // debounced: the words typed in between were never asked for
     expect(main.callsTo('search.search').map(({ input }) => input)).toEqual([
-      { query: 'pkce', entityType: [], limit: 200 },
+      { query: 'pkce', entityType: [], limit: 200, withMeetings: true },
     ]);
     const text = dialog()?.textContent ?? '';
     expect(text).toMatch(/Tasks2/);
@@ -202,6 +202,7 @@ describe('⌘K search', () => {
         query: 'pkce',
         entityType: ['task'],
         limit: 200,
+        withMeetings: true,
       }),
     );
     await eventually(() => expect(optionTexts()).toHaveLength(2));
@@ -214,21 +215,46 @@ describe('⌘K search', () => {
     const series = fakeEvent('evt_1on1', 'Weekly 1:1', at(-19), {
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
-    const { app, main } = await openSearch([
-      result('evt_1on1', {
-        entityType: 'event',
-        title: '<b>Weekly</b> 1:1',
-        entity: { ...series },
-      }),
-    ]);
-    main.routes.set('events.listForCalendar', () => [[series], []]);
+    const found = result('evt_1on1', {
+      entityType: 'event',
+      title: '<b>Weekly</b> 1:1',
+      entity: { ...series },
+    });
+    const meetings = [-5, 2, 9, 16, 23].map((days) => ({
+      originalStart: at(days),
+      startAt: at(days),
+    }));
+    const { app, main } = await openSearch([{ ...found, meetings } as SearchResult]);
     type('weekly');
     await eventually(() => expect(optionTexts()).toHaveLength(2));
     expect(optionTexts()[0]).toMatch(/^Weekly 1:1In 2 days/);
     expect(optionTexts()[1]).toMatch(/^Weekly 1:15 days ago/);
+    // from the search alone
+    expect(main.callsTo('search.search').at(-1)?.input).toMatchObject({ withMeetings: true });
+    expect(main.callsTo('events.listMeetings')).toEqual([]);
     options()[1].click();
     await eventually(() => expect(app.path()).toContain('/calendar'));
     expect(decodeURIComponent(app.path())).toContain(at(-5).toISOString());
+  });
+
+  it('lists a repeating event with no meeting around now once, opening on its last', async () => {
+    const now = new Date();
+    const at = (days: number) =>
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, 9);
+    const series = fakeEvent('evt_ended', 'Weekly 1:1', at(-70), {
+      recurrenceRule: 'RRULE:FREQ=WEEKLY;COUNT=2',
+    });
+    const found = result('evt_ended', {
+      entityType: 'event',
+      title: '<b>Weekly</b> 1:1',
+      entity: { ...series },
+    });
+    const { app } = await openSearch([{ ...found, meetings: [] } as SearchResult]);
+    type('weekly');
+    await eventually(() => expect(optionTexts()).toHaveLength(1));
+    options()[0].click();
+    await eventually(() => expect(app.path()).toContain('/calendar'));
+    expect(decodeURIComponent(app.path())).toContain(at(-63).toISOString());
   });
 
   it('keeps the list on screen as the filter switches, until the next one’s is read', async () => {

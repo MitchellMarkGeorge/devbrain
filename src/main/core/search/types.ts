@@ -16,6 +16,8 @@ export interface SearchOptions {
   entityType: SearchEntityType[];
   limit?: number;
   exclude?: SearchExclude;
+  // give each series found its meetings around now (`meetingRange`)
+  withMeetings?: boolean;
 }
 
 export interface RebuildResult {

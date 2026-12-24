@@ -19,13 +19,23 @@ export type RoutePath = {
   [R in keyof Routes & string]: R | `${R}.${keyof Routes[R] & string}`;
 }[keyof Routes & string];
 
+// a route's input, by its path
+type InputOf<P extends RoutePath> = P extends `${infer R extends keyof Routes & string}.${infer N}`
+  ? N extends keyof Routes[R]
+    ? Routes[R][N]
+    : never
+  : never;
+
 // The entities each route reads, by router, or by full path to override its router. A route listed
 // nowhere is refetched on every change: correct by default, and a line here makes it cheaper.
 // Read across entities wherever a view shows one entity's rows inside another's. Keyed by
 // RoutePath, so a key naming no route (a typo, or a route renamed or removed) fails to compile.
-export const ENTITIES_READ_BY_ROUTE: Readonly<
-  Partial<Record<RoutePath, readonly ChangedEntity[]>>
-> = {
+// A route that reads an entity only for some inputs gives a function of its input.
+export const ENTITIES_READ_BY_ROUTE: {
+  readonly [P in RoutePath]?:
+    | readonly ChangedEntity[]
+    | ((input: InputOf<P>) => readonly ChangedEntity[]);
+} = {
   app: [],
   settings: ['settings'],
   workspaces: ['workspace'],
@@ -45,6 +55,12 @@ export const ENTITIES_READ_BY_ROUTE: Readonly<
   'notes.readContent': [],
   // the calendar view shows only visible calendars
   events: ['event', 'calendar'],
+  // a note only when it leaves out the meetings with one (a note's Link to): a task page keeps the
+  // whole list loaded for its Link to, and must not read it again on every save of a note beside it
+  'events.listMeetings': (input) =>
+    input.exclude?.linkedFrom?.includes('note')
+      ? ['event', 'calendar', 'note']
+      : ['event', 'calendar'],
   // a block shows its task's title and status, and leaves when the task is trashed or deleted
   timeBlocks: ['timeBlock', 'task'],
   // a disconnect turns its calendars into local ones
@@ -91,12 +107,24 @@ function routePathOf(query: Query): string[] {
   return Array.isArray(path) ? path.map(String) : [];
 }
 
-// the table, looked up by a cached query's path, which may name no route
-const ENTITIES_BY_PATH: Readonly<Record<string, readonly ChangedEntity[] | undefined>> =
-  ENTITIES_READ_BY_ROUTE;
+function inputOf(query: Query): unknown {
+  return (query.queryKey[1] as { input?: unknown } | undefined)?.input;
+}
 
-export function entitiesReadBy(path: readonly string[]): readonly ChangedEntity[] | 'everything' {
-  return ENTITIES_BY_PATH[path.join('.')] ?? ENTITIES_BY_PATH[path[0]] ?? 'everything';
+// the table, looked up by a cached query's path, which may name no route
+const ENTITIES_BY_PATH: Readonly<
+  Record<
+    string,
+    readonly ChangedEntity[] | ((input: never) => readonly ChangedEntity[]) | undefined
+  >
+> = ENTITIES_READ_BY_ROUTE;
+
+export function entitiesReadBy(
+  path: readonly string[],
+  input?: unknown,
+): readonly ChangedEntity[] | 'everything' {
+  const read = ENTITIES_BY_PATH[path.join('.')] ?? ENTITIES_BY_PATH[path[0]] ?? 'everything';
+  return typeof read === 'function' ? read(input as never) : read;
 }
 
 export interface QueryInvalidator {
@@ -134,7 +162,7 @@ export function createQueryInvalidator(options: QueryInvalidatorOptions): QueryI
     return queryClient.invalidateQueries({
       predicate: (query) => {
         if (switching && !outsideWorkspaces(query)) return false;
-        const entitiesRead = entitiesReadBy(routePathOf(query));
+        const entitiesRead = entitiesReadBy(routePathOf(query), inputOf(query));
         return (
           entitiesRead === 'everything' || entitiesRead.some((entity) => entities.includes(entity))
         );

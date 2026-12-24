@@ -18,7 +18,6 @@ import {
   DropdownMenuTrigger,
   isClosed,
   StatusIcon,
-  useFormat,
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { isSynced } from '../../api/queries';
@@ -29,7 +28,7 @@ import {
   PickerSearchFilter,
   usePickerSearch,
 } from '@renderer/features/search/components/picker-search';
-import { linkEventsQuery } from '@renderer/shared/api/events';
+import { linkMeetingsQuery } from '@renderer/shared/api/events';
 import { EventLinkGroup } from '@renderer/features/calendar/components/link/EventLinkGroup';
 import { useEventLinkRows } from '@renderer/features/calendar/hooks/use-event-link-rows';
 import type { EventLink } from '@renderer/shared/lib/calendar/link-occurrences';
@@ -63,8 +62,7 @@ const parentTasksQuery = () =>
  * rather than empty and then growing as they arrive. Call it where the pickers can open.
  */
 export function usePickerCandidates(enabled: boolean) {
-  const { now } = useFormat();
-  useQuery({ ...linkEventsQuery(now), enabled });
+  useQuery({ ...linkMeetingsQuery(), enabled });
   useQuery({ ...linkNotesQuery(), enabled });
   useQuery({ ...parentTasksQuery(), enabled });
 }
@@ -162,7 +160,7 @@ function LinkItems({
   const offersNotes = kinds.includes('note');
   const events = useEventLinkRows({ offered: offersEvents, load: enabled });
   const notes = useQuery({ ...linkNotesQuery(), enabled: enabled && offersNotes });
-  const noteSearch = usePickerSearch(NOTE_TYPES, offersNotes);
+  const noteSearch = usePickerSearch(NOTE_TYPES, { enabled: offersNotes });
   const shownNotes = offersNotes ? pickerRows(noteSearch.results, notes.data?.items ?? []) : [];
 
   return (

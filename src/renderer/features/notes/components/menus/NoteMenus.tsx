@@ -65,7 +65,7 @@ export function NoteLinkItems({
   const { formatDate } = useFormat();
   const events = useEventLinkRows({ withoutNote: true });
   const tasks = useQuery(openTasksQuery({ hasTaskNote: false }));
-  const taskSearch = usePickerSearch(TASK_TYPES, true, { linkedFrom: ['note'] });
+  const taskSearch = usePickerSearch(TASK_TYPES, { exclude: { linkedFrom: ['note'] } });
   const taskRows = pickerRows(taskSearch.results, tasks.data?.items ?? []).filter(
     ({ entity }) => !isClosed(entity.status),
   );
@@ -141,7 +141,7 @@ export function LinkSubmenu({
 export function TaskPickerItems({ onPick }: { onPick: (id: TaskId) => void }) {
   const { formatDate } = useFormat();
   const tasks = useQuery(openTasksQuery({ noteId: null, eventId: null }));
-  const search = usePickerSearch(TASK_TYPES, true, { linksTo: ['event', 'note'] });
+  const search = usePickerSearch(TASK_TYPES, { exclude: { linksTo: ['event', 'note'] } });
   const candidates = pickerRows(search.results, tasks.data?.items ?? []).filter(
     ({ entity }) => !isClosed(entity.status) && (entity.parentTaskId === null || isSynced(entity)),
   );

@@ -4,7 +4,14 @@ import { originalStartSchema } from '@common/original-starts';
 import { hexColorSchema } from '@common/color';
 import { safeUrlSchema } from '@common/safe-url';
 import { timeZoneSchema } from '@main/core/shared/dates';
-import { type Event, type EventInstance, EventKind, EventStatus } from '@common/types';
+import {
+  type Event,
+  type EventInstance,
+  EventKind,
+  type EventMeetings,
+  EventStatus,
+  SEARCH_LINK_SOURCES,
+} from '@common/types';
 import { wsProcedure } from '../procedures';
 import { t } from '../trpc';
 import { zId } from '../zod';
@@ -51,6 +58,22 @@ export const eventsRouter = t.router({
     .query(
       ({ ctx, input: { start, end, ...options } }): Promise<Event[]> =>
         ctx.workspace.events.listForCalendar(start, end, options),
+    ),
+
+  // the visible calendars' events of the last week and the next four, each with its meetings then,
+  // for a link picker with nothing typed; `exclude` leaves out the meetings linked from any of
+  // these, as search's does
+  listMeetings: wsProcedure
+    .input(
+      z.object({
+        exclude: z
+          .object({ linkedFrom: z.array(z.enum(SEARCH_LINK_SOURCES)).optional() })
+          .optional(),
+      }),
+    )
+    .query(
+      ({ ctx, input }): Promise<EventMeetings[]> =>
+        ctx.workspace.events.listMeetings(input.exclude),
     ),
 
   get: wsProcedure

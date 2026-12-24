@@ -338,7 +338,9 @@ and answers `null` when building the context throws.
 Main says which entities changed, but React Query caches by route, and many views read entities
 other than their own. [`ENTITIES_READ_BY_ROUTE`](../../src/renderer/ipc/query-invalidator.ts)
 maps one to the other: the entities each router's queries read, keyed by router, or by full path
-to override its router (`integrations.previewDisconnect`, which counts synced rows of every kind).
+to override its router (`integrations.previewDisconnect`, which counts synced rows of every kind). An entry can be a function
+of the route's input, for a route that reads an entity only for some (`events.listMeetings` reads
+notes only when it leaves out the meetings that have one).
 Its keys are typed by `RoutePath`, every path in `AppRouter`, so a key naming no route fails to
 compile. Read the file for the current table.
 

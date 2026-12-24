@@ -61,22 +61,29 @@ export interface PickerSearch<Type extends SearchEntityType> {
   searching: boolean;
 }
 
+/** What a picker asks of `search.search` besides its query and types. */
+export interface PickerSearchOptions {
+  /** false: never search (a kind the picker isn't offering) */
+  enabled?: boolean;
+  /** leave out what the picker can't offer, by its links */
+  exclude?: SearchExclude;
+  /** give each repeating event found its meetings around now */
+  withMeetings?: boolean;
+}
+
 /**
  * The search for the picker around it (a `PickerSearchFilter`): `search.search` for `types` once
- * something is typed and typing pauses. `enabled` false never searches (a kind the picker isn't
- * offering); `exclude` leaves out what it can't offer, by its
- * links. Throws outside a `PickerSearchFilter`, which would otherwise never search.
+ * something is typed and typing pauses. Throws outside a `PickerSearchFilter`, which would otherwise never search.
  */
 export function usePickerSearch<Type extends SearchEntityType>(
   types: readonly Type[],
-  enabled = true,
-  exclude?: SearchExclude,
+  options?: PickerSearchOptions,
 ): PickerSearch<Type> {
   const context = useContext(PickerQuery);
   if (context === null) {
     throw new Error('usePickerSearch needs a PickerSearchFilter around its menu');
   }
-  return useTypedSearch(context, types, enabled, exclude);
+  return useTypedSearch(context, types, options);
 }
 
 /**
@@ -86,8 +93,7 @@ export function usePickerSearch<Type extends SearchEntityType>(
 export function useTypedSearch<Type extends SearchEntityType>(
   typed: string,
   types: readonly Type[],
-  enabled = true,
-  exclude?: SearchExclude,
+  { enabled = true, ...options }: PickerSearchOptions = {},
 ): PickerSearch<Type> {
   const query = typed.trim();
   const searched = useDebouncedValue(query, PICKER_SEARCH_DEBOUNCE_MS);
@@ -96,7 +102,7 @@ export function useTypedSearch<Type extends SearchEntityType>(
       query: searched,
       entityType: [...types],
       limit: PICKER_SEARCH_LIMIT,
-      exclude,
+      ...options,
     }),
     enabled: enabled && searched !== '',
     placeholderData: keepPreviousData,

@@ -6,7 +6,7 @@ import {
   originalStartOf,
 } from './original-starts';
 import { daysBetween, originalStartsBetween, seriesRule } from './recurrence';
-import type { Event, OriginalStart } from './types';
+import type { DayRange, Event, OriginalStart } from './types';
 
 // Which occurrence of a repeating event is meant when nothing names one
 // (docs/calendar/occurrence-links.md): the one a series opens on, the one a link picker links, and
@@ -18,6 +18,17 @@ import type { Event, OriginalStart } from './types';
 // occurrences with a time (now, today) by the time each is shown at.
 
 const DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * The days an event's meetings are offered from, to open, link or mention
+ * (docs/calendar/occurrence-links.md, "Search" and "Link pickers"): the last week and the next four,
+ * around the day `now` is in. Core expands over it (a search's `withMeetings`,
+ * `events.listMeetings`), so every caller is offered the same meetings.
+ */
+export function meetingRange(now: Date): DayRange {
+  const day = DateTime.fromJSDate(now).startOf('day');
+  return { start: day.minus({ days: 7 }).toJSDate(), end: day.plus({ weeks: 4 }).toJSDate() };
+}
 
 /**
  * The occurrence a series opens on when nothing names one (a search result, Recents, Favorites, a

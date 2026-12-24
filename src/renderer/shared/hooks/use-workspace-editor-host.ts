@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import { toDateString } from '@common/dates';
 import { useCallback, useMemo } from 'react';
@@ -14,8 +14,7 @@ import type {
 } from '@renderer/editor/types';
 import { useOpenEntity } from './use-open-entity';
 import { eventEntityRef } from '../lib/entities';
-import { linkEventsQuery } from '../api/events';
-import { meetingsOf } from '../lib/calendar/link-occurrences';
+import { meetingsToMention } from '../lib/calendar/link-occurrences';
 import { createFormat, useFormat } from '@renderer/components';
 import { useMutationErrorToast } from '../lib/mutation-errors';
 import { defaultDueDate } from '../lib/task-defaults';
@@ -88,22 +87,23 @@ export function useWorkspaceEditorHost(): (options: EditorHostOptions) => Editor
       return {
         ...shared,
         async searchEntities(query: string, types: MentionType[]): Promise<EditorEntity[]> {
+          const now = new Date();
           let results: SearchResult[];
           try {
             results = await queryClient.query(
-              trpc.search.search.queryOptions({ query, entityType: types, limit: 20 }),
+              trpc.search.search.queryOptions({
+                query,
+                entityType: types,
+                limit: 20,
+                // a repeating event is offered as its meetings around now, as the link pickers do
+                withMeetings: true,
+              }),
             );
           } catch {
             // a query search cannot read yet ("@(") finds nothing rather than failing the menu
             return [];
           }
           const found = results.filter((result) => result.entity.id !== ownerId);
-          // a repeating event is offered as its meetings around now, as the link pickers list them
-          const repeating = found.some(
-            (result) => result.entityType === 'event' && result.entity.recurrenceRule,
-          );
-          const now = new Date();
-          const listed = repeating ? await linkEvents(queryClient, now) : [];
           const dayOf = (at: Date) =>
             DateTime.fromJSDate(at).year === DateTime.fromJSDate(now).year
               ? DateTime.fromJSDate(at).toFormat('ccc, LLL d')
@@ -114,7 +114,7 @@ export function useWorkspaceEditorHost(): (options: EditorHostOptions) => Editor
               case 'event': {
                 const event = result.entity;
                 if (!event.recurrenceRule) return [{ ...entity, meta: dayOf(event.startAt) }];
-                return meetingsOf(listed, event, now).map((meeting) => ({
+                return meetingsToMention(event, result.meetings ?? [], now).map((meeting) => ({
                   ...entity,
                   ...meeting,
                   meta: dayOf(meeting.startAt),
@@ -209,14 +209,4 @@ export function toEditorEntity(result: SearchResult): EditorEntity {
     ...(result.entityType === 'task' && { status: result.entity.status }),
     ...(color.success && { color: color.data }),
   };
-}
-
-// the events the link pickers read around now, or none when they can't be read (the menu then
-// offers each series alone)
-async function linkEvents(queryClient: QueryClient, now: Date): Promise<Event[]> {
-  try {
-    return await queryClient.query(linkEventsQuery(now));
-  } catch {
-    return [];
-  }
 }

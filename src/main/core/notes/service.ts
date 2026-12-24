@@ -6,7 +6,7 @@ import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import path from 'node:path';
 import { deleteNoteFile, readNoteFile, updateNoteFile, writeNoteFile } from '../local/notes';
-import { EventRef, listOf, Note, NoteDeleteResult, NoteListItem, Page } from '@common/types';
+import { listOf, Note, NoteDeleteResult, NoteListItem, Page } from '@common/types';
 import { CreateNoteOptions, NoteFilterOptions, NoteSortOptions, UpdateNoteOptions } from './types';
 import { stripMarkdown } from '../shared/markdown';
 import {
@@ -325,22 +325,6 @@ export class NoteService {
     // filled after the page is cut, so the lookups cover only the rows returned
     const result = pager.toPage(rows);
     return { ...result, items: withNoteListDetails(this.db, result.items) };
-  }
-
-  /**
-   * The meetings that have a note already (an instance each: a one-off, or an occurrence of a series),
-   * which a note's Link to leaves out, as each takes one. A series is one row wherever events are
-   * read, so which of its occurrences are taken can't be filtered there.
-   */
-  listLinkedMeetings(): EventRef[] {
-    return this.db
-      .select({ eventId: notes.linkedEventId, originalStart: notes.linkedEventOriginalStart })
-      .from(notes)
-      .where(and(isNull(notes.archivedAt), isNotNull(notes.linkedEventId)))
-      .all()
-      .flatMap(({ eventId, originalStart }) =>
-        eventId && originalStart ? [{ eventId, originalStart }] : [],
-      );
   }
 
   // Throws NotFoundError for an unknown note or event, AlreadyArchivedError for a note in the trash,
