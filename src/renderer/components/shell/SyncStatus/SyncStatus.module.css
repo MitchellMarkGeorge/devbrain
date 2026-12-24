@@ -3,6 +3,9 @@
   .status {
     display: flex;
     align-items: center;
+    /* at the end of the room the footer's actions leave: the row reads actions, then the line, at
+       its two edges */
+    justify-content: flex-end;
     gap: var(--space-1);
     width: 100%;
     min-width: 0;
@@ -27,10 +30,6 @@
     text-align: left;
     cursor: pointer;
     transition: background-color var(--duration-fast);
-  }
-  /* the line fills its room, except a failure, whose Retry follows it */
-  .status:not([data-state='error']) .main {
-    flex: 1;
   }
   .main:hover {
     background: var(--sidebar-accent);

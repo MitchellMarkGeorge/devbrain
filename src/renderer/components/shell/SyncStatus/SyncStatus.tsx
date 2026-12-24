@@ -109,8 +109,8 @@ function detail(state: SyncState, retryAt?: string): string | undefined {
 }
 
 /**
- * The sync line in the sidebar's footer row, after Trash, Settings and Help: a 16px state icon and
- * a 12px line that shortens rather than wraps. A sync that went well says how long ago ("Synced 2m
+ * The sync line in the sidebar's footer row, after Trash, Settings and Help, at the row's end: a
+ * 16px state icon and a 12px line that shortens rather than wraps. A sync that went well says how long ago ("Synced 2m
  * ago"), as quietly as the row's actions. A failure adds a Retry icon after it. Clicking the line
  * opens Integrations.
  */
