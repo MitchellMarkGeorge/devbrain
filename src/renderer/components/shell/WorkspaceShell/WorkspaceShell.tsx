@@ -13,7 +13,6 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { createPortal } from 'react-dom';
 import { Drawer } from '@base-ui/react/drawer';
 import { Search } from '../../ui/icons';
 import { cn } from '../../lib/cn';
@@ -76,20 +75,6 @@ export interface WorkspaceShellControls {
   closeDrawer: () => void;
 }
 
-/**
- * Moves `node` into `parent` keeping what it holds as it is (scroll positions, focus, running
- * transitions), which `Element.moveBefore` does and `appendChild` doesn't. `moveBefore` only
- * moves a node within one document: the first placement, of a node not yet in it, appends.
- */
-function moveInto(parent: HTMLElement, node: HTMLElement) {
-  if (node.parentNode === parent) return;
-  if (node.isConnected && parent.isConnected && typeof parent.moveBefore === 'function') {
-    parent.moveBefore(node, null);
-  } else {
-    parent.appendChild(node);
-  }
-}
-
 /** The hidden sidebar's drawer: shut, peeked at by pointing, or pinned open. */
 type DrawerState = 'closed' | 'peek' | 'open';
 
@@ -141,14 +126,7 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
     // the search field's slot for the page's title, likewise
     const [locationContainer, setLocationContainer] = useState<HTMLElement | null>(null);
     const formatKeys = useFormatKeys();
-    const drawerPopup = useRef<HTMLDivElement | null>(null);
-    // the sidebar's two places, as state: the sidebar is moved once each is there
-    const [column, setColumn] = useState<HTMLDivElement | null>(null);
-    const [popup, setPopup] = useState<HTMLDivElement | null>(null);
-    const setDrawerPopup = useCallback((element: HTMLDivElement | null) => {
-      drawerPopup.current = element;
-      setPopup(element);
-    }, []);
+    const drawerPopup = useRef<HTMLDivElement>(null);
     const pinned = useContext(PinnedShellSizesContext);
     const sizeProp = ownSize ?? pinned.size;
     const pageSizeProp = ownPageSize ?? pinned.pageSize;
@@ -198,8 +176,9 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
     if (!hidden && drawer !== 'closed') setDrawer('closed');
 
     /*
-     * The sidebar stays in its column while the column slides shut, then moves into the drawer;
-     * docking moves it back at once and the column slides open.
+     * The docked sidebar stays mounted while its column slides shut, then goes, and the drawer
+     * (which renders the sidebar again) takes over: one copy at a time, except during the slide.
+     * Docking mounts it at once and the column slides open.
      */
     const [docked, setDocked] = useState(!hidden);
     if (!hidden && !docked) setDocked(true);
@@ -216,22 +195,6 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
      * opens at once instead of sliding in from nothing
      */
     const [instant, setInstant] = useState(false);
-
-    /*
-     * One sidebar, rendered once into an element the shell keeps, which is moved between the
-     * column and the drawer: the sidebar never unmounts, so what it holds in its own state (a
-     * group showing more) and its scroll position are the same docked, hidden and back.
-     */
-    const [sidebarHost] = useState(() => {
-      const element = document.createElement('div');
-      element.className = styles.sidebarHost;
-      return element;
-    });
-    const inDrawer = hidden && !docked;
-    useLayoutEffect(() => {
-      const parent = inDrawer ? popup : column;
-      if (parent) moveInto(parent, sidebarHost);
-    }, [inDrawer, popup, column, sidebarHost]);
 
     const openTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
     const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -373,9 +336,11 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
             </div>
             {/*
              * the sidebar's column: the sidebar's width while docked, sliding shut as it hides; the
-             * hidden sidebar is inert while it slides out, then moved into the drawer
+             * hidden sidebar is inert while it slides out, then unmounted (the drawer has it)
              */}
-            <Inert ref={setColumn} when={hidden} render={<div className={styles.sidebar} />} />
+            <Inert when={hidden} render={<div className={styles.sidebar} />}>
+              {docked && sidebar}
+            </Inert>
             {/* the panels: the page, which draws its own header and scrolls, and the docked sheet */}
             <div className={styles.body}>
               <main ref={page} data-page-size={pageSize} className={styles.main}>
@@ -398,64 +363,63 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
               <CaptionButtons className={styles.captionButtons} />
             )}
           </div>
-          {createPortal(
-            <WorkspaceShellContext.Provider value={inDrawer ? drawerContext : context}>
-              {sidebar}
-            </WorkspaceShellContext.Provider>,
-            sidebarHost,
+          {hidden && !docked && (
+            <Drawer.Root
+              open={drawer !== 'closed'}
+              onOpenChange={(open, details) => {
+                if (open) return setDrawer('open');
+                // pressing the title bar's toggle is the toggle's to handle (it docks the
+                // sidebar from a peek), not a press outside to close the drawer on
+                const target = details.event?.target;
+                if (
+                  details.reason === 'outside-press' &&
+                  target instanceof Element &&
+                  target.closest('[data-sidebar-toggle]')
+                ) {
+                  return;
+                }
+                closeDrawer();
+              }}
+              // pinned: focus is trapped in the drawer; a peek leaves focus where it was
+              modal={drawer === 'open'}
+              swipeDirection="left"
+            >
+              {/* kept mounted while closed, so a peek opens at once */}
+              <Drawer.Portal keepMounted container={root}>
+                {/* the page dims behind the drawer, peeking or pinned; pressing it closes the drawer */}
+                <Drawer.Backdrop className={styles.backdrop} />
+                <Drawer.Viewport className={styles.drawerViewport}>
+                  <Drawer.Popup
+                    ref={drawerPopup}
+                    className={styles.drawer}
+                    aria-label="Sidebar"
+                    // pinned: focus the drawer itself, not its first button (whose tooltip would show)
+                    initialFocus={drawer === 'open' ? drawerPopup : false}
+                    onPointerEnter={() => clearTimeout(closeTimer.current)}
+                    onPointerLeave={(event) => {
+                      if (drawer !== 'peek' || event.pointerType !== 'mouse') return;
+                      clearTimeout(closeTimer.current);
+                      closeTimer.current = setTimeout(closeDrawer, PEEK_CLOSE_DELAY);
+                    }}
+                    onPointerDown={() => clearTimeout(closeTimer.current)}
+                    // using a peeked drawer pins it, so a menu it opens never closes it. On the
+                    // click's way up, after an item's own click has closed the drawer, which this
+                    // keeps; and keyboard focus pins it too
+                    onClick={() => setDrawer((state) => (state === 'peek' ? 'open' : state))}
+                    onFocus={(event) => {
+                      if (event.target.matches(':focus-visible')) {
+                        setDrawer((state) => (state === 'peek' ? 'open' : state));
+                      }
+                    }}
+                  >
+                    <WorkspaceShellContext.Provider value={drawerContext}>
+                      {sidebar}
+                    </WorkspaceShellContext.Provider>
+                  </Drawer.Popup>
+                </Drawer.Viewport>
+              </Drawer.Portal>
+            </Drawer.Root>
           )}
-          {/* always there, shut while the sidebar is docked: the sidebar is moved out of it, not unmounted with it */}
-          <Drawer.Root
-            open={drawer !== 'closed'}
-            onOpenChange={(open, details) => {
-              if (open) return setDrawer('open');
-              // pressing the title bar's toggle is the toggle's to handle (it docks the
-              // sidebar from a peek), not a press outside to close the drawer on
-              const target = details.event?.target;
-              if (
-                details.reason === 'outside-press' &&
-                target instanceof Element &&
-                target.closest('[data-sidebar-toggle]')
-              ) {
-                return;
-              }
-              closeDrawer();
-            }}
-            // pinned: focus is trapped in the drawer; a peek leaves focus where it was
-            modal={drawer === 'open'}
-            swipeDirection="left"
-          >
-            {/* kept mounted while closed, so a peek opens at once */}
-            <Drawer.Portal keepMounted container={root}>
-              {/* the page dims behind the drawer, peeking or pinned; pressing it closes the drawer */}
-              <Drawer.Backdrop className={styles.backdrop} />
-              <Drawer.Viewport className={styles.drawerViewport}>
-                <Drawer.Popup
-                  ref={setDrawerPopup}
-                  className={styles.drawer}
-                  aria-label="Sidebar"
-                  // pinned: focus the drawer itself, not its first button (whose tooltip would show)
-                  initialFocus={drawer === 'open' ? drawerPopup : false}
-                  onPointerEnter={() => clearTimeout(closeTimer.current)}
-                  onPointerLeave={(event) => {
-                    if (drawer !== 'peek' || event.pointerType !== 'mouse') return;
-                    clearTimeout(closeTimer.current);
-                    closeTimer.current = setTimeout(closeDrawer, PEEK_CLOSE_DELAY);
-                  }}
-                  onPointerDown={() => clearTimeout(closeTimer.current)}
-                  // using a peeked drawer pins it, so a menu it opens never closes it. On the
-                  // click's way up, after an item's own click has closed the drawer, which this
-                  // keeps; and keyboard focus pins it too
-                  onClick={() => setDrawer((state) => (state === 'peek' ? 'open' : state))}
-                  onFocus={(event) => {
-                    if (event.target.matches(':focus-visible')) {
-                      setDrawer((state) => (state === 'peek' ? 'open' : state));
-                    }
-                  }}
-                />
-              </Drawer.Viewport>
-            </Drawer.Portal>
-          </Drawer.Root>
         </TooltipProvider>
       </WorkspaceShellContext.Provider>
     );
