@@ -369,10 +369,10 @@ describe('createMenuActions', () => {
     expect(deps.logger.warn).toHaveBeenLastCalledWith('Menu command syncNow failed error=Error');
   });
 
-  it('shows the log file', () => {
-    const { actions, deps } = setup();
+  it('shows the log file as the route does, its folder when the file is not there yet', async () => {
+    const { actions, desktop } = setup();
     actions.showLogFile();
-    expect(deps.showItemInFolder).toHaveBeenCalledWith('/logs/main.log');
+    await vi.waitFor(() => expect(desktop.showLogFile).toHaveBeenCalledOnce());
   });
 
   it('reloads the focused window through its own reload, which saves what is typed first', () => {
