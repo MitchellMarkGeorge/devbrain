@@ -148,6 +148,8 @@ function groupingDefs(
         // only" still holds and Completed lists no finished task under it
         filter: { status },
         defaults: { status },
+        // no task is added as closed, as on the board and under the other groupings
+        noAdd: status === TaskStatus.COMPLETED || status === TaskStatus.CANCELLED,
       }));
     case 'priority':
       // filtered to some priorities: a group for each of those only
