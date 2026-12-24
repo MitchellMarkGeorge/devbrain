@@ -41,3 +41,14 @@ export function assertNotTrashed(db: Db, id: TrashableId): void {
 export function assertRowNotTrashed(row: { id: TrashableId; archivedAt: Date | null }): void {
   if (row.archivedAt !== null) throw new AlreadyArchivedError(row.id);
 }
+
+/**
+ * Refuses a link to a task, project or note that is not there to link to: `id` is what a user's
+ * write points a row at (a task's project, a note's task). Throws NotFoundError for an id with no
+ * row and for one in the trash alike, as a bulk update's project does: lists and pickers leave
+ * trashed rows out, so to the write it is not there. Without this the foreign key answers a
+ * missing row with a raw SQLite error, and a row in the trash is linked silently, shown nowhere.
+ */
+export function assertLinkable(db: Db, id: TrashableId): void {
+  if (archivedAtOf(db, id) !== null) throw new NotFoundError(id);
+}

@@ -1165,6 +1165,36 @@ describe('TaskService — updateTask', () => {
   });
 });
 
+describe('TaskService — links to rows that are not there', () => {
+  it('refuses a move to a project in the trash, or with no row, as not found', () => {
+    const task = tasks.createTask({ title: 'Task' });
+    archive.archiveProject(FAKE_PROJECT_ID);
+
+    expect(() => tasks.updateProject(task.id, FAKE_PROJECT_ID)).toThrow(NotFoundError);
+    // the foreign key's own answer was a raw SQLite error
+    expect(() => tasks.updateProject(task.id, generateId('project'))).toThrow(NotFoundError);
+    expect(tasks.getById(task.id).projectId).toBeNull();
+  });
+
+  it('refuses a link to a note in the trash, or with no row', async () => {
+    const task = tasks.createTask({ title: 'Task' });
+    archive.archiveNote(FAKE_NOTE_ID);
+
+    expect(() => tasks.updateLinks(task.id, { linkedNoteId: FAKE_NOTE_ID })).toThrow(NotFoundError);
+    expect(() => tasks.updateLinks(task.id, { linkedNoteId: generateId('note') })).toThrow(
+      NotFoundError,
+    );
+  });
+
+  it('keeps the project a task already has, though it is in the trash', () => {
+    const task = tasks.createTask({ title: 'Task', projectId: FAKE_PROJECT_ID });
+    archive.archiveProject(FAKE_PROJECT_ID);
+    archive.restoreTask(task.id);
+
+    expect(tasks.updateProject(task.id, FAKE_PROJECT_ID).projectId).toBe(FAKE_PROJECT_ID);
+  });
+});
+
 describe('TaskService — updateStatus', () => {
   it('throws NotFoundError for an unknown id', async () => {
     expect(() => tasks.updateStatus(generateId('task'), TaskStatus.COMPLETED)).toThrow(

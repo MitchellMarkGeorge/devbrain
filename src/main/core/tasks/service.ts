@@ -70,7 +70,7 @@ import {
 } from '../integrations/refs';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { linkColumns, linkFilter } from '../events/refs';
-import { assertNotTrashed, assertRowNotTrashed } from '../shared/trash';
+import { assertLinkable, assertNotTrashed, assertRowNotTrashed } from '../shared/trash';
 import { jsonList, type Db } from '../shared/db';
 
 // the columns a new task is inserted with; the database fills in its id (unless given) and stamps
@@ -533,6 +533,7 @@ export class TaskService {
     const task = this.writableTask(id);
     // a synced task's project follows the provider; a local one can move into a mirrored project
     assertRowEditable(task);
+    if (projectId !== null && projectId !== task.projectId) assertLinkable(this.db, projectId);
 
     // a subtask's project is its own, as a Linear sub-issue's is: moving its parent leaves it
     const row = this.db
@@ -626,10 +627,13 @@ export class TaskService {
    */
   updateLinks(id: TaskId, options: UpdateTaskLinkOptions): Task {
     // throws NotFoundError for an unknown task, AlreadyArchivedError for one in the trash
-    this.writableTask(id);
+    const task = this.writableTask(id);
 
     if (options.linkedEventId && options.linkedNoteId) {
       throw new InvalidInputError('Tasks cannot be linked to both an event and a note');
+    }
+    if (options.linkedNoteId && options.linkedNoteId !== task.linkedNoteId) {
+      assertLinkable(this.db, options.linkedNoteId);
     }
 
     // normalized in the transaction, so the occurrence it names can't get a row or be cancelled in
