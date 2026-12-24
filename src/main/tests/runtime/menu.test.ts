@@ -10,7 +10,9 @@ import {
   type MenuActionDeps,
   type MenuActions,
   type MenuState,
+  updateMessage,
 } from '../../runtime/menu';
+import type { UpdateProgress, UpdateState } from '@common/types';
 
 function fakeActions(): MenuActions {
   return {
@@ -20,6 +22,8 @@ function fakeActions(): MenuActions {
     showWorkspaceFolder: vi.fn(async () => undefined),
     showDevBrainFolder: vi.fn(async () => undefined),
     showLogFile: vi.fn(),
+    checkForUpdates: vi.fn(async () => undefined),
+    showLicenses: vi.fn(async () => undefined),
   };
 }
 
@@ -29,6 +33,7 @@ const NONE_OPEN: MenuState = { devBrainLoaded: true, workspaceName: null };
 function template(options: {
   platform?: NodeJS.Platform;
   isPackaged?: boolean;
+  canUpdate?: boolean;
   state?: MenuState;
   actions?: MenuActions;
 }) {
@@ -36,6 +41,7 @@ function template(options: {
     platform: options.platform ?? 'darwin',
     appName: 'DevBrain',
     isPackaged: options.isPackaged ?? true,
+    canUpdate: options.canUpdate,
     state: options.state ?? OPEN,
     actions: options.actions ?? fakeActions(),
   });
@@ -226,6 +232,25 @@ describe('buildMenuTemplate', () => {
     );
   });
 
+  it('offers Check for Updates under About: in the app menu on macOS, in Help elsewhere', () => {
+    const submenuIds = (menu: MenuItemConstructorOptions) =>
+      (menu.submenu as MenuItemConstructorOptions[]).map((each) => each.id ?? each.role);
+    const mac = template({ platform: 'darwin', canUpdate: true });
+    expect(submenuIds(mac[0]).slice(0, 2)).toEqual(['about', 'check-for-updates']);
+    const windows = template({ platform: 'win32', canUpdate: true });
+    expect(submenuIds(windows[windows.length - 1])).toContain('check-for-updates');
+    // a copy that never updates (a development build) has no such item
+    expect(flatten(template({})).some((each) => each.id === 'check-for-updates')).toBe(false);
+  });
+
+  it('opens the open source licences from Help in the packaged app only', () => {
+    const actions = fakeActions();
+    click(item(template({ actions }), 'show-licenses'));
+    expect(actions.showLicenses).toHaveBeenCalled();
+    const development = flatten(template({ isPackaged: false }));
+    expect(development.some((each) => each.id === 'show-licenses')).toBe(false);
+  });
+
   it('names the platform file manager', () => {
     expect(item(template({ platform: 'darwin' }), 'show-workspace-folder').label).toBe(
       'Show Workspace in Finder',
@@ -366,6 +391,84 @@ describe('createMenuActions', () => {
     const { actions, deps } = setup();
     actions.showLogFile();
     expect(deps.showItemInFolder).toHaveBeenCalledWith('/logs/main.log');
+  });
+});
+
+describe('checkForUpdates', () => {
+  const state = (progress: UpdateProgress): UpdateState => ({
+    currentVersion: '1.0.0',
+    mode: 'install',
+    progress,
+    checkedAt: null,
+  });
+
+  function setupUpdates(progress: UpdateProgress, response = 0) {
+    const updates = {
+      check: vi.fn(async () => state(progress)),
+      install: vi.fn(async () => undefined),
+      openDownloadPage: vi.fn(async () => undefined),
+    };
+    const dialog = { showMessageBox: vi.fn(async () => ({ response })) };
+    const actions = createMenuActions({
+      devBrain: null,
+      window: () => null,
+      send: vi.fn(),
+      desktop: () => ({}) as Desktop,
+      dialog: dialog as unknown as MenuActionDeps['dialog'],
+      showItemInFolder: vi.fn(),
+      logFilePath: () => '/logs/main.log',
+      logger: { warn: vi.fn() },
+      updates,
+    });
+    return { actions, updates, dialog };
+  }
+
+  it('says DevBrain is up to date', async () => {
+    const { actions, dialog, updates } = setupUpdates({ status: 'upToDate' });
+    await actions.checkForUpdates();
+    expect(dialog.showMessageBox).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'DevBrain is up to date', buttons: ['OK'] }),
+    );
+    expect(updates.install).not.toHaveBeenCalled();
+  });
+
+  it('restarts to install a ready update when asked to, and not on Later', async () => {
+    const ready: UpdateProgress = { status: 'ready', version: '1.1.0' };
+    const restart = setupUpdates(ready, 0);
+    await restart.actions.checkForUpdates();
+    expect(restart.dialog.showMessageBox).toHaveBeenCalledWith(
+      expect.objectContaining({ buttons: ['Restart', 'Later'] }),
+    );
+    expect(restart.updates.install).toHaveBeenCalled();
+
+    const later = setupUpdates(ready, 1);
+    await later.actions.checkForUpdates();
+    expect(later.updates.install).not.toHaveBeenCalled();
+  });
+
+  it('opens the download page for an update this copy can’t install', async () => {
+    const { actions, updates } = setupUpdates({ status: 'available', version: '1.1.0' });
+    await actions.checkForUpdates();
+    expect(updates.openDownloadPage).toHaveBeenCalled();
+  });
+
+  it('has a message for every outcome', () => {
+    const outcomes: UpdateProgress[] = [
+      { status: 'idle' },
+      { status: 'checking' },
+      { status: 'upToDate' },
+      { status: 'available', version: '1.1.0' },
+      { status: 'downloading', version: '1.1.0', percent: 3 },
+      { status: 'ready', version: '1.1.0' },
+      { status: 'failed', reason: 'offline', version: null },
+      { status: 'failed', reason: 'error', version: null },
+      { status: 'failed', reason: 'error', version: '1.1.0' },
+    ];
+    for (const progress of outcomes) {
+      expect(updateMessage(progress, '1.0.0').message).not.toBe('');
+    }
+    expect(updateMessage(outcomes[8], '1.0.0').action).toBe('Download');
+    expect(updateMessage(outcomes[6], '1.0.0').action).toBeUndefined();
   });
 });
 

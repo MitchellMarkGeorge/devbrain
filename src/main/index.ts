@@ -40,6 +40,7 @@ import { ChangeTracker } from './ipc/changes';
 import { appRouter } from './ipc/router';
 import { createContext } from './ipc/context';
 import { attachContextMenu } from './runtime/context-menu';
+import { startAppUpdates, type UpdateService } from './runtime/updates';
 import {
   loadWindowState,
   MIN_WINDOW_SIZE,
@@ -152,7 +153,7 @@ const changeTracker = new ChangeTracker((name, payload, skipWindow) => {
 
 // The typed router (src/main/ipc/router.ts); the renderer reaches it through the generic bridge in
 // src/preload/index.ts. Attached before the window is created, so its first calls find it.
-function attachIpc(devBrain: DevBrain | null) {
+function attachIpc(devBrain: DevBrain | null, updates: UpdateService) {
   attachRouter(appRouter, {
     isTrustedSender: (event) => isAppSender(event, APP_URL),
     // the dialogs are modal to the window the call came from
@@ -164,6 +165,7 @@ function attachIpc(devBrain: DevBrain | null) {
           desktopDeps,
           BrowserWindow.fromWebContents(call.event.sender),
         ),
+        updates,
         log: ipcLog,
       }),
     changeTracker,
@@ -309,6 +311,31 @@ function followLaunchAtLoginSetting(devBrain: DevBrain | null) {
   followLaunchAtLogin(app, devBrain.settings, log.scope('login-item'));
 }
 
+// --- Updates --------------------------------------------------------------
+// Looks for a newer DevBrain on its schedule, downloads it and installs it on a restart or the
+// next quit (src/main/runtime/updates, docs/releasing.md). A development build never looks.
+function startUpdates(devBrain: DevBrain | null): Promise<UpdateService> {
+  return startAppUpdates({
+    app,
+    platform: process.platform,
+    appImage: process.env.APPIMAGE,
+    settings: devBrain?.settings ?? null,
+    isOnline: () => net.isOnline(),
+    // Restart to update: the workspace closes first, as for any quit (closeBeforeQuit then finds
+    // nothing left to close). `quitting` lets the window close on macOS, where Electron's updater
+    // closes every window before it quits, and a window that only hid would stop the install.
+    // The new version starts while this one is still quitting, so it needs the single-instance
+    // lock given up first, or it would hand over to this one and quit.
+    beforeInstall: async () => {
+      quitting = true;
+      await devBrain?.close();
+      app.releaseSingleInstanceLock();
+    },
+    openExternal: (url) => shell.openExternal(url),
+    logger: log.scope('updates'),
+  });
+}
+
 // --- Security -------------------------------------------------------------
 // Every web contents stays on the app's page and opens no windows or webviews, and only the app's
 // page is granted a permission (src/main/runtime/security.ts, docs/security/electron.md). Set before
@@ -318,7 +345,7 @@ app.on('web-contents-created', (_event, contents) => hardenWebContents(contents)
 // --- Menu ---------------------------------------------------------------
 // The menu bar (src/main/runtime/menu.ts): its commands run in main, with their dialogs modal to
 // the focused window. Set after DevBrain has loaded, so it follows the open workspace.
-function attachMenu(devBrain: DevBrain | null) {
+function attachMenu(devBrain: DevBrain | null, updates: UpdateService) {
   const focusedWindow = () => BrowserWindow.getFocusedWindow() ?? mainWindow;
   installAppMenu({
     setApplicationMenu: (template) => Menu.setApplicationMenu(Menu.buildFromTemplate(template)),
@@ -326,8 +353,12 @@ function attachMenu(devBrain: DevBrain | null) {
     appName: app.name,
     isPackaged: app.isPackaged,
     devBrain,
+    canUpdate: updates.state.mode !== 'none',
     actions: createMenuActions({
       devBrain,
+      updates,
+      licensesPath: path.join(process.resourcesPath, 'THIRD-PARTY-NOTICES.txt'),
+      openPath: (fullPath) => shell.openPath(fullPath),
       window: focusedWindow,
       desktop: (win) => createElectronDesktop(desktopDeps, win),
       // a command or a report shows the window first: on macOS the menu stays when it is hidden
@@ -364,7 +395,9 @@ app.whenReady().then(async () => {
 
   const devBrain = await loadCore();
   devBrainLoaded = devBrain;
-  attachIpc(devBrain);
+  const updates = await startUpdates(devBrain);
+  changeTracker.watchUpdates(updates);
+  attachIpc(devBrain, updates);
   if (devBrain !== null) {
     // before the last workspace opens, so the tracker follows it from the start
     changeTracker.watch(devBrain);
@@ -377,7 +410,7 @@ app.whenReady().then(async () => {
     forwardSyncTriggers({ app, powerMonitor }, devBrain, devBrainLog);
   }
 
-  attachMenu(devBrain);
+  attachMenu(devBrain, updates);
   followThemeSetting(devBrain);
   followLaunchAtLoginSetting(devBrain);
   createWindow();

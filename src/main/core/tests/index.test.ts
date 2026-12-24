@@ -24,6 +24,7 @@ const VALID_SETTINGS = {
       confirmBeforeDeleting: true,
       confirmBeforeArchiving: true,
       timeFormat: '12',
+      automaticUpdates: true,
     },
     tasks: {
       defaultSort: 'priority',

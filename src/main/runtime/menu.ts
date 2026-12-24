@@ -8,6 +8,8 @@ import type { DevBrain, Workspace } from '@main/core';
 import { CoreError } from '@main/core/shared/errors';
 import type { AppEventName, AppEvents, MenuCommandId, MenuPage } from '@common/events';
 import type { Desktop } from '../ipc/desktop';
+import type { UpdateProgress } from '@common/types';
+import type { UpdateService } from './updates/service';
 
 // The app's menu bar: the platform's standard menus, plus DevBrain's own commands, of two kinds.
 //
@@ -47,6 +49,10 @@ export interface MenuActions {
   showWorkspaceFolder(): Promise<void>;
   showDevBrainFolder(): Promise<void>;
   showLogFile(): void;
+  // checks for a newer DevBrain now, and says what it found
+  checkForUpdates(): Promise<void>;
+  // opens the notices of the open source packages DevBrain is built with
+  showLicenses(): Promise<void>;
 }
 
 export interface MenuTemplateOptions {
@@ -54,6 +60,8 @@ export interface MenuTemplateOptions {
   appName: string;
   // the developer tools and force reload are shown in development only
   isPackaged: boolean;
+  // false for a copy that never looks for updates (a development build): no Check for Updates…
+  canUpdate?: boolean;
   state: MenuState;
   actions: MenuActions;
 }
@@ -81,6 +89,7 @@ export function buildMenuTemplate({
   platform,
   appName,
   isPackaged,
+  canUpdate = false,
   state,
   actions,
 }: MenuTemplateOptions): MenuItemConstructorOptions[] {
@@ -117,10 +126,22 @@ export function buildMenuTemplate({
     click: () => actions.runCommand('nav.settings'),
   };
 
+  // under About on macOS, in Help elsewhere, where each platform's apps keep it
+  const updateItems: MenuItemConstructorOptions[] = canUpdate
+    ? [
+        {
+          id: 'check-for-updates',
+          label: 'Check for Updates…',
+          click: run(actions.checkForUpdates),
+        },
+      ]
+    : [];
+
   const appMenu: MenuItemConstructorOptions = {
     label: appName,
     submenu: [
       { role: 'about' },
+      ...updateItems,
       { type: 'separator' },
       settingsItem,
       { type: 'separator' },
@@ -268,8 +289,24 @@ export function buildMenuTemplate({
     role: 'help',
     submenu: [
       { id: 'show-log-file', label: 'Show Log File', click: () => actions.showLogFile() },
-      // the About item lives in the app menu on macOS
-      ...(isMac ? [] : ([{ type: 'separator' }, { role: 'about' }] as const)),
+      // the packaged app ships the notices (electron-builder.yml, extraResources)
+      ...(isPackaged
+        ? [
+            {
+              id: 'show-licenses',
+              label: 'Open Source Licenses',
+              click: run(actions.showLicenses),
+            },
+          ]
+        : []),
+      // the About item, and Check for Updates… under it, live in the app menu on macOS
+      ...(isMac
+        ? []
+        : ([
+            { type: 'separator' },
+            ...updateItems,
+            { role: 'about' },
+          ] as MenuItemConstructorOptions[])),
     ],
   };
 
@@ -304,6 +341,12 @@ export interface MenuActionDeps {
   // shows the log file in the file manager
   showItemInFolder: (fullPath: string) => void;
   logFilePath: () => string;
+  // the app's update service: Check for Updates… asks it, and Restart installs what is ready
+  updates?: Pick<UpdateService, 'check' | 'install' | 'openDownloadPage'>;
+  // the third-party notices shipped in the app's resources, and what opens them (shell.openPath,
+  // which resolves with an error message, or '' when it opened)
+  licensesPath?: string;
+  openPath?: (fullPath: string) => Promise<string>;
   logger: { warn(...params: unknown[]): void };
 }
 
@@ -323,6 +366,23 @@ export function createMenuActions(deps: MenuActionDeps): MenuActions {
     await (window
       ? deps.dialog.showMessageBox(window, options)
       : deps.dialog.showMessageBox(options));
+  };
+
+  // Shows a message with its buttons; resolves with 'action' when the first (the action) was
+  // picked, else null
+  const ask = async ({ action, ...options }: UpdateMessage): Promise<'action' | null> => {
+    const window = deps.window();
+    const boxOptions: MessageBoxOptions = {
+      type: 'info',
+      ...options,
+      buttons: action ? [action, 'Later'] : ['OK'],
+      defaultId: 0,
+      cancelId: action ? 1 : 0,
+    };
+    const { response } = await (window
+      ? deps.dialog.showMessageBox(window, boxOptions)
+      : deps.dialog.showMessageBox(boxOptions));
+    return action && response === 0 ? 'action' : null;
   };
 
   // Runs a command, showing its failure: core's message for a core error, else a generic one,
@@ -384,7 +444,75 @@ export function createMenuActions(deps: MenuActionDeps): MenuActions {
     }),
 
     showLogFile: () => deps.showItemInFolder(deps.logFilePath()),
+
+    // What the check found, in a dialog, as the menu has no other place to say it. An update
+    // that is downloading says so and no more: the window tells the user when it is ready.
+    checkForUpdates: guard('checkForUpdates', async () => {
+      if (!deps.updates) return;
+      const { progress, currentVersion } = await deps.updates.check();
+      const choice = await ask(updateMessage(progress, currentVersion));
+      if (choice === null) return;
+      if (progress.status === 'ready') await deps.updates.install();
+      else await deps.updates.openDownloadPage();
+    }),
+
+    showLicenses: guard('showLicenses', async () => {
+      if (!deps.licensesPath || !deps.openPath) return;
+      const failure = await deps.openPath(deps.licensesPath);
+      if (failure !== '') throw new Error('The licences file could not be opened');
+    }),
   };
+}
+
+// what Check for Updates… says for each outcome; `action` is the button that acts on it
+interface UpdateMessage {
+  message: string;
+  detail?: string;
+  action?: string;
+}
+
+export function updateMessage(progress: UpdateProgress, currentVersion: string): UpdateMessage {
+  switch (progress.status) {
+    case 'ready':
+      return {
+        message: `DevBrain ${progress.version} is ready to install`,
+        detail: 'Restart DevBrain to update. It also installs the next time you quit.',
+        action: 'Restart',
+      };
+    case 'downloading':
+      return {
+        message: `DevBrain ${progress.version} is downloading`,
+        detail: 'DevBrain will tell you when it is ready to install.',
+      };
+    case 'available':
+      return {
+        message: `DevBrain ${progress.version} is available`,
+        detail: `You have ${currentVersion}. This copy doesn't update itself: download the new version from the website.`,
+        action: 'Download',
+      };
+    case 'failed':
+      if (progress.reason === 'offline') {
+        return {
+          message: 'Couldn’t check for updates',
+          detail: 'There is no internet connection.',
+        };
+      }
+      return progress.version !== null
+        ? {
+            message: `DevBrain ${progress.version} couldn’t be installed`,
+            detail: 'You can download it from the website instead. The log file has the details.',
+            action: 'Download',
+          }
+        : {
+            message: 'Couldn’t check for updates',
+            detail: 'Try again later. The log file has the details.',
+          };
+    default:
+      return {
+        message: 'DevBrain is up to date',
+        detail: `${currentVersion} is the latest version.`,
+      };
+  }
 }
 
 // --- Installing -----------------------------------------------------------
@@ -394,6 +522,7 @@ export interface AppMenuDeps {
   platform: NodeJS.Platform;
   appName: string;
   isPackaged: boolean;
+  canUpdate?: boolean;
   devBrain: Pick<DevBrain, 'currentWorkspace' | 'workspaces'> | null;
   actions: MenuActions;
 }
@@ -411,6 +540,7 @@ export function installAppMenu(deps: AppMenuDeps): () => void {
         platform: deps.platform,
         appName: deps.appName,
         isPackaged: deps.isPackaged,
+        canUpdate: deps.canUpdate,
         actions: deps.actions,
         state: {
           devBrainLoaded: devBrain !== null,
