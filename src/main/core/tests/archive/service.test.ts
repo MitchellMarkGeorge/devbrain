@@ -88,6 +88,26 @@ describe('ArchiveService — onChange', () => {
     ]);
   });
 
+  // a subtask's project is its own: it may be in none, or another
+  it('takes the subtasks of a project’s tasks to the trash and back, whatever their project', () => {
+    const project = projects.createProject({ title: 'P' });
+    const parent = tasks.createTask({ title: 'Parent', projectId: project.id });
+    const child = tasks.createSubtask(parent.id, { title: 'Child', projectId: null });
+
+    archive.archiveProject(project.id);
+    expect(tasks.getById(child.id, { includeArchived: true }).archivedAt).toEqual(
+      tasks.getById(parent.id, { includeArchived: true }).archivedAt,
+    );
+
+    archive.restoreProject(project.id);
+    expect(tasks.getById(parent.id).archivedAt).toBeNull();
+    expect(tasks.getById(child.id).archivedAt).toBeNull();
+
+    // and nothing is left behind to keep the parent in the trash
+    archive.archiveProject(project.id);
+    expect(() => tasks.deleteTask(parent.id)).not.toThrow();
+  });
+
   it('archiving and restoring a project sends its tasks and notes', async () => {
     const project = projects.createProject({ title: 'Apollo', dueDate: TOMORROW });
     const task = tasks.createTask({

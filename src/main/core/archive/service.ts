@@ -765,17 +765,29 @@ function planArchive(
   tx: Db,
   { taskIds, projectIds }: Pick<TrashSelection, 'taskIds' | 'projectIds'>,
 ): ArchivePlan {
-  const taskConditions = [
-    taskIds.length > 0 ? inArray(tasks.id, subtreeOfAll(taskIds)) : undefined,
-    projectIds.length > 0 ? inArray(tasks.projectId, jsonList(projectIds)) : undefined,
-  ].filter((condition) => condition !== undefined);
-  if (taskConditions.length === 0) return { tasks: [], notes: [] };
-  const cascadedTasks = tx
-    .select({ id: tasks.id, title: tasks.title, status: tasks.status })
-    .from(tasks)
-    .where(and(or(...taskConditions), isNull(tasks.archivedAt)))
-    .orderBy(tasks.title)
-    .all();
+  // A project's tasks go with their subtasks, as a task does: a subtask's project is its own, so
+  // one may be in another project or none, and left behind it would stay live under a parent in
+  // the trash, which could then never be deleted.
+  const inProjects =
+    projectIds.length === 0
+      ? []
+      : tx
+          .select({ id: tasks.id })
+          .from(tasks)
+          .where(and(inArray(tasks.projectId, jsonList(projectIds)), isNull(tasks.archivedAt)))
+          .all()
+          .map((task) => task.id);
+  const roots = [...taskIds, ...inProjects];
+  if (roots.length === 0 && projectIds.length === 0) return { tasks: [], notes: [] };
+  const cascadedTasks =
+    roots.length === 0
+      ? []
+      : tx
+          .select({ id: tasks.id, title: tasks.title, status: tasks.status })
+          .from(tasks)
+          .where(and(inArray(tasks.id, subtreeOfAll(roots)), isNull(tasks.archivedAt)))
+          .orderBy(tasks.title)
+          .all();
 
   const taskIdsStamped = cascadedTasks.map((task) => task.id);
   const noteConditions = [
@@ -868,13 +880,23 @@ function restoreProjectTrashedWith(
   projectId: ProjectId,
   trashedAt: Date,
 ): { taskIds: TaskId[]; noteIds: NoteId[] } {
-  const taskIds = tx
-    .update(tasks)
-    .set({ archivedAt: null })
+  // with the subtasks that went with them, whatever project those are in (planArchive)
+  const inProject = tx
+    .select({ id: tasks.id })
+    .from(tasks)
     .where(and(eq(tasks.projectId, projectId), eq(tasks.archivedAt, trashedAt)))
-    .returning({ id: tasks.id })
     .all()
     .map(({ id }) => id);
+  const taskIds =
+    inProject.length === 0
+      ? []
+      : tx
+          .update(tasks)
+          .set({ archivedAt: null })
+          .where(and(inArray(tasks.id, subtreeOfAll(inProject)), eq(tasks.archivedAt, trashedAt)))
+          .returning({ id: tasks.id })
+          .all()
+          .map(({ id }) => id);
   const noteIds = tx
     .update(notes)
     .set({ archivedAt: null })
