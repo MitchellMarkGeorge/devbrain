@@ -20,7 +20,7 @@ import {
 import { projects } from '@main/db/schema/projects';
 import { externalLinks } from '@main/db/schema/integrations';
 import { notes } from '@main/db/schema/notes';
-import type { Db } from '../shared/db';
+import { jsonList, type Db } from '../shared/db';
 import { AlreadyArchivedError, NotArchivedError, NotFoundError } from '../shared/errors';
 import { keyset, PageOptions } from '../shared/pagination';
 import {
@@ -108,7 +108,7 @@ export class ArchiveService {
         tx
           .select({ id: tasks.id, archivedAt: tasks.archivedAt })
           .from(tasks)
-          .where(inArray(tasks.id, uniqueIds))
+          .where(inArray(tasks.id, jsonList(uniqueIds)))
           .all()
           .map((row) => [row.id, row]),
       );
@@ -302,9 +302,12 @@ export class ArchiveService {
         const trashed = tx
           .select({ id: projects.id, archivedAt: projects.archivedAt })
           .from(projects)
-          .where(inArray(projects.id, projectIds))
+          .where(inArray(projects.id, jsonList(projectIds)))
           .all();
-        tx.update(projects).set({ archivedAt: null }).where(inArray(projects.id, projectIds)).run();
+        tx.update(projects)
+          .set({ archivedAt: null })
+          .where(inArray(projects.id, jsonList(projectIds)))
+          .run();
         for (const project of trashed) {
           const restored = restoreProjectTrashedWith(tx, project.id, project.archivedAt!);
           projectTaskIds.push(...restored.taskIds);
@@ -336,7 +339,7 @@ export class ArchiveService {
           : tx
               .update(notes)
               .set({ archivedAt: null })
-              .where(and(inArray(notes.id, noteIds), isNotNull(notes.archivedAt)))
+              .where(and(inArray(notes.id, jsonList(noteIds)), isNotNull(notes.archivedAt)))
               .returning({ id: notes.id })
               .all()
               .map(({ id }) => id);
@@ -441,7 +444,7 @@ export class ArchiveService {
     const archived = tx
       .select({ id: tasks.id, kept: sql<number>`${tasks.id} in ${mustStay}` })
       .from(tasks)
-      .where(and(isNotNull(tasks.archivedAt), only && inArray(tasks.id, only)))
+      .where(and(isNotNull(tasks.archivedAt), only && inArray(tasks.id, jsonList(only))))
       .all();
     const chosen = archived.filter((row) => !row.kept).map((row) => row.id);
     const keptIds = archived.filter((row) => row.kept).map((row) => row.id);
@@ -459,10 +462,12 @@ export class ArchiveService {
     const unlinkedNoteIds = tx
       .select({ id: notes.id })
       .from(notes)
-      .where(and(inArray(notes.linkedTaskId, ids), isNull(notes.archivedAt)))
+      .where(and(inArray(notes.linkedTaskId, jsonList(ids)), isNull(notes.archivedAt)))
       .all()
       .map((row) => row.id);
-    tx.delete(tasks).where(inArray(tasks.id, ids)).run();
+    tx.delete(tasks)
+      .where(inArray(tasks.id, jsonList(ids)))
+      .run();
     return { ids, keptIds, unlinkedNoteIds };
   }
 
@@ -485,7 +490,7 @@ export class ArchiveService {
         and(
           isNotNull(projects.archivedAt),
           not(hasLinkInState('project', projects.id, LinkState.SYNCED)),
-          only && inArray(projects.id, only),
+          only && inArray(projects.id, jsonList(only)),
         ),
       )
       .all()
@@ -496,16 +501,18 @@ export class ArchiveService {
     const unlinkedTaskIds = tx
       .select({ id: tasks.id })
       .from(tasks)
-      .where(inArray(tasks.projectId, ids))
+      .where(inArray(tasks.projectId, jsonList(ids)))
       .all()
       .map((row) => row.id);
     const unlinkedNoteIds = tx
       .select({ id: notes.id })
       .from(notes)
-      .where(and(inArray(notes.projectId, ids), isNull(notes.archivedAt)))
+      .where(and(inArray(notes.projectId, jsonList(ids)), isNull(notes.archivedAt)))
       .all()
       .map((row) => row.id);
-    tx.delete(projects).where(inArray(projects.id, ids)).run();
+    tx.delete(projects)
+      .where(inArray(projects.id, jsonList(ids)))
+      .run();
     return { ids, unlinkedTaskIds, unlinkedNoteIds };
   }
 
@@ -520,7 +527,7 @@ export class ArchiveService {
     const archived = tx
       .select({ id: notes.id, linkedTaskId: notes.linkedTaskId })
       .from(notes)
-      .where(and(isNotNull(notes.archivedAt), only && inArray(notes.id, only)))
+      .where(and(isNotNull(notes.archivedAt), only && inArray(notes.id, jsonList(only))))
       .all();
     const ids = archived.map((row) => row.id);
     if (ids.length === 0) return { ids, unlinkedTaskIds: [] };
@@ -529,12 +536,14 @@ export class ArchiveService {
     const madeFromThem = tx
       .select({ id: tasks.id })
       .from(tasks)
-      .where(inArray(tasks.linkedNoteId, ids))
+      .where(inArray(tasks.linkedNoteId, jsonList(ids)))
       .all()
       .map((row) => row.id);
     // a deleted task's notes lost their link with it, so these are tasks that are left
     const theirTasks = archived.flatMap((row) => row.linkedTaskId ?? []);
-    tx.delete(notes).where(inArray(notes.id, ids)).run();
+    tx.delete(notes)
+      .where(inArray(notes.id, jsonList(ids)))
+      .run();
     return { ids, unlinkedTaskIds: [...new Set([...madeFromThem, ...theirTasks])] };
   }
 
@@ -614,7 +623,7 @@ export class ArchiveService {
             .select({ id: tasks.id, status: tasks.status, project })
             .from(tasks)
             .leftJoin(projects, eq(tasks.projectId, projects.id))
-            .where(inArray(tasks.id, taskIds))
+            .where(inArray(tasks.id, jsonList(taskIds)))
             .all()
       ).map((row) => [row.id, { status: row.status, project: row.project }]),
     );
@@ -626,7 +635,7 @@ export class ArchiveService {
         : this.db
             .select({ id: projects.id, status: projects.status, color: projects.color })
             .from(projects)
-            .where(inArray(projects.id, projectIds))
+            .where(inArray(projects.id, jsonList(projectIds)))
             .all()
       ).map((row) => [row.id, row]),
     );
@@ -639,7 +648,7 @@ export class ArchiveService {
             .select({ id: notes.id, preview: notes.preview, project })
             .from(notes)
             .leftJoin(projects, eq(notes.projectId, projects.id))
-            .where(inArray(notes.id, noteIds))
+            .where(inArray(notes.id, jsonList(noteIds)))
             .all()
       ).map((row) => [row.id, { preview: row.preview, project: row.project }]),
     );
@@ -758,7 +767,7 @@ function planArchive(
 ): ArchivePlan {
   const taskConditions = [
     taskIds.length > 0 ? inArray(tasks.id, subtreeOfAll(taskIds)) : undefined,
-    projectIds.length > 0 ? inArray(tasks.projectId, projectIds) : undefined,
+    projectIds.length > 0 ? inArray(tasks.projectId, jsonList(projectIds)) : undefined,
   ].filter((condition) => condition !== undefined);
   if (taskConditions.length === 0) return { tasks: [], notes: [] };
   const cascadedTasks = tx
@@ -770,8 +779,8 @@ function planArchive(
 
   const taskIdsStamped = cascadedTasks.map((task) => task.id);
   const noteConditions = [
-    taskIdsStamped.length > 0 ? inArray(notes.linkedTaskId, taskIdsStamped) : undefined,
-    projectIds.length > 0 ? inArray(notes.projectId, projectIds) : undefined,
+    taskIdsStamped.length > 0 ? inArray(notes.linkedTaskId, jsonList(taskIdsStamped)) : undefined,
+    projectIds.length > 0 ? inArray(notes.projectId, jsonList(projectIds)) : undefined,
   ].filter((condition) => condition !== undefined);
   const cascadedNotes =
     noteConditions.length === 0
@@ -802,11 +811,14 @@ function applyArchivePlan(
       : tx
           .update(tasks)
           .set({ archivedAt: now })
-          .where(inArray(tasks.id, taskIds))
+          .where(inArray(tasks.id, jsonList(taskIds)))
           .returning()
           .all();
   if (noteIds.length > 0) {
-    tx.update(notes).set({ archivedAt: now }).where(inArray(notes.id, noteIds)).run();
+    tx.update(notes)
+      .set({ archivedAt: now })
+      .where(inArray(notes.id, jsonList(noteIds)))
+      .run();
   }
   return { tasks: stamped, ids: { taskIds, noteIds } };
 }
@@ -836,7 +848,9 @@ function restoreTaskTrashedWith(
       : tx
           .update(notes)
           .set({ archivedAt: null })
-          .where(and(inArray(notes.linkedTaskId, taskIds), eq(notes.archivedAt, trashedAt)))
+          .where(
+            and(inArray(notes.linkedTaskId, jsonList(taskIds)), eq(notes.archivedAt, trashedAt)),
+          )
           .returning({ id: notes.id })
           .all()
           .map(({ id }) => id);
@@ -868,7 +882,7 @@ function restoreProjectTrashedWith(
       and(
         eq(notes.archivedAt, trashedAt),
         taskIds.length > 0
-          ? or(eq(notes.projectId, projectId), inArray(notes.linkedTaskId, taskIds))
+          ? or(eq(notes.projectId, projectId), inArray(notes.linkedTaskId, jsonList(taskIds)))
           : eq(notes.projectId, projectId),
       ),
     )
@@ -887,8 +901,8 @@ function restoreProjectTrashedWith(
  */
 function detachRemovedLinks(tx: Db, taskIds: TaskId[], projectIds: ProjectId[]): void {
   const rows = [
-    taskIds.length > 0 ? inArray(externalLinks.taskId, taskIds) : undefined,
-    projectIds.length > 0 ? inArray(externalLinks.projectId, projectIds) : undefined,
+    taskIds.length > 0 ? inArray(externalLinks.taskId, jsonList(taskIds)) : undefined,
+    projectIds.length > 0 ? inArray(externalLinks.projectId, jsonList(projectIds)) : undefined,
   ].filter((condition) => condition !== undefined);
   if (rows.length === 0) return;
   tx.update(externalLinks)

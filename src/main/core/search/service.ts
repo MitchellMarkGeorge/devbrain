@@ -37,6 +37,7 @@ import { overridesBetween, withEventDetails } from '../events/service';
 import { linkedMeetings, meetingsIn, withoutLinked } from '../events/meetings';
 import type { EventRow } from '../events/model';
 import { meetingRange } from '@common/occurrences';
+import { jsonList } from '../shared/db';
 
 // rows per INSERT when writing many entries at once: five bound values each, well under SQLite's
 // limit on variables in one statement
@@ -366,13 +367,16 @@ export class SearchService {
    */
   async indexNoteFiles(ids: NoteId[]): Promise<NoteId[]> {
     if (ids.length === 0) return [];
-    return this.withNoteFiles(inArray(notes.id, ids), ({ bodies, unreadable, written }) => {
-      const current = this.activeNotes(inArray(notes.id, [...bodies.keys()]));
-      this.upsertIndexBatch(
-        current.filter(({ id }) => !written.has(id)).map((note) => noteEntity(note, bodies)),
-      );
-      return unreadable;
-    });
+    return this.withNoteFiles(
+      inArray(notes.id, jsonList(ids)),
+      ({ bodies, unreadable, written }) => {
+        const current = this.activeNotes(inArray(notes.id, jsonList([...bodies.keys()])));
+        this.upsertIndexBatch(
+          current.filter(({ id }) => !written.has(id)).map((note) => noteEntity(note, bodies)),
+        );
+        return unreadable;
+      },
+    );
   }
 
   /**
@@ -410,16 +414,15 @@ export class SearchService {
             .where(not(hasLinkInState('event', events.id, LinkState.REMOVED)))
             .all(),
         ).indexed.map((event) => eventEntity(event)),
-        ...this.activeNotes(inArray(notes.id, [...bodies.keys()]))
+        ...this.activeNotes(inArray(notes.id, jsonList([...bodies.keys()])))
           .filter(({ id }) => !written.has(id))
           .map((note) => noteEntity(note, bodies)),
       ];
 
-      const kept = [...written].map((id) => sql`${id}`);
       this.db.run(
-        kept.length === 0
+        written.size === 0
           ? sql`DELETE FROM search_index`
-          : sql`DELETE FROM search_index WHERE entity_id NOT IN (${sql.join(kept, sql.raw(', '))})`,
+          : sql`DELETE FROM search_index WHERE entity_id NOT IN ${jsonList([...written])}`,
       );
       for (let i = 0; i < entities.length; i += INSERT_CHUNK) {
         this.db.run(insertQuery(entities.slice(i, i + INSERT_CHUNK)));
@@ -526,11 +529,8 @@ export class SearchService {
   removeFromIndex(entityIds: IndexEntity['entityId'][]): void {
     if (entityIds.length === 0) return;
 
-    const ids = sql.join(
-      entityIds.map((entityId) => sql`${entityId}`),
-      sql.raw(', '),
-    );
-    this.db.run(sql`DELETE FROM search_index WHERE entity_id IN (${ids})`);
+    // one parameter however many ids: a whole trash, or every item of an account, may go at once
+    this.db.run(sql`DELETE FROM search_index WHERE entity_id IN ${jsonList(entityIds)}`);
   }
 
   // changes an entry's title and keeps its body; an entity with no entry is ignored
@@ -662,15 +662,15 @@ export class SearchService {
     // uuidv7s (see @common/ids), so they're globally unique across every
     // entity type already, the same guarantee the rest of the schema relies
     // on — no need to also filter on entity_type here.
-    const entityIds = sql.join(
-      entities.map(({ entityId }) => sql`${entityId}`),
-      sql.raw(', '),
-    );
-    const deleteQuery = sql`DELETE FROM search_index WHERE entity_id IN (${entityIds})`;
+    const entityIds = jsonList(entities.map(({ entityId }) => entityId));
+    const deleteQuery = sql`DELETE FROM search_index WHERE entity_id IN ${entityIds}`;
 
     this.db.transaction((tx) => {
       tx.run(deleteQuery);
-      tx.run(insertQuery(entities));
+      // five bound values a row: chunked, as a restore may index a whole project's tasks at once
+      for (let i = 0; i < entities.length; i += INSERT_CHUNK) {
+        tx.run(insertQuery(entities.slice(i, i + INSERT_CHUNK)));
+      }
     });
   }
 }

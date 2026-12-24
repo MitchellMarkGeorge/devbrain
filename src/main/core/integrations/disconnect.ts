@@ -9,7 +9,7 @@ import { and, eq, exists, inArray, isNotNull, notExists, notInArray, or, sql } f
 import { type DisconnectCounts, type EntityCounts, LinkState, SyncEntityType } from '@common/types';
 import { KEPT_BY_DISCONNECT } from './schema';
 import { isLinked } from '../events/refs';
-import type { Db } from '../shared/db';
+import { jsonList, type Db } from '../shared/db';
 
 // What a disconnect does to an integration's mirrored rows. IntegrationService.previewDisconnect
 // and disconnect both go through planDisconnect, so what the dialog states is what happens.
@@ -168,21 +168,32 @@ export function applyDisconnect(tx: Db, plan: DisconnectPlan): SyncEntityType[] 
   if (taskIds.length > 0) {
     tx.update(tasks)
       .set({ parentTaskId: null })
-      .where(and(inArray(tasks.parentTaskId, taskIds), notInArray(tasks.id, taskIds)))
+      .where(
+        and(
+          inArray(tasks.parentTaskId, jsonList(taskIds)),
+          notInArray(tasks.id, jsonList(taskIds)),
+        ),
+      )
       .run();
   }
 
   // 2. a deleted project holds no task that is kept, so nothing of the user's loses its project
   if (taskIds.length > 0) {
-    tx.delete(tasks).where(inArray(tasks.id, taskIds)).run();
+    tx.delete(tasks)
+      .where(inArray(tasks.id, jsonList(taskIds)))
+      .run();
     changed.add(SyncEntityType.TASK);
   }
   if (projectIds.length > 0) {
-    tx.delete(projects).where(inArray(projects.id, projectIds)).run();
+    tx.delete(projects)
+      .where(inArray(projects.id, jsonList(projectIds)))
+      .run();
     changed.add(SyncEntityType.PROJECT);
   }
   if (eventIds.length > 0) {
-    tx.delete(events).where(inArray(events.id, eventIds)).run();
+    tx.delete(events)
+      .where(inArray(events.id, jsonList(eventIds)))
+      .run();
     changed.add(SyncEntityType.EVENT);
   }
 

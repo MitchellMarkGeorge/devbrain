@@ -1642,6 +1642,36 @@ describe('SyncWriter events — removal', () => {
   });
 });
 
+// SQLite refuses a statement with more than 32,766 bound parameters. A deselected calendar's
+// clean-up runs with the first page of every run, so failing on it stopped the account syncing.
+describe('SyncWriter events — past SQLite’s parameter limit', () => {
+  const MANY = 33_000;
+  function seed() {
+    const items = Array.from({ length: MANY }, () => event());
+    for (let i = 0; i < MANY; i += 500) {
+      writer.applyEventPage(sourceId, calendarId, page({ events: items.slice(i, i + 500) }));
+    }
+    expect(count(eventsTable)).toBe(MANY);
+  }
+
+  it('removes the events of a deselected calendar', () => {
+    seed();
+    writer.removeCalendarEvents(sourceId, calendarId);
+    expect(count(eventsTable)).toBe(0);
+  }, 240_000);
+
+  it('sweeps the events a full pass no longer lists', () => {
+    seed();
+    const startedAt = new Date(Date.now() + 60_000);
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({ fullPass: { startedAt, from: new Date('2026-09-01T00:00:00Z'), last: true } }),
+    );
+    expect(count(eventsTable)).toBe(0);
+  }, 240_000);
+});
+
 describe('SyncWriter events — removeCalendarEvents', () => {
   it("removes one calendar's events by the removal rule, and forgets what was parked for it", async () => {
     const lunch = event({ title: 'Lunch' });

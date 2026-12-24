@@ -34,6 +34,7 @@ import {
   WorkspaceDataMissingError,
   WorkspaceMigrationError,
 } from '../shared/errors';
+import { jsonList } from '../shared/db';
 import { errorClass } from '../shared/logger';
 import { inArray } from 'drizzle-orm';
 import { tasks } from '@main/db/schema/tasks';
@@ -247,11 +248,21 @@ export class Workspace {
     // sent inside the restore's transaction, on the same connection, so the rows read here are the
     // restored ones
     if (taskIds.length > 0) {
-      this.search.indexTasks(this.db.select().from(tasks).where(inArray(tasks.id, taskIds)).all());
+      this.search.indexTasks(
+        this.db
+          .select()
+          .from(tasks)
+          .where(inArray(tasks.id, jsonList(taskIds)))
+          .all(),
+      );
     }
     if (projectIds.length > 0) {
       this.search.indexProjects(
-        this.db.select().from(projects).where(inArray(projects.id, projectIds)).all(),
+        this.db
+          .select()
+          .from(projects)
+          .where(inArray(projects.id, jsonList(projectIds)))
+          .all(),
       );
     }
     // a restore has no note content in hand, so notes are read from their files after it commits;

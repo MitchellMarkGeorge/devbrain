@@ -71,7 +71,7 @@ import {
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { linkColumns, linkFilter } from '../events/refs';
 import { assertNotTrashed, assertRowNotTrashed } from '../shared/trash';
-import type { Db } from '../shared/db';
+import { jsonList, type Db } from '../shared/db';
 
 // the columns a new task is inserted with; the database fills in its id (unless given) and stamps
 type NewTaskValues = Pick<
@@ -243,7 +243,7 @@ export class TaskService {
   }
 
   getByIds(ids: TaskId[]): Task[] {
-    return withExternalRefs(this.db, this.activeTasks(inArray(tasks.id, ids)).all());
+    return withExternalRefs(this.db, this.activeTasks(inArray(tasks.id, jsonList(ids))).all());
   }
 
   // the task's row with its provider ref, for the checks before a write: what they read, without
@@ -581,7 +581,11 @@ export class TaskService {
     return this.db.transaction((tx) => {
       const existing = withExternalRefs(
         tx,
-        tx.select().from(tasks).where(inArray(tasks.id, uniqueIds)).all(),
+        tx
+          .select()
+          .from(tasks)
+          .where(inArray(tasks.id, jsonList(uniqueIds)))
+          .all(),
       );
       const byId = new Map(existing.map((task) => [task.id, task]));
       for (const id of uniqueIds) {
@@ -602,7 +606,7 @@ export class TaskService {
       const rows = tx
         .update(tasks)
         .set(values)
-        .where(inArray(tasks.id, uniqueIds))
+        .where(inArray(tasks.id, jsonList(uniqueIds)))
         .returning()
         .all();
       const updatedById = new Map(rows.map((row) => [row.id, row]));
@@ -773,7 +777,7 @@ export class TaskService {
         movedRows = tx
           .update(tasks)
           .set({ parentTaskId: null })
-          .where(inArray(tasks.id, childIds))
+          .where(inArray(tasks.id, jsonList(childIds)))
           .returning()
           .all();
       }
@@ -939,11 +943,13 @@ export class TaskService {
       const unlinkedNoteIds = tx
         .select({ id: notes.id })
         .from(notes)
-        .where(inArray(notes.linkedTaskId, taskIds))
+        .where(inArray(notes.linkedTaskId, jsonList(taskIds)))
         .all()
         .map((row) => row.id);
 
-      tx.delete(tasks).where(inArray(tasks.id, taskIds)).run();
+      tx.delete(tasks)
+        .where(inArray(tasks.id, jsonList(taskIds)))
+        .run();
 
       const result: TaskDeleteResult = { taskIds, unlinkedNoteIds };
       this.changes.emit({ type: 'deleted', ...result });
