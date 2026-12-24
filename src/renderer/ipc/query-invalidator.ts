@@ -65,9 +65,10 @@ export const ENTITIES_READ_BY_ROUTE: {
   timeBlocks: ['timeBlock', 'task'],
   // a disconnect turns its calendars into local ones
   calendars: ['calendar', 'externalSource'],
-  favorites: ['task', 'project', 'note', 'event'],
+  // an event's row is drawn in its calendar's colour, as search's and a mention's are
+  favorites: ['task', 'project', 'note', 'event', 'calendar'],
   // titles come from the entities, so an edit or archive changes the list too
-  recents: ['recent', 'task', 'project', 'note', 'event'],
+  recents: ['recent', 'task', 'project', 'note', 'event', 'calendar'],
   archive: ['task', 'project', 'note'],
   // each match is its entity as its list returns it: a task or note row shows its links
   search: ['task', 'project', 'note', 'event', 'calendar'],
