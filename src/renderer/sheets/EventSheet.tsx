@@ -386,7 +386,9 @@ function EventSheetBody({
     (useQuery(mentionsQuery(eventRef.eventId, eventRef.originalStart)).data?.length ?? 0) > 0;
   // a location or meeting link being added from "+ Add": its field opens, focused, among the pills
   const [adding, setAdding] = useState<'location' | 'meeting' | null>(null);
-  const hasLocation = event.location !== null || fields.location !== '';
+  // an emptied location is saved as "", not null: it is none all the same, or its empty field
+  // stayed for good and "Add" no longer offered it
+  const hasLocation = (event.location ?? '') !== '' || fields.location !== '';
   const hasMeeting = event.meetingUrl !== null || fields.meetingUrl !== '';
   const addItems = readOnly
     ? []
