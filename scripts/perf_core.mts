@@ -446,6 +446,31 @@ async function main() {
     w.tasks.updateStatus(ids.tasks[0] as never, 2);
   });
   report('tasks.updateStatus (x2)', single);
+  // the trash: 200 tasks trashed and restored, then the project with the most tasks, with them
+  const trashTasks = await time(1, async () => {
+    w.archive.archiveTasks(ids.tasks as never);
+  }).catch((error) => ({ failed: (error as Error).message }));
+  report('archive.archiveTasks: 200 tasks', trashTasks as never);
+  const restoreTasks = await time(1, async () => {
+    w.archive.restoreMany({ taskIds: ids.tasks as never, projectIds: [], noteIds: [] });
+    await w.search.whenIdle();
+  }).catch((error) => ({ failed: (error as Error).message }));
+  report('archive.restoreMany: those 200 tasks', restoreTasks as never);
+  const projectTasks = (
+    sqlite
+      .prepare(`SELECT count(*) AS n FROM tasks WHERE project_id = ? AND archived_at IS NULL`)
+      .get(ids.project) as { n: number }
+  ).n;
+  const trashProject = await time(1, async () => {
+    w.archive.archiveProject(ids.project as never);
+  }).catch((error) => ({ failed: (error as Error).message }));
+  report(`archive.archiveProject: a project of ${projectTasks} tasks`, trashProject as never);
+  const restoreProject = await time(1, async () => {
+    w.archive.restoreProject(ids.project as never);
+    await w.search.whenIdle();
+  }).catch((error) => ({ failed: (error as Error).message }));
+  report('archive.restoreProject: it and its tasks', restoreProject as never);
+
   // put the rows back as they were (the search entries the writes replaced hold the same text)
   const restore = sqlite.prepare(`UPDATE tasks SET status = ?, completed_at = ? WHERE id = ?`);
   sqlite.transaction(() => {
