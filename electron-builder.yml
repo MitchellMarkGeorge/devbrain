@@ -138,6 +138,8 @@ nsis:
   # uninstalling removes the app, never what the user made: the DevBrain folder is in their home
   # folder, and the app's own data folder (window size, logs) stays too
   deleteAppDataOnUninstall: false
+  # the helper that asks for administrator rights is for per-machine installs, which this isn't
+  packElevateHelper: false
 
 linux:
   target:

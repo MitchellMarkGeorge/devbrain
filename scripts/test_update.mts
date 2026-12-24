@@ -62,7 +62,12 @@ let failed = false;
 
 // the release host: the newer version's files, as GitHub would serve a release's
 const served = path.join(work, 'served');
+// the ids the app's requests carried: electron-updater's per-copy id, which DevBrain replaces
+// with one value for every copy (ANONYMOUS_HEADERS in src/main/runtime/updates/electron.ts)
+const stagingIds = new Set<string>();
 const server = createServer((request, response) => {
+  const stagingId = request.headers['x-user-staging-id'];
+  if (typeof stagingId === 'string') stagingIds.add(stagingId);
   const file = path.join(
     served,
     path.basename(decodeURIComponent(request.url ?? '').split('?')[0]),
@@ -217,6 +222,10 @@ try {
   check(true, `it found ${NEW}, downloaded it and verified it`);
   await window.getByText(`DevBrain ${NEW} is ready`).waitFor();
   check(true, 'it said so in a toast');
+  check(
+    [...stagingIds].join() === '00000000-0000-0000-0000-000000000000',
+    'its requests carried nothing that tells this copy from another',
+  );
 
   await window.getByRole('button', { name: 'Restart to update' }).click();
   await Promise.race([exited, sleep(30_000)]);

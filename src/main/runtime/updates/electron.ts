@@ -26,6 +26,13 @@ export function updateMode({ isPackaged, platform, appImage }: UpdateModeOptions
   return appImage ? 'install' : 'notify';
 }
 
+// electron-updater adds a header to every request with an id it makes up once per installed copy
+// and keeps (`x-user-staging-id`, for rolling a release out to a share of copies, which DevBrain
+// doesn't do). It would let the release host tell one copy's checks from another's, so every copy
+// sends the same value in its place: a request says the version asked for and nothing about who
+// asks (website/src/pages/privacy.md).
+export const ANONYMOUS_HEADERS = { 'x-user-staging-id': '00000000-0000-0000-0000-000000000000' };
+
 // the part of electron-updater's logger interface it calls
 export interface UpdaterLogger {
   info(message?: unknown): void;
@@ -64,6 +71,7 @@ export async function createElectronUpdater(
   updater.autoDownload = false;
   updater.autoInstallOnAppQuit = mode === 'install';
   updater.allowDowngrade = false;
+  updater.requestHeaders = ANONYMOUS_HEADERS;
   // electron-updater rejects the promises and emits `error` as well; unheard, Node would throw it
   updater.on('error', () => {});
   return adaptUpdater(updater);

@@ -127,7 +127,9 @@ jobs:
           name: dist
           path: dist
 
-  # Packages the Linux AppImage. macOS and Windows aren't built here (docs/releasing.md).
+  # Packages the Linux installers and starts the packaged app, so a change that breaks the package
+  # (a new external dependency missing from electron-builder.yml's files) fails here. macOS and
+  # Windows are built by the Release workflow (docs/releasing.md).
   package_linux:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -146,8 +148,15 @@ jobs:
           key: electron-builder-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
           restore-keys: |
             electron-builder-${{ runner.os }}-${{ runner.arch }}-
-      - name: Package the AppImage
+      - name: Package the AppImage and the .deb
         run: npm run compile
+      - name: Check the packaged app starts
+        run: |
+          # Chromium's sandbox, as a non-root user: its helper must be setuid root
+          sandbox=release/linux-unpacked/chrome-sandbox
+          sudo chown root:root "$sandbox" && sudo chmod 4755 "$sandbox"
+          command -v xvfb-run || (sudo apt-get update && sudo apt-get install -y xvfb)
+          xvfb-run -a npm run smoke:packaged
       # the AppImage alone: release/ also holds linux-unpacked, the same app unpacked
       - name: Collect the AppImage
         run: mkdir -p artifacts && cp release/*.AppImage artifacts/
