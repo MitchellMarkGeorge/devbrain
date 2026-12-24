@@ -61,7 +61,7 @@
   gap: var(--space-0-5) var(--space-2);
   padding: var(--space-1) var(--space-2-5) 0;
 }
-/* where focus starts when the dialog opens with a pointer: no ring, as nothing was chosen */
+/* where focus starts when the dialog opens: no ring, as nothing was chosen */
 .head:focus {
   outline: none;
 }

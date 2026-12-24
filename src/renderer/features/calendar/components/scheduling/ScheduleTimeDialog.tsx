@@ -56,11 +56,8 @@ export interface ScheduleTimeDialogProps extends ModalProps {
  * close it: every change was made as it happened.
  */
 export function ScheduleTimeDialog({ taskId, day, ...modal }: ScheduleTimeDialogProps) {
-  // opened from the keyboard (↵ on the pill, the menu item or Schedule, its focus ring showing):
-  // focus starts on the next free hour, so ↵ again schedules it. Opened with a pointer, on the
-  // task's heading, so nothing in the column shows its × or a ring
-  const [fromKeyboard] = useState(() => openedFromKeyboard());
-  const firstFree = useRef<HTMLButtonElement>(null);
+  // focus starts on the task's heading, however it was opened: nothing in the column shows its × or
+  // a ring, and a second ↵ schedules nothing. Tab goes on to its times and the free hours
   const head = useRef<HTMLDivElement>(null);
   return (
     <Dialog {...modal}>
@@ -68,10 +65,10 @@ export function ScheduleTimeDialog({ taskId, day, ...modal }: ScheduleTimeDialog
         className={styles.dialog}
         aria-label="Schedule time"
         data-testid="schedule-time"
-        initialFocus={() => (fromKeyboard ? (firstFree.current ?? true) : head.current)}
+        initialFocus={head}
       >
         <KeyScope name="dialog">
-          <ScheduleTime taskId={taskId} day={day} firstFree={firstFree} head={head} />
+          <ScheduleTime taskId={taskId} day={day} head={head} />
         </KeyScope>
       </DialogContent>
     </Dialog>
@@ -81,27 +78,14 @@ export function ScheduleTimeDialog({ taskId, day, ...modal }: ScheduleTimeDialog
 /** Under this window width the dialog (the window less 32px) is under 1,000px: Monday to Friday. */
 const WORK_WEEK_BELOW = 1032;
 
-/** Whether what had focus as the dialog opened shows its keyboard focus ring. */
-function openedFromKeyboard(): boolean {
-  try {
-    return document.activeElement?.matches(':focus-visible') ?? false;
-  } catch {
-    // a browser that can't tell
-    return false;
-  }
-}
-
 function ScheduleTime({
   taskId,
   day,
-  firstFree,
   head,
 }: {
   taskId: TaskId;
   day?: Date;
-  /** the first free hour's row, where focus starts when opened from the keyboard */
-  firstFree: RefObject<HTMLButtonElement>;
-  /** the task's heading, where it starts otherwise */
+  /** the task's heading, where focus starts */
   head: RefObject<HTMLDivElement>;
 }) {
   const { now } = useFormat('minute');
@@ -185,7 +169,7 @@ function ScheduleTime({
           }}
           onUnschedule={(block) => unschedule(block.id)}
         />
-        <FreeTime free={free} firstRef={firstFree} onAdd={add} />
+        <FreeTime free={free} onAdd={add} />
         <div className={styles.foot}>
           <p className={styles.hint}>Click or drag on the week to add time</p>
           <DialogClose render={<Button variant="primary" />}>Done</DialogClose>
@@ -249,7 +233,7 @@ function TaskHead({
     <>
       {/* a heading, not the dialog's title: the dialog is named "Schedule time" already */}
       <h2 className={styles.title}>Schedule time</h2>
-      {/* where focus starts when the dialog opens with a pointer */}
+      {/* where focus starts when the dialog opens */}
       <div ref={headRef} className={styles.head} tabIndex={-1}>
         <div className={styles.task}>
           {task && <StatusIcon status={task.status} size={14} />}
@@ -365,12 +349,10 @@ function ScheduledTimes({
  */
 function FreeTime({
   free,
-  firstRef,
   onAdd,
 }: {
   /** the free hours offered (`useFreeTime`), as the week draws them too */
   free: readonly FreeHour[];
-  firstRef: RefObject<HTMLButtonElement>;
   onAdd: (start: Date, end: Date) => void;
 }) {
   const format = useFormat('minute');
@@ -380,10 +362,9 @@ function FreeTime({
       <h3 className={styles.label} id="schedule-time-free">
         Add time
       </h3>
-      {free.map((hour, index) => (
+      {free.map((hour) => (
         <div key={hour.day} className={styles.free}>
           <button
-            ref={index === 0 ? firstRef : undefined}
             type="button"
             className={styles.rowButton}
             onClick={() => onAdd(hour.start, hour.end)}

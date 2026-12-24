@@ -190,8 +190,6 @@ export interface ScheduleTimeProps {
   events?: CalendarEvent[];
   /** "Pick a time…" drawn open */
   picking?: boolean;
-  /** the first way to add time takes focus, as when opened from the keyboard */
-  keyboard?: boolean;
   /** a time's row drawn pointed at, its × showing */
   hoverRow?: string;
   /** the window the stories draw it in, when it isn't the canvas */
@@ -213,7 +211,6 @@ export function ScheduleTime({
   date: initialDate,
   events = WEEK_EVENTS,
   picking: initialPicking = false,
-  keyboard = false,
   hoverRow,
   frame,
   workWeek = false,
@@ -223,7 +220,6 @@ export function ScheduleTime({
   const [shown, setShown] = useState(() => weekOf(initialDate ?? initial[0]?.start ?? NOW));
   const [current, setCurrent] = useState<string | null>(null);
   const [picking, setPicking] = useState(initialPicking);
-  const first = useRef<HTMLButtonElement>(null);
   const added = useRef(0);
 
   const timed = events.filter((event) => !event.allDay);
@@ -315,7 +311,7 @@ export function ScheduleTime({
       <DialogContent
         className={`${styles.dialog} ${frame ? styles.framed : ''}`}
         style={style}
-        initialFocus={keyboard ? first : false}
+        initialFocus={false}
         aria-label="Schedule time"
         data-testid="schedule-time"
       >
@@ -374,11 +370,10 @@ export function ScheduleTime({
                 Add time
               </h3>
               {[today, tomorrow].map(
-                (free, index) =>
+                (free) =>
                   free && (
                     <div key={free.id} className={styles.free}>
                       <button
-                        ref={index === 0 || !today ? first : undefined}
                         type="button"
                         className={styles.rowButton}
                         onClick={() => add(free.start, free.end)}

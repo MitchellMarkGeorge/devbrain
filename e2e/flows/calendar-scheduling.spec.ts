@@ -245,7 +245,7 @@ test('tasks: schedule time from the calendar card, then a free hour from the key
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(dialog).toBeHidden();
 
-  // from the task's page with the keyboard: "…", Schedule time…, then ↵ takes the next free hour
+  // from the task's page with the keyboard: "…", Schedule time…, then Tab to a free hour and ↵
   await goTo(window, 'Tasks');
   await window.getByRole('main').getByText('Write release notes', { exact: true }).click();
   await expect(window).toHaveURL(/\/tasks\/tsk_/);
@@ -254,7 +254,17 @@ test('tasks: schedule time from the calendar card, then a free hour from the key
   await window.getByRole('menuitem', { name: 'Schedule time…' }).focus();
   await window.keyboard.press('Enter');
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByTestId('schedule-time-free').first()).toBeFocused();
+  // it opens with no ring, on the task: a second ↵ schedules nothing
+  await expect(dialog.locator('[tabindex="-1"]:focus')).toContainText('Write release notes');
+  await expect(window.locator(':focus-visible')).toHaveCSS('outline-style', 'none');
+  await window.keyboard.press('Enter');
+  await expect(dialog.getByTestId('schedule-time-block')).toHaveCount(1);
+  // Tab: the scheduled time's row, its ×, then the first free hour
+  const free = dialog.getByTestId('schedule-time-free').first();
+  await expect(async () => {
+    await window.keyboard.press('Tab');
+    await expect(free).toBeFocused({ timeout: 200 });
+  }).toPass({ timeout: 5000 });
   await window.keyboard.press('Enter');
   await expect(dialog.getByTestId('schedule-time-block')).toHaveCount(2);
   // ⌫ on a time's row unschedules it
