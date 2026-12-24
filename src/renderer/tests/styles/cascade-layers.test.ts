@@ -58,8 +58,29 @@ describe("the renderer's cascade layers", () => {
   it('put the base styles in reset, but for the rule that must beat the title bars', () => {
     const rest = outsideLayers(read('styles/base.css'), ['reset']).replace(/\s+/g, ' ').trim();
     expect(rest).toBe(
-      ':root:has([data-light-dismiss][data-open]) * { -webkit-app-region: no-drag; }',
+      ':root:has([data-light-dismiss][data-open]) [data-drag-region] { -webkit-app-region: no-drag; }',
     );
+  });
+
+  // `:root:has(…) *` restyles every element whenever one is added anywhere: 86 ms an element in a
+  // long note (docs/performance.md, "The drag-region rule")
+  it('never follow a :has() on the root with every element', () => {
+    const offending = stylesheets
+      .filter(([, css]) =>
+        /(:root|html|body)[^{},]*:has\([^{]*\)\s*\*\s*[,{]/.test(
+          css.replace(/\/\*[\s\S]*?\*\//g, ''),
+        ),
+      )
+      .map(([file]) => file);
+    expect(offending).toEqual([]);
+  });
+
+  it('mark every drag region, so an open layer can turn it off', () => {
+    const dragging = stylesheets
+      .filter(([, css]) => /-webkit-app-region:\s*drag/.test(css))
+      .map(([file]) => file.replace(/\.module\.css$/, '.tsx'));
+    expect(dragging.length).toBeGreaterThan(0);
+    for (const file of dragging) expect(read(file), file).toContain('data-drag-region');
   });
 
   it("put every component's rules in components or overrides", () => {
