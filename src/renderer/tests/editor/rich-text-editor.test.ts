@@ -292,6 +292,36 @@ describe('RichTextEditor', () => {
     expect(onOpenUrl).toHaveBeenCalledWith('https://example.com/docs');
   });
 
+  it('selects nothing on a click that opens a pill or a link, so neither is left outlined', () => {
+    render({
+      initialValue: 'See [Fix login](devbrain://task/tsk_1) and [docs](https://example.com/docs)',
+    });
+    const view = editor.view;
+    // ProseMirror asks these before it selects what was clicked as a node (the pill; the
+    // paragraph on ⌘/Ctrl-click), and a handler that answers true stops it
+    let pill = -1;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.type.name === 'entityLink') pill = pos;
+    });
+    const click = (init: MouseEventInit, target: Element) => {
+      const event = new MouseEvent('mouseup', init);
+      Object.defineProperty(event, 'target', { value: target });
+      return event;
+    };
+    const link = container.querySelector('a[href]')!;
+    const onPill = view.someProp('handleClickOn', (handle) =>
+      handle(view, pill, editor.state.doc.nodeAt(pill)!, pill, click({}, link), true),
+    );
+    expect(onPill).toBe(true);
+    const handleClick = (init: MouseEventInit, target: Element) =>
+      view.someProp('handleClick', (handle) => handle(view, 1, click(init, target))) ?? false;
+    expect(handleClick({ metaKey: true }, link)).toBe(true);
+    expect(handleClick({ ctrlKey: true }, link)).toBe(true);
+    // a plain click on a link places the caret, and ⌘-click on other text is ProseMirror's
+    expect(handleClick({}, link)).toBe(false);
+    expect(handleClick({ metaKey: true }, container.querySelector('p')!)).toBe(false);
+  });
+
   it('opens the design system\'s slash menu on "/", without Task, and runs the picked command', async () => {
     render({ initialValue: '' });
     await act(async () => {

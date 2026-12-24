@@ -71,6 +71,18 @@ export const EditorHostExtension = Extension.create({
           },
           // the open menu's list and highlighted item, for a screen reader (setMenuAria)
           attributes: () => storage.menuAria ?? {},
+          // A click that opens something selects nothing. ProseMirror would select what was
+          // clicked as a node, and draw it selected: the pill (a click on a leaf selects it), or
+          // the whole paragraph around a link (⌘/Ctrl-click selects the block clicked in), which
+          // is left outlined behind the page or browser the click opened. The keys still select
+          // a pill.
+          handleClickOn(_view, _pos, node, _nodePos, _event, direct) {
+            return direct && (node.type.name === 'entityLink' || node.type.name === 'imageLink');
+          },
+          handleClick(_view, _pos, event) {
+            if (!(event.metaKey || event.ctrlKey)) return false;
+            return (event.target as HTMLElement | null)?.closest('a[href]') != null;
+          },
           // the DOM's own click, not ProseMirror's handleClick: the browser follows a link on
           // `click`, after ProseMirror has handled the mouseup, so only this can stop it
           handleDOMEvents: {
