@@ -509,7 +509,21 @@ export class TaskService {
     return this.updated(id, row);
   }
 
-  updateStatus(id: TaskId, newStatus: TaskStatus): Task {
+  /**
+   * Sets the task's status. `completedAt` is for putting a status back (an Undo of reopening a
+   * task): with Completed, the task is completed at that time again, not now. Throws
+   * InvalidInputError for one given with another status, or in the future.
+   */
+  updateStatus(id: TaskId, newStatus: TaskStatus, options: { completedAt?: Date } = {}): Task {
+    const { completedAt } = options;
+    if (completedAt !== undefined) {
+      if (newStatus !== TaskStatus.COMPLETED) {
+        throw new InvalidInputError('Only a completed task has a time it was completed');
+      }
+      if (Number.isNaN(completedAt.getTime()) || completedAt.getTime() > Date.now()) {
+        throw new InvalidInputError('A task cannot have been completed in the future');
+      }
+    }
     assertNotTrashed(this.db, id);
     assertEditable(this.db, id);
     const row = this.db
@@ -519,7 +533,7 @@ export class TaskService {
         // the time it was completed)
         // if not, set it to null (this also applies to tasks that were once completed and have their status changed)
         // a cancelled task is closed but not completed, so it keeps completedAt null
-        completedAt: newStatus === TaskStatus.COMPLETED ? completedNow() : null,
+        completedAt: newStatus === TaskStatus.COMPLETED ? (completedAt ?? completedNow()) : null,
         status: newStatus,
       })
       .where(eq(tasks.id, id))

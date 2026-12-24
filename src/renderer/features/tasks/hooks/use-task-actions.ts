@@ -29,6 +29,8 @@ export interface TaskRef {
   // what a change replaces, so ⌘Z can put it back: a listed row has them all; a read without one
   // (a pill's summary) makes that change one ⌘Z can't take back
   status?: TaskStatus;
+  // when a completed task was completed, which putting its status back keeps
+  completedAt?: Date | null;
   priority?: TaskPriority;
   dueDate?: DateString | null;
   projectId?: ProjectId | null;
@@ -177,9 +179,18 @@ export function useTaskActions(): TaskActions {
           true,
           plan(
             STATUS_DONE[status] ?? 'Status changed',
-            restoreOf(tasks, 'status', (id, value) =>
-              ipc.tasks.updateStatus.mutate({ id, status: value as TaskStatus }),
-            ),
+            restoreOf(tasks, 'status', (id, value) => {
+              // completed again at the time it was, not at the time of the undo
+              const completedAt =
+                value === TaskStatus.COMPLETED
+                  ? tasks.find((task) => task.id === id)?.completedAt
+                  : null;
+              return ipc.tasks.updateStatus.mutate({
+                id,
+                status: value as TaskStatus,
+                ...(completedAt && { completedAt }),
+              });
+            }),
           ),
         );
       },
