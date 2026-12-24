@@ -195,8 +195,11 @@ describe('deleting an event', () => {
 
 describe('listMeetings', () => {
   const week = (n: number) => after(START, n * 7 * DAY);
-  // from the first Tuesday to the day of the fourth
-  const RANGE = { start: after(START, -DAY), end: week(3) };
+  // listed a week after the first Tuesday: that one to the fifth after it
+  const NOW = week(1);
+  beforeEach(() => {
+    events = new EventService(db, undefined, () => NOW);
+  });
 
   // a weekly 1:1 with its second meeting moved a day and renamed, and a one-off
   function setUp() {
@@ -219,13 +222,10 @@ describe('listMeetings', () => {
       (await events.listMeetings(...args)).map(({ event, meetings }) => [event.id, meetings]),
     );
 
-  it('lists each event of the range with its meetings, an override as its own', async () => {
+  it('lists each event of the last week and the next four with its meetings, an override as its own', async () => {
     const { series, moved, oneOff } = setUp();
-    expect(await listed(RANGE)).toEqual({
-      [series.id]: [
-        { originalStart: START, startAt: START },
-        { originalStart: week(2), startAt: week(2) },
-      ],
+    expect(await listed()).toEqual({
+      [series.id]: [0, 2, 3, 4].map((n) => ({ originalStart: week(n), startAt: week(n) })),
       [moved.id]: [{ originalStart: week(1), startAt: after(week(1), DAY) }],
       [oneOff.id]: [{ originalStart: START, startAt: START }],
     });
@@ -241,18 +241,16 @@ describe('listMeetings', () => {
     const trashed = await notes.createNote(link(2));
     new ArchiveService(db).archiveNote(trashed.id);
 
-    expect(await listed(RANGE, { linkedFrom: ['note'] })).toEqual({
-      [series.id]: [{ originalStart: week(2), startAt: week(2) }],
+    expect(await listed({ linkedFrom: ['note'] })).toEqual({
+      [series.id]: [2, 3, 4].map((n) => ({ originalStart: week(n), startAt: week(n) })),
     });
-    expect(Object.keys(await listed(RANGE)).sort()).toEqual(
-      [series.id, moved.id, oneOff.id].sort(),
-    );
+    expect(Object.keys(await listed()).sort()).toEqual([series.id, moved.id, oneOff.id].sort());
   });
 
   it('leaves out the events of a hidden calendar', async () => {
     setUp();
     const calendars = new CalendarService(db);
     calendars.setVisible(calendars.list()[0].id, false);
-    expect(await events.listMeetings(RANGE)).toEqual([]);
+    expect(await events.listMeetings()).toEqual([]);
   });
 });

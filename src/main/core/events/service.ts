@@ -74,6 +74,7 @@ import {
 } from '../shared/dates';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { withMeetings } from './meetings';
+import { meetingRange } from '@common/occurrences';
 import {
   addLinkChanges,
   clearRef,
@@ -123,6 +124,8 @@ export class EventService {
     private readonly db: BetterSQLite3Database,
     // none in tests that read the database alone
     private readonly fetchHistory?: FetchHistory,
+    // the time meetings are listed around; fixed in tests
+    private readonly now: () => Date = () => new Date(),
   ) {}
 
   // returns a function that unsubscribes the listener
@@ -764,15 +767,13 @@ export class EventService {
   }
 
   /**
-   * The events `listForCalendar` reads for a range, each with its meetings in it: what a link picker
-   * lists while nothing is typed. An override is its own event here, whatever its title, as it is
+   * The events `listForCalendar` reads around now (`meetingRange`), each with its meetings then:
+   * what a link picker lists while nothing is typed. An override is its own event here, whatever its title, as it is
    * drawn from its own row. `exclude.linkedFrom` leaves out the meetings any of those link to, as
    * a search does, and an event left with none.
    */
-  async listMeetings(
-    range: DayRange,
-    exclude: Pick<SearchExclude, 'linkedFrom'> = {},
-  ): Promise<EventMeetings[]> {
+  async listMeetings(exclude: Pick<SearchExclude, 'linkedFrom'> = {}): Promise<EventMeetings[]> {
+    const range = meetingRange(this.now());
     const listed = await this.listForCalendar(range.start, range.end);
     return withMeetings(this.db, listed, range, exclude.linkedFrom ?? []);
   }

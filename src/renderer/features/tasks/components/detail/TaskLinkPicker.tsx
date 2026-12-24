@@ -18,7 +18,6 @@ import {
   DropdownMenuTrigger,
   isClosed,
   StatusIcon,
-  useFormat,
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { isSynced } from '../../api/queries';
@@ -63,8 +62,7 @@ const parentTasksQuery = () =>
  * rather than empty and then growing as they arrive. Call it where the pickers can open.
  */
 export function usePickerCandidates(enabled: boolean) {
-  const { now } = useFormat();
-  useQuery({ ...linkMeetingsQuery(now), enabled });
+  useQuery({ ...linkMeetingsQuery(), enabled });
   useQuery({ ...linkNotesQuery(), enabled });
   useQuery({ ...parentTasksQuery(), enabled });
 }

@@ -147,7 +147,7 @@ Overdue 6.5 / 7.2 ms and Completed 2.1 / 2.4 ms, so the Focus grouping's four re
 
 ### Meetings in search
 
-A search with `meetingsBetween` (⌘K, the pickers, "@") expands the repeating events it finds in core
+A search with `withMeetings` (⌘K, the pickers, "@") expands the repeating events it finds in core
 ([occurrence-links.md](calendar/occurrence-links.md#search)). Measured in December 2026 on the large
 workspace, p50 over 30 runs: "standup" in ⌘K, which finds five series, costs 8.6–9.1 ms against
 7.5–7.6 ms without the meetings, and a search finding 25 series costs 3 ms more than without. Before,

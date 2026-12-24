@@ -36,6 +36,7 @@ import { withProjectListDetails } from '../projects/details';
 import { overridesBetween, withEventDetails } from '../events/service';
 import { linkedMeetings, meetingsIn } from '../events/meetings';
 import type { EventRow } from '../events/model';
+import { meetingRange } from '@common/occurrences';
 
 // rows per INSERT when writing many entries at once: five bound values each, well under SQLite's
 // limit on variables in one statement
@@ -61,6 +62,8 @@ export class SearchService {
   constructor(
     private readonly db: BetterSQLite3Database,
     workspacePath: string,
+    // the time meetings are offered around; fixed in tests
+    private readonly now: () => Date = () => new Date(),
   ) {
     this.workspaceNotesPath = path.join(workspacePath, 'notes');
   }
@@ -75,15 +78,15 @@ export class SearchService {
    * The matches are ranked and cut to `limit` first, then the entities are read: one query per
    * type for the matches of that type, with the same details the type's list adds. An entry whose
    * row is gone or archived is left out. `exclude` narrows the matches before the
-   * cut, so a picker still gets `limit` rows it can offer. With `meetingsBetween`, each series
-   * among them carries its meetings in that range, which take none of the limit.
+   * cut, so a picker still gets `limit` rows it can offer. With `withMeetings`, each series
+   * among them carries its meetings around now (`meetingRange`), which take none of the limit.
    */
   search({
     query,
     entityType,
     limit,
     exclude = {},
-    meetingsBetween,
+    withMeetings = false,
   }: SearchOptions): SearchResult[] {
     const ftsQuery = toFtsQuery(query);
     if (!ftsQuery) return [];
@@ -116,8 +119,8 @@ export class SearchService {
 
     // 2. The entities, a query per type, kept in the matches' order
     const entities = this.entitiesOf(matches);
-    const meetings = meetingsBetween
-      ? this.seriesMeetings([...entities.event.values()], meetingsBetween, exclude)
+    const meetings = withMeetings
+      ? this.seriesMeetings([...entities.event.values()], meetingRange(this.now()), exclude)
       : undefined;
     return matches.flatMap(({ entityType: type, entityId, ...match }) => {
       const entity = entities[type].get(entityId);

@@ -1324,7 +1324,7 @@ describe('the task page', () => {
       { id: series.id, ...meetings[1] },
       { id: series.id, ...meetings[0] },
     ]);
-    expect(main.callsTo('search.search').at(-1)?.input).toHaveProperty('meetingsBetween');
+    expect(main.callsTo('search.search').at(-1)?.input).toMatchObject({ withMeetings: true });
     expect(host.createTask).toBeUndefined();
     expect(host.openNewTask).toBeUndefined();
     // a click on the pill opens its task's page

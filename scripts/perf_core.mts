@@ -20,6 +20,7 @@ import { openElectronSettingsStore } from '@main/runtime/settings-store';
 import { devCipher } from '@main/runtime/dev-cipher';
 import type { Workspace } from '@main/core/workspace/workspace';
 import { toDateString } from '@common/dates';
+import { meetingRange } from '@common/occurrences';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -179,8 +180,8 @@ async function main() {
     return date;
   };
 
-  // the days a repeating event's meetings are offered from (the renderer's linkRange)
-  const meetingsBetween = { start: day(-7), end: day(28) };
+  // the days a repeating event's meetings are offered from
+  const offered = meetingRange(now);
 
   // the Focus period from today to `last` days after it
   const focusPeriod = (last: number) => ({
@@ -339,7 +340,7 @@ async function main() {
       ],
       [
         `search.search: "${query}", ⌘K`,
-        async () => w.search.search({ query, entityType: [], limit: 200, meetingsBetween }),
+        async () => w.search.search({ query, entityType: [], limit: 200, withMeetings: true }),
       ],
       [
         `search.search: "${query}", a note’s Link to`,
@@ -349,18 +350,18 @@ async function main() {
             entityType: ['event'],
             limit: 50,
             exclude: { linkedFrom: ['note'] },
-            meetingsBetween,
+            withMeetings: true,
           }),
       ],
     ]),
     [
       'events.listForCalendar: the pickers’ range',
-      () => w.events.listForCalendar(meetingsBetween.start, meetingsBetween.end),
+      () => w.events.listForCalendar(offered.start, offered.end),
     ],
-    ['events.listMeetings: a task’s Link to', () => w.events.listMeetings(meetingsBetween)],
+    ['events.listMeetings: a task’s Link to', () => w.events.listMeetings()],
     [
       'events.listMeetings: a note’s Link to',
-      () => w.events.listMeetings(meetingsBetween, { linkedFrom: ['note'] }),
+      () => w.events.listMeetings({ linkedFrom: ['note'] }),
     ],
     ['search.counts: "design"', async () => w.search.counts('design')],
     ['recents.list 5', async () => w.recents.listRecents({}, { limit: 5 })],

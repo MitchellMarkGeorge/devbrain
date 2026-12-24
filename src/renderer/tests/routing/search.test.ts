@@ -172,7 +172,7 @@ describe('⌘K search', () => {
     await eventually(() => expect(filterButton('All')?.textContent).toBe('All4'));
     // debounced: the words typed in between were never asked for
     expect(main.callsTo('search.search').map(({ input }) => input)).toEqual([
-      { query: 'pkce', entityType: [], limit: 200, meetingsBetween: expect.anything() },
+      { query: 'pkce', entityType: [], limit: 200, withMeetings: true },
     ]);
     const text = dialog()?.textContent ?? '';
     expect(text).toMatch(/Tasks2/);
@@ -202,7 +202,7 @@ describe('⌘K search', () => {
         query: 'pkce',
         entityType: ['task'],
         limit: 200,
-        meetingsBetween: expect.anything(),
+        withMeetings: true,
       }),
     );
     await eventually(() => expect(optionTexts()).toHaveLength(2));
@@ -229,12 +229,8 @@ describe('⌘K search', () => {
     await eventually(() => expect(optionTexts()).toHaveLength(2));
     expect(optionTexts()[0]).toMatch(/^Weekly 1:1In 2 days/);
     expect(optionTexts()[1]).toMatch(/^Weekly 1:15 days ago/);
-    // from the search alone: the last week to the next four
-    const midnight = (days: number) =>
-      new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
-    expect(main.callsTo('search.search').at(-1)?.input).toMatchObject({
-      meetingsBetween: { start: midnight(-7), end: midnight(28) },
-    });
+    // from the search alone
+    expect(main.callsTo('search.search').at(-1)?.input).toMatchObject({ withMeetings: true });
     expect(main.callsTo('events.listMeetings')).toEqual([]);
     options()[1].click();
     await eventually(() => expect(app.path()).toContain('/calendar'));

@@ -63,7 +63,7 @@ import {
 } from '@renderer/keyboard';
 import type { ModalProps } from '@renderer/app/modals';
 import { eventEntityRef, type EntityRef } from '@renderer/shared/lib/entities';
-import { linkRange, meetingsAround } from '@renderer/shared/lib/calendar/link-occurrences';
+import { meetingsAround } from '@renderer/shared/lib/calendar/link-occurrences';
 import { originalStartKey } from '@common/original-starts';
 import { useDebouncedValue } from '@renderer/shared/hooks/use-debounced-value';
 import {
@@ -153,7 +153,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
       query: searched,
       entityType: filter === 'all' ? [] : [filter],
       limit: SEARCH_LIMIT,
-      meetingsBetween: linkRange(format.now),
+      withMeetings: true,
     }),
     enabled: searched !== '',
   });

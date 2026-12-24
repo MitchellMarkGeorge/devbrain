@@ -1,7 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { WorkspaceId } from '@common/ids';
 import type { Event, EventInstance, EventMeetings } from '@common/types';
-import { occurrenceBefore, occurrenceToLink, occurrenceToOpen } from '@common/occurrences';
+import {
+  meetingRange,
+  occurrenceBefore,
+  occurrenceToLink,
+  occurrenceToOpen,
+} from '@common/occurrences';
 import { originalStartFromDate } from '@common/original-starts';
 import {
   eventRefOf,
@@ -14,7 +19,6 @@ import { entityLink, eventEntityRef, instanceSummary } from '@renderer/shared/li
 import {
   eventLinkOf,
   instanceLink,
-  linkRange,
   meetingsToMention,
   occurrencesToPick,
 } from '@renderer/shared/lib/calendar/link-occurrences';
@@ -221,7 +225,7 @@ describe('opening and summarising an all-day occurrence', () => {
 describe('link pickers and the "@" menu, all-day', () => {
   // an event with its meetings in the pickers' range, as core lists them
   const listed = (event: Event, now: Date): EventMeetings => {
-    const { start, end } = linkRange(now);
+    const { start, end } = meetingRange(now);
     return {
       event,
       meetings: occurrencesBetween(event, start, end).map((occurrence) => ({

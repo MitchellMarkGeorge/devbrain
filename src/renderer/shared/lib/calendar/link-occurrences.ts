@@ -1,13 +1,13 @@
 import { DateTime } from 'luxon';
 import type { EventId } from '@common/ids';
 import { occurrenceToLink } from '@common/occurrences';
-import type { DayRange, Event, EventMeetings, Meeting, OriginalStart } from '@common/types';
+import type { Event, EventMeetings, Meeting, OriginalStart } from '@common/types';
 import { originalStartKey, originalStartOf, originalStartToDate } from '@common/original-starts';
 
 // What a link picker (a task's Link to ›, a note's Link) and the editor's "@" menu offer of the
 // calendar and what each pick links (docs/calendar/occurrence-links.md, "Link pickers" and
 // "Mentions"): choosing what a task or note is for is choosing an occurrence, by when it is. Core
-// expands the series (`search.search` with `meetingsBetween`, `events.listMeetings`); these pick
+// expands the series (`search.search` with `withMeetings`, `events.listMeetings`); these pick
 // which of the meetings to show. Terms as in docs/calendar/glossary.md. In `shared`, as the
 // editor's host and ⌘K use it as well as the calendar feature.
 
@@ -18,15 +18,6 @@ import { originalStartKey, originalStartOf, originalStartToDate } from '@common/
 export interface EventLink {
   linkedEventId: EventId;
   linkedEventOriginalStart: OriginalStart;
-}
-
-/**
- * The days a series' meetings are offered from, by the link pickers, the "@" menu and ⌘K: the last
- * week and the next four.
- */
-export function linkRange(now: Date): DayRange {
-  const day = DateTime.fromJSDate(now).startOf('day');
-  return { start: day.minus({ days: 7 }).toJSDate(), end: day.plus({ weeks: 4 }).toJSDate() };
 }
 
 /** One instance a picker lists: the event it is drawn from, where it starts, and what it links. */
@@ -90,8 +81,8 @@ export function meetingsAround(meetings: readonly Meeting[], now: Date): Meeting
 
 /**
  * The meetings of a series the "@" menu offers in its place (docs/calendar/occurrence-links.md,
- * "Mentions"), of those a search over `linkRange` gives it: its next, counting today's, then the one
- * before it. When it has none in that range, the one a picker links (`occurrenceToLink`). Each with
+ * "Mentions"), of those a search gives it (`withMeetings`): its next, counting today's, then the one
+ * before it. When it has none around now, the one a picker links (`occurrenceToLink`). Each with
  * its original start, which the link names, and where it starts now.
  */
 export function meetingsToMention(

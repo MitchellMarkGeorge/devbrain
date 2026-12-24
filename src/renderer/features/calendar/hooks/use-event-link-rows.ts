@@ -10,7 +10,6 @@ import {
 import { linkMeetingsQuery } from '@renderer/shared/api/events';
 import {
   eventLinkOf,
-  linkRange,
   occurrencesToPick,
   occurrenceToPick,
   type EventLink,
@@ -46,11 +45,11 @@ export function useEventLinkRows({
   withoutNote?: boolean;
 } = {}): { rows: EventLinkRow[]; searching: boolean } {
   const { now } = useFormat();
-  const listed = useQuery({ ...linkMeetingsQuery(now, { withoutNote }), enabled: offered && load });
+  const listed = useQuery({ ...linkMeetingsQuery({ withoutNote }), enabled: offered && load });
   const search = usePickerSearch(EVENT_TYPES, {
     enabled: offered,
     exclude: withoutNote ? { linkedFrom: ['note'] } : undefined,
-    meetingsBetween: linkRange(now),
+    withMeetings: true,
   });
   const loaded = useMemo(
     () => occurrencesToPick(listed.data ?? []).map(occurrenceRow),

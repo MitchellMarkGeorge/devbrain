@@ -36,8 +36,8 @@ export const searchRouter = t.router({
             linkedFrom: z.array(z.enum(SEARCH_LINK_SOURCES)).optional(),
           })
           .optional(),
-        // give each repeating event found its meetings in this range
-        meetingsBetween: z.object({ start: z.date(), end: z.date() }).optional(),
+        // give each repeating event found its meetings of the last week and the next four
+        withMeetings: z.boolean().optional(),
       }),
     )
     .query(({ ctx, input }): SearchResult[] => ctx.workspace.search.search(input)),

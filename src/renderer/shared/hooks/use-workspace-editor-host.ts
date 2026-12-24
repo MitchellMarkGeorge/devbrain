@@ -14,7 +14,7 @@ import type {
 } from '@renderer/editor/types';
 import { useOpenEntity } from './use-open-entity';
 import { eventEntityRef } from '../lib/entities';
-import { linkRange, meetingsToMention } from '../lib/calendar/link-occurrences';
+import { meetingsToMention } from '../lib/calendar/link-occurrences';
 import { createFormat, useFormat } from '@renderer/components';
 import { useMutationErrorToast } from '../lib/mutation-errors';
 import { defaultDueDate } from '../lib/task-defaults';
@@ -96,7 +96,7 @@ export function useWorkspaceEditorHost(): (options: EditorHostOptions) => Editor
                 entityType: types,
                 limit: 20,
                 // a repeating event is offered as its meetings around now, as the link pickers do
-                meetingsBetween: linkRange(now),
+                withMeetings: true,
               }),
             );
           } catch {

@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type { DayRange, SearchEntityType, SearchExclude, SearchResult } from '@common/types';
+import type { SearchEntityType, SearchExclude, SearchResult } from '@common/types';
 import { DropdownMenuEmpty, DropdownMenuFilter } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { useDebouncedValue } from '@renderer/shared/hooks/use-debounced-value';
@@ -67,8 +67,8 @@ export interface PickerSearchOptions {
   enabled?: boolean;
   /** leave out what the picker can't offer, by its links */
   exclude?: SearchExclude;
-  /** give each repeating event found its meetings in this range */
-  meetingsBetween?: DayRange;
+  /** give each repeating event found its meetings around now */
+  withMeetings?: boolean;
 }
 
 /**

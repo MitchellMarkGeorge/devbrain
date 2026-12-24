@@ -60,21 +60,20 @@ export const eventsRouter = t.router({
         ctx.workspace.events.listForCalendar(start, end, options),
     ),
 
-  // the same events, each with its meetings in the range, for a link picker with nothing typed;
-  // `exclude` leaves out the meetings linked from any of these, as search's does
+  // the visible calendars' events of the last week and the next four, each with its meetings then,
+  // for a link picker with nothing typed; `exclude` leaves out the meetings linked from any of
+  // these, as search's does
   listMeetings: wsProcedure
     .input(
       z.object({
-        start: z.date(),
-        end: z.date(),
         exclude: z
           .object({ linkedFrom: z.array(z.enum(SEARCH_LINK_SOURCES)).optional() })
           .optional(),
       }),
     )
     .query(
-      ({ ctx, input: { exclude, ...range } }): Promise<EventMeetings[]> =>
-        ctx.workspace.events.listMeetings(range, exclude),
+      ({ ctx, input }): Promise<EventMeetings[]> =>
+        ctx.workspace.events.listMeetings(input.exclude),
     ),
 
   get: wsProcedure

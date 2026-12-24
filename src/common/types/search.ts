@@ -29,7 +29,8 @@ export type SearchResult<Type extends SearchEntityType = SearchEntityType> = {
     key: string | null;
     rank: number;
     /**
-     * A series' meetings in the range a search asks for (`meetingsBetween`), in time order: those its
+     * A series' meetings around now (`meetingRange`), when the search asks for them
+     * (`withMeetings`), in time order: those its
      * result stands for. An override is at its new time, but left out when its title or description
      * differs from the series' (it is a result of its own), as is a cancelled one, and one `exclude`
      * leaves out. A series is one result however many it has, so it takes one of the limit's rows

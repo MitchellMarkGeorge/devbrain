@@ -409,7 +409,7 @@ describe('Link to › meetings', () => {
       query: 'weekly',
       entityType: ['event'],
       limit: 50,
-      meetingsBetween: { start: at(-7, 0), end: at(28, 0) },
+      withMeetings: true,
     });
     expect(itemElements()[2].querySelector('b')?.textContent).toBe('Weekly');
     click(itemElements()[2]);

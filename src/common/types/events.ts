@@ -140,7 +140,7 @@ export interface Meeting {
 }
 
 /**
- * An event with its meetings in a range, in time order (`events.listMeetings`): a series'
+ * An event with its meetings around now, in time order (`events.listMeetings`): a series'
  * occurrences less its overrides, which are events of their own here, or the one meeting an override
  * or a one-off is.
  */

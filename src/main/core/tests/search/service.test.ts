@@ -813,8 +813,12 @@ describe('SearchService — the meetings of a series', () => {
   const HOUR = 3_600_000;
   const week = (n: number, hours = 0) =>
     new Date(START.getTime() + n * 7 * 24 * HOUR + hours * HOUR);
-  // the week before the 23rd to four weeks after it: weeks 2 (the 16th) to 6 (14 July)
-  const RANGE = { start: new Date('2026-06-16T00:00:00Z'), end: new Date('2026-07-21T00:00:00Z') };
+  // searched on the 23rd: from the week before it to four weeks after, weeks 2 (the 16th) to 6
+  // (14 July)
+  const NOW = new Date('2026-06-23T12:00:00.000Z');
+  beforeEach(() => {
+    searchService = new SearchService(db, workspacePath, () => NOW);
+  });
   const meeting = (n: number, startAt = week(n)) => ({ originalStart: week(n), startAt });
 
   const weekly = (
@@ -877,11 +881,11 @@ describe('SearchService — the meetings of a series', () => {
     searchService.search({
       query: 'sync',
       entityType: ['event'],
-      meetingsBetween: RANGE,
+      withMeetings: true,
       ...options,
     }) as SearchResult<'event'>[];
 
-  it('gives a series its meetings in the range, and only when a range is asked for', () => {
+  it('gives a series its meetings around now, and only when asked for them', () => {
     const series = weekly();
     const [found] = find();
     expect(found.entity.id).toBe(series.id);

@@ -1,5 +1,5 @@
 import type { EventId, NoteId, ProjectId, TaskId } from '@common/ids';
-import type { DayRange, SearchEntityType, SearchExclude } from '@common/types';
+import type { SearchEntityType, SearchExclude } from '@common/types';
 
 // what the index holds for an entity, as text; search returns SearchResult (@common/types)
 export interface IndexEntity {
@@ -16,8 +16,8 @@ export interface SearchOptions {
   entityType: SearchEntityType[];
   limit?: number;
   exclude?: SearchExclude;
-  // give each series found its meetings in this range
-  meetingsBetween?: DayRange;
+  // give each series found its meetings around now (`meetingRange`)
+  withMeetings?: boolean;
 }
 
 export interface RebuildResult {

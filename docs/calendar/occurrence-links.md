@@ -361,7 +361,7 @@ itself is never shown in the app. A series link written before still reads, and 
 
 **The mention menu** lists each repeating event it finds as its next occurrence (today's counted) and
 the one before, each a row of its own: the series' title, and the occurrence's day on the right
-("Tue, Jun 23"), as a link picker draws it. When it has none in the pickers' range, it offers the one
+("Tue, Jun 23"), as a link picker draws it. When it has none around now, it offers the one
 a picker links (`occurrenceToLink`). They are picked from the meetings search gives the series
 (`meetingsToMention`, `shared/lib/calendar/link-occurrences.ts`; see "Search"), so an override is
 offered at its own time and a cancelled occurrence not at all.
@@ -409,19 +409,20 @@ when its occurrence moves can come later, if static links prove a problem in use
 
 ## Search
 
-- **A series is one result of `search.search`, carrying its meetings.** With `meetingsBetween`, a
-  range the caller chooses, a series' result has `meetings`: the original start and the time now of
-  each occurrence in the range, in time order. Core expands them (`SearchService`, over
-  `core/events/meetings.ts` and the calendar's own `occurrencesBetween`): an override at its new
-  time, a cancelled occurrence not at all, and an override that is a result of its own (next point)
-  not under its series too. They are attached to the one result rather than being results
-  themselves: a daily series has 35 in the pickers' range, which would use up the limit. So the
-  limit and the counts still count a series once. Without the range, a result has no `meetings`.
-- **Each caller picks which to show.** ⌘K, the pickers and "@" all ask for the last week and the
-  next four (`linkRange`). ⌘K and "@" show the next (today's counted) and the one before
+- **A series is one result of `search.search`, carrying its meetings.** With `withMeetings`, a
+  series' result has `meetings`: the original start and the time now of each occurrence of the last
+  week and the next four, in time order. Core chooses those days (`meetingRange`,
+  `src/common/occurrences.ts`, around the service's own clock), so every caller is offered the same
+  meetings, and expands them (`SearchService`, over `core/events/meetings.ts` and the calendar's own
+  `occurrencesBetween`): an override at its new time, a cancelled occurrence not at all, and an
+  override that is a result of its own (next point) not under its series too. They are attached to
+  the one result rather than being results themselves: a daily series has 35 in those weeks, which
+  would use up the limit. So the limit and the counts still count a series once. A search that
+  doesn't ask has no `meetings`.
+- **Each caller picks which to show.** ⌘K and "@" show the next (today's counted) and the one before
   (`meetingsAround`), ⌘K's each a row with its day and time that opens that occurrence; the pickers
-  show them all (see "Link pickers"). With none in the range, ⌘K shows one row, opening as decision
-  5 says, and the others the one `occurrenceToLink` picks.
+  show them all (see "Link pickers"). With none around now, ⌘K shows one row, opening as decision 5
+  says, and the others the one `occurrenceToLink` picks.
 - **Every calendar's events are found and expanded,** a hidden one's too. Only the list a picker
   shows while nothing is typed keeps to the visible calendars.
 - **An override is a result of its own only while its title or description differs from its
@@ -444,20 +445,20 @@ Choosing what a task or note is for is choosing an occurrence, by when it is.
 
 - With nothing typed, a task's Link to › and a note's Link list the **occurrences** of the last week
   and the next four (`useEventLinkRows`, `EventLinkGroup`), from `events.listMeetings`: the events
-  `listForCalendar` reads, each with its meetings in the range, expanded by the same code as a
-  search's. An override is an event of its own here, so it is listed at its own time and with its
+  `listForCalendar` reads for the same days as a search's meetings (`meetingRange`), each with its
+  meetings then, expanded by the same code. An override is an event of its own here, so it is listed at its own time and with its
   own title, and a cancelled occurrence not at all. Each row shows its day on the right ("Tue, Jun
   23"), as the menu item's `meta`.
 - Typing searches. A series search finds is shown as its `meetings` (`foundRows`): the
   one `occurrenceToLink` picks first, so Enter links it, then the others in time order. An override
   search finds on its own (its title or description differs) is only its own row. A series with
-  none in the range is one row, shown with the day of the occurrence a pick links.
+  none around now is one row, shown with the day of the occurrence a pick links.
 - A note's Link leaves out the occurrences and tasks that have a note already, as each takes one.
   Core leaves out what is one item, before its limit, so the hidden ones don't use up the rows
   asked for: search's `exclude: { linkedFrom: ['note'] }` (tasks, one-offs and overrides found on their own) and
   `tasks.list`'s `hasTaskNote: false`. A series is one result for all its
   occurrences, so the same option drops those taken from its `meetings`, and `excludedMeetings` says
-  what it dropped: `inRange`, whether any was in the range, and `originalStarts`, every one taken at
+  what it dropped: `inRange`, whether any was around now, and `originalStarts`, every one taken at
   any date. A series whose meetings around now are all taken (`meetings` empty, `inRange` true) is
   not offered, where one with none around now is offered as the occurrence `occurrenceToLink` picks,
   unless that one is taken. `events.listMeetings` takes the same `exclude.linkedFrom`. ⌘K, "@" and a
