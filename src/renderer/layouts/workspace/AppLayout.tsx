@@ -71,19 +71,17 @@ export function AppLayout() {
   // pinned: the dialog is what the user turned to, and it shouldn't open over a sheet left open.
   // Before paint, so the two never show together
   const modalShown = useModalShown();
-  // the keys the shell shows for its toggle and search, as the keymap binds them
+  // the keys the shell shows for its toggle, back and forward, as the keymap binds them
   const toggleSidebarKeys = useCommandShortcut('sidebar.toggle');
-  const searchKeys = useCommandShortcut('search.open');
   const backKeys = useCommandShortcut('history.back');
   const forwardKeys = useCommandShortcut('history.forward');
   const keys = useMemo(
     () => ({
       toggleSidebar: toggleSidebarKeys,
-      search: searchKeys,
       back: backKeys,
       forward: forwardKeys,
     }),
-    [toggleSidebarKeys, searchKeys, backKeys, forwardKeys],
+    [toggleSidebarKeys, backKeys, forwardKeys],
   );
   useLayoutEffect(() => {
     if (modalShown) shell.current?.closeDrawer();
