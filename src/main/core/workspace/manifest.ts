@@ -68,13 +68,32 @@ function toManifestJson(info: WorkspaceManifest): string {
 }
 
 // Writes the manifest into `folder` atomically. Never creates the folder: one that is gone (a
-// workspace whose data is missing) throws ENOENT rather than coming back empty. Throws what the
-// write throws.
+// workspace whose data is missing) throws ENOENT rather than coming back empty. A manifest already
+// there that this app can't read (a newer DevBrain's, or damaged) is kept beside it as
+// `workspace.json.corrupt-<time>` first, never lost: it holds the workspace's name, colour and
+// settings, which are stored nowhere else. Throws what the copy or the write throws.
 export function writeManifest(folder: string, info: WorkspaceManifest): void {
   if (!fsSync.statSync(folder).isDirectory()) {
     throw Object.assign(new Error(`Not a folder: ${folder}`), { code: 'ENOTDIR' });
   }
-  writeFileAtomicSync(path.join(folder, MANIFEST_FILE), toManifestJson(info));
+  const file = path.join(folder, MANIFEST_FILE);
+  if (hasUnreadableManifest(folder)) {
+    fsSync.copyFileSync(file, `${file}.corrupt-${Date.now()}`);
+  }
+  writeFileAtomicSync(file, toManifestJson(info));
+}
+
+/**
+ * Whether `folder` holds a manifest this app can't read: invalid JSON, or another version (a newer
+ * DevBrain's). The workspace then lists under a recovered name, and nothing should write over the
+ * file unasked.
+ */
+export function hasUnreadableManifest(folder: string): boolean {
+  try {
+    return fsSync.existsSync(path.join(folder, MANIFEST_FILE)) && readManifest(folder) === null;
+  } catch {
+    return false;
+  }
 }
 
 /**
