@@ -874,7 +874,10 @@ class PageWrite {
    *    two moves its later links to the new one (followSplits).
    * 6. Index everything inserted or updated in one batch.
    */
-  upsertEvents(calendarId: CalendarId, items: ExternalEvent[]): void {
+  upsertEvents(calendarId: CalendarId, listed: ExternalEvent[]): void {
+    // an event the page lists twice is written once, as its last copy: the second copy would find
+    // the first one's new link and no stored row to compare with
+    const items = [...new Map(listed.map((item) => [item.externalId, item])).values()];
     // 1.
     const links = this.findLinks([
       ...items.map((item) => item.externalId),

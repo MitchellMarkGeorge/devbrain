@@ -231,6 +231,18 @@ afterEach(async () => {
 });
 
 describe('SyncWriter events — insert and update', () => {
+  it('writes an event a page lists twice once, as its last copy', () => {
+    const meeting = event();
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({ events: [meeting, { ...meeting, title: 'Listed again' }] }),
+    );
+
+    expect(count(eventsTable)).toBe(1);
+    expect(eventRow(meeting.externalId).title).toBe('Listed again');
+  });
+
   it('inserts an event into its calendar, with every column, its link and its search entry', () => {
     const item = event({
       title: 'Design review',
