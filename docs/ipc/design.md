@@ -161,7 +161,7 @@ not obvious from one file:
   what mentions it (and its series, in a link written before mentions named an occurrence). A save that adds or removes a link reports `mention`; a source
   renamed, re-statused or trashed reports its own kind, which the route reads too.
 - **`recents.recordView`** takes any task, project, note or event id and stamps it as viewed now;
-  the renderer calls it when a page for one opens. It reports `changed: ['recent']`, never the
+  the renderer calls it when a page or a sheet for one opens. It reports `changed: ['recent']`, never the
   entity's own kind, so a view refetches the recents list and not every list of that entity.
 - **`workspaces`** returns `WorkspaceInfo`, never a `Workspace`. `create` doesn't open the new
   workspace; `open` closes the open one first and remembers the new one for the next launch, when

@@ -132,8 +132,7 @@ export interface CommandItemProps extends Autocomplete.Item.Props {
   /** 12px `subtle-foreground` on the right: the project, "2h ago", "Due Jul 1" */
   meta?: ReactNode;
   /**
-   * `result` is the ⌘K search's row: 36px, 10px gap, 8px padding, with a ↵ key while
-   * highlighted; `default` is a 28px menu item
+   * `result` is the ⌘K search's row: 36px, 10px gap, 8px padding; `default` is a 28px menu item
    */
   variant?: 'default' | 'result';
 }
@@ -184,12 +183,6 @@ export function CommandItem({
       </span>
       {meta != null && <span className={styles.meta}>{meta}</span>}
       {shortcut != null && <DropdownMenuShortcut>{shortcut}</DropdownMenuShortcut>}
-      {variant === 'result' && (
-        // a hint for the highlighted row (↵ opens it), not part of its name
-        <Kbd variant="raised" className={styles.enter} aria-hidden>
-          ↵
-        </Kbd>
-      )}
     </Autocomplete.Item>
   );
 }
