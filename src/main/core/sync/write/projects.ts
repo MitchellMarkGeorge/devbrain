@@ -5,8 +5,8 @@ import { tasks } from '@main/db/schema/tasks';
 import { and, eq, inArray, isNotNull, isNull, notExists, sql, SQL } from 'drizzle-orm';
 import { LinkState, Project, ProjectStatus, SyncEntityType } from '@common/types';
 import { ExternalProject, ExternalTask } from '../../integrations/types';
-import { projectLinkMetadataSchema } from '../../integrations/schema';
-import { hasLinkInState } from '../../integrations/refs';
+import { projectLinkMetadataSchema } from '../../integrations/link-metadata';
+import { hasLinkInState } from '../../integrations/external-refs';
 
 import { PageWrite, resynced, isNewer, entityId } from './page-write';
 

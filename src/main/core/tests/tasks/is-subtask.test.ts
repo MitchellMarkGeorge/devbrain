@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { generateId, TaskId } from '@common/ids';
-import { isSubtask } from '../../tasks/utils';
+import { isSubtask } from '../../tasks/tree';
 import { type Task, TaskPriority, TaskStatus } from '@common/types';
 import { localDayWindow, toDateString } from '@main/core/shared/dates';
 

@@ -28,7 +28,7 @@ import {
   hasLinkInState,
   withExternalRef,
   withExternalRefs,
-} from '../integrations/refs';
+} from '../integrations/external-refs';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { assertNotTrashed } from '../shared/trash';
 import { withListDetails } from '../tasks/details';

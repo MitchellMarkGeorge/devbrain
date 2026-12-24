@@ -5,8 +5,8 @@ import { and, eq, exists, inArray, isNotNull, isNull, lt, or, sql } from 'drizzl
 import { alias } from 'drizzle-orm/sqlite-core';
 import { LinkState, SyncEntityType, Task, TaskStatus } from '@common/types';
 import { ExternalTask } from '../../integrations/types';
-import { taskLinkMetadataSchema } from '../../integrations/schema';
-import { hasLinkInState } from '../../integrations/refs';
+import { taskLinkMetadataSchema } from '../../integrations/link-metadata';
+import { hasLinkInState } from '../../integrations/external-refs';
 
 import { Link, LinkSet, PageWrite, resynced, isNewer, entityId, chunks } from './page-write';
 import { syncedProjectIds } from './projects';

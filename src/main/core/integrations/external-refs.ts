@@ -3,7 +3,7 @@ import { externalLinks } from '@main/db/schema/integrations';
 import { inArray, sql, SQL, SQLWrapper } from 'drizzle-orm';
 import { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { ExternalRef, LinkState } from '@common/types';
-import { projectLinkMetadataSchema, taskLinkMetadataSchema } from './schema';
+import { projectLinkMetadataSchema, taskLinkMetadataSchema } from './link-metadata';
 import type { Db } from '../shared/db';
 import { ExternalReadOnlyError } from '../shared/errors';
 

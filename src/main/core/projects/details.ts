@@ -4,7 +4,7 @@ import { and, inArray, isNull, SQL, sql } from 'drizzle-orm';
 import { type Project, type ProjectListItem, type ProjectStats, TaskStatus } from '@common/types';
 import { tasks } from '@main/db/schema/tasks';
 import { toDateString } from '../shared/dates';
-import { withExternalRefs } from '../integrations/refs';
+import { withExternalRefs } from '../integrations/external-refs';
 
 /** A project with no active tasks: every count 0. */
 export function emptyStats(): ProjectStats {

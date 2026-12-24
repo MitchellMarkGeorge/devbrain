@@ -25,7 +25,7 @@ import {
   type SQLWrapper,
 } from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
-import { hasLinkInState } from '../integrations/refs';
+import { hasLinkInState } from '../integrations/external-refs';
 import type { NoteService } from '../notes/service';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { isIndexBuilt, markIndexBuilt } from '../shared/index-builds';

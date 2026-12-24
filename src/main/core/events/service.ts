@@ -28,7 +28,7 @@ import {
   ruleContinuingFrom,
   ruleEndingBefore,
 } from './recurrence';
-import { assertNotSynced, assertRowEditable, hasLinkInState } from '../integrations/refs';
+import { assertNotSynced, assertRowEditable, hasLinkInState } from '../integrations/external-refs';
 import { localTimeZone } from '../shared/dates';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { withMeetings } from './meetings';

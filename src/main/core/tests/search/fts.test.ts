@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { HIGHLIGHT_END, HIGHLIGHT_START, highlightToHtml, toFtsQuery } from '../../search/utils';
+import { HIGHLIGHT_END, HIGHLIGHT_START, highlightToHtml, toFtsQuery } from '../../search/fts';
 
 describe('toFtsQuery', () => {
   it('wraps a single alphanumeric term as a quoted prefix phrase', () => {

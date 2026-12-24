@@ -7,7 +7,7 @@ import { tasks } from '@main/db/schema/tasks';
 import { projects } from '@main/db/schema/projects';
 import { and, eq, exists, inArray, isNotNull, notExists, notInArray, or, sql } from 'drizzle-orm';
 import { type DisconnectCounts, type EntityCounts, LinkState, SyncEntityType } from '@common/types';
-import { KEPT_BY_DISCONNECT } from './schema';
+import { KEPT_BY_DISCONNECT } from './link-metadata';
 import { isLinked } from '../events/links';
 import type { Db } from '../shared/db';
 

@@ -18,8 +18,8 @@ import { ChangeListener, ChangeListeners } from '../shared/changes';
 import type { Logger } from '../shared/logger';
 import { DetachError, NotFoundError } from '../shared/errors';
 import { assertRowNotTrashed } from '../shared/trash';
-import { withExternalRef } from '../integrations/refs';
-import { KEPT_BY_DISCONNECT } from '../integrations/schema';
+import { withExternalRef } from '../integrations/external-refs';
+import { KEPT_BY_DISCONNECT } from '../integrations/link-metadata';
 
 // A detach or reattach; the IPC layer will forward it so the renderer refetches the tasks, and the
 // projects too when a reattach wrote one

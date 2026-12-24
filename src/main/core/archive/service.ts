@@ -28,7 +28,7 @@ import {
   hasLinkInState,
   withExternalRef,
   withExternalRefs,
-} from '../integrations/refs';
+} from '../integrations/external-refs';
 import { subtreeOfAll } from '../tasks/subtree';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import type { NoteService } from '../notes/service';

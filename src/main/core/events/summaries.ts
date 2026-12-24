@@ -7,7 +7,7 @@ import { LinkState, type EventSummary, type OriginalStart } from '@common/types'
 import { originalStartToDate, originalStartKey } from '@common/original-starts';
 import type { Db } from '../shared/db';
 import { uniqueIds } from '../shared/summaries';
-import { hasLinkInState } from '../integrations/refs';
+import { hasLinkInState } from '../integrations/external-refs';
 import { withAllDayDates } from './model';
 
 // What a note or a task shows of the event it is linked to (EventSummary, @common/types/shared).

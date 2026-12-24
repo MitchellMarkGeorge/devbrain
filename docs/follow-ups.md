@@ -56,7 +56,7 @@ Each checks the source first, gets fresh auth, and moves the integration to `nee
 Left to do, with the first such feature rather than guessing the shapes now:
 
 1. **The capability itself:** an optional method on a source type's part (e.g. `CalendarSource.freeBusy?`), which every provider serving the type may implement, or a method on one provider's type for a provider-specific feature.
-2. **A link lookup** from a local entity to its source, provider and external id. `src/main/core/integrations/refs.ts` already reads links; a feature on a task or event would start from it.
+2. **A link lookup** from a local entity to its source, provider and external id. `src/main/core/integrations/external-refs.ts` already reads links; a feature on a task or event would start from it.
 
 ### Read `eventLabelId` for event colours
 

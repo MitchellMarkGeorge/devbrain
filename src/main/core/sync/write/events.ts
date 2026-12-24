@@ -5,7 +5,7 @@ import { and, eq, gt, inArray, isNotNull, isNull, lt, or, sql, SQL } from 'drizz
 import { alias } from 'drizzle-orm/sqlite-core';
 import { AllDayDates, LinkState, SyncEntityType } from '@common/types';
 import { ExternalEvent } from '../../integrations/types';
-import { eventLinkMetadataSchema } from '../../integrations/schema';
+import { eventLinkMetadataSchema } from '../../integrations/link-metadata';
 import { datesSpanning, toDateString } from '../../shared/dates';
 import { FullPass } from '../types';
 import { firstOccurrenceStart } from '../../events/refs';

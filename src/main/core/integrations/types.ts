@@ -13,7 +13,7 @@ import {
   eventLinkMetadataSchema,
   projectLinkMetadataSchema,
   taskLinkMetadataSchema,
-} from './schema';
+} from './link-metadata';
 
 // Normalised items: what a provider adapter returns. Adapters map into these; SyncWriter only
 // ever sees these.

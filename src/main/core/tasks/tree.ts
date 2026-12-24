@@ -1,7 +1,7 @@
 import { inArray, sql, SQL } from 'drizzle-orm';
 import type { Db } from '../shared/db';
 import type { TaskId } from '@common/ids';
-import type { Task } from '@common/types';
+import { Task } from '@common/types';
 import { tasks } from '@main/db/schema/tasks';
 import { compareTasks, taskFilter } from './filter';
 import type { TaskFilterOptions, TaskSortOptions } from './types';
@@ -214,4 +214,8 @@ export function subtreeRows(
   return inTreeOrder([root], rowsById(db, ids), sort)
     .slice(1)
     .map(({ task, depth }) => ({ ...task, depth, subtreeSize: null }));
+}
+
+export function isSubtask(task: Task) {
+  return task.parentTaskId !== null;
 }
