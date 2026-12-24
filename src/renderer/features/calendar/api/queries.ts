@@ -30,10 +30,14 @@ export function calendarEventsQuery(calendarId: CalendarId, range: DayRange) {
  * itself (`events.get`) loads.
  */
 export function listedEvent(queryClient: QueryClient, id: EventId): Event | undefined {
-  for (const [, events] of queryClient.getQueriesData<Event[]>({
+  // Not from a range that is out of date: a change refetches only the ranges on screen, and one
+  // left behind (the week, once the day view is shown) keeps the event as it was before it. A move
+  // planned from that row shifts the series from its old start, or by its old rule.
+  for (const query of queryClient.getQueryCache().findAll({
     queryKey: trpc.events.listForCalendar.pathKey(),
   })) {
-    const event = events?.find((listed) => listed.id === id);
+    if (query.state.isInvalidated) continue;
+    const event = (query.state.data as Event[] | undefined)?.find((listed) => listed.id === id);
     if (event) return event;
   }
   return undefined;
