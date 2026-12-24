@@ -144,7 +144,9 @@ function groupingDefs(
         id: `status:${status}`,
         label: TASK_STATUS_LABELS[status],
         look: { icon: 'status', status },
-        filter: { status, excludeClosed: undefined },
+        // the status alone: the page's own filter stays as it is, so an Overdue filter's "open
+        // only" still holds and Completed lists no finished task under it
+        filter: { status },
         defaults: { status },
       }));
     case 'priority':
