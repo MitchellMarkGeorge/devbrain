@@ -5,9 +5,11 @@
 # match it); never change it after a release, or the OS treats DevBrain as a different app.
 appId: dev.devbrainapp.app
 productName: DevBrain
+# what the installers, the About panel and the file's properties say
+copyright: Copyright © 2026 Mitchell Mark-George
 directories:
   output: release
-  # the icons (npm run icons)
+  # the icons and the installers' artwork (npm run icons)
   buildResources: build
 
 # What goes in the app's asar. Vite bundles every dependency into dist except what
@@ -20,6 +22,8 @@ files:
   - dist/main/**
   - dist/preload/**
   - dist/renderer/**
+  # the typefaces' .woff copies: Chromium takes the .woff2 beside each
+  - '!dist/renderer/assets/*.woff'
   - '!node_modules/**'
   - node_modules/better-sqlite3/package.json
   - node_modules/better-sqlite3/lib/**
@@ -37,8 +41,24 @@ asarUnpack:
 npmRebuild: false
 # found from process.resourcesPath at runtime (src/main/runtime/migrations.ts)
 extraResources:
+  # the SQL and the journal that orders it; never meta's snapshots (2 MB), which only drizzle-kit
+  # reads, to generate the next migration
   - from: ./src/main/db/migrations
     to: migrations
+    filter:
+      - '*.sql'
+      - meta/_journal.json
+  # every bundled package's licence (npm run notices, run by npm run build): Help › Open Source
+  # Licenses opens it
+  - from: ./dist/THIRD-PARTY-NOTICES.txt
+    to: THIRD-PARTY-NOTICES.txt
+
+# Chromium's own strings (its dialogs, context menus and error pages) in English only, as the
+# app's are: drops the other 54 locales (7.5 MB on Linux and Windows; 200 .lproj folders on macOS)
+electronLanguages:
+  - en-US
+# the smallest installers each format can make, for a slower build
+compression: maximum
 
 # Electron's fuses, flipped in the packaged binary: it can't be run as plain Node, and ignores
 # NODE_OPTIONS and --inspect, so nothing can run other code in DevBrain's process, with its access
@@ -54,45 +74,94 @@ electronFuses:
   enableEmbeddedAsarIntegrityValidation: true
   grantFileProtocolExtraPrivileges: false
 
-# No auto-update, so nothing to publish to yet (docs/releasing.md): without this, electron-builder
-# guesses GitHub releases from the repository, and publishes on CI when it builds a tag
-publish: null
+# Where installed copies look for a newer version (src/main/runtime/updates): this repository's
+# GitHub releases. electron-builder writes the address into the app (resources/app-update.yml) and
+# an index of each platform's files beside the installers (latest.yml, latest-mac.yml,
+# latest-linux.yml; beta*.yml for a pre-release), which the release workflow uploads with them.
+# electron-builder itself never publishes: every build passes --publish never, and
+# .github/workflows/release.yml makes the draft release (docs/releasing.md).
+publish:
+  provider: github
+  owner: MitchellMarkGeorge
+  repo: devbrain
 
+# website/src/lib/releases.ts finds each platform's installer by these names: change both together
 artifactName: ${productName}-${version}-${arch}.${ext}
 
 mac:
   target:
+    # the disk image people download, and the zip an installed copy updates itself from
     - target: dmg
       arch: [arm64, x64]
-  category: public.app-category.utilities
-  # Notarization needs the hardened runtime; electron-builder's default entitlements give
-  # Electron what it needs under it (JIT for V8). Signing and notarizing happen when their
-  # credentials are in the environment (docs/releasing.md); without them the app is unsigned.
+    - target: zip
+      arch: [arm64, x64]
+  category: public.app-category.productivity
+  # Notarization needs the hardened runtime. Signing and notarizing happen when their credentials
+  # are in the environment (docs/releasing.md); without them the app is unsigned.
   hardenedRuntime: true
+  # the least Electron needs under it: V8's JIT. Nothing else: no camera, microphone, location,
+  # Apple Events or unsigned libraries (better-sqlite3's binary is signed with the app)
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
 dmg:
   artifactName: ${productName}-${version}-${arch}.${ext}
+  title: ${productName} ${version}
+  # build/background.png and background@2x.png (npm run icons): DevBrain on the left, an arrow,
+  # Applications on the right. The window and the icons' places match scripts/icons/render-dmg.mjs
+  background: build/background.png
+  window:
+    width: 540
+    height: 380
+  iconSize: 96
+  contents:
+    - x: 150
+      y: 180
+      type: file
+    - x: 390
+      y: 180
+      type: link
+      path: /Applications
 
 win:
   target:
     - target: nsis
       arch: [x64]
 nsis:
-  # the installer for one user, needing no administrator
+  # One click, for one user, needing no administrator: it shows a progress bar and starts
+  # DevBrain, and an update installs the same way without a prompt. So it has no pages to draw;
+  # its artwork is the app icon (installer, uninstaller and the progress window's header).
   oneClick: true
   perMachine: false
   artifactName: ${productName}-Setup-${version}-${arch}.${ext}
+  # as Windows lists it under Installed apps: the name alone, the version in its own column
+  uninstallDisplayName: ${productName}
+  # uninstalling removes the app, never what the user made: the DevBrain folder is in their home
+  # folder, and the app's own data folder (window size, logs) stays too
+  deleteAppDataOnUninstall: false
 
 linux:
   target:
     - target: AppImage
       arch: [x64]
-  category: Utility
+    - target: deb
+      arch: [x64]
+  category: Office
+  # a PNG per size (npm run icons), installed under the icon theme's hicolor/<size>
+  icon: build/icons
   # names the launcher <desktopName>, so the desktop links the window to it
   syncDesktopName: true
-  synopsis: The all-in-one productivity platform for developers
+  synopsis: A local-first, personal second brain for developers
+  description: >-
+    Your tasks, notes, projects and calendar in one place, stored on your computer as a database
+    and plain Markdown files. No account and no server.
+  desktop:
+    entry:
+      Keywords: tasks;notes;projects;calendar;markdown;
 appImage:
   # electron-builder's default launches the AppImage with --no-sandbox from its desktop entry,
   # which turns Chromium's sandbox off for every process. Without it, the AppImage's AppRun still
   # adds --no-sandbox when the system has no unprivileged user namespaces, which the sandbox
   # needs there (docs/releasing.md)
   executableArgs: []
+deb:
+  artifactName: ${productName}-${version}-${arch}.${ext}

@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +11,15 @@ import electronPath from 'electron';
  *
  * - build/icon.png: 1024 px, for Linux (and the source electron-builder falls back to);
  * - build/icon.icns: macOS, 16 to 1024 px;
- * - build/icon.ico: Windows, 16 to 256 px.
+ * - build/icon.ico: Windows, 16 to 256 px;
+ * - build/background.png and background@2x.png: the macOS disk image's window, with the arrow
+ *   from DevBrain to Applications (scripts/icons/render-dmg.mjs).
+ *
+ * - build/icons/<size>x<size>.png: Linux, 16 to 512 px, the sizes a desktop's icon theme looks
+ *   for (electron-builder installs each under hicolor/<size>; from icon.png alone it would
+ *   install only 1024 px, and the desktop would scale that down for every menu and task bar).
+ *
+ * The Windows installer is one click with no pages, so it shows only icon.ico.
  *
  * The icon is flat: the mark in one light neutral on a plain dark rounded square
  * (scripts/icons/render.mjs), on the macOS icon grid (824 of 1024 px, with room for the shadow macOS adds); the Windows sizes fill more of the
@@ -36,6 +44,8 @@ const ICNS_TYPES: [string, number][] = [
   ['ic10', 1024], // 512@2x
 ];
 const ICO_SIZES = [16, 24, 32, 48, 64, 128, 256];
+// drawn like the Windows ones: a Linux desktop adds no shadow or margin of its own
+const LINUX_SIZES = [16, 24, 32, 48, 64, 128, 256, 512];
 
 const tempDir = mkdtempSync(path.join(os.tmpdir(), 'devbrain-icons-'));
 try {
@@ -43,6 +53,7 @@ try {
   const images = [
     ...macSizes.map((size) => `mac-${size}:${size}:${MAC_TILE}`),
     ...ICO_SIZES.map((size) => `win-${size}:${size}:${WINDOWS_TILE}`),
+    ...LINUX_SIZES.map((size) => `linux-${size}:${size}:${WINDOWS_TILE}`),
   ];
   render(images);
   const png = (name: string) => readFileSync(path.join(tempDir, `${name}.png`));
@@ -56,15 +67,27 @@ try {
     path.join(OUT, 'icon.ico'),
     ico(ICO_SIZES.map((size) => [size, png(`win-${size}`)])),
   );
-  console.log(`Wrote icon.png, icon.icns and icon.ico to ${path.relative(REPO_ROOT, OUT)}/`);
+  mkdirSync(path.join(OUT, 'icons'), { recursive: true });
+  for (const size of LINUX_SIZES) {
+    writeFileSync(path.join(OUT, 'icons', `${size}x${size}.png`), png(`linux-${size}`));
+  }
+  runOnElectron('icons/render-dmg.mjs', [OUT]);
+  console.log(
+    `Wrote icon.png, icon.icns, icon.ico, icons/ and the disk image's background to ${path.relative(REPO_ROOT, OUT)}/`,
+  );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
 }
 
 function render(images: string[]) {
-  const script = fileURLToPath(new URL('icons/render.mjs', import.meta.url));
+  runOnElectron('icons/render.mjs', [SOURCE, tempDir, ...images]);
+}
+
+// runs one of the drawing scripts on Electron, so Chromium draws
+function runOnElectron(scriptPath: string, scriptArgs: string[]) {
+  const script = fileURLToPath(new URL(scriptPath, import.meta.url));
   let command = electronPath as unknown as string;
-  let args = [script, SOURCE, tempDir, ...images];
+  let args = [script, ...scriptArgs];
   // Chromium refuses to run as root without --no-sandbox (containers)
   if (process.platform === 'linux' && process.getuid?.() === 0) args.push('--no-sandbox');
   if (process.platform === 'linux' && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) {
@@ -72,7 +95,7 @@ function render(images: string[]) {
     command = 'xvfb-run';
   }
   const result = spawnSync(command, args, { stdio: 'inherit' });
-  if (result.status !== 0) throw new Error(`drawing the icons failed (${result.status})`);
+  if (result.status !== 0) throw new Error(`${scriptPath} failed (${result.status})`);
 }
 
 // An ICNS file: its header, then each image as a type, its length with the 8 header bytes, and

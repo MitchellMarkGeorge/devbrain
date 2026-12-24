@@ -14,9 +14,9 @@ import {
   shell,
 } from 'electron';
 import { DRAWN_MACOS_FRAME_ARG, IPC_EVENT_PREFIX } from '@common/ipc/constants';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { config as loadEnv } from '@dotenvx/dotenvx';
 import log from 'electron-log';
 import os from 'node:os';
 import type { DevBrain } from '@main/core';
@@ -78,9 +78,15 @@ const isOnlyInstance = holdSingleInstance(app, () => showMainWindow());
 // The repository's .env, in development only. A packaged app ships no .env: the OAuth client values
 // are inlined at build time (vite/main.config.ts), DEVBRAIN_PATH has a default, and every other
 // variable main reads is for development.
+// dotenvx is required here, from the repository's node_modules, rather than imported: an import
+// would bundle it and what it depends on (a third of dist/main/index.js) into an app that never
+// calls it (vite/main.config.ts leaves it external, and electron-builder.yml doesn't ship it).
 function loadDevelopmentEnv() {
   if (app.isPackaged) return;
-  loadEnv({ path: path.join(REPO_ROOT, '.env') });
+  const dotenvx = createRequire(import.meta.url)(
+    '@dotenvx/dotenvx',
+  ) as typeof import('@dotenvx/dotenvx');
+  dotenvx.config({ path: path.join(REPO_ROOT, '.env') });
 }
 
 // where electron-log writes: the menu's Show Log File, and app.showLogFile
