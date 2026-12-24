@@ -60,9 +60,15 @@ const NON_TEXT_INPUTS = new Set([
   'submit',
 ]);
 
+// An open menu or a select's list takes letters itself, to jump to the item they start ("n" for
+// Notes): a key pressed in one is typed into it, as into an input. They are drawn outside the page
+// (a portal), so no scope around them says so.
+const TYPEAHEAD_POPUPS = '[role="menu"], [role="menubar"], [role="listbox"]';
+
 function typingTarget(target: Element | null): TypingTarget {
   if (!target) return 'none';
   if (target.closest('[contenteditable]:not([contenteditable="false"])')) return 'editor';
+  if (target.closest(TYPEAHEAD_POPUPS)) return 'input';
   const tag = target.tagName;
   if (tag === 'TEXTAREA' || tag === 'SELECT') return 'input';
   if (tag === 'INPUT') {
