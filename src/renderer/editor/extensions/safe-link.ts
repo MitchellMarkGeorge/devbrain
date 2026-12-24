@@ -1,3 +1,4 @@
+import { InputRule } from '@tiptap/core';
 import Link from '@tiptap/extension-link';
 import { safeExternalUrl } from '@common/safe-url';
 import type { MarkdownRule } from '../markdown/types';
@@ -9,6 +10,8 @@ import type { MarkdownRule } from '../markdown/types';
  *   the window: the editor's click handler passes a safe URL to the host's onOpenUrl. A refused
  *   target stays in the markdown (so saving loses nothing) but draws as plain text.
  * - Only http and https text is autolinked as you type or paste.
+ * - Typing a markdown link, `[text](address)`, makes the text a link when the `)` is typed, as
+ *   `**bold**` makes bold: with an address `linkHref` takes. Otherwise it stays as typed.
  * - A link keeps the form it was written in: `<https://…>` and a bare URL are written back the
  *   same way rather than as `[https://…](https://…)`.
  * - An address made a link as it is typed or pasted is a bare URL too, as GitHub's markdown reads
@@ -24,7 +27,39 @@ function linkForm(token: { raw?: string; href?: string; text?: string }): LinkFo
   return 'inline';
 }
 
+// a link as typed: a bare address ("example.com") is taken as https; null when it can't be opened
+export function linkHref(typed: string): string | null {
+  const value = typed.trim();
+  if (!value) return null;
+  return safeExternalUrl(/^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`);
+}
+
+// `[text](address)` up to the caret, the `)` being typed; not an image's `![alt](src)`
+const TYPED_LINK = /(?<!!)\[([^[\]\n]+)\]\(([^()\s]+)\)$/;
+
 export const SafeLink = Link.extend({
+  addInputRules() {
+    return [
+      new InputRule({
+        find: TYPED_LINK,
+        handler: ({ state, range, match }) => {
+          const href = linkHref(match[2]);
+          // null: the text stays as typed
+          if (!href) return null;
+          // the `[` at range.from, then the text, then `](address`; the `)` isn't in the text yet
+          const textEnd = range.from + 1 + match[1].length;
+          state.tr
+            .delete(textEnd, range.to)
+            .delete(range.from, range.from + 1)
+            // written as it was typed, `[text](address)`, even where the text is the address
+            .addMark(range.from, textEnd - 1, this.type.create({ href, form: 'inline' }))
+            // what is typed next is not part of the link
+            .removeStoredMark(this.type);
+        },
+      }),
+    ];
+  },
+
   addOptions() {
     return {
       ...this.parent!(),

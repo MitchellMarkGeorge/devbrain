@@ -1096,13 +1096,15 @@ describe('the task page', () => {
     ]);
     const app = startApp(main, { url: `/app/${WORK}/tasks/${subtask.id}` });
     const rows = () => app.container.querySelectorAll<HTMLElement>('[aria-label="Links"]');
-    await eventually(() => expect(rows()[0]?.textContent).toContain('1 mention'));
+    // each pill arrives with its own read (the parent, the note, the mentions), in any order
+    await eventually(() =>
+      expect([...rows()[0].querySelectorAll('button')].map((pill) => pill.textContent)).toEqual([
+        'Subtask ofImplement OAuth2 PKCE flow',
+        'Task note',
+        '1 mention',
+      ]),
+    );
     expect(rows()).toHaveLength(1);
-    expect([...rows()[0].querySelectorAll('button')].map((pill) => pill.textContent)).toEqual([
-      'Subtask ofImplement OAuth2 PKCE flow',
-      'Task note',
-      '1 mention',
-    ]);
     // one row, a child of the title's block: the parent has no line of its own
     expect(rows()[0].parentElement!.querySelector('h1')).not.toBeNull();
     expect(rows()[0].parentElement!.children).toHaveLength(2);

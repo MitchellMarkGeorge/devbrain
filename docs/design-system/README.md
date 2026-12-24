@@ -148,7 +148,8 @@ and on a hovered row alike. Lines are the last resort (principle 2).
 - **Loading:** `skeleton` (white 6% / black 8%) fills a placeholder's bars, a step firmer than a
   hover in light so they show on the white panel.
 - **The accent** (`accent`: `blue-500` / `blue-600`) marks what is chosen or current, never
-  decoration: the selection (`accent-tint` under it), a switch that's on, and focus (`focus-ring`,
+  decoration: the selection (`accent-tint` under it), a switch that's on, a link in a note's text
+  ("this goes somewhere", told from underlined text by its colour), and focus (`focus-ring`,
   the accent at full strength outside a 2px gap of the surface's colour: `shadow-focus`; a row's
   focus is an inset 1px `focus-ring` on its hover fill). `ring`, the old neutral outline, is left
   for the website only.
