@@ -24,8 +24,9 @@ import { dump, load } from 'js-yaml';
  * Tests an update end to end, on Linux: `npm run test:update` (docs/releasing.md, "Testing an
  * update"). It packages the app twice as an AppImage, an older and a newer version, both reading
  * their updates from a server on this machine instead of GitHub; serves the newer one; starts the
- * older; and checks that it finds the update, downloads and verifies it, and that Restart to
- * update replaces the AppImage and starts the new version on the same DevBrain folder.
+ * older; and checks that it finds the update, downloads and verifies it, that quitting installs
+ * it, and that Restart to update replaces the AppImage and starts the new version on the same
+ * DevBrain folder.
  *
  * Everything but the release host is as shipped: electron-updater, the update service, the
  * Settings page and the quit. What it can't cover is in docs/releasing.md: the macOS and Windows
@@ -169,78 +170,110 @@ try {
   const mainLog = path.join(env.XDG_CONFIG_HOME, 'DevBrain/logs/main.log');
   const readLog = () => (existsSync(mainLog) ? readFileSync(mainLog, 'utf8') : '');
 
-  const port = await new Promise<number>((resolve) => {
-    const probe = createServer().listen(0, '127.0.0.1', () => {
-      const found = (probe.address() as AddressInfo).port;
-      probe.close(() => resolve(found));
+  const updated = path.join(path.dirname(installed), `DevBrain-${NEW}-x86_64.AppImage`);
+  const startedLine = `DevBrain ${NEW} updates=install`;
+
+  // Starts the installed copy, as a user would, and takes its window to Settings › Preferences
+  // once the update is ready: found by its own schedule a few seconds after starting, or by the
+  // button, whichever is first.
+  const startUntilReady = async () => {
+    const port = await new Promise<number>((resolve) => {
+      const probe = createServer().listen(0, '127.0.0.1', () => {
+        const found = (probe.address() as AddressInfo).port;
+        probe.close(() => resolve(found));
+      });
     });
-  });
-  console.log(`Starting DevBrain ${OLD}`);
-  app = spawn(installed, [`--remote-debugging-port=${port}`, '--password-store=basic'], {
-    env,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  app.stdout?.on('data', (chunk: Buffer) => log.push(chunk.toString()));
-  app.stderr?.on('data', (chunk: Buffer) => log.push(chunk.toString()));
-  const exited = new Promise<void>((resolve) => app!.once('exit', () => resolve()));
+    const child = spawn(installed, [`--remote-debugging-port=${port}`, '--password-store=basic'], {
+      env,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    app = child;
+    child.stdout?.on('data', (chunk: Buffer) => log.push(chunk.toString()));
+    child.stderr?.on('data', (chunk: Buffer) => log.push(chunk.toString()));
+    const exited = new Promise<void>((resolve) => child.once('exit', () => resolve()));
 
-  const deadline = Date.now() + WAIT_MS;
-  let browser;
-  for (;;) {
-    try {
-      browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
-      break;
-    } catch (error) {
-      if (Date.now() > deadline || app.exitCode !== null) throw error;
-      await sleep(250);
+    const deadline = Date.now() + WAIT_MS;
+    let browser;
+    for (;;) {
+      try {
+        browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
+        break;
+      } catch (error) {
+        if (Date.now() > deadline || child.exitCode !== null) throw error;
+        await sleep(250);
+      }
     }
-  }
-  let window = browser.contexts().flatMap((context) => context.pages())[0];
-  while (!window) {
-    if (Date.now() > deadline) throw new Error('The app opened no window');
-    await sleep(250);
-    window = browser.contexts().flatMap((context) => context.pages())[0];
-  }
-  window.setDefaultTimeout(WAIT_MS);
+    let window = browser.contexts().flatMap((context) => context.pages())[0];
+    while (!window) {
+      if (Date.now() > deadline) throw new Error('The app opened no window');
+      await sleep(250);
+      window = browser.contexts().flatMap((context) => context.pages())[0];
+    }
+    window.setDefaultTimeout(WAIT_MS);
 
-  await window.getByRole('button', { name: 'Create workspace' }).click();
-  const form = window.getByRole('form', { name: 'Create workspace' });
-  await form.getByRole('textbox', { name: 'Workspace name' }).fill('Updating');
-  await form.getByRole('button', { name: 'Create workspace' }).click();
-  await window.getByRole('heading', { name: 'Welcome to Updating' }).waitFor();
-  const workspaceId = /#\/app\/(wsp_[^/?]+)/.exec(window.url())?.[1];
-  await window.evaluate((id) => {
-    window.location.hash = `#/app/${id}/settings/preferences`;
-  }, workspaceId);
-  await window.getByText(`Version ${OLD}`, { exact: true }).waitFor();
-  check(true, `the installed copy runs ${OLD}`);
+    // a first run makes the workspace; a later one opens it
+    const inWorkspace = /#\/app\/(wsp_[^/?]+)/;
+    const create = window.getByRole('button', { name: 'Create workspace' });
+    await Promise.race([create.waitFor(), window.waitForURL(inWorkspace)]);
+    if (!inWorkspace.test(window.url())) {
+      await create.click();
+      const form = window.getByRole('form', { name: 'Create workspace' });
+      await form.getByRole('textbox', { name: 'Workspace name' }).fill('Updating');
+      await form.getByRole('button', { name: 'Create workspace' }).click();
+      await window.getByRole('heading', { name: 'Welcome to Updating' }).waitFor();
+    }
+    const workspaceId = inWorkspace.exec(window.url())?.[1];
+    await window.evaluate((id) => {
+      window.location.hash = `#/app/${id}/settings/preferences`;
+    }, workspaceId);
+    await window.getByText(`Version ${OLD}`, { exact: true }).waitFor();
+    const checkButton = window.getByRole('button', { name: 'Check for updates' });
+    if (await checkButton.isEnabled().catch(() => false)) await checkButton.click().catch(() => {});
+    await window.getByText(`${NEW} is ready. It installs when you restart or quit.`).waitFor();
+    return { window, exited, child };
+  };
+  const quit = async (exited: Promise<void>, child: ChildProcess) => {
+    await Promise.race([exited, sleep(30_000)]);
+    check(child.exitCode !== null || child.signalCode !== null, `${OLD} quit`);
+    app = undefined;
+  };
+  const checkReplaced = () => {
+    check(
+      existsSync(updated) && !existsSync(installed),
+      'the AppImage was replaced by the new one',
+    );
+    check(sha512(updated) === sha512(newAppImage), 'it is the file that was published');
+  };
 
-  // by its own schedule, a few seconds after starting, or by the button, whichever is first
-  const checkButton = window.getByRole('button', { name: 'Check for updates' });
-  if (await checkButton.isEnabled().catch(() => false)) await checkButton.click().catch(() => {});
-  await window.getByText(`${NEW} is ready. It installs when you restart or quit.`).waitFor();
-  check(true, `it found ${NEW}, downloaded it and verified it`);
-  await window.getByText(`DevBrain ${NEW} is ready`).waitFor();
+  console.log(`Starting DevBrain ${OLD}, to quit it once the update is ready`);
+  const first = await startUntilReady();
+  check(true, `the installed copy runs ${OLD}, found ${NEW}, downloaded it and verified it`);
+  await first.window.getByText(`DevBrain ${NEW} is ready`).waitFor();
   check(true, 'it said so in a toast');
   check(
     [...stagingIds].join() === '00000000-0000-0000-0000-000000000000',
     'its requests carried nothing that tells this copy from another',
   );
+  // closing the window quits the app on Linux, as its close button does
+  await first.window.close();
+  await quit(first.exited, first.child);
+  checkReplaced();
+  await sleep(5_000);
+  check(!readLog().includes(startedLine), 'quitting installed it without starting it');
 
-  await window.getByRole('button', { name: 'Restart to update' }).click();
-  await Promise.race([exited, sleep(30_000)]);
-  check(app.exitCode !== null || app.signalCode !== null, `${OLD} quit`);
-  app = undefined;
-
-  const updated = path.join(path.dirname(installed), `DevBrain-${NEW}-x86_64.AppImage`);
-  check(existsSync(updated) && !existsSync(installed), 'the AppImage was replaced by the new one');
-  check(sha512(updated) === sha512(newAppImage), 'it is the file that was published');
+  // the old version again, on the same folder, for Restart to update
+  rmSync(updated);
+  copyFileSync(path.join(oldOut, path.basename(installed)), installed);
+  console.log(`Starting DevBrain ${OLD}, to restart it into the update`);
+  const second = await startUntilReady();
+  await second.window.getByRole('button', { name: 'Restart to update' }).click();
+  await quit(second.exited, second.child);
+  checkReplaced();
 
   // the new version starts by itself, on the same folder: its log line names it
-  const started = `DevBrain ${NEW} updates=install`;
   const relaunchDeadline = Date.now() + WAIT_MS;
-  while (!readLog().includes(started) && Date.now() < relaunchDeadline) await sleep(500);
-  check(readLog().includes(started), `${NEW} started by itself`);
+  while (!readLog().includes(startedLine) && Date.now() < relaunchDeadline) await sleep(500);
+  check(readLog().includes(startedLine), `${NEW} started by itself`);
   check(
     !/Loading DevBrain failed|WorkspaceTooNew/.test(readLog()),
     'it opened the same DevBrain folder',
