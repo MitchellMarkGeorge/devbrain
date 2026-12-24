@@ -1511,6 +1511,46 @@ describe('migrations 0051–0053 — an all-day event is its dates alone', () =>
   });
 });
 
+describe('migrations 0054–0055 — the search index map', () => {
+  it("records every search entry's rowid, keeping an entity's newest entry when it has several", () => {
+    const { sqlite, db } = openDb();
+    // seeded at 0053, the migration before: entries as the app wrote them, one entity twice
+    migrate(db, { migrationsFolder: migrationsUpTo(53) });
+    sqlite.exec(`
+      INSERT INTO search_index (rowid, title, body, key, entity_id, entity_type) VALUES
+        (3, 'Task', '', '', 'tsk_a', 'task'),
+        (7, 'Note', 'body', '', 'nte_a', 'note'),
+        (8, 'Task, again', '', 'ENG-1', 'tsk_a', 'task'),
+        (9, 'Project', '', '', 'prj_a', 'project');
+    `);
+
+    runMigrations(sqlite, db, migrationsUpTo(55));
+
+    expect(
+      sqlite.prepare(`SELECT row_id, entity_id FROM search_index_entries ORDER BY row_id`).all(),
+    ).toEqual([
+      { row_id: 7, entity_id: 'nte_a' },
+      { row_id: 8, entity_id: 'tsk_a' },
+      { row_id: 9, entity_id: 'prj_a' },
+    ]);
+    expect(
+      sqlite.prepare(`SELECT rowid, title, key FROM search_index ORDER BY rowid`).all(),
+    ).toEqual([
+      { rowid: 7, title: 'Note', key: '' },
+      { rowid: 8, title: 'Task, again', key: 'ENG-1' },
+      { rowid: 9, title: 'Project', key: '' },
+    ]);
+    // the entries are still found by what they say
+    expect(
+      sqlite
+        .prepare(`SELECT entity_id FROM search_index WHERE search_index MATCH 'task'`)
+        .pluck()
+        .all(),
+    ).toEqual(['tsk_a']);
+    sqlite.close();
+  });
+});
+
 describe('runMigrations — failures', () => {
   function caught(fn: () => void): WorkspaceMigrationError {
     try {
