@@ -1289,6 +1289,16 @@ function checkTimeZone(value: string): string {
   return value;
 }
 
+// `at` without its milliseconds; throws InvalidInputError for a time outside the years 0000-9999
+function wholeSecond(at: Date): Date {
+  const time = at.getTime();
+  const year = at.getUTCFullYear();
+  if (Number.isNaN(time) || year < 0 || year > 9999) {
+    throw new InvalidInputError('Not a time an event can have');
+  }
+  return time % 1000 === 0 ? at : new Date(time - (((time % 1000) + 1000) % 1000));
+}
+
 /**
  * An event's timing, as it is read (written with timingColumns). A timed event keeps its instants
  * and has no dates. An all-day event takes the dates given, or else the local days its instants
@@ -1303,12 +1313,18 @@ export function timing(input: {
   endDate?: DateString;
 }): Timing {
   if (!input.allDay) {
-    if (input.endAt.getTime() < input.startAt.getTime()) {
+    // Whole seconds, in the years an original start is written in (`2026-06-16T14:30:00.000Z`,
+    // four digits): a series' occurrences are found by their starts to the second (RFC 5545 has
+    // none finer), so one starting at 09:00:00.123 was drawn but none of its meetings could be
+    // changed, cancelled or linked; and a year past 9999 failed the column's CHECK as a raw error.
+    const startAt = wholeSecond(input.startAt);
+    const endAt = wholeSecond(input.endAt);
+    if (endAt.getTime() < startAt.getTime()) {
       throw new InvalidInputError('endAt must not be before startAt');
     }
     return {
-      startAt: input.startAt,
-      endAt: input.endAt,
+      startAt,
+      endAt,
       allDay: false,
       startDate: null,
       endDate: null,
