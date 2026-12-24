@@ -48,7 +48,8 @@ async function mutationsSettled(queryClient: QueryClient): Promise<void> {
 }
 
 /**
- * Answers main's `app.flush`: saves what is typed, waits for those saves to be answered, then
+ * Answers main's `app.flush`: saves what is typed (an editor's waiting text, and the field being
+ * typed in, which saves as it is left), waits for those saves to be answered, then
  * tells main (`flushed`, the `app.flushed` route) so it can go on. The answer is sent whatever a
  * save did, and after them in any case: main reads the window's calls in order, so even an answer
  * main no longer waits for comes after the saves. Called once, as the window starts. Returns the
@@ -61,6 +62,9 @@ export function answerFlushRequests(options: {
 }): () => void {
   const { events, queryClient, flushed } = options;
   return events.on('app.flush', ({ id }) => {
+    // a field that saves when it is left (a title) is left now: what is typed in it is saved
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && focused !== document.body) focused.blur();
     flushPendingSaves();
     void mutationsSettled(queryClient)
       .then(() => flushed(id))

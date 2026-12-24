@@ -70,6 +70,24 @@ describe('answerFlushRequests', () => {
     takeBack();
   });
 
+  it('leaves the field being typed in, which saves as it is left', async () => {
+    const title = document.createElement('input');
+    const saved = vi.fn();
+    title.addEventListener('blur', saved);
+    document.body.append(title);
+    title.focus();
+    const { events, ask } = fakeEvents();
+    const flushed = vi.fn(async () => undefined);
+    const stop = answerFlushRequests({ events, queryClient: new QueryClient(), flushed });
+
+    ask(3);
+
+    expect(saved).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(flushed).toHaveBeenCalledExactlyOnceWith(3));
+    stop();
+    title.remove();
+  });
+
   it('answers at once when nothing is waiting to be saved, and not at all once stopped', async () => {
     const { events, ask } = fakeEvents();
     const flushed = vi.fn(async () => undefined);
