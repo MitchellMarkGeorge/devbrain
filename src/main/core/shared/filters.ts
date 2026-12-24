@@ -1,6 +1,7 @@
 import { inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { listOf, type OneOrMany } from '@common/types';
+import { InvalidInputError } from './errors';
 
 // Conditions for list filters that take one value or several ("any of these").
 
@@ -27,4 +28,15 @@ export function isOneOf<T extends string | number>(
   if (list.includes(null)) conditions.push(isNull(column));
   if (present.length > 0) conditions.push(inArray(column, present));
   return anyOf(conditions);
+}
+
+/**
+ * Refuses an update that sets nothing: every field absent or undefined. Drizzle throws a plain
+ * Error for one ("No values to set"), which reached the renderer as "Something went wrong".
+ * Throws InvalidInputError.
+ */
+export function assertHasValues(updates: object): void {
+  if (Object.values(updates).every((value) => value === undefined)) {
+    throw new InvalidInputError('An update needs at least one field to set');
+  }
 }

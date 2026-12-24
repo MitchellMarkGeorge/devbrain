@@ -31,6 +31,7 @@ import {
 } from '../integrations/refs';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { assertNotTrashed } from '../shared/trash';
+import { assertHasValues } from '../shared/filters';
 import { withListDetails } from '../tasks/details';
 import { taskFilter } from '../tasks/filter';
 import { toExportedTasks } from '../transfer/task-format';
@@ -107,6 +108,7 @@ export class ProjectService {
   updateProject(id: ProjectId, updates: UpdateProjectOptions): Project {
     assertNotTrashed(this.db, id);
     assertEditable(this.db, id);
+    assertHasValues(updates);
     const row = this.db.update(projects).set(updates).where(eq(projects.id, id)).returning().get();
     return this.updated(id, row);
   }
