@@ -495,7 +495,8 @@ describe('NoteService — list row details', () => {
       type: 'event',
       id: event.id,
       title: 'Mitchell/Jesse 1:1',
-      startAt: TOMORROW,
+      // an event's times are kept to the second
+      startAt: new Date(Math.floor(TOMORROW.getTime() / 1000) * 1000),
       color: '#22c55e',
       // a one-off: no meeting to name, and on the calendar
       originalStart: null,
