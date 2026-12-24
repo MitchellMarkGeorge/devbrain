@@ -201,7 +201,7 @@ export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksB
   if (columns.length > 0 && columns.every((column) => column.query.isPending)) {
     return <TasksBoardLoading columns={columns.length} />;
   }
-  if (columns.some((column) => column.query.isError)) {
+  if (columns.some((column) => column.query.isLoadingError)) {
     return <TasksErrorState onRetry={() => columns.forEach((column) => column.query.refetch())} />;
   }
   if (columns.every((column) => !column.query.isPending && column.tasks.length === 0)) {
