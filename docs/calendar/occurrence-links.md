@@ -447,7 +447,8 @@ Choosing what a task or note is for is choosing an occurrence, by when it is.
   `tasks.list`'s `hasTaskNote: false`. A series is one row for all its occurrences, so the picker
   drops those taken once it has expanded it (`notes.linkedMeetings`, in `useEventLinkRows`). ⌘K,
   "@" and a task's Link to pass neither option and find everything. One whose note is in the trash is offered: linking a note there, or Add a note,
-  takes the trashed one's place, which stays in the trash as a plain note (`releaseTrashedNote`). A
+  takes the trashed one's place, which stays in the trash as a plain note (`claimLink`). One that gets a
+  note while the menu is open is refused (`AlreadyHasNoteError`), and the toast says why. A
   task's Link to leaves nothing out, as an occurrence or a note takes any number of tasks.
 - The event sheet's Link (an existing note) lists only notes linked to nothing, and a note's Link
   existing task only tasks linked to nothing: picking one that has a link would take it from

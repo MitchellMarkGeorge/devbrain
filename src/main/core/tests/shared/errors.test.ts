@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import type { IntegrationId, TaskId, WorkspaceId } from '@common/ids';
 import {
   AlreadyArchivedError,
+  AlreadyHasNoteError,
   ConnectCancelledError,
   ConnectInProgressError,
   CoreError,
@@ -56,6 +57,7 @@ const integrationId = 'int_1' as IntegrationId;
 const errors: [CoreError, CoreErrorCode][] = [
   [new NotFoundError(taskId), 'not_found'],
   [new InvalidInputError('An API key is required'), 'invalid_input'],
+  [new AlreadyHasNoteError('event'), 'already_has_note'],
   [new TaskHierarchyError(taskId, 'cycle', 'Tasks cannot be their own parent'), 'task_hierarchy'],
   [new AlreadyArchivedError(taskId), 'already_archived'],
   [new NotArchivedError(taskId), 'not_archived'],

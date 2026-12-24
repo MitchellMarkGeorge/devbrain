@@ -42,6 +42,14 @@ export function mutationErrorCopy(
     }
     case 'not_found':
       return { title: action, description: 'It may have been deleted.' };
+    case 'already_has_note':
+      return {
+        title: action,
+        description:
+          serialized?.data.entity === 'task'
+            ? 'This task already has a note.'
+            : 'This event already has a note.',
+      };
     case 'already_archived':
       return { title: action, description: 'It’s already in the trash.' };
     case 'not_archived':
