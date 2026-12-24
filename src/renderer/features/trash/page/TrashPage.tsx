@@ -7,6 +7,7 @@ import {
   Button,
   EmptyIllustration,
   EmptyState,
+  GroupLoadError,
   PageContent,
   PageToolbar,
   ToggleGroup,
@@ -135,10 +136,21 @@ export function TrashPage() {
                   if (list.hasNextPage && !list.isFetchingNextPage) list.fetchNextPage();
                 }}
                 footer={
-                  items.length > 0 && (
-                    <p className={styles.footnote}>
-                      Items in the trash are kept until you delete them.
-                    </p>
+                  list.isFetchNextPageError ? (
+                    // The next page couldn't be read: said under the rows, with Retry. The list
+                    // asks for more once per length, so scrolling never asked again and the
+                    // trash only looked shorter.
+                    <GroupLoadError
+                      noun="items"
+                      onRetry={() => void list.fetchNextPage()}
+                      retrying={list.isFetchingNextPage}
+                    />
+                  ) : (
+                    items.length > 0 && (
+                      <p className={styles.footnote}>
+                        Items in the trash are kept until you delete them.
+                      </p>
+                    )
                   )
                 }
               />
