@@ -52,8 +52,9 @@ export async function updateNoteFile(
   const dir = path.dirname(filePath);
   const tmpPath = path.join(dir, `.${path.basename(filePath)}.${process.pid}.${randomUUID()}.tmp`);
 
-  await fs.writeFile(tmpPath, serializeNoteFile(data, content), 'utf8');
   try {
+    // inside the try too: a write that fails part-way (a full disk) leaves a partial temp file
+    await fs.writeFile(tmpPath, serializeNoteFile(data, content), 'utf8');
     await fs.rename(tmpPath, filePath);
   } catch (err) {
     // clean up
