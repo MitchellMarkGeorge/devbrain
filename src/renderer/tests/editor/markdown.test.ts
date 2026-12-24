@@ -579,6 +579,25 @@ describe('writing what reads back the same', () => {
     }
   });
 
+  it('writes a link’s title with quotes in it, and an image’s address with a space', () => {
+    for (const text of [
+      `[x](https://x.com/a 'say "hi"')`,
+      '[x](https://x.com/a "back\\\\slash")',
+      '![a](<my file.png>)',
+      `![a](<my file.png> 'the "one"')`,
+    ]) {
+      const read = parseMarkdown(text);
+      const written = normalizeMarkdown(text);
+      // read back, it is the link or image it was
+      expect(parseMarkdown(written), written).toEqual(read);
+      expect(normalizeMarkdown(written)).toBe(written);
+    }
+    expect(normalizeMarkdown(`[x](https://x.com/a 'say "hi"')`)).toBe(
+      '[x](https://x.com/a "say \\"hi\\"")',
+    );
+    expect(normalizeMarkdown('![a](<my file.png>)')).toBe('![a](<my file.png>)');
+  });
+
   it('gives a list after a list of its kind another marker', () => {
     for (const text of [
       '- a\n\n* b\n\n- c',

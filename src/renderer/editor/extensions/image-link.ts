@@ -1,5 +1,6 @@
 import { mergeAttributes, Node } from '@tiptap/core';
 import type { MarkdownRule } from '../markdown/types';
+import { destination } from './safe-link';
 
 /**
  * A markdown image, `![alt](url "title")`, drawn as a link chip with its alt text (or URL). The
@@ -65,8 +66,11 @@ export const imageLinkMarkdown: MarkdownRule = {
   render(node) {
     const { src = '', alt = '', title } = node.attrs ?? {};
     const escapedAlt = String(alt).replace(/[\\[\]]/g, (char) => `\\${char}`);
+    // the address as a link's is written: in `<>` when it has a space, or it ended at the space
+    // and the image read back as text
+    const target = destination(String(src));
     return title
-      ? `![${escapedAlt}](${src} "${String(title).replace(/"/g, '\\"')}")`
-      : `![${escapedAlt}](${src})`;
+      ? `![${escapedAlt}](${target} "${String(title).replace(/[\\"]/g, '\\$&')}")`
+      : `![${escapedAlt}](${target})`;
   },
 };
