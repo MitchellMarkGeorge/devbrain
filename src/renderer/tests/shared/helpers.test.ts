@@ -9,7 +9,7 @@ import {
 } from '@common/types';
 import { entityLink, eventEntityRef, instanceSummary } from '@renderer/shared/lib/entities';
 import { mutationErrorCopy } from '@renderer/shared/lib/mutation-errors';
-import { hasConnectedIntegration, summarizeSync } from '@renderer/shared/lib/sync-state';
+import { hasIntegration, summarizeSync } from '@renderer/shared/lib/sync-state';
 
 // The workspace layout's pure helpers: where an entity opens, a failed write's words, and the
 // sidebar's sync line.
@@ -244,17 +244,18 @@ function source(extra: Partial<SourceSyncStatus> = {}): SourceSyncStatus {
   } as SourceSyncStatus;
 }
 
-describe('hasConnectedIntegration', () => {
-  it('counts a connected account, or one that needs reconnecting, whether its sources are on or off', () => {
-    expect(hasConnectedIntegration([source({ enabled: false })])).toBe(true);
+describe('hasIntegration', () => {
+  it('counts an account that is set up, whatever its state and whether its sources are on or off', () => {
+    expect(hasIntegration([source({ enabled: false })])).toBe(true);
     expect(
-      hasConnectedIntegration([source({ status: IntegrationStatus.NEEDS_REAUTH, enabled: false })]),
+      hasIntegration([source({ status: IntegrationStatus.NEEDS_REAUTH, enabled: false })]),
     ).toBe(true);
+    // turned off, it is still set up: the sidebar says "Sync off", not "Set up sync"
+    expect(hasIntegration([source({ status: IntegrationStatus.DISABLED })])).toBe(true);
   });
 
-  it('counts nothing with no sources, or only turned-off accounts', () => {
-    expect(hasConnectedIntegration([])).toBe(false);
-    expect(hasConnectedIntegration([source({ status: IntegrationStatus.DISABLED })])).toBe(false);
+  it('counts nothing with no sources', () => {
+    expect(hasIntegration([])).toBe(false);
   });
 });
 

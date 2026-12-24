@@ -19,8 +19,8 @@ import styles from './SyncStatus.module.css';
 
 /**
  * What `sync.status` reports: the last run, one in flight, a failure, a provider's back-off, or no
- * network; `off` while integrations are connected but every source is turned off; or `none` while
- * no integration is connected.
+ * network; `off` while an integration is set up but nothing syncs (it is turned off, or every source
+ * is); or `none` while no integration is set up.
  */
 export type SyncState =
   | 'synced'
@@ -97,7 +97,7 @@ function detail(state: SyncState, retryAt?: string): string | undefined {
     case 'offline':
       return 'Syncing resumes when you reconnect';
     case 'off':
-      return 'Every source is turned off. Turn one on in Integrations';
+      return 'Syncing is turned off. Turn it back on in Integrations';
     case 'none':
       return 'Sync tasks and events from your tools';
     default:

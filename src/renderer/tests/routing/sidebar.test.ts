@@ -186,4 +186,28 @@ describe('the sidebar', () => {
     await eventually(() => expect(byText(sidebar(), 'button', 'Sync off')).toBeTruthy());
     expect(sidebar().textContent).not.toContain('Set up sync');
   });
+
+  it('says "Sync off", not "Set up sync", while the only integration is turned off', async () => {
+    await onWorkHome((main) =>
+      main.routes.set('sync.status', () => [
+        [
+          {
+            sourceId: 'src_tasks',
+            integrationId: 'int_linear',
+            provider: Provider.LINEAR,
+            sourceType: SourceType.TASKS,
+            status: IntegrationStatus.DISABLED,
+            enabled: true,
+            running: false,
+            lastSyncedAt: new Date(),
+            lastError: null,
+            retryAt: null,
+          },
+        ],
+        [],
+      ]),
+    );
+    await eventually(() => expect(byText(sidebar(), 'button', 'Sync off')).toBeTruthy());
+    expect(sidebar().textContent).not.toContain('Set up sync');
+  });
 });

@@ -8,8 +8,8 @@ The sync line in the sidebar's footer row, after Trash, Settings and Help, **sho
 - **signed-out:** an account needs signing in again (the integration is `needs_reauth`): `SignIn` and "Signed out" in `date-today` amber, as Integrations draws the same account, with no Retry (syncing again can't help; Reconnect can). Its tooltip says "An account needs you to sign in again. Reconnect it in Integrations", and the line opens that provider's page (Integrations' index when more than one is signed out). A failure elsewhere outranks it: then the line is **error**.
 - **rate-limited:** `clock` in `date-today`, "Paused", then "9:15 AM" 6px after it in `muted-foreground` (no separator); its tooltip says "Syncing resumes at 9:15 AM".
 - **offline:** `wifi-off`, "Offline"; its tooltip says "Syncing resumes when you reconnect".
-- **off:** integrations are connected but every source is turned off: `cloud-off` and "Sync off", in `muted-foreground`; its tooltip says "Every source is turned off. Turn one on in Integrations".
-- **none:** no integration is connected (none set up, or every one turned off): `plug` and "Set up sync", in `muted-foreground`, an invitation. Its tooltip says what syncing brings ("Sync tasks and events from your tools").
+- **off:** an integration is set up but nothing syncs (every integration is turned off, or every source of those that are on): `cloud-off` and "Sync off", in `muted-foreground`; its tooltip says "Syncing is turned off. Turn it back on in Integrations".
+- **none:** no integration is set up: `plug` and "Set up sync", in `muted-foreground`, an invitation. Its tooltip says what syncing brings ("Sync tasks and events from your tools").
 
 Off and none are quieter than the states that report on syncing, as nothing is going wrong. Clicking either opens Integrations, as the other states do. The sidebar shows nothing until `sync.status` first answers, so a workspace that syncs never flashes either.
 

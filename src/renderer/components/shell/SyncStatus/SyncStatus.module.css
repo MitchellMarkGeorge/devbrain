@@ -66,7 +66,7 @@
     padding-right: var(--space-1);
     color: var(--danger);
   }
-  /* nothing syncs: sources turned off, or an invitation to set up; quieter than the states that
+  /* nothing syncs: turned off, or an invitation to set up; quieter than the states that
      report on syncing */
   .status[data-state='off'],
   .status[data-state='none'] {
