@@ -366,6 +366,20 @@ describe('WorkspaceService.import — errors', () => {
     await expectNothingAdded();
   });
 
+  it('never copies outside workspaces/, whatever id the manifest names', async () => {
+    const { folder } = await carryWorkspace();
+    const manifestPath = path.join(folder, MANIFEST_FILE);
+    const manifest = JSON.parse(await fs.readFile(manifestPath, 'utf8'));
+    await fs.writeFile(manifestPath, JSON.stringify({ ...manifest, id: 'wsp_x/../../../outside' }));
+
+    // the manifest is not one DevBrain wrote, so it is ignored: a new id, named after the folder
+    const info = await here.import(folder);
+
+    expect(fsSync.existsSync(path.join(dir, 'outside'))).toBe(false);
+    expect(path.dirname(info.path)).toBe(await fs.realpath(path.join(hereRoot, 'workspaces')));
+    expect(info.id).toMatch(/^wsp_[0-9a-f-]{36}$/);
+  });
+
   it('refuses a folder it may not read', async () => {
     const { folder } = await carryWorkspace();
     const denied = Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' });
