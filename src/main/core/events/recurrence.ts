@@ -9,6 +9,7 @@ import {
   ruleLines as readRuleLines,
   rruleOf,
   localOf,
+  nominalOf,
   seriesRule,
   toWall,
   type RuleLine,
@@ -220,10 +221,20 @@ export function ruleEndingBefore(rule: string, series: SeriesTiming, at: Origina
     'UNTIL',
     series.allDay
       ? dayBefore(isDayStart(at) ? at : toDateString(at))
-      : utcStamp(originalStartToDate(at).getTime() - 1000),
+      : utcStamp(originalStartToDate(at).getTime() - 1000 - skippedBy(rule, series, at)),
   );
   lines[index] = formatRRule(parts);
   return lines.join('\n');
+}
+
+// How far the occurrence at `at` starts after the local time its rule makes it at: an hour when a
+// DST change skips that time (a 02:30 on the day the clocks go forward starts at 03:30), else
+// nothing. An UNTIL a second before the instant would, read as the series' local time, be 03:29:59:
+// after the rule's 02:30, so the occurrence it was meant to end before stayed. Taken off, the
+// UNTIL falls before the rule's time, and still after the occurrence before it.
+function skippedBy(rule: string, series: SeriesTiming, at: OriginalStart): number {
+  const read = seriesRule(series, rule);
+  return localOf(read, at).getTime() - nominalOf(read, at).getTime();
 }
 
 /**
@@ -367,7 +378,7 @@ function formatRRule(parts: Map<string, string>): string {
  */
 function occurrencesBefore(rruleLine: string, series: SeriesTiming, at: OriginalStart): number {
   const rule = seriesRule(series, rruleLine);
-  const end = localOf(rule, at);
+  const end = nominalOf(rule, at);
   return rruleOf(rule.rrules[0], rule).all((date) => date < end).length;
 }
 

@@ -234,7 +234,7 @@ function allDayDaysBetween(rule: SeriesRule, first: DateString, last: DateString
  * cancelled earlier occurrence still counts.
  */
 export function hasOccurrenceBefore(rule: SeriesRule, at: OriginalStart): boolean {
-  const before = localOf(rule, at);
+  const before = nominalOf(rule, at);
   if (rule.rrules.some((value) => rruleOf(value, rule).before(before) !== null)) return true;
   return rule.rdates.some((date) => (rule.allDay ? date < before : date < instantOf(at)));
 }
@@ -263,6 +263,27 @@ export function rruleOf(value: string, rule: SeriesRule): RRule {
 export function localOf(rule: SeriesRule, at: OriginalStart): Date {
   if (rule.allDay) return dateAsUtc(isDayStart(at) ? at : toDateString(at));
   return toWall(instantOf(at), rule.zone);
+}
+
+/**
+ * The local time the series' rule makes the occurrence at `at` at, which is what the rule's own
+ * times (its expansion, an UNTIL) are compared with. It is `localOf(at)` but for an occurrence at a
+ * local time a DST change skips: a daily 02:30 in New York is made at 02:30 on the day the clocks
+ * go forward too, and starts at 03:30 that day, the instant `at` names. Read back, that instant is
+ * 03:30, an hour after the rule's time: "before this occurrence" then took in the occurrence
+ * itself. This finds the rule's time behind the instant.
+ */
+export function nominalOf(rule: SeriesRule, at: OriginalStart): Date {
+  const local = localOf(rule, at);
+  if (rule.allDay) return local;
+  const instant = instantOf(at).getTime();
+  for (const value of rule.rrules) {
+    const made = rruleOf(value, rule).before(local, true);
+    if (made !== null && made.getTime() !== local.getTime()) {
+      if (fromWall(made, rule.zone).getTime() === instant) return made;
+    }
+  }
+  return local;
 }
 
 // an original start as an instant: a day from the start of its local day
