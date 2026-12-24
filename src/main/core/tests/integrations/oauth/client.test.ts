@@ -5,7 +5,8 @@ import {
   parseStandardTokens,
 } from '../../../integrations/oauth/client';
 import { OAuthCallbackTimeoutError } from '../../../integrations/oauth/loopback';
-import { OAuthConfig, OpenExternal } from '../../../integrations/oauth/types';
+import { OAuthConfig } from '../../../integrations/oauth/types';
+import { OpenExternal } from '../../../shared/untrusted';
 import { FetchFn } from '../../../integrations/fetch';
 import {
   IntegrationAuthError,

@@ -1,10 +1,6 @@
 import type { Db } from '../shared/db';
-import {
-  eventLinkSummaries,
-  projectSummaries,
-  taskSummaries,
-  uniqueIds,
-} from '../shared/summaries';
+import { projectSummaries, taskSummaries, uniqueIds } from '../shared/summaries';
+import { eventLinkSummaries } from '../events/summaries';
 import { Note, NoteLinkSummary, NoteListItem } from '@common/types';
 
 /**

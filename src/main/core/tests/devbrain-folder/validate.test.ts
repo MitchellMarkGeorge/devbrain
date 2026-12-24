@@ -2,7 +2,10 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { devBrainFolderState, validateDevBrainFolderStructure } from '../../local/validate';
+import {
+  devBrainFolderState,
+  validateDevBrainFolderStructure,
+} from '../../devbrain-folder/validate';
 import { TaskPriority } from '@common/types';
 import type { WorkspaceId } from '@common/ids';
 

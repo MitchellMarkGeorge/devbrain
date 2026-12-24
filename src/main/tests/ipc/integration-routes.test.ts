@@ -14,7 +14,8 @@ import { generateId, type ExternalSourceId } from '@common/ids';
 import type { IpcResult } from '@common/ipc/types';
 import type { DevBrain, Workspace } from '@main/core';
 import type { Auth } from '@main/core/integrations/auth';
-import type { OAuthConfig, OpenExternal } from '@main/core/integrations/oauth/types';
+import type { OAuthConfig } from '@main/core/integrations/oauth/types';
+import type { OpenExternal } from '@main/core/shared/untrusted';
 import type { ExternalAccount } from '@main/core/integrations/providers/provider';
 import {
   AuthType,

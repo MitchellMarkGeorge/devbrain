@@ -5,7 +5,7 @@
 import { createServer, IncomingMessage, Server, ServerResponse } from 'node:http';
 import { AddressInfo, connect, createServer as createNetServer } from 'node:net';
 import { challengeFor } from '../../../integrations/oauth/pkce';
-import { OpenExternal } from '../../../integrations/oauth/types';
+import { OpenExternal } from '../../../shared/untrusted';
 
 export interface FakeClient {
   clientId: string;

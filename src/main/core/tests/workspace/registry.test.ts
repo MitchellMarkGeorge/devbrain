@@ -7,7 +7,7 @@ import path from 'node:path';
 import type { WorkspaceId } from '@common/ids';
 import type { WorkspaceInfo } from '@common/types';
 import { createFileAtomicSync, writeFileAtomicSync } from '../../local/atomic';
-import { scaffoldDevBrain } from '../../local/scaffold';
+import { scaffoldDevBrain } from '../../devbrain-folder/scaffold';
 import { FileExistsError } from '../../shared/errors';
 import { recoverRegistry, writeRegistry, type WorkspaceRegistry } from '../../workspace/registry';
 

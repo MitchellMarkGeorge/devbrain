@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
-import { scaffoldDevBrain } from '@main/core/local/scaffold';
+import { scaffoldDevBrain } from '@main/core/devbrain-folder/scaffold';
 import { REPO_ROOT } from './paths';
 
 // A DevBrain folder for one test: settings.json, workspaces.json and workspaces/<id>/, in the

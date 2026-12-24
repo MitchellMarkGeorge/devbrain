@@ -25,7 +25,7 @@ import { Workspace } from './workspace';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
-import { directoryExists, isErrnoException, isNotFound } from '../local/utils';
+import { directoryExists, isErrnoException, isNotFound } from '../local/fs';
 import {
   FileExistsError,
   InvalidInputError,

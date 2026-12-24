@@ -9,7 +9,8 @@ import { BACKOFF_INITIAL_MS, HTTP_TIMEOUT_MS } from '../constants';
 import { FetchFn } from '../fetch';
 import { startLoopback } from './loopback';
 import { createPkce, createState } from './pkce';
-import { OAuthClient, OAuthConfig, OAuthTokens, OpenExternal } from './types';
+import { OAuthClient, OAuthConfig, OAuthTokens } from './types';
+import { OpenExternal } from '../../shared/untrusted';
 
 // Authorization code with PKCE over a loopback redirect, refresh and revoke, as generic functions
 // over an OAuthConfig. Nothing here knows which provider it is talking to.

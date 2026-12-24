@@ -3,7 +3,7 @@ import fsSync from 'node:fs';
 import { z } from 'zod';
 import { isId, type WorkspaceId } from '@common/ids';
 import { writeFileAtomicSync } from '../local/atomic';
-import { isNotFound } from '../local/utils';
+import { isNotFound } from '../local/fs';
 import {
   defaultWorkspaceSettings,
   lastPageSchema,

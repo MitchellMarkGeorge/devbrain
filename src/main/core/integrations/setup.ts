@@ -3,7 +3,7 @@ import { CredentialStore } from './credential-store';
 import { SecretCipher, unavailableCipher } from './credentials';
 import { FetchFn } from './fetch';
 import { createOAuthClient } from './oauth/client';
-import { OpenExternal } from './oauth/types';
+import { OpenExternal } from '../shared/untrusted';
 import {
   createProviderRegistry,
   createTokenRefreshers,

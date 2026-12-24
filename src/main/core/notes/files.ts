@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
-import { extractFrontmatter, serializeFrontmatter } from './frontmatter';
+import { extractFrontmatter, serializeFrontmatter } from '../local/frontmatter';
 import { CoreError } from '../shared/errors';
 
 export type NoteFileFrontmatter = {

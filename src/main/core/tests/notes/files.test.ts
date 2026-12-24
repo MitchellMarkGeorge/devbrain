@@ -10,8 +10,8 @@ import {
   deleteNoteFile,
   serializeNoteFile,
   MalformedNoteFileError,
-} from '../../local/notes';
-import { fileExists } from '../../local/utils';
+} from '../../notes/files';
+import { fileExists } from '../../local/fs';
 
 let dir: string;
 

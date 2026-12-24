@@ -4,7 +4,7 @@ import path from 'node:path';
 import { stripMarkdown } from '../shared/markdown';
 import { errorClass } from '../shared/logger';
 import { isIndexBuilt, markIndexBuilt } from '../shared/index-builds';
-import { readNoteFile } from '../local/notes';
+import { readNoteFile } from '../notes/files';
 import {
   type DayRange,
   type Event,

@@ -5,7 +5,7 @@ import { SQL, and, isNull, isNotNull, desc, eq, exists, gte, inArray, lt, not } 
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import path from 'node:path';
-import { deleteNoteFile, readNoteFile, updateNoteFile, writeNoteFile } from '../local/notes';
+import { deleteNoteFile, readNoteFile, updateNoteFile, writeNoteFile } from './files';
 import { listOf, Note, NoteDeleteResult, NoteListItem, Page } from '@common/types';
 import { CreateNoteOptions, NoteFilterOptions, NoteSortOptions, UpdateNoteOptions } from './types';
 import { stripMarkdown } from '../shared/markdown';

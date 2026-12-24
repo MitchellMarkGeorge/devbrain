@@ -21,7 +21,7 @@ import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { NotFoundError } from '../shared/errors';
 import { assertRowNotTrashed } from '../shared/trash';
 import { PageOptions } from '../shared/pagination';
-import { listByStamp } from '../shared/stamped';
+import { listByStamp } from '../stamped/lists';
 import type { FavoritesFilterOptions } from './types';
 
 // What a favorite or unfavorite changed, for in-process subscribers such as the IPC layer forwarding

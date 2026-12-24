@@ -1,5 +1,5 @@
 import type { SecretCipher } from '../integrations/credentials';
-import type { OpenExternal } from '../integrations/oauth/types';
+import type { OpenExternal } from '../shared/untrusted';
 import type { FetchFn } from '../integrations/providers/provider';
 import type { ProviderRegistry } from '../integrations/providers/registry';
 import type { Logger } from '../shared/logger';
