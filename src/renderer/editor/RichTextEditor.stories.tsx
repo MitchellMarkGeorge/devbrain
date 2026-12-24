@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
+import { ToastProvider } from '@renderer/components/ui/Toast';
 import { EditorHostProvider } from './EditorHostProvider';
 import { RichTextEditor } from './RichTextEditor';
 import { storyEditorHost, StoryEntityPill } from './story-host';
@@ -149,6 +150,8 @@ function Playground({ initial, editable = true, label = 'Note' }: PlaygroundProp
         alignItems: 'start',
       }}
     >
+      {/* the app's toasts, for the one a pasted image gets */}
+      <ToastProvider />
       <EditorHostProvider host={host}>
         <RichTextEditor
           entityPill={StoryEntityPill}

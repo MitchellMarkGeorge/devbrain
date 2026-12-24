@@ -102,9 +102,16 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
 - Copy and paste move markdown (`extensions/clipboard.ts`). Copying puts the selection's markdown
   on the clipboard as plain text beside the HTML (inside a code block, the code as it is).
   Pasting plain text that looks like markdown (a heading, a list, a fence, a quote, a table, a
-  link, bold or inline code) reads it as markdown; other text, Shift+⌘V and pastes into code stay
-  text. From VS Code, a markdown file's text reads as markdown and several lines of other code
-  become a code block in its language. Web pages and documents paste as TipTap reads their HTML.
+  link, bold or inline code) is read as markdown, a fence alone staying a block wherever it
+  lands; several lines pasted into a bulleted, numbered or to-do item are an item each, blank
+  lines left out. Other
+  text, Shift+⌘V and pastes into code stay text: code or logs pasted as plain text are a
+  paragraph per line unless pasted into a code block. From VS Code, a markdown file's text reads
+  as markdown and several lines of other code become a code block in its language. Web pages and
+  documents paste as TipTap reads their HTML. An image pasted or dropped with no text beside it
+  is left out, with a toast ("Images can’t be added yet"): the format has none yet. One that
+  comes with text or HTML pastes the text. A URL pasted over selected text links the text
+  (TipTap's Link).
 - Selecting text shows the `FormatToolbar` above it (`FormatBubble.tsx`), centred over what is
   selected on its first line. It never covers selected text: with no room above that line it goes
   under the selection's last one (`bubbleAnchorBox` gives it a box as wide as the first line's
