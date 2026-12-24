@@ -131,10 +131,16 @@ function subscribeOnline(listener: () => void) {
   };
 }
 
+// the formats lead with a capital ("Now", "Yesterday"); after "Synced" they don't
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
 /**
  * The sync line after the footer's actions, for every source that syncs. While none does it
  * says "Sync off" if an integration is set up (turned off, or its sources are) and invites to "Set up
- * sync" if none is; it shows nothing until `sync.status` first answers, nor while a sync went well. Kept fresh by the
+ * sync" if none is; it shows nothing until `sync.status` first answers, nor before a source's first
+ * sync ends. A sync that went well says how long ago ("Synced 2m ago"). Kept fresh by the
  * invalidator (`sources.changed`, `sync.progress`). Its line opens Integrations; Retry runs
  * `sync.now`. Signed out opens the provider's own page, where Reconnect is.
  */
@@ -157,10 +163,13 @@ export function SidebarSync() {
     const state = hasIntegration(status.data) ? 'off' : 'none';
     return <SyncStatus state={state} onOpen={openIntegrations} />;
   }
-  const { provider } = summary;
+  const { provider, syncedAt } = summary;
+  // a source that hasn't synced yet is about to: nothing to say until it has
+  if (summary.state === 'synced' && !syncedAt) return null;
   return (
     <SyncStatus
       state={summary.state}
+      syncedAt={syncedAt ? lowerFirst(format.formatRelative(syncedAt)) : undefined}
       retryAt={summary.retryAt ? format.formatTime(summary.retryAt) : undefined}
       onOpen={
         provider

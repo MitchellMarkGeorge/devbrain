@@ -266,11 +266,25 @@ describe('summarizeSync', () => {
     expect(summarizeSync([source({ status: IntegrationStatus.DISABLED })], true, NOW)).toBeNull();
   });
 
-  it('says a sync that went well is synced', () => {
+  it('says a sync that went well is synced, as of the source that synced longest ago', () => {
     const earlier = source({ sourceId: 'src_2' as never, lastSyncedAt: new Date(2026, 6, 1, 7) });
     expect(summarizeSync([source(), earlier], true, NOW)).toEqual({
       state: 'synced',
       retryAt: null,
+      syncedAt: new Date(2026, 6, 1, 7),
+    });
+    // a source turned off is not counted: it brings nothing in
+    const off = source({ enabled: false, lastSyncedAt: new Date(2026, 5, 1) });
+    expect(summarizeSync([source(), off], true, NOW)?.syncedAt).toEqual(
+      new Date(2026, 6, 1, 8, 58),
+    );
+  });
+
+  it('gives no time until every source has synced once', () => {
+    const fresh = source({ sourceId: 'src_2' as never, lastSyncedAt: null });
+    expect(summarizeSync([source(), fresh], true, NOW)).toMatchObject({
+      state: 'synced',
+      syncedAt: null,
     });
   });
 

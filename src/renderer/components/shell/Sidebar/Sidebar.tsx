@@ -91,7 +91,7 @@ export interface SidebarActionProps extends Omit<useRender.ComponentProps<'butto
 
 /**
  * An icon-only action, a capsule named in a tooltip: in the header a 28px button beside the
- * workspace; in the footer (`SidebarFooterActions`: Trash, Settings, Help) 24px, after the sync
+ * workspace; in the footer (`SidebarFooterActions`: Trash, Settings, Help) 24px, before the sync
  * line. A `button` by default; pass `render={<a href="…" />}` for a page. Picking one in the
  * drawer closes it.
  */
@@ -364,8 +364,8 @@ export interface SidebarFooterProps extends ComponentPropsWithoutRef<'div'> {
 
 /**
  * The bottom of the sidebar: a card while there is one (`card`: the meeting about to start), then
- * one row: `SidebarFooterActions` at its start, then the sync line (`SyncStatus`, only while a sync
- * needs attention) taking the room they leave. The actions never move as the line comes and goes.
+ * one row: `SidebarFooterActions` at its start, then the sync line (`SyncStatus`) taking the
+ * room they leave. The actions never move as the line changes.
  */
 export const SidebarFooter = forwardRef<HTMLDivElement, SidebarFooterProps>(function SidebarFooter(
   { card, className, children, ...props },
