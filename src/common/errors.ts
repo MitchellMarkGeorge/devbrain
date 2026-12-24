@@ -5,6 +5,8 @@ export type CoreErrorCode =
   | 'not_found'
   | 'invalid_input'
   | 'task_hierarchy'
+  // linking a note to a task or a meeting that has one: each takes one note
+  | 'already_has_note'
   | 'already_archived'
   | 'not_archived'
   | 'external_read_only'

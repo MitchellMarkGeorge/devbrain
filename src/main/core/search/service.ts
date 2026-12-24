@@ -12,24 +12,16 @@ import {
   type Project,
   type SearchCounts,
   type SearchEntityType,
+  type SearchExclude,
+  type SearchLinkSource,
+  type SearchLinkTarget,
   type SearchResult,
   type Task,
 } from '@common/types';
 import type { IndexEntity, RebuildResult, SearchOptions } from './types';
 import { HIGHLIGHT_END, HIGHLIGHT_START, highlightToHtml, toFtsQuery } from './utils';
-import {
-  and,
-  count,
-  eq,
-  inArray,
-  isNotNull,
-  isNull,
-  not,
-  notInArray,
-  or,
-  sql,
-  SQL,
-} from 'drizzle-orm';
+import { and, count, eq, inArray, isNotNull, isNull, not, notInArray, sql, SQL } from 'drizzle-orm';
+import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { tasks } from '@main/db/schema/tasks';
 import { externalLinks } from '@main/db/schema/integrations';
 import { projects } from '@main/db/schema/projects';
@@ -80,10 +72,10 @@ export class SearchService {
    *
    * The matches are ranked and cut to `limit` first, then the entities are read: one query per
    * type for the matches of that type, with the same details the type's list adds. An entry whose
-   * row is gone or archived is left out. `withoutNote` and `unlinked` narrow the matches before the
+   * row is gone or archived is left out. `exclude` narrows the matches before the
    * cut, so a picker still gets `limit` rows it can offer.
    */
-  search({ query, entityType, limit, withoutNote, unlinked }: SearchOptions): SearchResult[] {
+  search({ query, entityType, limit, exclude = {} }: SearchOptions): SearchResult[] {
     const ftsQuery = toFtsQuery(query);
     if (!ftsQuery) return [];
 
@@ -105,8 +97,7 @@ export class SearchService {
         and(
           sql`${searchIndex} MATCH ${ftsQuery}`,
           entityType.length ? inArray(searchIndex.entityType, entityType) : undefined,
-          withoutNote ? this.hasNoNote() : undefined,
-          unlinked ? this.linksToNothing() : undefined,
+          ...this.notExcluded(exclude),
         ),
       )
       .orderBy(sql`match_rank`)
@@ -132,21 +123,32 @@ export class SearchService {
     });
   }
 
-  // no active note is the entry's: a task's by its id, an instance's by its ref in normal form (its
-  // series, or itself, and its original start). A series has no original start, so it never matches
-  private hasNoNote(): SQL | undefined {
-    const active = isNull(notes.archivedAt);
-    return and(
-      notInArray(
-        searchIndex.entityId,
-        this.db
+  /**
+   * The conditions `exclude` puts on the entries: each kind of link is the ids of the items that have
+   * it, which the entry is none of.
+   */
+  private notExcluded({ linksTo = [], linkedFrom = [] }: SearchExclude): SQL[] {
+    const { db } = this;
+    const noteIds = (link: SQLiteColumn) =>
+      db.select({ id: notes.id }).from(notes).where(isNotNull(link));
+    const taskIds = (link: SQLiteColumn) =>
+      db.select({ id: tasks.id }).from(tasks).where(isNotNull(link));
+    // the notes and tasks with a link to each
+    const linkingTo = {
+      event: () => [noteIds(notes.linkedEventId), taskIds(tasks.linkedEventId)],
+      task: () => [noteIds(notes.linkedTaskId)],
+      note: () => [taskIds(tasks.linkedNoteId)],
+    } satisfies Record<SearchLinkTarget, () => unknown>;
+    // the tasks and events each links to
+    const linkedBy = {
+      note: () => [
+        db
           .select({ id: sql<string>`${notes.linkedTaskId}` })
           .from(notes)
-          .where(and(active, isNotNull(notes.linkedTaskId))),
-      ),
-      notInArray(
-        searchIndex.entityId,
-        this.db
+          .where(and(isNull(notes.archivedAt), isNotNull(notes.linkedTaskId))),
+        // an instance by its ref in normal form: its series, or itself, and its original start. A
+        // series has no original start, so it never matches
+        db
           .select({ id: events.id })
           .from(events)
           .innerJoin(
@@ -156,29 +158,13 @@ export class SearchService {
               eq(notes.linkedEventOriginalStart, events.originalStartAt),
             ),
           )
-          .where(active),
-      ),
-    );
-  }
-
-  // the entry is no note or task with a link of its own
-  private linksToNothing(): SQL | undefined {
-    return and(
-      notInArray(
-        searchIndex.entityId,
-        this.db
-          .select({ id: notes.id })
-          .from(notes)
-          .where(or(isNotNull(notes.linkedEventId), isNotNull(notes.linkedTaskId))),
-      ),
-      notInArray(
-        searchIndex.entityId,
-        this.db
-          .select({ id: tasks.id })
-          .from(tasks)
-          .where(or(isNotNull(tasks.linkedEventId), isNotNull(tasks.linkedNoteId))),
-      ),
-    );
+          .where(isNull(notes.archivedAt)),
+      ],
+    } satisfies Record<SearchLinkSource, () => unknown>;
+    return [
+      ...linksTo.flatMap((kind) => linkingTo[kind]()),
+      ...linkedFrom.flatMap((kind) => linkedBy[kind]()),
+    ].map((ids) => notInArray(searchIndex.entityId, ids));
   }
 
   // Each matched entity by id, per type: its unarchived row with the details its list adds.

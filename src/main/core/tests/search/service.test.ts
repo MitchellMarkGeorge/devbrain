@@ -10,7 +10,15 @@ import { TaskService } from '../../tasks/service';
 import { ProjectService } from '../../projects/service';
 import { EventService } from '../../events/service';
 import { type ExternalSourceId, generateId } from '@common/ids';
-import { AuthType, LinkState, Provider, SourceType, TaskStatus } from '@common/types';
+import {
+  AuthType,
+  LinkState,
+  Provider,
+  type SearchExclude,
+  type SearchLinkTarget,
+  SourceType,
+  TaskStatus,
+} from '@common/types';
 import { eq } from 'drizzle-orm';
 import { tasks } from '@main/db/schema/tasks';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
@@ -708,7 +716,7 @@ describe('SearchService — the entities found', () => {
 describe('SearchService — what a picker leaves out', () => {
   const START = new Date('2026-06-02T14:00:00.000Z');
   const week = (n: number) => new Date(START.getTime() + n * 7 * 86_400_000);
-  const find = (options: { withoutNote?: boolean; unlinked?: boolean; limit?: number } = {}) =>
+  const find = (options: { exclude?: SearchExclude; limit?: number } = {}) =>
     searchService
       .search({ query: 'sync', entityType: [], ...options })
       .map(({ entity }) => entity.id)
@@ -731,7 +739,7 @@ describe('SearchService — what a picker leaves out', () => {
     return made;
   };
 
-  it('withoutNote drops the tasks and single events with a note, and keeps a series', async () => {
+  it('linkedFrom note drops the tasks and single events with a note, and keeps a series', async () => {
     const free = task({ title: 'sync free' });
     const noted = task({ title: 'sync noted' });
     const oneOff = event('sync one-off');
@@ -750,7 +758,7 @@ describe('SearchService — what a picker leaves out', () => {
     const trashed = await noteService.createNote({ linkedTaskId: free.id });
     new ArchiveService(db).archiveNote(trashed.id);
 
-    expect(find({ withoutNote: true })).toEqual(
+    expect(find({ exclude: { linkedFrom: ['note'] } })).toEqual(
       [free.id, freeOneOff.id, series.id, open.id].sort(),
     );
     // ⌘K, "@" and a task's Link to ask for neither, and find them all
@@ -759,7 +767,7 @@ describe('SearchService — what a picker leaves out', () => {
     );
   });
 
-  it('unlinked drops the notes and tasks with a link', async () => {
+  it('linksTo drops the notes and tasks with a link to any of the kinds', async () => {
     const oneOff = event('Demo');
     const plainNote = await noteService.createNote({ title: 'sync plain' });
     const eventNote = await noteService.createNote({
@@ -769,10 +777,22 @@ describe('SearchService — what a picker leaves out', () => {
     const plain = task({ title: 'sync plain task' });
     const taskNote = await noteService.createNote({ title: 'sync task', linkedTaskId: plain.id });
     for (const note of [plainNote, eventNote, taskNote]) await searchService.indexNote(note);
-    task({ title: 'sync from note', linkedNoteId: plainNote.id });
-    task({ title: 'sync from event', linkedEventId: oneOff.id });
+    const fromNote = task({ title: 'sync from note', linkedNoteId: plainNote.id });
+    const fromEvent = task({ title: 'sync from event', linkedEventId: oneOff.id });
 
-    expect(find({ unlinked: true })).toEqual([plainNote.id, plain.id].sort());
+    const all = [plainNote, eventNote, plain, taskNote, fromNote, fromEvent];
+    const without = (...left: { id: string }[]) =>
+      all
+        .filter((item) => !left.includes(item))
+        .map(({ id }) => id)
+        .sort();
+    const findNotLinkingTo = (...linksTo: SearchLinkTarget[]) => find({ exclude: { linksTo } });
+    expect(findNotLinkingTo('event')).toEqual(without(eventNote, fromEvent));
+    expect(findNotLinkingTo('task')).toEqual(without(taskNote));
+    expect(findNotLinkingTo('note')).toEqual(without(fromNote));
+    expect(findNotLinkingTo('event', 'task', 'note')).toEqual([plainNote.id, plain.id].sort());
+    // none given leaves nothing out
+    expect(findNotLinkingTo()).toEqual(without());
   });
 
   it('leaves them out before the limit, so they take none of its rows', async () => {
@@ -781,7 +801,7 @@ describe('SearchService — what a picker leaves out', () => {
       await noteService.createNote({ linkedTaskId: task({ title: 'sync' }).id });
     }
     expect(find({ limit: 1 })).not.toEqual([free.id]);
-    expect(find({ limit: 1, withoutNote: true })).toEqual([free.id]);
+    expect(find({ limit: 1, exclude: { linkedFrom: ['note'] } })).toEqual([free.id]);
   });
 });
 

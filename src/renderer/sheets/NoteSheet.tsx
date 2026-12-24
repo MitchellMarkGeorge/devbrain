@@ -23,6 +23,7 @@ import { SheetBodySkeleton } from './SheetBodySkeleton';
 import { ipc, trpc } from '@renderer/ipc';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
+import { useRecordView } from '@renderer/shared/hooks/use-record-view';
 import type { SheetNavigation } from './types';
 import { EventStrip } from './EventStrip';
 import { eventInstanceQuery } from '@renderer/shared/api/events';
@@ -64,6 +65,7 @@ export function NoteSheet({ noteId, created = false, sheet }: NoteSheetProps) {
   const openEntity = useOpenEntity();
   const query = useQuery(trpc.notes.get.queryOptions({ id: noteId }));
   const note = query.data;
+  useRecordView(noteId, note !== undefined);
   const eventId = note?.linkedEventId ?? null;
   const backToEvent = eventId !== null && sheet.accepts(eventId);
 

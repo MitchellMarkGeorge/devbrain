@@ -436,6 +436,17 @@ describe('writing what reads back the same', () => {
     expect(types(parseMarkdown('a\n\\--'))).toEqual(['paragraph']);
   });
 
+  it('escapes an item’s `|` that its bullet would make a table of', () => {
+    // (`- |` is a table's line under its header, the line above)
+    expectRoundTrip('- a\n  - \\|\n  - b\n- c');
+    expectRoundTrip('- a | b\n  - \\| -');
+    expect(JSON.stringify(parseMarkdown('- a\n  - \\|'))).not.toContain('"table"');
+    // and only there: other text, another marker, a numbered item, a line that is no item
+    expectRoundTrip('- a\n  - b | c\n  - | d');
+    expectRoundTrip('1. |\n2. b');
+    expectRoundTrip('a\n|');
+  });
+
   it('indents every line of an item under its text', () => {
     expectRoundTrip('- See issue\n  #236 for the discussion\n- two');
     expectRoundTrip('- The docs are at\n  <https://example.com/>.\n- two');

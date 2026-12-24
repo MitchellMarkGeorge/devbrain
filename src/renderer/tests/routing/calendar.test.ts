@@ -690,6 +690,50 @@ describe('the calendar page', () => {
     await eventually(() => expect(search(app).get('sheet')).toBe('evt_review'));
   });
 
+  it('records each item its sheet shows in Recents, once, and never one that is gone', async () => {
+    const calendar = store();
+    // Wednesday's standup has a row of its own
+    calendar.events.push(
+      fakeEvent('evt_moved', 'Daily Standup', at(2, 11), {
+        seriesId: 'evt_standup' as never,
+        originalStartAt: at(2, 9),
+      }),
+    );
+    const standup = calendar.events.find(({ id }) => id === 'evt_standup')!;
+    standup.exdates = [at(2, 9)];
+    const main = mainWith(
+      calendar,
+      new FakeTasks(
+        [fakeTask('tsk_guide', 'Write the guide')],
+        [],
+        [fakeNote('nte_loose', 'Loose notes')],
+      ),
+    );
+    const app = startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_review` });
+    const viewed = () =>
+      main.callsTo('recents.recordView').map((call) => (call.input as { id: string }).id);
+    const show = (sheet: string, originalStart?: string) =>
+      app.router.navigate({
+        to: '/app/$workspaceId/calendar',
+        params: { workspaceId: WORK },
+        search: { date: '2026-06-22', sheet, originalStart } as never,
+      });
+    await eventually(() => expect(viewed()).toEqual(['evt_review']));
+    await show('tsk_guide');
+    await eventually(() => expect(viewed()).toEqual(['evt_review', 'tsk_guide']));
+    // an occurrence is recorded as its series, one with a row of its own as that row
+    await show('evt_standup', at(1, 9).toISOString());
+    await eventually(() => expect(viewed().slice(2)).toEqual(['evt_standup']));
+    await show('evt_standup', at(2, 9).toISOString());
+    await eventually(() => expect(viewed().slice(3)).toEqual(['evt_moved']));
+    await show('nte_loose');
+    await eventually(() => expect(viewed().slice(4)).toEqual(['nte_loose']));
+    await show('tsk_gone');
+    await eventually(() => expect(openSheet()?.textContent).toContain('task'));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(viewed()).toHaveLength(5);
+  });
+
   it('keeps the sheet through another week or view, and closes it for good after', async () => {
     const app = startApp(mainWith(store()), { url: `/app/${WORK}/calendar?date=2026-06-22` });
     await eventually(() => expect(eventEl('Design Review')).toBeDefined());
@@ -1462,7 +1506,9 @@ describe('the calendar page', () => {
     field()!.dispatchEvent(new Event('input', { bubbles: true }));
     await eventually(() => expect(main.callsTo('search.search')).toHaveLength(1));
     // core leaves out the linked ones, before the limit
-    expect(main.callsTo('search.search')[0].input).toMatchObject({ unlinked: true });
+    expect(main.callsTo('search.search')[0].input).toMatchObject({
+      exclude: { linksTo: ['event', 'task'] },
+    });
     await eventually(() => {
       const rows = [...document.querySelectorAll('[role^="menuitem"]')].map((r) => r.textContent);
       expect(rows).toEqual(['Free note']);

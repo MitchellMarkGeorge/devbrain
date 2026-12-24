@@ -86,6 +86,7 @@ import type { SheetEventDraft, SheetNavigation } from './types';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import { ItemMentionsPill } from '@renderer/shared/components/ItemMentions';
 import { mentionsQuery } from '@renderer/shared/api/mentions';
+import { useRecordView } from '@renderer/shared/hooks/use-record-view';
 import {
   moveEnd,
   moveStart,
@@ -154,6 +155,7 @@ export function EventSheet({ eventId, originalStart, sheet, eventDraft }: EventS
           <EventSheetTarget
             key={`${query.data.id}@${occurrenceStart ? originalStartKey(occurrenceStart) : ''}`}
             event={query.data}
+            loaded={!query.isPlaceholderData}
             occurrenceStart={occurrenceStart}
             calendars={calendars}
             sheet={sheet}
@@ -195,6 +197,7 @@ export function EventSheet({ eventId, originalStart, sheet, eventDraft }: EventS
  */
 function EventSheetTarget({
   event,
+  loaded,
   occurrenceStart,
   calendars,
   sheet,
@@ -205,6 +208,8 @@ function EventSheetTarget({
   onSaving,
 }: {
   event: Event;
+  /** the event itself is read, not only the grid's row it is first drawn from */
+  loaded: boolean;
   occurrenceStart: OriginalStart | undefined;
   calendars: readonly Calendar[];
   sheet: SheetNavigation;
@@ -219,6 +224,8 @@ function EventSheetTarget({
     ...eventInstanceQuery({ eventId: event.id, originalStart: occurrenceStart }),
     enabled: asked,
   });
+  // Recents holds the event shown: a series, or an occurrence's own row where it has one
+  useRecordView(instance.data?.event.id ?? event.id, loaded && (!asked || instance.isSuccess));
   if (asked && !instance.data) {
     return instance.isError ? (
       <Text tone="muted">This event couldn’t be loaded.</Text>

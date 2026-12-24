@@ -28,7 +28,6 @@ export interface EventLinkRow extends PickerRow<Event> {
 }
 
 const EVENT_TYPES = ['event'] as const;
-const WITHOUT_NOTE = { withoutNote: true };
 
 /**
  * The rows of a link picker's Events group (docs/calendar/occurrence-links.md, "Link pickers"):
@@ -60,7 +59,11 @@ export function useEventLinkRows({
     ...trpc.notes.linkedMeetings.queryOptions(),
     enabled: offered && load && withoutNote,
   });
-  const search = usePickerSearch(EVENT_TYPES, offered, withoutNote ? WITHOUT_NOTE : undefined);
+  const search = usePickerSearch(
+    EVENT_TYPES,
+    offered,
+    withoutNote ? { linkedFrom: ['note'] } : undefined,
+  );
   const instances = useMemo(
     () => occurrencesToPick(events.data ?? [], linkRange(now)),
     [events.data, now],

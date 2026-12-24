@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type { SearchEntityType, SearchResult } from '@common/types';
+import type { SearchEntityType, SearchExclude, SearchResult } from '@common/types';
 import { DropdownMenuEmpty, DropdownMenuFilter } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { useDebouncedValue } from '@renderer/shared/hooks/use-debounced-value';
@@ -50,17 +50,6 @@ export function PickerSearchFilter({ children }: { children: ReactNode }) {
   );
 }
 
-/**
- * What a picker's search leaves out, in core and before its limit, so what the picker can't offer
- * doesn't use up the rows it asks for.
- */
-export interface PickerSearchFilters {
-  /** the tasks and single events that have a note already */
-  withoutNote?: boolean;
-  /** the notes and tasks that link to something already */
-  unlinked?: boolean;
-}
-
 export interface PickerSearch<Type extends SearchEntityType> {
   /**
    * What the last search that answered found, best first; kept while the next one runs, so the
@@ -75,18 +64,19 @@ export interface PickerSearch<Type extends SearchEntityType> {
 /**
  * The search for the picker around it (a `PickerSearchFilter`): `search.search` for `types` once
  * something is typed and typing pauses. `enabled` false never searches (a kind the picker isn't
- * offering); `filters` leaves out what it can't offer. Throws outside a `PickerSearchFilter`, which would otherwise never search.
+ * offering); `exclude` leaves out what it can't offer, by its
+ * links. Throws outside a `PickerSearchFilter`, which would otherwise never search.
  */
 export function usePickerSearch<Type extends SearchEntityType>(
   types: readonly Type[],
   enabled = true,
-  filters: PickerSearchFilters = {},
+  exclude?: SearchExclude,
 ): PickerSearch<Type> {
   const context = useContext(PickerQuery);
   if (context === null) {
     throw new Error('usePickerSearch needs a PickerSearchFilter around its menu');
   }
-  return useTypedSearch(context, types, enabled, filters);
+  return useTypedSearch(context, types, enabled, exclude);
 }
 
 /**
@@ -97,7 +87,7 @@ export function useTypedSearch<Type extends SearchEntityType>(
   typed: string,
   types: readonly Type[],
   enabled = true,
-  filters: PickerSearchFilters = {},
+  exclude?: SearchExclude,
 ): PickerSearch<Type> {
   const query = typed.trim();
   const searched = useDebouncedValue(query, PICKER_SEARCH_DEBOUNCE_MS);
@@ -106,7 +96,7 @@ export function useTypedSearch<Type extends SearchEntityType>(
       query: searched,
       entityType: [...types],
       limit: PICKER_SEARCH_LIMIT,
-      ...filters,
+      exclude,
     }),
     enabled: enabled && searched !== '',
     placeholderData: keepPreviousData,

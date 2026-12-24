@@ -452,7 +452,8 @@ describe('Link to › meetings', () => {
     );
     const searches = inputsTo('search.search');
     expect(searches).toHaveLength(2);
-    for (const input of searches) expect(input).toMatchObject({ withoutNote: true });
+    for (const input of searches)
+      expect(input).toMatchObject({ exclude: { linkedFrom: ['note'] } });
   });
 
   it('hides no meeting with a note from a task’s Link to', async () => {
@@ -461,7 +462,7 @@ describe('Link to › meetings', () => {
     await type('Search events and notes', 'weekly');
     await eventually(() => expect(inputsTo('search.search')).toHaveLength(2));
     for (const input of inputsTo('search.search')) {
-      expect(input).not.toHaveProperty('withoutNote');
+      expect((input as { exclude?: unknown }).exclude).toBeUndefined();
     }
     expect(inputsTo('notes.linkedMeetings')).toEqual([]);
   });
@@ -490,7 +491,7 @@ describe('Link existing task › (a note’s)', () => {
       expect.objectContaining({ filter: { noteId: null, eventId: null, excludeClosed: true } }),
     ]);
     expect(inputsTo('search.search')).toEqual([
-      { query: 'task', entityType: ['task'], limit: 50, unlinked: true },
+      { query: 'task', entityType: ['task'], limit: 50, exclude: { linksTo: ['event', 'note'] } },
     ]);
   });
 });
