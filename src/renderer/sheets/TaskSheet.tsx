@@ -187,7 +187,9 @@ export function ScheduledTimeSheet({ blockId, sheet }: ScheduledTimeSheetProps) 
         showError(error);
       });
   };
-  if (query.data) {
+  // not once the time is gone (its card's Unschedule, an undo), which a later read says while the
+  // query still holds the time it last read
+  if (query.data && !(query.isError && ipcErrorCode(query.error) === 'not_found')) {
     return (
       <TaskSheet
         taskId={query.data.taskId}

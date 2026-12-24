@@ -1032,6 +1032,27 @@ describe('the calendar page', () => {
     );
   });
 
+  it('says the event was deleted when it goes while its sheet is open', async () => {
+    const calendar = store();
+    const main = mainWith(calendar);
+    startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_review` });
+    const sheet = () => document.querySelector<HTMLElement>('[data-testid="event-sheet"]');
+    await eventually(() => expect(sheet()?.querySelector('form')).not.toBeNull());
+    // read itself, not only drawn from the grid's row
+    await eventually(() => expect(main.callsTo('events.get')).not.toHaveLength(0));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(sheet()?.querySelector('form')).not.toBeNull();
+    // deleted from its card on the grid, not from the sheet
+    calendar.delete('evt_review' as never);
+    main.push('db.changes', { entities: ['event'] });
+    await eventually(() =>
+      expect(document.querySelector('[data-testid="sheet-gone"]')?.textContent).toContain(
+        'This event was deleted',
+      ),
+    );
+    expect(sheet()?.querySelector('form') ?? null).toBeNull();
+  });
+
   it('deletes a one-off event after confirming, closing the sheet', async () => {
     const main = mainWith(store());
     const app = startApp(main, {
