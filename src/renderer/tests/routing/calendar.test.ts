@@ -769,7 +769,7 @@ describe('the calendar page', () => {
     location.blur();
     const dialog = () => document.querySelector<HTMLElement>('[data-testid="scope-dialog"]');
     // leaving the field asks nothing: Save does
-    await eventually(() => expect(draftBar()?.textContent).toContain('Changed: location'));
+    await eventually(() => expect(draftBar()?.textContent).toContain('Event changed'));
     expect(dialog()).toBeNull();
     pressSave();
     await eventually(() => expect(dialog()?.textContent).toContain('Change “Daily Standup”?'));
@@ -808,7 +808,7 @@ describe('the calendar page', () => {
 
     editor.chain().focus('end').insertContent('Bring the mocks').run();
     const document = editor.state.doc;
-    await eventually(() => expect(draftBar()?.textContent).toContain('Changed: description'));
+    await eventually(() => expect(draftBar()?.textContent).toContain('Event changed'));
     window.dispatchEvent(new Event('blur'));
     descriptionOf()!.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -876,9 +876,7 @@ describe('the calendar page', () => {
     typeTitle('Team Sync');
     const editor = (descriptionOf() as unknown as { editor: Editor }).editor;
     editor.chain().focus('end').insertContent('What changed').run();
-    await eventually(() =>
-      expect(draftBar()?.textContent).toContain('Changed: title and description'),
-    );
+    await eventually(() => expect(draftBar()?.textContent).toContain('Event changed'));
     // the grid draws the meeting as edited, and no other of its series
     await eventually(() => expect(events('Team Sync')).toHaveLength(1));
     expect(events('Daily Standup')).toHaveLength(6);
@@ -889,7 +887,7 @@ describe('the calendar page', () => {
     click(byText(scopeDialog()!, 'button', 'Cancel'));
     await eventually(() => expect(scopeDialog()).toBeNull());
     expect(titleInput()?.value).toBe('Team Sync');
-    expect(draftBar()?.textContent).toContain('Changed: title and description');
+    expect(draftBar()?.textContent).toContain('Event changed');
     await eventually(() => expect(saveButton().disabled).toBe(false));
 
     pressSave();

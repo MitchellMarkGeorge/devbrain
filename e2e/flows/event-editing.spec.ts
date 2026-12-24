@@ -37,7 +37,7 @@ test('calendar: an event’s changes wait for Save, on the grid too, and Back as
   await title.fill('Team sync');
   await sheet.getByRole('button', { name: /^Start time/ }).click();
   await window.getByRole('menuitemradio', { name: '11:00 AM', exact: true }).click();
-  await expect(bar).toContainText('Changed: title and time');
+  await expect(bar).toContainText('Event changed');
   await expect(item('Team sync')).toHaveCount(1);
   // the "Event created" toast, in the same corner, is clear of the bar
   const toast = window.getByText('Event created', { exact: true });
@@ -82,7 +82,7 @@ test('calendar: an event’s changes wait for Save, on the grid too, and Back as
 
   // and Back again, discarding this time, leaves
   await title.fill('Never saved');
-  await expect(bar).toContainText('Changed: title');
+  await expect(bar).toContainText('Event changed');
   await back.click();
   await discard.getByRole('button', { name: 'Discard changes' }).click();
   await expect(discard).toHaveCount(0);

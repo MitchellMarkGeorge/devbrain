@@ -189,12 +189,12 @@ export function SheetBody({ className, children, ...props }: SheetBodyProps) {
 }
 
 export interface SheetFooterProps extends ComponentProps<'div'> {
-  /** what is unsaved, at the bar's start: "Changed: title and time". Read out as it changes */
+  /** what is unsaved, at the bar's start: "Event changed". Read out */
   status?: ReactNode;
 }
 
 /**
- * The bar at the sheet's foot, after its body, for unsaved changes only: what changed at its start,
+ * The bar at the sheet's foot, after its body, for unsaved changes only: what is unsaved at its start,
  * then Discard and Save (small buttons, `Save` the primary). It stays put while the body scrolls,
  * and is there only while something is unsaved.
  */

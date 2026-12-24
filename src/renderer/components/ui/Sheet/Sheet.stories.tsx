@@ -115,7 +115,7 @@ export const UnsavedChanges: Story = {
           <SheetContent container={column}>
             <SheetHeader>Event</SheetHeader>
             <EventDetails />
-            <SheetFooter status="Changed: title and time">
+            <SheetFooter status="Event changed">
               <Button size="sm">Discard</Button>
               <Button size="sm" variant="primary" keys="⌘↵">
                 Save

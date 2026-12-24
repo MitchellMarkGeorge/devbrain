@@ -527,12 +527,7 @@ function EventSheetBody({
       {changed.length > 0 &&
         footerSlot &&
         createPortal(
-          <DraftBar
-            changed={changed}
-            canSave={patch !== null && !saving}
-            onDiscard={discard}
-            onSave={save}
-          />,
+          <DraftBar canSave={patch !== null && !saving} onDiscard={discard} onSave={save} />,
           footerSlot,
         )}
       {cancelled && (
@@ -606,16 +601,14 @@ function EventSheetBody({
 }
 
 /**
- * The unsaved changes' bar, at the sheet's foot: what they are, Discard and Save. When it goes with
+ * The unsaved changes' bar, at the sheet's foot: Discard and Save. When it goes with
  * the focus in it (Save or Discard pressed), focus goes to the sheet, not the window's body.
  */
 function DraftBar({
-  changed,
   canSave,
   onDiscard,
   onSave,
 }: {
-  changed: readonly string[];
   /** false while the changes can't be saved (no title, a meeting link that isn't one) */
   canSave: boolean;
   onDiscard: () => void;
@@ -631,7 +624,7 @@ function DraftBar({
     [],
   );
   return (
-    <SheetFooter status={`Changed: ${listText(changed)}`} data-testid="event-draft">
+    <SheetFooter status="Event changed" data-testid="event-draft">
       <Button size="sm" onClick={onDiscard}>
         Discard
       </Button>
