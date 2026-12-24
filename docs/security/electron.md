@@ -26,3 +26,22 @@ The window's defences are in [`src/main/runtime/security.ts`](../../src/main/run
 | 18  | Avoid `file://`                                 | The page is served from `devbrainapp://app`, a scheme registered as standard and secure before `ready` (`APP_SCHEME_PRIVILEGES`) and handled by `serveApp` (`src/main/runtime/app-protocol.ts`) from the built renderer only: a path that resolves outside it (`..`, encoded or not) is a 404 and never read, as is a missing file. A file inside it is read with main's `net.fetch` of its `file:` URL, which the fuse doesn't limit, and gets its type from its extension. Nothing loads over `file://`, so the `grantFileProtocolExtraPrivileges` fuse is off. The route stays in the hash, so saved pages, which are routes, are unchanged. Not `devbrain:`, which names entities in notes. In development the Vite server serves the page. |
 | 19  | Fuses                                           | Flipped in the packaged binary (`electronFuses` in `electron-builder.yml`): no `runAsNode`, `NODE_OPTIONS` or `--inspect`, asar only, with integrity checked on macOS and Windows.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | 20  | Don't expose Electron APIs to untrusted content | The bridge carries tRPC calls and change events only; main validates every input (`docs/ipc/design.md`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+
+## Updates
+
+An update replaces the app's code, so it is checked before it runs (`src/main/runtime/updates`,
+[releasing.md](../releasing.md#updates)):
+
+- The update's index and files come over HTTPS from this repository's GitHub releases, an address
+  built into the app (`resources/app-update.yml`); nothing the renderer sends names a host, a
+  version or a file. The routes only start a check, start the install of what main downloaded, or
+  open the website's download page, whose address is main's own constant.
+- The download's SHA-512 must match the release's index on every platform. On Windows the
+  installer must also be signed by the publisher that signed the running copy, and on macOS
+  Squirrel refuses an update whose code signature doesn't match the running app's.
+- It never installs an older version (`allowDowngrade` is off).
+- The asar integrity fuse (19) then covers the installed app on macOS and Windows, as for a first
+  install.
+
+Whoever can publish a release on the repository can ship an update: its access is the root of
+trust, and a release is always a draft the owner publishes by hand.
