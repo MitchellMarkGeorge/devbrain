@@ -39,16 +39,6 @@ test('calendar: an event’s changes wait for Save, on the grid too, and Back as
   await window.getByRole('menuitemradio', { name: '11:00 AM', exact: true }).click();
   await expect(bar).toContainText('Event changed');
   await expect(item('Team sync')).toHaveCount(1);
-  // the "Event created" toast, in the same corner, is clear of the bar
-  const toast = window.getByText('Event created', { exact: true });
-  await expect(toast).toBeVisible();
-  const barTop = (await bar.boundingBox())!.y;
-  await expect
-    .poll(async () => {
-      const box = await toast.boundingBox();
-      return box === null || box.y + box.height < barTop;
-    })
-    .toBe(true);
 
   // dragged on the grid, the event being edited takes its new time into the same changes
   const before = (await item('Team sync').boundingBox())!;

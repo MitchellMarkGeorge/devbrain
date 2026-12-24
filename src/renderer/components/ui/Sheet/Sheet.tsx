@@ -233,8 +233,6 @@ function FooterBar({ status, className, children, ...props }: Omit<SheetFooterPr
   return (
     <m.div
       ref={element}
-      // the toasts move up from it (Toast.module.css), and back as it leaves
-      data-sheet-footer={present ? '' : undefined}
       className={styles.footerRoom}
       initial={FOOTER_CLOSED}
       animate={{ height: 'auto', opacity: 1, transition: at(FOOTER_ENTER) }}
