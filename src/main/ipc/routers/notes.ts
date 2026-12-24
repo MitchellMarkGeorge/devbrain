@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { originalStartSchema } from '@common/original-starts';
 import {
   NOTE_LINK_KINDS,
+  type EventRef,
   type Note,
-  type NotedItems,
   type NoteDeleteResult,
   type NoteListItem,
   type Page,
@@ -64,8 +64,11 @@ export const notesRouter = t.router({
         ctx.workspace.notes.listNotes(filter, sort, page),
     ),
 
-  // the event instances and tasks that have a note already: a note's Link to leaves them out
-  notedItems: wsProcedure.query(({ ctx }): NotedItems => ctx.workspace.notes.listNotedItems()),
+  // the meetings that have a note already, by event and original start: a note's Link to leaves
+  // them out
+  linkedMeetings: wsProcedure.query(({ ctx }): EventRef[] =>
+    ctx.workspace.notes.listLinkedMeetings(),
+  ),
 
   // a note as the notes list shows it (its project and link), in the trash too (its `archivedAt`
   // set): Trash opens it, and its page shows it read-only until it is restored

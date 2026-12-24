@@ -96,6 +96,10 @@ export interface TaskFilterOptions {
   // replacing its bound
   upcoming?: { today: DateString };
 
+  // true: the tasks with a task note (a note not in the trash linked to the task); false: those with
+  // none
+  hasTaskNote?: boolean;
+
   excludeSubtasks?: boolean;
   // backs the showCompletedTasks setting: hides completed and cancelled tasks together
   excludeClosed?: boolean;

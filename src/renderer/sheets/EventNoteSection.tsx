@@ -156,14 +156,11 @@ function LinkNoteItems({ eventRef, enabled }: { eventRef: SheetEventRef; enabled
     }),
     enabled,
   });
-  const search = usePickerSearch(NOTE_TYPES);
-  const rows = pickerRows(search.results, notes.data?.items ?? []).filter(
-    ({ entity }) => entity.linkedEventId === null && entity.linkedTaskId === null,
-  );
+  const search = usePickerSearch(NOTE_TYPES, true, { unlinked: true });
   return (
     <>
       <DropdownMenuList>
-        {rows.map((row) => (
+        {pickerRows(search.results, notes.data?.items ?? []).map((row) => (
           <DropdownMenuItem
             key={row.entity.id}
             icon={Notes}

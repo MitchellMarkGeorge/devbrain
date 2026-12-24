@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { SearchService } from '../../search/service';
+import { ArchiveService } from '../../archive/service';
 import { NoteService } from '../../notes/service';
 import { TaskService } from '../../tasks/service';
 import { ProjectService } from '../../projects/service';
@@ -701,6 +702,86 @@ describe('SearchService — the entities found', () => {
     expect(results.find(({ entity }) => entity.id === created[599].id)).toMatchObject({
       entity: { status: TaskStatus.COMPLETED },
     });
+  });
+});
+
+describe('SearchService — what a picker leaves out', () => {
+  const START = new Date('2026-06-02T14:00:00.000Z');
+  const week = (n: number) => new Date(START.getTime() + n * 7 * 86_400_000);
+  const find = (options: { withoutNote?: boolean; unlinked?: boolean; limit?: number } = {}) =>
+    searchService
+      .search({ query: 'sync', entityType: [], ...options })
+      .map(({ entity }) => entity.id)
+      .sort();
+
+  const event = (title: string, recurrenceRule?: string) => {
+    const made = eventService.createEvent({
+      title,
+      startAt: START,
+      endAt: new Date(START.getTime() + 1_800_000),
+      timeZone: 'UTC',
+      recurrenceRule,
+    });
+    searchService.indexEvent(made);
+    return made;
+  };
+  const task = (options: Parameters<TaskService['createTask']>[0]) => {
+    const made = taskService.createTask(options);
+    searchService.indexTask(made);
+    return made;
+  };
+
+  it('withoutNote drops the tasks and single events with a note, and keeps a series', async () => {
+    const free = task({ title: 'sync free' });
+    const noted = task({ title: 'sync noted' });
+    const oneOff = event('sync one-off');
+    const freeOneOff = event('sync another');
+    const series = event('sync weekly', 'RRULE:FREQ=WEEKLY');
+    const [taken, open] = [1, 2].map((n) => {
+      const ref = { seriesId: series.id, originalStartAt: week(n) };
+      const row = eventService.updateOccurrence(ref, 'this', { title: `sync renamed ${n}` });
+      searchService.indexEvent(row);
+      return row;
+    });
+    await noteService.createNote({ linkedTaskId: noted.id });
+    await noteService.createNote({ linkedEventId: oneOff.id });
+    // the renamed meeting's note names it by its series
+    await noteService.createNote({ linkedEventId: taken.id });
+    const trashed = await noteService.createNote({ linkedTaskId: free.id });
+    new ArchiveService(db).archiveNote(trashed.id);
+
+    expect(find({ withoutNote: true })).toEqual(
+      [free.id, freeOneOff.id, series.id, open.id].sort(),
+    );
+    // ⌘K, "@" and a task's Link to ask for neither, and find them all
+    expect(find()).toEqual(
+      [free.id, noted.id, oneOff.id, freeOneOff.id, series.id, taken.id, open.id].sort(),
+    );
+  });
+
+  it('unlinked drops the notes and tasks with a link', async () => {
+    const oneOff = event('Demo');
+    const plainNote = await noteService.createNote({ title: 'sync plain' });
+    const eventNote = await noteService.createNote({
+      title: 'sync event',
+      linkedEventId: oneOff.id,
+    });
+    const plain = task({ title: 'sync plain task' });
+    const taskNote = await noteService.createNote({ title: 'sync task', linkedTaskId: plain.id });
+    for (const note of [plainNote, eventNote, taskNote]) await searchService.indexNote(note);
+    task({ title: 'sync from note', linkedNoteId: plainNote.id });
+    task({ title: 'sync from event', linkedEventId: oneOff.id });
+
+    expect(find({ unlinked: true })).toEqual([plainNote.id, plain.id].sort());
+  });
+
+  it('leaves them out before the limit, so they take none of its rows', async () => {
+    const free = task({ title: 'A long title about the weekly sync that ranks below the others' });
+    for (let i = 0; i < 3; i++) {
+      await noteService.createNote({ linkedTaskId: task({ title: 'sync' }).id });
+    }
+    expect(find({ limit: 1 })).not.toEqual([free.id]);
+    expect(find({ limit: 1, withoutNote: true })).toEqual([free.id]);
   });
 });
 

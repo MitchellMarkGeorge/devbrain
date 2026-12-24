@@ -1,6 +1,6 @@
 import type { EventId, NoteId, ProjectId, TaskId } from '../ids';
 import type { Archivable, EventSummary, Model, ProjectSummary, TaskSummary } from './shared';
-import type { EventRef, OriginalStart } from './events';
+import type { OriginalStart } from './events';
 
 export interface Note extends Model<NoteId>, Archivable {
   title: string; // think about untitled notes
@@ -25,16 +25,6 @@ export const NOTE_LINK_KINDS = ['event', 'task', 'none'] as const;
 export type NoteLinkKind = (typeof NOTE_LINK_KINDS)[number];
 
 export type NoteLinkSummary = ({ type: 'event' } & EventSummary) | ({ type: 'task' } & TaskSummary);
-
-/**
- * What already has a note of its own, which another note can't be linked to: the instances with an
- * event note and the tasks with a task note. A note in the trash doesn't count: linking another
- * takes its place.
- */
-export interface NotedItems {
-  events: EventRef[];
-  taskIds: TaskId[];
-}
 
 /**
  * What deleting a note changed: the note is gone, and the tasks it was linked with, kept, lost the

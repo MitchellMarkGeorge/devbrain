@@ -160,7 +160,7 @@ function LinkItems({
 }) {
   const offersEvents = kinds.includes('event');
   const offersNotes = kinds.includes('note');
-  const events = useEventLinkRows(offersEvents, enabled);
+  const events = useEventLinkRows({ offered: offersEvents, load: enabled });
   const notes = useQuery({ ...linkNotesQuery(), enabled: enabled && offersNotes });
   const noteSearch = usePickerSearch(NOTE_TYPES, offersNotes);
   const shownNotes = offersNotes ? pickerRows(noteSearch.results, notes.data?.items ?? []) : [];

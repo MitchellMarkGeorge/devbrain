@@ -17,7 +17,19 @@ import {
 } from '@common/types';
 import type { IndexEntity, RebuildResult, SearchOptions } from './types';
 import { HIGHLIGHT_END, HIGHLIGHT_START, highlightToHtml, toFtsQuery } from './utils';
-import { and, count, inArray, isNotNull, isNull, not, sql, SQL } from 'drizzle-orm';
+import {
+  and,
+  count,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  not,
+  notInArray,
+  or,
+  sql,
+  SQL,
+} from 'drizzle-orm';
 import { tasks } from '@main/db/schema/tasks';
 import { externalLinks } from '@main/db/schema/integrations';
 import { projects } from '@main/db/schema/projects';
@@ -68,9 +80,10 @@ export class SearchService {
    *
    * The matches are ranked and cut to `limit` first, then the entities are read: one query per
    * type for the matches of that type, with the same details the type's list adds. An entry whose
-   * row is gone or archived is left out.
+   * row is gone or archived is left out. `withoutNote` and `unlinked` narrow the matches before the
+   * cut, so a picker still gets `limit` rows it can offer.
    */
-  search({ query, entityType, limit }: SearchOptions): SearchResult[] {
+  search({ query, entityType, limit, withoutNote, unlinked }: SearchOptions): SearchResult[] {
     const ftsQuery = toFtsQuery(query);
     if (!ftsQuery) return [];
 
@@ -92,6 +105,8 @@ export class SearchService {
         and(
           sql`${searchIndex} MATCH ${ftsQuery}`,
           entityType.length ? inArray(searchIndex.entityType, entityType) : undefined,
+          withoutNote ? this.hasNoNote() : undefined,
+          unlinked ? this.linksToNothing() : undefined,
         ),
       )
       .orderBy(sql`match_rank`)
@@ -115,6 +130,55 @@ export class SearchService {
         } as SearchResult,
       ];
     });
+  }
+
+  // no active note is the entry's: a task's by its id, an instance's by its ref in normal form (its
+  // series, or itself, and its original start). A series has no original start, so it never matches
+  private hasNoNote(): SQL | undefined {
+    const active = isNull(notes.archivedAt);
+    return and(
+      notInArray(
+        searchIndex.entityId,
+        this.db
+          .select({ id: sql<string>`${notes.linkedTaskId}` })
+          .from(notes)
+          .where(and(active, isNotNull(notes.linkedTaskId))),
+      ),
+      notInArray(
+        searchIndex.entityId,
+        this.db
+          .select({ id: events.id })
+          .from(events)
+          .innerJoin(
+            notes,
+            and(
+              eq(notes.linkedEventId, sql`coalesce(${events.seriesId}, ${events.id})`),
+              eq(notes.linkedEventOriginalStart, events.originalStartAt),
+            ),
+          )
+          .where(active),
+      ),
+    );
+  }
+
+  // the entry is no note or task with a link of its own
+  private linksToNothing(): SQL | undefined {
+    return and(
+      notInArray(
+        searchIndex.entityId,
+        this.db
+          .select({ id: notes.id })
+          .from(notes)
+          .where(or(isNotNull(notes.linkedEventId), isNotNull(notes.linkedTaskId))),
+      ),
+      notInArray(
+        searchIndex.entityId,
+        this.db
+          .select({ id: tasks.id })
+          .from(tasks)
+          .where(or(isNotNull(tasks.linkedEventId), isNotNull(tasks.linkedNoteId))),
+      ),
+    );
   }
 
   // Each matched entity by id, per type: its unarchived row with the details its list adds.

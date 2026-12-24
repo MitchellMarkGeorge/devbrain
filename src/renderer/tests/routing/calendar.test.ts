@@ -1343,17 +1343,9 @@ describe('the calendar page', () => {
       ),
       new FakeTasks([], [], [free, ...others]),
     );
-    main.searchResults = [free, ...others].map(
-      (entity) =>
-        ({
-          entityType: 'note',
-          entity,
-          title: entity.title,
-          body: '',
-          key: null,
-          rank: -1,
-        }) as never,
-    );
+    main.searchResults = [
+      { entityType: 'note', entity: free, title: free.title, body: '', key: null, rank: -1 },
+    ];
     startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-23&sheet=evt_review` });
     const link = () =>
       document.querySelector<HTMLElement>('button[aria-label="Link an existing note"]');
@@ -1369,6 +1361,8 @@ describe('the calendar page', () => {
     setter?.call(field()!, 'note');
     field()!.dispatchEvent(new Event('input', { bubbles: true }));
     await eventually(() => expect(main.callsTo('search.search')).toHaveLength(1));
+    // core leaves out the linked ones, before the limit
+    expect(main.callsTo('search.search')[0].input).toMatchObject({ unlinked: true });
     await eventually(() => {
       const rows = [...document.querySelectorAll('[role^="menuitem"]')].map((r) => r.textContent);
       expect(rows).toEqual(['Free note']);

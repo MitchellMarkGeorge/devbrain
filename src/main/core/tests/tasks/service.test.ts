@@ -522,6 +522,26 @@ describe('TaskService — listTasks', () => {
     expect(ids(false)).toEqual([none.id, past.id].sort());
   });
 
+  it('filter.hasTaskNote keeps the tasks with a task note, or those without, one in the trash not counting', () => {
+    const [noted, trashed, plain] = ['Noted', 'Trashed', 'Plain'].map((title) =>
+      tasks.createTask({ title }),
+    );
+    for (const { id } of [noted, trashed]) {
+      db.insert(notesTable)
+        .values({
+          title: 'Note',
+          filePath: 'note.md',
+          linkedTaskId: id,
+          archivedAt: id === trashed.id ? new Date() : null,
+        })
+        .run();
+    }
+    const ids = (hasTaskNote: boolean) =>
+      tasks.listTasks({ hasTaskNote }).items.map((task) => task.id);
+    expect(ids(true)).toEqual([noted.id]);
+    expect(ids(false).sort()).toEqual([trashed.id, plain.id].sort());
+  });
+
   it('filter.excludeSubtasks omits subtasks', async () => {
     const parent = tasks.createTask({
       title: 'Parent',

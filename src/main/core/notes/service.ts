@@ -1,25 +1,12 @@
 import { generateId, NoteId } from '@common/ids';
 import { notes } from '@main/db/schema/notes';
 import { tasks } from '@main/db/schema/tasks';
-import {
-  SQL,
-  and,
-  isNull,
-  isNotNull,
-  desc,
-  eq,
-  exists,
-  gte,
-  inArray,
-  lt,
-  not,
-  or,
-} from 'drizzle-orm';
+import { SQL, and, isNull, isNotNull, desc, eq, exists, gte, inArray, lt, not } from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import path from 'node:path';
 import { deleteNoteFile, readNoteFile, updateNoteFile, writeNoteFile } from '../local/notes';
-import { listOf, Note, NotedItems, NoteDeleteResult, NoteListItem, Page } from '@common/types';
+import { EventRef, listOf, Note, NoteDeleteResult, NoteListItem, Page } from '@common/types';
 import { CreateNoteOptions, NoteFilterOptions, NoteSortOptions, UpdateNoteOptions } from './types';
 import { stripMarkdown } from '../shared/markdown';
 import { InvalidInputError, NotArchivedError, NotFoundError } from '../shared/errors';
@@ -325,30 +312,19 @@ export class NoteService {
   }
 
   /**
-   * The instances and tasks that have a note already (`NotedItems`), which a note's Link to leaves
-   * out: each takes one. Ids and starts alone, for every active note with a link.
+   * The meetings that have a note already (an instance each: a one-off, or an occurrence of a series),
+   * which a note's Link to leaves out, as each takes one. A series is one row wherever events are
+   * read, so which of its occurrences are taken can't be filtered there.
    */
-  listNotedItems(): NotedItems {
-    const linked = this.db
-      .select({
-        eventId: notes.linkedEventId,
-        originalStart: notes.linkedEventOriginalStart,
-        taskId: notes.linkedTaskId,
-      })
+  listLinkedMeetings(): EventRef[] {
+    return this.db
+      .select({ eventId: notes.linkedEventId, originalStart: notes.linkedEventOriginalStart })
       .from(notes)
-      .where(
-        and(
-          isNull(notes.archivedAt),
-          or(isNotNull(notes.linkedEventId), isNotNull(notes.linkedTaskId)),
-        ),
-      )
-      .all();
-    return {
-      events: linked.flatMap(({ eventId, originalStart }) =>
+      .where(and(isNull(notes.archivedAt), isNotNull(notes.linkedEventId)))
+      .all()
+      .flatMap(({ eventId, originalStart }) =>
         eventId && originalStart ? [{ eventId, originalStart }] : [],
-      ),
-      taskIds: linked.flatMap(({ taskId }) => (taskId ? [taskId] : [])),
-    };
+      );
   }
 
   // Throws NotFoundError for an unknown note or event, AlreadyArchivedError for a note in the trash,

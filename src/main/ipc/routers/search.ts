@@ -23,6 +23,10 @@ export const searchRouter = t.router({
         // every type when empty
         entityType: z.array(z.enum(ENTITY_TYPES)).default([]),
         limit: z.number().int().positive().max(MAX_PAGE_LIMIT).optional(),
+        // for a picker, and never ⌘K: leave out the tasks and single events that have a note, or the
+        // notes and tasks that link to something, before the limit
+        withoutNote: z.boolean().optional(),
+        unlinked: z.boolean().optional(),
       }),
     )
     .query(({ ctx, input }): SearchResult[] => ctx.workspace.search.search(input)),

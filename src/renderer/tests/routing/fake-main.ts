@@ -707,20 +707,16 @@ export class FakeMain {
     if (path === 'notes.list') {
       return [{ items: this.tasksOf().listNotes(filter as never), nextCursor: null }, []];
     }
-    // the instances and tasks that have a note, as core lists them
-    if (path === 'notes.notedItems') {
-      const linked = this.tasksOf().listNotes(undefined);
-      return [
-        {
-          events: linked.flatMap((note) =>
-            note.linkedEventId && note.linkedEventOriginalStart
-              ? [{ eventId: note.linkedEventId, originalStart: note.linkedEventOriginalStart }]
-              : [],
-          ),
-          taskIds: linked.flatMap((note) => (note.linkedTaskId ? [note.linkedTaskId] : [])),
-        },
-        [],
-      ];
+    // the instances that have a note, as core lists them
+    if (path === 'notes.linkedMeetings') {
+      const refs = this.tasksOf()
+        .listNotes(undefined)
+        .flatMap((note) =>
+          note.linkedEventId && note.linkedEventOriginalStart
+            ? [{ eventId: note.linkedEventId, originalStart: note.linkedEventOriginalStart }]
+            : [],
+        );
+      return [refs, []];
     }
     if (path.startsWith('timeBlocks.')) return this.answerTimeBlocks(path, args);
     if (path.startsWith('events.') || path.startsWith('calendars.')) {
