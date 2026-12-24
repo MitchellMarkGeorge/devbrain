@@ -8,6 +8,7 @@ import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import { noteContentQuery } from '../../api/queries';
 import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
+import { LoadError } from '@renderer/shared/components/LoadError';
 
 /**
  * A note's body in the rich text editor: its markdown from `notes.readContent` (primed by the
@@ -28,7 +29,20 @@ export function NoteEditor({
   editable?: boolean;
 }) {
   const content = useQuery(noteContentQuery(noteId));
-  if (content.data === undefined) return null;
+  if (content.data === undefined) {
+    // The note's file couldn't be read (moved or removed outside DevBrain, its front matter
+    // broken): said where its text would be, with Retry, as any failed read. With nothing drawn
+    // the note looked empty, and couldn't be typed in.
+    return content.isError ? (
+      <LoadError
+        placement="inline"
+        title="This note’s text couldn’t be loaded"
+        description="Its file couldn’t be read. The note’s other details are as they were."
+        onRetry={() => void content.refetch()}
+        retrying={content.isFetching}
+      />
+    ) : null;
+  }
   return (
     <NoteEditorLoaded
       noteId={noteId}

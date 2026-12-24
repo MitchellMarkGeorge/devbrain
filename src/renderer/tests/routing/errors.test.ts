@@ -80,6 +80,25 @@ describe('errors', () => {
     },
   );
 
+  it('says a note’s text couldn’t be loaded where it would be, the note’s page as it was', async () => {
+    const main = mainWithData();
+    main.routes.set('notes.readContent', () => {
+      throw FakeMain.error('internal', 'ENOENT: no such file');
+    });
+    const app = startApp(main, { url: `/app/${WORK}/notes/nte_pkce` });
+    await eventually(() =>
+      expect(loadError()?.textContent).toContain('This note’s text couldn’t be loaded'),
+    );
+    // its title and the rest of its page are drawn
+    expect(app.text()).toContain('PKCE design notes');
+    main.routes.delete('notes.readContent');
+    click(byText(loadError()!, 'button', 'Retry'));
+    await eventually(() => expect(loadError()).toBeNull());
+    await eventually(() =>
+      expect(app.container.querySelector('[role="textbox"][aria-label="Note"]')).not.toBeNull(),
+    );
+  });
+
   it('shows a sheet’s own error with Retry when its item can’t be read, the page behind it as it was', async () => {
     const main = mainWithData();
     main.routes.set('tasks.get', () => {
