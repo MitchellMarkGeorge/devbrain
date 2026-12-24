@@ -171,7 +171,9 @@ export class SyncScheduler {
     this.lastReconcileTickAt = this.timers.now();
     this.tickInterval = this.timers.setInterval(() => {
       const now = this.timers.now();
-      const reconcile = now - this.lastReconcileTickAt >= RECONCILE_INTERVAL_MS;
+      // a clock set back since the last one counts as the interval over, as in isDueForAutomaticRun
+      const sinceReconcile = now - this.lastReconcileTickAt;
+      const reconcile = sinceReconcile < 0 || sinceReconcile >= RECONCILE_INTERVAL_MS;
       if (reconcile) this.lastReconcileTickAt = now;
       this.runIntervalTick(reconcile);
     }, INCREMENTAL_INTERVAL_MS);
@@ -263,7 +265,9 @@ export class SyncScheduler {
       case 'focus':
       case 'resume': {
         const last = this.lastRunFinishedAt.get(sourceId);
-        if (last !== undefined && this.timers.now() - last < MIN_TRIGGER_GAP_MS) {
+        // a clock set back since the run reads as a negative wait: nothing to wait out
+        const sinceLast = last === undefined ? undefined : this.timers.now() - last;
+        if (sinceLast !== undefined && sinceLast >= 0 && sinceLast < MIN_TRIGGER_GAP_MS) {
           return Promise.resolve();
         }
         if (!this.isDueForAutomaticRun(sourceId)) return Promise.resolve();
@@ -368,6 +372,10 @@ export class SyncScheduler {
     // nothing has run in this session, so nothing to wait from; the workspace-open pass runs
     if (lastFinishedAt === undefined) return true;
     const failures = target.consecutiveFailures - failuresBeforeRestart;
+    // The last run finished "after" now: the system clock was set back since (a correction, a
+    // manual change). Waiting from that time would pause every automatic sync for as long as the
+    // clock moved, so the wait counts as over.
+    if (now < lastFinishedAt) return true;
     return now >= lastFinishedAt + backoffDelay(failures);
   }
 
