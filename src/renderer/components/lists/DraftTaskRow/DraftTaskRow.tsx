@@ -28,7 +28,7 @@ export const DraftTaskRow = forwardRef<HTMLDivElement, DraftTaskRowProps>(functi
 ) {
   return (
     <div ref={ref} data-state={state} className={cn(styles.row, className)} {...props}>
-      <StatusIcon status={status} size={16} />
+      <StatusIcon status={status} size={14} />
       <span className={styles.title}>{title}</span>
       {meta != null && <span className={styles.meta}>{meta}</span>}
       {onRemove && (

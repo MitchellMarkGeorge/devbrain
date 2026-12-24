@@ -64,6 +64,7 @@ export const List: Story = {
           open ? (
             <TaskComposer
               description={false}
+              submitVariant="default"
               placeholder="Subtask title"
               submitLabel="Add subtask"
               onSubmit={({ title }) => setTasks((t) => [...t, title])}

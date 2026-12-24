@@ -1,14 +1,18 @@
 /* The inline composer that adds a task. See docs/design-system/components/TaskComposer.md */
 @layer components {
-  /* a card on the list, drawn by the card recipe (as a board card): white in light, as its pills */
+  /*
+   * a card set into whatever it is on, drawn as the rail's card: a light grey ground in light, so
+   * its white pills stand on it; in dark a wash of white, so it is a step lighter than the page and
+   * than a dialog (`board-card` is mixed for the page, and sank below a dialog)
+   */
   .composer {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
-    padding: var(--space-2-5) var(--space-3) var(--space-2-5) var(--space-2);
+    padding: var(--space-2);
     border-radius: var(--radius-xl);
-    background: var(--board-card);
-    box-shadow: inset 0 0 0 1px var(--board-card-edge);
+    background: var(--rail-card);
+    box-shadow: inset 0 0 0 1px var(--rail-card-edge);
   }
   /* the icon in a 24px slot, where the rows' status icons are */
   .icon {
@@ -32,25 +36,33 @@
     background: none;
     outline: none;
     color: var(--foreground-strong);
-    /* the description's body size, medium: never smaller than the text under it */
-    font: var(--font-weight-medium) var(--text-body) / var(--text-body-leading) var(--font-sans);
+    /* the size of the rows it adds to, medium over the description's regular */
+    font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
   }
   .title::placeholder {
     color: var(--placeholder-foreground);
   }
-  /* the description's editor, under the title's text (32px in), one line until it grows */
+  /* the description's editor, under the title's text (32px in) at its size, one line until it grows */
   .description {
     min-width: 0;
     margin-left: 32px;
     --editor-min-height: 0;
+  }
+  .editor {
+    font-size: var(--text-sm);
+  }
+  /* the foot's own space follows the text, not its last paragraph's */
+  .editor [role='textbox'] > :last-child {
+    margin-bottom: 0;
   }
   .foot {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
-    margin-top: var(--space-1);
-    margin-left: 32px;
+    margin-top: var(--space-2);
+    /* from under the icon, not the title: the pills and buttons then fit one line in a sheet */
+    margin-left: var(--space-1);
   }
   .pills {
     display: flex;

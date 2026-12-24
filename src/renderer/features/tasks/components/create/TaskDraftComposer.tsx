@@ -25,6 +25,9 @@ export interface TaskDraftComposerProps {
   description?: boolean;
   /** in a create dialog: its add button `default`, the dialog's Create being its primary */
   inDialog?: boolean;
+  /** whether the composer is open, when the parent holds it (New task's "…" opens it too) */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   onAdd: (draft: TaskDraft) => void;
 }
 
@@ -35,29 +38,38 @@ export interface TaskDraftComposerProps {
  */
 export function TaskDraftComposer({
   label,
+  open: controlledOpen,
+  onOpenChange,
+  ...composer
+}: TaskDraftComposerProps) {
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = controlledOpen ?? ownOpen;
+  const setOpen = (next: boolean) => {
+    setOwnOpen(next);
+    onOpenChange?.(next);
+  };
+
+  if (!open) {
+    return <TaskComposerTrigger onClick={() => setOpen(true)}>{label}</TaskComposerTrigger>;
+  }
+  return <OpenComposer label={label} onClose={() => setOpen(false)} {...composer} />;
+}
+
+/** The composer while it is open: mounted each time it opens, so its picks start from `defaults`. */
+function OpenComposer({
+  label,
   placeholder,
   defaults = {},
   description = true,
   inDialog = false,
   onAdd,
-}: TaskDraftComposerProps) {
-  const [open, setOpen] = useState(false);
-  const [priority, setPriority] = useState<SettablePriority>(TaskPriority.LOW);
-  const [dueDate, setDueDate] = useState<Date | null>(null);
+  onClose,
+}: Omit<TaskDraftComposerProps, 'open' | 'onOpenChange'> & { onClose: () => void }) {
+  const [priority, setPriority] = useState<SettablePriority>(defaults.priority ?? TaskPriority.LOW);
+  const [dueDate, setDueDate] = useState<Date | null>(
+    defaults.dueDate ? fromDateString(defaults.dueDate) : null,
+  );
 
-  if (!open) {
-    return (
-      <TaskComposerTrigger
-        onClick={() => {
-          setPriority(defaults.priority ?? TaskPriority.LOW);
-          setDueDate(defaults.dueDate ? fromDateString(defaults.dueDate) : null);
-          setOpen(true);
-        }}
-      >
-        {label}
-      </TaskComposerTrigger>
-    );
-  }
   return (
     <TaskComposer
       entityPill={WorkspaceEntityPill}
@@ -74,7 +86,7 @@ export function TaskDraftComposer({
       onSubmit={({ title, description }) => {
         onAdd({ title, description, priority, dueDate: dueDate ? toDateString(dueDate) : null });
       }}
-      onCancel={() => setOpen(false)}
+      onCancel={onClose}
     />
   );
 }
