@@ -75,20 +75,6 @@ describe('NoteService — meeting links', () => {
     });
   });
 
-  it('lists the instances that have a note, leaving out one in the trash', async () => {
-    const series = weekly();
-    const task = new TaskService(db).createTask({ title: 'Task' });
-    await notes.createNote({ title: 'Plain' });
-    await notes.createNote({ linkedTaskId: task.id });
-    await notes.createNote({ linkedEventId: series.id, linkedEventOriginalStart: week(1) });
-    const trashed = await notes.createNote({
-      linkedEventId: series.id,
-      linkedEventOriginalStart: week(2),
-    });
-    new ArchiveService(db).archiveNote(trashed.id);
-    expect(notes.listLinkedMeetings()).toEqual([{ eventId: series.id, originalStart: week(1) }]);
-  });
-
   it('takes the place of the instance’s note in the trash, created or linked', async () => {
     const series = weekly();
     const link = { linkedEventId: series.id, linkedEventOriginalStart: week(1) };

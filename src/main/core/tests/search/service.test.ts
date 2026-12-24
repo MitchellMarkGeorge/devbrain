@@ -9,13 +9,15 @@ import { NoteService } from '../../notes/service';
 import { TaskService } from '../../tasks/service';
 import { ProjectService } from '../../projects/service';
 import { EventService } from '../../events/service';
-import { type ExternalSourceId, generateId } from '@common/ids';
+import { CalendarService } from '../../calendars/service';
+import { type EventId, type ExternalSourceId, generateId } from '@common/ids';
 import {
   AuthType,
   LinkState,
   Provider,
   type SearchExclude,
   type SearchLinkTarget,
+  type SearchResult,
   SourceType,
   TaskStatus,
 } from '@common/types';
@@ -23,7 +25,7 @@ import { eq } from 'drizzle-orm';
 import { tasks } from '@main/db/schema/tasks';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
 import { createDb } from '../utils';
-import { toDateString } from '@common/dates';
+import { fromDateString, parseDateString, toDateString } from '@common/dates';
 
 const TOMORROW = new Date(Date.now() + 86_400_000);
 const TOMORROW_DAY = toDateString(TOMORROW);
@@ -802,6 +804,184 @@ describe('SearchService — what a picker leaves out', () => {
     }
     expect(find({ limit: 1 })).not.toEqual([free.id]);
     expect(find({ limit: 1, exclude: { linkedFrom: ['note'] } })).toEqual([free.id]);
+  });
+});
+
+describe('SearchService — the meetings of a series', () => {
+  // Tuesdays at 14:00 UTC, from 2 June 2026
+  const START = new Date('2026-06-02T14:00:00.000Z');
+  const HOUR = 3_600_000;
+  const week = (n: number, hours = 0) =>
+    new Date(START.getTime() + n * 7 * 24 * HOUR + hours * HOUR);
+  // the week before the 23rd to four weeks after it: weeks 2 (the 16th) to 6 (14 July)
+  const RANGE = { start: new Date('2026-06-16T00:00:00Z'), end: new Date('2026-07-21T00:00:00Z') };
+  const meeting = (n: number, startAt = week(n)) => ({ originalStart: week(n), startAt });
+
+  const weekly = (
+    fields: Partial<Parameters<EventService['createEvent']>[0]> = {},
+  ): ReturnType<EventService['createEvent']> => {
+    const made = eventService.createEvent({
+      title: 'sync',
+      startAt: START,
+      endAt: new Date(START.getTime() + HOUR),
+      timeZone: 'UTC',
+      recurrenceRule: 'RRULE:FREQ=WEEKLY',
+      ...fields,
+    });
+    searchService.indexEvent(made);
+    return made;
+  };
+  const edit = (seriesId: EventId, n: number, updates: { title?: string; startAt?: Date }) => {
+    const row = eventService.updateOccurrence(
+      { seriesId, originalStartAt: week(n) },
+      'this',
+      updates.startAt ? { ...updates, endAt: new Date(updates.startAt.getTime() + HOUR) } : updates,
+    );
+    searchService.indexEvent(row);
+    return row;
+  };
+  const noteOn = (linkedEventId: EventId, n: number) =>
+    noteService.createNote({ linkedEventId, linkedEventOriginalStart: week(n) });
+  // sync's word that an event is gone from its provider, kept for what links to it
+  const markRemoved = (eventId: EventId) => {
+    const integrationId = db
+      .insert(integrations)
+      .values({
+        provider: Provider.GOOGLE_CALENDAR,
+        authType: AuthType.OAUTH,
+        accountId: 'ada',
+        accountLabel: 'Ada',
+        credentials: Buffer.from('ciphertext'),
+      })
+      .returning()
+      .get().id;
+    const sourceId = db
+      .insert(externalSources)
+      .values({ integrationId, sourceType: SourceType.EVENTS })
+      .returning()
+      .get().id;
+    db.insert(externalLinks)
+      .values({
+        sourceId,
+        provider: Provider.GOOGLE_CALENDAR,
+        externalId: 'gone',
+        externalUrl: 'https://calendar.google.com/event?eid=gone',
+        externalUpdatedAt: START,
+        lastSyncedAt: START,
+        state: LinkState.REMOVED,
+        eventId,
+      })
+      .run();
+  };
+  const find = (options: { exclude?: SearchExclude; limit?: number } = {}) =>
+    searchService.search({
+      query: 'sync',
+      entityType: ['event'],
+      meetingsBetween: RANGE,
+      ...options,
+    }) as SearchResult<'event'>[];
+
+  it('gives a series its meetings in the range, and only when a range is asked for', () => {
+    const series = weekly();
+    const [found] = find();
+    expect(found.entity.id).toBe(series.id);
+    expect(found.meetings).toEqual([2, 3, 4, 5, 6].map((n) => meeting(n)));
+    expect(found.excludedMeetings).toBeUndefined();
+
+    const [plain] = searchService.search({ query: 'sync', entityType: [] });
+    expect(plain).not.toHaveProperty('meetings');
+  });
+
+  it('gives a moved override its new time, in time order, and leaves out a cancelled one', () => {
+    const series = weekly();
+    // week 3's after week 4's; week 7's into the range; week 6's out of it
+    edit(series.id, 3, { startAt: week(4, 24) });
+    edit(series.id, 7, { startAt: week(6, 48) });
+    edit(series.id, 6, { startAt: week(9, 5) });
+    eventService.deleteOccurrence({ seriesId: series.id, originalStartAt: week(5) }, 'this');
+    expect(find()[0].meetings).toEqual([
+      meeting(2),
+      meeting(4),
+      meeting(3, week(4, 24)),
+      meeting(7, week(6, 48)),
+    ]);
+  });
+
+  it('leaves an override that reads differently to its own result, which has no meetings', () => {
+    const series = weekly();
+    const renamed = edit(series.id, 3, { title: 'sync, quarterly' });
+    const results = find();
+    const resultOf = (id: EventId) => results.find(({ entity }) => entity.id === id);
+    expect(resultOf(series.id)?.meetings).toEqual([2, 4, 5, 6].map((n) => meeting(n)));
+    expect(resultOf(renamed.id)).toBeDefined();
+    expect(resultOf(renamed.id)).not.toHaveProperty('meetings');
+  });
+
+  it('leaves out an override sync removed, as the calendar does', () => {
+    const series = weekly();
+    const moved = edit(series.id, 3, { startAt: week(3, 2) });
+    expect(find()[0].meetings).toContainEqual(meeting(3, week(3, 2)));
+    markRemoved(moved.id);
+    expect(find()[0].meetings).toEqual([2, 4, 5, 6].map((n) => meeting(n)));
+  });
+
+  it("gives an all-day series' meetings by their days", () => {
+    weekly({ allDay: true, startDate: toDateString(START), endDate: undefined });
+    const [found] = find();
+    expect(found.meetings?.[0]).toEqual({
+      originalStart: '2026-06-16',
+      startAt: fromDateString(parseDateString('2026-06-16')),
+    });
+  });
+
+  it('expands a series on a hidden calendar too', () => {
+    const calendar = new CalendarService(db).list()[0];
+    weekly();
+    new CalendarService(db).setVisible(calendar.id, false);
+    expect(find()[0].meetings).toHaveLength(5);
+  });
+
+  it('takes one row of the limit and one of the count for a series, however many it has', () => {
+    weekly();
+    weekly({ recurrenceRule: 'RRULE:FREQ=DAILY' });
+    eventService.createEvent({ title: 'other', startAt: START, endAt: START });
+    expect(find({ limit: 2 })).toHaveLength(2);
+    expect(searchService.counts('sync').event).toBe(2);
+  });
+
+  it('drops the meetings with a note, not counting one in the trash', async () => {
+    const series = weekly();
+    edit(series.id, 4, { startAt: week(4, 2) });
+    await noteOn(series.id, 2);
+    await noteOn(series.id, 4);
+    const trashed = await noteOn(series.id, 5);
+    new ArchiveService(db).archiveNote(trashed.id);
+
+    const [found] = find({ exclude: { linkedFrom: ['note'] } });
+    expect(found.meetings).toEqual([3, 5, 6].map((n) => meeting(n)));
+    expect(found.excludedMeetings?.inRange).toBe(true);
+    // without the exclusion, all of them
+    expect(find()[0].meetings).toHaveLength(5);
+  });
+
+  it('tells a series whose meetings there are all taken from one with none there', async () => {
+    const taken = weekly({ recurrenceRule: 'RRULE:FREQ=WEEKLY;COUNT=4' });
+    await noteOn(taken.id, 2);
+    await noteOn(taken.id, 3);
+    const ended = weekly({ recurrenceRule: 'RRULE:FREQ=WEEKLY;COUNT=2' });
+    // the last it has, which a picker would fall back to
+    await noteOn(ended.id, 1);
+
+    const results = find({ exclude: { linkedFrom: ['note'] } });
+    const resultOf = (id: EventId) => results.find(({ entity }) => entity.id === id);
+    expect(resultOf(taken.id)).toMatchObject({
+      meetings: [],
+      excludedMeetings: { inRange: true, originalStarts: [week(2), week(3)] },
+    });
+    expect(resultOf(ended.id)).toMatchObject({
+      meetings: [],
+      excludedMeetings: { inRange: false, originalStarts: [week(1)] },
+    });
   });
 });
 

@@ -5,6 +5,7 @@ import {
   EventResponse,
   EventStatus,
   type Calendar,
+  type DayRange,
   type Event,
   type ExternalRef,
   type OriginalStart,
@@ -15,13 +16,6 @@ import { occurrencesBetween } from '@common/recurrence';
 import { toDateString } from '@common/dates';
 
 // Core's events as FullCalendar event input, per docs/calendar/fullcalendar-adapter.md.
-
-/** Days shown on the calendar: the instant the first starts, and the midnight after the last. */
-export interface DayRange {
-  start: Date;
-  /** exclusive: the midnight after the last day shown */
-  end: Date;
-}
 
 /** What `toEventInputs` puts in `extendedProps`: CalendarView's display hints and what a click needs. */
 export interface EventInputProps extends CalendarViewEventProps {

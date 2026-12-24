@@ -21,10 +21,12 @@ export function eventInstanceQuery(ref: EventLinkRef) {
 }
 
 /**
- * The events a link picker, or the editor's "@" menu, expands into occurrences: every visible
- * calendar's over `linkRange` (the last week and the next four).
+ * What a link picker lists while nothing is typed: every visible calendar's meetings over
+ * `linkRange` (the last week and the next four). `withoutNote`: only those no note is linked to.
  */
-export function linkEventsQuery(now: Date) {
-  const range = linkRange(now);
-  return trpc.events.listForCalendar.queryOptions({ start: range.start, end: range.end });
+export function linkMeetingsQuery(now: Date, { withoutNote = false } = {}) {
+  return trpc.events.listMeetings.queryOptions({
+    ...linkRange(now),
+    ...(withoutNote && { exclude: { linkedFrom: ['note'] } }),
+  });
 }

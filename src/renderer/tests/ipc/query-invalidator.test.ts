@@ -192,6 +192,29 @@ describe('the reads table', () => {
   });
 });
 
+describe('events.listMeetings', () => {
+  const range = { start: new Date(2026, 5, 16), end: new Date(2026, 6, 21) };
+
+  it('refetches on a note change only where it leaves out the meetings with a note, and never the calendar', async () => {
+    await query('events.listForCalendar', { input: range });
+    await query('events.listMeetings', { input: range });
+    await queryInvalidator.onChanged(['note']);
+    expect(count('events.listForCalendar')).toBe(1);
+    expect(count('events.listMeetings')).toBe(1);
+
+    await query('events.listMeetings', { input: { ...range, exclude: { linkedFrom: ['note'] } } });
+    expect(count('events.listMeetings')).toBe(2);
+    await queryInvalidator.onChanged(['note']);
+    // the one without the meetings that have a note, alone
+    expect(count('events.listMeetings')).toBe(3);
+    expect(count('events.listForCalendar')).toBe(1);
+
+    await queryInvalidator.onChanged(['event']);
+    expect(count('events.listMeetings')).toBe(5);
+    expect(count('events.listForCalendar')).toBe(2);
+  });
+});
+
 describe('switching workspace', () => {
   it('drops what was cached for the old one without refetching it, refetches the workspace queries, and keeps the rest', async () => {
     await queryInvalidator.workspaceOpened(WORK);

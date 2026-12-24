@@ -22,10 +22,13 @@ import { ExternalReadOnlyError, InvalidInputError, NotFoundError } from '../shar
 import {
   CalendarSummary,
   DateString,
+  DayRange,
   Event,
   EventInstance,
+  EventMeetings,
   OriginalStart,
   LinkState,
+  SearchExclude,
 } from '@common/types';
 import {
   compareOriginalStarts,
@@ -70,6 +73,7 @@ import {
   toDateString,
 } from '../shared/dates';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
+import { withMeetings } from './meetings';
 import {
   addLinkChanges,
   clearRef,
@@ -759,6 +763,20 @@ export class EventService {
     return this.readRange(start, end, options);
   }
 
+  /**
+   * The events `listForCalendar` reads for a range, each with its meetings in it: what a link picker
+   * lists while nothing is typed. An override is its own event here, whatever its title, as it is
+   * drawn from its own row. `exclude.linkedFrom` leaves out the meetings any of those link to, as
+   * a search does, and an event left with none.
+   */
+  async listMeetings(
+    range: DayRange,
+    exclude: Pick<SearchExclude, 'linkedFrom'> = {},
+  ): Promise<EventMeetings[]> {
+    const listed = await this.listForCalendar(range.start, range.end);
+    return withMeetings(this.db, listed, range, exclude.linkedFrom ?? []);
+  }
+
   // the database's events for listForCalendar
   private readRange(start: Date, end: Date, options: CalendarRangeOptions): Event[] {
     const rows = this.db
@@ -815,6 +833,26 @@ export function withEventDetails(db: Db, rows: EventRecord[]): Event[] {
     exdates: exdates.get(row.id) ?? [],
     overrideStarts: overrideStarts.get(row.id) ?? [],
   }));
+}
+
+/**
+ * The overrides of these series that may occur in the range, on any calendar, less those sync
+ * removed, as events.
+ */
+export function overridesBetween(db: Db, seriesIds: EventId[], { start, end }: DayRange): Event[] {
+  if (seriesIds.length === 0) return [];
+  const rows = db
+    .select()
+    .from(events)
+    .where(
+      and(
+        inArray(events.seriesId, seriesIds),
+        inRange(start, end),
+        not(hasLinkInState('event', events.id, LinkState.REMOVED)),
+      ),
+    )
+    .all();
+  return withEventDetails(db, rows);
 }
 
 // the calendars events belong to, as their events show them; every event has one (a foreign key)

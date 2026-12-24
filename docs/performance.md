@@ -145,6 +145,16 @@ Overdue 6.5 / 7.2 ms and Completed 2.1 / 2.4 ms, so the Focus grouping's four re
 4.5 ms, and a board column 2.4 / 3.1 ms. The three open groups cost the most because fewer than
 100 roots match, so each reads the whole index; the cost grows with the number of tasks.
 
+### Meetings in search
+
+A search with `meetingsBetween` (⌘K, the pickers, "@") expands the repeating events it finds in core
+([occurrence-links.md](calendar/occurrence-links.md#search)). Measured in December 2026 on the large
+workspace, p50 over 30 runs: "standup" in ⌘K, which finds five series, costs 8.6–9.1 ms against
+7.5–7.6 ms without the meetings, and a search finding 25 series costs 3 ms more than without. Before,
+the renderer read `events.listForCalendar` for the same five weeks beside the search, 5.3 ms and 372 KB,
+and expanded it there. The pickers' list with nothing typed, `events.listMeetings`, costs 9.8 ms and
+439 KB, which includes the expansion.
+
 ### The SQL
 
 Every list and search query uses an index for its filter and its keyset order (`--plans`). The only

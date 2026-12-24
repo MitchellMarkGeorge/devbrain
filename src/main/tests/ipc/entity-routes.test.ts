@@ -4,6 +4,7 @@ import type { CalendarId, ProjectId } from '@common/ids';
 import {
   AuthType,
   type Event,
+  type EventMeetings,
   type FavoritedEntity,
   type Mention,
   type Note,
@@ -388,6 +389,37 @@ describe('events', () => {
     expect(await call('events.get', { id })).toMatchObject({
       error: { data: { code: 'not_found' } },
     });
+  });
+
+  it('lists the meetings of a range, and gives them to a series a search finds', async () => {
+    const { data: series } = (await mutate('events.create', {
+      title: 'Weekly sync',
+      startAt: NINE,
+      endAt: TEN,
+      recurrenceRule: 'RRULE:FREQ=WEEKLY',
+    })) as { data: Event };
+    const range = { start: NINE, end: new Date(NINE.getTime() + 10 * 86_400_000) };
+    // the first of the two has a note
+    const meetings = [NINE, new Date(NINE.getTime() + 7 * 86_400_000)].map((at) => ({
+      originalStart: at,
+      startAt: at,
+    }));
+    await mutate('notes.create', {
+      title: 'Agenda',
+      linkedEventId: series.id,
+      linkedEventOriginalStart: NINE,
+    });
+    const exclude = { linkedFrom: ['note'] };
+
+    expect(await data<EventMeetings[]>('events.listMeetings', range)).toMatchObject([
+      { event: { id: series.id }, meetings },
+    ]);
+    expect(await data<EventMeetings[]>('events.listMeetings', { ...range, exclude })).toMatchObject(
+      [{ event: { id: series.id }, meetings: meetings.slice(1) }],
+    );
+    expect(
+      await data<SearchResult[]>('search.search', { query: 'sync', meetingsBetween: range }),
+    ).toMatchObject([{ entity: { id: series.id }, meetings }]);
   });
 
   it("refuses an event on a synced calendar with core's external_read_only", async () => {

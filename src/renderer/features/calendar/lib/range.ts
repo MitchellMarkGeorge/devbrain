@@ -1,6 +1,5 @@
 import { DateTime } from 'luxon';
-import type { AppSettings } from '@common/types';
-import type { DayRange } from '@renderer/shared/lib/calendar';
+import type { AppSettings, DayRange } from '@common/types';
 import type { CalendarViewParam } from '../api/search';
 
 export type { DayRange };

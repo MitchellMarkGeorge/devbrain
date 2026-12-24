@@ -18,6 +18,7 @@ import {
   TaskStatus,
   type Event,
   type ExternalRef,
+  type Meeting,
   type SearchCounts,
   type SearchEntityType,
   type SearchResult,
@@ -62,14 +63,7 @@ import {
 } from '@renderer/keyboard';
 import type { ModalProps } from '@renderer/app/modals';
 import { eventEntityRef, type EntityRef } from '@renderer/shared/lib/entities';
-import { linkEventsQuery } from '@renderer/shared/api/events';
-import {
-  instancesOfFound,
-  linkRange,
-  meetingsAround,
-  occurrencesToPick,
-  type Meeting,
-} from '@renderer/shared/lib/calendar/link-occurrences';
+import { linkRange, meetingsAround } from '@renderer/shared/lib/calendar/link-occurrences';
 import { originalStartKey } from '@common/original-starts';
 import { useDebouncedValue } from '@renderer/shared/hooks/use-debounced-value';
 import {
@@ -159,6 +153,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
       query: searched,
       entityType: filter === 'all' ? [] : [filter],
       limit: SEARCH_LIMIT,
+      meetingsBetween: linkRange(format.now),
     }),
     enabled: searched !== '',
   });
@@ -170,13 +165,6 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
     ...trpc.recents.list.queryOptions({ limit: RECENT_LIMIT }),
     enabled: query.trim() === '',
   });
-  // what a repeating event found is expanded from, read as soon as something is typed so its
-  // meetings are there when the search answers
-  const linkEvents = useQuery({ ...linkEventsQuery(format.now), enabled: query.trim() !== '' });
-  const instances = useMemo(
-    () => occurrencesToPick(linkEvents.data ?? [], linkRange(format.now)),
-    [linkEvents.data, format.now],
-  );
   const goTo = useGoToRows();
   const commands = useCommandList();
   const canNewNote = commands.some(({ id }) => id === NEW_NOTE);
@@ -254,9 +242,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
       items: matches.flatMap((result): Row[] => {
         const { id } = result.entity;
         const meetings =
-          result.entityType === 'event' && result.entity.recurrenceRule
-            ? meetingsAround(instancesOfFound(instances, result.entity), format.now)
-            : [];
+          result.entityType === 'event' ? meetingsAround(result.meetings ?? [], format.now) : [];
         // none around now: the event alone, opening on its next meeting or its last
         if (meetings.length === 0) return [{ kind: 'result', key: id, result }];
         return meetings.map((meeting) => ({
@@ -267,18 +253,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
         }));
       }),
     }));
-  }, [
-    failed,
-    showEmptyQuery,
-    atRest,
-    recents.data,
-    goTo,
-    results,
-    filter,
-    shownCounts,
-    instances,
-    format,
-  ]);
+  }, [failed, showEmptyQuery, atRest, recents.data, goTo, results, filter, shownCounts, format]);
 
   const open = (row: Row) => {
     close();

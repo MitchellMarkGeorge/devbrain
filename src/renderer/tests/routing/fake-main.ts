@@ -1,4 +1,5 @@
 import { addDaysToDateString } from '@common/dates';
+import { occurrencesBetween } from '@common/recurrence';
 import type { AppEvents } from '@common/events';
 import type { ChangedEntity } from '@common/changes';
 import type { WorkspaceId } from '@common/ids';
@@ -417,6 +418,18 @@ export class FakeMain {
           ),
           [],
         ];
+      // the visible calendars' meetings; a test of what `exclude` leaves out answers this itself
+      case 'events.listMeetings': {
+        const [start, end] = [args.start as Date, args.end as Date];
+        const listed = store.listForCalendar(start, end).flatMap((found) => {
+          const meetings = occurrencesBetween(found, start, end).map((occurrence) => ({
+            originalStart: occurrence.originalStart,
+            startAt: occurrence.start,
+          }));
+          return meetings.length > 0 ? [{ event: found, meetings }] : [];
+        });
+        return [listed, []];
+      }
       case 'events.get':
         return [store.read(event()), []];
       case 'events.getInstance': {
@@ -706,17 +719,6 @@ export class FakeMain {
     // the open workspace's notes, filtered as core does
     if (path === 'notes.list') {
       return [{ items: this.tasksOf().listNotes(filter as never), nextCursor: null }, []];
-    }
-    // the instances that have a note, as core lists them
-    if (path === 'notes.linkedMeetings') {
-      const refs = this.tasksOf()
-        .listNotes(undefined)
-        .flatMap((note) =>
-          note.linkedEventId && note.linkedEventOriginalStart
-            ? [{ eventId: note.linkedEventId, originalStart: note.linkedEventOriginalStart }]
-            : [],
-        );
-      return [refs, []];
     }
     if (path.startsWith('timeBlocks.')) return this.answerTimeBlocks(path, args);
     if (path.startsWith('events.') || path.startsWith('calendars.')) {

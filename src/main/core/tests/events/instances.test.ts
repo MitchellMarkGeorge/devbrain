@@ -8,6 +8,8 @@ import { NoteService } from '../../notes/service';
 import { TaskService } from '../../tasks/service';
 import { InvalidInputError } from '../../shared/errors';
 import { createDb } from '../utils';
+import { ArchiveService } from '../../archive/service';
+import { CalendarService } from '../../calendars/service';
 import { parseDateString } from '@common/dates';
 
 // An event's instances and their original starts (events.originalStartAt): a one-off is named by
@@ -188,5 +190,69 @@ describe('deleting an event', () => {
       linkedEventId: null,
       linkedEventOriginalStart: null,
     });
+  });
+});
+
+describe('listMeetings', () => {
+  const week = (n: number) => after(START, n * 7 * DAY);
+  // from the first Tuesday to the day of the fourth
+  const RANGE = { start: after(START, -DAY), end: week(3) };
+
+  // a weekly 1:1 with its second meeting moved a day and renamed, and a one-off
+  function setUp() {
+    const series = events.createEvent({
+      title: '1:1',
+      startAt: START,
+      endAt: after(START, HOUR),
+      timeZone: 'UTC',
+      recurrenceRule: 'RRULE:FREQ=WEEKLY',
+    });
+    const moved = events.updateOccurrence(
+      { seriesId: series.id, originalStartAt: week(1) },
+      'this',
+      { title: '1:1, review', startAt: after(week(1), DAY), endAt: after(week(1), DAY + HOUR) },
+    );
+    return { series, moved, oneOff: kickoff() };
+  }
+  const listed = async (...args: Parameters<EventService['listMeetings']>) =>
+    Object.fromEntries(
+      (await events.listMeetings(...args)).map(({ event, meetings }) => [event.id, meetings]),
+    );
+
+  it('lists each event of the range with its meetings, an override as its own', async () => {
+    const { series, moved, oneOff } = setUp();
+    expect(await listed(RANGE)).toEqual({
+      [series.id]: [
+        { originalStart: START, startAt: START },
+        { originalStart: week(2), startAt: week(2) },
+      ],
+      [moved.id]: [{ originalStart: week(1), startAt: after(week(1), DAY) }],
+      [oneOff.id]: [{ originalStart: START, startAt: START }],
+    });
+  });
+
+  it('leaves out the meetings with a note, and an event left with none', async () => {
+    const { series, moved, oneOff } = setUp();
+    const link = (n: number) => ({ linkedEventId: series.id, linkedEventOriginalStart: week(n) });
+    await notes.createNote(link(0));
+    await notes.createNote(link(1));
+    await notes.createNote({ linkedEventId: oneOff.id });
+    // one in the trash leaves its meeting free
+    const trashed = await notes.createNote(link(2));
+    new ArchiveService(db).archiveNote(trashed.id);
+
+    expect(await listed(RANGE, { linkedFrom: ['note'] })).toEqual({
+      [series.id]: [{ originalStart: week(2), startAt: week(2) }],
+    });
+    expect(Object.keys(await listed(RANGE)).sort()).toEqual(
+      [series.id, moved.id, oneOff.id].sort(),
+    );
+  });
+
+  it('leaves out the events of a hidden calendar', async () => {
+    setUp();
+    const calendars = new CalendarService(db);
+    calendars.setVisible(calendars.list()[0].id, false);
+    expect(await events.listMeetings(RANGE)).toEqual([]);
   });
 });

@@ -6,6 +6,7 @@ import { errorClass } from '../shared/logger';
 import { isIndexBuilt, markIndexBuilt } from '../shared/index-builds';
 import { readNoteFile } from '../local/notes';
 import {
+  type DayRange,
   type Event,
   LinkState,
   type Note,
@@ -32,7 +33,8 @@ import { searchIndex } from './search-index';
 import { withListDetails } from '../tasks/details';
 import { withNoteListDetails } from '../notes/details';
 import { withProjectListDetails } from '../projects/details';
-import { withEventDetails } from '../events/service';
+import { overridesBetween, withEventDetails } from '../events/service';
+import { linkedMeetings, meetingsIn } from '../events/meetings';
 import type { EventRow } from '../events/model';
 
 // rows per INSERT when writing many entries at once: five bound values each, well under SQLite's
@@ -73,9 +75,16 @@ export class SearchService {
    * The matches are ranked and cut to `limit` first, then the entities are read: one query per
    * type for the matches of that type, with the same details the type's list adds. An entry whose
    * row is gone or archived is left out. `exclude` narrows the matches before the
-   * cut, so a picker still gets `limit` rows it can offer.
+   * cut, so a picker still gets `limit` rows it can offer. With `meetingsBetween`, each series
+   * among them carries its meetings in that range, which take none of the limit.
    */
-  search({ query, entityType, limit, exclude = {} }: SearchOptions): SearchResult[] {
+  search({
+    query,
+    entityType,
+    limit,
+    exclude = {},
+    meetingsBetween,
+  }: SearchOptions): SearchResult[] {
     const ftsQuery = toFtsQuery(query);
     if (!ftsQuery) return [];
 
@@ -107,6 +116,9 @@ export class SearchService {
 
     // 2. The entities, a query per type, kept in the matches' order
     const entities = this.entitiesOf(matches);
+    const meetings = meetingsBetween
+      ? this.seriesMeetings([...entities.event.values()], meetingsBetween, exclude)
+      : undefined;
     return matches.flatMap(({ entityType: type, entityId, ...match }) => {
       const entity = entities[type].get(entityId);
       if (!entity) return [];
@@ -118,9 +130,59 @@ export class SearchService {
           body: highlightToHtml(match.body),
           key: match.key ? highlightToHtml(match.key) : null,
           rank: match.rank,
+          ...(type === 'event' && meetings?.get(entity.id as EventId)),
         } as SearchResult,
       ];
     });
+  }
+
+  /**
+   * What each series among `found` has in the range (`SearchResult.meetings`), on any calendar,
+   * shown or hidden, as search finds events on both. Its own occurrences, and its overrides that read as it
+   * does: any other is a result of its own (`searchableEvents`).
+   */
+  private seriesMeetings(
+    found: Event[],
+    range: DayRange,
+    { linkedFrom }: SearchExclude,
+  ): Map<EventId, Pick<SearchResult<'event'>, 'meetings' | 'excludedMeetings'>> {
+    const series = found.filter((event) => event.recurrenceRule !== null);
+    // a search finds few series, most without an override: nothing to read for those
+    const overridden = series.filter((event) => event.overrideStarts.length > 0);
+    const overrides = overridesBetween(
+      this.db,
+      overridden.map(({ id }) => id),
+      range,
+    );
+    const linked = linkedFrom
+      ? linkedMeetings(
+          this.db,
+          series.map(({ id }) => id),
+          linkedFrom,
+        )
+      : undefined;
+    return new Map(
+      series.map((event) => {
+        const own = overrides.filter((row) => row.seriesId === event.id && sameText(row, event));
+        const inRange = [event, ...own]
+          .flatMap((row) => meetingsIn(row, range))
+          .sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
+        if (!linked) return [event.id, { meetings: inRange }];
+        const meetings = inRange.filter(
+          ({ originalStart }) => !linked.has(event.id, originalStart),
+        );
+        return [
+          event.id,
+          {
+            meetings,
+            excludedMeetings: {
+              inRange: meetings.length < inRange.length,
+              originalStarts: linked.startsOf(event.id),
+            },
+          },
+        ];
+      }),
+    );
   }
 
   /**

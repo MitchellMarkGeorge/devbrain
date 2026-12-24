@@ -179,6 +179,9 @@ async function main() {
     return date;
   };
 
+  // the days a repeating event's meetings are offered from (the renderer's linkRange)
+  const meetingsBetween = { start: day(-7), end: day(28) };
+
   // the Focus period from today to `last` days after it
   const focusPeriod = (last: number) => ({
     today: toDateString(day(0)),
@@ -327,6 +330,38 @@ async function main() {
       async () => w.search.search({ query: 'design system', entityType: [], limit: 50 }),
     ],
     ['search.search: "d"', async () => w.search.search({ query: 'd', entityType: [], limit: 50 })],
+    // as ⌘K and the pickers search: each repeating event found with its meetings (daily
+    // and weekly standups), beside the same search without them
+    ...(['standup'] as const).flatMap((query): [string, Call][] => [
+      [
+        `search.search: "${query}", ⌘K, no meetings`,
+        async () => w.search.search({ query, entityType: [], limit: 200 }),
+      ],
+      [
+        `search.search: "${query}", ⌘K`,
+        async () => w.search.search({ query, entityType: [], limit: 200, meetingsBetween }),
+      ],
+      [
+        `search.search: "${query}", a note’s Link to`,
+        async () =>
+          w.search.search({
+            query,
+            entityType: ['event'],
+            limit: 50,
+            exclude: { linkedFrom: ['note'] },
+            meetingsBetween,
+          }),
+      ],
+    ]),
+    [
+      'events.listForCalendar: the pickers’ range',
+      () => w.events.listForCalendar(meetingsBetween.start, meetingsBetween.end),
+    ],
+    ['events.listMeetings: a task’s Link to', () => w.events.listMeetings(meetingsBetween)],
+    [
+      'events.listMeetings: a note’s Link to',
+      () => w.events.listMeetings(meetingsBetween, { linkedFrom: ['note'] }),
+    ],
     ['search.counts: "design"', async () => w.search.counts('design')],
     ['recents.list 5', async () => w.recents.listRecents({}, { limit: 5 })],
     ['favorites.list 5', async () => w.favorites.listFavorites({}, { limit: 5 })],

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { WorkspaceId } from '@common/ids';
-import type { EventInstance } from '@common/types';
+import type { Event, EventInstance, EventMeetings } from '@common/types';
 import { occurrenceBefore, occurrenceToLink, occurrenceToOpen } from '@common/occurrences';
 import { originalStartFromDate } from '@common/original-starts';
 import {
@@ -15,9 +15,10 @@ import {
   eventLinkOf,
   instanceLink,
   linkRange,
+  meetingsToMention,
   occurrencesToPick,
 } from '@renderer/shared/lib/calendar/link-occurrences';
-import { meetingsOf } from '@renderer/shared/lib/calendar/link-occurrences';
+import { occurrencesBetween } from '@common/recurrence';
 import { asksInstance, occurrenceStartOf } from '@renderer/sheets/event-target';
 import { carriedFrom } from '@renderer/sheets/EventCarriedTasks';
 import { allDaySeries, event, id, localMidnight } from '../../fixtures/calendar';
@@ -218,9 +219,21 @@ describe('opening and summarising an all-day occurrence', () => {
 });
 
 describe('link pickers and the "@" menu, all-day', () => {
+  // an event with its meetings in the pickers' range, as core lists them
+  const listed = (event: Event, now: Date): EventMeetings => {
+    const { start, end } = linkRange(now);
+    return {
+      event,
+      meetings: occurrencesBetween(event, start, end).map((occurrence) => ({
+        originalStart: occurrence.originalStart,
+        startAt: occurrence.start,
+      })),
+    };
+  };
+
   it('list each day at the time it is shown at, linking it by its day', () => {
     const now = new Date(2026, 5, 25, 12);
-    const picked = occurrencesToPick([withOverride(), override()], linkRange(now)).filter(
+    const picked = occurrencesToPick([listed(withOverride(), now), listed(override(), now)]).filter(
       (instance) => instance.start < localMidnight('2026-06-27'),
     );
     expect(picked.map((instance) => [day(instance.start), instance.link])).toEqual([
@@ -255,7 +268,10 @@ describe('link pickers and the "@" menu, all-day', () => {
   it('offers the "@" menu each day by its day, shown on its day', () => {
     // Thursday noon: Thursday's, then Wednesday's override
     const now = new Date(2026, 5, 25, 12);
-    expect(meetingsOf([withOverride(), override()], withOverride(), now)).toEqual([
+    const around = occurrencesToPick([listed(withOverride(), now), listed(override(), now)]).map(
+      ({ start, link }) => ({ originalStart: link.linkedEventOriginalStart, startAt: start }),
+    );
+    expect(meetingsToMention(withOverride(), around, now)).toEqual([
       {
         originalStart: parseDateString('2026-06-25'),
         startAt: localMidnight('2026-06-25'),
@@ -272,7 +288,7 @@ describe('link pickers and the "@" menu, all-day', () => {
       parseDateString('2026-01-06'),
       'RRULE:FREQ=DAILY;COUNT=2',
     );
-    expect(meetingsOf([], ended, now)).toEqual([
+    expect(meetingsToMention(ended, [], now)).toEqual([
       {
         originalStart: parseDateString('2026-01-06'),
         startAt: localMidnight('2026-01-06'),
