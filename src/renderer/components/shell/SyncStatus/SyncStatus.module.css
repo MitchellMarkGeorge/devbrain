@@ -3,9 +3,8 @@
   .status {
     display: flex;
     align-items: center;
-    /* at the end of the room the footer's actions leave: the row reads actions, then the line, at
-       its two edges */
-    justify-content: flex-end;
+    /* in the middle of the room the footer's actions leave */
+    justify-content: center;
     gap: var(--space-1);
     width: 100%;
     min-width: 0;

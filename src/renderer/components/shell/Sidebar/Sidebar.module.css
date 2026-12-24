@@ -361,7 +361,7 @@
     gap: var(--space-0-5);
     padding-left: var(--space-1-5);
   }
-  /* the sync line, after them, takes the room they leave (drawn at its end), shortening rather
+  /* the sync line, after them, takes the room they leave (centred in it), shortening rather
      than wrapping */
   .footerRow > :not(.footerActions) {
     flex: 1;
