@@ -13,6 +13,7 @@ import {
   type Ref,
   type RefObject,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { cva } from 'class-variance-authority';
 import { DateTime } from 'luxon';
 import { Scheduled, ChevronDown, ChevronRight } from '../../ui/icons';
@@ -344,6 +345,8 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
     className,
     style,
     onClick,
+    onPointerEnter,
+    onFocus,
     ...props
   },
   ref,
@@ -392,6 +395,12 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
   if (pickedPriority && pickedPriority.from !== task.priority) setPickedPriority(null);
   const priority =
     pickedPriority && pickedPriority.from === task.priority ? pickedPriority.to : task.priority;
+  // The status and priority menus, with their tooltips, are mounted once the row is pointed at
+  // or focused, or one of them is opened; until then each is its button alone, which looks and
+  // reads the same. A closed menu is still a menu root, a trigger and a tooltip to mount, and the
+  // two were nearly half of what a row costs to draw (docs/performance.md, "A row's menus").
+  const [menusMounted, setMenusMounted] = useState(false);
+  if (!menusMounted && (menuOpen || priorityMenuOpen)) setMenusMounted(true);
   const selected = !!selectedProp;
   const completed = status === TaskStatus.COMPLETED;
   const tone = dueTone(status, task.dueDate, now);
@@ -416,6 +425,18 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
       <span className={cn(styles.rowButton, styles.status)} data-readonly="">
         {statusIcon}
       </span>
+    ) : !menusMounted ? (
+      <button
+        type="button"
+        className={cn(styles.rowButton, styles.status)}
+        tabIndex={-1}
+        aria-label={`Status: ${TASK_STATUS_LABELS[status]}`}
+        aria-haspopup="menu"
+        aria-expanded={false}
+        onClick={() => setMenuOpen(true)}
+      >
+        {statusIcon}
+      </button>
     ) : (
       <GlyphTooltip label="Status" keys={menuKeys?.status}>
         <StatusMenu
@@ -450,6 +471,18 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
       <span className={cn(styles.rowButton, styles.priority)} data-readonly="">
         {priorityIcon}
       </span>
+    ) : !menusMounted ? (
+      <button
+        type="button"
+        className={cn(styles.rowButton, styles.priority)}
+        tabIndex={-1}
+        aria-label={`Priority: ${PRIORITY_LABELS[priority]}`}
+        aria-haspopup="menu"
+        aria-expanded={false}
+        onClick={() => setPriorityMenuOpen(true)}
+      >
+        {priorityIcon}
+      </button>
     ) : (
       <GlyphTooltip label="Priority" keys={menuKeys?.priority}>
         <PriorityMenu
@@ -497,6 +530,16 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
       className={cn(taskRowVariants({ compact }), tree && styles.nested, className)}
       style={tree ? { ...style, ['--depth' as string]: tree.depth } : style}
       onClick={handleClick}
+      onPointerEnter={(event) => {
+        onPointerEnter?.(event);
+        // at once, so the buttons are the menus' own before a press can land on them. A touch
+        // enters as it presses: its menu mounts when its button is pressed instead
+        if (!menusMounted && event.pointerType === 'mouse') flushSync(() => setMenusMounted(true));
+      }}
+      onFocus={(event) => {
+        onFocus?.(event);
+        if (!menusMounted) setMenusMounted(true);
+      }}
       {...props}
     >
       {/* one cell holding the whole row, as a grid's row needs a cell; it fills the row and is the

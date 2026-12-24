@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { TimeBlockId } from '@common/ids';
@@ -124,11 +124,74 @@ describe('TaskRow glyph tooltips', () => {
       await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
       return text;
     };
+    // the pointer reaches a button through its row, which mounts the row's menus (below)
+    act(() => {
+      container
+        .querySelector('[role="row"]')!
+        .dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    });
     const status = container.querySelector('button[aria-label^="Status:"]')!;
     const priority = container.querySelector('button[aria-label^="Priority:"]')!;
     expect(await tip(status)).toBe('StatusS');
     expect(await tip(priority)).toBe('PriorityP');
     act(() => (priority as HTMLElement).click());
     expect(document.querySelector('[role="menu"][aria-label="Priority"]')).not.toBeNull();
+  });
+});
+
+// The status and priority menus are mounted once the row is pointed at or focused, or one is
+// opened (docs/performance.md, "A row's menus"): until then each is its button alone
+describe('TaskRow menus before the row is pointed at', () => {
+  const render = (props: Record<string, unknown> = {}) =>
+    act(() =>
+      root.render(
+        createElement(
+          TooltipProvider,
+          { delay: 0 },
+          createElement(TaskRow, {
+            task,
+            onStatusChange: () => {},
+            onPriorityChange: () => {},
+            ...props,
+          }),
+        ),
+      ),
+    );
+  const button = (name: string) =>
+    container.querySelector<HTMLElement>(`button[aria-label^="${name}:"]`)!;
+
+  it('are buttons that read as their menus’ and open them when pressed', () => {
+    render();
+    for (const name of ['Status', 'Priority']) {
+      expect(button(name).getAttribute('aria-haspopup')).toBe('menu');
+      expect(button(name).getAttribute('aria-expanded')).toBe('false');
+      expect(button(name).tabIndex).toBe(-1);
+    }
+    // a press with no pointer over the row first, as a touch's is
+    act(() => button('Status').click());
+    expect(document.querySelector('[role="menu"][aria-label="Status"]')).not.toBeNull();
+    expect(button('Status').getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('open from the list’s keys, which set the row’s `menuOpen`', () => {
+    render({ menuOpen: false });
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    render({ menuOpen: true });
+    expect(document.querySelector('[role="menu"][aria-label="Status"]')).not.toBeNull();
+  });
+
+  it('keep the row’s own pointer and focus handlers', () => {
+    const entered = vi.fn();
+    const focused = vi.fn();
+    render({ onPointerEnter: entered, onFocus: focused });
+    const rowElement = container.querySelector<HTMLElement>('[role="row"]')!;
+    act(() => {
+      rowElement.dispatchEvent(
+        new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }),
+      );
+      rowElement.focus();
+    });
+    expect(entered).toHaveBeenCalledOnce();
+    expect(focused).toHaveBeenCalledOnce();
   });
 });
