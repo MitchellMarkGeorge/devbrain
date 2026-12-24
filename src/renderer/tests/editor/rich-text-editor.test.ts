@@ -801,6 +801,27 @@ describe('RichTextEditor', () => {
     expect(editor.storage.editorHost.linkEditing).toBe(false);
     expect(document.querySelector('[aria-label="Link address"]')).toBeNull();
   });
+
+  it('closes the link editor alone on Escape in its field, leaving the dialog around the editor open', async () => {
+    render({ initialValue: 'Some text to link' });
+    const heard = vi.fn();
+    document.addEventListener('keydown', heard);
+    await act(async () => {
+      editor.chain().focus().setTextSelection({ from: 6, to: 10 }).run();
+      await vi.waitFor(() => expect(editor.isFocused).toBe(true));
+      setLinkEditing(editor, true);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    const field = document.querySelector<HTMLInputElement>('[aria-label="Link address"]')!;
+    await act(async () => {
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    document.removeEventListener('keydown', heard);
+    expect(editor.storage.editorHost.linkEditing).toBe(false);
+    // Base UI's dialogs and sheets listen for Escape on the document
+    expect(heard).not.toHaveBeenCalled();
+  });
 });
 
 // The markdown layer must never lose a note (docs/editor.md, "When reading or writing fails").
