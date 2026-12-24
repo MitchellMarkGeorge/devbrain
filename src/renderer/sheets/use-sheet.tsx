@@ -178,11 +178,12 @@ function useEventDraft(
   const settle = useCallback<SheetEventDraft['settle']>(
     (next) => {
       if (!next || (next.id === id && next.originalStart === originalStart)) return discard();
-      const saved = unsaved.current;
+      const settled = unsaved.current && { ...unsaved.current, settled: true };
       unsaved.current = null;
+      setHeld(settled);
       // in place of the entry it was edited in, which may name a time the event no longer has
       void navigateToItem(next, true).finally(() =>
-        setHeld((current) => (current === saved ? null : current)),
+        setHeld((current) => (current === settled ? null : current)),
       );
     },
     [id, originalStart, discard, navigateToItem],

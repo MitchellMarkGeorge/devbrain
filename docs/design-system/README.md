@@ -271,7 +271,8 @@ and on a hovered row alike. Lines are the last resort (principle 2).
   Sheets slide in from the right (docked, the page narrowing with them as the sheet slides its last
   `sheet-shift`, 16px; or floating over a fading backdrop); the sidebar slides out to the left as it
   hides and back in as it docks, and its drawer slides in from the window's left edge; toasts rise
-  in from below the window's edge, the stack shifting back on the same curve. The app shell fades
+  in from below the window's edge, the stack shifting back on the same curve. A sheet's bar for
+  unsaved changes opens up from its foot in `duration-medium`, and leaves in `duration-fast`. The app shell fades
   in as it appears (after the splash), growing from 99%.
 - **The focus ring appears at once,** and fades as focus leaves. A control draws its ring in its `box-shadow`, which it also transitions for its hover's edge, so it gives that transition `--ring-speed` (`box-shadow var(--ring-speed)`), never a duration of its own: `--ring-speed` is `duration-fast` everywhere but on the element keyboard focus is on, where it is 0ms (`styles/base.css`). A container that shows the ring for a field inside it (`CaptureBox`, `ProjectCard`) sets `--ring-speed: 0ms` in its own focus rule.
 - **A press** scales a button, pill or chip to `press-scale` (97%) while it is held.

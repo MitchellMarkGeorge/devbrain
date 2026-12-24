@@ -9,6 +9,7 @@
     width: var(--toast-width);
     max-width: calc(100vw - 2 * var(--space-5));
     outline: none;
+    transition: bottom var(--duration-medium) var(--ease-surface);
   }
   /* a sheet's unsaved changes' bar is in the same corner: the toasts stay clear of its Save */
   :global(body:has([data-sheet-footer])) .viewport {

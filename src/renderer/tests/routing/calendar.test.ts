@@ -912,7 +912,7 @@ describe('the calendar page', () => {
     await eventually(() => expect(events('Team Sync')).toHaveLength(1));
     click(byText(draftBar()!, 'button', 'Discard'));
     await eventually(() => expect(titleInput()?.value).toBe('Daily Standup'));
-    expect(draftBar()).toBeNull();
+    await eventually(() => expect(draftBar()).toBeNull());
     await eventually(() => expect(events('Daily Standup')).toHaveLength(7));
     expect(main.callsTo('events.update')).toHaveLength(0);
     // typed back to what is saved, nothing is unsaved

@@ -102,22 +102,29 @@ export const Overlay: Story = {
 export const OverlayOpen: Story = { ...Overlay, args: { defaultOpen: true } };
 
 /**
- * An event with unsaved changes: what they are, Discard and Save in a bar at the sheet's foot,
- * which stays put while the body scrolls
+ * An event with unsaved changes: Discard and Save in a bar at the sheet's foot, which stays put
+ * while the body scrolls. Either closes it, and Change event opens it again; under the toolbar's
+ * Motion › Reduced it comes and goes at once
  */
 export const UnsavedChanges: Story = {
   render: () => {
     const column = useRef<HTMLDivElement>(null);
+    const [changed, setChanged] = useState(true);
     return (
       <div style={{ display: 'flex', height: 480 }}>
+        <div style={{ flex: 1, padding: 24 }}>
+          <Button onClick={() => setChanged(true)}>Change event</Button>
+        </div>
         <div ref={column} style={{ position: 'relative', width: 'var(--sheet-width)' }} />
         <Sheet open>
           <SheetContent container={column}>
             <SheetHeader>Event</SheetHeader>
             <EventDetails />
-            <SheetFooter status="Event changed">
-              <Button size="sm">Discard</Button>
-              <Button size="sm" variant="primary" keys="⌘↵">
+            <SheetFooter open={changed} status="Event changed">
+              <Button size="sm" onClick={() => setChanged(false)}>
+                Discard
+              </Button>
+              <Button size="sm" variant="primary" keys="⌘↵" onClick={() => setChanged(false)}>
                 Save
               </Button>
             </SheetFooter>

@@ -1,6 +1,8 @@
 import {
   createContext,
   useContext,
+  useLayoutEffect,
+  useRef,
   type ComponentProps,
   type CSSProperties,
   type KeyboardEvent,
@@ -8,6 +10,8 @@ import {
   type RefObject,
 } from 'react';
 import { Drawer } from '@base-ui/react/drawer';
+import { AnimatePresence, m, useIsPresent, useReducedMotionConfig } from 'motion/react';
+import { DURATION, EASE } from '@renderer/styles/tokens';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { Expand, Close } from '../icons';
 import { cn, mergeClassName } from '../../lib/cn';
@@ -188,25 +192,62 @@ export function SheetBody({ className, children, ...props }: SheetBodyProps) {
   );
 }
 
-export interface SheetFooterProps extends ComponentProps<'div'> {
+export interface SheetFooterProps {
+  /**
+   * whether it shows: it opens up from the sheet's foot as this turns true, and closes as it turns
+   * false. Keep it mounted and drive this, so it can animate out.
+   */
+  open: boolean;
   /** what is unsaved, at the bar's start: "Event changed". Read out */
   status?: ReactNode;
+  className?: string;
+  children?: ReactNode;
+  'data-testid'?: string;
 }
 
+const FOOTER_CLOSED = { height: 0, opacity: 0 };
+const FOOTER_ENTER = { duration: DURATION['duration-medium'], ease: EASE['ease-surface'] };
+const FOOTER_EXIT = { duration: DURATION['duration-fast'], ease: EASE['ease-out'] };
+
 /**
- * The bar at the sheet's foot, after its body, for unsaved changes only: what is unsaved at its start,
- * then Discard and Save (small buttons, `Save` the primary). It stays put while the body scrolls,
- * and is there only while something is unsaved.
+ * The bar at the sheet's foot, after its body, for unsaved changes only: what is unsaved at its
+ * start, then Discard and Save (small buttons, `Save` the primary). It stays put while the body
+ * scrolls, and is there only while something is unsaved: it rises from the foot as the body gives
+ * it room, and goes back once React has dropped it (Motion's `AnimatePresence`).
  */
-export function SheetFooter({ status, className, children, ...props }: SheetFooterProps) {
+export function SheetFooter({ open, ...props }: SheetFooterProps) {
+  return <AnimatePresence initial={false}>{open && <FooterBar {...props} />}</AnimatePresence>;
+}
+
+// while it leaves it is inert, showing what it last showed
+function FooterBar({ status, className, children, ...props }: Omit<SheetFooterProps, 'open'>) {
+  const present = useIsPresent();
+  const element = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (element.current) element.current.inert = !present;
+  }, [present]);
+  // Motion drops only transforms under reduced motion, and this is a height
+  const reduced = useReducedMotionConfig() ?? false;
+  const at = (transition: typeof FOOTER_ENTER | typeof FOOTER_EXIT) =>
+    reduced ? { duration: 0 } : transition;
   return (
-    // the toasts move up from it (Toast.module.css)
-    <div data-sheet-footer="" className={cn(styles.footer, className)} {...props}>
-      <span role="status" className={styles.footerStatus}>
-        {status}
-      </span>
-      {children}
-    </div>
+    <m.div
+      ref={element}
+      // the toasts move up from it (Toast.module.css), and back as it leaves
+      data-sheet-footer={present ? '' : undefined}
+      className={styles.footerRoom}
+      initial={FOOTER_CLOSED}
+      animate={{ height: 'auto', opacity: 1, transition: at(FOOTER_ENTER) }}
+      exit={{ ...FOOTER_CLOSED, transition: at(FOOTER_EXIT) }}
+      {...props}
+    >
+      <div className={cn(styles.footer, className)}>
+        <span role="status" className={styles.footerStatus}>
+          {status}
+        </span>
+        {children}
+      </div>
+    </m.div>
   );
 }
 

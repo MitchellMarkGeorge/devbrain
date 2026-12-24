@@ -1,6 +1,6 @@
 import { SheetGone } from './SheetGone';
 import { LoadError } from '@renderer/shared/components/LoadError';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -139,8 +139,10 @@ export function EventSheet({ eventId, originalStart, sheet, eventDraft }: EventS
 
   // where the loaded event draws its actions in the header ("…", Open in Google Calendar)
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
-  // and under the body, its unsaved changes' bar
-  const [footerSlot, setFooterSlot] = useState<HTMLElement | null>(null);
+  // the form its fields are in, which the unsaved changes' bar submits: the bar is the sheet's, not
+  // the event's body's, so it can close as a save moves the sheet to another item
+  const formId = useId();
+  const [saving, setSaving] = useState(false);
 
   return (
     <>
@@ -157,7 +159,9 @@ export function EventSheet({ eventId, originalStart, sheet, eventDraft }: EventS
             sheet={sheet}
             eventDraft={eventDraft}
             actionsSlot={actionsSlot}
-            footerSlot={footerSlot}
+            formId={formId}
+            saving={saving}
+            onSaving={setSaving}
           />
         ) : query.isError ? (
           ipcErrorCode(query.error) === 'not_found' ? (
@@ -175,7 +179,7 @@ export function EventSheet({ eventId, originalStart, sheet, eventDraft }: EventS
           <SheetBodySkeleton />
         )}
       </SheetBody>
-      <div ref={setFooterSlot} className={styles.footer} />
+      <DraftBar eventDraft={eventDraft} formId={formId} saving={saving} />
     </>
   );
 }
@@ -196,7 +200,9 @@ function EventSheetTarget({
   sheet,
   eventDraft,
   actionsSlot,
-  footerSlot,
+  formId,
+  saving,
+  onSaving,
 }: {
   event: Event;
   occurrenceStart: OriginalStart | undefined;
@@ -204,7 +210,9 @@ function EventSheetTarget({
   sheet: SheetNavigation;
   eventDraft: SheetEventDraft;
   actionsSlot: HTMLElement | null;
-  footerSlot: HTMLElement | null;
+  formId: string;
+  saving: boolean;
+  onSaving: (saving: boolean) => void;
 }) {
   const asked = asksInstance(event, occurrenceStart);
   const instance = useQuery({
@@ -233,7 +241,9 @@ function EventSheetTarget({
       sheet={sheet}
       eventDraft={eventDraft}
       actionsSlot={actionsSlot}
-      footerSlot={footerSlot}
+      formId={formId}
+      saving={saving}
+      onSaving={onSaving}
     />
   );
 }
@@ -249,8 +259,11 @@ interface BodyProps {
   /** the header's slot for the event's actions: its "…" menu (Delete event), Open in Google Calendar */
   actionsSlot: HTMLElement | null;
   eventDraft: SheetEventDraft;
-  /** the slot under the body for the unsaved changes' bar */
-  footerSlot: HTMLElement | null;
+  /** the id of the form the fields are in, which the unsaved changes' bar submits */
+  formId: string;
+  /** a save is asking about a series, or being written */
+  saving: boolean;
+  onSaving: (saving: boolean) => void;
 }
 
 /**
@@ -265,7 +278,9 @@ function EventSheetBody({
   sheet,
   eventDraft,
   actionsSlot,
-  footerSlot,
+  formId,
+  saving,
+  onSaving,
 }: BodyProps) {
   // another event in the sheet: the row an edit of one occurrence made, a new series
   const showEvent = (id: EventId, start?: OriginalStart) =>
@@ -305,16 +320,15 @@ function EventSheetBody({
   const change = (next: Partial<EventFields>) => eventDraft.change(next, saved);
   const changed = draft ? changedLabels({ fields: draft, saved }) : [];
   const patch = draft ? draftPatch({ fields: draft, saved }) : null;
-  const [saving, setSaving] = useState(false);
   const save = () => {
     if (!patch || saving) return;
-    setSaving(true);
+    onSaving(true);
     void actions.edit(target, patch, {
       changed: listText(changed),
       // the question was cancelled, or the write failed: the changes are still there to save
-      onNotSaved: () => setSaving(false),
+      onNotSaved: () => onSaving(false),
       onSaved: (now, scope) => {
-        setSaving(false);
+        onSaving(false);
         const at = (id: EventId, start?: OriginalStart) => ({
           id,
           originalStart: start && originalStartParam(start),
@@ -331,10 +345,6 @@ function EventSheetBody({
         }
       },
     });
-  };
-  const discard = () => {
-    eventDraft.discard();
-    setAdding(null);
   };
   // "11:30 PM – Sat, Dec 5, 7:15 AM": the end's day with it when it is a later one
   const timeRangeText = (start: Date, end: Date) =>
@@ -368,8 +378,13 @@ function EventSheetBody({
   return (
     <>
       {/* ⌘↵ saves from any of its fields, but where the description took it (a table's next row) */}
-      <div
+      <form
+        id={formId}
         className={styles.fields}
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
         onKeyDown={(e: KeyboardEvent) => {
           if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey) || e.defaultPrevented) return;
           e.preventDefault();
@@ -523,13 +538,7 @@ function EventSheetBody({
           editable={!readOnly}
           onChange={(description) => change({ description })}
         />
-      </div>
-      {changed.length > 0 &&
-        footerSlot &&
-        createPortal(
-          <DraftBar canSave={patch !== null && !saving} onDiscard={discard} onSave={save} />,
-          footerSlot,
-        )}
+      </form>
       {cancelled && (
         <Text size="sm" tone="subtle" data-testid="event-cancelled">
           {notInSeries
@@ -601,34 +610,39 @@ function EventSheetBody({
 }
 
 /**
- * The unsaved changes' bar, at the sheet's foot: Discard and Save. When it goes with
- * the focus in it (Save or Discard pressed), focus goes to the sheet, not the window's body.
+ * The unsaved changes' bar, at the sheet's foot: Discard, and Save, which submits the form the
+ * event's fields are in. When it goes with the focus in it (Save or Discard pressed), focus goes to
+ * the sheet, not the window's body.
  */
 function DraftBar({
-  canSave,
-  onDiscard,
-  onSave,
+  eventDraft,
+  formId,
+  saving,
 }: {
-  /** false while the changes can't be saved (no title, a meeting link that isn't one) */
-  canSave: boolean;
-  onDiscard: () => void;
-  onSave: () => void;
+  eventDraft: SheetEventDraft;
+  formId: string;
+  saving: boolean;
 }) {
-  useEffect(
-    () => () => {
+  const { draft } = eventDraft;
+  const open = draft !== null && !draft.settled && changedLabels(draft).length > 0;
+  // false for changes that can't be saved: no title, a meeting link that isn't one
+  const canSave = open && !saving && draftPatch(draft) !== null;
+  useEffect(() => {
+    if (!open) return;
+    return () => {
       requestAnimationFrame(() => {
-        if (document.activeElement && document.activeElement !== document.body) return;
+        const active = document.activeElement;
+        if (active && active !== document.body && !active.closest('[inert]')) return;
         document.querySelector<HTMLElement>('[data-sheet]')?.focus({ preventScroll: true });
       });
-    },
-    [],
-  );
+    };
+  }, [open]);
   return (
-    <SheetFooter status="Event changed" data-testid="event-draft">
-      <Button size="sm" onClick={onDiscard}>
+    <SheetFooter open={open} status="Event changed" data-testid="event-draft">
+      <Button size="sm" onClick={eventDraft.discard}>
         Discard
       </Button>
-      <Button size="sm" variant="primary" keys="⌘↵" disabled={!canSave} onClick={onSave}>
+      <Button type="submit" form={formId} size="sm" variant="primary" keys="⌘↵" disabled={!canSave}>
         Save
       </Button>
     </SheetFooter>

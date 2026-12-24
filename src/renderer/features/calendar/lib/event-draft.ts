@@ -31,6 +31,8 @@ export interface EventDraft {
   saved: EventFields;
   /** only those changed: a field put back to what is saved is dropped */
   fields: Partial<EventFields>;
+  /** it has been saved, and is only shown until the sheet has moved to the item that holds it */
+  settled?: boolean;
 }
 
 const TEXT_FIELDS = ['title', 'location', 'meetingUrl', 'description'] as const;
