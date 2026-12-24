@@ -17,7 +17,7 @@ import {
   linkRange,
   occurrencesToPick,
 } from '@renderer/shared/lib/calendar/link-occurrences';
-import { meetingsOf } from '@renderer/shared/hooks/use-workspace-editor-host';
+import { meetingsOf } from '@renderer/shared/lib/calendar/link-occurrences';
 import { asksInstance, occurrenceStartOf } from '@renderer/sheets/event-target';
 import { carriedFrom } from '@renderer/sheets/EventCarriedTasks';
 import { allDaySeries, event, id, localMidnight } from '../../fixtures/calendar';

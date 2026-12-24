@@ -220,6 +220,14 @@ describe('mutationErrorCopy', () => {
       title: 'Couldn’t open the task',
       description: 'It may have been deleted.',
     });
+    for (const entity of ['task', 'event']) {
+      expect(
+        mutationErrorCopy(failure('already_has_note', '', { entity }), 'Couldn’t link the note'),
+      ).toEqual({
+        title: 'Couldn’t link the note',
+        description: `This ${entity} already has a note.`,
+      });
+    }
     expect(
       mutationErrorCopy(failure('task_hierarchy', 'A task can’t be its own parent'), 'x'),
     ).toEqual({ title: 'x', description: 'A task can’t be its own parent' });

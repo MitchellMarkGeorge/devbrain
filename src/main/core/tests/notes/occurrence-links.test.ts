@@ -5,8 +5,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { generateId } from '@common/ids';
 import { NoteService } from '../../notes/service';
+import { ArchiveService } from '../../archive/service';
+import { TaskService } from '../../tasks/service';
 import { EventService } from '../../events/service';
-import { InvalidInputError, NotFoundError } from '../../shared/errors';
+import { AlreadyHasNoteError, InvalidInputError, NotFoundError } from '../../shared/errors';
 import { createDb } from '../utils';
 
 // A note linked to one instance of an event (an EventRef: the event and the instance's original
@@ -73,6 +75,44 @@ describe('NoteService — meeting links', () => {
     });
   });
 
+  it('lists the instances that have a note, leaving out one in the trash', async () => {
+    const series = weekly();
+    const task = new TaskService(db).createTask({ title: 'Task' });
+    await notes.createNote({ title: 'Plain' });
+    await notes.createNote({ linkedTaskId: task.id });
+    await notes.createNote({ linkedEventId: series.id, linkedEventOriginalStart: week(1) });
+    const trashed = await notes.createNote({
+      linkedEventId: series.id,
+      linkedEventOriginalStart: week(2),
+    });
+    new ArchiveService(db).archiveNote(trashed.id);
+    expect(notes.listLinkedMeetings()).toEqual([{ eventId: series.id, originalStart: week(1) }]);
+  });
+
+  it('takes the place of the instance’s note in the trash, created or linked', async () => {
+    const series = weekly();
+    const link = { linkedEventId: series.id, linkedEventOriginalStart: week(1) };
+    const archive = new ArchiveService(db);
+    const first = await notes.createNote(link);
+    archive.archiveNote(first.id);
+
+    const second = await notes.createNote(link);
+    expect(second).toMatchObject(link);
+    archive.archiveNote(second.id);
+
+    const third = await notes.createNote({ title: 'Linked later' });
+    const changed: string[] = [];
+    notes.onChange((change) => changed.push('note' in change ? change.note.id : ''));
+    expect(notes.updateNote(third.id, link)).toMatchObject(link);
+    expect(changed).toEqual([second.id, third.id]);
+
+    // back from the trash, it is a plain note
+    expect(archive.restoreNote(first.id)).toMatchObject({
+      linkedEventId: null,
+      linkedEventOriginalStart: null,
+    });
+  });
+
   it('refuses a series without a start, a start that is no occurrence, and a cancelled one', async () => {
     const series = weekly();
     events.deleteOccurrence({ seriesId: series.id, originalStartAt: week(3) }, 'this');
@@ -98,13 +138,33 @@ describe('NoteService — meeting links', () => {
     await notes.createNote({ linkedEventId: series.id, linkedEventOriginalStart: week(2) });
     await expect(
       notes.createNote({ linkedEventId: series.id, linkedEventOriginalStart: week(1) }),
-    ).rejects.toThrow(/UNIQUE/);
+    ).rejects.toThrow(AlreadyHasNoteError);
   });
 
   it('still has one note per one-off event', async () => {
     const event = events.createEvent({ title: 'Demo', startAt: START, endAt: START });
     await notes.createNote({ linkedEventId: event.id });
-    await expect(notes.createNote({ linkedEventId: event.id })).rejects.toThrow(/UNIQUE/);
+    await expect(notes.createNote({ linkedEventId: event.id })).rejects.toThrow(
+      AlreadyHasNoteError,
+    );
+  });
+
+  it('refuses to link a note to an event or a task that has another, but not its own again', async () => {
+    const event = events.createEvent({ title: 'Demo', startAt: START, endAt: START });
+    const task = new TaskService(db).createTask({ title: 'Task' });
+    const eventNote = await notes.createNote({ linkedEventId: event.id });
+    await notes.createNote({ linkedTaskId: task.id });
+    const other = await notes.createNote({ title: 'Other' });
+    expect(() => notes.updateNote(other.id, { linkedEventId: event.id })).toThrow(
+      new AlreadyHasNoteError('event'),
+    );
+    expect(() => notes.updateNote(other.id, { linkedTaskId: task.id })).toThrow(
+      new AlreadyHasNoteError('task'),
+    );
+    expect(notes.getById(other.id)).toMatchObject({ linkedEventId: null, linkedTaskId: null });
+    expect(notes.updateNote(eventNote.id, { linkedEventId: event.id })).toMatchObject({
+      linkedEventId: event.id,
+    });
   });
 
   it('updates the link as a whole: a new ref, normalized, or cleared', async () => {

@@ -1,5 +1,6 @@
 import { and, eq, gt, gte, inArray, isNull, lt, not, notInArray, sql, SQL } from 'drizzle-orm';
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
+import { notes } from '@main/db/schema/notes';
 import { tasks } from '@main/db/schema/tasks';
 import { timeBlocks } from '@main/db/schema/time-blocks';
 import { addDaysToDateString, fromDateString, periodBefore } from '@common/dates';
@@ -71,6 +72,11 @@ export function taskFilterClauses(table: TasksTable, filter: TaskFilterOptions):
     // as the scheduled pill reads it (`scheduledSummaries`): time that has not ended yet
     const upcoming = sql`exists (select 1 from ${timeBlocks} where ${timeBlocks.taskId} = ${table.id} and ${gt(timeBlocks.endAt, new Date())})`;
     clauses.push(filter.scheduled ? upcoming : not(upcoming));
+  }
+
+  if (filter.hasTaskNote !== undefined) {
+    const noted = sql`exists (select 1 from ${notes} where ${notes.linkedTaskId} = ${table.id} and ${isNull(notes.archivedAt)})`;
+    clauses.push(filter.hasTaskNote ? noted : not(noted));
   }
 
   if (filter.focus) clauses.push(focusClause(table, filter.focus));

@@ -1327,6 +1327,50 @@ describe('the calendar page', () => {
     await eventually(() => expect(eventEl('Design Review')).toBeDefined());
   });
 
+  it('offers an event only the notes linked to nothing', async () => {
+    const free = fakeNote('nte_free', 'Free note');
+    const others = [
+      fakeNote('nte_event', 'Another event’s note', {
+        linkedEventId: 'evt_2' as never,
+        linkedEventOriginalStart: at(0, 9),
+      }),
+      fakeNote('nte_task', 'A task’s note', { linkedTaskId: 'tsk_1' as never }),
+    ];
+    const main = mainWith(
+      new FakeCalendar(
+        [fakeCalendar('cal_work', 'Work')],
+        [fakeEvent('evt_review', 'Design Review', at(1, 14), { originalStartAt: at(1, 14) })],
+      ),
+      new FakeTasks([], [], [free, ...others]),
+    );
+    main.searchResults = [
+      { entityType: 'note', entity: free, title: free.title, body: '', key: null, rank: -1 },
+    ];
+    startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-23&sheet=evt_review` });
+    const link = () =>
+      document.querySelector<HTMLElement>('button[aria-label="Link an existing note"]');
+    await eventually(() => expect(link()).not.toBeNull());
+    click(link());
+    const field = () =>
+      document.querySelector<HTMLInputElement>('input[aria-label="Search notes"]');
+    await eventually(() => expect(field()).not.toBeNull());
+    expect(
+      main.callsTo('notes.list').map(({ input }) => (input as { filter: unknown }).filter),
+    ).toContainEqual({ linkedTo: 'none' });
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    setter?.call(field()!, 'note');
+    field()!.dispatchEvent(new Event('input', { bubbles: true }));
+    await eventually(() => expect(main.callsTo('search.search')).toHaveLength(1));
+    // core leaves out the linked ones, before the limit
+    expect(main.callsTo('search.search')[0].input).toMatchObject({
+      exclude: { linksTo: ['event', 'task'] },
+    });
+    await eventually(() => {
+      const rows = [...document.querySelectorAll('[role^="menuitem"]')].map((r) => r.textContent);
+      expect(rows).toEqual(['Free note']);
+    });
+  });
+
   it('opens the event’s note in the sheet from its card, under the meeting, and goes back to the event', async () => {
     const tasks = new FakeTasks(
       [],

@@ -48,6 +48,19 @@ export class TaskHierarchyError extends CoreError {
   }
 }
 
+// linking a note to a task, or to an instance of an event, that another note is linked to: each
+// takes one. Nothing was changed
+export class AlreadyHasNoteError extends CoreError {
+  readonly code = 'already_has_note';
+  readonly entity: 'task' | 'event';
+
+  constructor(entity: 'task' | 'event') {
+    super(`This ${entity} already has a note`);
+    this.name = 'AlreadyHasNoteError';
+    this.entity = entity;
+  }
+}
+
 export class AlreadyArchivedError<T extends EntityType> extends CoreError {
   readonly code = 'already_archived';
   constructor(id: Id<T>) {

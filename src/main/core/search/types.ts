@@ -1,5 +1,5 @@
 import type { EventId, NoteId, ProjectId, TaskId } from '@common/ids';
-import type { SearchEntityType } from '@common/types';
+import type { SearchEntityType, SearchExclude } from '@common/types';
 
 // what the index holds for an entity, as text; search returns SearchResult (@common/types)
 export interface IndexEntity {
@@ -15,6 +15,7 @@ export interface SearchOptions {
   query: string;
   entityType: SearchEntityType[];
   limit?: number;
+  exclude?: SearchExclude;
 }
 
 export interface RebuildResult {

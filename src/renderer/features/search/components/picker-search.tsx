@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type { SearchEntityType, SearchResult } from '@common/types';
+import type { SearchEntityType, SearchExclude, SearchResult } from '@common/types';
 import { DropdownMenuEmpty, DropdownMenuFilter } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { useDebouncedValue } from '@renderer/shared/hooks/use-debounced-value';
@@ -64,17 +64,19 @@ export interface PickerSearch<Type extends SearchEntityType> {
 /**
  * The search for the picker around it (a `PickerSearchFilter`): `search.search` for `types` once
  * something is typed and typing pauses. `enabled` false never searches (a kind the picker isn't
- * offering). Throws outside a `PickerSearchFilter`, which would otherwise never search.
+ * offering); `exclude` leaves out what it can't offer, by its
+ * links. Throws outside a `PickerSearchFilter`, which would otherwise never search.
  */
 export function usePickerSearch<Type extends SearchEntityType>(
   types: readonly Type[],
   enabled = true,
+  exclude?: SearchExclude,
 ): PickerSearch<Type> {
   const context = useContext(PickerQuery);
   if (context === null) {
     throw new Error('usePickerSearch needs a PickerSearchFilter around its menu');
   }
-  return useTypedSearch(context, types, enabled);
+  return useTypedSearch(context, types, enabled, exclude);
 }
 
 /**
@@ -85,6 +87,7 @@ export function useTypedSearch<Type extends SearchEntityType>(
   typed: string,
   types: readonly Type[],
   enabled = true,
+  exclude?: SearchExclude,
 ): PickerSearch<Type> {
   const query = typed.trim();
   const searched = useDebouncedValue(query, PICKER_SEARCH_DEBOUNCE_MS);
@@ -93,6 +96,7 @@ export function useTypedSearch<Type extends SearchEntityType>(
       query: searched,
       entityType: [...types],
       limit: PICKER_SEARCH_LIMIT,
+      exclude,
     }),
     enabled: enabled && searched !== '',
     placeholderData: keepPreviousData,

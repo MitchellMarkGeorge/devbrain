@@ -36,12 +36,13 @@ import type { NoteActions, NoteLink } from '../../hooks/use-note-actions';
 // DropdownMenu parts, so they work in a DropdownMenu and a ContextMenu alike.
 
 /**
- * The tasks a note can link to, or be linked from, while nothing is typed: open tasks, the 100
- * changed last. A search's matches leave out closed tasks too.
+ * The tasks a note can link to (those with no task note), or be linked from (those with no link),
+ * while nothing is typed: open tasks, the 100 changed last. A search's matches leave out closed
+ * tasks too.
  */
-const linkTasksQuery = () =>
+const openTasksQuery = (filter: { hasTaskNote: false } | { noteId: null; eventId: null }) =>
   trpc.tasks.list.queryOptions({
-    filter: { excludeClosed: true },
+    filter: { ...filter, excludeClosed: true },
     sort: { sortBy: 'updatedAt', direction: 'desc' },
     limit: 100,
   });
@@ -49,9 +50,10 @@ const linkTasksQuery = () =>
 const TASK_TYPES = ['task'] as const;
 
 /**
- * Link to › a meeting (the last week's and the next four's, each with its day) or a task (open, the 100 changed last),
- * or any event or open task matching what is typed; "Remove link" when the note has one. Inside
- * a `PickerSearchFilter`.
+ * Link to › a meeting (the last week's and the next four's, each with its day) or a task (open, the
+ * 100 changed last), or any event or open task matching what is typed; "Remove link" when the note
+ * has one. A meeting or task that has a note already, this one included, is left out, as each takes
+ * one. Inside a `PickerSearchFilter`.
  */
 export function NoteLinkItems({
   note,
@@ -61,9 +63,9 @@ export function NoteLinkItems({
   onPick: (link: NoteLink) => void;
 }) {
   const { formatDate } = useFormat();
-  const events = useEventLinkRows();
-  const tasks = useQuery(linkTasksQuery());
-  const taskSearch = usePickerSearch(TASK_TYPES);
+  const events = useEventLinkRows({ withoutNote: true });
+  const tasks = useQuery(openTasksQuery({ hasTaskNote: false }));
+  const taskSearch = usePickerSearch(TASK_TYPES, true, { linkedFrom: ['note'] });
   const taskRows = pickerRows(taskSearch.results, tasks.data?.items ?? []).filter(
     ({ entity }) => !isClosed(entity.status),
   );
@@ -132,25 +134,16 @@ export function LinkSubmenu({
 
 /**
  * The open tasks a note can be linked from, loaded or matching what is typed, leaving out those
- * already linked and local subtasks (a subtask takes its links from its parent). Inside a
+ * already linked, to this note or to anything else (a task has one link, which picking it would
+ * replace), and local subtasks (a subtask takes its links from its parent). Inside a
  * `PickerSearchFilter`.
  */
-export function TaskPickerItems({
-  exclude,
-  onPick,
-}: {
-  /** the tasks already linked */
-  exclude: ReadonlySet<string>;
-  onPick: (id: TaskId) => void;
-}) {
+export function TaskPickerItems({ onPick }: { onPick: (id: TaskId) => void }) {
   const { formatDate } = useFormat();
-  const tasks = useQuery(linkTasksQuery());
-  const search = usePickerSearch(TASK_TYPES);
+  const tasks = useQuery(openTasksQuery({ noteId: null, eventId: null }));
+  const search = usePickerSearch(TASK_TYPES, true, { linksTo: ['event', 'note'] });
   const candidates = pickerRows(search.results, tasks.data?.items ?? []).filter(
-    ({ entity }) =>
-      !exclude.has(entity.id) &&
-      !isClosed(entity.status) &&
-      (entity.parentTaskId === null || isSynced(entity)),
+    ({ entity }) => !isClosed(entity.status) && (entity.parentTaskId === null || isSynced(entity)),
   );
   return (
     <>
@@ -174,19 +167,13 @@ export function TaskPickerItems({
 }
 
 /** "Link existing task ›": the task picker as a submenu. */
-export function TaskPickerSubmenu({
-  exclude,
-  onPick,
-}: {
-  exclude: ReadonlySet<string>;
-  onPick: (id: TaskId) => void;
-}) {
+export function TaskPickerSubmenu({ onPick }: { onPick: (id: TaskId) => void }) {
   return (
     <PickerSearchFilter>
       <DropdownMenuSub>
         <DropdownMenuSubTrigger icon={LinkTo}>Link existing task</DropdownMenuSubTrigger>
         <DropdownMenuSubContent width="lg">
-          <TaskPickerItems exclude={exclude} onPick={onPick} />
+          <TaskPickerItems onPick={onPick} />
         </DropdownMenuSubContent>
       </DropdownMenuSub>
     </PickerSearchFilter>
