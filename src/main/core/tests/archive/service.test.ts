@@ -88,6 +88,30 @@ describe('ArchiveService — onChange', () => {
     ]);
   });
 
+  // a restored note would otherwise read "Edited just now" and jump to the top of its list
+  it('leaves updatedAt as it was through a move to the trash and back', async () => {
+    const project = projects.createProject({ title: 'P' });
+    const task = tasks.createTask({ title: 'T', projectId: project.id });
+    const note = await notesService.createNote({ title: 'N', projectId: project.id });
+    const lone = await notesService.createNote({ title: 'Lone' });
+    const edited = () => [
+      projects.getById(project.id, { includeArchived: true }).updatedAt,
+      tasks.getById(task.id, { includeArchived: true }).updatedAt,
+      notesService.getById(note.id, { includeArchived: true }).updatedAt,
+      notesService.getById(lone.id, { includeArchived: true }).updatedAt,
+    ];
+    const before = edited();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+
+    archive.archiveProject(project.id);
+    archive.archiveNote(lone.id);
+    expect(edited()).toEqual(before);
+
+    archive.restoreProject(project.id);
+    archive.restoreNote(lone.id);
+    expect(edited()).toEqual(before);
+  });
+
   // a subtask's project is its own: it may be in none, or another
   it('takes the subtasks of a project’s tasks to the trash and back, whatever their project', () => {
     const project = projects.createProject({ title: 'P' });

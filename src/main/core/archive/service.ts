@@ -168,7 +168,7 @@ export class ArchiveService {
       const now = new Date();
       const project = tx
         .update(projects)
-        .set({ archivedAt: now })
+        .set({ archivedAt: now, ...unedited(projects) })
         .where(eq(projects.id, id))
         .returning()
         .get();
@@ -200,6 +200,7 @@ export class ArchiveService {
         .update(projects)
         .set({
           archivedAt: null,
+          ...unedited(projects),
         })
         .where(eq(projects.id, id))
         .returning()
@@ -226,7 +227,7 @@ export class ArchiveService {
 
       const note = tx
         .update(notes)
-        .set({ archivedAt: new Date() })
+        .set({ archivedAt: new Date(), ...unedited(notes) })
         .where(eq(notes.id, id))
         .returning()
         .get();
@@ -243,7 +244,7 @@ export class ArchiveService {
 
       const note = tx
         .update(notes)
-        .set({ archivedAt: null })
+        .set({ archivedAt: null, ...unedited(notes) })
         .where(eq(notes.id, id))
         .returning()
         .get();
@@ -304,7 +305,10 @@ export class ArchiveService {
           .from(projects)
           .where(inArray(projects.id, projectIds))
           .all();
-        tx.update(projects).set({ archivedAt: null }).where(inArray(projects.id, projectIds)).run();
+        tx.update(projects)
+          .set({ archivedAt: null, ...unedited(projects) })
+          .where(inArray(projects.id, projectIds))
+          .run();
         for (const project of trashed) {
           const restored = restoreProjectTrashedWith(tx, project.id, project.archivedAt!);
           projectTaskIds.push(...restored.taskIds);
@@ -335,7 +339,7 @@ export class ArchiveService {
           ? []
           : tx
               .update(notes)
-              .set({ archivedAt: null })
+              .set({ archivedAt: null, ...unedited(notes) })
               .where(and(inArray(notes.id, noteIds), isNotNull(notes.archivedAt)))
               .returning({ id: notes.id })
               .all()
@@ -741,6 +745,13 @@ function assertInTrash(tx: Db, type: ArchivableEntityType, ids: ArchivableId[]):
   }
 }
 
+// A move to the trash, or back, is not an edit: `updatedAt` is set to what it was, or its $onUpdate
+// would stamp it with now, and a note restored (an Undo of its trashing) would read "Edited just
+// now" and jump to the top of its list. Favoriting and viewing a row leave it the same way.
+function unedited(table: typeof tasks | typeof projects | typeof notes): { updatedAt: SQL } {
+  return { updatedAt: sql`${table.updatedAt}` };
+}
+
 // What an archive will stamp: the tasks and notes, by title, including the tasks chosen. The same
 // shape as the preview, which is the plan without the rows chosen.
 type ArchivePlan = ArchivePreview;
@@ -813,12 +824,15 @@ function applyArchivePlan(
       ? []
       : tx
           .update(tasks)
-          .set({ archivedAt: now })
+          .set({ archivedAt: now, ...unedited(tasks) })
           .where(inArray(tasks.id, taskIds))
           .returning()
           .all();
   if (noteIds.length > 0) {
-    tx.update(notes).set({ archivedAt: now }).where(inArray(notes.id, noteIds)).run();
+    tx.update(notes)
+      .set({ archivedAt: now, ...unedited(notes) })
+      .where(inArray(notes.id, noteIds))
+      .run();
   }
   return { tasks: stamped, ids: { taskIds, noteIds } };
 }
@@ -837,7 +851,7 @@ function restoreTaskTrashedWith(
 ): { taskIds: TaskId[]; noteIds: NoteId[] } {
   const taskIds = tx
     .update(tasks)
-    .set({ archivedAt: null })
+    .set({ archivedAt: null, ...unedited(tasks) })
     .where(and(inArray(tasks.id, subtreeOf(taskId)), eq(tasks.archivedAt, trashedAt)))
     .returning({ id: tasks.id })
     .all()
@@ -847,7 +861,7 @@ function restoreTaskTrashedWith(
       ? []
       : tx
           .update(notes)
-          .set({ archivedAt: null })
+          .set({ archivedAt: null, ...unedited(notes) })
           .where(and(inArray(notes.linkedTaskId, taskIds), eq(notes.archivedAt, trashedAt)))
           .returning({ id: notes.id })
           .all()
@@ -878,14 +892,14 @@ function restoreProjectTrashedWith(
       ? []
       : tx
           .update(tasks)
-          .set({ archivedAt: null })
+          .set({ archivedAt: null, ...unedited(tasks) })
           .where(and(inArray(tasks.id, subtreeOfAll(inProject)), eq(tasks.archivedAt, trashedAt)))
           .returning({ id: tasks.id })
           .all()
           .map(({ id }) => id);
   const noteIds = tx
     .update(notes)
-    .set({ archivedAt: null })
+    .set({ archivedAt: null, ...unedited(notes) })
     .where(
       and(
         eq(notes.archivedAt, trashedAt),
