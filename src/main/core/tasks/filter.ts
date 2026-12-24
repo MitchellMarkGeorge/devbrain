@@ -23,7 +23,11 @@ export type TasksTable = typeof tasks;
  */
 export function taskFilterClauses(table: TasksTable, filter: TaskFilterOptions): SQL[] {
   const clauses = [isNull(table.archivedAt)];
-  if (filter.excludeSubtasks) clauses.push(isNull(table.parentTaskId));
+  // `+`: not a term to pick an index by. Most tasks are top-level, but with no statistics SQLite
+  // takes `parent_task_id IS NULL` for a selective equality, reads every top-level task through
+  // the parent index and sorts them, where the sort's own index gives the first page in order
+  // (docs/performance.md, "Top-level tasks and the parent index")
+  if (filter.excludeSubtasks) clauses.push(sql`+${table.parentTaskId} is null`);
   if (filter.excludeClosed) {
     clauses.push(notInArray(table.status, CLOSED));
   }
