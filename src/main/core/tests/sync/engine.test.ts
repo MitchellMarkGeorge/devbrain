@@ -20,11 +20,13 @@ import { SyncMode, SyncProgress, SyncRunOutcome, SyncSkipReason } from '../../sy
 import { CLOSED_ISSUE_WINDOW_MS, CURSOR_OVERLAP_MS } from '../../sync/constants';
 import { SearchService } from '../../search/service';
 import { CredentialStore } from '../../integrations/credential-store';
+import type { TokenRefresher } from '../../integrations/credentials';
 import { IntegrationChange, IntegrationService } from '../../integrations/service';
 import { SyncStateManager, SyncStatusChange } from '../../sync/sync-state';
 import { Provider } from '../../integrations/providers/provider';
 import { createLinearProvider } from '../../integrations/providers/linear';
 import {
+  AuthType,
   IntegrationStatus,
   LinkState,
   ProjectStatus,
@@ -112,10 +114,16 @@ function project(overrides: Partial<ExternalProject> = {}): ExternalProject {
   };
 }
 
+// what the provider answers a token refresh with; a test that stores OAuth tokens sets it
+let refreshTokens: Mock<TokenRefresher>;
+
 // builds the services around `registryProvider` and connects through connectWithApiKey
 async function setup(registryProvider: Provider, apiKey = FAKE_API_KEY, maxPagesPerRun?: number) {
   db = createDb();
-  credentials = new CredentialStore(db, { cipher: new FakeCipher() });
+  credentials = new CredentialStore(db, {
+    cipher: new FakeCipher(),
+    refreshers: { [ProviderId.LINEAR]: (refreshToken) => refreshTokens(refreshToken) },
+  });
   // the engine and the gate share the test's clock
   service = new IntegrationService(db, {
     credentials,
@@ -182,6 +190,7 @@ function logLines(): string[] {
 
 beforeEach(async () => {
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-sync-engine-'));
+  refreshTokens = vi.fn<TokenRefresher>().mockRejectedValue(new Error('no refresh expected'));
   provider = createFakeProvider();
   await setup(provider);
 });
@@ -540,6 +549,77 @@ describe('SyncEngine — failures', () => {
       skipReason: SyncSkipReason.NEEDS_REAUTH,
     });
     expect(provider.tasks.pulls).toHaveLength(1);
+  });
+
+  // An access token can expire unrefreshed: the stored expiry is checked once, as the run
+  // starts, by this computer's clock. The provider answers it as it does a revoked grant.
+  describe('a 401 on an OAuth access token', () => {
+    const useOAuthTokens = async () =>
+      credentials.save(
+        integrationId,
+        await credentials.seal({
+          type: AuthType.OAUTH,
+          accessToken: 'access-1',
+          refreshToken: 'refresh-1',
+          expiresAt: null,
+        }),
+      );
+
+    it('refreshes the token and goes on from the pages already saved', async () => {
+      await useOAuthTokens();
+      refreshTokens.mockResolvedValue({
+        accessToken: 'access-2',
+        refreshToken: 'refresh-2',
+        expiresAt: null,
+      });
+      provider.tasks.script(
+        { tasks: [issue({ title: 'One' })], done: false },
+        { error: new IntegrationAuthError('Linear rejected the token') },
+        { tasks: [issue({ title: 'Two' })] },
+      );
+
+      const result = await engine.runSource(sourceId);
+
+      expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, pages: 2 });
+      expect(integrationStatus()).toBe(IntegrationStatus.CONNECTED);
+      expect(refreshTokens).toHaveBeenCalledExactlyOnceWith('refresh-1');
+      expect(provider.tasks.pulls.map((pull) => pull.auth.authorization)).toEqual([
+        'Bearer access-1',
+        'Bearer access-1',
+        'Bearer access-2',
+      ]);
+      expect(taskTitles()).toEqual(['One', 'Two']);
+    });
+
+    it('needs a reconnect when the refreshed token is rejected too', async () => {
+      await useOAuthTokens();
+      refreshTokens.mockResolvedValue({
+        accessToken: 'access-2',
+        refreshToken: 'refresh-2',
+        expiresAt: null,
+      });
+      provider.tasks.script(
+        { error: new IntegrationAuthError('Linear rejected the token') },
+        { error: new IntegrationAuthError('Linear rejected the token') },
+      );
+
+      const result = await engine.runSource(sourceId);
+
+      expect(result.error).toBeInstanceOf(IntegrationAuthError);
+      expect(integrationStatus()).toBe(IntegrationStatus.NEEDS_REAUTH);
+      expect(refreshTokens).toHaveBeenCalledTimes(1);
+    });
+
+    it('needs a reconnect when the refresh is rejected', async () => {
+      await useOAuthTokens();
+      refreshTokens.mockRejectedValue(new IntegrationAuthError('invalid_grant'));
+      provider.tasks.script({ error: new IntegrationAuthError('Linear rejected the token') });
+
+      const result = await engine.runSource(sourceId);
+
+      expect(result.error).toBeInstanceOf(IntegrationAuthError);
+      expect(integrationStatus()).toBe(IntegrationStatus.NEEDS_REAUTH);
+    });
   });
 
   it('treats unreadable stored credentials as rejected', async () => {

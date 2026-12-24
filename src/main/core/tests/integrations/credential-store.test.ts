@@ -261,6 +261,69 @@ describe('CredentialStore — refresh', () => {
     expect(refresher).toHaveBeenCalledTimes(1);
   });
 
+  describe('after the provider rejected a token (authAfterRejection)', () => {
+    const REJECTED = { authorization: `Bearer ${ACCESS_TOKEN}` };
+    const refreshed = () =>
+      vi.fn<TokenRefresher>().mockResolvedValue({
+        accessToken: 'new-access',
+        refreshToken: 'new-refresh',
+        expiresAt: new Date(NOW + 60 * 60 * 1000),
+      });
+
+    // by the stored expiry it has an hour left, or never expires: getAuth would not refresh it
+    it.each([60 * 60 * 1000, null])('refreshes a token expiring in %s', async (expiresInMs) => {
+      const refresher = refreshed();
+      const store = storeWith(refresher);
+      await saveToken(store, expiresInMs);
+
+      expect(await store.authAfterRejection(id, REJECTED)).toEqual({
+        authorization: 'Bearer new-access',
+      });
+      expect(refresher).toHaveBeenCalledExactlyOnceWith(REFRESH_TOKEN);
+      expect(await store.getAuth(id)).toEqual({ authorization: 'Bearer new-access' });
+    });
+
+    it('gives none for the token it got by refreshing, rejected in turn', async () => {
+      const refresher = refreshed();
+      const store = storeWith(refresher);
+      await saveToken(store, null);
+      const fresh = await store.authAfterRejection(id, REJECTED);
+
+      expect(await store.authAfterRejection(id, fresh!)).toBeNull();
+      expect(refresher).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives the stored token without refreshing when it is no longer the rejected one', async () => {
+      const refresher = refreshed();
+      const store = storeWith(refresher);
+      await saveToken(store, null);
+
+      expect(await store.authAfterRejection(id, { authorization: 'Bearer older' })).toEqual(
+        REJECTED,
+      );
+      expect(refresher).not.toHaveBeenCalled();
+    });
+
+    it('gives none for an API key', async () => {
+      const store = storeWith(refreshed());
+      store.save(id, await store.seal({ type: AuthType.API_KEY, apiKey: 'lin_api_key' }));
+
+      expect(await store.authAfterRejection(id, { authorization: 'lin_api_key' })).toBeNull();
+    });
+
+    it('throws IntegrationAuthError, and says so, when the refresh is rejected', async () => {
+      const store = storeWith(
+        vi.fn<TokenRefresher>().mockRejectedValue(new IntegrationAuthError('invalid_grant')),
+      );
+      const changes: unknown[] = [];
+      store.onChange((change) => changes.push(change));
+      await saveToken(store, null);
+
+      await expect(store.authAfterRejection(id, REJECTED)).rejects.toThrow(IntegrationAuthError);
+      expect(changes).toEqual([{ type: 'refresh_rejected', integrationId: id }]);
+    });
+  });
+
   it('keeps the old refresh token when the response omits one', async () => {
     const store = storeWith(async () => ({ accessToken: 'new-access', expiresAt: null }));
     await saveToken(store, -1000);

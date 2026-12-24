@@ -67,6 +67,8 @@ export class CredentialStore {
   private readonly now: () => number;
   // per-integration tail of the refresh queue, so two callers never refresh the same token at once
   private readonly locks = new Map<IntegrationId, Promise<unknown>>();
+  // the Auth authAfterRejection last got by refreshing, per integration
+  private readonly refreshedAfterRejection = new Map<IntegrationId, string>();
 
   constructor(
     private readonly db: BetterSQLite3Database,
@@ -141,6 +143,39 @@ export class CredentialStore {
       if (!this.needsRefresh(latest.credentials)) return toAuth(latest.credentials);
       const { provider, blob, credentials } = latest;
       return toAuth(await this.refresh(integrationId, provider, blob, credentials));
+    });
+    return untilAborted(queued, signal);
+  }
+
+  /**
+   * Auth to try again with after the provider rejected `rejected` (a 401), or null when there is
+   * none and only a reconnect helps. getAuth refreshes by the stored expiry and this computer's
+   * clock, so a token can expire unrefreshed: during a long run, across a sleep, after the clock
+   * was set back, or when the provider gave no expiry. Such a token says nothing about the grant,
+   * so it is refreshed once here, under the same lock as any refresh. Null for an API key, and for
+   * a token this method itself got by refreshing: one rejected straight after a refresh is not the
+   * token's age. A caller that waited while another refreshed gets the tokens it stored. Throws as
+   * getAuth does: IntegrationAuthError when the refresh is rejected.
+   */
+  async authAfterRejection(
+    integrationId: IntegrationId,
+    rejected: Auth,
+    options: { signal?: AbortSignal } = {},
+  ): Promise<Auth | null> {
+    const { signal } = options;
+    signal?.throwIfAborted();
+    if (this.refreshedAfterRejection.get(integrationId) === rejected.authorization) return null;
+
+    const queued = this.withLock(integrationId, async () => {
+      signal?.throwIfAborted();
+      const { provider, blob, credentials } = await this.read(integrationId);
+      if (credentials.type !== AuthType.OAUTH) return null;
+      const stored = toAuth(credentials);
+      // refreshed, or replaced by a reconnect, since the rejected token was read
+      if (stored.authorization !== rejected.authorization) return stored;
+      const auth = toAuth(await this.refresh(integrationId, provider, blob, credentials));
+      this.refreshedAfterRejection.set(integrationId, auth.authorization);
+      return auth;
     });
     return untilAborted(queued, signal);
   }
