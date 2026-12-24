@@ -899,6 +899,9 @@ class PageWrite {
       const series = item.recurringEventExternalId
         ? links.get(item.recurringEventExternalId)
         : undefined;
+      // an occurrence of a detached series: the series is the user's own now, and so is what it
+      // shows on each day, so nothing of the provider's is written under it
+      if (series?.state === LinkState.DETACHED) continue;
       const fields = eventFields(item, calendarId, series?.eventId ?? null);
       const linkFields = {
         ...this.linkFields(item, null),
@@ -1259,6 +1262,8 @@ class PageWrite {
             eq(externalLinks.sourceId, this.sourceId),
             inArray(externalLinks.externalId, batch),
             isNotNull(events.seriesId),
+            // a detached override is the user's own: it stays, as a detached event does
+            ne(externalLinks.state, LinkState.DETACHED),
           ),
         )
         .all()
@@ -1425,6 +1430,8 @@ class PageWrite {
     const seriesLinks = this.findLinks(items.map((item) => item.recurringEventExternalId!));
     for (const item of items) {
       const series = seriesLinks.get(item.recurringEventExternalId!);
+      // a detached series is the user's own: it keeps the occurrences it has
+      if (series?.state === LinkState.DETACHED) continue;
       if (series?.eventId) {
         const recorded = this.tx
           .insert(eventExceptions)
