@@ -234,7 +234,7 @@ jobs:
               [ -f "$file" ] || continue
               echo "| $(basename "$file") | $(( $(wc -c < "$file") / 1000000 )) MB |"
             done
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       # the installers, and the index and block maps installed copies update from
       - uses: actions/upload-artifact@v4
