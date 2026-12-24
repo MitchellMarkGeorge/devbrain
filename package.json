@@ -14,6 +14,7 @@
     "linear:register-app": "tsx scripts/register_linear_app.mts",
     "perf:core": "tsx scripts/run-with-vite.mts scripts/perf_core.mts",
     "perf:app": "tsx scripts/perf_app.mts",
+    "perf:memory": "tsx scripts/perf_memory.mts",
     "markdown:corpus": "tsx scripts/markdown_corpus.mts",
     "markdown:perf": "tsx scripts/markdown_corpus.mts --perf",
     "routes": "tsx scripts/generate_routes.mts",
