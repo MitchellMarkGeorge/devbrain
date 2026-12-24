@@ -189,17 +189,18 @@ workflow builds them.
 | AppImage                       | 130.3 MB | 102.3 MB |
 | `.deb`                         | n/a      | 102.8 MB |
 | Windows installer              | n/a      | 106.8 MB |
-| Installed (Linux, unpacked)    | 301.1 MB | 288.9 MB |
+| Installed (Linux, unpacked)    | 301.1 MB | 289.5 MB |
 | of which Electron's own binary | 235.3 MB | 235.3 MB |
-| `app.asar`                     | 9.1 MB   | 6.8 MB   |
-| main bundle (`dist/main`)      | 4.6 MB   | 2.4 MB   |
+| `app.asar`                     | 9.1 MB   | 7.3 MB   |
+| main bundle (`dist/main`)      | 4.6 MB   | 3.0 MB   |
 | migrations                     | 2.2 MB   | 0.1 MB   |
 | Chromium locales               | 8.0 MB   | 0.1 MB   |
 
 Where it went: `compression: maximum` (most of the installer's drop); English only of Chromium's
 55 locales (`electronLanguages`; the app's own text is English); the migrations without
 drizzle-kit's snapshots; the main bundle without dotenvx and what it pulls in, which only
-development uses (`loadDevelopmentEnv`); no `.woff` copies of the fonts; no elevation helper in the
+development uses (`loadDevelopmentEnv`), a saving of 2.2 MB that the updater then takes 0.5 MB
+of; no `.woff` copies of the fonts; no elevation helper in the
 per-user Windows installer.
 
 What is left is Electron: its binary, `resources.pak` and ICU data are 260 MB of the 289 MB
@@ -299,6 +300,18 @@ runs it on every release and dry run.
 It doesn't cover macOS and Windows, which can only be tried with real, signed builds: publish a
 `1.0.0-beta.1` and a `1.0.0-beta.2` and update one from the other on each (**Before the first
 release**).
+
+## Crash and error reports
+
+There are none, by design: DevBrain is local and private, and sends nothing about how it is used
+or how it fails. Electron's crash reporter is never started, so a crash uploads nothing. What a
+user has to go on is the log (`main.log`, Help › Show Log File), which starts with the version
+and holds every error main and the window logged, without the contents of their work; a bug
+report attaches it by hand.
+
+If that proves too little once people use it, the next step to propose is still not telemetry:
+an error dialog with **Copy details** and a link to a pre-filled GitHub issue, which sends
+nothing until the user does.
 
 ## Signing
 
