@@ -13,7 +13,7 @@ import {
 import { trpc } from '@renderer/ipc';
 import { mentionsQuery } from '@renderer/shared/api/mentions';
 import { ItemMentionsPill } from '@renderer/shared/components/ItemMentions';
-import { useTaskSource } from './TaskDetailMenu';
+import { useTaskSource } from '../../hooks/use-task-source';
 import { TaskNotePill } from './TaskNotePill';
 import { PropertyChange, useTaskPills, type TaskPropertiesProps } from './TaskProperties';
 import styles from './TaskRail.module.css';

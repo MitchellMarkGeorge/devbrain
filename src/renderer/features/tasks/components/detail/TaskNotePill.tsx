@@ -3,7 +3,7 @@ import type { NoteId, TaskId } from '@common/ids';
 import { EntityPill } from '@renderer/components';
 import { Notes } from '@renderer/components/ui/icons';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
-import { taskNoteQuery } from '../sections/TaskNoteSection';
+import { taskNoteQuery } from '../../api/queries';
 
 /**
  * A task's note on its page, as a pill ("Task note") opening the note in the sheet beside the
