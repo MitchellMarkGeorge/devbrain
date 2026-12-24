@@ -12,7 +12,8 @@ import {
 import { ExternalCalendar } from '../integrations/types';
 import { EVENT_HISTORY_WINDOW_MS } from './constants';
 import { CalendarSyncState, EventCursor, eventCursorSchema } from './event-cursor';
-import { selectedOnFirstListing, SyncWriter } from './writer';
+import { SyncWriter } from './writer';
+import { selectedOnFirstListing } from './write/calendars';
 import { ActiveSync, combineSummaries, NOTHING_APPLIED, RunContext, Syncer } from './syncer';
 import { EventSyncPage, FullPass, SyncCursor } from './types';
 
