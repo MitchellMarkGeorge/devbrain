@@ -15,8 +15,8 @@ import { DemoSettingsSidebar, ScreenFrame } from '../Shell/AppFrame';
 
 /*
  * Updating DevBrain, as docs/updates.md proposes it. Nothing here is in the app yet: the note says
- * what main needs first. The recommended pieces are the sidebar's card once a version is ready and
- * Settings' row; the "Alternative" stories are the other places for the prompt, to compare.
+ * what main needs first. The chosen pieces are the sidebar's card once a version is ready and
+ * Settings' row; the "Alternative" stories are the other places considered for the prompt.
  */
 const meta = {
   title: 'Screens/Updates',
@@ -43,7 +43,7 @@ function ReadyCard({ restarting }: { restarting?: boolean }) {
 }
 
 /**
- * Recommended: a version has downloaded, and the sidebar's card offers the restart. Nothing showed
+ * A version has downloaded, and the sidebar's card offers the restart. Nothing showed
  * before this, while it was checking or downloading.
  */
 export const Ready: Story = {
@@ -116,8 +116,8 @@ export const SettingsReady: Story = {
 };
 
 /**
- * The first step, before builds are signed: DevBrain only says there is a new version, and the
- * download page has it.
+ * An install that can't update itself (an AppImage in a folder it can't write to): DevBrain only
+ * says there is a new version, and the download page has it.
  */
 export const SettingsGetTheUpdate: Story = {
   name: 'Settings, get it from the website',
@@ -147,7 +147,7 @@ function UpdateToast({ children }: { children: ReactNode }) {
 }
 
 /**
- * Not recommended: a toast. It covers the page's corner until it is dealt with, and the toast rules
+ * Decided against: a toast. It covers the page's corner until it is dealt with, and the toast rules
  * say a state that lasts isn't one.
  */
 export const AlternativeToast: Story = {
@@ -162,7 +162,7 @@ export const AlternativeToast: Story = {
 };
 
 /**
- * Quieter than the card: one more icon in the footer's row. Easy to miss, which matters on macOS,
+ * Decided against: quieter than the card, one more icon in the footer's row. Easy to miss, which matters on macOS,
  * where DevBrain can run for weeks; and it takes room from the sync line.
  */
 export const AlternativeFooterIcon: Story = {

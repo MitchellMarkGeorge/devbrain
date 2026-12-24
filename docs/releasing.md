@@ -138,7 +138,7 @@ and a Windows build machine.
 
 ## Publishing and auto-update
 
-`docs/updates.md` proposes how DevBrain updates itself, and in what order to build it.
+`docs/updates.md` proposes how DevBrain updates itself.
 
 There is no auto-update, and `publish: null` keeps electron-builder from guessing a target (it
 would otherwise pick GitHub releases from the repository, and try to publish when CI builds a tag).
