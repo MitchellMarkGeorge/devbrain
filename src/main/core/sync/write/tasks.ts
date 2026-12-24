@@ -8,7 +8,8 @@ import { ExternalTask } from '../../integrations/types';
 import { taskLinkMetadataSchema } from '../../integrations/link-metadata';
 import { hasLinkInState } from '../../integrations/external-refs';
 
-import { Link, LinkSet, PageWrite, resynced, isNewer, entityId, chunks } from './page-write';
+import { Link, LinkSet, PageWrite, resynced, isNewer, entityId, CHUNK_SIZE } from './page-write';
+import { chunks } from '../../shared/collections';
 import { syncedProjectIds } from './projects';
 
 // What SyncWriter writes for a page's tasks: upserts by link state, removals, settling closed
@@ -110,10 +111,11 @@ export function upsertTasks(write: PageWrite, items: ExternalTask[]): void {
   // 3. a multi-row insert checks its foreign keys at the end, so a child may come in the same
   // statement as its parent
   const inserted: Task[] = [];
-  for (const chunk of chunks(newTasks)) {
+  for (const chunk of chunks(newTasks, CHUNK_SIZE)) {
     inserted.push(...write.tx.insert(tasks).values(chunk).returning().all());
   }
-  for (const chunk of chunks(newLinks)) write.tx.insert(externalLinks).values(chunk).run();
+  for (const chunk of chunks(newLinks, CHUNK_SIZE))
+    write.tx.insert(externalLinks).values(chunk).run();
   write.inserted += newTasks.length;
 
   // 4. provider-owned fields are written and the row unarchived (a synced row is never
@@ -275,7 +277,7 @@ export function adoptChildren(write: PageWrite, parentIds: Set<string>): number 
   const parentOf = sql`json_extract(${child.metadata}, '$.parentExternalId')`;
   let adopted = 0;
   // one statement a page; more only for a call with over CHUNK_SIZE arrived parents
-  for (const batch of chunks([...parentIds])) {
+  for (const batch of chunks([...parentIds], CHUNK_SIZE)) {
     adopted += write.tx
       .update(tasks)
       .set({ parentTaskId: sql`${parent.taskId}` })

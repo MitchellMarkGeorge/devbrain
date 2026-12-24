@@ -157,11 +157,3 @@ export function entityId<K extends 'taskId' | 'projectId' | 'eventId'>(
 
 // keeps a statement's rows or ids under SQLite's bound-parameter limit
 export const CHUNK_SIZE = 500;
-
-export function chunks<T>(rows: T[]): T[][] {
-  const result: T[][] = [];
-  for (let start = 0; start < rows.length; start += CHUNK_SIZE) {
-    result.push(rows.slice(start, start + CHUNK_SIZE));
-  }
-  return result;
-}

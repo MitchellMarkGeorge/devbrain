@@ -16,7 +16,8 @@ import { movedStarts, slotOf } from '../../events/timing';
 import { originalStartToDate } from '@common/original-starts';
 import { onlyEndChanged, seriesHasStart, startsAfterEnd } from '../../events/recurrence';
 
-import { PageWrite, chunks } from './page-write';
+import { PageWrite, CHUNK_SIZE } from './page-write';
+import { chunks } from '../../shared/collections';
 import type { EventFields } from './events';
 
 // Keeping notes' and tasks' event links on their occurrence when sync changes a series
@@ -105,7 +106,7 @@ export function followSeriesChange(write: PageWrite, was: StoredEvent, series: E
     .all()
     .map((row) => row.at)
     .filter((at) => !hasNow(at));
-  for (const batch of chunks(gone)) {
+  for (const batch of chunks(gone, CHUNK_SIZE)) {
     write.tx
       .delete(eventExceptions)
       .where(

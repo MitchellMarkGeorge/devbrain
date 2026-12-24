@@ -13,7 +13,8 @@ import { addLinkChanges, isLinked, moveRefs, noLinkChanges } from '../../events/
 import { withAllDayDates, type EventRow } from '../../events/model';
 import { originalStartOf } from '@common/original-starts';
 
-import { Link, LinkSet, PageWrite, resynced, isNewer, entityId, chunks } from './page-write';
+import { Link, LinkSet, PageWrite, resynced, isNewer, entityId, CHUNK_SIZE } from './page-write';
+import { chunks } from '../../shared/collections';
 import {
   StoredEvent,
   followRuleDropped,
@@ -136,10 +137,11 @@ export function upsertEvents(
   // 3. a multi-row insert checks its foreign keys at the end, so an occurrence may come in the
   // same statement as its series
   const inserted: EventRow[] = [];
-  for (const chunk of chunks(newEvents)) {
+  for (const chunk of chunks(newEvents, CHUNK_SIZE)) {
     inserted.push(...write.tx.insert(events).values(chunk).returning().all().map(withAllDayDates));
   }
-  for (const chunk of chunks(newLinks)) write.tx.insert(externalLinks).values(chunk).run();
+  for (const chunk of chunks(newLinks, CHUNK_SIZE))
+    write.tx.insert(externalLinks).values(chunk).run();
   write.inserted += newEvents.length;
 
   // 4. provider-owned fields are written, then the link is marked synced again, which shows the
@@ -216,7 +218,7 @@ export function upsertEvents(
 export function discardOverrides(write: PageWrite, externalIds: string[]): string[] {
   if (externalIds.length === 0) return [];
   const discarded = new Map<string, EventId>();
-  for (const batch of chunks([...new Set(externalIds)])) {
+  for (const batch of chunks([...new Set(externalIds)], CHUNK_SIZE)) {
     write.tx
       .select({ externalId: externalLinks.externalId, eventId: events.id })
       .from(externalLinks)
@@ -233,7 +235,7 @@ export function discardOverrides(write: PageWrite, externalIds: string[]): strin
   }
   if (discarded.size === 0) return externalIds;
   const eventIds = [...discarded.values()];
-  for (const batch of chunks(eventIds)) {
+  for (const batch of chunks(eventIds, CHUNK_SIZE)) {
     // the link cascades with the row
     write.tx.delete(events).where(inArray(events.id, batch)).run();
   }
@@ -246,7 +248,7 @@ export function discardOverrides(write: PageWrite, externalIds: string[]): strin
 // the stored state of each of these events, read once before upsertEvents updates them
 function storedEvents(write: PageWrite, eventIds: EventId[]): Map<EventId, StoredEvent> {
   const stored = new Map<EventId, StoredEvent>();
-  for (const batch of chunks(eventIds)) {
+  for (const batch of chunks(eventIds, CHUNK_SIZE)) {
     write.tx
       .select({
         id: events.id,
@@ -282,7 +284,7 @@ function storedEvents(write: PageWrite, eventIds: EventId[]): Map<EventId, Store
  */
 export function adoptSeries(write: PageWrite, arrived: Map<string, EventId>): void {
   if (arrived.size === 0) return;
-  for (const batch of chunks([...arrived.keys()])) {
+  for (const batch of chunks([...arrived.keys()], CHUNK_SIZE)) {
     // served by the primary key of external_event_exceptions
     const parked = and(
       eq(externalEventExceptions.sourceId, write.sourceId),
@@ -549,7 +551,7 @@ export function removeEventLinks(
   // 1. a link from a note or a task, archived ones included: they are the user's and may return.
   // An override is linked through its series and original start (isLinked)
   const linked = new Set<EventId>();
-  for (const batch of chunks(eventIds)) {
+  for (const batch of chunks(eventIds, CHUNK_SIZE)) {
     write.tx
       .select({ id: events.id })
       .from(events)

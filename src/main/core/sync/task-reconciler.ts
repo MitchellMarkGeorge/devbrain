@@ -15,6 +15,7 @@ import { ReattachRefusal, ReattachResult, ReconcileItems, ReconcilePlan } from '
 import { SyncSkipReason } from '../integrations/sync-target';
 import { keepsTask } from './presence';
 import { SyncWriter } from './writer';
+import { chunks } from '../shared/collections';
 
 // a detached root task and its detached descendants, by external id, to reattach together
 export interface ReattachGroup {
@@ -152,7 +153,7 @@ export class TaskReconciler {
 
     // the snapshot's links, by uq_external_links_source_external_id
     const known = new Map<string, LinkState>();
-    for (const batch of chunks([...assigned])) {
+    for (const batch of chunks([...assigned], CHUNK_SIZE)) {
       const links = this.db
         .select({ externalId: externalLinks.externalId, state: externalLinks.state })
         .from(externalLinks)
@@ -306,10 +307,3 @@ const CLOSED_STATUSES = [TaskStatus.COMPLETED, TaskStatus.CANCELLED];
 
 // keeps an id list under SQLite's bound-parameter limit
 const CHUNK_SIZE = 500;
-function chunks(ids: string[]): string[][] {
-  const result: string[][] = [];
-  for (let start = 0; start < ids.length; start += CHUNK_SIZE) {
-    result.push(ids.slice(start, start + CHUNK_SIZE));
-  }
-  return result;
-}
