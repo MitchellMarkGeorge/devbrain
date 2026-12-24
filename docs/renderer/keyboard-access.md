@@ -145,13 +145,13 @@ These keys work as soon as the page opens, without a click into the list.
 | Schedule a task by dropping it on a day             | Drag from the side panel; or set its date on the task | Tab   |
 | Create an event at a time                           | Drag on the grid; or `e`, then type the time          | Tab   |
 | Side panel's month and lists                        | Tab, ↵ or Space opens an item                         | Tab   |
+| Move through To schedule, and schedule a task       | ↓ ↑ `j` `k` once open, ↵; ↓ from its search           | Key   |
 
 ### Schedule time (the dialog)
 
 | Action                                 | Keyboard today                                                                                                        | Level |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ----- |
-| Schedule the next free hour            | Opened from the keyboard, focus starts on it: ↵                                                                       | Key   |
-| Schedule another free hour, or a time  | Tab to its card (or its dashed slot on the week), ↵; Pick a time…: Tab through the day, start and end pills, then Add | Tab   |
+| Schedule a free hour, or a time        | Tab to its card (or its dashed slot on the week), ↵; Pick a time…: Tab through the day, start and end pills, then Add | Tab   |
 | Show a scheduled time's week           | Tab to its card, ↵                                                                                                    | Tab   |
 | Unschedule a time                      | ⌫ on its card; orTab to its ×                                                                                         | Key   |
 | Today, the week before and after       | `t`, ← →, anywhere in the dialog                                                                                      | Key   |
