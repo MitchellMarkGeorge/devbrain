@@ -79,7 +79,7 @@ describe('the notes list', () => {
     expect(titles).toEqual(['nte_plan', 'nte_pkce', 'nte_1on1']);
     expect(row('PKCE design notes')!.textContent).toContain('Write PKCE guide');
     expect(row('PKCE design notes')!.textContent).toContain('Auth Overhaul');
-    expect(app.text()).toContain('DisplayLast edited');
+    expect(app.text()).toContain('Display');
     expect(main.callsTo('notes.list')[0].input).toMatchObject({
       sort: { sortBy: 'updatedAt', direction: 'desc' },
     });

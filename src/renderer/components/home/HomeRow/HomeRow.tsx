@@ -118,8 +118,8 @@ export interface HomeMeetingRowProps extends Omit<
 /**
  * A meeting in Home's Meetings section, drawn from core's `Event`, in columns that line up from
  * row to row: its start (another day's with its weekday), its calendar's colour as a short bar,
- * the title, when it is (its span; the `current` meeting counts down, amber within the hour), and
- * Join on the next one. Time scheduled for a task is drawn as one too, with the task's status
+ * the title, and at the row's end when it is (its span; the `current` meeting counts down, amber
+ * within the hour), with Join after it on the next one. Time scheduled for a task is drawn as one too, with the task's status
  * icon as its `glyph`.
  */
 export const HomeMeetingRow = forwardRef<HTMLDivElement, HomeMeetingRowProps>(
@@ -149,10 +149,10 @@ export const HomeMeetingRow = forwardRef<HTMLDivElement, HomeMeetingRowProps>(
         <span className={styles.time}>{time}</span>
         <span className={styles.icon}>{glyph ?? <ColourBar color={color} />}</span>
         <RowTitle onOpen={onOpen}>{event.title}</RowTitle>
-        <span className={styles.when} data-soon={countdown?.tone === 'soon' ? '' : undefined}>
-          {event.allDay && !current ? null : when}
-        </span>
-        <span className={styles.join}>
+        <span className={styles.end}>
+          <span className={styles.when} data-soon={countdown?.tone === 'soon' ? '' : undefined}>
+            {event.allDay && !current ? null : when}
+          </span>
           {onJoin && event.meetingUrl && (
             <Button size="sm" icon={Meeting} onClick={onJoin}>
               Join

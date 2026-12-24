@@ -253,7 +253,7 @@ function ProjectTabsRow({ tab }: { tab: 'overview' | 'tasks' | 'notes' }) {
       }
       end={
         tab === 'tasks' ? (
-          <DemoToolbarEnd list="tasks" compact groupBy="status" />
+          <DemoToolbarEnd list="tasks" groupBy="status" />
         ) : tab === 'notes' ? (
           <Button icon={Add}>New note</Button>
         ) : undefined

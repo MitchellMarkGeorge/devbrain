@@ -28,7 +28,6 @@ import {
   PopoverContent,
   PopoverTrigger,
   useFormat,
-  useWorkspaceShell,
   SwatchDot,
   resolveColor,
 } from '@renderer/components';
@@ -253,14 +252,13 @@ export function filterGroups(calendars: readonly Calendar[]): Calendar[][] {
 export function CalendarFilterMenu({
   calendars,
   showTasks,
-  display = 'value',
+  display = 'label',
 }: {
   calendars: readonly Calendar[];
   showTasks: boolean;
-  /** "Filter All calendars", "Filter", or the icon alone */
-  display?: 'value' | 'label' | 'icon';
+  /** "Filter", or the icon alone; what it is filtered to is in its name, for a screen reader */
+  display?: 'label' | 'icon';
 }) {
-  const { size } = useWorkspaceShell();
   const { computer } = usePlatformWords();
   const integrations = useQuery(trpc.integrations.list.queryOptions()).data;
   const showError = useMutationErrorToast('Couldn’t change the calendars shown');
@@ -271,7 +269,7 @@ export function CalendarFilterMenu({
   const setShowTasks = (value: boolean) => void setSetting({ path: 'calendar.showTasks', value });
   const groups = filterGroups(calendars);
   const listed = groups.flat();
-  // something is hidden: the Filter draws pressed wherever its value doesn't show
+  // something is hidden: the Filter draws pressed
   const active = !showTasks || listed.some((calendar) => !calendar.visible);
   const accountOf = (calendar: Calendar) =>
     integrations?.find((integration) =>
@@ -292,9 +290,8 @@ export function CalendarFilterMenu({
           ) : (
             <Button
               icon={Filter}
-              value={filterValue(listed)}
-              hideValue={display === 'label' || size === 'compact'}
-              active={active}
+              aria-label={`Filter: ${filterValue(listed)}`}
+              data-pressed={active ? '' : undefined}
             >
               Filter
             </Button>

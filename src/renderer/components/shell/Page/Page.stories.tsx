@@ -71,11 +71,11 @@ export const DetailPage: Story = {
   ),
 };
 
-/** Compact windows: the toolbar values hide (the buttons' `hideValue`). */
+/** The toolbar with only its end: Filter and Display, plain buttons whatever is set. */
 export const CompactToolbar: Story = {
   render: () => (
     <Page style={outline}>
-      <PageToolbar end={<DemoToolbarEnd list="tasks" compact />} />
+      <PageToolbar end={<DemoToolbarEnd list="tasks" />} />
     </Page>
   ),
 };

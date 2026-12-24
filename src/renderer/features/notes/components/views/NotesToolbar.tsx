@@ -173,7 +173,6 @@ export function NotesHeader({
           <>
             <ListFilterButton fields={fields} onClear={clear} />
             <ListDisplay
-              compact
               layout={{
                 options: LAYOUTS,
                 value: resolved.view,

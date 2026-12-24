@@ -338,7 +338,7 @@ export function TasksHeader({
             <StatusViews resolved={resolved} setSearch={setSearch} />
           ))
         }
-        end={<TasksToolbarEnd resolved={resolved} setSearch={setSearch} quiet />}
+        end={<TasksToolbarEnd resolved={resolved} setSearch={setSearch} />}
       />
       <div className={styles.filterRow}>
         <ListFilterRow fields={fields} onClear={clear} />
@@ -355,14 +355,10 @@ export function TasksHeader({
 export function TasksToolbarEnd({
   resolved,
   setSearch,
-  quiet = false,
 }: {
   resolved: ResolvedTasksSearch;
   setSearch: SetSearch;
-  /** the Quiet header's: Display is its label alone */
-  quiet?: boolean;
 }) {
-  const compact = useWorkspaceShell().size === 'compact' || quiet;
   const { search, project: fixedProject } = useTasksSearch();
   const focus = resolved.scope === 'focus';
   const board = resolved.view === 'board';
@@ -376,7 +372,6 @@ export function TasksToolbarEnd({
     <>
       <ListFilterButton fields={fields} onClear={clear} />
       <ListDisplay
-        compact={compact}
         layout={{
           options: LAYOUTS,
           value: board ? 'board' : 'list',

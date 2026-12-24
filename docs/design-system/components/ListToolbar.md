@@ -63,7 +63,7 @@ The proposals behind it: `proposals/segmented-filter-bar/` (the bar) and
 - **`ListDisplay`**: "Display". One popover: the layout as a full-width switch (List, Board; List,
   Cards), then "Group by" and "Sort by" as selects, the sort with a button for its direction. A
   layout with nothing else to set (the board) shows a line saying so (`note`) in place of the rows.
-  In the header it shows its label alone (`compact`).
+  The button reads "Display" whatever is set, a plain button as Filter is.
 
 A field holds one value or several (`ListFilterField`):
 
