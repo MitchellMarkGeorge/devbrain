@@ -1,7 +1,6 @@
 import {
   app,
   BrowserWindow,
-  clipboard,
   dialog,
   Menu,
   nativeTheme,
@@ -9,11 +8,10 @@ import {
   powerMonitor,
   protocol,
   safeStorage,
-  screen,
   session,
   shell,
 } from 'electron';
-import { DRAWN_MACOS_FRAME_ARG, IPC_EVENT_PREFIX } from '@common/ipc/constants';
+import { IPC_EVENT_PREFIX } from '@common/ipc/constants';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { config as loadEnv } from '@dotenvx/dotenvx';
@@ -30,8 +28,8 @@ import { initialRoute, saveLastPageOnClose, type LastPages } from './runtime/las
 import { createElectronDesktop } from './runtime/electron-desktop';
 import { installAppMenu } from './runtime/menu';
 import { createMenuActions } from './runtime/menu-actions';
-import { applyTheme, windowBackground } from './runtime/theme';
-import { keepTrafficLights, repaintChrome, windowChrome } from './runtime/window-chrome';
+import { applyTheme } from './runtime/theme';
+import { repaintChrome } from './runtime/window-chrome';
 import { followLaunchAtLogin, supportsLoginItem } from './runtime/login-item';
 import { hardenWebContents, isAppSender, restrictPermissions } from './runtime/security';
 import { APP_PAGE_URL, APP_SCHEME_PRIVILEGES, serveApp } from './runtime/app-protocol';
@@ -40,15 +38,8 @@ import { attachInitialLoadContext, initialLoadContext } from './ipc/initial-load
 import { ChangeTracker } from './ipc/changes';
 import { appRouter } from './ipc/router';
 import { createContext } from './ipc/context';
-import { attachContextMenu } from './runtime/context-menu';
-import {
-  loadWindowState,
-  MIN_WINDOW_SIZE,
-  restoredWindow,
-  saveWindowState,
-  trackWindowState,
-  WINDOW_STATE_FILE,
-} from './runtime/window-state';
+import { createMainWindow } from './runtime/main-window';
+import { WINDOW_STATE_FILE } from './runtime/window-state';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // the repository, in development: dist/main is two levels down
@@ -74,7 +65,7 @@ configureLogging(log, app, REPO_ROOT);
 
 // One DevBrain at a time (runtime/lifecycle.ts): a later launch quits at once, and this one shows
 // its window instead
-const isOnlyInstance = holdSingleInstance(app, () => showMainWindow());
+const isOnlyInstance = holdSingleInstance(app, () => mainWindow.show());
 
 // The repository's .env, in development only. A packaged app ships no .env: the OAuth client values
 // are inlined at build time (vite/main.config.ts), DEVBRAIN_PATH has a default, and every other
@@ -180,108 +171,24 @@ function attachIpc(devBrain: DevBrain | null) {
 }
 
 // --- Window ---------------------------------------------------------------
-// The app's one window. On macOS, closing it hides it instead, as the app keeps running with no
-// window: clicking the Dock icon shows it again as it was, with nothing to reload or refetch.
-let mainWindow: BrowserWindow | null = null;
-// set once the app starts quitting, when a close really closes
-let quitting = false;
-// set once startup has made the first window: a launch before that waits for it
-let started = false;
 // what the window's first route is read from: DevBrain, and the last page seen in each workspace
 let devBrainLoaded: DevBrain | null = null;
 let lastPages: LastPages | undefined;
 
-// where the window's size and position are kept from one launch to the next (window-state.ts):
-// this computer's userData folder, never the DevBrain folder, which can move to another computer
-const windowStateLog = log.scope('window-state');
-const windowStateFile = () => path.join(app.getPath('userData'), WINDOW_STATE_FILE);
-
-function createWindow() {
-  // as the window was last time, on the displays there are now; the default size, centred, else
-  const stateFile = windowStateFile();
-  const restored = restoredWindow(
-    loadWindowState(stateFile),
-    screen.getAllDisplays().map((display) => display.workArea),
-    process.platform,
-  );
-  const win = new BrowserWindow({
-    ...restored.bounds,
-    minWidth: MIN_WINDOW_SIZE.width,
-    minHeight: MIN_WINDOW_SIZE.height,
-    show: false,
-    // the theme's background, so the window never shows white before the page paints
-    backgroundColor: windowBackground(nativeTheme),
-    // the title bar and taskbar on Windows and Linux; macOS takes the Dock's (see whenReady)
-    ...(app.isPackaged ? {} : { icon: DEV_ICON }),
-    // the page draws the title bar on macOS and Windows; Linux keeps the system's
-    // (src/main/runtime/window-chrome.ts)
-    ...windowChrome(process.platform, nativeTheme),
-    webPreferences: {
-      preload: path.join(__dirname, '../preload/index.cjs'),
-      // `--window-frame=macos` (the website's screenshots, e2e/screenshots): the page draws the
-      // macOS title bar with its traffic lights, whatever system it runs on. Only the drawing
-      // changes: the window, its frame and its defences are the platform's own.
-      ...(app.commandLine.getSwitchValue('window-frame') === 'macos'
-        ? { additionalArguments: [DRAWN_MACOS_FRAME_ARG] }
-        : {}),
-      contextIsolation: true,
-      // sandbox: true is the secure default. It requires the preload to be
-      // CommonJS (built to index.cjs). The renderer reaches the main process
-      // only through the contextBridge in src/preload/index.ts.
-      sandbox: true,
-      nodeIntegration: false,
-    },
-  });
-
-  win.on('ready-to-show', () => {
-    // maximize shows the window too, which is why it waits for the page
-    if (restored.maximized) win.maximize();
-    win.show();
-    if (restored.fullScreen) win.setFullScreen(true);
-  });
-  trackWindowState(win, (state) =>
-    saveWindowState(stateFile, state, (error) =>
-      windowStateLog.warn('Could not save the window state', error),
-    ),
-  );
-  keepTrafficLights(win, process.platform);
-  win.on('close', (event) => {
-    if (process.platform !== 'darwin' || quitting) return;
-    event.preventDefault();
-    win.hide();
-  });
-  win.on('closed', () => {
-    if (mainWindow === win) mainWindow = null;
-  });
-  mainWindow = win;
-  // right-click: spelling suggestions, the edit commands and Copy Link (runtime/context-menu.ts)
-  attachContextMenu(win, {
-    buildMenu: (template) => Menu.buildFromTemplate(template),
-    writeClipboard: (text) => clipboard.writeText(text),
-    isPackaged: app.isPackaged,
-  });
-
+// The app's one window (src/main/runtime/main-window.ts). Its size and position are kept from one
+// launch to the next in this computer's userData folder, never the DevBrain folder, which can move
+// to another computer.
+const mainWindow = createMainWindow({
+  appUrl: APP_URL,
+  openDevTools: DEV_SERVER_URL !== null,
+  devIcon: app.isPackaged ? null : DEV_ICON,
+  preloadPath: path.join(__dirname, '../preload/index.cjs'),
+  stateFile: () => path.join(app.getPath('userData'), WINDOW_STATE_FILE),
   // The route names the workspace the page opens (docs/renderer/routing.md): the one open last
-  // time, on its last page when "Reopen last page" is on, or onboarding. The renderer's hash
-  // history reads it from the URL's hash; a reload keeps it.
-  const url = new URL(APP_URL);
-  url.hash = initialRoute(devBrainLoaded, lastPages);
-  win.loadURL(url.toString());
-  if (DEV_SERVER_URL !== null) win.webContents.openDevTools({ mode: 'detach' });
-}
-
-// Brings the window forward: restored if minimised, shown if hidden (macOS hides it on close), or
-// made again if it is gone. Before startup has made the first one, there is nothing to do: it is
-// about to show.
-function showMainWindow() {
-  if (mainWindow === null || mainWindow.isDestroyed()) {
-    if (started) createWindow();
-    return;
-  }
-  if (mainWindow.isMinimized()) mainWindow.restore();
-  mainWindow.show();
-  mainWindow.focus();
-}
+  // time, on its last page when "Reopen last page" is on, or onboarding.
+  initialRoute: () => initialRoute(devBrainLoaded, lastPages),
+  logger: log.scope('window-state'),
+});
 
 // --- Theme ----------------------------------------------------------------
 // Follows the theme setting from startup on, before the window is made, so it opens in the
@@ -292,7 +199,8 @@ function followThemeSetting(devBrain: DevBrain | null) {
   // a new theme setting, or the system switching appearance while it is 'system': the window's
   // background, and the controls Windows draws over the page, follow it
   nativeTheme.on('updated', () => {
-    if (mainWindow !== null) repaintChrome(mainWindow, process.platform, nativeTheme);
+    const win = mainWindow.current();
+    if (win !== null) repaintChrome(win, process.platform, nativeTheme);
   });
 }
 
@@ -314,7 +222,7 @@ app.on('web-contents-created', (_event, contents) => hardenWebContents(contents)
 // The menu bar (src/main/runtime/menu.ts): its commands run in main, with their dialogs modal to
 // the focused window. Set after DevBrain has loaded, so it follows the open workspace.
 function attachMenu(devBrain: DevBrain | null) {
-  const focusedWindow = () => BrowserWindow.getFocusedWindow() ?? mainWindow;
+  const focusedWindow = () => BrowserWindow.getFocusedWindow() ?? mainWindow.current();
   installAppMenu({
     setApplicationMenu: (template) => Menu.setApplicationMenu(Menu.buildFromTemplate(template)),
     platform: process.platform,
@@ -328,7 +236,7 @@ function attachMenu(devBrain: DevBrain | null) {
       // a command or a report shows the window first: on macOS the menu stays when it is hidden
       send: (win, name, payload) => {
         if (win === null || win.isDestroyed()) return;
-        if (win === mainWindow) showMainWindow();
+        if (win === mainWindow.current()) mainWindow.show();
         win.webContents.send(`${IPC_EVENT_PREFIX}${name}`, payload);
       },
       dialog,
@@ -375,17 +283,14 @@ app.whenReady().then(async () => {
   attachMenu(devBrain);
   followThemeSetting(devBrain);
   followLaunchAtLoginSetting(devBrain);
-  createWindow();
-  started = true;
+  mainWindow.create();
   // the Dock icon on macOS: shows the hidden window, or makes one if it is gone
-  app.on('activate', showMainWindow);
+  app.on('activate', () => mainWindow.show());
 });
 
 // The first before-quit is held while DevBrain closes (closeBeforeQuit), and the window stays up
 // meanwhile; the window closes for real on the quit that follows.
-app.on('before-quit', () => {
-  quitting = true;
-});
+app.on('before-quit', () => mainWindow.allowClose());
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
