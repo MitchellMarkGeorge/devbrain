@@ -11,13 +11,8 @@ import { ExternalProject, ExternalTask } from '../integrations/types';
 import { CLOSED_ISSUE_WINDOW_MS } from './constants';
 import type { IntegrationService } from '../integrations/service';
 import { PendingReconcile } from './syncer';
-import {
-  ReattachRefusal,
-  ReattachResult,
-  ReconcileItems,
-  ReconcilePlan,
-  SyncSkipReason,
-} from './types';
+import { ReattachRefusal, ReattachResult, ReconcileItems, ReconcilePlan } from './types';
+import { SyncSkipReason } from '../integrations/sync-target';
 import { keepsTask } from './presence';
 import { SyncWriter } from './writer';
 

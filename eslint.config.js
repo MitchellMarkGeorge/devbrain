@@ -211,6 +211,33 @@ export default tseslint.config(
       ],
     },
   },
+  // Inside core, sync is the top: it builds on the providers (integrations) and writes the
+  // entities' rows, and only the workspace, which wires the services together, imports it
+  {
+    files: ['src/main/core/**/*.ts'],
+    ignores: ['src/main/core/sync/**', 'src/main/core/workspace/**', 'src/main/core/tests/**'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@main/ipc', '@main/ipc/**', '@main/runtime', '@main/runtime/**'],
+              message: 'Core never imports the IPC layer or the runtime: they depend on core.',
+            },
+            {
+              group: ['electron', 'electron/*', 'electron-*'],
+              message: 'Core runs in plain Node: main passes in what it needs from Electron.',
+            },
+            {
+              group: ['**/sync/*', '@main/core/sync/*'],
+              message: 'Only sync and the workspace import core/sync: sync builds on the rest.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   {
     files: ['src/main/db/**/*.ts'],
     rules: {

@@ -20,7 +20,8 @@ import {
 } from './fake-provider';
 import { SyncEngine } from '../../sync/engine';
 import { SyncWriter } from '../../sync/writer';
-import { SyncMode, SyncProgress, SyncRunOutcome, SyncSkipReason } from '../../sync/types';
+import { SyncMode, SyncProgress, SyncRunOutcome } from '../../sync/types';
+import { SyncSkipReason } from '../../integrations/sync-target';
 import { CLOSED_ISSUE_WINDOW_MS } from '../../sync/constants';
 import { SearchService } from '../../search/service';
 import { CredentialStore } from '../../integrations/credential-store';

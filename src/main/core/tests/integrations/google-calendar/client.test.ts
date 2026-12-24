@@ -9,7 +9,7 @@ import {
   getAccount,
 } from '../../../integrations/providers/google-calendar';
 import { eventsUrl } from '../../../integrations/providers/google-calendar/requests';
-import { BACKOFF_INITIAL_MS, HTTP_TIMEOUT_MS } from '../../../sync/constants';
+import { BACKOFF_INITIAL_MS, HTTP_TIMEOUT_MS } from '../../../integrations/constants';
 import {
   IntegrationAuthError,
   ProviderUnavailableError,

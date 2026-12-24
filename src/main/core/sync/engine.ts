@@ -1,7 +1,8 @@
 import { ExternalSourceId } from '@common/ids';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { consoleLogger, errorClass, type Logger } from '../shared/logger';
-import { SyncStateManager, SyncTarget } from './sync-state';
+import { SyncStateManager } from './sync-state';
+import { SyncTarget } from '../integrations/sync-target';
 import type { IntegrationService, SourceProvider } from '../integrations/service';
 import { SourceType, SyncEntityType } from '@common/types';
 import { ChangeListeners } from '../shared/changes';
@@ -19,9 +20,9 @@ import {
   SyncProgressListener,
   SyncRunOutcome,
   SyncRunResult,
-  SyncSkipReason,
   SyncSummary,
 } from './types';
+import { SyncSkipReason } from '../integrations/sync-target';
 
 // what the engine needs from IntegrationService, the one owner of the provider registry and the
 // credential store: the gate and provider for a source, auth, and needs_reauth when a provider

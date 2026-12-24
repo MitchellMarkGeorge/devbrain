@@ -9,7 +9,7 @@ import {
   ProviderUnavailableError,
   RateLimitError,
 } from '../../../shared/errors';
-import { HTTP_TIMEOUT_MS } from '../../../sync/constants';
+import { HTTP_TIMEOUT_MS } from '../../../integrations/constants';
 import { scriptedFetch } from './fake-fetch';
 import viewerFixture from '../fixtures/linear/viewer.json';
 import rateLimitedFixture from '../fixtures/linear/rate-limited.json';

@@ -11,7 +11,7 @@ import { externalLinks, externalSources, integrations } from '@main/db/schema/in
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import { CredentialStore } from '../../integrations/credential-store';
 import { IntegrationService } from '../../integrations/service';
-import { EventFetcher } from '../../events/fetcher';
+import { EventFetcher } from '../../sync/event-fetcher';
 import {
   AuthType,
   EventKind,
@@ -29,7 +29,7 @@ import { SearchService } from '../../search/service';
 import { IntegrationAuthError } from '../../shared/errors';
 import { SyncStateManager } from '../../sync/sync-state';
 import { SyncWriter } from '../../sync/writer';
-import { createFakeCalendarProvider } from '../sync/fake-provider';
+import { createFakeCalendarProvider } from './fake-provider';
 import { createDb } from '../utils';
 
 // EventFetcher against a real database and SyncWriter, with a scripted calendar source.

@@ -1,4 +1,4 @@
-import { EVENTS_PAGE_SIZE } from '../../../sync/constants';
+import { EVENTS_PAGE_SIZE } from '../../constants';
 
 // What this adapter asks Google Calendar for: the request URLs and their query parameters. A field
 // read from a response also needs its shape in ./schema.

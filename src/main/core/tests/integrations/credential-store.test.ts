@@ -15,7 +15,7 @@ import {
 } from '../../integrations/credentials';
 import { AuthType, Provider } from '@common/types';
 import { IntegrationAuthError, NotFoundError, ProviderUnavailableError } from '../../shared/errors';
-import { TOKEN_REFRESH_MARGIN_MS } from '../../sync/constants';
+import { TOKEN_REFRESH_MARGIN_MS } from '../../integrations/constants';
 
 const API_KEY = 'lin_api_supersecretkey';
 const ACCESS_TOKEN = 'ya29.access-secret';

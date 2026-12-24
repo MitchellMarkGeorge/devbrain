@@ -26,7 +26,7 @@ import {
   TaskStatus,
 } from '@common/types';
 import { ExternalEvent, ExternalProject, ExternalTask } from '../../integrations/types';
-import { EVENTS_PAGE_SIZE } from '../../sync/constants';
+import { EVENTS_PAGE_SIZE } from '../../integrations/constants';
 import { EventPageItems } from '../../sync/types';
 
 // How long sync's synchronous writes hold the main process with 5,000 tasks or events, on an
@@ -38,7 +38,7 @@ import { EventPageItems } from '../../sync/types';
 const RUN = process.env.DEVBRAIN_PERF === '1';
 
 const TASKS = 5_000;
-const PAGE_SIZE = 50; // a tasks page; PAGE_SIZE in sync/constants
+const PAGE_SIZE = 50; // a tasks page; PAGE_SIZE in integrations/constants
 const EVENTS = 5_000;
 const PROJECTS = 25;
 const CREATED = new Date('2026-01-15T09:00:00Z');

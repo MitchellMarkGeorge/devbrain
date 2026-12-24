@@ -3,7 +3,7 @@ import { externalLinks, externalSources, integrations } from '@main/db/schema/in
 import { tasks } from '@main/db/schema/tasks';
 import { and, asc, count, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
-import { ReattachGroup, TaskReconciler } from '../sync/task-reconciler';
+import { ReattachGroup, TaskReconciler } from './task-reconciler';
 import {
   type KeptCopies,
   LinkState,
@@ -11,14 +11,15 @@ import {
   SyncEntityType,
   Task,
 } from '@common/types';
-import { ReattachRefusal, ReattachSummary, SyncSkipReason } from '../sync/types';
+import { ReattachRefusal, ReattachSummary } from './types';
+import { SyncSkipReason } from '../integrations/sync-target';
 import { subtreeOf } from '../tasks/subtree';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import type { Logger } from '../shared/logger';
 import { DetachError, NotFoundError } from '../shared/errors';
 import { assertRowNotTrashed } from '../shared/trash';
-import { withExternalRef } from './refs';
-import { KEPT_BY_DISCONNECT } from './schema';
+import { withExternalRef } from '../integrations/refs';
+import { KEPT_BY_DISCONNECT } from '../integrations/schema';
 
 // A detach or reattach; the IPC layer will forward it so the renderer refetches the tasks, and the
 // projects too when a reattach wrote one
