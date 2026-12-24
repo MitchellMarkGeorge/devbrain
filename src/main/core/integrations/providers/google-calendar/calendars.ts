@@ -84,26 +84,32 @@ function mapEvents(items: unknown[], calendar: CalendarContext): MappedEvents {
       continue;
     }
 
-    if (stub.data.status === CANCELLED_STATUS) {
-      const { recurringEventId, originalStartTime } = stub.data;
-      if (recurringEventId && originalStartTime) {
-        // one occurrence of a series: it is cancelled in the series
-        result.events.push(
-          toCancelledInstance({ ...stub.data, recurringEventId, originalStartTime }, calendar),
-        );
-      } else {
-        // a whole event or series
-        result.cancelledIds.push(externalEventId(calendar.calendarId, stub.data.id));
+    // an entry the mapper throws on is skipped like one that fails to validate: thrown from here
+    // it would fail the page, and the same page again on every run after it
+    try {
+      if (stub.data.status === CANCELLED_STATUS) {
+        const { recurringEventId, originalStartTime } = stub.data;
+        if (recurringEventId && originalStartTime) {
+          // one occurrence of a series: it is cancelled in the series
+          result.events.push(
+            toCancelledInstance({ ...stub.data, recurringEventId, originalStartTime }, calendar),
+          );
+        } else {
+          // a whole event or series
+          result.cancelledIds.push(externalEventId(calendar.calendarId, stub.data.id));
+        }
+        continue;
       }
-      continue;
-    }
 
-    const event = eventSchema.safeParse(item);
-    if (!event.success) {
+      const event = eventSchema.safeParse(item);
+      if (!event.success) {
+        skip(item);
+        continue;
+      }
+      result.events.push(toExternalEvent(event.data, calendar));
+    } catch {
       skip(item);
-      continue;
     }
-    result.events.push(toExternalEvent(event.data, calendar));
   }
   return result;
 }
