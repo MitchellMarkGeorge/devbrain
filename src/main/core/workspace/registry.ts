@@ -64,6 +64,27 @@ function databaseCreatedAt(folder: string): number {
   }
 }
 
+/**
+ * The registry with each workspace where it is now. An entry stores its folder's absolute path,
+ * but every workspace lives in `<DevBrain folder>/workspaces/<id>`, so when that folder exists it
+ * is the one: a DevBrain folder that was moved or renamed (a home directory restored under another
+ * name) still opens its workspaces, and one that was copied opens its own copies, where it would
+ * otherwise write to, and delete, the folders of the original. An entry with no folder there
+ * keeps the path it has. Changes `registry` in place and returns it.
+ */
+export function locateWorkspaces(rootPath: string, registry: WorkspaceRegistry): WorkspaceRegistry {
+  for (const entry of Object.values(registry)) {
+    const own = path.join(rootPath, 'workspaces', entry.id);
+    if (entry.path === own) continue;
+    try {
+      if (fsSync.statSync(own).isDirectory()) entry.path = own;
+    } catch {
+      // no folder there: the entry keeps its path
+    }
+  }
+  return registry;
+}
+
 // the entry workspaces.json keeps for a workspace: only what belongs to this computer
 export function registryEntry(
   info: Pick<WorkspaceInfo, 'id' | 'path' | 'lastOpenedAt'>,
@@ -84,7 +105,10 @@ export function moveDetailsToManifests(
 ): WorkspaceId[] {
   let registry: WorkspaceRegistry;
   try {
-    registry = parseRegistry(fsSync.readFileSync(path.join(rootPath, REGISTRY_FILE), 'utf8'));
+    registry = locateWorkspaces(
+      rootPath,
+      parseRegistry(fsSync.readFileSync(path.join(rootPath, REGISTRY_FILE), 'utf8')),
+    );
   } catch (error) {
     if (isNotFound(error)) return [];
     throw error;
