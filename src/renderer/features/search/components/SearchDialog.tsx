@@ -83,7 +83,7 @@ import {
 } from '../lib/results';
 import { highlightToText } from '@renderer/editor/highlight';
 import { SearchHighlight } from './SearchHighlight';
-import { useAtRest, type EntityItem } from '../hooks/use-at-rest';
+import { useAtRest, type AtRest, type EntityItem } from '../hooks/use-at-rest';
 import styles from './SearchDialog.module.css';
 
 /**
@@ -190,13 +190,19 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
   // in core rather than failing.
   const [shown, setShown] = useState<ShownSearch | null>(null);
   const finished = search.data;
-  if (typed && finished && (shown?.results !== finished || shown.query !== searched)) {
+  if (
+    typed &&
+    finished &&
+    (shown?.results !== finished || shown.query !== searched || shown.filter !== filter)
+  ) {
     setShown({ query: searched, filter, results: finished });
   }
   const [shownCounts, setShownCounts] = useState<SearchCounts | null>(null);
   const counted = countsQuery.isError ? NO_COUNTS : countsQuery.data;
   if (typed && counted && shownCounts !== counted) setShownCounts(counted);
   const results = shown?.results ?? NO_RESULTS;
+  // the type they are of: the filter before, until the selected one's search lands
+  const resultsFilter = shown?.filter ?? filter;
   // the search failed (after React Query's retries): said so in place of the list, never as "No
   // results", until a search finishes
   // Retry's search, until it settles: a query with no results goes back to pending as it is read
@@ -211,12 +217,17 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
   // the counts go with results, so none show beside Recent and Go to, even when search.counts
   // answers before the first search does
   const counts = !showEmptyQuery && shownCounts ? withAll(shownCounts) : undefined;
-  // with a type filter, the type's latest instead of Recent and Go to
-  const atRest = useAtRest(showEmptyQuery && filter !== 'all' ? filter : null);
+  // With a type filter, the type's latest instead of Recent and Go to (null). As with the results,
+  // the list before stays until the next one is read, so switching the filter never empties the
+  // dialog for a frame.
+  const latest = useAtRest(showEmptyQuery && filter !== 'all' ? filter : null);
+  const [atRest, setAtRest] = useState<AtRest | null>(null);
+  const nextAtRest = filter === 'all' ? null : latest;
+  if (showEmptyQuery && nextAtRest !== undefined && nextAtRest !== atRest) setAtRest(nextAtRest);
   const groups = useMemo<Group[]>(() => {
     if (failed) return [];
-    if (showEmptyQuery && filter !== 'all') {
-      if (!atRest?.items.length) return [];
+    if (showEmptyQuery && atRest) {
+      if (!atRest.items.length) return [];
       return [
         {
           value: atRest.label,
@@ -248,25 +259,27 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
         ...(goTo.length ? [{ value: 'Go to', items: goTo }] : []),
       ];
     }
-    return groupResults(results, filter, shownCounts).map(({ label, count, results: matches }) => ({
-      value: label,
-      count,
-      items: matches.flatMap((result): Row[] => {
-        const { id } = result.entity;
-        const meetings =
-          result.entityType === 'event' && result.entity.recurrenceRule
-            ? meetingsAround(instancesOfFound(instances, result.entity), format.now)
-            : [];
-        // none around now: the event alone, opening on its next meeting or its last
-        if (meetings.length === 0) return [{ kind: 'result', key: id, result }];
-        return meetings.map((meeting) => ({
-          kind: 'result',
-          key: `${id}:${originalStartKey(meeting.originalStart)}`,
-          result,
-          meeting,
-        }));
+    return groupResults(results, resultsFilter, shownCounts).map(
+      ({ label, count, results: matches }) => ({
+        value: label,
+        count,
+        items: matches.flatMap((result): Row[] => {
+          const { id } = result.entity;
+          const meetings =
+            result.entityType === 'event' && result.entity.recurrenceRule
+              ? meetingsAround(instancesOfFound(instances, result.entity), format.now)
+              : [];
+          // none around now: the event alone, opening on its next meeting or its last
+          if (meetings.length === 0) return [{ kind: 'result', key: id, result }];
+          return meetings.map((meeting) => ({
+            kind: 'result',
+            key: `${id}:${originalStartKey(meeting.originalStart)}`,
+            result,
+            meeting,
+          }));
+        }),
       }),
-    }));
+    );
   }, [
     failed,
     showEmptyQuery,
@@ -274,7 +287,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
     recents.data,
     goTo,
     results,
-    filter,
+    resultsFilter,
     shownCounts,
     instances,
     format,
@@ -309,12 +322,11 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
     setFilter((current) => nextFilter(current, event.shiftKey ? -1 : 1));
   };
 
-  // the selected type's own search found nothing (while another type's runs, the list waits)
-  const noResults =
-    !failed && typed && shown !== null && shown.filter === filter && results.length === 0;
+  // the search shown found nothing (it stays, as results do, while the next one runs)
+  const noResults = !failed && typed && shown !== null && results.length === 0;
   // a type filter with nothing typed, and none of that type to list
   const noneAtRest =
-    showEmptyQuery && filter !== 'all' && atRest !== undefined && atRest.items.length === 0;
+    showEmptyQuery && atRest && !atRest.failed && atRest.items.length === 0 ? atRest.type : null;
 
   return (
     <CommandDialog {...props}>
@@ -351,9 +363,9 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
           </CommandToolbar>
           {noneAtRest && (
             <CommandEmpty>
-              {filter === 'event'
+              {noneAtRest === 'event'
                 ? 'No events viewed yet'
-                : `No ${GROUP_LABELS[filter].toLowerCase()} yet`}
+                : `No ${GROUP_LABELS[noneAtRest].toLowerCase()} yet`}
             </CommandEmpty>
           )}
           {failed && (
@@ -392,7 +404,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
                 placement="inline"
                 className={styles.empty}
                 illustration={<EmptyIllustration name="search" />}
-                title={`No ${filter === 'all' ? 'results' : GROUP_LABELS[filter].toLowerCase()} for “${shown?.query}”`}
+                title={`No ${resultsFilter === 'all' ? 'results' : GROUP_LABELS[resultsFilter].toLowerCase()} for “${shown?.query}”`}
                 description="Try fewer words, or check the spelling. Items in the trash aren’t searched."
                 action={
                   (onNewTask || canNewNote) && (

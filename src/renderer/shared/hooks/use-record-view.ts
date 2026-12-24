@@ -4,9 +4,10 @@ import type { RecentId } from '@common/types';
 import { trpc } from '@renderer/ipc';
 
 /**
- * Records a visit to an entity's page in Recents (`recents.recordView`), once per visit: when the
- * page has `loaded` its entity, and when its id changes. Detail pages call it with their entity's
- * id and whether it has loaded, so an id that names nothing is never recorded.
+ * Records a visit to an entity, on its page or in the sheet beside another, in Recents
+ * (`recents.recordView`), once per visit: when its entity has `loaded`, and when its id changes.
+ * Detail pages and sheets call it with their entity's id and whether it has loaded, so an id that
+ * names nothing is never recorded.
  */
 export function useRecordView(id: RecentId, loaded = true): void {
   const { mutate } = useMutation(trpc.recents.recordView.mutationOptions());
