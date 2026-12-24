@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from '@renderer/components/ui/icons';
@@ -33,6 +33,10 @@ export function CreateWorkspacePage() {
   const [name, setName] = useState('');
   const [color, setColor] = useState<Swatch>('green');
   const [nameError, setNameError] = useState<string | null>(null);
+  // Set as a create is sent, and kept once it has succeeded: the form stays up while the new
+  // workspace opens, and `isPending` is a render behind a second click, so a double click (or
+  // Enter held down) would create the workspace twice
+  const submitted = useRef(false);
   const create = useMutation(
     trpc.workspaces.create.mutationOptions({
       onSuccess: (workspace) =>
@@ -49,7 +53,7 @@ export function CreateWorkspacePage() {
     else if (open) navigate({ to: '/app/$workspaceId', params: { workspaceId: open.id } });
     else navigate({ to: '/onboarding' });
   };
-  const pending = create.isPending;
+  const pending = create.isPending || create.isSuccess;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.defaultPrevented && !pending) back();
@@ -64,7 +68,16 @@ export function CreateWorkspacePage() {
       setNameError('Enter a name for the workspace.');
       return;
     }
-    create.mutate({ name: name.trim(), color: SWATCH_HEX[color] });
+    if (submitted.current) return;
+    submitted.current = true;
+    create.mutate(
+      { name: name.trim(), color: SWATCH_HEX[color] },
+      {
+        onError: () => {
+          submitted.current = false;
+        },
+      },
+    );
   };
 
   return (
