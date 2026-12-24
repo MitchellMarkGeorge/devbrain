@@ -79,3 +79,60 @@ test('keyboard: the calendar card keeps focus; a docked sheet keeps Tab but not 
   await expect(card).toHaveCount(0);
   await expect(sheet).toBeVisible();
 });
+
+// Chromium and Base UI both draw the ring on whatever focus returns to when a key closes a popup:
+// it shows only where the keyboard had put it (keyboard/return-focus.ts)
+test('keyboard: Esc gives focus back without a ring to what was clicked, with one to what was reached by key', async ({
+  devbrain,
+}) => {
+  const { window } = await devbrain.launch();
+  await createWorkspace(window, 'Personal');
+  await goTo(window, 'Calendar');
+  const ringed = (on: boolean) =>
+    expect(window.locator(':focus-visible')).toHaveCount(on ? 1 : 0, { timeout: 2000 });
+  const toSchedule = window.getByTestId('calendar-to-schedule-button');
+  const filter = window.getByRole('button', { name: 'Filter' });
+
+  // clicked: a popover, a menu, and a dialog opened by its key over the link clicked last
+  await toSchedule.click();
+  const popover = window.getByRole('dialog', { name: 'To schedule' });
+  await expect(popover).toBeFocused();
+  await window.keyboard.press('Escape');
+  await expect(popover).toBeHidden();
+  await expect(toSchedule).toBeFocused();
+  await ringed(false);
+  // the next Tab draws it again, from there
+  await window.keyboard.press('Tab');
+  await expect(filter).toBeFocused();
+  await ringed(true);
+
+  await filter.click();
+  await expect(window.getByTestId('calendar-filter')).toBeVisible();
+  await window.keyboard.press('Escape');
+  await expect(window.getByTestId('calendar-filter')).toBeHidden();
+  await expect(filter).toBeFocused();
+
+  await goTo(window, 'Calendar');
+  await window.keyboard.press('c');
+  const dialog = window.getByRole('dialog', { name: 'New task' });
+  await expect(dialog.getByRole('textbox', { name: 'Title' })).toBeFocused();
+  await window.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await ringed(false);
+
+  // reached with the keyboard: the ring comes back with focus
+  await toSchedule.click();
+  await expect(popover).toBeFocused();
+  await window.keyboard.press('Escape');
+  await expect(toSchedule).toBeFocused();
+  await window.keyboard.press('Tab');
+  await window.keyboard.press('Shift+Tab');
+  await expect(toSchedule).toBeFocused();
+  await ringed(true);
+  await window.keyboard.press('Enter');
+  await expect(popover).toBeFocused();
+  await window.keyboard.press('Escape');
+  await expect(popover).toBeHidden();
+  await expect(toSchedule).toBeFocused();
+  await ringed(true);
+});

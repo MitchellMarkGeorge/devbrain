@@ -15,6 +15,7 @@ import { CommandRegistry, type Command, type CommandArgs } from './commands';
 import { KeyDispatcher, type KeyboardState } from './dispatcher';
 import type { Keymap } from './keymap';
 import { commandShortcut } from './shortcuts';
+import { attachReturnFocus } from './return-focus';
 import { UndoStack, type Undoable } from './undo';
 
 interface KeyboardContextValue {
@@ -79,6 +80,7 @@ export function KeyboardProvider({
   useEffect(() => core.dispatcher.setPlatform(activePlatform), [core, activePlatform]);
   useEffect(() => core.dispatcher.setOnError(onError), [core, onError]);
   useEffect(() => core.dispatcher.attach(window), [core]);
+  useEffect(() => attachReturnFocus(window), []);
   useEffect(
     () =>
       core.registry.register([

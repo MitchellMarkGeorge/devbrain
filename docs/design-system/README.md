@@ -274,6 +274,7 @@ and on a hovered row alike. Lines are the last resort (principle 2).
   in from below the window's edge, the stack shifting back on the same curve. A sheet's bar for
   unsaved changes opens up from its foot in `duration-medium`, and leaves in `duration-fast`. The app shell fades
   in as it appears (after the splash), growing from 99%.
+- **A popup gives focus back as it found it.** Closed with Esc, a popup returns focus to what opened it, ringed only if it was reached with the keyboard; one that was clicked stays quiet until the next key moves focus. The keyboard layer does this for every popup (`src/renderer/keyboard/return-focus.ts`), so a component does nothing for it.
 - **The focus ring appears at once,** and fades as focus leaves. A control draws its ring in its `box-shadow`, which it also transitions for its hover's edge, so it gives that transition `--ring-speed` (`box-shadow var(--ring-speed)`), never a duration of its own: `--ring-speed` is `duration-fast` everywhere but on the element keyboard focus is on, where it is 0ms (`styles/base.css`). A container that shows the ring for a field inside it (`CaptureBox`, `ProjectCard`) sets `--ring-speed: 0ms` in its own focus rule.
 - **A press** scales a button, pill or chip to `press-scale` (97%) while it is held.
 - **Completing a task** fills its status glyph from `complete-scale` (60%) in `duration-normal`, wherever it is drawn (`StatusIcon`), as its title greys in `duration-medium`.

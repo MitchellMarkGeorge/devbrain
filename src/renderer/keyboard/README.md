@@ -8,24 +8,25 @@ in Storybook mounts it with a demo keymap.
 What every part of the app offers from the keyboard, what still needs the mouse, and the checklist
 for new features are in `docs/renderer/keyboard-access.md`.
 
-| File                   | What it holds                                                                     |
-| ---------------------- | --------------------------------------------------------------------------------- |
-| `commands.ts`          | `Command`, `CommandContext`, and the `CommandRegistry` (which registration runs)  |
-| `undo.ts`              | `Undoable` and the app's `UndoStack`                                              |
-| `scopes.ts`            | the scope stack, and `readScopes` (read from the DOM around the focused element)  |
-| `keymap.ts`            | `Keymap` and `KeymapEntry`: bindings as data                                      |
-| `keys.ts`              | key notation (`mod+k`, `g t`): parsing, reading `keydown`s, and labels for `Kbd`  |
-| `dispatcher.ts`        | `KeyDispatcher`: the one capture-phase `keydown` listener, with no React in it    |
-| `KeyboardProvider.tsx` | the provider and hooks: `useCommands`, `useRunCommand`, `useKeyboardState`, …     |
-| `KeyScope.tsx`         | `<KeyScope name>`: makes a subtree a scope while focus is inside it               |
-| `default-keymap.ts`    | the keymap DevBrain ships with, and `createAppCommands(actions)`                  |
-| `list-commands.ts`     | `useListCommands(ref, actions)`: the list keys' commands, over a list's ref       |
-| `widgets.ts`           | `inArrowWidget`: whether focus is in a widget that moves focus with arrows itself |
-| `board-commands.ts`    | `useBoardCommands(ref, actions)`: the board's keys, over a board's ref            |
-| `calendar-commands.ts` | `useCalendarCommands(actions)`: the calendar's keys, over its header's handlers   |
-| `shortcuts.ts`         | the shortcuts dialog's sections, and a command's keys (`commandShortcut`, for ⌘K) |
-| `ShortcutsDialog.tsx`  | the shortcuts dialog (Figma `7426:43880`)                                         |
-| `hints.ts`             | `useHintTarget(ref, action)`: a no-op until Vim's `f` hints                       |
+| File                   | What it holds                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------- |
+| `commands.ts`          | `Command`, `CommandContext`, and the `CommandRegistry` (which registration runs)      |
+| `undo.ts`              | `Undoable` and the app's `UndoStack`                                                  |
+| `scopes.ts`            | the scope stack, and `readScopes` (read from the DOM around the focused element)      |
+| `keymap.ts`            | `Keymap` and `KeymapEntry`: bindings as data                                          |
+| `keys.ts`              | key notation (`mod+k`, `g t`): parsing, reading `keydown`s, and labels for `Kbd`      |
+| `dispatcher.ts`        | `KeyDispatcher`: the one capture-phase `keydown` listener, with no React in it        |
+| `KeyboardProvider.tsx` | the provider and hooks: `useCommands`, `useRunCommand`, `useKeyboardState`, …         |
+| `KeyScope.tsx`         | `<KeyScope name>`: makes a subtree a scope while focus is inside it                   |
+| `default-keymap.ts`    | the keymap DevBrain ships with, and `createAppCommands(actions)`                      |
+| `list-commands.ts`     | `useListCommands(ref, actions)`: the list keys' commands, over a list's ref           |
+| `return-focus.ts`      | focus given back by a closing popup shows its ring only where the keyboard had put it |
+| `widgets.ts`           | `inArrowWidget`: whether focus is in a widget that moves focus with arrows itself     |
+| `board-commands.ts`    | `useBoardCommands(ref, actions)`: the board's keys, over a board's ref                |
+| `calendar-commands.ts` | `useCalendarCommands(actions)`: the calendar's keys, over its header's handlers       |
+| `shortcuts.ts`         | the shortcuts dialog's sections, and a command's keys (`commandShortcut`, for ⌘K)     |
+| `ShortcutsDialog.tsx`  | the shortcuts dialog (Figma `7426:43880`)                                             |
+| `hints.ts`             | `useHintTarget(ref, action)`: a no-op until Vim's `f` hints                           |
 
 ## Mounting it
 
