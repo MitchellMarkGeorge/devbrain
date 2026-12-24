@@ -27,6 +27,7 @@ import type { WorkspaceInfo } from '@common/types';
 import type { WorkspaceOptions } from './types';
 import path from 'node:path';
 import fs from 'node:fs/promises';
+import fsSync from 'node:fs';
 import { isDevBrainDatabase, runMigrations } from '@main/db/migrate';
 import { fileExists } from '../local/utils';
 import {
@@ -294,9 +295,15 @@ export class Workspace {
    * that can't be read).
    */
   static isWorkspaceDatabase(dbPath: string, migrationsFolder: string): boolean {
+    // Read-only, and leaving the folder as it was: the file may be in a folder the user picked to
+    // import, which is never changed. A writing connection checkpoints the WAL into the database
+    // as it closes; a reading one only makes the WAL's two files where there were none, and those
+    // are taken away again.
+    const sidecars = [`${dbPath}-wal`, `${dbPath}-shm`];
+    const made = sidecars.filter((file) => !fsSync.existsSync(file));
     let sqlite: SqliteDatabaseClient;
     try {
-      sqlite = new Database(dbPath, { fileMustExist: true });
+      sqlite = new Database(dbPath, { fileMustExist: true, readonly: true });
     } catch (error) {
       if (isNotADatabase(error)) return false;
       throw error;
@@ -308,6 +315,7 @@ export class Workspace {
       throw error;
     } finally {
       sqlite.close();
+      for (const file of made) fsSync.rmSync(file, { force: true });
     }
   }
 
