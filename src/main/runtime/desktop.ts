@@ -40,8 +40,17 @@ export function createElectronDesktop(
       () => true,
       () => false,
     );
-    if (exists) shell.showItemInFolder(filePath);
-    else await openFolder(path.dirname(filePath));
+    if (exists) return shell.showItemInFolder(filePath);
+    // The file has gone: show the folder it was in. Only ever revealed, never handed to
+    // shell.openPath, which opens whatever it is given with the system's handler: the path can
+    // come from the renderer (app.showFile), and the "folder" of `/some/program/x` is a program.
+    const folder = path.dirname(filePath);
+    const isFolder = await fs.stat(folder).then(
+      (stats) => stats.isDirectory(),
+      () => false,
+    );
+    if (!isFolder) throw new Error('The file is gone, and so is its folder');
+    shell.showItemInFolder(folder);
   };
   return {
     openFolder,

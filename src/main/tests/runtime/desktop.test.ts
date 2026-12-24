@@ -29,7 +29,7 @@ describe('createElectronDesktop', () => {
     await expect(desktop.openFolder('/gone')).rejects.toThrow('Failed to open path');
   });
 
-  it('shows a file selected in its folder, or opens the folder when the file is gone', async () => {
+  it('shows a file selected in its folder, or its folder when the file is gone', async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-desktop-'));
     try {
       const file = path.join(dir, 'nte_1.md');
@@ -39,16 +39,30 @@ describe('createElectronDesktop', () => {
 
       await desktop.showItem(file);
       expect(deps.shell.showItemInFolder).toHaveBeenCalledWith(file);
-      expect(deps.shell.openPath).not.toHaveBeenCalled();
 
       await desktop.showItem(path.join(dir, 'gone.md'));
-      expect(deps.shell.openPath).toHaveBeenCalledWith(dir);
-      expect(deps.shell.showItemInFolder).toHaveBeenCalledTimes(1);
+      expect(deps.shell.showItemInFolder).toHaveBeenLastCalledWith(dir);
+      // revealed, never opened
+      expect(deps.shell.openPath).not.toHaveBeenCalled();
+    } finally {
+      await fs.rm(dir, { recursive: true, force: true });
+    }
+  });
 
-      deps.shell.openPath.mockResolvedValueOnce('Failed to open path');
-      await expect(desktop.showItem(path.join(dir, 'gone.md'))).rejects.toThrow(
-        'Failed to open path',
-      );
+  // the path can come from the renderer (app.showFile): shell.openPath would run a program
+  it('never opens the file a missing path sits under', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-desktop-'));
+    try {
+      const program = path.join(dir, 'program.sh');
+      await fs.writeFile(program, '#!/bin/sh\n', { mode: 0o755 });
+      const deps = fakes();
+      const desktop = createElectronDesktop(deps as never, null);
+
+      await expect(desktop.showItem(path.join(program, 'x'))).rejects.toThrow('is gone');
+      await expect(desktop.showItem(path.join(dir, 'gone', 'x'))).rejects.toThrow('is gone');
+
+      expect(deps.shell.openPath).not.toHaveBeenCalled();
+      expect(deps.shell.showItemInFolder).not.toHaveBeenCalled();
     } finally {
       await fs.rm(dir, { recursive: true, force: true });
     }

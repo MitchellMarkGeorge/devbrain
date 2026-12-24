@@ -196,7 +196,8 @@ value: '24' }`), or one group (`settings.calendar`), checking the value against 
   `settings.showDataFolder` and `workspace.showInFolder` open `devBrain.path` and the open
   workspace's folder; `notes.showInFolder({ id })` shows the note's markdown file selected in its
   folder (Electron's `shell.showItemInFolder`), at the path `NoteService.filePathOf` gives, or
-  opens the notes folder when the file is missing. A path handed to the desktop comes from main's
+  shows the notes folder, selected in its own, when the file is missing (revealed too, never
+  opened: `shell.openPath` runs what it is given). A path handed to the desktop comes from main's
   state or a dialog, never from the renderer's input, with one exception: `app.showFile({ path })` shows any file or folder selected
   in the file manager (an export toast's Show in Finder passes the path its export route
   returned). It only reveals the path (`shell.showItemInFolder`), never opens or reads it, and
