@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { DateTime } from 'luxon';
 import type { WorkspaceId } from '@common/ids';
+import { TaskStatus } from '@common/types';
+import { toDateString } from '@common/dates';
 import { FakeMain, workspace } from './fake-main';
 import { fakeCalendar, fakeEvent, FakeCalendar } from './fake-calendar';
+import { fakeTask, FakeTasks } from './fake-tasks';
 import { byText, click, eventually, startApp, stopApps } from './harness';
 
 // The calendar's keys as the app mounts them (T, ← → and J K, D W M, E, ↵ on an event): each does
@@ -243,5 +246,81 @@ describe('the calendar’s keys', () => {
         expect.arrayContaining(['Everywhere', 'Lists', 'Calendar', 'Board', 'Dialogs and search']),
       ),
     );
+  });
+});
+
+describe('To schedule’s keys', () => {
+  const list = () => document.querySelector<HTMLElement>('[data-testid="calendar-to-schedule"]');
+  const popup = () =>
+    document.querySelector<HTMLElement>('[role="dialog"][aria-label="To schedule"]');
+  const field = () => document.querySelector<HTMLInputElement>('[aria-label="Search tasks"]')!;
+  const focused = () => document.activeElement;
+
+  /** the popover open, over a task overdue and two with no date: two groups */
+  async function opened() {
+    const { main, app } = start(`/app/${WORK}/calendar`);
+    main.taskStores.set(
+      WORK,
+      new FakeTasks([
+        fakeTask('tsk_late', 'Refactor token refresh', {
+          dueDate: toDateString(new Date(2020, 0, 1)),
+        }),
+        fakeTask('tsk_one', 'Integrate the database', { status: TaskStatus.IN_PROGRESS }),
+        fakeTask('tsk_two', 'Audit OAuth scopes', { status: TaskStatus.IN_PROGRESS }),
+      ]),
+    );
+    const button = () =>
+      app.container.querySelector<HTMLElement>('[data-testid="calendar-to-schedule-button"]');
+    await eventually(() => expect(button()?.textContent).toBe('To schedule3'));
+    click(button());
+    await eventually(() => expect(list()?.querySelectorAll('li')).toHaveLength(3));
+    await eventually(() => expect(focused()).toBe(popup()));
+    return { app, rows: [...list()!.querySelectorAll('li')] };
+  }
+
+  it('move through the tasks, across the groups, from opening it; the calendar stays put', async () => {
+    const { app, rows } = await opened();
+    const path = app.path();
+    key('j');
+    expect(focused()).toBe(rows[0]);
+    key('j');
+    expect(focused()).toBe(rows[1]);
+    key('ArrowDown');
+    expect(focused()).toBe(rows[2]);
+    // it stops at the ends
+    key('ArrowDown');
+    expect(focused()).toBe(rows[2]);
+    key('k');
+    key('ArrowUp');
+    expect(focused()).toBe(rows[0]);
+    key('End');
+    expect(focused()).toBe(rows[2]);
+    // Tab stops at one row, the last focused
+    await eventually(() => expect(rows.map((row) => row.tabIndex)).toEqual([-1, -1, 0]));
+    expect(app.path()).toBe(path);
+  });
+
+  it('type in the search, where ↓ goes to the first task, and leave ↵ to the buttons', async () => {
+    const { rows } = await opened();
+    field().focus();
+    expect(key('j').defaultPrevented).toBe(false);
+    expect(focused()).toBe(field());
+    key('ArrowDown');
+    expect(focused()).toBe(rows[0]);
+    document.querySelector<HTMLElement>('button[aria-label^="Group by"]')!.focus();
+    expect(key('o').defaultPrevented).toBe(false);
+    expect(document.querySelector('[data-testid="schedule-time"]')).toBeNull();
+  });
+
+  it.each(['Enter', 'o', ' '])('open Schedule time for the focused task: "%s"', async (pressed) => {
+    await opened();
+    key('j');
+    key(pressed);
+    await eventually(() =>
+      expect(document.querySelector('[data-testid="schedule-time-task"]')?.textContent).toBe(
+        'Refactor token refresh',
+      ),
+    );
+    await eventually(() => expect(list()).toBeNull());
   });
 });

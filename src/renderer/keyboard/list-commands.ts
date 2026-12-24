@@ -194,7 +194,8 @@ export function listCommands<Item>(
           const focused = list()?.focusedItem();
           if (focused) open(focused);
         },
-        inList,
+        // with no row to open, ↵ is for what has focus: a button beside the rows, in their scope
+        (ctx) => inList(ctx) && list()?.focusedItem() !== undefined,
       ),
     );
   }

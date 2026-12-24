@@ -40,6 +40,15 @@ test('calendar: drag a task onto the grid to schedule it, then unschedule it', a
   const row = toSchedule.getByText('Write release notes', { exact: true });
   await expect(row).toBeVisible();
   await expect(toSchedule).toContainText('This week');
+  // a list to the keyboard, opened by a click: j goes to its first task, and Tab to its search
+  await expect(popover).toBeFocused();
+  await window.keyboard.press('j');
+  await expect(toSchedule.getByRole('listitem')).toBeFocused();
+  await window.keyboard.press('Shift+Tab');
+  await window.keyboard.press('Shift+Tab');
+  await expect(popover.getByLabel('Search tasks')).toBeFocused();
+  await window.keyboard.press('ArrowDown');
+  await expect(toSchedule.getByRole('listitem')).toBeFocused();
 
   // dragged from the popover and let go on the time grid: the popover steps aside meanwhile
   const from = (await row.boundingBox())!;

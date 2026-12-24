@@ -145,6 +145,7 @@ These keys work as soon as the page opens, without a click into the list.
 | Schedule a task by dropping it on a day             | Drag from the side panel; or set its date on the task | Tab   |
 | Create an event at a time                           | Drag on the grid; or `e`, then type the time          | Tab   |
 | Side panel's month and lists                        | Tab, ↵ or Space opens an item                         | Tab   |
+| Move through To schedule, and schedule a task       | ↓ ↑ `j` `k` once open, ↵; ↓ from its search           | Key   |
 
 ### Schedule time (the dialog)
 

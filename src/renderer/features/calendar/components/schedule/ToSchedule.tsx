@@ -1,4 +1,11 @@
-import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useImperativeHandle,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import type { TaskId } from '@common/ids';
@@ -38,6 +45,8 @@ import {
   useCalendarDragSource,
   useFormat,
 } from '@renderer/components';
+import { rowWithFocus } from '@renderer/components/lib/selection';
+import { KeyScope, useListCommands, type ListKeyTarget } from '@renderer/keyboard';
 import { DateTime } from 'luxon';
 import { trpc } from '@renderer/ipc';
 import { useDebouncedValue } from '@renderer/shared/hooks/use-debounced-value';
@@ -62,8 +71,12 @@ export interface ToScheduleProps {
  * waiting for time, by when it's due, with the app's task search (any open task it finds). A row is dragged onto the grid, which gives
  * the task an hour where it's let go (the page's `onDrop`): the popover fades out while the drag is
  * on, so the grid under it takes the row, and comes back after the drop without closing. A click
- * on a row does nothing: it is there to be dragged. ↵ on one, for the keyboard, opens Schedule
- * time on the days shown (the popover closes).
+ * on a row does nothing: it is there to be dragged.
+ *
+ * It is a list to the keyboard: it opens with focus on itself, not in the search, so ↓ ↑ and j k
+ * move through the rows at once (over the calendar's own j and k), Tab goes to the search, and ↓
+ * there comes back to the rows. ↵ on a row opens Schedule time on the days shown (the popover
+ * closes).
  */
 export function ToSchedule({ shown, view, compact = false }: ToScheduleProps) {
   const { now: today } = useFormat();
@@ -73,6 +86,13 @@ export function ToSchedule({ shown, view, compact = false }: ToScheduleProps) {
   // how the list is grouped: kept while the page is, as the popover opens and closes
   const [grouping, setGrouping] = useState<ToScheduleGrouping>('due');
   const scheduleTime = useScheduleTime();
+  const popup = useRef<HTMLDivElement>(null);
+  const list = useRef<ListKeyTarget<TaskListItem>>(null);
+  const schedule = (id: TaskId) => {
+    setOpen(false);
+    scheduleTime(id, shown.start);
+  };
+  const keys = useListCommands(list, { open: (task) => schedule(task.id) });
   return (
     <Popover
       open={open}
@@ -93,6 +113,9 @@ export function ToSchedule({ shown, view, compact = false }: ToScheduleProps) {
         }
       />
       <PopoverContent
+        // the popup is the scope, as it has focus on opening, and again when a focused row goes
+        render={<KeyScope ref={popup} name="list" commands={keys} render={<div />} />}
+        initialFocus={popup}
         size="auto"
         align="end"
         className={styles.popover}
@@ -100,35 +123,22 @@ export function ToSchedule({ shown, view, compact = false }: ToScheduleProps) {
         aria-label="To schedule"
       >
         <ToScheduleList
+          keyTarget={list}
           shown={shown}
           view={view}
           grouping={grouping}
           onGroupingChange={setGrouping}
           onDragChange={setDragging}
-          onSchedule={(id) => {
-            setOpen(false);
-            scheduleTime(id, shown.start);
-          }}
+          onSchedule={schedule}
         />
       </PopoverContent>
     </Popover>
   );
 }
 
-// ↵ or Space on a focused row schedules it; a click does nothing, as a row is dragged
-function activate(schedule: () => void) {
-  return {
-    onKeyDown: (event: KeyboardEvent) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        schedule();
-      }
-    },
-  };
-}
-
 /** The popover's content: the search, the groups, and the foot (the button names it and counts). */
 function ToScheduleList({
+  keyTarget,
   shown,
   view,
   grouping,
@@ -136,9 +146,11 @@ function ToScheduleList({
   onDragChange,
   onSchedule,
 }: Pick<ToScheduleProps, 'shown' | 'view'> & {
+  /** what the list keys drive: the rows, in the order drawn, across the groups */
+  keyTarget: RefObject<ListKeyTarget<TaskListItem>>;
   grouping: ToScheduleGrouping;
   onGroupingChange: (grouping: ToScheduleGrouping) => void;
-  /** ↵ on a row: Schedule time, for that task */
+  /** ↵ or Space on a row: Schedule time, for that task */
   onSchedule: (id: TaskId) => void;
   onDragChange: (dragging: boolean) => void;
 }) {
@@ -153,6 +165,37 @@ function ToScheduleList({
   // a search lists every open task it finds, waiting or not, by when it's due as the rest
   const listed = searched ? found : tasks;
   const groups = toScheduleGroups(listed ?? [], today, grouping);
+  const ordered = groups.flatMap((group) => group.tasks.map((row) => row.task));
+  const rows = useRef(new Map<string, HTMLLIElement>());
+  // the row Tab goes to: the one focus was last on, else the first
+  const [focusedId, setFocusedId] = useState<TaskId>();
+  const tabStop = ordered.some((task) => task.id === focusedId) ? focusedId : ordered[0]?.id;
+
+  useImperativeHandle(keyTarget, () => {
+    // only a row that has focus: from the search or the buttons, ↓ starts at the first
+    const current = () => {
+      const id = rowWithFocus(rows.current);
+      return ordered.findIndex((task) => task.id === id);
+    };
+    const focusAt = (index: number) => {
+      const task = ordered[Math.max(0, Math.min(ordered.length - 1, index))];
+      if (task) rows.current.get(task.id)?.focus();
+    };
+    return {
+      focusedItem: () => ordered[current()],
+      // nothing is ever selected: the keys act on the focused row
+      selectedItems: () => [],
+      moveFocus: (by) => {
+        const from = current();
+        focusAt(from >= 0 ? from + by : by < 0 ? ordered.length - 1 : 0);
+      },
+      focusFirst: () => focusAt(0),
+      focusLast: () => focusAt(ordered.length - 1),
+      toggleSelected: () => {},
+      clearSelection: () => {},
+    };
+  });
+
   return (
     <>
       <div className={styles.top}>
@@ -164,6 +207,12 @@ function ToScheduleList({
             aria-label="Search tasks"
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}
+            // the list keys are off while typing: ↓ goes down to what the search found
+            onKeyDown={(event) => {
+              if (event.key !== 'ArrowDown' || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              keyTarget.current?.focusFirst();
+            }}
           />
         </div>
         <GroupingMenu value={grouping} onChange={onGroupingChange} />
@@ -185,8 +234,14 @@ function ToScheduleList({
             {group.tasks.map((row) => (
               <ToScheduleItem
                 key={row.task.id}
+                rowRef={(el) => {
+                  if (el) rows.current.set(row.task.id, el);
+                  else rows.current.delete(row.task.id);
+                }}
                 row={row}
                 grouping={grouping}
+                tabStop={row.task.id === tabStop}
+                onFocus={() => setFocusedId(row.task.id)}
                 onSchedule={() => onSchedule(row.task.id)}
               />
             ))}
@@ -287,12 +342,19 @@ function GroupingMenu({
  * tells it apart on one line. Dragged onto the grid, it is scheduled; ↵ on it opens Schedule time.
  */
 function ToScheduleItem({
+  rowRef,
   row,
   grouping,
+  tabStop,
+  onFocus,
   onSchedule,
 }: {
+  rowRef: (el: HTMLLIElement | null) => void;
   row: ToScheduleRow;
   grouping: ToScheduleGrouping;
+  /** the one row Tab stops at */
+  tabStop: boolean;
+  onFocus: () => void;
   onSchedule: () => void;
 }) {
   const { task, due, tone } = row;
@@ -301,6 +363,9 @@ function ToScheduleItem({
   const provider = task.external && providerOf(task.external);
   return (
     <CalendarAgendaItem
+      ref={rowRef}
+      tabIndex={tabStop ? 0 : -1}
+      onFocus={onFocus}
       task={task}
       due={due}
       detailKind={tone}
@@ -315,7 +380,12 @@ function ToScheduleItem({
       meta={metaOf(task, grouping, formatTime)}
       card
       dragId={task.id}
-      {...activate(onSchedule)}
+      // Space, as ↵ (the list's `row.open`) does; a click does nothing, as a row is dragged
+      onKeyDown={(event: KeyboardEvent) => {
+        if (event.key !== ' ') return;
+        event.preventDefault();
+        onSchedule();
+      }}
     />
   );
 }

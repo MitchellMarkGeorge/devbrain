@@ -1211,7 +1211,9 @@ describe('the calendar page', () => {
     expect(document.querySelector('[data-testid="schedule-time"]')).toBeNull();
 
     // ↵ on it, from the keyboard, opens Schedule time for the task, and the popover goes
-    byText(list()!, 'li', 'Audit OAuth scopes')!.dispatchEvent(
+    const audit = byText(list()!, 'li', 'Audit OAuth scopes')!;
+    audit.focus();
+    audit.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
     );
     const dialog = () => document.querySelector<HTMLElement>('[data-testid="schedule-time"]');
