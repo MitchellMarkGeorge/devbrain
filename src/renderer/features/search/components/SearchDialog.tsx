@@ -1,4 +1,4 @@
-import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Calendar,
@@ -301,7 +301,28 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
     }
   };
 
+  // The list drawn isn't for what is typed yet: Recent and Go to before the first search lands,
+  // or the search before's results. Enter then would open the row highlighted there, something
+  // the user never looked for (type a title and press Enter at once: a Recent opened). It waits
+  // for the search of what is typed instead, and opens its first result.
+  const stale = typed && !failed && (shown === null || shown.query !== query.trim());
+  const awaited = useRef<string | null>(null);
+  const firstRow = groups[0]?.items[0];
+  useEffect(() => {
+    if (awaited.current === null || stale) return;
+    const wanted = awaited.current;
+    awaited.current = null;
+    // typed on since: that Enter was for another text
+    if (wanted === query.trim() && firstRow && !showEmptyQuery) open(firstRow);
+  });
+
   const onInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter' && stale && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      (event as { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
+      awaited.current = query.trim();
+      return;
+    }
     if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
     event.preventDefault();
     setFilter((current) => nextFilter(current, event.shiftKey ? -1 : 1));
