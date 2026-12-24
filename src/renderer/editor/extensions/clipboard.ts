@@ -2,7 +2,6 @@ import { Extension, type Editor } from '@tiptap/core';
 import { Fragment, Slice, type Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
-import { parseEntityUrl, type EntityLinkType } from '@common/entity-links';
 
 /**
  * Copy and paste in markdown, so notes move between DevBrain, GitHub, VS Code and chat apps intact.
@@ -10,8 +9,6 @@ import { parseEntityUrl, type EntityLinkType } from '@common/entity-links';
  * - Copy puts the selection's markdown on the clipboard as plain text, beside the HTML that rich
  *   apps read. Inside a code block it copies the code as it is.
  * - Pasting plain text reads it as what it is, in this order:
- *   - an entity link's address alone (`devbrain://task/tsk_…`) is the link, its pill, labelled
- *     with the selected text when it is pasted over some;
  *   - text that looks like markdown is read as markdown: headings, lists, tables, fences, quotes,
  *     links;
  *   - several lines pasted into a list item are an item each, in that list;
@@ -72,32 +69,6 @@ function codeBlockSlice(editor: Editor, text: string, language: string): Slice {
     text ? editor.schema.text(text) : undefined,
   );
   return new Slice(Fragment.from(block), 0, 0);
-}
-
-// what a pill made from an address alone is labelled, until its entity is found: the pill shows
-// the title then, and the label is what the markdown says elsewhere
-const ADDRESS_LABELS: Record<EntityLinkType, string> = {
-  task: 'Task',
-  project: 'Project',
-  note: 'Note',
-  event: 'Event',
-};
-
-// An entity link's address pasted alone, as the link: over selected text it takes the text as
-// its label, as a pasted URL links the text it is pasted over.
-function entityAddressSlice(view: EditorView, text: string): Slice | null {
-  const link = parseEntityUrl(text.trim());
-  const type = view.state.schema.nodes.entityLink;
-  if (!link || !type) return null;
-  const { from, to, $from, $to } = view.state.selection;
-  const selected = $from.sameParent($to) ? view.state.doc.textBetween(from, to, ' ').trim() : '';
-  const node = type.create({
-    type: link.type,
-    id: link.id,
-    label: selected || ADDRESS_LABELS[link.type],
-    ...(link.originalStart !== undefined && { originalStart: link.originalStart }),
-  });
-  return new Slice(Fragment.from(node), 0, 0);
 }
 
 // Several lines pasted into a list item, as an item each in the list the caret is in (a to-do
@@ -175,8 +146,6 @@ export const MarkdownClipboard = Extension.create<MarkdownClipboardOptions>({
           clipboardTextParser(text, _context, plain, view) {
             // Shift+⌘V, and text pasted into code, stay text
             if (plain || inCode(view)) return READ_AS_TEXT;
-            const address = entityAddressSlice(view, text);
-            if (address) return address;
             if (looksLikeMarkdown(text)) return markdownSlice(editor, text) ?? READ_AS_TEXT;
             return listLinesSlice(view, text) ?? READ_AS_TEXT;
           },

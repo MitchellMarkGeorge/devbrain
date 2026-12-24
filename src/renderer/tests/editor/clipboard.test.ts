@@ -222,53 +222,7 @@ describe('pasting a fence', () => {
   });
 });
 
-describe('pasting an entity link’s address', () => {
-  it('makes the link, labelled with its kind until its entity is found', () => {
-    load('See');
-    caretAfter('See');
-    paste({ 'text/plain': ' devbrain://task/tsk_1\n' });
-    // the space was the address's own: only the pill is pasted
-    expect(editor.getMarkdown()).toBe('See[Task](devbrain://task/tsk_1)');
-  });
-
-  it.each([
-    ['project', 'devbrain://project/prj_1', '[Project](devbrain://project/prj_1)'],
-    ['note', 'devbrain://note/nte_1', '[Note](devbrain://note/nte_1)'],
-    [
-      'event’s occurrence',
-      'devbrain://event/evt_1/20260616T143000Z',
-      '[Event](devbrain://event/evt_1/20260616T143000Z)',
-    ],
-  ])('reads a %s address', (_kind, address, markdown) => {
-    load('');
-    paste({ 'text/plain': address });
-    expect(editor.getMarkdown()).toBe(markdown);
-    expect(editor.state.doc.firstChild?.firstChild?.type.name).toBe('entityLink');
-  });
-
-  it('labels it with the text it is pasted over', () => {
-    load('Fix the login today');
-    editor.commands.setTextSelection({ from: 5, to: 14 });
-    paste({ 'text/plain': 'devbrain://task/tsk_1' });
-    expect(editor.getMarkdown()).toBe('Fix [the login](devbrain://task/tsk_1) today');
-  });
-
-  it('leaves an address that names nothing as text', () => {
-    load('');
-    paste({ 'text/plain': 'devbrain://task/tsk_1/20260616T143000Z' });
-    expect(editor.state.doc.firstChild?.firstChild?.type.name).toBe('text');
-    load('');
-    paste({ 'text/plain': 'devbrain://settings/all' });
-    expect(editor.state.doc.firstChild?.firstChild?.type.name).toBe('text');
-  });
-
-  it('stays text with Shift held and in a code block', () => {
-    load('```\nx\n```');
-    editor.commands.focus('end');
-    paste({ 'text/plain': 'devbrain://task/tsk_1' });
-    expect(editor.getMarkdown()).toBe('```\nxdevbrain://task/tsk_1\n```');
-  });
-
+describe('pasting an entity link', () => {
   it('copies a pill and pastes it back as a pill', () => {
     load('[Fix login](devbrain://task/tsk_1)');
     const text = copyAll();

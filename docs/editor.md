@@ -100,13 +100,10 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   holds only the editor's own rules: its links, and the box its table controls are drawn over.
 - Copy and paste move markdown (`extensions/clipboard.ts`). Copying puts the selection's markdown
   on the clipboard as plain text beside the HTML (inside a code block, the code as it is).
-  Pasting plain text reads it as what it is, the first of these that fits: an entity link's
-  address alone (`devbrain://task/tsk_…`, in the forms `parseEntityUrl` of
-  `@common/entity-links` accepts) is the link, its pill, labelled with the selected text when
-  pasted over some and with its kind ("Task") otherwise, until the pill finds the title; text
-  that looks like markdown (a heading, a list, a fence, a quote, a table, a link, bold or inline
-  code) is read as markdown, a fence alone staying a block wherever it lands; several lines
-  pasted into a bulleted, numbered or to-do item are an item each, blank lines left out. Other
+  Pasting plain text that looks like markdown (a heading, a list, a fence, a quote, a table, a
+  link, bold or inline code) is read as markdown, a fence alone staying a block wherever it
+  lands; several lines pasted into a bulleted, numbered or to-do item are an item each, blank
+  lines left out. Other
   text, Shift+⌘V and pastes into code stay text: code or logs pasted as plain text are a
   paragraph per line unless pasted into a code block. From VS Code, a markdown file's text reads
   as markdown and several lines of other code become a code block in its language. Web pages and
