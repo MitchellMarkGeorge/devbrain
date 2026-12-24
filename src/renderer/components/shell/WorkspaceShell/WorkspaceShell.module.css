@@ -212,8 +212,15 @@
     min-height: 0;
     overflow: hidden;
   }
+  /*
+   * The element the one sidebar is rendered into, which the shell moves between the column and the
+   * drawer: no box of its own, so the sidebar is laid out as its parent's child
+   */
+  .sidebarHost {
+    display: contents;
+  }
   /* doubled class: outranks the sidebar's own border and background */
-  .sidebar.sidebar > * {
+  .sidebar.sidebar > .sidebarHost > * {
     flex: none;
     width: var(--sidebar-width);
     /* the panel's edge separates them, so no hairline of its own */
@@ -221,7 +228,7 @@
     background: transparent;
     transition: transform var(--duration-slow) var(--ease-surface);
   }
-  .shell[data-sidebar='hidden'] .sidebar > * {
+  .shell[data-sidebar='hidden'] .sidebar > .sidebarHost > * {
     transform: translateX(-100%);
   }
 
@@ -250,7 +257,7 @@
   }
   /* docking from the open drawer: the sidebar is already where it docks, so nothing slides */
   .shell[data-instant],
-  .shell[data-instant] .sidebar > *,
+  .shell[data-instant] .sidebar > .sidebarHost > *,
   .shell[data-instant] .body {
     transition: none;
   }
@@ -355,6 +362,15 @@
     z-index: var(--z-overlay);
     pointer-events: none;
   }
+  /*
+   * Shut, Base UI marks the viewport `hidden`. It stays laid out, only unseen (and out of the
+   * tab order and the accessibility tree, as `visibility: hidden` is): the sidebar in it keeps
+   * its scroll position, which an element that isn't displayed loses when it is moved out.
+   */
+  .drawerViewport[hidden] {
+    display: block;
+    visibility: hidden;
+  }
   .drawer {
     position: absolute;
     /*
@@ -394,5 +410,13 @@
   .drawer[data-starting-style],
   .drawer[data-ending-style] {
     transform: translateX(calc(-100% - 48px));
+  }
+  /*
+   * Docking from the open drawer moves the sidebar to its column at once, so the drawer and its
+   * backdrop go at once too: an empty drawer never slides out over the docked sidebar
+   */
+  .shell[data-sidebar='docked'] :is(.backdrop, .drawer) {
+    visibility: hidden;
+    transition: none;
   }
 }
