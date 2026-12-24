@@ -12,6 +12,7 @@ import {
 import type { BaseSyncEngine } from './engine';
 import { SyncStateManager, SyncStatusListener, SyncTarget } from './sync-state';
 import { SyncProgressListener, SyncRunOutcome } from './types';
+import { ChangeListeners, type ChangeListener } from '../shared/changes';
 
 // The clock and timers the scheduler runs on. Defaults to the global ones, resolved at each call,
 // so Vitest's fake timers drive it.
@@ -43,6 +44,12 @@ export interface SyncSchedulerOptions {
  * and waits for the provider's retry time if one is ahead. No trigger gets past a rate limit:
  * SyncEngine skips every run before the provider's retry time.
  */
+// a source's run started (SyncScheduler.onRunStarted); how it ends is a SyncStatusChange
+export interface SyncRunStarted {
+  type: 'run_started';
+  sourceId: ExternalSourceId;
+}
+
 export type SyncTrigger = 'focus' | 'resume' | 'manual' | 'connected' | 'reconnected';
 
 const globalTimers: SchedulerTimers = {
@@ -121,6 +128,7 @@ export class SyncScheduler {
   private readonly failureCountAtBackoffRestart = new Map<ExternalSourceId, number>();
   // the pass at start, until it begins
   private pendingOpenPass: NodeJS.Immediate | null = null;
+  private readonly runStarts: ChangeListeners<SyncRunStarted>;
   private tickInterval: NodeJS.Timeout | null = null;
   // when the last reconcile tick, or the pass at start, ran
   private lastReconcileTickAt = 0;
@@ -135,6 +143,7 @@ export class SyncScheduler {
     this.syncState = options.syncState;
     this.timers = options.timers ?? globalTimers;
     this.logger = options.logger ?? consoleLogger;
+    this.runStarts = new ChangeListeners<SyncRunStarted>('Sync run', { logger: this.logger });
   }
 
   /**
@@ -244,6 +253,13 @@ export class SyncScheduler {
     return this.syncState.onChange(listener);
   }
 
+  // A source's run started: getStatus now says it is `running`. Without it nothing said so until
+  // the run's first page or its end, and a status UI never showed a run in progress. Returns a
+  // function that unsubscribes the listener.
+  onRunStarted(listener: ChangeListener<SyncRunStarted>): () => void {
+    return this.runStarts.add(listener);
+  }
+
   private applyTrigger(reason: SyncTrigger, sourceId: ExternalSourceId): Promise<void> {
     switch (reason) {
       case 'manual': {
@@ -327,6 +343,7 @@ export class SyncScheduler {
     run.settled = settled;
     this.currentRuns.set(sourceId, run);
     this.unsettledRuns.add(settled);
+    this.runStarts.emit({ type: 'run_started', sourceId });
     return settled;
   }
 
