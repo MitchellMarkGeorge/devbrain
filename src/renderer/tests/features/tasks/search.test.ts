@@ -357,6 +357,11 @@ describe('the group view’s groups', () => {
       SETTINGS,
       'focus',
     );
+    // a status group keeps the page's filter: Overdue is of open tasks in every grouping
+    const overdue = resolved({ status: 'all', due: 'overdue', group_by: 'status' });
+    for (const def of groupDefs(overdue, TODAY, [])) {
+      expect(taskListInput(overdue, TODAY, def.filter).filter.excludeClosed).toBe(true);
+    }
     expect(groupDefs(byPriority, TODAY, [])[0].defaults).toEqual({
       priority: TaskPriority.HIGH,
       dueDate: TODAY,
