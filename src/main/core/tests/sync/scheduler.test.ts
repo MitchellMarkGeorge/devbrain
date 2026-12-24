@@ -238,6 +238,20 @@ describe('SyncScheduler — start', () => {
     expect(engine.reconciles(calendarSourceId)).toEqual([]);
   });
 
+  // a status UI shows "Syncing…" from this: until it, nothing said a run was under way
+  it('says a run started, once for each, with the source already running', async () => {
+    const started: boolean[] = [];
+    scheduler.onRunStarted(({ sourceId }) =>
+      started.push(scheduler.getStatus().find((s) => s.sourceId === sourceId)!.running),
+    );
+
+    await start();
+    expect(started).toEqual([true]);
+
+    await scheduler.syncNow(linearSourceId);
+    expect(started).toEqual([true, true]);
+  });
+
   it('a source of a disabled integration does not run', async () => {
     service.setEnabled(linearId, false);
     await start();
