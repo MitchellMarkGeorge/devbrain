@@ -2,6 +2,7 @@ import { isCancelledError, noop } from '@tanstack/react-query';
 import { notFound } from '@tanstack/react-router';
 import { isId, type WorkspaceId } from '@common/ids';
 import { SPLASH_MINIMUM_MS, type RouterContext } from './router';
+import { flushPendingSaves } from '@renderer/shared/lib/pending-saves';
 
 // What the /app/$workspaceId route does before any page in it loads (routes/app/$workspaceId/route.tsx).
 
@@ -63,6 +64,10 @@ export async function openWorkspaceOf({
   // the workspace's name, for the splash and the error page; read while the open starts, so it is
   // there before the splash shows
   queryClient.query(trpc.workspaces.get.queryOptions({ id })).catch(noop);
+  // What is typed but not yet saved goes to the workspace it was typed in, before main is asked to
+  // close it for the other: main reads the window's calls in order. useAutosave saves on a switch
+  // too, from an effect, which nothing holds to running before this call.
+  flushPendingSaves();
   try {
     const [info] = await Promise.all([
       context.ipc.workspaces.open.mutate({ id }),
