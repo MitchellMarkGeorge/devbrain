@@ -178,6 +178,29 @@ describe('errors', () => {
     await eventually(() => expect(app.text()).toContain('Work'));
   });
 
+  it.each([
+    ['/tasks?view=list', 'tasks.tree', 'Implement PKCE flow'],
+    ['/tasks?view=group&group_by=status', 'tasks.tree', 'Implement PKCE flow'],
+    ['/tasks?view=board', 'tasks.list', 'Implement PKCE flow'],
+    ['/notes', 'notes.list', 'PKCE design notes'],
+    ['/projects?view=list', 'projects.list', 'Auth Revamp'],
+  ])('keeps %s’s rows when a later read of them fails', async (path, read, row) => {
+    const main = mainWithData();
+    const app = startApp(main, { url: `/app/${WORK}${path}` });
+    await eventually(() => expect(app.text()).toContain(row));
+    main.routes.set(read, () => {
+      throw FakeMain.error('internal', 'The database is locked');
+    });
+    // a change core reports reads the list again, and that read fails
+    const before = main.callsTo(read).length;
+    await queryInvalidator.onChanged(['task', 'note', 'project']);
+    await eventually(() => expect(main.callsTo(read).length).toBeGreaterThan(before));
+    // drawn again with the failed read
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(loadError()).toBeNull();
+    expect(app.text()).toContain(row);
+  });
+
   it('keeps a detail page’s content when a later read of its item fails', async () => {
     const main = mainWithData();
     const app = startApp(main, { url: `/app/${WORK}/tasks/tsk_pkce` });
