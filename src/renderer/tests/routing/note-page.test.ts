@@ -225,6 +225,25 @@ describe('the note page', () => {
     expect(editor.getMarkdown()).toBe('Draft one');
   });
 
+  // the save's timer would fire after main had closed this workspace for the other
+  it('saves what is typed to this workspace before a switch opens another', async () => {
+    const HOME = 'wsp_home' as WorkspaceId;
+    const { main, app } = notePage('Draft', NOTE, {}, (fake) => {
+      fake.workspaces.push(workspace(HOME, 'Home'));
+    });
+    await eventually(() => expect(app.text()).toContain('Draft'));
+    editorOf(app.container).chain().focus('end').insertContent(' one').run();
+
+    await app.router.navigate({ to: '/app/$workspaceId', params: { workspaceId: HOME } });
+
+    await eventually(() => expect(main.callsTo('workspaces.open')).toHaveLength(1));
+    const order = main.calls
+      .filter(({ path }) => path === 'notes.updateContent' || path === 'workspaces.open')
+      .map(({ path, open }) => `${path} in ${open}`);
+    expect(order).toEqual([`notes.updateContent in ${WORK}`, `workspaces.open in ${WORK}`]);
+    expect(savedTexts(main)).toEqual(['Draft one']);
+  });
+
   it('shows the latest save when the note is opened again', async () => {
     const { main, app } = notePage('Draft');
     await eventually(() => expect(app.text()).toContain('Draft'));
