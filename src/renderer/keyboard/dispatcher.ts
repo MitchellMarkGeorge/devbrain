@@ -223,8 +223,10 @@ export class KeyDispatcher {
     if (decision.kind === 'none') {
       const wasPending = this.state.pending.length > 0 || this.state.count !== undefined;
       this.clearSequence();
-      // the key ended a sequence or count that matched nothing: it was meant for the keymap
-      if (wasPending) {
+      // the key ended a sequence or count that matched nothing: it was meant for the keymap.
+      // Not one typed into a field focused since the sequence began ("g", then a click in a
+      // title): that key is the field's first character, and was swallowed
+      if (wasPending && typing === 'none') {
         event.preventDefault();
         event.stopPropagation();
       }

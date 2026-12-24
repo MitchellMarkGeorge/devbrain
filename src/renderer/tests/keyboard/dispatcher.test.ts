@@ -128,6 +128,18 @@ describe('sequences', () => {
     expect(other.calls).toHaveLength(1);
   });
 
+  it('leaves a key typed into a field its own, though a sequence was waiting', () => {
+    const { registry, dispatcher } = start(map);
+    registry.register([recorder('nav.tasks').command]);
+    press(document.body, 'g');
+    // a click in a field before the sequence timed out: its first character is typed
+    const field = document.createElement('input');
+    document.body.appendChild(field);
+    expect(press(field, 'x').defaultPrevented).toBe(false);
+    expect(dispatcher.getState().pending).toEqual([]);
+    field.remove();
+  });
+
   it('times out after a second', () => {
     vi.useFakeTimers();
     const { registry, dispatcher } = start(map);
