@@ -162,7 +162,7 @@ export class EventSyncer implements Syncer {
     let calendarWorkDone = false;
 
     return {
-      cursor,
+      cursor: resumeAfterOthers(cursor, calendarsToSync),
       pull: (current) => this.pull(auth, current, calendarsToSync, signal),
       apply: (page) => {
         let summary = NOTHING_APPLIED;
@@ -356,6 +356,23 @@ function query(state: CalendarSyncState): EventsQuery {
 function fullPassOf(state: CalendarSyncState, last: boolean): FullPass | null {
   if (state.syncToken !== null || state.startedAt === undefined) return null;
   return { startedAt: new Date(state.startedAt), from: new Date(state.timeMin!), last };
+}
+
+/**
+ * The cursor a run starts from. One left by a run that stopped part-way lists the calendars it had
+ * still to visit (`pending`), and this run goes on with them, but after the run's other calendars:
+ * a calendar that keeps failing would otherwise be the first asked every time, and the ones the
+ * earlier run finished, or the user has selected since, would never be asked again.
+ */
+function resumeAfterOthers(
+  cursor: SyncCursor | null,
+  calendars: ExternalCalendar[],
+): SyncCursor | null {
+  const current = readCursor(cursor);
+  if (current.pending === undefined) return cursor;
+  const waiting = new Set(current.pending);
+  const others = calendars.map((calendar) => calendar.id).filter((id) => !waiting.has(id));
+  return { ...current, pending: [...others, ...current.pending] };
 }
 
 function readCursor(cursor: SyncCursor | null): EventCursor {

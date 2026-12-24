@@ -1094,6 +1094,47 @@ describe('Google Calendar sync — removal and read-only', () => {
 });
 
 describe('Google Calendar sync — calendar selection', () => {
+  it('asks the other calendars before one an earlier run failed on', async () => {
+    await choose(PRIMARY, TEAM);
+    script(
+      CALENDARS,
+      { body: eventsPage([timedFixture], { nextSyncToken: 'primary-1' }) },
+      { status: 403, body: forbiddenFixture },
+    );
+    expect(await engine.runSource(sourceId)).toMatchObject({ outcome: SyncRunOutcome.FAILED });
+
+    // the team calendar is still refused, and the primary one has a change waiting
+    script(
+      CALENDARS,
+      { body: eventsPage([meetFixture], { nextSyncToken: 'primary-2' }) },
+      { status: 403, body: forbiddenFixture },
+    );
+    const again = await engine.runSource(sourceId);
+
+    expect(eventRequests().map((request) => request.calendarId)).toEqual([PRIMARY, TEAM]);
+    expect(again).toMatchObject({ outcome: SyncRunOutcome.FAILED, inserted: 1 });
+  });
+
+  it('syncs a calendar selected since a run was cut short, in the run that finishes it', async () => {
+    script(
+      CALENDARS,
+      { body: eventsPage([timedFixture], { nextPageToken: 'page-2' }) },
+      { error: new TypeError('fetch failed') },
+    );
+    await engine.runSource(sourceId);
+    await choose(PRIMARY, TEAM);
+
+    script(
+      CALENDARS,
+      { body: eventsPage([meetFixture], { nextSyncToken: 'team-1' }) },
+      { body: eventsPage([allDayFixture], { nextSyncToken: 'primary-1' }) },
+    );
+    const result = await engine.runSource(sourceId);
+
+    expect(result.outcome).toBe(SyncRunOutcome.COMPLETED);
+    expect(eventRequests().map((request) => request.calendarId)).toEqual([TEAM, PRIMARY]);
+  });
+
   it('refreshes the calendar rows at the start of each run, saying so only when one changed', async () => {
     script(CALENDARS, { body: eventsPage([], { nextSyncToken: 'sync-1' }) });
     const unchanged = await engine.runSource(sourceId);
