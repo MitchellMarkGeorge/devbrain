@@ -2,28 +2,10 @@ import { CalendarId, EventId, NoteId, TaskId } from '@common/ids';
 import { calendars } from '@main/db/schema/calendars';
 import { DEFAULT_CALENDAR_ID } from '@main/db/schema/constants';
 import { eventExceptions, events } from '@main/db/schema/events';
-import {
-  and,
-  eq,
-  gt,
-  gte,
-  inArray,
-  isNotNull,
-  isNull,
-  lte,
-  not,
-  or,
-  sql,
-  type SQL,
-} from 'drizzle-orm';
-import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
+import { and, eq, inArray, isNull, not, or } from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
-import type { Db } from '../shared/db';
 import { ExternalReadOnlyError, InvalidInputError, NotFoundError } from '../shared/errors';
 import {
-  CalendarSummary,
-  DateString,
-  DayRange,
   Event,
   EventInstance,
   EventMeetings,
@@ -34,44 +16,20 @@ import {
 import {
   compareOriginalStarts,
   formatOriginalStart,
-  isDayStart,
   originalStartOf,
   sameOriginalStart,
 } from '@common/original-starts';
 import { CreateEventOptions, OccurrenceRef, OccurrenceScope, UpdateEventOptions } from './types';
-import {
-  allDayTimes,
-  withAllDayDates,
-  type EventRow,
-  type EventRecord,
-  type StoredTiming,
-  type Timing,
-} from './model';
+import { withAllDayDates, type EventRow, type EventRecord } from './model';
 import {
   checkRule,
-  daysBetween,
   hasOccurrenceBefore,
   isOccurrence,
   ruleContinuingFrom,
   ruleEndingBefore,
-  seriesHasStart,
-  shiftByLocalTime,
 } from './recurrence';
-import {
-  assertNotSynced,
-  assertRowEditable,
-  hasLinkInState,
-  withExternalRefs,
-} from '../integrations/refs';
-import {
-  addDaysToDateString,
-  datesSpanning,
-  fromDateString,
-  isDateString,
-  isTimeZone,
-  localTimeZone,
-  toDateString,
-} from '../shared/dates';
+import { assertNotSynced, assertRowEditable, hasLinkInState } from '../integrations/refs';
+import { localTimeZone } from '../shared/dates';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { withMeetings } from './meetings';
 import { meetingRange } from '@common/occurrences';
@@ -85,10 +43,22 @@ import {
   linkedStarts,
   LinkChanges,
   moveRefs,
-  noLinkChanges,
   shiftRefs,
   type EventRefInput,
 } from './refs';
+import { checkTimeZone, shiftOf, slotOf, splitUpdates, timing, timingColumns } from './timing';
+import { withEventDetails, inRange } from './details';
+import {
+  RemovedOccurrences,
+  cancelledStarts,
+  copiedFields,
+  followLinks,
+  followSeries,
+  followedFields,
+  isThisOrFollowing,
+  noOccurrencesRemoved,
+  removeOccurrences,
+} from './series';
 
 export interface CalendarRangeOptions {
   // only these calendars; every visible one when left out
@@ -817,502 +787,8 @@ export class EventService {
   }
 }
 
-// An event row as the read model (withAllDayDates): its `calendar`, `external`, `exdates` and
-// `overrideStarts`, each in one batched lookup.
-// Shared with services that write an event column of their own, such as FavoritesService.
-// Synchronous, so it also runs inside a transaction (`db` can be one).
-export function withEventDetails(db: Db, rows: EventRecord[]): Event[] {
-  const { exdates, overrideStarts } = exdatesOf(
-    db,
-    rows.filter((row) => row.recurrenceRule !== null).map((row) => row.id),
-  );
-  const calendarsById = calendarSummaries(db, [...new Set(rows.map((row) => row.calendarId))]);
-  const withExternal = withExternalRefs(db, rows.map(withAllDayDates));
-  return withExternal.map((row) => ({
-    ...row,
-    calendar: calendarsById.get(row.calendarId)!,
-    exdates: exdates.get(row.id) ?? [],
-    overrideStarts: overrideStarts.get(row.id) ?? [],
-  }));
-}
-
-/**
- * The overrides of these series that may occur in the range, on any calendar, less those sync
- * removed, as events.
- */
-export function overridesBetween(db: Db, seriesIds: EventId[], { start, end }: DayRange): Event[] {
-  if (seriesIds.length === 0) return [];
-  const rows = db
-    .select()
-    .from(events)
-    .where(
-      and(
-        inArray(events.seriesId, seriesIds),
-        inRange(start, end),
-        not(hasLinkInState('event', events.id, LinkState.REMOVED)),
-      ),
-    )
-    .all();
-  return withEventDetails(db, rows);
-}
-
-// the calendars events belong to, as their events show them; every event has one (a foreign key)
-function calendarSummaries(db: Db, ids: CalendarId[]): Map<CalendarId, CalendarSummary> {
-  if (ids.length === 0) return new Map();
-  const rows = db
-    .select({ id: calendars.id, name: calendars.name, color: calendars.color })
-    .from(calendars)
-    .where(inArray(calendars.id, ids))
-    .all();
-  return new Map(rows.map((row) => [row.id, row]));
-}
-
-/**
- * A timing as the columns that store it, and only those: an all-day event's without its instants
- * (StoredTiming).
- */
-export function timingColumns(timing: Timing): StoredTiming {
-  const { allDay, startDate, endDate } = timing;
-  if (allDay) return { startAt: null, endAt: null, allDay, startDate, endDate };
-  return { startAt: timing.startAt, endAt: timing.endAt, allDay, startDate, endDate };
-}
-
-/**
- * What each series no longer has, as FullCalendar's exdate: its cancelled occurrences, and the
- * original starts of its overrides (moved or edited, removed or not), in time order. And apart,
- * `overrideStarts`: the original starts of its overrides still on the calendar (not removed by
- * sync), occurrences it still has though they are drawn from their own rows.
- */
-function exdatesOf(
-  db: Db,
-  seriesIds: EventId[],
-): {
-  exdates: Map<EventId, OriginalStart[]>;
-  overrideStarts: Map<EventId, OriginalStart[]>;
-} {
-  const exdates = new Map<EventId, OriginalStart[]>();
-  const overrideStarts = new Map<EventId, OriginalStart[]>();
-  if (seriesIds.length === 0) return { exdates, overrideStarts };
-  const add = (to: Map<EventId, OriginalStart[]>, seriesId: EventId, at: OriginalStart) =>
-    to.set(seriesId, [...(to.get(seriesId) ?? []), at]);
-
-  // the cancelled occurrences
-  const cancelled = db
-    .select()
-    .from(eventExceptions)
-    .where(inArray(eventExceptions.seriesId, seriesIds))
-    .all();
-  // the moved or edited occurrences, by the start each replaces
-  const occurrences = db
-    .select({
-      seriesId: events.seriesId,
-      originalStartAt: events.originalStartAt,
-      removed: sql<number>`${hasLinkInState('event', events.id, LinkState.REMOVED)}`.mapWith(
-        Boolean,
-      ),
-    })
-    .from(events)
-    .where(inArray(events.seriesId, seriesIds))
-    .all();
-
-  for (const row of cancelled) add(exdates, row.seriesId, row.originalStartAt);
-  for (const row of occurrences) {
-    const start = row.originalStartAt!;
-    add(exdates, row.seriesId!, start);
-    if (!row.removed) add(overrideStarts, row.seriesId!, start);
-  }
-  // the lists arrive one after the other, so each series' starts are put in time order
-  for (const starts of [...exdates.values(), ...overrideStarts.values()]) {
-    starts.sort(compareOriginalStarts);
-  }
-  return { exdates, overrideStarts };
-}
-
-/**
- * The range filter of listForCalendar, in two parts, one per kind of event, each a range scan of
- * its own index (SQLite reads an OR of the two as the union of both scans):
- *
- * - A timed event by its instants, under `idx_events_start_at_id`.
- * - An all-day event by its dates, as the days the range covers in the zone the app runs in, under
- *   `idx_events_start_date_id`. It has no instants (shared/dates.ts): its days are the same in any
- *   zone, so it is read on the range's first and last day whatever zone it was written in.
- *
- * A non-recurring event must overlap the range; a series need only start by its end (see
- * listForCalendar).
- */
-function inRange(start: Date, end: Date) {
-  // the days the range covers: from the one `start` is on to the one `end` is on
-  const firstDate = toDateString(start);
-  const lastDate = toDateString(end);
-  return or(
-    and(
-      eq(events.allDay, false),
-      lte(events.startAt, end),
-      or(isNotNull(events.recurrenceRule), gte(events.endAt, start)),
-    ),
-    // the end date is exclusive
-    and(
-      eq(events.allDay, true),
-      lte(events.startDate, lastDate),
-      or(isNotNull(events.recurrenceRule), gt(events.endDate, firstDate)),
-    ),
-  );
-}
-
 // the order listForCalendar returns events in: by when each starts here (an all-day one at the
 // start of its first day), then by id
 function byStart(a: Event, b: Event): number {
   return a.startAt.getTime() - b.startAt.getTime() || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-}
-
-/** What removeOccurrences did, for the caller to send once it commits. */
-interface RemovedOccurrences {
-  // overrides deleted
-  deletedIds: EventId[];
-  // the notes and tasks whose links moved or were cleared
-  links: LinkChanges;
-}
-
-function noOccurrencesRemoved(): RemovedOccurrences {
-  return { deletedIds: [], links: noLinkChanges() };
-}
-
-/**
- * Removes the occurrences of a local series whose original starts `which` takes (all of them when
- * left out), for a write that removes them: a "This and following" delete, the whole series
- * deleted, a series losing its rule, or a split to a one-off. Its overrides there are
- * deleted, and the note and task links to those occurrences are cleared, as deleting a one-off clears
- * them: an occurrence the user removes takes its links with it (docs/calendar/occurrence-links.md,
- * "Keeping refs on their occurrence"). A link names an occurrence by its series and start, or by its row
- * where moveRefs left one; both are cleared. Synchronous, for the write's transaction.
- */
-function removeOccurrences(
-  tx: Db,
-  seriesId: EventId,
-  which: (start: OriginalStart) => boolean = () => true,
-): RemovedOccurrences {
-  const rowIds = tx
-    .select({
-      id: events.id,
-      originalStartAt: events.originalStartAt,
-    })
-    .from(events)
-    .where(eq(events.seriesId, seriesId))
-    .all()
-    .filter((row) => which(row.originalStartAt!))
-    .map((row) => row.id);
-  // before the rows go: the foreign key would clear only the id of a link to a row
-  const links = clearRefs(tx, rowIds);
-  if (rowIds.length > 0) tx.delete(events).where(inArray(events.id, rowIds)).run();
-  for (const start of linkedStarts(tx, seriesId, which)) {
-    addLinkChanges(links, clearRef(tx, { eventId: seriesId, originalStart: start }));
-  }
-  return { deletedIds: rowIds, links };
-}
-
-/**
- * A series' original starts from `at` on (`>=`), as SQL on one of its start columns: the "This and
- * following" writes. Original starts are text (schema/utils.ts's originalStart), and each kind sorts
- * in time order as text; a series' starts are all of one kind (days for an all-day series, instants
- * for a timed one), so this compares like with like. The length check keeps a start of the other
- * kind (left by a series that changed kind, which followSeries drops) out of the comparison, so a
- * day is never ordered against an instant.
- */
-function isThisOrFollowing(column: SQLiteColumn, at: OriginalStart): SQL {
-  return and(eq(sql`length(${column})`, formatOriginalStart(at).length), gte(column, at))!;
-}
-
-/**
- * Updates as the columns other than timing, and the timing worked out again from the effective
- * values when any part of it changes, so an all-day event's dates and instants stay in step.
- */
-function splitUpdates(existing: Timing, updates: UpdateEventOptions) {
-  const { startAt, endAt, allDay, startDate, endDate, ...rest } = updates;
-  const timingChanged = [startAt, endAt, allDay, startDate, endDate].some((v) => v !== undefined);
-  return {
-    rest,
-    timing: timingChanged
-      ? timing({
-          startAt: startAt ?? existing.startAt,
-          endAt: endAt ?? existing.endAt,
-          allDay: allDay ?? existing.allDay,
-          // dates given now win; otherwise kept only while the instants are unchanged
-          startDate:
-            startDate ?? (startAt === undefined ? (existing.startDate ?? undefined) : undefined),
-          endDate: endDate ?? (endAt === undefined ? (existing.endDate ?? undefined) : undefined),
-        })
-      : undefined,
-  };
-}
-
-// The timing a series' occurrence at `at` (its original start) has before any edit, which an
-// occurrence edit starts from. Timed: the series' length from `at`. All-day: the day `at` is, for
-// as many days as the series lasts, with its instants the starts of those days here. (A start of
-// the other kind, which identifies no occurrence of the series, is taken at the time it is shown
-// at.)
-export function slotOf(series: Timing, at: OriginalStart): Timing {
-  if (series.allDay) {
-    const startDate = isDayStart(at) ? at : toDateString(at);
-    const endDate = addDaysToDateString(startDate, daysBetween(series.startDate, series.endDate));
-    return {
-      startAt: fromDateString(startDate),
-      endAt: fromDateString(endDate),
-      allDay: true,
-      startDate,
-      endDate,
-    };
-  }
-  const length = series.endAt.getTime() - series.startAt.getTime();
-  const instant = isDayStart(at) ? fromDateString(at) : at;
-  return {
-    startAt: instant,
-    endAt: new Date(instant.getTime() + length),
-    allDay: false,
-    startDate: null,
-    endDate: null,
-  };
-}
-
-// What an override or a series split off takes from its series, besides timing and rule,
-// before the edit's updates go over it. Not its id, sync state or links, which belong to the
-// series alone.
-function copiedFields(series: Event) {
-  return {
-    calendarId: series.calendarId,
-    title: series.title,
-    description: series.description,
-    timeZone: series.timeZone,
-    location: series.location,
-    status: series.status,
-    response: series.response,
-    kind: series.kind,
-    meetingUrl: series.meetingUrl,
-    color: series.color,
-  };
-}
-
-// the fields an edit of a series writes to the overrides it keeps (followSeries): every one it
-// gives but its rule, which an override doesn't have, and its timing, which followSeries reads
-function followedFields(rest: Omit<UpdateEventOptions, keyof Timing>): Partial<Event> {
-  return Object.fromEntries(
-    Object.entries(rest).filter(([key, value]) => key !== 'recurrenceRule' && value !== undefined),
-  ) as Partial<Event>;
-}
-
-// the original starts of a series' cancelled occurrences, in time order
-function cancelledStarts(tx: Db, seriesId: EventId): OriginalStart[] {
-  return tx
-    .select({ at: eventExceptions.originalStartAt })
-    .from(eventExceptions)
-    .where(eq(eventExceptions.seriesId, seriesId))
-    .all()
-    .map((row) => row.at)
-    .sort(compareOriginalStarts);
-}
-
-/**
- * What a series keeps of its overrides and cancellations (`exceptions`, those of `from`) after an
- * edit made it `series` (as written: `from` itself for "All events", the new series for "This and
- * following"), as Google Calendar does (checked against its API,
- * docs/calendar/occurrence-links.md, "Overrides follow their series"):
- *
- * 1. Each whose original start `series` has is kept, in `series`: a weekly 1:1 made every other
- *    week keeps the changes on the weeks it still has. A cancellation stays cancelled. An override
- *    takes the edit's fields over its own (`fields`), and, when the edit gave a timing, the series'
- *    length from its own start.
- * 2. The others go: an override's row is deleted, a cancellation dropped. Moving a series to
- *    another time or day leaves none of their starts, so all of them go. The note and task links to
- *    a deleted override name its series and original start, and stay (followLinks moves them); one
- *    that named the row moves there too.
- *
- * Returns the overrides kept, and those deleted with the links moved.
- */
-function followSeries(
-  tx: Db,
-  from: Pick<Event, 'id'>,
-  series: EventRow,
-  exceptions: {
-    overrides: EventRow[];
-    cancelled: OriginalStart[];
-    fields: Partial<EventRow>;
-    retimed: boolean;
-  },
-): { keptIds: EventId[]; removed: RemovedOccurrences } {
-  const { overrides, cancelled, fields, retimed } = exceptions;
-  const keptIds: EventId[] = [];
-  const removed = noOccurrencesRemoved();
-  for (const row of overrides) {
-    const start = row.originalStartAt!;
-    if (seriesHasStart(series, start)) {
-      const set: Partial<Event> = { ...fields, seriesId: series.id };
-      if (retimed) Object.assign(set, lengthFrom(row, series));
-      tx.update(events).set(set).where(eq(events.id, row.id)).run();
-      keptIds.push(row.id);
-      continue;
-    }
-    // a link that named the row names its occurrence instead, which the series no longer has
-    addLinkChanges(
-      removed.links,
-      moveRefs(
-        tx,
-        { eventId: row.id, originalStart: start },
-        { eventId: from.id, originalStart: start },
-      ),
-    );
-    addLinkChanges(removed.links, clearRefs(tx, [row.id]));
-    tx.delete(events).where(eq(events.id, row.id)).run();
-    removed.deletedIds.push(row.id);
-  }
-  if (cancelled.length > 0) {
-    tx.delete(eventExceptions)
-      .where(
-        and(
-          eq(eventExceptions.seriesId, from.id),
-          inArray(eventExceptions.originalStartAt, cancelled),
-        ),
-      )
-      .run();
-    const kept = cancelled.filter((start) => seriesHasStart(series, start));
-    if (kept.length > 0) {
-      tx.insert(eventExceptions)
-        .values(kept.map((start) => ({ seriesId: series.id, originalStartAt: start })))
-        .onConflictDoNothing()
-        .run();
-    }
-  }
-  return { keptIds, removed };
-}
-
-// an override's timing with the series' length from its own start (in days, all-day), as the
-// columns to write; its own when one of the two is all-day and the other isn't
-function lengthFrom(row: Timing, series: Timing): Partial<Timing> {
-  if (row.allDay !== series.allDay) return {};
-  if (row.allDay && series.allDay) {
-    const endDate = addDaysToDateString(
-      row.startDate,
-      daysBetween(series.startDate, series.endDate),
-    );
-    return { endDate };
-  }
-  return {
-    endAt: new Date(row.startAt.getTime() + series.endAt.getTime() - series.startAt.getTime()),
-  };
-}
-
-/**
- * Where an edit of a series (`before`, now `after`) leaves the note and task links to its
- * occurrences, as SyncWriter leaves a synced series': one to a start it still has stays; one to a
- * start it no longer has moves with the series' start (movedStarts, shiftRefs in its
- * collision-safe order) when the moved start is one it has and didn't have before, so a note on
- * Dec 15 at 10:30 is on Dec 15 at 11:00; the others stay, no longer in the series (instanceOf).
- */
-function followLinks(tx: Db, before: EventRow, after: EventRow): LinkChanges {
-  const shift = movedStarts(before, after);
-  if (!shift) return noLinkChanges();
-  const starts = linkedStarts(
-    tx,
-    before.id,
-    (at) =>
-      !seriesHasStart(after, at) &&
-      seriesHasStart(after, shift(at)) &&
-      !seriesHasStart(before, shift(at)),
-  );
-  return starts.length > 0 ? shiftRefs(tx, before.id, after.id, starts, shift) : noLinkChanges();
-}
-
-/** A series' timing and zone, what movedStarts compares. */
-export type SeriesTimes = Timing & { timeZone: string | null };
-
-/**
- * How a series' change moves its occurrences, from the series as it was (`before`) to as it is
- * now (`after`), or null when its start, all-day dates and zone are as they were: its occurrences
- * move as its start did, in local time (shiftOf). Shared with SyncWriter, for a synced series whose
- * time changed.
- */
-export function movedStarts(
-  before: SeriesTimes,
-  after: SeriesTimes,
-): ((at: OriginalStart) => OriginalStart) | null {
-  const fromZone = before.timeZone ?? localTimeZone();
-  const toZone = after.timeZone ?? localTimeZone();
-  if (
-    before.startAt.getTime() === after.startAt.getTime() &&
-    before.allDay === after.allDay &&
-    before.startDate === after.startDate &&
-    fromZone === toZone
-  ) {
-    return null;
-  }
-  return shiftOf(before, after, fromZone, toZone);
-}
-
-// How a "following" edit moves the original starts of later overrides and cancellations, given
-// that it moved the occurrence from `from` to `to`. Between all-day timings: by whole days, from
-// one day to another. Otherwise: by the change in local time from `fromZone` (the old series') to
-// `toZone` (the new one's), so they land on the new series' occurrences (shiftByLocalTime); a day
-// is moved from the start of that day here, and lands as the day it reaches when `to` is all-day.
-function shiftOf(
-  from: Timing,
-  to: Timing,
-  fromZone: string,
-  toZone: string,
-): (at: OriginalStart) => OriginalStart {
-  if (from.allDay && to.allDay) {
-    const days = daysBetween(from.startDate, to.startDate);
-    return (at) => addDaysToDateString(isDayStart(at) ? at : toDateString(at), days);
-  }
-  const shift = shiftByLocalTime(startTimeOf(from), startTimeOf(to), fromZone, toZone);
-  return (at) => {
-    const moved = shift(isDayStart(at) ? fromDateString(at) : at);
-    return to.allDay ? toDateString(moved) : moved;
-  };
-}
-
-// the time a timing starts at here: an all-day one at the start of its first day (its stored `startAt`
-// is that day's midnight in the zone it was written in), a timed one at `startAt`
-function startTimeOf(timing: Timing): Date {
-  return timing.allDay ? fromDateString(timing.startDate) : timing.startAt;
-}
-
-// an event's zone must be an IANA name: FullCalendar expands a series in it (DTSTART;TZID=…)
-function checkTimeZone(value: string): string {
-  if (!isTimeZone(value)) throw new InvalidInputError(`Not an IANA time zone: ${value}`);
-  return value;
-}
-
-/**
- * An event's timing, as it is read (written with timingColumns). A timed event keeps its instants
- * and has no dates. An all-day event takes the dates given, or else the local days its instants
- * fall on, and is those dates alone: its instants are the starts of those days here (allDayTimes),
- * never stored (see shared/dates.ts).
- */
-export function timing(input: {
-  startAt: Date;
-  endAt: Date;
-  allDay: boolean;
-  startDate?: DateString;
-  endDate?: DateString;
-}): Timing {
-  if (!input.allDay) {
-    if (input.endAt.getTime() < input.startAt.getTime()) {
-      throw new InvalidInputError('endAt must not be before startAt');
-    }
-    return {
-      startAt: input.startAt,
-      endAt: input.endAt,
-      allDay: false,
-      startDate: null,
-      endDate: null,
-    };
-  }
-
-  const derived = datesSpanning(input.startAt, input.endAt);
-  const startDate = input.startDate ?? derived.startDate;
-  const endDate = input.endDate ?? derived.endDate;
-  for (const value of [startDate, endDate]) {
-    if (!isDateString(value)) throw new InvalidInputError(`Not a date: ${value}`);
-  }
-  // the end is exclusive, so an all-day event lasts at least one day
-  if (endDate <= startDate) throw new InvalidInputError('endDate must be after startDate');
-  return { ...allDayTimes(startDate, endDate), allDay: true, startDate, endDate };
 }

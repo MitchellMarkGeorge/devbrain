@@ -6,7 +6,7 @@ import { tasks } from '@main/db/schema/tasks';
 import { and, inArray, isNotNull, isNull, not, SQL, sql } from 'drizzle-orm';
 import type { Db } from '../shared/db';
 import { unionAll } from 'drizzle-orm/sqlite-core';
-import { withEventDetails } from '../events/service';
+import { withEventDetails } from '../events/details';
 import {
   LinkState,
   type Page,

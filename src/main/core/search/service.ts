@@ -33,7 +33,7 @@ import { searchIndex } from './search-index';
 import { withListDetails } from '../tasks/details';
 import { withNoteListDetails } from '../notes/details';
 import { withProjectListDetails } from '../projects/details';
-import { overridesBetween, withEventDetails } from '../events/service';
+import { overridesBetween, withEventDetails } from '../events/details';
 import { linkedMeetings, meetingsIn, withoutLinked } from '../events/meetings';
 import type { EventRow } from '../events/model';
 import { meetingRange } from '@common/occurrences';

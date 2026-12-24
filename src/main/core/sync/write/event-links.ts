@@ -17,7 +17,7 @@ import {
   shiftRefs,
 } from '../../events/refs';
 import { withAllDayDates, type EventRow } from '../../events/model';
-import { movedStarts, slotOf } from '../../events/service';
+import { movedStarts, slotOf } from '../../events/timing';
 import { originalStartToDate } from '@common/original-starts';
 import { onlyEndChanged, seriesHasStart, startsAfterEnd } from '../../events/recurrence';
 
