@@ -109,6 +109,12 @@ export function createSuggestionMenu<T>(source: MenuSource<T>) {
           debounce: 80,
           // never inside code, where "/" and "@" are just text
           allow: ({ state, range }) => !state.doc.resolve(range.from).parent.type.spec.code,
+          // Typing opens the menu; putting the caret after an "@" or "/" already in the text does
+          // not. The plugin looks for its character before the caret on every move of it, so a
+          // click at the end of "cc @maria about the budget" opened the menu on that text: Enter
+          // then made a note of it, and the arrows moved in the menu instead of the text.
+          shouldShow: ({ editor, transaction }) =>
+            transaction.docChanged || pluginKey.getState(editor.state)?.active === true,
           items: ({ query, editor }) => source.items(query, editor),
           command: ({ editor, range, props }) => source.select(editor, range, props),
           render: () => {
