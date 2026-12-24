@@ -29,6 +29,8 @@ const opt = (name: string, fallback: string) =>
 const ROOT_PATH = path.resolve(REPO_ROOT, opt('path', '.perf'));
 const RUNS = Number(opt('runs', '30'));
 const PLANS = argv.includes('--plans');
+// how many tasks each bulk status change takes (--bulk=5,20,50)
+const BULK_SIZES = opt('bulk', '200').split(',').map(Number);
 const JSON_OUT = opt('json', '');
 
 interface Statement {
@@ -437,10 +439,38 @@ async function main() {
       `SELECT id, status, completed_at FROM tasks WHERE id IN (${ids.tasks.map(() => '?').join(',')})`,
     )
     .all(...ids.tasks) as { id: string; status: number; completed_at: number | null }[];
-  const bulk = await time(3, async () => {
-    w.tasks.updateTasks(ids.tasks as never, { status: 2 });
+  for (const size of BULK_SIZES) {
+    const chosen = ids.tasks.slice(0, size);
+    const bulk = await time(Math.min(RUNS, 9), async () => {
+      w.tasks.updateTasks(chosen as never, { status: 2 });
+    });
+    report(`tasks.updateMany: status of ${chosen.length} tasks`, bulk);
+  }
+  // an edit of a task's title, and a save of a note of ordinary length: each rewrites its entry
+  const titled = sqlite.prepare(`SELECT title FROM tasks WHERE id = ?`).get(ids.tasks[0]) as {
+    title: string;
+  };
+  const rename = await time(RUNS, async () => {
+    w.tasks.updateTask(ids.tasks[0] as never, { title: `${titled.title} (renamed)` });
+    w.tasks.updateTask(ids.tasks[0] as never, { title: titled.title });
   });
-  report('tasks.updateMany: status of 200 tasks', bulk);
+  report('tasks.update: a title (x2)', rename);
+  const ordinaryNote = sqlite
+    .prepare(
+      `SELECT id FROM notes WHERE archived_at IS NULL AND title NOT LIKE 'Engineering handbook%'
+       ORDER BY abs(length(preview) - 200), id LIMIT 1`,
+    )
+    .get() as { id: string } | undefined;
+  if (ordinaryNote) {
+    const content = await w.notes.readContent(ordinaryNote.id as never, {
+      includeArchived: true,
+    });
+    const save = await time(RUNS, async () => {
+      await w.notes.updateNoteContent(ordinaryNote.id as never, `${content}\n\nA line more.`);
+      await w.notes.updateNoteContent(ordinaryNote.id as never, content);
+    });
+    report(`notes.updateContent: a note of ${content.length} characters (x2)`, save);
+  }
   const single = await time(RUNS, async () => {
     w.tasks.updateStatus(ids.tasks[0] as never, 3);
     w.tasks.updateStatus(ids.tasks[0] as never, 2);
