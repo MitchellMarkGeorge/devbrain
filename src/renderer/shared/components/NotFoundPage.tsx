@@ -15,7 +15,9 @@ export function NotFoundPage() {
             workspaceId ? (
               <Button
                 size="sm"
-                render={<Link to="/app/$workspaceId" params={{ workspaceId }} />}
+                // Home itself, not the workspace's link: with "Reopen last page" on that goes to
+                // the page the workspace was closed on, which can be this one
+                render={<Link to="/app/$workspaceId/home" params={{ workspaceId }} />}
                 nativeButton={false}
               >
                 Go home

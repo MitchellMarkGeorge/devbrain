@@ -155,6 +155,10 @@ describe('the note page', () => {
   it('shows not-found for a note that doesn’t exist, or an id of no note', async () => {
     const missing = notePage(undefined, 'nte_gone');
     await eventually(() => expect(missing.app.text()).toContain('There’s nothing here'));
+    // "Go home" is Home, never the workspace's last page, which this page can be
+    expect(byText(missing.app.container, 'a', 'Go home')?.getAttribute('href')).toMatch(
+      new RegExp(`/app/${WORK}/home$`),
+    );
     stopApps();
     const wrong = notePage(undefined, 'tsk_pkce');
     await eventually(() => expect(wrong.app.text()).toContain('There’s nothing here'));
