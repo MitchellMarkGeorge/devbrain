@@ -17,6 +17,7 @@ import {
   Sheet,
   SheetBody,
   SheetContent,
+  SheetFooter,
   SheetHeader,
   SheetItemTitle,
   SheetItemTitleInput,
@@ -99,6 +100,33 @@ export const Overlay: Story = {
 };
 
 export const OverlayOpen: Story = { ...Overlay, args: { defaultOpen: true } };
+
+/**
+ * An event with unsaved changes: what they are, Discard and Save in a bar at the sheet's foot,
+ * which stays put while the body scrolls
+ */
+export const UnsavedChanges: Story = {
+  render: () => {
+    const column = useRef<HTMLDivElement>(null);
+    return (
+      <div style={{ display: 'flex', height: 480 }}>
+        <div ref={column} style={{ position: 'relative', width: 'var(--sheet-width)' }} />
+        <Sheet open>
+          <SheetContent container={column}>
+            <SheetHeader>Event</SheetHeader>
+            <EventDetails />
+            <SheetFooter status="Changed: title and time">
+              <Button size="sm">Discard</Button>
+              <Button size="sm" variant="primary" keys="⌘↵">
+                Save
+              </Button>
+            </SheetFooter>
+          </SheetContent>
+        </Sheet>
+      </div>
+    );
+  },
+};
 
 /**
  * Reduced motion (the toolbar's Motion › Reduced): it appears and goes with no rise, slide or

@@ -188,6 +188,28 @@ export function SheetBody({ className, children, ...props }: SheetBodyProps) {
   );
 }
 
+export interface SheetFooterProps extends ComponentProps<'div'> {
+  /** what is unsaved, at the bar's start: "Changed: title and time". Read out as it changes */
+  status?: ReactNode;
+}
+
+/**
+ * The bar at the sheet's foot, after its body, for unsaved changes only: what changed at its start,
+ * then Discard and Save (small buttons, `Save` the primary). It stays put while the body scrolls,
+ * and is there only while something is unsaved.
+ */
+export function SheetFooter({ status, className, children, ...props }: SheetFooterProps) {
+  return (
+    // the toasts move up from it (Toast.module.css)
+    <div data-sheet-footer="" className={cn(styles.footer, className)} {...props}>
+      <span role="status" className={styles.footerStatus}>
+        {status}
+      </span>
+      {children}
+    </div>
+  );
+}
+
 export interface SheetItemTitleProps extends ComponentProps<'h2'> {
   /** an event's calendar colour, drawn as a 3px bar before the title */
   barColor?: Swatch | string;

@@ -32,6 +32,12 @@
   display: contents;
 }
 
+/* the fields ⌘↵ saves from, laid out as the body's own; and the unsaved changes' bar's place */
+.fields,
+.footer {
+  display: contents;
+}
+
 /* under the title: how soon, then Join at the line's end */
 .line {
   display: flex;

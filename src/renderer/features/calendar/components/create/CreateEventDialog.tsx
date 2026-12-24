@@ -11,7 +11,6 @@ import {
 } from '@renderer/components/ui/icons';
 import type { CalendarId } from '@common/ids';
 import { toDateString } from '@common/dates';
-import { safeExternalUrl } from '@common/safe-url';
 import type { AppSettings, Calendar, Event } from '@common/types';
 import {
   Button,
@@ -31,6 +30,7 @@ import {
 } from '@renderer/components';
 import { ipc, trpc } from '@renderer/ipc';
 import { KeyScope } from '@renderer/keyboard';
+import { meetingUrlOf } from '../../lib/meeting-url';
 import type { ModalProps } from '@renderer/app/modals';
 import type { RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
@@ -105,13 +105,6 @@ export function draftForDay(day: Date, now: Date, durationMinutes: number): Even
 export function defaultCalendar(calendars: readonly Calendar[]): Calendar | undefined {
   const local = calendars.filter((calendar) => calendar.sourceId === null);
   return local.find((calendar) => calendar.visible) ?? local[0];
-}
-
-/** A typed meeting link as a URL core can open: `meet.example.com/x` gets https. */
-export function meetingUrlOf(text: string): string | undefined | null {
-  const trimmed = text.trim();
-  if (!trimmed) return undefined;
-  return safeExternalUrl(/^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`);
 }
 
 export interface CreateEventDialogProps extends ModalProps {

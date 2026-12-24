@@ -34,6 +34,11 @@ export interface EventInputProps extends CalendarViewEventProps {
   response: EventResponse | null;
   /** the event is a series: a click's start is the expanded occurrence's */
   recurring: boolean;
+  /**
+   * drawn as its unsaved changes in the sheet have it (`withEventDraft`), so its start isn't the
+   * event's own
+   */
+  draft?: boolean;
 }
 
 /**

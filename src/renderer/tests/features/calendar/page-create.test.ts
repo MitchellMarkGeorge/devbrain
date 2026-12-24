@@ -5,8 +5,8 @@ import {
   defaultDurationMinutes,
   draftForDay,
   draftFromSelection,
-  meetingUrlOf,
 } from '@renderer/features/calendar/components/create/CreateEventDialog';
+import { meetingUrlOf } from '@renderer/features/calendar/lib/meeting-url';
 import { WORK } from '../../fixtures/calendar';
 
 // What the New event dialog starts with.

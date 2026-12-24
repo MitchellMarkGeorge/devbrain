@@ -144,6 +144,23 @@
   .bodyArea {
     flex: 1;
   }
+
+  /* unsaved changes: under the body, which scrolls above it */
+  .footer {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--border);
+    background: inherit;
+  }
+  .footerStatus {
+    flex: 1;
+    min-width: 0;
+    color: var(--muted-foreground);
+    font: var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
   /* 20px in, scrolling under the header */
   .body {
     display: flex;

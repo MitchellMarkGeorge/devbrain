@@ -1559,8 +1559,8 @@ linkedTaskId } })`), separate from the task's event or note link.
      link, description). An edit of a series' occurrence opens "Change a recurring event" with
      This event, This and following events and All events, leaving out what that change can't
      use (`editScopes`): "This event" for a new calendar or rule, "This and following" for a rule
-     core can't split. A series' description is saved when the editor loses focus, so the
-     question is asked once. After "This event" or "This and following" the sheet shows the row
+     core can't split. The changes are a draft until Save, at the sheet's foot, so the question is
+     asked once for all of them (routing.md, "Sheets"). After "This event" or "This and following" the sheet shows the row
      or series core returned. Delete asks with `useConfirm` for a one-off and the same choices
      for a series. Figma's dialogs show only This event and All events; the third choice follows
      the adapter spec.
