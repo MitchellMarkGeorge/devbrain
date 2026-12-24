@@ -26,6 +26,7 @@ import { openElectronSettingsStore } from './runtime/settings-store';
 import { loadDevBrain } from './runtime/start';
 import { configureLogging } from './runtime/logging';
 import { closeBeforeQuit, forwardSyncTriggers, holdSingleInstance } from './runtime/lifecycle';
+import { createWindowFlusher } from './runtime/flush';
 import { initialRoute, saveLastPageOnClose, type LastPages } from './runtime/last-page';
 import { createElectronDesktop } from './runtime/desktop';
 import { createMenuActions, installAppMenu } from './runtime/menu';
@@ -86,7 +87,20 @@ function loadDevelopmentEnv() {
 // where electron-log writes: the menu's Show Log File, and app.showLogFile
 const logFilePath = () => log.transports.file.getFile().path;
 
-const desktopDeps = { dialog, shell, menu: Menu, logFilePath };
+// Asks the windows to save what is typed but not yet saved, before a quit, a window closing or a
+// reload takes the page or the workspace away (runtime/flush.ts)
+const windowFlusher = createWindowFlusher<BrowserWindow>({
+  windows: () => BrowserWindow.getAllWindows(),
+  send: (win, id) => win.webContents.send(`${IPC_EVENT_PREFIX}app.flush`, { id }),
+});
+
+const desktopDeps = {
+  dialog,
+  shell,
+  menu: Menu,
+  logFilePath,
+  flushed: (id: number) => windowFlusher.flushed(id),
+};
 
 // --- DevBrain -------------------------------------------------------------
 const devBrainLog = log.scope('devbrain');
@@ -244,10 +258,23 @@ function createWindow() {
     ),
   );
   keepTrafficLights(win, process.platform);
+  // set once the window has saved what it held, when its close goes through
+  let flushedForClose = false;
   win.on('close', (event) => {
-    if (process.platform !== 'darwin' || quitting) return;
+    // a quit has asked every window already (closeBeforeQuit)
+    if (quitting || flushedForClose) return;
     event.preventDefault();
-    win.hide();
+    if (process.platform === 'darwin') {
+      // hidden, with its page as it was: nothing typed is lost
+      win.hide();
+      return;
+    }
+    // Elsewhere the window closes, and the app quits with it: the page saves what is typed first.
+    // The quit that follows finds no window to ask.
+    void windowFlusher.flush(win).then(() => {
+      flushedForClose = true;
+      if (!win.isDestroyed()) win.close();
+    });
   });
   win.on('closed', () => {
     if (mainWindow === win) mainWindow = null;
@@ -333,6 +360,11 @@ function attachMenu(devBrain: DevBrain | null) {
       dialog,
       showItemInFolder: (fullPath) => shell.showItemInFolder(fullPath),
       logFilePath,
+      // the page saves what is typed before it is loaded again
+      reload: async (win) => {
+        await windowFlusher.flush(win);
+        if (!win.isDestroyed()) win.webContents.reload();
+      },
       logger: log.scope('menu'),
     }),
   });
@@ -366,7 +398,15 @@ app.whenReady().then(async () => {
     lastPages = saveLastPageOnClose(app, devBrain);
     // Holds the quit until DevBrain has closed. A close waits for a workspace still opening, as
     // WorkspaceService queues its transitions
-    closeBeforeQuit(app, () => devBrain.close(), devBrainLog);
+    // the windows save what is typed first: a save sent once the workspace has closed finds none
+    closeBeforeQuit(
+      app,
+      async () => {
+        await windowFlusher.flush();
+        await devBrain.close();
+      },
+      devBrainLog,
+    );
     // window focus and system resume sync the workspace open at the time, if any
     forwardSyncTriggers({ app, powerMonitor }, devBrain, devBrainLog);
   }

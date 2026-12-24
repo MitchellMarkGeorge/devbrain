@@ -25,4 +25,10 @@ export const appRouter = t.router({
       z.object({ path: z.string().min(1).refine(path.isAbsolute, 'Must be an absolute path') }),
     )
     .mutation(({ ctx, input }) => ctx.desktop.showItem(input.path)),
+  // The window's answer to the `app.flush` event: it has saved what was typed but not yet saved,
+  // and those saves have been answered. Main was waiting for it before a quit, a close or a reload
+  // (runtime/flush.ts). Public: a quit can come with no workspace open.
+  flushed: publicProcedure
+    .input(z.object({ id: z.number().int().positive() }))
+    .mutation(({ ctx, input }) => ctx.desktop.flushed(input.id)),
 });
