@@ -188,6 +188,66 @@ export default tseslint.config(
     },
   },
 
+  // Main's layers depend one way: runtime -> ipc -> core -> db (CLAUDE.md, "Main layout"). Core is
+  // plain Node: what it needs from Electron is passed in (src/main/core/tests/boundary.test.ts
+  // checks the same of every specifier, dynamic imports included)
+  {
+    files: ['src/main/core/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@main/ipc', '@main/ipc/**', '@main/runtime', '@main/runtime/**'],
+              message: 'Core never imports the IPC layer or the runtime: they depend on core.',
+            },
+            {
+              group: ['electron', 'electron/*', 'electron-*'],
+              message: 'Core runs in plain Node: main passes in what it needs from Electron.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/main/ipc/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@main/db', '@main/db/**', 'drizzle-orm', 'drizzle-orm/*', 'better-sqlite3'],
+              message: 'A route calls a core service: the IPC layer never queries the database.',
+            },
+            {
+              group: ['@main/runtime', '@main/runtime/**', '**/runtime/**'],
+              message: 'The IPC layer never imports the runtime, which builds on it.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // Drizzle's row types stay in the schema: a signature elsewhere uses a type from @common/types
+  // or one core names (CLAUDE.md, "Database access")
+  {
+    files: ['src/main/**/*.ts'],
+    ignores: ['src/main/db/schema/**', 'src/main/**/tests/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'TSQualifiedName[right.name=/^\\$infer(Select|Insert)$/]',
+          message:
+            "Drizzle's row types stay in src/main/db/schema: name a type from @common/types.",
+        },
+      ],
+    },
+  },
+
   // Vite config files, and the website's Astro config (website/README.md)
   {
     files: ['vite.*.config.ts', 'scripts/**/*.{ts,mts,mjs}', 'website/*.mjs'],
