@@ -22,7 +22,7 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
 />;
 ```
 
-- **Its host.** What the editor can't do itself (`EditorHost` in `editor/types.ts`: "@" search,
+- **Its host.** What the editor can't do itself (`EditorHost` in `editor/types.ts`: "@" search and its Create note,
   opening a pill or a link, Turn into task, "/task") comes from the nearest `EditorHostProvider` (`editor/EditorHostProvider.tsx`), through React context,
   as the date formats do. The root layout (`app/Root.tsx`) holds the workspace's,
   `WorkspaceEditorHostProvider` (`shared/components`), around the dialogs as well as the pages: "@"
@@ -35,9 +35,10 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   props: `ownerId` (the item whose text it is), `newTaskOptions` (where a task made from it goes)
   and `openNewTaskDialog` (the "/task" opener). The editor calls it again only when those change.
   Turn into task needs an `ownerId`: a create dialog's description has none, as the task would be
-  made before the item it belongs in.
-- Outside a provider an editor has a bare host: "@" finds nothing, a click on a pill or a link does nothing, and there is no Turn into task or
-  "/task". Storybook wraps every story in a provider over a stand-in workspace
+  made before the item it belongs in. The "@" menu's Create note needs one too: a dialog can still
+  be cancelled, which would leave a note nothing links to.
+- Outside a provider an editor has a bare host: "@" finds nothing, a click on a pill or a link does nothing, and there is no Turn into task,
+  "/task" or Create note. Storybook wraps every story in a provider over a stand-in workspace
   (`editor/story-host.tsx`, `.storybook/preview.tsx`); the editor's tests wrap the editor in one
   with a fake host.
 - **Sizing it.** A page sizes the editor through what the editor offers, never by styling its
@@ -147,7 +148,22 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   `shared` doesn't import); without it the menu has no Task. `@` searches
   tasks, notes and events, as the `MentionMenu` shows them (a project link in a note still reads
   as a pill), leaving out the item whose text it is (`RichTextEditor`'s `ownerId`):
-  nothing mentions itself, and core ignores such a link if one is pasted in. The `/` and `@` menus
+  nothing mentions itself, and core ignores such a link if one is pasted in. Before a query the
+  `@` menu says what to type ("Type to search tasks, notes and events", or the one kind the slash
+  menu opened it for); with nothing found it stays open and says so ("Nothing matches", "No notes
+  match"). It closes, leaving the text as prose, on a space straight after the `@` ("@ noon") and on
+  a space after a query that found nothing ("@zzz "), and stays closed while that text is typed on.
+  Where the host can make a note (`EditorHost.createNote`) and notes are searched, a last row,
+  Create note “<query>”, is offered once the search has answered, under the matches or alone; the
+  first match is highlighted, so Enter makes a note only when nothing matches or the row was
+  chosen. Picking it closes the menu, makes the note through the host (the app: `notes.create`, in
+  the project the editor's `newTaskOptions` names) and puts its pill where the `@query` was
+  (`createNoteFromMention`, `suggestion/entity-menu.tsx`). As Turn into task: if the text changes
+  while the note is being made the note is kept and the text left as it is, and if making it fails
+  (a toast says so) the text stays. There a query may have spaces ("@New idea"), so a space
+  doesn't close the menu after one that found nothing: Escape or a press outside does. A create
+  dialog's description has no such row (no `ownerId`), nor do "Link to task" and "Mention event".
+  The `/` and `@` menus
   are drawn in a `SuggestionPopup` (`suggestion.tsx`), a Base UI popover like every other popup in
   the app: in the body, at `--z-overlay`, so above any dialog or sheet the editor is in (a menu
   under a modal dialog's backdrop could not be clicked, and a click there would close the dialog).

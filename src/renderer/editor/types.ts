@@ -76,6 +76,10 @@ export interface EditorHost {
   // linked in place of the selected text; null when it couldn't (the host says why). Without it
   // the toolbar has no Turn into task.
   createTask?: (title: string) => Promise<EditorEntity | null>;
+  // the "@" menu's Create note: makes a note with this title and gives it back to be linked where
+  // the "@query" was typed; null when it couldn't (the host says why). Without it the menu has no
+  // Create note row.
+  createNote?: (title: string) => Promise<EditorEntity | null>;
   // the slash menu's Task: opens the app's New task dialog, its title filled in with the line's
   // text when there is some. The task is only made, not linked in the text. Without it the slash
   // menu has no Task.

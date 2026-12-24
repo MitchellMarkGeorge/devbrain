@@ -30,8 +30,11 @@ export interface SuggestionMenuHandle {
 }
 
 export interface SuggestionGroup<Item> {
+  /** names the group, and is drawn above its items */
   label: string;
   items: Item[];
+  /** names the group only: no label is drawn (a last row of its own, as "Create note") */
+  hideLabel?: boolean;
 }
 
 export interface SuggestionMenuProps<Item> extends Omit<
@@ -47,6 +50,11 @@ export interface SuggestionMenuProps<Item> extends Omit<
   handleRef?: Ref<SuggestionMenuHandle>;
   /** shown when no group has items */
   empty?: ReactNode;
+  /**
+   * Quiet text above the items, while there are some: what the list can't say itself ("Nothing
+   * matches" over a row that creates one). A `status`, outside the listbox.
+   */
+  note?: ReactNode;
   /** the first item highlighted at first, while it isn't controlled; the first item by default */
   defaultHighlighted?: string;
   /**
@@ -88,6 +96,7 @@ export function SuggestionMenu<Item>({
   onSelect,
   handleRef,
   empty = 'No results',
+  note,
   defaultHighlighted,
   highlighted: controlled,
   onHighlightedChange,
@@ -140,6 +149,11 @@ export function SuggestionMenu<Item>({
     // the menu's surface; its items scroll in a ScrollArea, whose scrollbar is drawn over the
     // edge, so a long list takes no width for one
     <div className={cn(menuStyles.popup, styles.menu, className)}>
+      {note != null && visible.length > 0 && (
+        <div role="status" className={styles.note}>
+          {note}
+        </div>
+      )}
       <ScrollArea
         className={styles.scroll}
         viewportRef={list}
@@ -165,9 +179,11 @@ export function SuggestionMenu<Item>({
             {/* a line between the groups, drawn only: a listbox holds options and groups alone */}
             {groupIndex > 0 && <div aria-hidden className={menuStyles.separator} />}
             <div role="group" aria-label={group.label}>
-              <div className={menuStyles.label} aria-hidden>
-                {group.label}
-              </div>
+              {!group.hideLabel && (
+                <div className={menuStyles.label} aria-hidden>
+                  {group.label}
+                </div>
+              )}
               {group.items.map((item) => {
                 const key = getKey(item);
                 const on = key === current;

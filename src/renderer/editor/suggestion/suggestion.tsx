@@ -26,6 +26,10 @@ export interface MenuProps<T> {
   items: T[];
   // the query `items` were found for: the one an empty list's "No results" is about
   itemsQuery: string;
+  // the trigger character and the query, where they are in the text now
+  range: Range;
+  // closes the menu and leaves the text as typed; it stays closed while the same "@…" is typed on
+  close: () => void;
   onSelect: (item: T) => void;
   handleRef: Ref<SuggestionMenuHandle>;
   // the list's id and the callback for its highlighted item, which the editor's element names
@@ -42,6 +46,10 @@ export interface MenuSource<T> {
   items: (query: string, editor: Editor) => T[] | Promise<T[]>;
   select: (editor: Editor, range: Range, item: T) => void;
   render: (props: MenuProps<T>) => ReactElement;
+  // Whether what is typed has stopped being a query, each time the query or its items change: the
+  // menu then closes and the text is left as prose ("@ noon", or a space after a query that found
+  // nothing).
+  dismiss?: (state: Pick<MenuProps<T>, 'editor' | 'query' | 'items' | 'itemsQuery'>) => boolean;
   onExit?: (editor: Editor) => void;
 }
 
@@ -111,9 +119,23 @@ export function createSuggestionMenu<T>(source: MenuSource<T>) {
             // keystroke, so the menu keeps the last items until the new ones arrive.
             let found = { query: '', items: [] as T[] };
 
+            const close = (editor: Editor) => {
+              if (!editor.isDestroyed) exitSuggestion(editor.view, pluginKey);
+            };
+
             const viewProps = (props: SuggestionProps<T, T>): MenuViewProps<T> => {
               if (!props.loading) found = { query: props.query, items: props.items };
+              const state = {
+                editor: props.editor,
+                query: props.query,
+                items: found.items,
+                itemsQuery: found.query,
+              };
+              // after the plugin's own update, which this runs inside
+              if (source.dismiss?.(state)) queueMicrotask(() => close(props.editor));
               return {
+                range: props.range,
+                close: () => close(props.editor),
                 query: props.query,
                 items: found.items,
                 itemsQuery: found.query,
@@ -127,6 +149,8 @@ export function createSuggestionMenu<T>(source: MenuSource<T>) {
 
             return {
               onStart(props) {
+                // a menu opened anew starts with nothing found, not what the last one showed
+                found = { query: '', items: [] };
                 // drawn in the editor's React tree; SuggestionPopup puts it on the page
                 renderer = new ReactRenderer(MenuView, {
                   editor: props.editor,

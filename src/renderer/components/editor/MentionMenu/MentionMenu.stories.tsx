@@ -102,3 +102,29 @@ export const Meetings: Story = {
     ],
   },
 };
+
+const NONE = [
+  { label: 'Tasks', items: [] },
+  { label: 'Notes', items: [] },
+  { label: 'Events', items: [] },
+];
+
+/** "@": before anything is typed, what to type */
+export const Hint: Story = {
+  args: { groups: NONE, empty: 'Type to search tasks, notes and events' },
+};
+
+/** "@pkce" where a note can be made: Create note is the last row, and the first match is highlighted */
+export const CreateNote: Story = {
+  args: { createNote: 'pkce' },
+};
+
+/** "@New idea": nothing matches, so Create note is the only row, and Enter makes the note */
+export const NothingMatches: Story = {
+  args: { groups: NONE, createNote: 'New idea' },
+};
+
+/** "@zzz" where no note can be made (a create dialog's description): the quiet text alone */
+export const NothingMatchesWithoutCreate: Story = {
+  args: { groups: NONE },
+};
