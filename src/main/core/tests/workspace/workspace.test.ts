@@ -217,6 +217,27 @@ describe('Workspace.close', () => {
     // better-sqlite3 silently no-ops on double-close
     await expect(workspace.close()).resolves.toBeUndefined();
   });
+
+  // a save writes the note's file, then its row: closing between the two left the file ahead of
+  // the row and of search, for good
+  it('waits for a note content save in flight, so the row and search match the file', async () => {
+    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const note = await workspace.notes.createNote({ title: 'Plan', content: 'old' });
+
+    const saving = workspace.notes.updateNoteContent(note.id, 'written in flight');
+    const closing = workspace.close();
+    await expect(saving).resolves.toMatchObject({ id: note.id });
+    await closing;
+
+    const reopened = await Workspace.open(makeInfo(tmpDir), OPTIONS);
+    try {
+      expect(await reopened.notes.readContent(note.id)).toBe('written in flight');
+      expect(reopened.notes.getById(note.id).preview).toBe('written in flight');
+      expect(reopened.search.search({ query: 'flight', entityType: [] })).toHaveLength(1);
+    } finally {
+      await reopened.close();
+    }
+  });
 });
 
 describe('Workspace — WAL', () => {
