@@ -14,7 +14,7 @@ import {
 } from '../lib/releases';
 
 const latest = await getLatestRelease();
-const order: Platform[] = ['mac-arm64', 'mac-x64', 'windows', 'linux'];
+const order: Platform[] = ['mac-arm64', 'mac-x64', 'windows', 'linux', 'linux-deb'];
 const installers = latest
   ? order.flatMap((platform) => latest.installers.filter((i) => i.platform === platform))
   : [];
@@ -24,6 +24,7 @@ const ICON: Record<Platform, Glyph> = {
   'mac-x64': Laptop,
   windows: Monitor,
   linux: Terminal,
+  'linux-deb': Terminal,
 };
 ---
 
@@ -103,7 +104,8 @@ const ICON: Record<Platform, Glyph> = {
               <h2>Every file</h2>
               <p class="muted">
                 Every installer is also on the{' '}
-                <a href={latest.url}>GitHub release</a>.
+                <a href={latest.url}>GitHub release</a>, with its checksum. Once installed,
+                DevBrain keeps itself up to date.
               </p>
             </article>
           </div>
@@ -151,7 +153,8 @@ const ICON: Record<Platform, Glyph> = {
   if (list && platform) {
     const matches = [...list.querySelectorAll<HTMLElement>(`[data-platform^="${platform}"]`)];
     list.prepend(...matches);
-    // a Mac can't tell the page which chip it has, so both Mac installers stay ordinary cards
+    // a Mac can't tell the page which chip it has, nor Linux which package it takes, so where
+    // there are two installers both stay ordinary cards
     if (matches.length === 1) matches[0].classList.add('featured');
   }
 </script>

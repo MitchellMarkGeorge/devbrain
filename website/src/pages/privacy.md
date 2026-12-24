@@ -2,13 +2,14 @@
 layout: ../components/LegalPage.astro
 title: Privacy policy
 description: 'What DevBrain and this website do with your information, which is very little: your work stays on your computer, and nothing is sent to us.'
-updated: December 8, 2026
+updated: December 24, 2026
 ---
 
 > **In short:** DevBrain runs on your computer and keeps your work there. There is no DevBrain
 > account and no DevBrain server, and the app sends us nothing: no analytics, no usage data, no crash
-> reports. When you connect Linear or Google Calendar, the app talks to them directly from your
-> computer, and what it reads stays on your computer.
+> reports. It asks GitHub whether there's a new version, which you can turn off. When you connect
+> Linear or Google Calendar, the app talks to them directly from your computer, and what it reads
+> stays on your computer.
 
 This policy covers the DevBrain desktop app and this website, devbrainapp.dev. DevBrain is made
 by Mitchell Mark-George ("we", "us"). Questions about it go to
@@ -30,9 +31,33 @@ position of its window in its own application data folder, which holds nothing e
 
 - It has no account and no sign-up.
 - It sends no analytics, telemetry, usage statistics or crash reports.
-- It doesn't check for updates in the background or contact any DevBrain server: there isn't one.
+- It doesn't contact any DevBrain server: there isn't one.
 - It doesn't load images or other content from the internet inside your notes or synced items, so
   nobody learns when you read them. Links open in your browser when you click them.
+
+### Updates
+
+DevBrain looks for a new version when it opens and every few hours while it's open, and downloads
+it when there is one. It asks GitHub, where DevBrain's releases are published, directly from your
+computer (`github.com` and GitHub's download servers).
+
+- The request names the file DevBrain wants and nothing else: no account, nothing about your work,
+  and nothing that identifies you, your computer or your copy of DevBrain.
+- As with any request, GitHub sees your IP address, and handles it under
+  [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
+  We don't receive it. All we can see is GitHub's count of how many times each file was downloaded.
+- DevBrain checks the download against the release before installing it.
+
+To stop this, turn off **Update automatically** in Settings › Preferences. DevBrain then only looks
+when you choose **Check for updates**. The Linux `.deb` only tells you a new version is out; it
+doesn't download it.
+
+### Spell checking
+
+On Windows and Linux, DevBrain's spell checker downloads a dictionary for your language from
+Google's servers the first time it's needed. The request names the language and nothing you've
+typed: your spelling is checked on your computer. On macOS, DevBrain uses the system's own spell
+checker and downloads nothing.
 
 ### Linear
 

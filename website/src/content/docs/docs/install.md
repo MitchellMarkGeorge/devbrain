@@ -26,8 +26,16 @@ To uninstall it, use **Settings › Apps**.
 
 ## Linux
 
-DevBrain is an AppImage: one file that runs on most x64 distributions with glibc 2.34 or later,
-such as Ubuntu 22.04, Debian 12, Fedora 35 and their later releases.
+DevBrain runs on x64 distributions with glibc 2.34 or later, such as Ubuntu 22.04, Debian 12,
+Fedora 35 and their later releases. There are two downloads.
+
+**The `.deb`**, for Debian, Ubuntu and their relatives. It adds DevBrain to your applications menu:
+
+```bash
+sudo apt install ./DevBrain-*-amd64.deb
+```
+
+**The AppImage**, one file that runs on most distributions and updates itself:
 
 ```bash
 chmod +x DevBrain-*-x86_64.AppImage
@@ -36,8 +44,8 @@ chmod +x DevBrain-*-x86_64.AppImage
 
 :::note
 On Ubuntu 24.04 and later, the system restricts the user namespaces Chromium's sandbox needs, so
-DevBrain starts without the operating system's sandbox around its window. The app's own
-protections (no Node.js in the page, strict isolation) still apply.
+the AppImage starts without the operating system's sandbox around its window. The app's own
+protections (no Node.js in the page, strict isolation) still apply. The `.deb` keeps the sandbox.
 :::
 
 ## Where your data lives
@@ -48,8 +56,27 @@ folder for each [workspace](/docs/workspaces/). Uninstalling DevBrain leaves it 
 
 ## Updating
 
-DevBrain doesn't update itself yet. To update, download the new version and install it over the
-old one; your workspaces are kept and updated for the new version when they open.
+DevBrain keeps itself up to date. It looks for a new version when it opens and every few hours,
+downloads it, and tells you when it's ready. **Restart** installs it; so does the next time you
+quit. Your workspaces are kept, and updated for the new version when they open.
+
+- To look now, choose **Check for updates** in [Settings › Preferences](/docs/settings/#preferences),
+  or **Check for Updates…** in the menu.
+- To stop DevBrain looking by itself, turn off **Update automatically** there.
+- The Linux `.deb` doesn't install updates itself. It tells you when a new version is out;
+  download it and install it over the old one.
+
+You can always install a new version by hand, over the old one, from the
+[download page](/download/).
 
 A workspace opened by a newer DevBrain can't be opened by an older one, so you can't go back a
-version once a workspace has been updated.
+version once a workspace has been updated. A release's notes say when it updates your workspaces.
+
+## Checking a download
+
+Every release lists the SHA-256 of each file in `SHA256SUMS.txt`, on its GitHub release. To check
+a download against it:
+
+```bash
+sha256sum --check --ignore-missing SHA256SUMS.txt   # macOS: shasum -a 256 --check --ignore-missing
+```
