@@ -341,14 +341,26 @@ function EventSheetBody({
           id,
           originalStart: start && originalStartParam(start),
         });
-        if (now.id !== event.id) {
+        if (now.id !== event.id && now.id !== event.seriesId) {
           // a new series opens on its first occurrence (an all-day one's first day)
           eventDraft.settle(at(now.id, now.recurrenceRule ? originalStartOf(now) : undefined));
-        } else if (scope === 'all' && target.occurrenceStart && draft?.timing) {
-          // the occurrence shown moved with the series: an all-day one to the day it moved to
-          const { start, allDay } = draft.timing;
-          eventDraft.settle(at(event.id, allDay ? toDateString(start) : start));
+        } else if (now.id === event.id && scope !== 'this' && target.occurrenceStart) {
+          // The series itself changed ("All events", or "This and following" from its first
+          // meeting, which core writes on the series), so it may no longer meet at the time the
+          // sheet names, and the sheet would say the meeting is unscheduled.
+          if (draft?.timing) {
+            // the occurrence shown moved with the series: an all-day one to the day it moved to
+            const { start, allDay } = draft.timing;
+            eventDraft.settle(at(event.id, allDay ? toDateString(start) : start));
+          } else if (draft?.recurrenceRule !== undefined) {
+            // it repeats another way: its next meeting, as a series opened with none named
+            eventDraft.settle(at(event.id));
+          } else {
+            eventDraft.settle();
+          }
         } else {
+          // the event's own row, which stays what the sheet shows (a meeting edited on its own,
+          // whose series "All events" changed)
           eventDraft.settle();
         }
       },
