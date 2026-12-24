@@ -34,7 +34,7 @@ import { withListDetails } from '../tasks/details';
 import { withNoteListDetails } from '../notes/details';
 import { withProjectListDetails } from '../projects/details';
 import { overridesBetween, withEventDetails } from '../events/service';
-import { linkedMeetings, meetingsIn } from '../events/meetings';
+import { linkedMeetings, meetingsIn, withoutLinked } from '../events/meetings';
 import type { EventRow } from '../events/model';
 import { meetingRange } from '@common/occurrences';
 
@@ -171,16 +171,15 @@ export class SearchService {
           .flatMap((row) => meetingsIn(row, range))
           .sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
         if (!linked) return [event.id, { meetings: inRange }];
-        const meetings = inRange.filter(
-          ({ originalStart }) => !linked.has(event.id, originalStart),
-        );
+        const taken = linked.get(event.id) ?? [];
+        const meetings = withoutLinked(inRange, taken);
         return [
           event.id,
           {
             meetings,
             excludedMeetings: {
               inRange: meetings.length < inRange.length,
-              originalStarts: linked.startsOf(event.id),
+              originalStarts: taken,
             },
           },
         ];

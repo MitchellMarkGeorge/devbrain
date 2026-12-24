@@ -1,7 +1,7 @@
 import type { EventId } from '@common/ids';
 import { notes } from '@main/db/schema/notes';
 import { and, inArray, isNull } from 'drizzle-orm';
-import { originalStartKey } from '@common/original-starts';
+import { sameOriginalStart } from '@common/original-starts';
 import { occurrencesBetween } from '@common/recurrence';
 import type {
   DayRange,
@@ -36,36 +36,15 @@ export function refEventId(event: Pick<Event, 'id' | 'seriesId'>): EventId {
   return event.seriesId ?? event.id;
 }
 
-/** The meetings linked from what a list leaves out, by event. */
-export class LinkedMeetings {
-  private readonly starts = new Map<EventId, Map<string, OriginalStart>>();
-
-  constructor(refs: readonly EventRef[]) {
-    for (const { eventId, originalStart } of refs) {
-      const starts = this.starts.get(eventId) ?? new Map<string, OriginalStart>();
-      starts.set(originalStartKey(originalStart), originalStart);
-      this.starts.set(eventId, starts);
-    }
-  }
-
-  has(eventId: EventId, originalStart: OriginalStart): boolean {
-    return this.starts.get(eventId)?.has(originalStartKey(originalStart)) ?? false;
-  }
-
-  startsOf(eventId: EventId): OriginalStart[] {
-    return [...(this.starts.get(eventId)?.values() ?? [])];
-  }
-}
-
 /**
- * Which meetings of these events (`refEventId`) any of `sources` links to, a note in the trash not
- * counting.
+ * The original starts of the meetings of these events (`refEventId`) that any of `sources` links to,
+ * by event, a note in the trash not counting. An event with none has no entry.
  */
 export function linkedMeetings(
   db: Db,
   eventIds: EventId[],
   sources: readonly SearchLinkSource[],
-): LinkedMeetings {
+): Map<EventId, OriginalStart[]> {
   const refsFrom = {
     note: () =>
       db
@@ -78,7 +57,20 @@ export function linkedMeetings(
         .all()
         .flatMap((row) => refOf(row) ?? []),
   } satisfies Record<SearchLinkSource, () => EventRef[]>;
-  return new LinkedMeetings(eventIds.length ? sources.flatMap((kind) => refsFrom[kind]()) : []);
+  const linked = new Map<EventId, OriginalStart[]>();
+  if (eventIds.length === 0) return linked;
+  for (const { eventId, originalStart } of sources.flatMap((kind) => refsFrom[kind]())) {
+    linked.set(eventId, [...(linked.get(eventId) ?? []), originalStart]);
+  }
+  return linked;
+}
+
+/** `meetings` less those whose original start is one of `linked`. */
+export function withoutLinked(meetings: Meeting[], linked: OriginalStart[] = []): Meeting[] {
+  if (linked.length === 0) return meetings;
+  return meetings.filter(
+    ({ originalStart }) => !linked.some((start) => sameOriginalStart(start, originalStart)),
+  );
 }
 
 /**
@@ -93,9 +85,7 @@ export function withMeetings(
 ): EventMeetings[] {
   const linked = linkedMeetings(db, [...new Set(events.map(refEventId))], linkedFrom);
   return events.flatMap((event) => {
-    const meetings = meetingsIn(event, range).filter(
-      ({ originalStart }) => !linked.has(refEventId(event), originalStart),
-    );
+    const meetings = withoutLinked(meetingsIn(event, range), linked.get(refEventId(event)));
     return meetings.length > 0 ? [{ event, meetings }] : [];
   });
 }
