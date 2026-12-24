@@ -270,6 +270,8 @@ export function useTaskActions(): TaskActions {
         setFavorite(tasks, !tasks.every((task) => task.favoritedAt));
       },
       trash(tasks) {
+        // a synced task is its provider's to remove: said at once, not after the confirmation
+        if (!editable(tasks)) return Promise.resolve(false);
         return moveToTrash(tasks.map(({ id, title }) => ({ id, title })));
       },
     };
