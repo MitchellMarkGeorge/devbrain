@@ -12,12 +12,13 @@ import { mergeProps } from '@base-ui/react/merge-props';
 import { Collapsible } from '@base-ui/react/collapsible';
 import { AnimatePresence, m, useIsPresent } from 'motion/react';
 import { DURATION, EASE } from '@renderer/styles/tokens';
-import { Add, ChevronRight, Meeting } from '../../ui/icons';
+import { Add, ChevronRight, Close, Meeting } from '../../ui/icons';
 import { Button } from '../../ui/Button';
 import { cn } from '../../lib/cn';
 import { ColourBar } from '../../ui/ColourBar';
 import { useWorkspaceShell } from '../WorkspaceShell/context';
 import { Icon, renderIcon, type IconSource } from '../../ui/Icon';
+import { IconButton } from '../../ui/IconButton';
 import { Kbd } from '../../ui/Kbd';
 import { ScrollArea } from '../../ui/ScrollArea';
 import { Tooltip } from '../../ui/Tooltip';
@@ -358,12 +359,12 @@ export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(funct
 });
 
 export interface SidebarFooterProps extends ComponentPropsWithoutRef<'div'> {
-  /** the one card the slot above the footer's row ever holds: a `SidebarUpNext` */
+  /** the one card the slot above the footer's row ever holds: a `SidebarUpNext`, or else a `SidebarUpdate` */
   card?: ReactNode;
 }
 
 /**
- * The bottom of the sidebar: a card while there is one (`card`: the meeting about to start), then
+ * The bottom of the sidebar: a card while there is one (`card`: the meeting about to start, or an update ready to install), then
  * one row: `SidebarFooterActions` at its start, then the sync line (`SyncStatus`, only while a sync
  * needs attention) taking the room they leave. The actions never move as the line comes and goes.
  */
@@ -373,18 +374,82 @@ export const SidebarFooter = forwardRef<HTMLDivElement, SidebarFooterProps>(func
 ) {
   return (
     <div ref={ref} className={cn(styles.footer, className)} {...props}>
-      {/* the card rises in and sinks away (SidebarUpNext): pass it, keyed by what it shows, or nothing */}
+      {/* the card rises in and sinks away (SidebarCard): pass it, keyed by what it shows, or nothing */}
       <AnimatePresence>{card}</AnimatePresence>
       <div className={styles.footerRow}>{children}</div>
     </div>
   );
 });
 
-export interface SidebarUpNextProps extends Omit<
+/** A div's props, less the handlers Motion's own take the names of. */
+type MotionDivProps = Omit<
   ComponentPropsWithoutRef<'div'>,
-  // Motion's own handlers take these names
   'title' | 'color' | 'onDrag' | 'onDragStart' | 'onDragEnd' | 'onAnimationStart'
-> {
+>;
+
+// what the card rises from and sinks back to: 6px down, faded; the exit a third quicker
+const CARD_HIDDEN = { opacity: 0, y: 6 };
+const CARD_ENTER = { duration: DURATION['duration-medium'], ease: EASE['ease-surface'] };
+const CARD_EXIT = { duration: DURATION['duration-fast'], ease: EASE['ease-out'] };
+
+/**
+ * The surface and motion of the one card above the footer (`SidebarUpNext`, `SidebarUpdate`): a
+ * raised card that rises in as it appears, and sinks away a third quicker as it goes.
+ */
+const SidebarCard = forwardRef<HTMLDivElement, MotionDivProps>(function SidebarCard(
+  { className, ...props },
+  ref,
+) {
+  // while it sinks away it is inert: out of the accessibility tree and giving up focus, so its
+  // button can't be pressed once what it was for has gone
+  const present = useIsPresent();
+  const element = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    if (element.current) element.current.inert = !present;
+  }, [present]);
+  return (
+    <m.div
+      ref={(node: HTMLDivElement | null) => {
+        element.current = node;
+        if (typeof ref === 'function') ref(node);
+        else if (ref) ref.current = node;
+      }}
+      className={cn(styles.card, className)}
+      initial={CARD_HIDDEN}
+      animate={{ opacity: 1, y: 0, transition: CARD_ENTER }}
+      exit={{ ...CARD_HIDDEN, transition: CARD_EXIT }}
+      {...props}
+    />
+  );
+});
+
+/** A card's title over its second line: pressing them opens what the card is about. */
+function SidebarCardText({
+  title,
+  onOpen,
+  children,
+}: {
+  title: string;
+  onOpen?: () => void;
+  children: ReactNode;
+}) {
+  const shell = useWorkspaceShell();
+  return (
+    <button
+      type="button"
+      className={styles.cardText}
+      onClick={() => {
+        onOpen?.();
+        if (shell.inDrawer) shell.closeDrawer();
+      }}
+    >
+      <span className={styles.cardTitle}>{title}</span>
+      {children}
+    </button>
+  );
+}
+
+export interface SidebarUpNextProps extends MotionDivProps {
   /** the meeting's title */
   title: string;
   /** when, as the user reads it: "in 8 min · 9:30" */
@@ -398,59 +463,74 @@ export interface SidebarUpNextProps extends Omit<
 }
 
 /**
- * The meeting about to start, the one card above the footer (`SidebarFooter`'s `card`): a raised
+ * The meeting about to start, the card above the footer (`SidebarFooter`'s `card`): a raised
  * card drawn as the page's cards are (the control surface's hover fill, its edge and drop), with
  * the event's colour bar, its title, when ("in 8m · 9:30 AM", amber: the card only shows within
  * the hour, when a meeting's countdown is) and Join (a default sm `Button`, as
  * Home's meeting rows have). It rises in as it appears, and sinks away a third quicker as it goes
  * (Motion, as React drops it: keep it in an `AnimatePresence`, as `SidebarFooter`'s `card` is).
  */
-// what the card rises from and sinks back to: 6px down, faded; the exit a third quicker
-const UP_NEXT_HIDDEN = { opacity: 0, y: 6 };
-const UP_NEXT_ENTER = { duration: DURATION['duration-medium'], ease: EASE['ease-surface'] };
-const UP_NEXT_EXIT = { duration: DURATION['duration-fast'], ease: EASE['ease-out'] };
-
 export const SidebarUpNext = forwardRef<HTMLDivElement, SidebarUpNextProps>(function SidebarUpNext(
-  { title, when, color, onOpen, onJoin, className, ...props },
+  { title, when, color, onOpen, onJoin, ...props },
   ref,
 ) {
-  const shell = useWorkspaceShell();
-  // while it sinks away it is inert: out of the accessibility tree and giving up focus, so Join
-  // can't be pressed on a meeting that has started
-  const present = useIsPresent();
-  const element = useRef<HTMLDivElement | null>(null);
-  useLayoutEffect(() => {
-    if (element.current) element.current.inert = !present;
-  }, [present]);
   return (
-    <m.div
-      ref={(node: HTMLDivElement | null) => {
-        element.current = node;
-        if (typeof ref === 'function') ref(node);
-        else if (ref) ref.current = node;
-      }}
-      className={cn(styles.upNext, className)}
-      initial={UP_NEXT_HIDDEN}
-      animate={{ opacity: 1, y: 0, transition: UP_NEXT_ENTER }}
-      exit={{ ...UP_NEXT_HIDDEN, transition: UP_NEXT_EXIT }}
-      {...props}
-    >
+    <SidebarCard ref={ref} {...props}>
       <span className={styles.upNextBar} style={{ background: cssColor(color) }} />
-      <button
-        type="button"
-        className={styles.upNextText}
-        onClick={() => {
-          onOpen?.();
-          if (shell.inDrawer) shell.closeDrawer();
-        }}
-      >
-        <span className={styles.upNextTitle}>{title}</span>
+      <SidebarCardText title={title} onOpen={onOpen}>
         <span className={styles.upNextWhen}>{when}</span>
-      </button>
+      </SidebarCardText>
       <Button size="sm" icon={Meeting} onClick={onJoin}>
         Join
       </Button>
-    </m.div>
+    </SidebarCard>
+  );
+});
+
+export interface SidebarUpdateProps extends MotionDivProps {
+  /** the version waiting to be installed: "1.3.0" */
+  version: string;
+  /** DevBrain is closing to install it: Restart can't be pressed again, and the × goes */
+  restarting?: boolean;
+  /** pressing the card (its title and version): open the update in Settings */
+  onOpen?: () => void;
+  /** Restart: quit, install and open again */
+  onRestart?: () => void;
+  /** ×: put the card away for this version; it still installs when DevBrain quits */
+  onDismiss?: () => void;
+}
+
+/**
+ * A new version downloaded and waiting for a restart, in the meeting card's place above the footer
+ * (`SidebarFooter`'s `card`, where a meeting about to start goes first): "Update ready" over its
+ * version, Restart and a ×. It shows only once nothing is left to wait for, never while checking or
+ * downloading, and rises and sinks as the meeting card does.
+ */
+export const SidebarUpdate = forwardRef<HTMLDivElement, SidebarUpdateProps>(function SidebarUpdate(
+  { version, restarting, onOpen, onRestart, onDismiss, ...props },
+  ref,
+) {
+  return (
+    <SidebarCard ref={ref} {...props}>
+      <SidebarCardText title={restarting ? 'Restarting…' : 'Update ready'} onOpen={onOpen}>
+        <span className={styles.updateVersion}>Version {version}</span>
+      </SidebarCardText>
+      <div className={styles.updateActions}>
+        <Button size="sm" disabled={restarting} onClick={onRestart}>
+          Restart
+        </Button>
+        {!restarting && (
+          <IconButton
+            size="sm"
+            tone="muted"
+            icon={Close}
+            label="Dismiss"
+            tooltipSide="top"
+            onClick={onDismiss}
+          />
+        )}
+      </div>
+    </SidebarCard>
   );
 });
 

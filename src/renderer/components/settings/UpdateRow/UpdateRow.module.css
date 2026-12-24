@@ -1,0 +1,20 @@
+/* Settings' updates row. See docs/design-system/components/UpdateRow.md */
+@layer components {
+  /* the download's bar and how far it is, where the button was */
+  .progress {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .bar {
+    width: 120px;
+  }
+  /* as wide as "100%", so the bar holds still as the figure grows */
+  .percent {
+    min-width: 4ch;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+}

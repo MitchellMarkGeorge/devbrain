@@ -93,6 +93,10 @@ export interface DemoSidebarProps {
   sync?: SyncState;
   /** open the workspace menu (the switcher screen) */
   workspaceMenuOpen?: boolean;
+  /** the card above the footer's row: a `SidebarUpNext` or a `SidebarUpdate` */
+  card?: ReactNode;
+  /** one more action after the footer's Help */
+  footerAction?: ReactNode;
 }
 
 /** The sample workspace at the sidebar's top, as the app draws it, opening the workspace menu. */
@@ -108,7 +112,14 @@ export function DemoWorkspace({ menuOpen }: { menuOpen?: boolean }) {
  * The sidebar as the app draws it, for every screen: the workspace at its top, the six pages
  * (Focus with how many tasks are in focus, Calendar with the next meeting's time), Favorites, then Recents.
  */
-export function DemoSidebar({ active, empty, sync, workspaceMenuOpen }: DemoSidebarProps) {
+export function DemoSidebar({
+  active,
+  empty,
+  sync,
+  workspaceMenuOpen,
+  card,
+  footerAction,
+}: DemoSidebarProps) {
   return (
     <Sidebar
       header={
@@ -167,7 +178,7 @@ export function DemoSidebar({ active, empty, sync, workspaceMenuOpen }: DemoSide
           </>
         )}
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter card={card}>
         <SidebarFooterActions>
           <SidebarAction icon={Trash} label="Trash" tooltipSide="top" active={active === 'Trash'} />
           <SidebarAction
@@ -177,6 +188,7 @@ export function DemoSidebar({ active, empty, sync, workspaceMenuOpen }: DemoSide
             active={active === 'Settings'}
           />
           <SidebarAction icon={Help} label="Help" shortcut="?" tooltipSide="top" />
+          {footerAction}
         </SidebarFooterActions>
         {sync && <SyncStatus state={sync} retryAt="9:15 AM" onRetry={() => {}} />}
       </SidebarFooter>

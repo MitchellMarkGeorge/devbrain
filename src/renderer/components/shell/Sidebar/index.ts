@@ -11,11 +11,13 @@ export {
   SidebarHint,
   SidebarItem,
   SidebarMenu,
+  SidebarUpdate,
   SidebarUpNext,
   type SidebarActionProps,
   type SidebarFooterProps,
   type SidebarGroupProps,
   type SidebarItemProps,
   type SidebarProps,
+  type SidebarUpdateProps,
   type SidebarUpNextProps,
 } from './Sidebar';

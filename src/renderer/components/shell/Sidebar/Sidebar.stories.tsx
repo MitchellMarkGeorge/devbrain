@@ -16,6 +16,7 @@ import {
 import { DemoSettingsSidebar, DemoWorkspace } from '../../screens/Shell/AppFrame';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { SyncStatus, type SyncState } from '../SyncStatus';
+import { Button } from '../../ui/Button';
 import { TooltipProvider } from '../../ui/Tooltip';
 import {
   Sidebar,
@@ -27,6 +28,7 @@ import {
   SidebarHeader,
   SidebarHint,
   SidebarItem,
+  SidebarUpdate,
   SidebarUpNext,
 } from './Sidebar';
 
@@ -70,6 +72,8 @@ interface FullSidebarProps {
   nextAt?: string;
   /** a meeting starting within 15 minutes: the card above the footer */
   meeting?: boolean;
+  /** a new version downloaded: its card, when no meeting takes the slot */
+  update?: 'ready' | 'restarting';
   /** nothing opened yet: Recents says what it will hold */
   fresh?: boolean;
   sync?: SyncState;
@@ -85,9 +89,11 @@ function FullSidebar({
   inFocus = 3,
   nextAt = '2:30 PM',
   meeting,
+  update,
   fresh,
   sync,
 }: FullSidebarProps) {
+  const [dismissed, setDismissed] = useState(false);
   const meta: Partial<Record<Page, { value: ReactNode; label?: string }>> = {
     Focus: { value: inFocus, label: `${inFocus} tasks in focus` },
     Calendar: { value: meeting ? '9:30 AM' : nextAt },
@@ -146,7 +152,23 @@ function FullSidebar({
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter
-        card={meeting && <SidebarUpNext {...MEETING} onOpen={() => {}} onJoin={() => {}} />}
+        card={
+          meeting ? (
+            <SidebarUpNext key="meeting" {...MEETING} onOpen={() => {}} onJoin={() => {}} />
+          ) : (
+            update &&
+            !dismissed && (
+              <SidebarUpdate
+                key="update"
+                version="1.3.0"
+                restarting={update === 'restarting'}
+                onOpen={() => {}}
+                onRestart={() => {}}
+                onDismiss={() => setDismissed(true)}
+              />
+            )
+          )
+        }
       >
         <SidebarFooterActions>
           <SidebarAction icon={Trash} label="Trash" tooltipSide="top" />
@@ -184,6 +206,45 @@ export const MeetingSoonDark: Story = {
   name: 'A meeting about to start (dark)',
   render: () => <FullSidebar meeting />,
   globals: { theme: 'dark' },
+};
+
+/** A new version is downloaded: Restart installs it now, × puts the card away until the next version. */
+export const UpdateReady: Story = {
+  name: 'An update ready',
+  render: () => <FullSidebar update="ready" />,
+};
+
+export const UpdateReadyDark: Story = {
+  name: 'An update ready (dark)',
+  render: () => <FullSidebar update="ready" />,
+  globals: { theme: 'dark' },
+};
+
+/** Restart pressed: DevBrain closes its workspace before it quits, which can take a moment. */
+export const UpdateRestarting: Story = {
+  name: 'An update, restarting',
+  render: () => <FullSidebar update="restarting" />,
+};
+
+/**
+ * A meeting and an update at once: the slot holds one card, and the meeting takes it. The update
+ * card shows once the meeting has started; press the button to start it.
+ */
+export const MeetingOverUpdate: Story = {
+  name: 'A meeting before an update',
+  render: function MeetingThenUpdate() {
+    const [meeting, setMeeting] = useState(true);
+    return (
+      <>
+        <FullSidebar meeting={meeting} update="ready" />
+        <div style={{ padding: 24 }}>
+          <Button onClick={() => setMeeting((on) => !on)}>
+            {meeting ? 'Start the meeting' : 'Bring the meeting back'}
+          </Button>
+        </div>
+      </>
+    );
+  },
 };
 
 /**

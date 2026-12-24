@@ -368,11 +368,11 @@
   }
 
   /*
-   * The meeting about to start: a raised card, drawn as the page's cards are (the control
+   * The one card above the row, the meeting about to start or an update ready: raised, drawn as the page's cards are (the control
    * surface's hover fill, its edge and drop) so it reads the same in both themes. It rises 6px as
-   * it appears and sinks back as it goes (Motion, in SidebarUpNext; only a fade under reduced motion)
+   * it appears and sinks back as it goes (Motion, in SidebarCard; only a fade under reduced motion)
    */
-  .upNext {
+  .card {
     display: flex;
     align-items: center;
     gap: var(--space-2-5);
@@ -389,8 +389,8 @@
     width: 3px;
     border-radius: var(--radius-xs);
   }
-  /* the title and when: pressing them opens the event */
-  .upNextText {
+  /* the title and when: pressing them opens the event (or the update in Settings) */
+  .cardText {
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -402,11 +402,11 @@
     text-align: left;
     cursor: pointer;
   }
-  .upNextText:focus-visible {
+  .cardText:focus-visible {
     outline: none;
     box-shadow: 0 0 0 2px var(--focus-ring);
   }
-  .upNextTitle {
+  .cardTitle {
     overflow: hidden;
     color: var(--foreground-strong);
     font: var(--font-weight-medium) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
@@ -417,5 +417,23 @@
   .upNextWhen {
     color: var(--date-today);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+  }
+  /* a version waiting for a restart: nothing is urgent, so no colour */
+  .updateVersion {
+    overflow: hidden;
+    color: var(--muted-foreground);
+    font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .updateActions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-0-5);
+  }
+  /* the ×, after Restart, has its own room around its glyph */
+  .updateActions > :nth-child(2) {
+    margin-right: calc(-1 * var(--space-1));
   }
 }
