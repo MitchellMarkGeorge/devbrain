@@ -31,6 +31,7 @@ export interface TaskRef {
   status?: TaskStatus;
   priority?: TaskPriority;
   dueDate?: DateString | null;
+  startDate?: DateString | null;
   projectId?: ProjectId | null;
 }
 
@@ -77,7 +78,7 @@ interface UndoPlan {
  * The writes that put `field` back on each task as it was, or null when a task doesn't carry it
  * (then the change can't be undone).
  */
-function restoreOf<Field extends 'status' | 'priority' | 'dueDate' | 'projectId'>(
+function restoreOf<Field extends 'status' | 'priority' | 'dueDate' | 'startDate' | 'projectId'>(
   tasks: readonly TaskRef[],
   field: Field,
   write: (id: TaskId, value: NonNullable<TaskRef[Field]> | null) => Promise<unknown>,
@@ -225,8 +226,20 @@ export function useTaskActions(): TaskActions {
       setStartDate(task, date) {
         if (!editable([task])) return;
         const startDate = date && toDateString(date);
-        write([task], { startDate }, 'Couldn’t change the start date', () =>
-          ipc.tasks.update.mutate({ id: task.id, startDate }),
+        write(
+          [task],
+          { startDate },
+          'Couldn’t change the start date',
+          () => ipc.tasks.update.mutate({ id: task.id, startDate }),
+          true,
+          // undone as a due date is: both changed in the dates' picker, ⌘Z put back only the due
+          // date, and left the new start
+          plan(
+            startDate ? 'Start date changed' : 'Start date cleared',
+            restoreOf([task], 'startDate', (id, value) =>
+              ipc.tasks.update.mutate({ id, startDate: value as DateString | null }),
+            ),
+          ),
         );
       },
       setProject(tasks, projectId) {
