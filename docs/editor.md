@@ -124,10 +124,10 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   Escape closes it alone. Open goes through `EditorHost.onOpenUrl` with an address
   `safeExternalUrl` accepts, as ⌘/Ctrl-click does. A read-only editor shows the card on pointing,
   with Open and Copy only, and still opens a link on a plain click.
-- A click that opens something selects nothing (`extensions/editor-host.ts`): ProseMirror would
-  select the pill clicked, or on ⌘/Ctrl-click the whole paragraph around the link, and leave it
-  drawn selected (a focus ring, an outline) behind what the click opened. The arrow keys still
-  select a pill.
+- A click selects no node it wasn't aimed at (`extensions/editor-host.ts`): ProseMirror would
+  select the pill clicked, or on ⌘/Ctrl-click the whole block clicked in (the paragraph around a
+  link, or around any text), and leave it drawn selected (a focus ring, an outline).
+  ⌘/Ctrl-click places the caret, as a plain click does. The arrow keys still select a pill.
 - Turn into task
   (`turn-into-task.ts`) makes a task titled with the selected text and puts a link to it, its
   pill, where the text was: `[Ship the notes](devbrain://task/tsk_…)`. It shows for a selection

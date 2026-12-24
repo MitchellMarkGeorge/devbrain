@@ -292,7 +292,7 @@ describe('RichTextEditor', () => {
     expect(onOpenUrl).toHaveBeenCalledWith('https://example.com/docs');
   });
 
-  it('selects nothing on a click that opens a pill or a link, so neither is left outlined', () => {
+  it('selects no node on a click on a pill or a ⌘/Ctrl-click, so nothing is left outlined', () => {
     render({
       initialValue: 'See [Fix login](devbrain://task/tsk_1) and [docs](https://example.com/docs)',
     });
@@ -317,9 +317,10 @@ describe('RichTextEditor', () => {
       view.someProp('handleClick', (handle) => handle(view, 1, click(init, target))) ?? false;
     expect(handleClick({ metaKey: true }, link)).toBe(true);
     expect(handleClick({ ctrlKey: true }, link)).toBe(true);
-    // a plain click on a link places the caret, and ⌘-click on other text is ProseMirror's
+    // ⌘/Ctrl-click on any other text doesn't select its paragraph either
+    expect(handleClick({ metaKey: true }, container.querySelector('p')!)).toBe(true);
+    // a plain click is ProseMirror's own: it places the caret
     expect(handleClick({}, link)).toBe(false);
-    expect(handleClick({ metaKey: true }, container.querySelector('p')!)).toBe(false);
   });
 
   it('opens the design system\'s slash menu on "/", without Task, and runs the picked command', async () => {
