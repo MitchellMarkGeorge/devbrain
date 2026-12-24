@@ -16,7 +16,7 @@ import {
 import { ipc, trpc } from '@renderer/ipc';
 import { NotFoundPage } from '@renderer/shared/components/NotFoundPage';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
-import { goBack } from '@renderer/shared/lib/go-back';
+import { goBack, stepsBackOffPage } from '@renderer/shared/lib/go-back';
 import { useHistoryPosition } from '@renderer/shared/hooks/use-history-position';
 import { useRecordView } from '@renderer/shared/hooks/use-record-view';
 import { TrashedActions, TrashedStatus } from '@renderer/shared/components/Trashed';
@@ -123,7 +123,9 @@ function NotePageContent({ note }: { note: NoteListItem }) {
   // the note is going (to the trash, or for good): back where it was opened from, or to Notes;
   // resolves once that page is drawn
   function leave(): Promise<void> {
-    if (canGoBack) return goBack(router);
+    // past this page's own entries (a sheet shown and closed beside it), which would show it again
+    const steps = canGoBack ? stepsBackOffPage() : 0;
+    if (steps > 0) return goBack(router, steps);
     return navigate({ to: '/app/$workspaceId/notes', params: { workspaceId }, replace: true });
   }
 

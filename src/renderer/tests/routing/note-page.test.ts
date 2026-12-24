@@ -439,6 +439,24 @@ describe('the note page', () => {
     expect(main.callsTo('archive.archiveNote').map((call) => call.input)).toEqual([{ id: NOTE }]);
   });
 
+  it('leaves for the page before the note, past the entries of a sheet shown beside it', async () => {
+    const { app } = notePage();
+    await eventually(() => expect(app.text()).toContain('The implicit flow leaks tokens.'));
+    // from the tasks, to the note, where a task's sheet was shown and closed
+    await app.router.navigate({ href: `/app/${WORK}/tasks` });
+    await app.router.navigate({ href: `/app/${WORK}/notes/${NOTE}` });
+    await app.router.navigate({ href: `/app/${WORK}/notes/${NOTE}?sheet=tsk_pkce` });
+    await app.router.navigate({ href: `/app/${WORK}/notes/${NOTE}` });
+    await eventually(() => expect(app.text()).toContain('The implicit flow leaks tokens.'));
+    click(document.querySelector('[aria-label="More actions"]'));
+    await eventually(() =>
+      expect(byText(document.body, '[role="menuitem"]', 'Move to trash')).not.toBeNull(),
+    );
+    click(byText(document.body, '[role="menuitem"]', 'Move to trash'));
+    // not one step back, which is the note again with the sheet open
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks`));
+  });
+
   it('moves the note to the trash with ⌘⌫, the key its Move to trash shows', async () => {
     const { main, app } = notePage();
     await eventually(() => expect(app.text()).toContain('The implicit flow leaks tokens.'));
