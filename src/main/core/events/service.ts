@@ -284,14 +284,11 @@ export class EventService {
       }
       // the event is its first occurrence now, whose own row goes
       const first = firstOccurrenceStart(existing);
-      const ownRow = tx
-        .delete(events)
-        .where(and(eq(events.seriesId, id), eq(events.originalStartAt, first)))
-        .returning({ id: events.id })
-        .all()
-        .map((deleted) => deleted.id);
+      const own = deleteOverrideAt(tx, id, first);
+      const ownRow = own.ids;
       // its other occurrences, and their links
       const removed = removeOccurrences(tx, id, (at) => !sameOriginalStart(at, first));
+      addLinkChanges(removed.links, own.links);
       tx.delete(eventExceptions).where(eq(eventExceptions.seriesId, id)).run();
       // and, once nothing else names the series, its first occurrence's links name it by its start
       addLinkChanges(
@@ -414,14 +411,10 @@ export class EventService {
           .onConflictDoNothing()
           .run();
         // the occurrence asked for goes, linked or not, and what links to it, as for a one-off
-        const deletedIds = tx
-          .delete(events)
-          .where(and(eq(events.seriesId, series.id), eq(events.originalStartAt, at)))
-          .returning({ id: events.id })
-          .all()
-          .map((row) => row.id);
+        const own = deleteOverrideAt(tx, series.id, at);
         const links = clearRef(tx, { eventId: series.id, originalStart: at });
-        return { ...noOccurrencesRemoved(), deletedIds, links };
+        addLinkChanges(links, own.links);
+        return { ...noOccurrencesRemoved(), deletedIds: own.ids, links };
       }
       tx.update(events).set({ recurrenceRule: endingRule }).where(eq(events.id, series.id)).run();
       const removed = removeOccurrences(
@@ -594,17 +587,14 @@ export class EventService {
 
       if (rule === null) {
         // the one-off is the occurrence at `at`, which its links name, and that override goes
+        const own = deleteOverrideAt(tx, series.id, at);
+        const ownRow = own.ids;
         const links = moveRefs(
           tx,
           { eventId: series.id, originalStart: at },
           { eventId: startingId, originalStart: at },
         );
-        const ownRow = tx
-          .delete(events)
-          .where(and(eq(events.seriesId, series.id), eq(events.originalStartAt, at)))
-          .returning({ id: events.id })
-          .all()
-          .map((row) => row.id);
+        addLinkChanges(links, own.links);
         const removed = removeOccurrences(
           tx,
           series.id,
@@ -1287,6 +1277,37 @@ function startTimeOf(timing: Timing): Date {
 function checkTimeZone(value: string): string {
   if (!isTimeZone(value)) throw new InvalidInputError(`Not an IANA time zone: ${value}`);
   return value;
+}
+
+/**
+ * Deletes the changed occurrence of `seriesId` at `at` (its own row), if it has one. A link names
+ * an occurrence by its series and start, but one can name the row itself (left by an older
+ * database, or a note that could not move to a start another note held): it is moved to the series
+ * and start first, or cleared where that is taken. Deleting the row under it would null the link's
+ * event alone, which the link's CHECK refuses, failing the whole write. Returns the rows deleted
+ * and the links changed.
+ */
+function deleteOverrideAt(
+  tx: Db,
+  seriesId: EventId,
+  at: OriginalStart,
+): { ids: EventId[]; links: LinkChanges } {
+  const ids = tx
+    .select({ id: events.id })
+    .from(events)
+    .where(and(eq(events.seriesId, seriesId), eq(events.originalStartAt, at)))
+    .all()
+    .map((row) => row.id);
+  const links = noLinkChanges();
+  for (const id of ids) {
+    addLinkChanges(
+      links,
+      moveRefs(tx, { eventId: id, originalStart: at }, { eventId: seriesId, originalStart: at }),
+    );
+  }
+  addLinkChanges(links, clearRefs(tx, ids));
+  if (ids.length > 0) tx.delete(events).where(inArray(events.id, ids)).run();
+  return { ids, links };
 }
 
 // `at` without its milliseconds; throws InvalidInputError for a time outside the years 0000-9999

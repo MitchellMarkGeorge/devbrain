@@ -12,6 +12,7 @@ import {
   integrations,
 } from '@main/db/schema/integrations';
 import { calendars } from '@main/db/schema/calendars';
+import { notes as notesTable } from '@main/db/schema/notes';
 import { eventExceptions, events as eventsTable } from '@main/db/schema/events';
 import { createDb } from '../utils';
 import type { OriginalStart } from '@common/types';
@@ -1562,6 +1563,30 @@ describe('SyncWriter events — a detached series', () => {
 });
 
 describe('SyncWriter events — removal', () => {
+  // A link normally names an occurrence by its series and start. One that names the changed
+  // occurrence's own row can be left by an older database, or when the occurrence's note could not
+  // move to a start another note held. The row's delete then nulls only the link's event, which
+  // the link's CHECK refuses: the page failed, and again on every run after it.
+  it('discards a changed occurrence a note names by its own row', async () => {
+    const series = seriesItem();
+    const moved = occurrenceOf(series, OCCURRENCE_2);
+    writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved] }));
+    const note = await notes.createNote({ title: 'On the row' });
+    db.update(notesTable)
+      .set({ linkedEventId: eventIdOf(moved.externalId), linkedEventOriginalStart: OCCURRENCE_2 })
+      .where(eq(notesTable.id, note.id))
+      .run();
+
+    // Google drops the override with a change to its series
+    writer.applyEventPage(sourceId, calendarId, page({ cancelledIds: [moved.externalId] }));
+
+    expect(linkOf(moved.externalId)).toBeUndefined();
+    expect(notes.getById(note.id)).toMatchObject({
+      linkedEventId: null,
+      linkedEventOriginalStart: null,
+    });
+  });
+
   it('deletes a cancelled event nothing links to, and drops it from search', () => {
     const item = event({ title: 'Lunch' });
     writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));

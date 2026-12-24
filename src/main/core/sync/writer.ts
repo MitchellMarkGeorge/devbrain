@@ -78,6 +78,7 @@ import {
 import { keepsTask } from './presence';
 import {
   addLinkChanges,
+  clearRefs,
   firstOccurrenceStart,
   isLinked,
   linkedStarts,
@@ -1266,6 +1267,9 @@ class PageWrite {
     if (discarded.size === 0) return externalIds;
     const eventIds = [...discarded.values()];
     for (const batch of chunks(eventIds)) {
+      // A link that names the row itself, not its series and start, is cleared first: the delete
+      // would null its event alone, which the link's CHECK refuses, failing the page for good
+      this.linksMoved(clearRefs(this.tx, batch));
       // the link cascades with the row
       this.tx.delete(events).where(inArray(events.id, batch)).run();
     }
