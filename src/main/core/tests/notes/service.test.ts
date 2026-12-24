@@ -528,6 +528,36 @@ describe('NoteService — list row details', () => {
 });
 
 describe('NoteService — updateNote', () => {
+  // the file says what the note is called to whatever else reads it
+  it("rewrites the title in the file's front matter, leaving the body as it is", async () => {
+    const note = await notesService.createNote({ title: 'Old', content: 'body\n\n- [ ] item' });
+
+    notesService.updateNote(note.id, { title: 'New' });
+    await notesService.whenIdle();
+
+    expect(await readNoteFile(notesFilePath(workspacePath, note.id))).toEqual({
+      id: note.id,
+      title: 'New',
+      content: 'body\n\n- [ ] item',
+    });
+  });
+
+  it('keeps the last title in the file through renames and a content save in flight', async () => {
+    const note = await notesService.createNote({ title: 'Old', content: 'body' });
+
+    // the save read the old title before its file write
+    const save = notesService.updateNoteContent(note.id, 'body 2');
+    notesService.updateNote(note.id, { title: 'Newer' });
+    notesService.updateNote(note.id, { title: 'Newest' });
+    await save;
+    await notesService.whenIdle();
+
+    expect(await readNoteFile(notesFilePath(workspacePath, note.id))).toMatchObject({
+      title: 'Newest',
+      content: 'body 2',
+    });
+  });
+
   it('updates the title', async () => {
     const note = await notesService.createNote({ title: 'Old title' });
     const updated = notesService.updateNote(note.id, { title: 'New title' });
