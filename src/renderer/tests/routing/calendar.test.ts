@@ -1362,7 +1362,9 @@ describe('the calendar page', () => {
     field()!.dispatchEvent(new Event('input', { bubbles: true }));
     await eventually(() => expect(main.callsTo('search.search')).toHaveLength(1));
     // core leaves out the linked ones, before the limit
-    expect(main.callsTo('search.search')[0].input).toMatchObject({ unlinked: true });
+    expect(main.callsTo('search.search')[0].input).toMatchObject({
+      exclude: { linksTo: ['event', 'task'] },
+    });
     await eventually(() => {
       const rows = [...document.querySelectorAll('[role^="menuitem"]')].map((r) => r.textContent);
       expect(rows).toEqual(['Free note']);

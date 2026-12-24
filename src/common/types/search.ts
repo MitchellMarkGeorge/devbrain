@@ -31,6 +31,29 @@ export type SearchResult<Type extends SearchEntityType = SearchEntityType> = {
   };
 }[Type];
 
+// What an item found can link to: a note to an event or a task, a task to an event or a note.
+export const SEARCH_LINK_TARGETS = ['event', 'task', 'note'] as const;
+export type SearchLinkTarget = (typeof SEARCH_LINK_TARGETS)[number];
+
+// What an item found can be linked from. Tasks link to notes and events too: add 'task' when a
+// search needs to leave those out.
+export const SEARCH_LINK_SOURCES = ['note'] as const;
+export type SearchLinkSource = (typeof SEARCH_LINK_SOURCES)[number];
+
+/**
+ * The matches a search leaves out by their links, in either direction, before its limit cuts them,
+ * so a picker still gets a full list of what it can offer. A kind that doesn't apply to an item's
+ * type (an event links to nothing) leaves it in.
+ */
+export interface SearchExclude {
+  // the items that link to any of these
+  linksTo?: SearchLinkTarget[];
+  // The items any of these link to, a note in the trash not counting. An event is left out only
+  // when it is a single instance (a one-off, or an override found on its own): a series is one match
+  // for all its occurrences, and some may have no link (`notes.linkedMeetings` says which do).
+  linkedFrom?: SearchLinkSource[];
+}
+
 // How many entries match a query, of each type: every match, not only the ones a search's limit
 // returns. ⌘K's type filter shows them.
 export type SearchCounts = Record<SearchEntityType, number>;
