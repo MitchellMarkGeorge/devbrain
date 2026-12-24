@@ -14,7 +14,7 @@ import { TaskService } from '../../tasks/service';
 import { type Note, ProjectStatus, TaskStatus } from '@common/types';
 import { AlreadyArchivedError, NotArchivedError, NotFoundError } from '../../shared/errors';
 import { fileExists } from '../../local/utils';
-import { readNoteFile } from '../../local/notes';
+import { MalformedNoteFileError, readNoteFile } from '../../local/notes';
 import { notes as notesTable } from '@main/db/schema/notes';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { projects as projectsTable } from '@main/db/schema/projects';
@@ -642,6 +642,15 @@ describe('NoteService — updateNote', () => {
     expect(() => notesService.updateNote(generateId('note'), { title: 'Ghost' })).toThrow(
       NotFoundError,
     );
+  });
+});
+
+describe('NoteService — a note whose file is gone', () => {
+  it('reads as a malformed note file, not a raw file system error', async () => {
+    const note = await notesService.createNote({ title: 'Note', content: 'body' });
+    await fs.rm(notesFilePath(workspacePath, note.id));
+
+    await expect(notesService.readContent(note.id)).rejects.toThrow(MalformedNoteFileError);
   });
 });
 

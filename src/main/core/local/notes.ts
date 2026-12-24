@@ -5,6 +5,7 @@ import path from 'node:path';
 import { z } from 'zod';
 import { extractFrontmatter, serializeFrontmatter } from './frontmatter';
 import { CoreError } from '../shared/errors';
+import { isNotFound } from './utils';
 
 export type NoteFileFrontmatter = {
   id: NoteId;
@@ -63,7 +64,12 @@ export async function updateNoteFile(
 
 export async function readNoteFile(filePath: string): Promise<NoteFileData> {
   // read a note file and validate the font matter
-  const raw = await fs.readFile(filePath, 'utf8');
+  const raw = await fs.readFile(filePath, 'utf8').catch((error: unknown) => {
+    // a file that is gone is this error too, as its message says: a raw ENOENT reached the
+    // renderer as "Something went wrong"
+    if (isNotFound(error)) throw new MalformedNoteFileError(filePath, error);
+    throw error;
+  });
   const { data: attrs, content: body } = extractFrontmatter<NoteFileFrontmatter>(raw);
 
   const result = noteFrontmatterSchema.safeParse(attrs);
