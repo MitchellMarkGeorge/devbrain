@@ -1,7 +1,7 @@
 import type { BrowserWindow, Dialog, MessageBoxOptions } from 'electron';
 import type { DevBrain, Workspace } from '@main/core';
 import { CoreError } from '@main/core/shared/errors';
-import type { AppEventName, AppEvents } from '@common/events';
+import type { AppEventName, AppEvents } from '@common/ipc/app-events';
 import type { Desktop } from '../ipc/desktop';
 import { MenuActions } from './menu-template';
 

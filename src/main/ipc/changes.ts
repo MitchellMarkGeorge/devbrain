@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import type { ChangedEntity } from '@common/changes';
+import type { ChangedEntity } from '@common/ipc/changes';
 import type { WorkspaceId } from '@common/ids';
-import type { AppEventName, AppEvents } from '@common/events';
+import type { AppEventName, AppEvents } from '@common/ipc/app-events';
 import type { DevBrain, Workspace } from '@main/core';
 import type { IntegrationChange } from '@main/core/integrations/service';
 import {

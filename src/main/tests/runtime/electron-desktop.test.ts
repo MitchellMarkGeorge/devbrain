@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { BrowserWindow } from 'electron';
-import { createElectronDesktop } from '@main/runtime/desktop';
+import { createElectronDesktop } from '@main/runtime/electron-desktop';
 
 // The desktop over Electron's shell and dialog, with fakes of both.
 

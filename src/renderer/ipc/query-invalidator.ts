@@ -1,7 +1,7 @@
 import type { Query, QueryClient } from '@tanstack/react-query';
 import type { inferRouterInputs } from '@trpc/server';
-import type { ChangedEntity } from '@common/changes';
-import type { AppEvents } from '@common/events';
+import type { ChangedEntity } from '@common/ipc/changes';
+import type { AppEvents } from '@common/ipc/app-events';
 import type { WorkspaceId } from '@common/ids';
 import type { AppRouter } from '@main/ipc/router';
 import type { EventClient } from './events';

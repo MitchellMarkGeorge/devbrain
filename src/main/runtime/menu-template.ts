@@ -1,5 +1,5 @@
 import type { MenuItemConstructorOptions } from 'electron';
-import type { MenuCommandId, MenuPage } from '@common/events';
+import type { MenuCommandId, MenuPage } from '@common/ipc/app-events';
 
 // The menu bar as an Electron template: what it lists for the platform and the open workspace.
 // What its items do is menu-actions.ts; menu.ts installs it and keeps it in step.

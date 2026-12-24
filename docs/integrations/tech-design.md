@@ -1081,12 +1081,12 @@ Most work is new code. Changes to existing files are small but touch every entit
 | `core/settings/schema.ts`                                     | No change. Integration state is per workspace, not global settings                                                                                                                                         |
 | `src/main/index.ts`                                           | Pass `safeStorage`, `fetch` and `shell.openExternal` into core; forward window focus and `powerMonitor` resume to the scheduler; attach the IPC router and the `ChangeTracker`, which forwards sync events |
 | `src/preload/index.ts`                                        | Expose the generic IPC bridge, with an event subscription                                                                                                                                                  |
-| `src/common/ipc`, `src/common/events.ts`                      | The shared IPC contract (request, envelope, error codes) and the push events, imported by main, preload and renderer                                                                                       |
+| `src/common/ipc`, `src/common/ipc/app-events.ts`              | The shared IPC contract (request, envelope, error codes) and the push events, imported by main, preload and renderer                                                                                       |
 | `.env.template`                                               | `DEV_LINEAR_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `LINEAR_CLIENT_ID`                                                                                                                       |
 
 **IPC.** Built as the typed tRPC layer described in `docs/ipc/design.md`. The integration operations are routes in `src/main/ipc/routers`: `integrations` (`list`, `get`, `connect`, `reconnect`, `cancelConnect`, `setEnabled`, `previewDisconnect`, `disconnect`, `keptCopies`, `reattachKept`, `keepKeptLocal`), `sources` (`setEnabled`), `calendars` (`list`, `setVisible`, `setSelected`), `sync` (`now`, `status`), and `tasks.detach` and `tasks.reattach`. Each returns what the core service returns, which never holds credentials.
 
-Main pushes the events in `AppEvents` (`src/common/events.ts`). Each is a delta carrying ids, not a snapshot; the renderer refetches what it shows:
+Main pushes the events in `AppEvents` (`src/common/ipc/app-events.ts`). Each is a delta carrying ids, not a snapshot; the renderer refetches what it shows:
 
 - `db.changes`: the entity types changed outside a mutation's response, such as by a sync page.
 - `sync.progress`: `sourceId`, `phase` and `itemsApplied`, after each committed page.

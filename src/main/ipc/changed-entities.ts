@@ -1,5 +1,5 @@
-import type { ChangedEntity } from '@common/changes';
-import type { AppEvents } from '@common/events';
+import type { ChangedEntity } from '@common/ipc/changes';
+import type { AppEvents } from '@common/ipc/app-events';
 import type { ArchiveChange } from '@main/core/archive/service';
 import type { EventChange } from '@main/core/events/service';
 import type { FavoriteChange } from '@main/core/favorites/service';
@@ -11,7 +11,7 @@ import type { ProjectChange } from '@main/core/projects/service';
 import type { TaskChange } from '@main/core/tasks/service';
 import type { SyncProgress } from '@main/core/sync/types';
 
-// Core's changes as the entities the renderer refetches for (ChangedEntity, @common/changes). A new
+// Core's changes as the entities the renderer refetches for (ChangedEntity, @common/ipc/changes). A new
 // core change type gets its mapping here; ChangeTracker (changes.ts) subscribes it.
 
 // a committed page as the status UI shows it: how far the run has got, not what it wrote

@@ -4,7 +4,7 @@ import type { IpcMainInvokeEvent } from 'electron';
 import { ipcMain } from 'electron';
 import { TRPCError } from '@trpc/server';
 import { IpcError } from '@main/ipc/errors';
-import type { ChangedEntity } from '@common/changes';
+import type { ChangedEntity } from '@common/ipc/changes';
 import type { IpcResult } from '@common/ipc/types';
 import { RateLimitError } from '@main/core/shared/errors';
 import type { ChangeTracker } from '@main/ipc/changes';

@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { createTRPCClient } from '@trpc/client';
 import { createTRPCOptionsProxy } from '@trpc/tanstack-react-query';
-import type { AppEvents } from '@common/events';
+import type { AppEvents } from '@common/ipc/app-events';
 import type { AppRouter } from '@main/ipc/router';
 import { createEventClient } from './events';
 import { createQueryInvalidator } from './query-invalidator';

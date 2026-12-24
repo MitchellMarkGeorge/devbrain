@@ -9,7 +9,7 @@ export interface EventClient<TEvents> {
   ): () => void;
 }
 
-// The push events main sends (AppEvents in src/common/events.ts), typed by name.
+// The push events main sends (AppEvents in src/common/ipc/app-events.ts), typed by name.
 export function createEventClient<TEvents>(
   options: { bridge?: IpcBridge } = {},
 ): EventClient<TEvents> {
