@@ -6,8 +6,8 @@ import type { AppEventName, AppEvents } from '@common/events';
 import type { IpcResult } from '@common/ipc/types';
 import type { DevBrain, Workspace } from '@main/core';
 import { DEFAULT_CALENDAR_ID } from '@main/db/schema/constants';
+import { ChangeTracker } from '@main/ipc/changes';
 import {
-  ChangeTracker,
   entityOfFavoriteChange,
   entitiesOfArchiveChange,
   entitiesOfEventChange,
@@ -17,7 +17,7 @@ import {
   entitiesOfProjectChange,
   entitiesOfTaskChange,
   entitiesOfTaskLinkChange,
-} from '@main/ipc/changes';
+} from '@main/ipc/changed-entities';
 import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
 import { t } from '@main/ipc/trpc';
