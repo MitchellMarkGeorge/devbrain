@@ -1377,6 +1377,36 @@ INSERT INTO no_such_table VALUES (1);`,
       copyFile.mockRestore();
     }
   });
+
+  // the next open takes a new backup, of the migrated database this time
+  it('keeps the backup a failed restore left, through the opens that follow', async () => {
+    useExtraMigration(
+      '0099_dangling',
+      `INSERT INTO tasks (id, title, project_id) VALUES ('tsk_dangling', 'Dangling', 'prj_missing');`,
+    );
+    const copyFile = vi.spyOn(fs, 'copyFile').mockRejectedValueOnce(new Error('disk full'));
+    let first: WorkspaceMigrationError;
+    try {
+      first = await openFailure();
+    } finally {
+      copyFile.mockRestore();
+    }
+    const kept = first.backupPath!;
+    expect(path.basename(kept)).toMatch(/^db\.sqlite\.backup\.unrestored-\d+$/);
+    const holdsTheMigration = (file: string) => {
+      const sqlite = new Database(file, { readonly: true });
+      try {
+        return sqlite.prepare(`SELECT 1 FROM tasks WHERE id = 'tsk_dangling'`).get() !== undefined;
+      } finally {
+        sqlite.close();
+      }
+    };
+
+    // the user tries again
+    await openFailure();
+
+    expect(holdsTheMigration(kept)).toBe(false);
+  });
 });
 
 function issue() {

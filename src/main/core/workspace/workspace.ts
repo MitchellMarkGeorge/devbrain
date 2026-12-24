@@ -366,9 +366,18 @@ export class Workspace {
       await fs.rm(`${dbPath}-shm`, { force: true });
       await fs.copyFile(backupPath, dbPath);
     } catch (restoreError) {
+      // The backup is now the only copy of the database as it was, and the next open writes a new
+      // backup over it, of the migrated database. Moved aside, it stays.
+      let keptAt = backupPath;
+      try {
+        keptAt = `${backupPath}.unrestored-${Date.now()}`;
+        await fs.rename(backupPath, keptAt);
+      } catch {
+        keptAt = backupPath;
+      }
       return new WorkspaceMigrationError(
-        `${error.message}, and restoring the backup at ${backupPath} failed`,
-        { ...details, cause: restoreError },
+        `${error.message}, and restoring the backup at ${keptAt} failed`,
+        { ...details, backupPath: keptAt, cause: restoreError },
       );
     }
     return new WorkspaceMigrationError(
