@@ -401,6 +401,25 @@ describe('RichTextEditor', () => {
     expect(editor.getMarkdown()).toBe('- [ ] Call Ana about the launch');
   });
 
+  it('leaves the "@" menu closed when the caret is put after an "@" already in the text', async () => {
+    const searchEntities = vi.fn(async () => []);
+    render({ initialValue: 'cc @maria about the budget\n\nsecond', searchEntities });
+    await act(async () => {
+      // a click at the end of the line, then the arrow keys along it
+      editor.chain().focus().setTextSelection(27).run();
+      editor.commands.setTextSelection(20);
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    });
+    expect(searchEntities).not.toHaveBeenCalled();
+    expect(document.querySelector('[aria-label="Mention"]')).toBeNull();
+    // typed there, it opens
+    await act(async () => {
+      editor.chain().focus().setTextSelection(27).insertContent(' @bud').run();
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    });
+    expect(searchEntities).toHaveBeenLastCalledWith('bud', ['task', 'note', 'event']);
+  });
+
   it('searches tasks, notes and events on "@" and inserts the pick as an entity link', async () => {
     const searchEntities = vi.fn(async () => [
       { type: 'task' as const, id: 'tsk_1', title: 'Fix login', status: TaskStatus.IN_PROGRESS },
