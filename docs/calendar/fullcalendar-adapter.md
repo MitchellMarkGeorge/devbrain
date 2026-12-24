@@ -123,6 +123,7 @@ Time scheduled for a task (a time block: `time_blocks`, `TimeBlockService`, the 
   - **Timed stays timed**: an event can't go between the hours and the all-day row (`dropAllowed`), as that would change what it is, which the sheet does.
   - **A synced event** doesn't move (`editable: false`).
   - **Undo**: each saved move goes on the undo stack, "Moved “Standup”", with the same scope (`undoEventMove`): a one-off or an occurrence's row back to its old timing, a series back by as much, and its weekdays with it.
+  - **An event being edited in the sheet** (one with unsaved changes, drawn on the grid as they have it, `withEventDraft`): a drag changes its draft's timing and saves nothing; Save in the sheet does, with the rest.
   - **The sheet follows**: an event shown in the sheet when it is dragged stays shown at its new place (its occurrence row, or the series' occurrence at its new start).
 
 ## Example

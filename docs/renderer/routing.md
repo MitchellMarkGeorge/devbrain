@@ -275,6 +275,20 @@ item you are working in); a list opens an item's page, as Back returns to it.
   opened (a click, a link, a reopened last page), and nothing about it is kept in the history's
   state (a note just created in a sheet is remembered by the hook, to put the caret in it). The one exception is deleting the item shown for good (an event, or a task or note in the
   trash from its Delete forever): its entry is replaced, since there is nothing to return to.
+  Saving an event whose changes moved it to another item (an occurrence's own row, a new series,
+  the occurrence's new start) replaces its entry too, as the old one may name a time it no longer
+  has.
+- **An event's changes are a draft until Save.** An event is a commitment at a time, and one of a
+  series asks which occurrences a change is for, so its sheet saves explicitly, where a task or a
+  note saves as it is changed. `useSheet` holds the draft (`eventDraft`; its logic is
+  `features/calendar/lib/event-draft.ts`): the sheet edits it and shows Discard and Save at its
+  foot (`SheetFooter`), the calendar draws it on the grid (`withEventDraft`; dragging the event
+  there changes the draft), and Save writes it as one edit, asking about a series once. Its one
+  `useBlocker` asks "Discard your changes?" before any navigation that takes the event out of the
+  sheet: another item, ×, Esc, Back, another page or workspace. One that keeps it (another week)
+  asks nothing. A change of workspace made outside the window isn't held (`ignoreBlocker` in
+  `followOutsideChanges`), and quitting the app doesn't ask: closing the window with a draft in it
+  loses the draft on Windows and Linux (on macOS the window is only hidden).
 - **The page's other params are the page's.** A filter or another week keeps the sheet; the
   toolbar's own rule (replace) or the calendar's (push) applies, and the sheet closes the same way
   after.
@@ -389,7 +403,7 @@ when one fails after an upgrade, revisit the part of the design that names it.
 | A search change that runs a route's loader again (`loaderDeps`) keeps the page on its old search until it is done, and doesn't mount it again; past `pendingMs` the route's pending component replaces it | Partly (without a pending component) | A sheet drawn whole: `primeSheet` in the page's `loadPage`, which the page waits for                                   |
 | With no `pendingComponent` (and no default), a slow navigation keeps the old page up as it was, and a first load draws nothing until its loaders finish                                                   | No                                   | A page never needs a pending page: its loader is done within `PAGE_LOAD_WAIT_MS`, and the old page stays up until then |
 | A preload's location has no history index (`__TSR_index`)                                                                                                                                                 | No                                   | Nothing yet: don't read the history index in a preload                                                                 |
-| Memory history runs no blockers on Back and Forward                                                                                                                                                       | No                                   | Nothing yet: test a navigation blocker with hash history, not memory history                                           |
+| Memory history runs no blockers on Back and Forward                                                                                                                                                       | No                                   | `useSheet`'s blocker: Back is tested in `e2e/flows/event-editing.spec.ts`                                              |
 | Scroll restoration names an element by its DOM path, or by its `data-scroll-restoration-id`                                                                                                               | No                                   | Naming the task lists apart (`TaskListFrame`)                                                                          |
 | It copies the last key's positions to a key with none, but not to `scrollToTopSelectors`'s elements                                                                                                       | No                                   | A page first shown never at the last one's place                                                                       |
 | It restores what it saved for a key (`getScrollRestorationKey`) before scrolling `scrollToTopSelectors`'s to the top                                                                                      | No                                   | A page gone back to by any way being where it was left                                                                 |

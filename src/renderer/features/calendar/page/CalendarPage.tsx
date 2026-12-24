@@ -45,6 +45,7 @@ import {
 } from '../components/header/CalendarHeader';
 import { ToSchedule } from '../components/schedule/ToSchedule';
 import { CalendarItemCard, type CardTarget } from '../components/cards/CalendarItemCard';
+import type { ShownTiming } from '../lib/timing';
 import { neighbouringRanges, rangeOptionsOf, stepDate, visibleRange } from '../lib/range';
 import { allDayRows, rememberAllDayRows, rememberedAllDayRows } from '../lib/all-day';
 import {
@@ -56,6 +57,7 @@ import {
 } from '../api/search';
 import { useCalendarSearch } from '../hooks/use-calendar-search';
 import { usePendingMoves, withPendingMoves } from '../hooks/use-pending-moves';
+import { withEventDraft } from '../lib/event-draft';
 import { useMoveEvent, type EventMoved } from '../hooks/use-move-event';
 import { useMoveTask } from '../hooks/use-move-task';
 import { useSelectedOccurrence } from '../hooks/use-selected-occurrence';
@@ -70,6 +72,12 @@ const CALENDAR_MAX_EVENTS = 3;
 
 /** the calendars while their read is on its way: none, so the grid draws empty */
 const NO_CALENDARS: readonly never[] = [];
+
+/** Where an item was let go, as a timing: one with no end lasts a day, or an hour on the hours. */
+function droppedTiming({ start, end, allDay }: CalendarViewEvent): ShownTiming {
+  const from = DateTime.fromJSDate(start);
+  return { start, end: end ?? from.plus(allDay ? { days: 1 } : { hours: 1 }).toJSDate(), allDay };
+}
 
 /** The days a range covers, each its midnight. */
 function daysOf(range: { start: Date; end: Date }): Date[] {
@@ -205,10 +213,29 @@ export function CalendarPage() {
     ),
   );
   const moveTask = useMoveTask(track);
-  const saveChange = (change: CalendarViewChange) =>
-    void (isId('event', change.event.id) ? moveEvent(change) : moveTask(change));
+  const eventDraft = sheet.eventDraft;
+  const saveChange = (change: CalendarViewChange) => {
+    const { event, oldEvent } = change;
+    if (!isId('event', event.id)) return void moveTask(change);
+    // the event being edited in the sheet: its new time waits for Save with its other changes
+    if ((oldEvent.props as Partial<EventInputProps>).draft) {
+      return eventDraft.change({ timing: droppedTiming(event) });
+    }
+    void moveEvent(change);
+  };
   // an item let go whose save the rows don't show yet stays where it was let go
-  const drawn = useMemo(() => withPendingMoves(events, pending), [events, pending]);
+  // and the event in the sheet is drawn as its unsaved changes have it
+  const draftFields = eventDraft.draft?.fields;
+  const { id: selectedId, start: selectedStart } = selected;
+  const drawn = useMemo(
+    () =>
+      withEventDraft(
+        withPendingMoves(events, pending),
+        { id: selectedId, start: selectedStart },
+        draftFields,
+      ),
+    [events, pending, selectedId, selectedStart, draftFields],
+  );
 
   // the all-day row's lines: kept as drawn, and held at the last ones while the first read runs,
   // so the hours don't move down when the week's all-day items arrive
@@ -249,6 +276,8 @@ export function CalendarPage() {
     event: CalendarViewEvent,
     info: { el: HTMLElement; jsEvent: MouseEvent },
   ) => {
+    // the event being edited in the sheet, drawn as it isn't saved: it is open already
+    if ((event.props as Partial<EventInputProps>).draft) return;
     // a second click (a double-click) goes straight to the sheet, as Open does
     const twice = info.jsEvent.detail >= 2;
     // a task due that day, or time scheduled for one: the task's card. Its sheet is the item's own
@@ -275,7 +304,7 @@ export function CalendarPage() {
   // the ring: the card's item while one is open, else the sheet's
   const ringed =
     card === null
-      ? selected
+      ? { id: selected.id, start: selected.start && (draftFields?.timing?.start ?? selected.start) }
       : { id: card.id, start: card.kind === 'event' ? card.start : undefined };
 
   return (

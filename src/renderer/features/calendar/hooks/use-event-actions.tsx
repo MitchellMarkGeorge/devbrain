@@ -41,6 +41,8 @@ function runDelete(call: DeleteCall): Promise<void> {
 export interface EditOptions {
   /** what the change is, for the series question: "2:00 – 3:00 PM" ("…should change to …?") */
   summary?: string;
+  /** what the change is to, for the series question instead: "title and time" */
+  changed?: string;
   /**
    * saved: the event that now holds the change (an occurrence's own row, a new series), and for an
    * occurrence the series as it was before
@@ -108,9 +110,13 @@ export function useEventActions() {
             props.onOpenChange(open);
           }}
           title={`Change “${series.title}”?`}
-          description={`${series.title} repeats ${repeats}. Which events should change${
-            options.summary ? ` to ${options.summary}` : ''
-          }?`}
+          description={
+            options.changed
+              ? `${series.title} repeats ${repeats}, and you changed its ${options.changed}. Which events should change?`
+              : `${series.title} repeats ${repeats}. Which events should change${
+                  options.summary ? ` to ${options.summary}` : ''
+                }?`
+          }
           choices={offered}
           describe={(scope) =>
             scope === 'this'

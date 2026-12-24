@@ -4,7 +4,7 @@ import { Sheet, SheetContent, useWorkspaceShell } from '@renderer/components';
 import { EventSheet } from './EventSheet';
 import { NoteSheet } from './NoteSheet';
 import { ScheduledTimeSheet, TaskSheet } from './TaskSheet';
-import type { SheetItem, SheetNavigation } from './types';
+import type { SheetEventDraft, SheetItem, SheetNavigation } from './types';
 import { sheetKindOf } from '@renderer/shared/lib/sheet';
 
 export interface EntitySheetProps {
@@ -13,6 +13,8 @@ export interface EntitySheetProps {
   /** false once `sheet` has left the URL */
   open: boolean;
   navigation: SheetNavigation;
+  /** the unsaved changes to the event shown */
+  eventDraft: SheetEventDraft;
   /** it has finished sliding out */
   onClosed: () => void;
 }
@@ -29,7 +31,7 @@ export interface EntitySheetProps {
  * This is the one place that names the sheets' components: the content is picked here by the
  * id's prefix.
  */
-export function EntitySheet({ item, open, navigation, onClosed }: EntitySheetProps) {
+export function EntitySheet({ item, open, navigation, eventDraft, onClosed }: EntitySheetProps) {
   const { size, sheetContainer } = useWorkspaceShell();
   const floating = size === 'compact';
   // Another item shown in the open sheet (a linked note from a task's pill) unmounts what had
@@ -72,7 +74,12 @@ export function EntitySheet({ item, open, navigation, onClosed }: EntitySheetPro
           ) : isId('timeBlock', item.id) ? (
             <ScheduledTimeSheet blockId={item.id} sheet={navigation} />
           ) : isId('event', item.id) ? (
-            <EventSheet eventId={item.id} originalStart={item.originalStart} sheet={navigation} />
+            <EventSheet
+              eventId={item.id}
+              originalStart={item.originalStart}
+              sheet={navigation}
+              eventDraft={eventDraft}
+            />
           ) : null}
         </SheetContent>
       )}

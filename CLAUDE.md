@@ -182,6 +182,10 @@ and the hook does the rest. `docs/renderer/routing.md` ("Sheets") is the design 
   most), so a sheet usually draws whole on its first frame, with no skeleton and no section
   arriving late; slower, it opens on its own loading state. A query a sheet's section adds is added
   to `primeSheet` too; the content still reads its own data, with the same queries.
+- An event is saved explicitly: its changes are a draft held by `useSheet` (`eventDraft`,
+  `features/calendar/lib/event-draft.ts`) until Save, which writes them as one edit. A new editable
+  field of an event goes in `EventFields`, never a save of its own. Leaving a draft asks, through
+  the hook's one `useBlocker`.
 - A change to how sheets behave is covered in `src/renderer/tests/routing` (×, Esc, Back after a
   close, another item, a link-opened sheet).
 
