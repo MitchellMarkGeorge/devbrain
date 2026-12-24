@@ -319,7 +319,10 @@ export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksB
                         {...card}
                         selected={selectedIds.includes(task.id)}
                         open={task.id === openId}
-                        selecting={selectedIds.length > 0}
+                        // of the cards drawn: a selected card that left (completed from the
+                        // selection bar in the Open view) no longer counts, or every card kept
+                        // its checkbox out with nothing selected and no bar to clear it
+                        selecting={selectedTasks.length > 0}
                         onSelect={(shift) => range.toggle(task.id, shift)}
                         showProject={showProjectPill}
                         onOpenEntity={openEntity}
