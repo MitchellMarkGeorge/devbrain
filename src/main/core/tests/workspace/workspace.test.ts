@@ -477,6 +477,22 @@ describe('Workspace — detach', () => {
 });
 
 describe('Workspace — search', () => {
+  it('keeps a note trashed while its content was saving out of the index', async () => {
+    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    try {
+      const note = await workspace.notes.createNote({ title: 'Minutes', content: 'first' });
+      const save = workspace.notes.updateNoteContent(note.id, 'zebra crossing');
+      workspace.archive.archiveNote(note.id);
+      await save.catch(() => undefined);
+      await workspace.search.whenIdle();
+
+      expect(workspace.search.counts('zebra').note).toBe(0);
+      expect(workspace.search.counts('Minutes').note).toBe(0);
+    } finally {
+      await workspace.close();
+    }
+  });
+
   it("indexes the user's own tasks, projects and notes as they are written", async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {

@@ -141,7 +141,11 @@ export class Workspace {
       else if (change.type === 'created') this.search.indexCreatedNote(change.note, change.content);
       else if (change.content === undefined) {
         this.search.updateIndexedTitle(change.note.id, change.note.title);
-      } else this.search.indexNoteContent(change.note, change.content);
+      }
+      // a content save that was running when its note went to the trash finishes after it
+      else if (change.note.archivedAt === null) {
+        this.search.indexNoteContent(change.note, change.content);
+      }
     });
     this.events.onChange((change) => {
       // SyncWriter indexed a fetch's events as it saved them; a note's or task's event link is in
