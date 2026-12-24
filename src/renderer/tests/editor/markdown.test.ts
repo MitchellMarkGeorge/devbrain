@@ -561,6 +561,24 @@ describe('writing what reads back the same', () => {
     expect(serializeMarkdown(para('  two in'))).toBe('intro\n\n  two in');
   });
 
+  it('reads the paragraphs of a callout or a section inside a list item', () => {
+    // inside an item a line of text is read as text, not a paragraph: the callout held text with
+    // no paragraph around it, which the schema refuses, and nothing could be typed in it
+    const schema = getSchema(createDocumentExtensions());
+    for (const [text, type] of [
+      ['- step\n  > [!TIP]\n  > c\n  >\n  > d', 'callout'],
+      ['- step\n\n  <details>\n  <summary>More</summary>\n\n  c\n\n  d\n\n  </details>', 'details'],
+    ] as const) {
+      const read = parseMarkdown(text);
+      const [node] = nodesOfType(read, type);
+      expect(node, type).toBeDefined();
+      expect(() => schema.nodeFromJSON(read).check()).not.toThrow();
+      expect(nodesOfType(node, 'paragraph').map((p) => p.content?.[0].text)).toEqual(
+        expect.arrayContaining(['c', 'd']),
+      );
+    }
+  });
+
   it('gives a list after a list of its kind another marker', () => {
     for (const text of [
       '- a\n\n* b\n\n- c',
