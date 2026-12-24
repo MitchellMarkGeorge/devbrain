@@ -160,7 +160,8 @@ export function CreateTaskDialog({
   const project = picked ? picked.project : (defaultProject.data ?? parentProject);
   const [scheduled, setScheduled] = useState<ScheduledDraft | null>(defaults.scheduled ?? null);
   const [subtasks, setSubtasks] = useState<TaskDraft[]>([]);
-  const [showSubtasks, setShowSubtasks] = useState(false);
+  // the subtasks' composer, which "…", Add subtasks opens at once
+  const [composingSubtask, setComposingSubtask] = useState(false);
   const [createMore, setCreateMore] = useState(false);
   // laid out as a page (Expand), with room for the description
   const [expanded, setExpanded] = useState(false);
@@ -301,7 +302,10 @@ export function CreateTaskDialog({
                     >
                       Schedule time
                     </DropdownMenuItem>
-                    <DropdownMenuItem disabled={showSubtasks} onClick={() => setShowSubtasks(true)}>
+                    <DropdownMenuItem
+                      disabled={composingSubtask}
+                      onClick={() => setComposingSubtask(true)}
+                    >
                       Add subtasks
                     </DropdownMenuItem>
                   </DropdownMenuContent>
@@ -366,7 +370,8 @@ export function CreateTaskDialog({
                 </CreateDialogField>
               </CreateDialogFieldList>
             )}
-            {(showSubtasks || subtasks.length > 0) && (
+            {/* there while one is typed or drafted: closing the composer with none takes it away */}
+            {(composingSubtask || subtasks.length > 0) && (
               <DraftTaskList
                 label="Subtasks"
                 count={subtasks.length}
@@ -377,6 +382,11 @@ export function CreateTaskDialog({
                     placeholder="Subtask title"
                     description={false}
                     inDialog
+                    open={composingSubtask}
+                    onOpenChange={(open) => {
+                      setComposingSubtask(open);
+                      if (!open) titleRef.current?.focus();
+                    }}
                     // each starts with this task's due date, where a subtask takes its parent's
                     defaults={{
                       dueDate:

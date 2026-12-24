@@ -1278,6 +1278,44 @@ describe('the task page', () => {
     );
   });
 
+  it('opens the subtask composer at once from New task’s “…”, and drops the list when it closes empty', async () => {
+    const main = mainWith(store());
+    const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
+    await eventually(() => expect(app.text()).toContain('Mobile fallback'));
+    main.push('app.command', { command: 'task.new', workspaceId: WORK });
+    const dialog = () => document.querySelector('[role="dialog"][aria-label="New task"]')!;
+    const list = () => dialog().querySelector('section[aria-label="Subtasks"]');
+    const input = () =>
+      dialog().querySelector<HTMLInputElement>('input[aria-label="Subtask title"]');
+    const press = (key: string) =>
+      input()!.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+      );
+    const addSubtasks = async () => {
+      click(dialog().querySelector('[aria-label="More fields"]'));
+      click(await menuItem('Add subtasks'));
+      await eventually(() => expect(input()).not.toBeNull());
+    };
+    await eventually(() => expect(dialog()).not.toBeNull());
+
+    // the composer itself, with no "+ Add subtask" row to click first
+    await addSubtasks();
+    press('Escape');
+    await eventually(() => expect(list()).toBeNull());
+    expect(dialog()).not.toBeNull();
+
+    // with one drafted the list stays, ending in the row that opens the composer again
+    await addSubtasks();
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    setValue.call(input(), 'First step');
+    input()!.dispatchEvent(new Event('input', { bubbles: true }));
+    press('Enter');
+    await eventually(() => expect(list()?.textContent).toContain('First step'));
+    press('Escape');
+    await eventually(() => expect(input()).toBeNull());
+    expect(byText(list()!, 'button', 'Add subtask')).not.toBeNull();
+  });
+
   it('acts in the workspace in New task’s description and the composer’s, as in the page’s', async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });

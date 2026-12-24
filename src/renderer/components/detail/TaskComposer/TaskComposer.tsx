@@ -135,6 +135,7 @@ export const TaskComposer = forwardRef<HTMLDivElement, TaskComposerProps>(functi
         <div className={styles.description} onKeyDown={(event) => onKeyDown(event, false)}>
           <RichTextEditor
             key={added}
+            className={styles.editor}
             label="Description"
             initialValue=""
             compact
