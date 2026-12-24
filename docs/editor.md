@@ -195,7 +195,8 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   inserts a row below, ⌘⌥←/→ a column, and ⌥⇧ with an arrow moves the row or column. They offer only what a Markdown table holds: the first row as
   the only header row (nothing is inserted or moved above it), one alignment a column, set on
   every cell of it, and no merged cells, colours or widths. The slash menu's Table picks a size
-  (`TableSizePicker`), and is left out in a cell, as a table can't hold another. How the
+  (`TableSizePicker`), and is left out in a cell, as a table can't hold another. A read-only
+  editor (a synced or trashed task's description) draws none of the controls. How the
   controls are drawn is under "Table controls", below.
 - **Writing keys.** A node's own are on its extension, each extending TipTap's and keeping its
   keys: the heading's in `extensions/heading.ts`, the lists' in `extensions/lists.ts`, the code

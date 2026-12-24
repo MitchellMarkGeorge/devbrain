@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { act } from 'react';
 import type { NoteId, ProjectId, TaskId, WorkspaceId } from '@common/ids';
 import {
   LinkState,
@@ -559,6 +560,31 @@ describe('the trash page', () => {
     expect(main.callsTo('archive.restoreTask')).toHaveLength(0);
     click(byText(alert()!, 'button', 'Restore'));
     await eventually(() => expect(main.callsTo('archive.restoreTask')).toHaveLength(1));
+  });
+
+  it('shows a removed task’s description read-only, with no table controls', async () => {
+    const description = '| Badge | Status |\n| --- | --- |\n| CI | passing |\n';
+    const { app, main } = trashPage('', [archived('tsk_gone', 'test 5', { external: REMOVED })]);
+    main.taskStores.set(
+      WORK,
+      new FakeTasks([
+        fakeTask('tsk_gone', 'test 5', { archivedAt: TRASHED, external: REMOVED, description }),
+      ]),
+    );
+    await eventually(() => expect(row('test 5')).toBeDefined());
+    click(row('test 5')!);
+    await eventually(() => expect(app.container.querySelector('td')).not.toBeNull());
+    const editor = app.container.querySelector('[aria-label="Description"]')!;
+    expect(editor.getAttribute('contenteditable')).toBe('false');
+    // the controls follow the pointer over the document, inert content or not
+    await act(async () => {
+      app.container
+        .querySelector('td')!
+        .dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 0, clientY: 0 }));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(app.container.querySelector('button[aria-label$=" options"]')).toBeNull();
+    expect(app.container.querySelector('button[aria-label="Add row"]')).toBeNull();
   });
 
   it('restores the selected rows together in one call', async () => {

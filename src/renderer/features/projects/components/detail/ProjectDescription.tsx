@@ -12,8 +12,9 @@ import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntity
 /**
  * A project's description in the rich text editor, saved 500ms after typing stops and at once when
  * it unmounts (as a task's description is). Key it by the project's id, so a save still pending
- * goes to the project it was typed for. A synced project's description is its provider's: shown
- * read-only, and left out when empty.
+ * goes to the project it was typed for. A synced project's description is its provider's, and a
+ * project in the trash is read-only until it is restored: either is shown read-only, with no table
+ * controls or format toolbar, and left out when empty.
  */
 export function ProjectDescription({
   project,
@@ -28,7 +29,7 @@ export function ProjectDescription({
 }) {
   const showError = useMutationErrorToast();
   const createTask = useCreateTask();
-  const synced = isSynced(project);
+  const readOnly = isSynced(project) || project.archivedAt !== null;
   const queryClient = useQueryClient();
   const { initialValue, editor, onChange } = useEditorAutosave(
     project.description ?? '',
@@ -44,7 +45,7 @@ export function ProjectDescription({
         .catch((error: unknown) => showError(error, 'Couldn’t save the description'));
     },
   );
-  if (synced && !project.description) return null;
+  if (readOnly && !project.description) return null;
   return (
     <RichTextEditor
       entityPill={WorkspaceEntityPill}
@@ -53,7 +54,7 @@ export function ProjectDescription({
       label="Description"
       initialValue={initialValue}
       ref={editor}
-      editable={!synced}
+      editable={!readOnly}
       placeholder="Add a description…"
       onChange={onChange}
       ownerId={project.id}
