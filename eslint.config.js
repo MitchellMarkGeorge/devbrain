@@ -21,6 +21,31 @@ const iconsFromModule = {
   message: "Import icons from components/ui/icons, under DevBrain's names; add a new one there.",
 };
 
+// The design system and the editor know nothing of the app: no IPC, router, React Query or app
+// code. What needs the workspace reaches them through a context the app provides at its root
+// (CLAUDE.md, "Routing"). Stories and the designed screens may use anything
+const designSystemOnly = {
+  group: [
+    '@renderer/ipc',
+    '@renderer/ipc/**',
+    '@renderer/features/**',
+    '@renderer/shared/**',
+    '@renderer/sheets/**',
+    '@renderer/app/**',
+    '@renderer/layouts/**',
+    '@tanstack/react-query',
+    '@tanstack/react-router',
+  ],
+  message:
+    'components/ and editor/ are the design system: no IPC, router, React Query or app code. Pass it in as props, or through a context the app provides.',
+};
+
+// shared is what several features use, so it imports none of them, nor the sheets built on them
+const sharedBelowFeatures = {
+  group: ['@renderer/features/**', '@renderer/sheets/**', '@renderer/layouts/**'],
+  message: 'shared never imports a feature, a layout or the sheets: they build on it.',
+};
+
 // The component groups above `ui` and `entities` (src/renderer/components/README.md)
 const FEATURE_GROUPS = [
   'shell',
@@ -102,6 +127,26 @@ export default tseslint.config(
     rules: { 'react/no-danger': 'off' },
   },
 
+  {
+    files: ['src/renderer/components/**/*.{ts,tsx}', 'src/renderer/editor/**/*.{ts,tsx}'],
+    ignores: ['**/*.stories.tsx', 'src/renderer/components/screens/**', '**/story-*.tsx'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        { patterns: [mainTypeOnly, iconsFromModule, designSystemOnly] },
+      ],
+    },
+  },
+  {
+    files: ['src/renderer/shared/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        { patterns: [mainTypeOnly, iconsFromModule, sharedBelowFeatures] },
+      ],
+    },
+  },
+
   // Components build on the groups below them: layout and ui know nothing of DevBrain's
   // entities, and entities nothing of the screens' components. Stories may use anything
   {
@@ -114,6 +159,7 @@ export default tseslint.config(
           patterns: [
             mainTypeOnly,
             iconsFromModule,
+            designSystemOnly,
             notFrom(
               ['entities', ...FEATURE_GROUPS],
               'layout and ui components are generic: they import only from layout, ui, lib and types.',
@@ -133,6 +179,7 @@ export default tseslint.config(
           patterns: [
             mainTypeOnly,
             iconsFromModule,
+            designSystemOnly,
             notFrom(
               FEATURE_GROUPS,
               'entities components are shared by every screen: they import only from entities, ui, layout, lib and types.',
@@ -147,7 +194,10 @@ export default tseslint.config(
   {
     files: ['src/renderer/components/ui/icons.ts'],
     rules: {
-      '@typescript-eslint/no-restricted-imports': ['error', { patterns: [mainTypeOnly] }],
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        { patterns: [mainTypeOnly, designSystemOnly] },
+      ],
     },
   },
 
