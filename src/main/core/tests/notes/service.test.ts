@@ -529,23 +529,6 @@ describe('NoteService — list row details', () => {
 });
 
 describe('NoteService — updateNote', () => {
-  it('refuses a move to a project or a task in the trash, or with no row, as not found', async () => {
-    const note = await notesService.createNote({ title: 'Note' });
-    archive.archiveProject(FAKE_PROJECT_ID);
-    archive.archiveTask(FAKE_TASK_ID);
-
-    expect(() => notesService.updateNote(note.id, { projectId: FAKE_PROJECT_ID })).toThrow(
-      NotFoundError,
-    );
-    expect(() => notesService.updateNote(note.id, { linkedTaskId: FAKE_TASK_ID })).toThrow(
-      NotFoundError,
-    );
-    expect(() => notesService.updateNote(note.id, { projectId: generateId('project') })).toThrow(
-      NotFoundError,
-    );
-    expect(notesService.getById(note.id)).toMatchObject({ projectId: null, linkedTaskId: null });
-  });
-
   // the file says what the note is called to whatever else reads it
   it("rewrites the title in the file's front matter, leaving the body as it is", async () => {
     const note = await notesService.createNote({ title: 'Old', content: 'body\n\n- [ ] item' });

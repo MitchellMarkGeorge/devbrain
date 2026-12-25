@@ -19,7 +19,7 @@ import { anyOf, isOneOf } from '../shared/filters';
 import { keyset, PageOptions } from '../shared/pagination';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { withNoteListDetails } from './details';
-import { assertLinkable, assertNotTrashed } from '../shared/trash';
+import { assertNotTrashed } from '../shared/trash';
 import { jsonList, type Db } from '../shared/db';
 import { noteAsMarkdown } from '../transfer/markdown-copy';
 import { copyTitle } from '../tasks/utils';
@@ -339,19 +339,6 @@ export class NoteService {
 
     let released: Note[] = [];
     const updatedNote = this.db.transaction((tx) => {
-      // a project or task it is moved to must be there to link to; the one it already has may be
-      // in the trash (a note restored on its own), and stays
-      const current = tx
-        .select({ projectId: notes.projectId, linkedTaskId: notes.linkedTaskId })
-        .from(notes)
-        .where(eq(notes.id, id))
-        .get();
-      if (options.projectId && options.projectId !== current?.projectId) {
-        assertLinkable(tx, options.projectId);
-      }
-      if (options.linkedTaskId && options.linkedTaskId !== current?.linkedTaskId) {
-        assertLinkable(tx, options.linkedTaskId);
-      }
       const updates: Partial<
         Pick<
           Note,
