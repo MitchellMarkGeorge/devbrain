@@ -3,6 +3,8 @@ import { escapeHtml } from '../shared/untrusted';
 // Keep in sync with tokenize = "unicode61 remove_diacritics 2 tokenchars '_+#'"
 const HAS_TOKEN_CHAR = /[\p{L}\p{N}_+#]/u;
 const ENDS_IN_TOKEN_CHAR = /[\p{L}\p{N}_+#]$/u;
+// eslint-disable-next-line no-control-regex
+const TERM_SEPARATOR = /[\s\u0000-\u001f]+/;
 
 /**
  * The FTS5 query for what the user typed: each term a quoted phrase, all of which must match. A
@@ -13,7 +15,9 @@ const ENDS_IN_TOKEN_CHAR = /[\p{L}\p{N}_+#]$/u;
 export function toFtsQuery(input: string): string | null {
   const phrases: string[] = [];
 
-  for (const term of input.trim().split(/\s+/).slice(0, 12)) {
+  // a NUL ends the query's text for SQLite ("unterminated string"): it and the other control
+  // characters separate terms, as spaces do
+  for (const term of input.trim().split(TERM_SEPARATOR).slice(0, 12)) {
     if (!HAS_TOKEN_CHAR.test(term)) continue;
     const escaped = term.replace(/"/g, '""');
     phrases.push(ENDS_IN_TOKEN_CHAR.test(term) ? `"${escaped}"*` : `"${escaped}"`);

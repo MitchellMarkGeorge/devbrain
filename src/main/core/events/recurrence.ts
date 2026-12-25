@@ -9,6 +9,7 @@ import {
   ruleLines as readRuleLines,
   rruleOf,
   localOf,
+  localTimeZone,
   seriesRule,
   toWall,
   type RuleLine,
@@ -248,6 +249,49 @@ export function ruleContinuingFrom(rule: string, series: SeriesTiming, at: Origi
     parts.set('COUNT', String(remaining));
     lines[index] = formatRRule(parts);
   }
+  return lines.join('\n');
+}
+
+/**
+ * A series' rule for the series as it is after it changed between timed and all-day: the same
+ * rule, with its UNTIL in the form the new kind reads, ending with the same last occurrence.
+ * RFC 5545 has a DATE for an all-day series and a UTC DATE-TIME for a timed one, and read as the
+ * other the series gains or loses a day: a timed series ended "a second before Thursday's 09:00"
+ * still covers Thursday as a day, and an all-day one ended "Wednesday" ends at Wednesday's
+ * midnight, before a 09:00 on it. The last occurrence the series made stays the last:
+ *
+ * - to all-day: UNTIL is the day of that occurrence, in the series' zone;
+ * - to timed: UNTIL is the end of that day in the new zone, whatever time the series now starts at.
+ *
+ * A rule with no UNTIL, one that can't be taken apart (parseRule), or one that made no occurrence
+ * is returned as it is.
+ */
+export function ruleForKind(rule: string, was: SeriesTiming, now: SeriesTiming): string {
+  if (was.allDay === now.allDay) return rule;
+  let parsed: ReturnType<typeof parseRule>;
+  try {
+    parsed = parseRule(rule);
+  } catch {
+    return rule;
+  }
+  const { lines, index, parts } = parsed;
+  if (!parts.has('UNTIL')) return rule;
+
+  // the last occurrence the series made, as rrule has it: its local time, or its day, as UTC
+  const read = seriesRule(was, lines[index]);
+  const made = rruleOf(read.rrules[0], read);
+  const until = made.options.until;
+  const last = until ? made.before(until, true) : null;
+  if (last === null) return rule;
+  const day = DateTime.fromJSDate(last, { zone: 'utc' }).startOf('day');
+
+  parts.set(
+    'UNTIL',
+    now.allDay
+      ? day.toFormat('yyyyMMdd')
+      : utcStamp(fromWall(day.endOf('day').toJSDate(), now.timeZone ?? localTimeZone()).getTime()),
+  );
+  lines[index] = formatRRule(parts);
   return lines.join('\n');
 }
 

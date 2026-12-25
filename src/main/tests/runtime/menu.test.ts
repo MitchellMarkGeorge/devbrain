@@ -20,6 +20,7 @@ function fakeActions(): MenuActions {
     showWorkspaceFolder: vi.fn(async () => undefined),
     showDevBrainFolder: vi.fn(async () => undefined),
     showLogFile: vi.fn(),
+    reload: vi.fn(),
   };
 }
 
@@ -243,8 +244,12 @@ describe('buildMenuTemplate', () => {
     const items = template({ actions });
     click(item(items, 'sync-now'));
     click(item(items, 'show-log-file'));
+    click(item(items, 'reload'));
     expect(actions.syncNow).toHaveBeenCalledOnce();
     expect(actions.showLogFile).toHaveBeenCalledOnce();
+    // its own action, not the `reload` role: the page saves what is typed first
+    expect(actions.reload).toHaveBeenCalledOnce();
+    expect(item(items, 'reload')).toMatchObject({ accelerator: 'CmdOrCtrl+R' });
   });
 });
 
@@ -266,6 +271,7 @@ function fakeDesktop(): { [K in keyof Desktop]: ReturnType<typeof vi.fn> } {
     chooseSaveFile: vi.fn(async () => '/out/tasks.csv'),
     showAppMenu: vi.fn(async () => undefined),
     showLogFile: vi.fn(async () => undefined),
+    flushed: vi.fn(),
   };
 }
 
@@ -296,6 +302,7 @@ function setup() {
     dialog: dialog as unknown as MenuActionDeps['dialog'],
     showItemInFolder: vi.fn(),
     logFilePath: () => '/logs/main.log',
+    reload: vi.fn(async () => undefined),
     logger: { warn: vi.fn() },
   };
   return { actions: createMenuActions(deps), devBrain, workspace, desktop, dialog, deps };
@@ -362,10 +369,16 @@ describe('createMenuActions', () => {
     expect(deps.logger.warn).toHaveBeenLastCalledWith('Menu command syncNow failed error=Error');
   });
 
-  it('shows the log file', () => {
-    const { actions, deps } = setup();
+  it('shows the log file as the route does, its folder when the file is not there yet', async () => {
+    const { actions, desktop } = setup();
     actions.showLogFile();
-    expect(deps.showItemInFolder).toHaveBeenCalledWith('/logs/main.log');
+    await vi.waitFor(() => expect(desktop.showLogFile).toHaveBeenCalledOnce());
+  });
+
+  it('reloads the focused window through its own reload, which saves what is typed first', () => {
+    const { actions, deps } = setup();
+    actions.reload();
+    expect(deps.reload).toHaveBeenCalledExactlyOnceWith(WINDOW);
   });
 });
 

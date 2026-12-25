@@ -71,8 +71,10 @@ export interface PendingReconcile {
 // Thrown away when the run ends.
 export interface ActiveSync<Page extends SyncPage = SyncPage> {
   cursor: SyncCursor | null;
-  // one provider call: the page after `cursor`
-  pull(cursor: SyncCursor | null): Promise<Page>;
+  // One provider call: the page after `cursor`. `auth` is the auth to make it with, read for this
+  // page: a run can outlast the access token it started with, and getAuth refreshes one about to
+  // expire. Without it, the auth the run started with.
+  pull(cursor: SyncCursor | null, auth?: Auth): Promise<Page>;
   // Writes the page, and anything else the run writes (an events source's calendar rows, on its
   // first page). Called inside the engine's transaction, which then saves page.nextCursor, so the
   // page and its cursor commit together. Null writes nothing and ends the run.

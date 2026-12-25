@@ -191,6 +191,11 @@ export class ChangeTracker {
         this.recordChange(...progress.summary.changed);
         this.sendToWindows('sync.progress', syncProgressEvent(progress));
       }),
+      // a source's run started: its status now says it is running
+      sync.onRunStarted(({ sourceId }) => {
+        this.recordChange('externalSource');
+        this.sendToWindows('sources.changed', { sourceId });
+      }),
       // how a source's run ended: its last sync, error and retry time
       sync.onStatus(({ sourceId }) => {
         this.recordChange('externalSource');

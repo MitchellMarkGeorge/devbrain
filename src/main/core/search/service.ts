@@ -37,6 +37,7 @@ import { overridesBetween, withEventDetails } from '../events/service';
 import { linkedMeetings, meetingsIn, withoutLinked } from '../events/meetings';
 import type { EventRow } from '../events/model';
 import { meetingRange } from '@common/occurrences';
+import { jsonList } from '../shared/db';
 
 // rows per INSERT when writing many entries at once: five bound values each, well under SQLite's
 // limit on variables in one statement
@@ -526,11 +527,9 @@ export class SearchService {
   removeFromIndex(entityIds: IndexEntity['entityId'][]): void {
     if (entityIds.length === 0) return;
 
-    const ids = sql.join(
-      entityIds.map((entityId) => sql`${entityId}`),
-      sql.raw(', '),
-    );
-    this.db.run(sql`DELETE FROM search_index WHERE entity_id IN (${ids})`);
+    // one parameter however many ids: sync drops a whole calendar's events at once (SyncWriter's
+    // removeEventLinks and sweepCalendar), which can pass SQLite's limit of 32,766 parameters
+    this.db.run(sql`DELETE FROM search_index WHERE entity_id IN ${jsonList(entityIds)}`);
   }
 
   // changes an entry's title and keeps its body; an entity with no entry is ignored

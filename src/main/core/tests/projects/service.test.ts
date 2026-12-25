@@ -17,6 +17,7 @@ import { runMigrations } from '@main/db/migrate';
 import { InvalidCursorError } from '../../shared/pagination';
 import { tasks as tasksSchema } from '@main/db/schema/tasks';
 import { notes as notesSchema } from '@main/db/schema/notes';
+import { projects as projectsSchema } from '@main/db/schema/projects';
 import { eq } from 'drizzle-orm';
 import { toDateString } from '@common/dates';
 
@@ -256,6 +257,18 @@ describe('ProjectService — updateStatus', () => {
     expect(updated.completedAt).not.toBeNull();
     expect(updated.completedAt!.getTime()).toBeGreaterThanOrEqual(before.getTime());
     expect(updated.completedAt!.getTime()).toBeLessThanOrEqual(after.getTime());
+  });
+
+  it('keeps the time a project was completed when it is set to COMPLETED again', () => {
+    const project = projects.createProject({ title: 'Project' });
+    const first = projects.updateStatus(project.id, ProjectStatus.COMPLETED);
+    const longAgo = new Date('2026-01-05T10:00:00.000Z');
+    db.update(projectsSchema)
+      .set({ completedAt: longAgo })
+      .where(eq(projectsSchema.id, first.id))
+      .run();
+
+    expect(projects.updateStatus(project.id, ProjectStatus.COMPLETED).completedAt).toEqual(longAgo);
   });
 
   it('clears completedAt when transitioning away from COMPLETED', async () => {

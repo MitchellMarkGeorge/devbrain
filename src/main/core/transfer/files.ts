@@ -123,18 +123,20 @@ const RESERVED_NAMES = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/i;
 // eslint-disable-next-line no-control-regex
 const UNSAFE_CHARACTERS = /[\u0000-\u001f\u007f<>:"/\\|?*]/g;
 const MAX_NAME_LENGTH = 100;
+// File systems cap a name at 255 bytes (ext4, APFS) or UTF-16 units (NTFS), not characters: 100
+// CJK characters are 300 bytes. This leaves room for ` (n)` and an extension.
+const MAX_NAME_BYTES = 200;
 
 /**
  * A file name (without extension) made from a title: no path separators or characters a file
  * system refuses, no leading dot (so never "." or ".." or a hidden file), no trailing dot or space,
- * not a Windows device name, at most 100 characters. "Untitled" when nothing is left.
+ * not a Windows device name, at most 100 characters and 200 bytes. "Untitled" when nothing is left.
  */
 export function safeFileName(title: string): string {
   const cleaned = title.normalize('NFC').replace(UNSAFE_CHARACTERS, '-').replace(/\s+/g, ' ');
-  const trimmed = [...cleaned.replace(/^[\s.]+/, '')]
-    .slice(0, MAX_NAME_LENGTH)
-    .join('')
-    .replace(/[\s.]+$/, '');
+  const characters = [...cleaned.replace(/^[\s.]+/, '')].slice(0, MAX_NAME_LENGTH);
+  while (Buffer.byteLength(characters.join(''), 'utf8') > MAX_NAME_BYTES) characters.pop();
+  const trimmed = characters.join('').replace(/[\s.]+$/, '');
   if (trimmed === '') return 'Untitled';
   return RESERVED_NAMES.test(trimmed) ? `${trimmed}_` : trimmed;
 }

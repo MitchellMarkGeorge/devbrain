@@ -141,7 +141,11 @@ export class Workspace {
       else if (change.type === 'created') this.search.indexCreatedNote(change.note, change.content);
       else if (change.content === undefined) {
         this.search.updateIndexedTitle(change.note.id, change.note.title);
-      } else this.search.indexNoteContent(change.note, change.content);
+      }
+      // a content save that was running when its note went to the trash finishes after it
+      else if (change.note.archivedAt === null) {
+        this.search.indexNoteContent(change.note, change.content);
+      }
     });
     this.events.onChange((change) => {
       // SyncWriter indexed a fetch's events as it saved them; a note's or task's event link is in
@@ -362,9 +366,18 @@ export class Workspace {
       await fs.rm(`${dbPath}-shm`, { force: true });
       await fs.copyFile(backupPath, dbPath);
     } catch (restoreError) {
+      // The backup is now the only copy of the database as it was, and the next open writes a new
+      // backup over it, of the migrated database. Moved aside, it stays.
+      let keptAt = backupPath;
+      try {
+        keptAt = `${backupPath}.unrestored-${Date.now()}`;
+        await fs.rename(backupPath, keptAt);
+      } catch {
+        keptAt = backupPath;
+      }
       return new WorkspaceMigrationError(
-        `${error.message}, and restoring the backup at ${backupPath} failed`,
-        { ...details, cause: restoreError },
+        `${error.message}, and restoring the backup at ${keptAt} failed`,
+        { ...details, backupPath: keptAt, cause: restoreError },
       );
     }
     return new WorkspaceMigrationError(
@@ -390,10 +403,10 @@ export class Workspace {
   }
 
   /**
-   * Cancels integration authentication, then waits for sync runs, token refreshes in flight, and
-   * search's and mentions' index writes waiting on note files, before closing SQLite.
-   * Authentication checks cancellation before touching the database again. Ordinary service calls
-   * are not tracked or drained. Every caller shares the same close promise.
+   * Cancels integration authentication, then waits for sync runs, token refreshes in flight, note
+   * content saves in flight, and search's and mentions' index writes waiting on note files, before
+   * closing SQLite. Authentication checks cancellation before touching the database again. Other
+   * service calls are not tracked or drained. Every caller shares the same close promise.
    */
   close(): Promise<void> {
     if (!this.closePromise) {
@@ -403,6 +416,8 @@ export class Workspace {
         // A run stops waiting for a token refresh at once, but the refresh goes on so its tokens
         // are stored (a provider that rotates refresh tokens has replaced the old one by then)
         await this.credentials.whenIdle();
+        // a note's content save in flight: its file is written, its row not yet
+        await this.notes.whenIdle();
         // index writes waiting on note files, such as a restore's or a rebuild's
         await this.search.whenIdle();
         await this.mentions.whenIdle();

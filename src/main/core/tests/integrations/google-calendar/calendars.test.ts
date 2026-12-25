@@ -135,6 +135,21 @@ describe('Google Calendar source — getEventPage', () => {
     expect(page.events.map((event) => event.title)).toEqual(['Team offsite']);
   });
 
+  // anyone who can invite the user writes this field; the converter overflowed the stack on it,
+  // which failed the page, and the same page on every run after
+  it('keeps an event whose description nests thousands of tags, without the tags', async () => {
+    const description = '<b>'.repeat(5000) + 'Agenda';
+    const { calendars } = source([
+      { body: eventsPage([timedFixture, { ...timedFixture, id: 'nested', description }]) },
+    ]);
+
+    const page = await calendars.getEventPage(AUTH, PRIMARY, { from: FROM });
+
+    expect(page.skipped).toBe(0);
+    expect(page.events).toHaveLength(2);
+    expect(page.events[1].description).toBe('Agenda');
+  });
+
   it("gives an event with no zone of its own the page's, or none when the page has none", async () => {
     const { start, end, ...rest } = timedFixture;
     const floating = {

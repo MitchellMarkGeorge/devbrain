@@ -17,6 +17,8 @@ export interface ElectronDesktopDeps {
   menu: { getApplicationMenu(): Pick<Menu, 'popup'> | null };
   // where electron-log writes, read when asked
   logFilePath: () => string;
+  // a window's answer to a flush request (runtime/flush.ts); none when nothing asks
+  flushed?: (id: number) => void;
 }
 
 /**
@@ -24,7 +26,7 @@ export interface ElectronDesktopDeps {
  * window the call came from), or free-standing when it is null. The app menu pops up in `window`.
  */
 export function createElectronDesktop(
-  { dialog, shell, menu, logFilePath }: ElectronDesktopDeps,
+  { dialog, shell, menu, logFilePath, flushed }: ElectronDesktopDeps,
   window: BrowserWindow | null,
 ): Desktop {
   const showOpen = (options: OpenDialogOptions) =>
@@ -40,13 +42,23 @@ export function createElectronDesktop(
       () => true,
       () => false,
     );
-    if (exists) shell.showItemInFolder(filePath);
-    else await openFolder(path.dirname(filePath));
+    if (exists) return shell.showItemInFolder(filePath);
+    // The file has gone: show the folder it was in. Only ever revealed, never handed to
+    // shell.openPath, which opens whatever it is given with the system's handler: the path can
+    // come from the renderer (app.showFile), and the "folder" of `/some/program/x` is a program.
+    const folder = path.dirname(filePath);
+    const isFolder = await fs.stat(folder).then(
+      (stats) => stats.isDirectory(),
+      () => false,
+    );
+    if (!isFolder) throw new Error('The file is gone, and so is its folder');
+    shell.showItemInFolder(folder);
   };
   return {
     openFolder,
     showItem,
     showLogFile: () => showItem(logFilePath()),
+    flushed: (id) => flushed?.(id),
     async chooseFiles({ title, filters, multiple = false }) {
       const result = await showOpen({
         title,

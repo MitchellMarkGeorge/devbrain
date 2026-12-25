@@ -64,7 +64,7 @@ import {
 } from '../integrations/schema';
 import { hasLinkInState } from '../integrations/refs';
 import { datesSpanning, toDateString } from '../shared/dates';
-import type { Db } from '../shared/db';
+import { jsonList, type Db } from '../shared/db';
 import { NotFoundError } from '../shared/errors';
 import {
   EventPageItems,
@@ -78,6 +78,7 @@ import {
 import { keepsTask } from './presence';
 import {
   addLinkChanges,
+  clearRefs,
   firstOccurrenceStart,
   isLinked,
   linkedStarts,
@@ -874,7 +875,10 @@ class PageWrite {
    *    two moves its later links to the new one (followSplits).
    * 6. Index everything inserted or updated in one batch.
    */
-  upsertEvents(calendarId: CalendarId, items: ExternalEvent[]): void {
+  upsertEvents(calendarId: CalendarId, listed: ExternalEvent[]): void {
+    // an event the page lists twice is written once, as its last copy: the second copy would find
+    // the first one's new link and no stored row to compare with
+    const items = [...new Map(listed.map((item) => [item.externalId, item])).values()];
     // 1.
     const links = this.findLinks([
       ...items.map((item) => item.externalId),
@@ -899,6 +903,9 @@ class PageWrite {
       const series = item.recurringEventExternalId
         ? links.get(item.recurringEventExternalId)
         : undefined;
+      // an occurrence of a detached series: the series is the user's own now, and so is what it
+      // shows on each day, so nothing of the provider's is written under it
+      if (series?.state === LinkState.DETACHED) continue;
       const fields = eventFields(item, calendarId, series?.eventId ?? null);
       const linkFields = {
         ...this.linkFields(item, null),
@@ -1259,6 +1266,8 @@ class PageWrite {
             eq(externalLinks.sourceId, this.sourceId),
             inArray(externalLinks.externalId, batch),
             isNotNull(events.seriesId),
+            // a detached override is the user's own: it stays, as a detached event does
+            ne(externalLinks.state, LinkState.DETACHED),
           ),
         )
         .all()
@@ -1267,6 +1276,9 @@ class PageWrite {
     if (discarded.size === 0) return externalIds;
     const eventIds = [...discarded.values()];
     for (const batch of chunks(eventIds)) {
+      // A link that names the row itself, not its series and start, is cleared first: the delete
+      // would null its event alone, which the link's CHECK refuses, failing the page for good
+      this.linksMoved(clearRefs(this.tx, batch));
       // the link cascades with the row
       this.tx.delete(events).where(inArray(events.id, batch)).run();
     }
@@ -1425,6 +1437,8 @@ class PageWrite {
     const seriesLinks = this.findLinks(items.map((item) => item.recurringEventExternalId!));
     for (const item of items) {
       const series = seriesLinks.get(item.recurringEventExternalId!);
+      // a detached series is the user's own: it keeps the occurrences it has
+      if (series?.state === LinkState.DETACHED) continue;
       if (series?.eventId) {
         const recorded = this.tx
           .insert(eventExceptions)
@@ -1561,7 +1575,7 @@ class PageWrite {
               unlisted,
               inArray(
                 sql`json_extract(${externalLinks.metadata}, '$.recurringEventExternalId')`,
-                gone.map((link) => link.externalId),
+                jsonList(gone.map((link) => link.externalId)),
               ),
             ),
           )
@@ -1752,18 +1766,16 @@ class PageWrite {
       this.tx
         .update(externalLinks)
         .set({ state: LinkState.REMOVED, removedAt: this.now })
-        .where(
-          inArray(
-            externalLinks.id,
-            kept.map((link) => link.id),
-          ),
-        )
+        .where(inArray(externalLinks.id, jsonList(kept.map((link) => link.id))))
         .run();
     }
     // 3. nothing links to the rest; the link cascades with the row
     const deleted = eventIds.filter((id) => !linked.has(id));
     if (deleted.length > 0) {
-      this.tx.delete(events).where(inArray(events.id, deleted)).run();
+      this.tx
+        .delete(events)
+        .where(inArray(events.id, jsonList(deleted)))
+        .run();
     }
 
     // 4. neither kind is searchable any more; a restore re-indexes a kept one

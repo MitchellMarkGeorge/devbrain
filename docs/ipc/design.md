@@ -196,11 +196,22 @@ value: '24' }`), or one group (`settings.calendar`), checking the value against 
   `settings.showDataFolder` and `workspace.showInFolder` open `devBrain.path` and the open
   workspace's folder; `notes.showInFolder({ id })` shows the note's markdown file selected in its
   folder (Electron's `shell.showItemInFolder`), at the path `NoteService.filePathOf` gives, or
-  opens the notes folder when the file is missing. A path handed to the desktop comes from main's
+  shows the notes folder, selected in its own, when the file is missing (revealed too, never
+  opened: `shell.openPath` runs what it is given). A path handed to the desktop comes from main's
   state or a dialog, never from the renderer's input, with one exception: `app.showFile({ path })` shows any file or folder selected
   in the file manager (an export toast's Show in Finder passes the path its export route
   returned). It only reveals the path (`shell.showItemInFolder`), never opens or reads it, and
   takes an absolute path only.
+- **Saving what is typed before the page goes.** An editor's text is saved a moment after the
+  last key (`useAutosave`), so a quit, a closed window or a reload within that moment lost it: the
+  quit closed the workspace under the timer, and the others dropped the timer with the page. Main
+  now asks first (`runtime/flush.ts`): it sends the window the `app.flush` event with an id, the
+  window saves everything waiting (`shared/lib/pending-saves.ts`), waits for those saves to be
+  answered and calls `app.flushed({ id })`. Main waits for that answer, 1.5 seconds at most, before
+  `closeBeforeQuit` closes DevBrain, before a window closes on Windows and Linux (on macOS it is
+  only hidden), and before View › Reload loads the page again (its own menu item, not Electron's
+  `reload` role). A page that is loading, crashed or silent is not waited for. `Workspace.close`
+  waits for a note's content save in flight, so a save main has received is always written whole.
 - **`app.showLogFile`** shows the log file in the file manager (`ctx.desktop.showLogFile`). It is
   public, as the renderer offers it when DevBrain couldn't open its data folder, the one time no
   other route runs.
