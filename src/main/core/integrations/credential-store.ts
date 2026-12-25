@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import type { Logger } from '../shared/logger';
 import { IntegrationAuthError, NotFoundError } from '../shared/errors';
-import { TOKEN_REFRESH_MARGIN_MS } from './constants';
+import { TOKEN_REFRESH_MARGIN_MS } from '../sync/constants';
 import { Auth, toAuth } from './auth';
 import {
   Credentials,

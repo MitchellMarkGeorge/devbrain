@@ -3,7 +3,7 @@ import { AuthType, TaskPriority, TaskStatus } from '@common/types';
 import { toAuth } from '../../../integrations/auth';
 import { TaskSource } from '../../../integrations/providers/provider';
 import { createLinearProvider } from '../../../integrations/providers/linear';
-import { LOOKUP_BATCH_SIZE, PAGE_SIZE } from '../../../integrations/constants';
+import { LOOKUP_BATCH_SIZE, PAGE_SIZE } from '../../../sync/constants';
 import { RateLimitError } from '../../../shared/errors';
 import { jsonResponse, RecordedRequest, scriptedFetch } from './fake-fetch';
 import issueFixture from '../fixtures/linear/issue.json';

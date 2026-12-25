@@ -4,12 +4,12 @@ import { and, eq, gt, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { type Calendar, SourceType } from '@common/types';
 import { consoleLogger, errorClass, Logger } from '../shared/logger';
-import { EVENT_HISTORY_WINDOW_MS, MAX_PAGES_PER_RUN } from './constants';
+import { EVENT_HISTORY_WINDOW_MS, MAX_PAGES_PER_RUN } from '../sync/constants';
 import type { Auth } from '../integrations/auth';
 import type { CalendarSource, EventsQuery } from '../integrations/providers/provider';
 import type { IntegrationService } from '../integrations/service';
 import { IntegrationAuthError } from '../shared/errors';
-import type { SyncWriter } from './writer';
+import type { SyncWriter } from '../sync/writer';
 
 // a synced calendar whose history is fetched: what fetchEvents reads of it
 type CalendarRow = Pick<

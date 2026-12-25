@@ -8,7 +8,7 @@ import {
   TaskResolution,
   TaskSource,
 } from '../provider';
-import { LOOKUP_BATCH_SIZE, PAGE_SIZE } from '../../constants';
+import { LOOKUP_BATCH_SIZE, PAGE_SIZE } from '../../../sync/constants';
 import { LinearClient } from './client';
 import { toExternalProject, toExternalTask } from './mapper';
 import {

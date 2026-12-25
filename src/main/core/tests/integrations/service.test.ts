@@ -31,7 +31,7 @@ import {
   NotFoundError,
 } from '../../shared/errors';
 import { Workspace } from '../../workspace/workspace';
-import { SyncSkipReason } from '../../integrations/sync-target';
+import { SyncSkipReason } from '../../sync/types';
 
 const API_KEY = 'lin_api_supersecretkey';
 const ACCOUNT: ExternalAccount = {

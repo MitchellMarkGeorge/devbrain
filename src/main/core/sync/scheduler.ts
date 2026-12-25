@@ -2,11 +2,15 @@ import { ExternalSourceId, IntegrationId } from '@common/ids';
 import { consoleLogger, type Logger } from '../shared/logger';
 import { BaseIntegrationService, IntegrationChange } from '../integrations/service';
 import { IntegrationStatus, type SourceSyncStatus } from '@common/types';
-import { INCREMENTAL_INTERVAL_MS, MIN_TRIGGER_GAP_MS, RECONCILE_INTERVAL_MS } from './constants';
-import { BACKOFF_INITIAL_MS, BACKOFF_MAX_MS } from '../integrations/constants';
+import {
+  BACKOFF_INITIAL_MS,
+  BACKOFF_MAX_MS,
+  INCREMENTAL_INTERVAL_MS,
+  MIN_TRIGGER_GAP_MS,
+  RECONCILE_INTERVAL_MS,
+} from './constants';
 import type { BaseSyncEngine } from './engine';
-import { SyncStateManager, SyncStatusListener } from './sync-state';
-import { SyncTarget } from '../integrations/sync-target';
+import { SyncStateManager, SyncStatusListener, SyncTarget } from './sync-state';
 import { SyncProgressListener, SyncRunOutcome } from './types';
 
 // The clock and timers the scheduler runs on. Defaults to the global ones, resolved at each call,

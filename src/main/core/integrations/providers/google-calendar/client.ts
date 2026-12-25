@@ -3,7 +3,7 @@ import { Auth } from '../../auth';
 import { ChangeTokenExpiredError, FetchFn, RequestOptions } from '../provider';
 import { requestSignal } from '../../fetch';
 import { ExternalCalendar } from '../../types';
-import { BACKOFF_INITIAL_MS } from '../../constants';
+import { BACKOFF_INITIAL_MS } from '../../../sync/constants';
 import {
   CoreError,
   IntegrationAuthError,

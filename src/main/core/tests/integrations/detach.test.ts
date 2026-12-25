@@ -10,16 +10,20 @@ import { externalLinks, externalSources } from '@main/db/schema/integrations';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { createDb } from '../utils';
 import { FakeCipher } from '../__mocks__/fake-cipher';
-import { createFakeProvider, FakeProvider, fakeRegistry, FAKE_API_KEY } from './fake-provider';
+import {
+  createFakeProvider,
+  FakeProvider,
+  fakeRegistry,
+  FAKE_API_KEY,
+} from '../sync/fake-provider';
 import { SyncEngine } from '../../sync/engine';
 import { SyncWriter } from '../../sync/writer';
 import { TaskReconciler } from '../../sync/task-reconciler';
 import { SearchService } from '../../search/service';
 import { CredentialStore } from '../../integrations/credential-store';
 import { IntegrationService } from '../../integrations/service';
-import { DetachService, TaskLinkChange, TaskLinkStateChange } from '../../sync/detach';
-import { ReattachRefusal } from '../../sync/types';
-import { SyncSkipReason } from '../../integrations/sync-target';
+import { DetachService, TaskLinkChange, TaskLinkStateChange } from '../../integrations/detach';
+import { ReattachRefusal, SyncSkipReason } from '../../sync/types';
 import {
   IntegrationStatus,
   LinkState,

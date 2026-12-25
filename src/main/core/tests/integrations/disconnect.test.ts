@@ -28,14 +28,12 @@ import { SyncEngine } from '../../sync/engine';
 import { SyncStateManager } from '../../sync/sync-state';
 import { SyncWriter } from '../../sync/writer';
 import { TaskReconciler } from '../../sync/task-reconciler';
-import { SyncRunOutcome } from '../../sync/types';
-import { SyncSkipReason } from '../../integrations/sync-target';
-import { CURSOR_OVERLAP_MS } from '../../sync/constants';
-import { REVOKE_TIMEOUT_MS } from '../../integrations/constants';
+import { SyncRunOutcome, SyncSkipReason } from '../../sync/types';
+import { CURSOR_OVERLAP_MS, REVOKE_TIMEOUT_MS } from '../../sync/constants';
 import { SearchService } from '../../search/service';
 import { CredentialStore } from '../../integrations/credential-store';
 import { IntegrationChange, IntegrationService } from '../../integrations/service';
-import { DetachService, TaskLinkChange } from '../../sync/detach';
+import { DetachService, TaskLinkChange } from '../../integrations/detach';
 import { OAuthClient } from '../../integrations/oauth/types';
 import {
   AuthType,

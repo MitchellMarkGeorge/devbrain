@@ -17,9 +17,9 @@ import {
   ProviderUnavailableError,
   UnsupportedByProviderError,
 } from '../shared/errors';
-import { REVOKE_TIMEOUT_MS } from './constants';
-import { readSyncTarget, SyncTarget, syncSkipReason } from './sync-target';
-import { SyncSkipReason } from './sync-target';
+import { REVOKE_TIMEOUT_MS } from '../sync/constants';
+import { readSyncTarget, SyncTarget, syncSkipReason } from '../sync/sync-state';
+import { SyncSkipReason } from '../sync/types';
 import {
   AuthType,
   DisconnectCounts,

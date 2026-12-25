@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { Auth } from '../../auth';
 import { FetchFn, RequestOptions } from '../provider';
 import { requestSignal } from '../../fetch';
-import { BACKOFF_INITIAL_MS } from '../../constants';
+import { BACKOFF_INITIAL_MS } from '../../../sync/constants';
 import {
   CoreError,
   IntegrationAuthError,

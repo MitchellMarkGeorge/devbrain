@@ -1,7 +1,7 @@
 import { ExternalSourceId } from '@common/ids';
 import { z } from 'zod';
 import { Auth } from '../integrations/auth';
-import { SyncTarget } from '../integrations/sync-target';
+import { SyncTarget } from './sync-state';
 import { SyncCursor, SyncPage, SyncSummary } from './types';
 
 // The parts of a sync run that differ by source type. SyncEngine owns everything else: the gate

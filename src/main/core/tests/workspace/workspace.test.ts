@@ -30,7 +30,7 @@ import { migrationsWithExtra } from '../utils';
 import Database from 'better-sqlite3';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import { createFakeProvider, FAKE_API_KEY, fakeRegistry } from '../sync/fake-provider';
-import type { TaskLinkChange } from '../../sync/detach';
+import type { TaskLinkChange } from '../../integrations/detach';
 import { scriptedFetch } from '../integrations/linear/fake-fetch';
 import viewerFixture from '../integrations/fixtures/linear/viewer.json';
 import { parseDateString, toDateString } from '@common/dates';

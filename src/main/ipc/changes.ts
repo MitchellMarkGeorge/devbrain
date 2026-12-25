@@ -6,7 +6,7 @@ import type { DevBrain, Workspace } from '@main/core';
 import type { ArchiveChange } from '@main/core/archive/service';
 import type { EventChange } from '@main/core/events/service';
 import type { FavoriteChange } from '@main/core/favorites/service';
-import type { TaskLinkChange } from '@main/core/sync/detach';
+import type { TaskLinkChange } from '@main/core/integrations/detach';
 import type { IntegrationChange } from '@main/core/integrations/service';
 import type { MentionChange } from '@main/core/mentions/service';
 import type { NoteChange } from '@main/core/notes/service';

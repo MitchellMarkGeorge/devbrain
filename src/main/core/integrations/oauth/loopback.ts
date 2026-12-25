@@ -6,7 +6,7 @@ import {
   OAUTH_CALLBACK_TIMEOUT_MS,
   OAUTH_OUTCOME_LINGER_MS,
   OAUTH_OUTCOME_TIMEOUT_MS,
-} from '../constants';
+} from '../../sync/constants';
 import { NOT_COMPLETED } from './outcome';
 import { BAD_REQUEST_PAGE, FAILED_PAGE, finishingPage, NOT_FOUND_PAGE } from './pages';
 import { SignInOutcome } from './types';

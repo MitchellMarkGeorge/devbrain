@@ -27,7 +27,7 @@ import {
   ProviderUnavailableError,
   UnsafeUrlError,
 } from '../../../shared/errors';
-import { REVOKE_TIMEOUT_MS, TOKEN_REFRESH_MARGIN_MS } from '../../../integrations/constants';
+import { REVOKE_TIMEOUT_MS, TOKEN_REFRESH_MARGIN_MS } from '../../../sync/constants';
 import { REQUIRED_SCOPES, SCOPES } from '../../../integrations/providers/google-calendar';
 import grantedFixture from '../fixtures/google-calendar/token-granted.json';
 import eventsUntickedFixture from '../fixtures/google-calendar/token-events-unticked.json';

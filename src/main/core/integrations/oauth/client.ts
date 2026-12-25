@@ -5,7 +5,7 @@ import {
   ProviderUnavailableError,
   RateLimitError,
 } from '../../shared/errors';
-import { BACKOFF_INITIAL_MS, HTTP_TIMEOUT_MS } from '../constants';
+import { BACKOFF_INITIAL_MS, HTTP_TIMEOUT_MS } from '../../sync/constants';
 import { FetchFn } from '../fetch';
 import { startLoopback } from './loopback';
 import { createPkce, createState } from './pkce';

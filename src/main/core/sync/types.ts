@@ -3,7 +3,6 @@ import type { LinkState, Provider, SyncEntityType } from '@common/types';
 import type { ExternalEvent, ExternalProject, ExternalTask } from '../integrations/types';
 import type { EventCursor } from './event-cursor';
 import type { TaskCursor } from './task-cursor';
-import { SyncSkipReason } from '../integrations/sync-target';
 
 /**
  * An external link as SyncWriter reads and writes it: every column, as it finds a link to update or
@@ -150,6 +149,20 @@ export interface SyncProgress {
 }
 
 export type SyncProgressListener = (progress: SyncProgress) => void;
+
+// why a run did nothing
+export enum SyncSkipReason {
+  SOURCE_DISABLED = 'source_disabled',
+  INTEGRATION_DISABLED = 'integration_disabled',
+  NEEDS_REAUTH = 'needs_reauth',
+  // the provider's retry time from a rate-limited run has not passed
+  RATE_LIMITED = 'rate_limited',
+  ALREADY_RUNNING = 'already_running',
+  // reconcile waits for the first full pass, which brings in everything the snapshot would
+  INITIAL_SYNC_PENDING = 'initial_sync_pending',
+  // the source's type has no sync yet, or its provider does not serve it
+  UNSUPPORTED = 'unsupported',
+}
 
 export enum SyncRunOutcome {
   COMPLETED = 'completed',
