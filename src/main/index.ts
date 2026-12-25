@@ -345,7 +345,7 @@ app.on('web-contents-created', (_event, contents) => hardenWebContents(contents)
 // --- Menu ---------------------------------------------------------------
 // The menu bar (src/main/runtime/menu.ts): its commands run in main, with their dialogs modal to
 // the focused window. Set after DevBrain has loaded, so it follows the open workspace.
-function attachMenu(devBrain: DevBrain | null, updates: UpdateService) {
+function attachMenu(devBrain: DevBrain | null) {
   const focusedWindow = () => BrowserWindow.getFocusedWindow() ?? mainWindow;
   installAppMenu({
     setApplicationMenu: (template) => Menu.setApplicationMenu(Menu.buildFromTemplate(template)),
@@ -353,10 +353,8 @@ function attachMenu(devBrain: DevBrain | null, updates: UpdateService) {
     appName: app.name,
     isPackaged: app.isPackaged,
     devBrain,
-    canUpdate: updates.state.mode !== 'none',
     actions: createMenuActions({
       devBrain,
-      updates,
       licensesPath: path.join(process.resourcesPath, 'THIRD-PARTY-NOTICES.txt'),
       openPath: (fullPath) => shell.openPath(fullPath),
       window: focusedWindow,
@@ -410,7 +408,7 @@ app.whenReady().then(async () => {
     forwardSyncTriggers({ app, powerMonitor }, devBrain, devBrainLog);
   }
 
-  attachMenu(devBrain, updates);
+  attachMenu(devBrain);
   followThemeSetting(devBrain);
   followLaunchAtLoginSetting(devBrain);
   createWindow();

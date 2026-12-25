@@ -263,7 +263,7 @@ asking for a password; telling the user is the honest version (`updateMode`).
 **When it checks.** Ten seconds after startup, then every four hours while the app stays open
 (`UpdateService`), as long as **Update automatically** is on (Settings › Preferences, under All
 workspaces; `general.automaticUpdates`, on by default). Off, nothing is checked until the user
-chooses **Check for updates** there, or **Check for Updates…** in the menu, which always work.
+chooses **Check for updates** there, which always works.
 Without a network connection a scheduled check is skipped.
 
 **What the user sees.** Nothing while it checks and downloads. When the update is ready, a toast
