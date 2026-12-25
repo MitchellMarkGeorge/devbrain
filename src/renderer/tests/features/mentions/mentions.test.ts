@@ -16,6 +16,12 @@ const PROJECT = 'prj_auth' as ProjectId;
 afterEach(() => stopApps());
 
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000);
+function startOfYesterday(): Date {
+  const day = new Date();
+  day.setDate(day.getDate() - 1);
+  day.setHours(0, 0, 0, 0);
+  return day;
+}
 
 const BY_NOTE: Mention = {
   source: {
@@ -34,7 +40,8 @@ const BY_TASK: Mention = {
     title: 'Write the migration guide',
     status: TaskStatus.NOT_STARTED,
   },
-  updatedAt: hoursAgo(30),
+  // the start of yesterday: "Yesterday" at whatever time of day the test runs
+  updatedAt: startOfYesterday(),
 };
 const BY_EVENT: Mention = {
   source: {
