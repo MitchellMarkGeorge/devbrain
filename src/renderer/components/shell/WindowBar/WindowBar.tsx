@@ -229,7 +229,7 @@ export const WindowBar = forwardRef<HTMLDivElement, WindowBarProps>(function Win
   ref,
 ) {
   return (
-    <div ref={ref} className={cn(styles.bar, className)} {...props}>
+    <div ref={ref} className={cn(styles.bar, className)} data-drag-region {...props}>
       <WindowStart />
       <WindowControls />
     </div>

@@ -160,7 +160,10 @@
  * close the layer as a press anywhere else does. It drags again once the layer is closing.
  *
  * Outside the reset layer, so it beats the title bars' own `drag` (a component's).
+ *
+ * It names the drag regions (each marks itself `data-drag-region`) rather than `*`: with `*`, every
+ * element added anywhere restyled the whole document (docs/performance.md, "The drag-region rule").
  */
-:root:has([data-light-dismiss][data-open]) * {
+:root:has([data-light-dismiss][data-open]) [data-drag-region] {
   -webkit-app-region: no-drag;
 }

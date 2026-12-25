@@ -47,7 +47,7 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
     >
       {/* on Linux the system frame's title bar is above the page, so there is no strip */}
       {frame.platform !== 'linux' && (
-        <div className={styles.titleBar}>
+        <div className={styles.titleBar} data-drag-region>
           <WindowStart />
           {frame.platform === 'windows' && frame.controls === 'drawn' && (
             <CaptionButtons className={styles.captionButtons} />

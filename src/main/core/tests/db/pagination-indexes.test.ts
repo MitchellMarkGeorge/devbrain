@@ -7,6 +7,7 @@ import { notes } from '@main/db/schema/notes';
 import { events } from '@main/db/schema/events';
 import { createDb } from '../utils';
 import { keyset } from '../../shared/pagination';
+import { taskFilter, taskPager } from '../../tasks/filter';
 import { hasLinkInState, LinkedEntity } from '../../integrations/refs';
 import { LinkState } from '@common/types';
 
@@ -310,5 +311,29 @@ describe.each([
     const detail = plan(query.orderBy(...pager.orderBy).limit(pager.fetchLimit)).join('\n');
     expect(detail).toContain(`idx_${table}_${name}_at_id`);
     expect(detail).not.toContain('TEMP B-TREE');
+  });
+});
+
+// Most tasks are top-level, so `excludeSubtasks` is nothing to pick an index by. Without
+// statistics SQLite took it for a selective equality: it read every top-level task through the
+// parent index and sorted them (docs/performance.md, "Top-level tasks and the parent index").
+describe('top-level tasks (excludeSubtasks) are read in the sort’s order', () => {
+  it.each([
+    ['priority', 'idx_tasks_priority_id'],
+    ['createdAt', 'idx_tasks_created_at_id'],
+    ['updatedAt', 'idx_tasks_updated_at_id'],
+    ['dueDate', 'idx_tasks_due_date_id'],
+  ] as const)('by %s', (sortBy, index) => {
+    const pager = taskPager({ sortBy, direction: 'desc' }, { limit: 100 });
+    const query = db
+      .select()
+      .from(tasks)
+      .where(taskFilter(tasks, { excludeSubtasks: true, excludeClosed: true, origin: 'local' }))
+      .orderBy(...pager.orderBy)
+      .limit(pager.fetchLimit);
+    const detail = plan(query).join('\n');
+    expect(detail).toContain(index);
+    expect(detail).not.toContain('idx_tasks_parent_task_id');
+    expect(detail).not.toMatch(/USE TEMP B-TREE/);
   });
 });
