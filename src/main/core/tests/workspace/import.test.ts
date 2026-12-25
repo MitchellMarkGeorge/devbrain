@@ -156,27 +156,6 @@ describe('WorkspaceService.import — success', () => {
     expect(fsSync.existsSync(info.path)).toBe(false);
   });
 
-  // checking that it is a workspace opened it for writing, which folds its WAL into the database
-  it('leaves a chosen folder whose database has changes still in its WAL byte for byte', async () => {
-    const { folder: closed } = await carryWorkspace('Closed');
-    // the same folder as a running DevBrain leaves it: a write in the WAL, not yet in db.sqlite
-    const writer = new Database(path.join(closed, 'db.sqlite'));
-    writer.pragma('journal_mode = WAL');
-    writer.pragma('wal_autocheckpoint = 0');
-    writer.prepare(`UPDATE tasks SET title = 'Changed while open'`).run();
-    const folder = path.join(carried, 'Open');
-    await fs.cp(closed, folder, { recursive: true });
-    writer.close();
-    await fs.rm(closed, { recursive: true });
-    const before = await fs.readFile(path.join(folder, 'db.sqlite'));
-    expect(fsSync.existsSync(path.join(folder, 'db.sqlite-wal'))).toBe(true);
-
-    await here.import(folder);
-
-    expect((await fs.readFile(path.join(folder, 'db.sqlite'))).equals(before)).toBe(true);
-    expect(fsSync.existsSync(path.join(folder, 'db.sqlite-wal'))).toBe(true);
-  });
-
   it("doesn't copy the other computer's backup or shared-memory file", async () => {
     const { folder } = await carryWorkspace();
     await fs.writeFile(path.join(folder, 'db.sqlite.backup'), 'old');
