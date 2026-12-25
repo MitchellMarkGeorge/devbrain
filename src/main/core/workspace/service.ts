@@ -17,6 +17,7 @@ import {
   RECOVERED_COLOR,
   REGISTRY_FILE,
   registryEntry,
+  WORKSPACE_DB_FILE,
   writeRegistry,
   type WorkspaceRegistry,
 } from './registry';
@@ -37,8 +38,6 @@ import {
 import { paginateArray, PageOptions } from '../shared/pagination';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 
-// a workspace folder holds its database here
-const WORKSPACE_DB_FILE = 'db.sqlite';
 // Left behind in a folder by SQLite or by Workspace.open, and never copied by import: the shared
 // memory index is rebuilt on open, and the backup is of the other computer's last open. The WAL
 // (db.sqlite-wal) is copied, as it can hold committed writes not yet in db.sqlite.
