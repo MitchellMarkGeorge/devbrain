@@ -163,7 +163,7 @@ export class EventSyncer implements Syncer {
 
     return {
       cursor: resumeAfterOthers(cursor, calendarsToSync),
-      pull: (current) => this.pull(auth, current, calendarsToSync, signal),
+      pull: (current, pageAuth = auth) => this.pull(pageAuth, current, calendarsToSync, signal),
       apply: (page) => {
         let summary = NOTHING_APPLIED;
         if (!calendarWorkDone) {

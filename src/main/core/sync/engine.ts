@@ -297,7 +297,13 @@ export class SyncEngine implements BaseSyncEngine {
       // the pages so far are committed, so the next run resumes after them
       if (run.pages >= this.maxPagesPerRun) throw new SyncPageLimitError(this.maxPagesPerRun);
       if (signal?.aborted) return;
-      const page = await sync.pull(current);
+      // Auth is read for each page, not once for the run: a long run (a first sync) outlasts an
+      // OAuth access token, and the page after it expired got a 401, which asks the user to sign
+      // in again though the refresh token is fine. getAuth refreshes a token about to expire.
+      const pageAuth =
+        run.pages === 0 ? auth : await this.integrations.getAuth(target.integrationId, { signal });
+      if (signal?.aborted) return;
+      const page = await sync.pull(current, pageAuth);
       // the page arrived after an abort: discard it, so nothing is written after the abort
       if (signal?.aborted) return;
 
