@@ -127,7 +127,7 @@ jobs:
           name: dist
           path: dist
 
-  # Packages the Linux installers and starts the packaged app, so a change that breaks the package
+  # Packages the Linux AppImage and starts the packaged app, so a change that breaks the package
   # (a new external dependency missing from electron-builder.yml's files) fails here. macOS and
   # Windows are built by the Release workflow (docs/releasing.md).
   package_linux:
@@ -148,7 +148,7 @@ jobs:
           key: electron-builder-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
           restore-keys: |
             electron-builder-${{ runner.os }}-${{ runner.arch }}-
-      - name: Package the AppImage and the .deb
+      - name: Package the AppImage
         run: npm run compile
       - name: Check the packaged app starts
         run: |

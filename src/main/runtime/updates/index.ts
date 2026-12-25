@@ -45,11 +45,7 @@ export async function startAppUpdates(options: AppUpdatesOptions): Promise<Updat
   if (mode === 'none') return noUpdates(currentVersion);
   let updater: Updater;
   try {
-    updater = await (options.createUpdater ?? createElectronUpdater)(
-      mode,
-      options.platform,
-      logger,
-    );
+    updater = await (options.createUpdater ?? createElectronUpdater)(options.platform, logger);
   } catch (error) {
     logger.error('Could not set up updates', error);
     return noUpdates(currentVersion);

@@ -40,11 +40,6 @@ describe('updateStatusLine', () => {
     });
   });
 
-  it('sends a copy that doesn’t install its own to the download page', () => {
-    const line = updateStatusLine(state({ status: 'available', version: '1.1.0' }, 'notify'), null);
-    expect(line.action?.kind).toBe('download');
-  });
-
   it('offers the download when an update couldn’t be installed, and a retry otherwise', () => {
     const failed = (reason: 'offline' | 'error', version: string | null) =>
       updateStatusLine(state({ status: 'failed', reason, version }), null).action?.kind;

@@ -206,7 +206,7 @@ jobs:
           done
 
       # Chromium's sandbox, as a non-root user on a runner that restricts user namespaces: its
-      # helper must be setuid root, as the .deb installs it
+      # helper must be setuid root
       - name: Prepare the sandbox (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -228,7 +228,7 @@ jobs:
             echo "### ${{ matrix.name }}"
             echo '| File | Size |'
             echo '| --- | --- |'
-            for file in release/*.dmg release/*.zip release/*.exe release/*.AppImage release/*.deb; do
+            for file in release/*.dmg release/*.zip release/*.exe release/*.AppImage; do
               [ -f "$file" ] || continue
               echo "| $(basename "$file") | $(( $(wc -c < "$file") / 1000000 )) MB |"
             done
@@ -245,7 +245,6 @@ jobs:
             release/*.zip
             release/*.exe
             release/*.AppImage
-            release/*.deb
             release/*.blockmap
             release/latest*.yml
             release/beta*.yml
@@ -297,7 +296,7 @@ jobs:
       - name: Write the checksums
         working-directory: installers
         run: |
-          sha256sum *.dmg *.zip *.exe *.AppImage *.deb > SHA256SUMS.txt
+          sha256sum *.dmg *.zip *.exe *.AppImage > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - name: Draft the release
         run: |

@@ -145,10 +145,8 @@ linux:
   target:
     - target: AppImage
       arch: [x64]
-    - target: deb
-      arch: [x64]
   category: Office
-  # a PNG per size (npm run icons), installed under the icon theme's hicolor/<size>
+  # a PNG per size (npm run icons), for the desktop's icon theme
   icon: build/icons
   # names the launcher <desktopName>, so the desktop links the window to it
   syncDesktopName: true
@@ -165,5 +163,3 @@ appImage:
   # adds --no-sandbox when the system has no unprivileged user namespaces, which the sandbox
   # needs there (docs/releasing.md)
   executableArgs: []
-deb:
-  artifactName: ${productName}-${version}-${arch}.${ext}

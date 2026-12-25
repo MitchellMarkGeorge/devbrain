@@ -3,8 +3,8 @@
  *
  * The installers are the files electron-builder names in electron-builder.yml (`artifactName`):
  * `DevBrain-<version>-arm64.dmg`, `DevBrain-<version>-x64.dmg`,
- * `DevBrain-Setup-<version>-x64.exe`, `DevBrain-<version>-x86_64.AppImage` and
- * `DevBrain-<version>-amd64.deb`. A change to those names needs one here too. A release also
+ * `DevBrain-Setup-<version>-x64.exe` and `DevBrain-<version>-x86_64.AppImage`. A change to those
+ * names needs one here too. A release also
  * holds the files installed copies update from (the `.zip` of each Mac build, `latest*.yml`,
  * `*.blockmap`) and `SHA256SUMS.txt`: none is an installer, and none is listed.
  */
@@ -12,7 +12,7 @@
 export const REPOSITORY = 'MitchellMarkGeorge/devbrain';
 export const REPOSITORY_URL = `https://github.com/${REPOSITORY}`;
 
-export type Platform = 'mac-arm64' | 'mac-x64' | 'windows' | 'linux' | 'linux-deb';
+export type Platform = 'mac-arm64' | 'mac-x64' | 'windows' | 'linux';
 
 export interface Installer {
   platform: Platform;
@@ -37,7 +37,6 @@ export const PLATFORMS: Record<Platform, { label: string; detail: string }> = {
   'mac-x64': { label: 'macOS', detail: 'Intel (.dmg)' },
   windows: { label: 'Windows', detail: 'x64 installer (.exe)' },
   linux: { label: 'Linux', detail: 'x64 AppImage' },
-  'linux-deb': { label: 'Linux', detail: 'x64 .deb, for Debian and Ubuntu' },
 };
 
 function platformOf(fileName: string): Platform | undefined {
@@ -45,7 +44,6 @@ function platformOf(fileName: string): Platform | undefined {
   if (fileName.endsWith('-x64.dmg')) return 'mac-x64';
   if (fileName.startsWith('DevBrain-Setup-') && fileName.endsWith('.exe')) return 'windows';
   if (fileName.endsWith('.AppImage')) return 'linux';
-  if (fileName.endsWith('-amd64.deb')) return 'linux-deb';
   return undefined;
 }
 

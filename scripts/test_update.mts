@@ -248,7 +248,7 @@ try {
   console.log(`Starting DevBrain ${OLD}, to quit it once the update is ready`);
   const first = await startUntilReady();
   check(true, `the installed copy runs ${OLD}, found ${NEW}, downloaded it and verified it`);
-  await first.window.getByText(`DevBrain ${NEW} is ready`).waitFor();
+  await first.window.getByText('Update downloaded').waitFor();
   check(true, 'it said so in a toast');
   check(
     [...stagingIds].join() === '00000000-0000-0000-0000-000000000000',

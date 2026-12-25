@@ -49,8 +49,7 @@ computer (`github.com` and GitHub's download servers).
 - DevBrain checks the download against the release before installing it.
 
 To stop this, turn off **Update automatically** in Settings › Preferences. DevBrain then only looks
-when you choose **Check for updates**. The Linux `.deb` only tells you a new version is out; it
-doesn't download it.
+when you choose **Check for updates**.
 
 ### Spell checking
 

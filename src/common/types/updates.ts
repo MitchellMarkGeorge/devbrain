@@ -1,8 +1,7 @@
 // How a copy of DevBrain gets a newer version (docs/releasing.md, "Updates"):
 // - install: it downloads the update and installs it on a restart (macOS, Windows, an AppImage);
-// - notify: it only says there is one, to be installed as the first was (a .deb);
-// - none: it never looks (a development build).
-export type UpdateMode = 'install' | 'notify' | 'none';
+// - none: it never looks (a development build, or a Linux copy that isn't an AppImage).
+export type UpdateMode = 'install' | 'none';
 
 // Where the last check, or the update it found, has got to.
 export type UpdateProgress =
@@ -11,8 +10,6 @@ export type UpdateProgress =
   | { status: 'checking' }
   // the last check found nothing newer
   | { status: 'upToDate' }
-  // a newer version this copy won't install itself (mode 'notify')
-  | { status: 'available'; version: string }
   // `percent` of the download so far, 0 to 100
   | { status: 'downloading'; version: string; percent: number }
   // downloaded and checked: a restart installs it, as does the next quit

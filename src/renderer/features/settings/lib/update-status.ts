@@ -32,11 +32,6 @@ export function updateStatusLine(state: UpdateState, checkedAt: string | null): 
         text: checkedAt ? `Up to date. Last checked ${checkedAt}.` : 'Up to date.',
         action: CHECK,
       };
-    case 'available':
-      return {
-        text: `${progress.version} is available. Download it from the website.`,
-        action: DOWNLOAD,
-      };
     case 'downloading':
       return {
         text: `Downloading ${progress.version}… ${progress.percent}%`,

@@ -12,7 +12,7 @@ import { updateStatusLine } from '../lib/update-status';
 /**
  * Settings › Preferences' Updates: whether DevBrain looks for new versions on its own, and the
  * version running, with where the last check or download has got to and the button that acts on
- * it (Check for updates, Restart to update, or Download for a copy that doesn't install its own).
+ * it (Check for updates, Restart to update, or Download when an update couldn't be installed).
  */
 export function UpdateSettings() {
   const settings = useSettings();
@@ -27,19 +27,13 @@ export function UpdateSettings() {
         state.checkedAt === null ? null : format.formatTime(new Date(state.checkedAt)),
       )
     : null;
-  // a copy that installs its own downloads them too; one that doesn't only says there is one
-  const installs = state?.mode !== 'notify';
   return (
     <SettingsSection title="Updates">
       <SettingsGroup>
         {state?.mode !== 'none' && (
           <SettingsRow
             label="Update automatically"
-            description={
-              installs
-                ? 'Look for a new version when DevBrain opens and every few hours, and download it.'
-                : 'Look for a new version when DevBrain opens and every few hours.'
-            }
+            description="Look for a new version when DevBrain opens and every few hours, and download it."
             control={
               <SettingSwitch
                 label="Update automatically"

@@ -19,8 +19,8 @@ describe('updateMode', () => {
     ).toBe('install');
   });
 
-  it('only notifies a Linux copy the package manager installed', () => {
-    expect(updateMode({ isPackaged: true, platform: 'linux', appImage: undefined })).toBe('notify');
+  it('never updates a Linux copy that is not an AppImage', () => {
+    expect(updateMode({ isPackaged: true, platform: 'linux', appImage: undefined })).toBe('none');
   });
 });
 

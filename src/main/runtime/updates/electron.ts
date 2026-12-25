@@ -16,14 +16,13 @@ export interface UpdateModeOptions {
 
 /**
  * How this copy gets a newer version. A development build never looks. macOS and Windows install
- * it themselves, as an AppImage does (it replaces its own file). Any other Linux copy was
- * installed by the system's package manager (the .deb), which a user without administrator rights
- * can't run: it only says a newer version is out.
+ * it themselves, as an AppImage does (it replaces its own file). Any other Linux copy (the app
+ * unpacked, run from its folder) has nothing to replace, and never looks.
  */
 export function updateMode({ isPackaged, platform, appImage }: UpdateModeOptions): UpdateMode {
   if (!isPackaged) return 'none';
   if (platform === 'darwin' || platform === 'win32') return 'install';
-  return appImage ? 'install' : 'notify';
+  return appImage ? 'install' : 'none';
 }
 
 // electron-updater adds a header to every request with an id it makes up once per installed copy
@@ -43,9 +42,7 @@ export interface UpdaterLogger {
 
 /**
  * electron-updater's updater for the platform, configured for UpdateService: it downloads only
- * when asked (the service decides, by mode), installs a downloaded update when the app quits, and
- * never goes back a version. The class is picked here, not by electron-updater's `autoUpdater`,
- * which reads resources/package-type and so depends on the order the Linux targets were built in.
+ * when asked, installs a downloaded update when the app quits, and never goes back a version.
  *
  * What it verifies before installing: the file's SHA-512 against the release's index on every
  * platform; on Windows also that the installer is signed by the publisher this copy was
@@ -53,23 +50,20 @@ export interface UpdaterLogger {
  * update whose code signature doesn't match the running app's.
  */
 export async function createElectronUpdater(
-  mode: Exclude<UpdateMode, 'none'>,
   platform: NodeJS.Platform,
   logger: UpdaterLogger,
 ): Promise<Updater> {
   // imported here: it reads Electron's app when it loads, and a development build never needs it
-  const { AppImageUpdater, DebUpdater, MacUpdater, NsisUpdater } = await import('electron-updater');
+  const { AppImageUpdater, MacUpdater, NsisUpdater } = await import('electron-updater');
   const updater: AppUpdater =
     platform === 'darwin'
       ? new MacUpdater()
       : platform === 'win32'
         ? new NsisUpdater()
-        : mode === 'install'
-          ? new AppImageUpdater()
-          : new DebUpdater();
+        : new AppImageUpdater();
   updater.logger = logger;
   updater.autoDownload = false;
-  updater.autoInstallOnAppQuit = mode === 'install';
+  updater.autoInstallOnAppQuit = true;
   updater.allowDowngrade = false;
   updater.requestHeaders = ANONYMOUS_HEADERS;
   // electron-updater rejects the promises and emits `error` as well; unheard, Node would throw it

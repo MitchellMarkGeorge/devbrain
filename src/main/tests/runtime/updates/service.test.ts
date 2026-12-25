@@ -109,13 +109,6 @@ describe('UpdateService.check', () => {
     ]);
   });
 
-  it('only says there is an update for a copy that doesn’t install its own', async () => {
-    const updater = fakeUpdater();
-    const { updates } = service(updater, { mode: 'notify' });
-    expect((await updates.check()).progress).toEqual({ status: 'available', version: '1.1.0' });
-    expect(updater.download).not.toHaveBeenCalled();
-  });
-
   it('reports a failed check, and the update a failed download was for', async () => {
     const updater = fakeUpdater(new Error('getaddrinfo ENOTFOUND github.com'));
     const { updates } = service(updater);

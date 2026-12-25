@@ -26,16 +26,8 @@ To uninstall it, use **Settings › Apps**.
 
 ## Linux
 
-DevBrain runs on x64 distributions with glibc 2.34 or later, such as Ubuntu 22.04, Debian 12,
-Fedora 35 and their later releases. There are two downloads.
-
-**The `.deb`**, for Debian, Ubuntu and their relatives. It adds DevBrain to your applications menu:
-
-```bash
-sudo apt install ./DevBrain-*-amd64.deb
-```
-
-**The AppImage**, one file that runs on most distributions and updates itself:
+DevBrain is an AppImage: one file that runs on most x64 distributions with glibc 2.34 or later,
+such as Ubuntu 22.04, Debian 12, Fedora 35 and their later releases.
 
 ```bash
 chmod +x DevBrain-*-x86_64.AppImage
@@ -44,8 +36,8 @@ chmod +x DevBrain-*-x86_64.AppImage
 
 :::note
 On Ubuntu 24.04 and later, the system restricts the user namespaces Chromium's sandbox needs, so
-the AppImage starts without the operating system's sandbox around its window. The app's own
-protections (no Node.js in the page, strict isolation) still apply. The `.deb` keeps the sandbox.
+DevBrain starts without the operating system's sandbox around its window. The app's own
+protections (no Node.js in the page, strict isolation) still apply.
 :::
 
 ## Where your data lives
@@ -62,8 +54,6 @@ quit. Your workspaces are kept, and updated for the new version when they open.
 
 - To look now, choose **Check for updates** in [Settings › Preferences](/docs/settings/#preferences).
 - To stop DevBrain looking by itself, turn off **Update automatically** there.
-- The Linux `.deb` doesn't install updates itself. It tells you when a new version is out;
-  download it and install it over the old one.
 
 You can always install a new version by hand, over the old one, from the
 [download page](/download/).

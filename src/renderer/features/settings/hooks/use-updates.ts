@@ -35,35 +35,23 @@ export function useUpdateActions(): (action: UpdateAction) => void {
 }
 
 /**
- * Tells the user, once per version, that an update is ready to install (with Restart) or, for a
- * copy that doesn't install its own, that one is out (with Download). The toast stays until it is
- * answered or closed: it arrives on its own schedule, hours into a session, and one that left
- * after eight seconds would mostly go unseen. Called by the workspace layout; Settings ›
- * Preferences shows the same state at any time.
+ * Tells the user, once per version, that an update has downloaded and is ready to install, with
+ * Restart. Called by the workspace layout; Settings › Preferences shows the same state at any
+ * time, and the update installs on the next quit whether or not the toast was seen.
  */
 export function useUpdateNotice(): void {
   const { data: state } = useQuery(trpc.updates.state.queryOptions());
   const act = useUpdateActions();
   const told = useRef<string | null>(null);
   const progress = state?.progress;
-  const status = progress?.status;
-  const version = status === 'ready' || status === 'available' ? progress?.version : undefined;
+  const version = progress?.status === 'ready' ? progress.version : undefined;
   useEffect(() => {
     if (version === undefined || told.current === version) return;
     told.current = version;
-    if (status === 'ready') {
-      toast({
-        title: `DevBrain ${version} is ready`,
-        description: 'It installs when you restart or quit.',
-        action: { label: 'Restart', onClick: () => act('install') },
-        timeout: 0,
-      });
-    } else {
-      toast({
-        title: `DevBrain ${version} is available`,
-        action: { label: 'Download', onClick: () => act('download') },
-        timeout: 0,
-      });
-    }
-  }, [status, version, act]);
+    toast({
+      title: 'Update downloaded',
+      description: `DevBrain ${version} installs when you restart or quit.`,
+      action: { label: 'Restart', onClick: () => act('install') },
+    });
+  }, [version, act]);
 }

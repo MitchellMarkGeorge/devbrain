@@ -125,7 +125,7 @@ export class UpdateService {
   }
 
   /**
-   * Checks now, whatever the setting says, and downloads what it finds (mode 'install').
+   * Checks now, whatever the setting says, and downloads what it finds.
    * Resolves with the state once the check has finished, the download still running; never
    * rejects, as a failure is part of the state. A check already running is joined, and an update
    * already downloaded is left as it is.
@@ -151,8 +151,8 @@ export class UpdateService {
     this.updater.quitAndInstall();
   }
 
-  /** Opens the website's download page in the browser: where a copy in mode 'notify', or one
-   * whose update failed, gets the new version. */
+  /** Opens the website's download page in the browser: where a copy whose update couldn't be
+   * installed gets the new version. */
   async openDownloadPage(): Promise<void> {
     await this.options.openDownloadPage?.();
   }
@@ -198,10 +198,7 @@ export class UpdateService {
       if (asked) this.setProgress({ status: 'failed', reason: 'offline', version: null });
       return;
     }
-    // a scheduled check keeps showing what the last one found (an update to get from the
-    // website) rather than flickering through "checking"
-    const before = this.progress;
-    if (asked || before.status !== 'available') this.setProgress({ status: 'checking' });
+    this.setProgress({ status: 'checking' });
     let found: UpdateCheck | null;
     try {
       found = await this.updater.check();
@@ -209,7 +206,7 @@ export class UpdateService {
       logger?.warn(`Checking for updates failed error=${errorClass(error)}`);
       // a failed check on the schedule is tried again at the next one, and says nothing
       if (asked) this.setProgress({ status: 'failed', reason: 'error', version: null });
-      else this.setProgress(before.status === 'available' ? before : { status: 'idle' });
+      else this.setProgress({ status: 'idle' });
       return;
     }
     this.checkedAt = (this.options.now?.() ?? new Date()).toISOString();
@@ -219,10 +216,6 @@ export class UpdateService {
     }
     const { version } = found;
     logger?.info(`Update available version=${version}`);
-    if (this.mode === 'notify') {
-      this.setProgress({ status: 'available', version });
-      return;
-    }
     // not awaited: the check has its answer, and the download reports through the state
     void this.download(version);
   }
