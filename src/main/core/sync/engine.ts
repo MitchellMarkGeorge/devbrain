@@ -3,7 +3,6 @@ import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { consoleLogger, errorClass, type Logger } from '../shared/logger';
 import { SyncStateManager, SyncTarget } from './sync-state';
 import type { IntegrationService, SourceProvider } from '../integrations/service';
-import type { Auth } from '../integrations/auth';
 import { SourceType, SyncEntityType } from '@common/types';
 import { ChangeListeners } from '../shared/changes';
 import { IntegrationAuthError, RateLimitError, SyncPageLimitError } from '../shared/errors';
@@ -29,7 +28,7 @@ import {
 // rejects the credentials
 export type EngineIntegrations = Pick<
   IntegrationService,
-  'getSourceProvider' | 'getAuth' | 'authAfterRejection' | 'withSource' | 'markNeedsReauth'
+  'getSourceProvider' | 'getAuth' | 'withSource' | 'markNeedsReauth'
 >;
 
 export interface SyncEngineOptions {
@@ -289,47 +288,6 @@ export class SyncEngine implements BaseSyncEngine {
   ): Promise<void> {
     const auth = await this.integrations.getAuth(target.integrationId, { signal });
     if (signal?.aborted) return;
-    try {
-      await this.pullPagesWith(auth, sourceId, target, syncer, cursor, run, signal);
-    } catch (error) {
-      const fresh = await this.authAfterRejection(target, auth, error, signal);
-      // the pages before the rejection are committed: the run goes on from the cursor they left
-      const found = this.integrations.getSourceProvider(sourceId);
-      if (typeof found === 'string' || signal?.aborted) return;
-      const stored = this.parseCursor(syncer, found.target);
-      await this.pullPagesWith(fresh, sourceId, found.target, syncer, stored, run, signal);
-    }
-  }
-
-  /**
-   * The auth to go on with after a provider call failed, or throws the failure. A provider answers
-   * an expired access token with a 401, as it does a revoked grant, and a token can expire
-   * unrefreshed (IntegrationService.authAfterRejection): refreshed once, the work runs again. Any
-   * other failure, and a 401 nothing refreshes, is thrown as it is.
-   */
-  private async authAfterRejection(
-    target: SyncTarget,
-    auth: Auth,
-    error: unknown,
-    signal: AbortSignal | undefined,
-  ): Promise<Auth> {
-    if (!(error instanceof IntegrationAuthError) || signal?.aborted) throw error;
-    const fresh = await this.integrations.authAfterRejection(target.integrationId, auth, {
-      signal,
-    });
-    if (fresh === null) throw error;
-    return fresh;
-  }
-
-  private async pullPagesWith(
-    auth: Auth,
-    sourceId: ExternalSourceId,
-    target: SyncTarget,
-    syncer: Syncer,
-    cursor: SyncCursor | null,
-    run: RunTally,
-    signal: AbortSignal | undefined,
-  ): Promise<void> {
     // writes nothing: every write of the run is in sync.apply, below
     const sync = await syncer.start({ sourceId, target, auth, cursor, signal });
 
@@ -380,15 +338,8 @@ export class SyncEngine implements BaseSyncEngine {
   ): Promise<void> {
     const auth = await this.integrations.getAuth(target.integrationId, { signal });
     if (signal?.aborted) return;
-    // 2. reads only; an access token that expired unrefreshed is refreshed and the reads run again
-    const pass = await syncer.reconcile({ sourceId, target, auth, signal }).catch(async (error) =>
-      syncer.reconcile({
-        sourceId,
-        target,
-        auth: await this.authAfterRejection(target, auth, error, signal),
-        signal,
-      }),
-    );
+    // 2. reads only
+    const pass = await syncer.reconcile({ sourceId, target, auth, signal });
     if (pass === null || signal?.aborted) return;
 
     // 3.

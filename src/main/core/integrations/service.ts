@@ -299,19 +299,6 @@ export class IntegrationService implements BaseIntegrationService {
   }
 
   /**
-   * Auth to try a provider call again with, after the provider rejected `rejected` (a 401): an
-   * OAuth token that expired unrefreshed is refreshed once. Null when only a reconnect helps. See
-   * CredentialStore.authAfterRejection. A sync run calls it itself; the with* methods do too.
-   */
-  authAfterRejection(
-    id: IntegrationId,
-    rejected: Auth,
-    options: { signal?: AbortSignal } = {},
-  ): Promise<Auth | null> {
-    return this.credentials.authAfterRejection(id, rejected, options);
-  }
-
-  /**
    * Whether a source's provider may be asked now, without asking it: the source and its provider,
    * or why not. The source or its integration is off, the integration needs re-authentication,
    * the provider's retry time from a rate-limited run has not passed (syncSkipReason), or no
@@ -419,15 +406,7 @@ export class IntegrationService implements BaseIntegrationService {
   ): Promise<ProviderCallResult<T>> {
     try {
       const auth = await this.getAuth(integrationId, { signal });
-      try {
-        return { ok: true, value: await call(auth) };
-      } catch (error) {
-        // a 401 may only mean the access token expired unrefreshed: refreshed, the call runs again
-        if (!(error instanceof IntegrationAuthError) || signal?.aborted) throw error;
-        const fresh = await this.authAfterRejection(integrationId, auth, { signal });
-        if (fresh === null) throw error;
-        return { ok: true, value: await call(fresh) };
-      }
+      return { ok: true, value: await call(auth) };
     } catch (error) {
       // only a reconnect fixes rejected credentials
       if (error instanceof IntegrationAuthError) this.markNeedsReauth(integrationId);
