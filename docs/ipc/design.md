@@ -74,7 +74,7 @@ ipcLink ◄───────────────────────
 The context ([`context.ts`](../../src/main/ipc/context.ts)) is built fresh for every call:
 `{ event, devBrain, workspace, desktop, log }`. `desktop` ([`desktop.ts`](../../src/main/ipc/desktop.ts))
 is the file manager and the system dialogs, built over Electron's `shell` and `dialog`
-([`runtime/electron-desktop.ts`](../../src/main/runtime/electron-desktop.ts)) with each dialog modal to the calling
+([`runtime/desktop.ts`](../../src/main/runtime/desktop.ts)) with each dialog modal to the calling
 window; tests pass a fake. `workspace` is whichever workspace is open when the call
 arrives. [`src/main/index.ts`](../../src/main/index.ts) loads DevBrain and attaches the router
 and the tracker before it creates the window, so a call never arrives before DevBrain is ready. No

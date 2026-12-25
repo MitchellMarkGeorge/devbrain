@@ -27,7 +27,7 @@ import { loadDevBrain } from './runtime/start';
 import { configureLogging } from './runtime/logging';
 import { closeBeforeQuit, forwardSyncTriggers, holdSingleInstance } from './runtime/lifecycle';
 import { initialRoute, saveLastPageOnClose, type LastPages } from './runtime/last-page';
-import { createElectronDesktop } from './runtime/electron-desktop';
+import { createElectronDesktop } from './runtime/desktop';
 import { createMenuActions, installAppMenu } from './runtime/menu';
 import { applyTheme, windowBackground } from './runtime/theme';
 import { keepTrafficLights, repaintChrome, windowChrome } from './runtime/window-chrome';
