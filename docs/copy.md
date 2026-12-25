@@ -69,6 +69,9 @@ Cancel, then one action.
 `EmptyState.md`. The title says what isn't here: "No <things> yet", "No <things> match these
 filters". One line says how they get here or what to try. One action.
 
+A picker or menu that finds nothing says "No <things> match" ("No projects match"), or
+"Nothing matches" when it lists several kinds. The ⌘K search says "No results".
+
 ## Counts and dates
 
 - A count agrees with its noun ("1 task", "3 tasks"); never "task(s)".

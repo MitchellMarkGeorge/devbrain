@@ -551,7 +551,7 @@ describe("an integration's page", () => {
     );
     // nothing is written until the user confirms
     expect(main.callsTo('integrations.reattachKept')).toEqual([]);
-    click(byText(document.querySelector('[role="alertdialog"]')!, 'button', 'Reattach tasks'));
+    click(byText(document.querySelector('[role="alertdialog"]')!, 'button', 'Reattach'));
 
     await eventually(() => expect(main.callsTo('integrations.reattachKept')).toHaveLength(1));
     expect(main.callsTo('integrations.reattachKept')[0].input).toEqual({ id: 'int_linear' });

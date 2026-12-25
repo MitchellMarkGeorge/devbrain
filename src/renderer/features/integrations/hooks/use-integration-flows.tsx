@@ -255,7 +255,7 @@ export function useIntegrationFlows(): IntegrationFlows {
             {...props}
             title={`Reattach ${tasksText(count)}?`}
             description={`They sync from ${vendor} again. Anything changed in them in DevBrain since the disconnect is replaced with ${vendor}'s copy.`}
-            actionLabel="Reattach tasks"
+            actionLabel="Reattach"
             onConfirm={reattach}
           >
             <KeyScope name="dialog" />

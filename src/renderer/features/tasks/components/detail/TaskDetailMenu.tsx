@@ -147,7 +147,7 @@ export function TaskDetailMenu({
         {...props}
         title="Convert to project?"
         description={convertDescription(task, taskNote.data?.items.length ?? 0)}
-        actionLabel="Convert"
+        actionLabel="Convert to project"
         tone="primary"
         onConfirm={() => {
           ipc.tasks.convertToProject
