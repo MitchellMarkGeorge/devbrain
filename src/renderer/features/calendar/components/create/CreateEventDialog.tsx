@@ -34,7 +34,6 @@ import { meetingUrlOf } from '../../lib/meeting-url';
 import type { ModalProps } from '@renderer/app/modals';
 import type { RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
-import { useSettings } from '@renderer/shared/hooks/use-settings';
 import { CalendarPill, DayPill, RepeatPill, TimePill } from '../pickers';
 import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
@@ -102,25 +101,6 @@ export function draftForDay(day: Date, now: Date, durationMinutes: number): Even
   };
 }
 
-/**
- * The times an all-day draft takes when All day is switched off. A draft of whole days (a month
- * or all-day click: midnight to a later midnight) has no times of its own, so it takes New
- * Event's for its first day; left as it was it ran "12:00 AM → 12:00 AM", a 24 hour event. One
- * with times (All day switched on over them, then off) keeps them.
- */
-export function timedFromAllDay(
-  draft: Pick<EventDraftRange, 'start' | 'end'>,
-  now: Date,
-  durationMinutes: number,
-): Pick<EventDraftRange, 'start' | 'end'> {
-  const start = DateTime.fromJSDate(draft.start);
-  const end = DateTime.fromJSDate(draft.end);
-  const wholeDays = +start === +start.startOf('day') && +end === +end.startOf('day') && end > start;
-  if (!wholeDays) return draft;
-  const { start: from, end: to } = draftForDay(draft.start, now, durationMinutes);
-  return { start: from, end: to };
-}
-
 /** The calendar a new event goes on: the first local one, the default calendar when it's first. */
 export function defaultCalendar(calendars: readonly Calendar[]): Calendar | undefined {
   const local = calendars.filter((calendar) => calendar.sourceId === null);
@@ -141,7 +121,6 @@ export interface CreateEventDialogProps extends ModalProps {
  */
 export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventDialogProps) {
   const calendars = useQuery(trpc.calendars.list.queryOptions()).data ?? [];
-  const settings = useSettings();
   const showError = useMutationErrorToast('Couldn’t create the event');
   const titleRef = useRef<HTMLInputElement>(null);
 
@@ -273,20 +252,7 @@ export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventD
                     </>
                   )}
                   <span style={{ marginLeft: 'auto' }}>
-                    <Switch
-                      checked={allDay}
-                      onCheckedChange={(checked: boolean) => {
-                        setAllDay(checked);
-                        if (checked) return;
-                        const timed = timedFromAllDay(
-                          { start, end },
-                          new Date(),
-                          defaultDurationMinutes(settings),
-                        );
-                        setStart(timed.start);
-                        setEnd(timed.end);
-                      }}
-                    >
+                    <Switch checked={allDay} onCheckedChange={setAllDay}>
                       All day
                     </Switch>
                   </span>
