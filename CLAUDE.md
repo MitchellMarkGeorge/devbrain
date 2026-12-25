@@ -37,36 +37,22 @@ Other points:
 
 ## Main layout
 
-`src/main` is four layers, each importing only the ones below it: `runtime` (Electron: the window,
-menus, the keychain, logging; `index.ts` starts them in order) → `ipc` (the typed router) → `core`
-(the app's logic, plain Node) → `db` (the schema and its migrations). ESLint enforces it.
+`src/main` is four layers: `runtime` (Electron: the window, menus, the keychain, logging;
+`index.ts` starts them in order) → `ipc` (the typed router) → `core` (the app's logic, plain Node)
+→ `db` (the schema and its migrations). Core never imports `ipc`, `runtime` or Electron, and `ipc`
+never imports `db` or `runtime` (ESLint enforces both).
 
-`core` has one folder per area (`tasks`, `notes`, `events`, `sync`, …), each laid out the same way:
+`core` has one folder per area (`tasks`, `notes`, `events`, `sync`, …). What its files hold:
 
-- `service.ts`: the service class and its `*Change` union, nothing else. A function the class
-  calls that needs none of its state lives in a file beside it, named for its one job, and takes
-  the database as `Db`, so it runs inside a transaction too.
+- `service.ts`: the service class and its `*Change` union.
 - `types.ts`: the options its methods take, when it has any.
 - `details.ts`: rows as the read model core returns (`with*Details`), each lookup one query for a
   whole page.
 - `filter.ts`: a list's conditions and its pager.
-- Other files are named for what they hold (`events/timing.ts`, `archive/plan.ts`,
-  `search/entities.ts`). No `utils.ts`: a helper goes in a file that says what it is for.
-- Its tests are in `core/tests/<area>/`, named after the file they cover.
+- Its tests are in `core/tests/<area>/`.
 
-Which way modules depend:
-
-- `shared` (what several modules use: `Db`, errors, change listeners, pagination, dates) and
-  `local` (files on disk, no database) are the bottom: they import no module.
-- `sync` is the top: it builds on `integrations` (the providers) and writes the entities' rows.
-  Only `sync` and `workspace` import it; `integrations` never does.
-- `workspace` builds the services and wires them together (see "Change events").
-- A service takes another service in its constructor only to call it; a pure function another
-  module owns (a format in `transfer`, a summary in `events`) is imported from its file.
-
-Errors: one that several files throw, or that the IPC layer maps to a code, is a class in
-`core/shared/errors.ts`. One only its own file throws (a provider client's API error, a malformed
-note file) is defined in that file. Both extend `CoreError`.
+`core/shared` holds what several areas use (`Db`, errors, change listeners, pagination, dates);
+`core/local` reads and writes files on disk.
 
 ## Database access
 
