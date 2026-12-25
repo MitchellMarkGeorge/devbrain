@@ -45,14 +45,14 @@ const PAGES: [path: string, read: string, title: string, says: string, then: str
   [
     '/settings/integrations',
     'integrations.list',
-    'Settings · Integrations',
+    'Settings › Integrations',
     "Your integrations couldn't be loaded",
     'Google Calendar',
   ],
   [
     '/settings/integrations/linear',
     'integrations.list',
-    'Settings · Linear',
+    'Settings › Linear',
     "Your accounts couldn't be loaded",
     'Accounts',
   ],
@@ -69,7 +69,7 @@ describe('errors', () => {
       const app = startApp(main, { url: `/app/${WORK}${path}` });
       await eventually(() => expect(loadError()?.textContent).toContain(says));
       // the page's frame, not the route's error page
-      expect(document.title).toBe(title);
+      expect(document.title).toBe(`Work › ${title}`);
       expect(app.text()).not.toContain("This page couldn't be loaded");
       const calls = main.callsTo(read).length;
       main.routes.delete(read);
@@ -162,7 +162,7 @@ describe('errors', () => {
   it("keeps a detail page's content when a later read of its item fails", async () => {
     const main = mainWithData();
     const app = startApp(main, { url: `/app/${WORK}/tasks/tsk_pkce` });
-    await eventually(() => expect(document.title).toBe('Implement PKCE flow'));
+    await eventually(() => expect(document.title).toBe('Work › Implement PKCE flow'));
     main.routes.set('tasks.get', () => {
       throw FakeMain.error('internal', 'The database is locked');
     });

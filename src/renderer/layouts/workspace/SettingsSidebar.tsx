@@ -30,7 +30,7 @@ const CURRENT_WORKSPACE: Section[] = [
 
 // what the DevBrain folder's settings file keeps, for every workspace in it
 const ALL_WORKSPACES: Section[] = [
-  { to: '/app/$workspaceId/settings/preferences', label: 'Preferences', icon: Preferences },
+  { to: '/app/$workspaceId/settings/preferences', label: 'General', icon: Preferences },
   { to: '/app/$workspaceId/settings/tasks', label: 'Tasks', icon: Tasks },
   { to: '/app/$workspaceId/settings/calendar', label: 'Calendar', icon: Calendar },
   { to: '/app/$workspaceId/settings/data-storage', label: 'Data & storage', icon: Storage },

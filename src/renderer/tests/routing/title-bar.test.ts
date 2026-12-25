@@ -40,15 +40,15 @@ describe('the title bar', () => {
         .split(' ')
         .map((id) => document.getElementById(id)?.textContent ?? '')
         .join(' ');
-    await eventually(() => expect(name()).toBe('Home Search or jump to…'));
+    await eventually(() => expect(name()).toBe('Work › Home Search or jump to…'));
     expect(field()?.getAttribute('aria-label')).toBeNull();
   });
 
   it('names the window after the page, following it', async () => {
     const { app } = await onWorkHome();
-    await eventually(() => expect(document.title).toBe('Home'));
+    await eventually(() => expect(document.title).toBe('Work › Home'));
     click(byText(app.container, 'nav[aria-label="Main"] a', 'Tasks'));
-    await eventually(() => expect(document.title).toBe('Tasks'));
+    await eventually(() => expect(document.title).toBe('Work › Tasks'));
   });
 
   it("announces the field's shortcut for the platform, and doesn't draw it", async () => {

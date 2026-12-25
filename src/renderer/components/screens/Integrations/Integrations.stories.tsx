@@ -64,7 +64,7 @@ function Frame({
   return (
     <ScreenFrame
       sidebar={<DemoSettingsSidebar active="Integrations" />}
-      title={`Settings · ${name}`}
+      title={`Settings › ${name}`}
     >
       <PageContent layout="settings">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>

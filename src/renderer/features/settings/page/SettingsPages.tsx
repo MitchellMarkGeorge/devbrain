@@ -9,7 +9,7 @@ import { SettingsSectionPage } from '../components/SettingsSectionPage';
 
 // The settings' sections, a page each (/app/$workspaceId/settings/<section>). The settings'
 // sidebar lists them under Current workspace (General, Integrations, Import & export) and All
-// workspaces (Preferences, Tasks, Calendar, Data & storage). Every control writes its one setting
+// workspaces (General, Tasks, Calendar, Data & storage). Every control writes its one setting
 // as it changes.
 
 export function GeneralSettingsPage() {
@@ -34,7 +34,7 @@ export function ImportExportSettingsPage() {
 export function PreferencesSettingsPage() {
   return (
     <SettingsSectionPage
-      title="Preferences"
+      title="General"
       description="How DevBrain looks, opens and asks before it acts, in every workspace."
     >
       <PreferencesSettings />

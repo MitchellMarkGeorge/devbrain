@@ -30,22 +30,22 @@ this note holds the rest.
 
 ## One name per thing
 
-| Say                                                 | Not                                                       |
-| --------------------------------------------------- | --------------------------------------------------------- |
-| Favorite / Unfavorite; Favorites                    | Star, Add to favorites, Pin                               |
-| Move to trash; Trash (the place); Restore           | Delete, Remove or Archive, for something recoverable      |
-| Delete forever (from Trash only)                    | Delete permanently, Remove for good                       |
-| Delete (an event, a calendar's time: gone)          | Remove                                                    |
-| Event; an occurrence (one of a repeating event)     | Meeting ("Meeting link", the call's URL, excepted)        |
-| Workspace; its folder                               | Folder, for the workspace itself                          |
-| Settings                                            | Preferences, Options (one Settings page is "Preferences") |
-| Search                                              | Find (the native Edit menu's "Find…" excepted)            |
-| Connect / Disconnect (an account)                   | Link, Log in                                              |
-| Link to / Change link (an item to another)          | Attach, Connect                                           |
-| Detach / Reattach (a synced task)                   | Unlink, Unsync                                            |
-| Sync                                                | Refresh, Update                                           |
-| Retry                                               | Try again, as a button                                    |
-| Cancel (leaves a dialog), Close (nothing to cancel) | Dismiss, Never mind                                       |
+| Say                                                 | Not                                                  |
+| --------------------------------------------------- | ---------------------------------------------------- |
+| Favorite / Unfavorite; Favorites                    | Star, Add to favorites, Pin                          |
+| Move to trash; Trash (the place); Restore           | Delete, Remove or Archive, for something recoverable |
+| Delete forever (from Trash only)                    | Delete permanently, Remove for good                  |
+| Delete (an event, a calendar's time: gone)          | Remove                                               |
+| Event; an occurrence (one of a repeating event)     | Meeting ("Meeting link", the call's URL, excepted)   |
+| Workspace; its folder                               | Folder, for the workspace itself                     |
+| Settings                                            | Preferences, Options                                 |
+| Search                                              | Find (the native Edit menu's "Find…" excepted)       |
+| Connect / Disconnect (an account)                   | Link, Log in                                         |
+| Link to / Change link (an item to another)          | Attach, Connect                                      |
+| Detach / Reattach (a synced task)                   | Unlink, Unsync                                       |
+| Sync                                                | Refresh, Update                                      |
+| Retry                                               | Try again, as a button                               |
+| Cancel (leaves a dialog), Close (nothing to cancel) | Dismiss, Never mind                                  |
 
 A button is named in the words of what opened it: the "Move to trash" item opens a dialog whose
 action is "Move to trash". One label per action in every menu and bar (the design system's

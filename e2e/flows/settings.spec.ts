@@ -19,7 +19,7 @@ test('Settings: time format and Hide weekends stick across a relaunch', async ({
 
   await goTo(window, 'Settings');
   let page = settingsPage(window);
-  await page.nav.getByRole('link', { name: 'Preferences' }).click();
+  await page.nav.getByRole('link', { name: 'General' }).last().click();
   await page.twentyFourHour.click();
   await expect(page.twentyFourHour).toHaveAttribute('aria-pressed', 'true');
 
@@ -33,7 +33,7 @@ test('Settings: time format and Hide weekends stick across a relaunch', async ({
   page = settingsPage(window);
   await expect(window).toHaveURL(/\/settings\/calendar$/);
   await expect(page.hideWeekends).toBeChecked();
-  await page.nav.getByRole('link', { name: 'Preferences' }).click();
+  await page.nav.getByRole('link', { name: 'General' }).last().click();
   await expect(page.twentyFourHour).toHaveAttribute('aria-pressed', 'true');
   await expect(page.twelveHour).toHaveAttribute('aria-pressed', 'false');
 

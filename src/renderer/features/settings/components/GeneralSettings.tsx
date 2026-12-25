@@ -195,7 +195,7 @@ export function WorkspaceSettings() {
 }
 
 /**
- * Settings › Preferences, for every workspace: the theme and time format, what DevBrain opens to,
+ * Settings › General under All workspaces, for every workspace: the theme and time format, what DevBrain opens to,
  * and the confirmations (pages.md "Settings", Preferences).
  */
 export function PreferencesSettings() {
