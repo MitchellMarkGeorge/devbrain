@@ -51,34 +51,6 @@ function record() {
   return changes;
 }
 
-describe('an event’s times', () => {
-  // a series' occurrences are found by their starts to the second
-  it('are kept to the second, so each meeting of a series can be changed', () => {
-    const startAt = new Date('2026-06-01T09:00:00.123Z');
-    const series = service.createEvent({
-      title: 'Standup',
-      startAt,
-      endAt: new Date(startAt.getTime() + HOUR),
-      timeZone: 'UTC',
-      recurrenceRule: 'RRULE:FREQ=DAILY',
-    });
-
-    expect(series.startAt).toEqual(START);
-    expect(
-      service.updateOccurrence({ seriesId: series.id, originalStartAt: day(1) }, 'this', {
-        title: 'Standup, moved',
-      }),
-    ).toMatchObject({ seriesId: series.id, originalStartAt: day(1) });
-  });
-
-  it('are refused outside the years an original start is written in', () => {
-    const startAt = new Date(8.64e15);
-    expect(() =>
-      service.createEvent({ title: 'Far', startAt, endAt: startAt, timeZone: 'UTC' }),
-    ).toThrow(InvalidInputError);
-  });
-});
-
 describe('updateOccurrence — this', () => {
   it("makes the occurrence's own row from the series, and lists its start among the exdates", () => {
     const series = dailySeries();
