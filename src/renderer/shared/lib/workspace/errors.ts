@@ -30,7 +30,7 @@ export function openFailure(error: unknown, name: string | null): WorkspaceError
   switch (ipcErrorCode(error)) {
     case 'workspace_data_missing':
       return {
-        title: name ? `Can’t find ${name}’s folder` : 'Can’t find this workspace’s folder',
+        title: name ? `Can't find ${name}'s folder` : "Can't find this workspace's folder",
         description:
           'It may have been moved, renamed or deleted. Put the folder back where it was to open the workspace again.',
       };
@@ -42,18 +42,18 @@ export function openFailure(error: unknown, name: string | null): WorkspaceError
       };
     case 'workspace_migration':
       return {
-        title: `${it} couldn’t be updated`,
+        title: `${it} couldn't be updated`,
         description:
-          'DevBrain couldn’t update this workspace’s data to this version, and left it as it was. Show the log file for the details.',
+          "DevBrain couldn't update this workspace's data to this version, and left it as it was. Show the log file for the details.",
       };
     case 'not_found':
       return {
-        title: 'This workspace isn’t in your list',
+        title: "This workspace isn't in your list",
         description: 'It may have been deleted. Choose another workspace.',
       };
     default:
       return {
-        title: `${it} couldn’t be opened`,
+        title: `${it} couldn't be opened`,
         description: ipcErrorOf(error)?.message ?? 'Something went wrong.',
       };
   }
@@ -75,7 +75,7 @@ export function importFailure(error: unknown): ImportFailure {
     switch (serialized.data.reason) {
       case 'not_a_workspace':
         return {
-          title: 'This folder isn’t a DevBrain workspace',
+          title: "This folder isn't a DevBrain workspace",
           description: `${message}. Choose the folder that holds the workspace, usually inside your DevBrain folder.`,
           alreadyAdded: null,
           chooseAnother: true,
@@ -83,14 +83,14 @@ export function importFailure(error: unknown): ImportFailure {
       case 'already_added':
         return {
           title: message,
-          description: 'It’s one of your workspaces already: open it from there.',
+          description: "It's one of your workspaces already: open it from there.",
           alreadyAdded: isId('workspace', workspaceId) ? workspaceId : null,
           chooseAnother: false,
         };
       case 'unreadable':
         return {
-          title: 'DevBrain can’t read this folder',
-          description: `${message}. Check the folder’s permissions, or choose another.`,
+          title: "DevBrain can't read this folder",
+          description: `${message}. Check the folder's permissions, or choose another.`,
           alreadyAdded: null,
           chooseAnother: true,
         };
@@ -106,7 +106,7 @@ export function importFailure(error: unknown): ImportFailure {
     };
   }
   return {
-    title: 'This folder couldn’t be added',
+    title: "This folder couldn't be added",
     description: message,
     alreadyAdded: null,
     chooseAnother: true,

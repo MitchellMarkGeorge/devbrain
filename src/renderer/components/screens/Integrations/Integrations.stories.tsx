@@ -64,7 +64,7 @@ function Frame({
   return (
     <ScreenFrame
       sidebar={<DemoSettingsSidebar active="Integrations" />}
-      title={`Settings · ${name}`}
+      title={`Settings › ${name}`}
     >
       <PageContent layout="settings">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
@@ -107,8 +107,8 @@ function Index({ linearKeyRejected = false }: { linearKeyRejected?: boolean }) {
         <header>
           <h1 style={title}>Integrations</h1>
           <p style={lead}>
-            Your meetings and issues, brought into this workspace and kept in sync. They’re
-            read-only here.
+            Your events and issues, brought into this workspace and kept in sync. They're read-only
+            here.
           </p>
         </header>
       }
@@ -208,7 +208,7 @@ function GoogleCalendar({ signedOut = false }: { signedOut?: boolean }) {
     <IntegrationPage
       provider="google-calendar"
       name="Google Calendar"
-      tagline="Your meetings beside your tasks, with a note for each."
+      tagline="Your events beside your tasks, with a note for each."
     >
       {signedOut && (
         <IntegrationNotice action={reconnect}>
@@ -409,7 +409,7 @@ export const SigningIn: Story = {
               Continue in your browser…
             </p>
             <p style={{ margin: 0, color: 'var(--muted-foreground)' }}>
-              Google’s sign-in page opened in your default browser. Allow access there and DevBrain
+              Google's sign-in page opened in your default browser. Allow access there and DevBrain
               picks up from here.
             </p>
           </div>

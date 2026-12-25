@@ -111,7 +111,7 @@ function seed() {
   });
   const copy = tasks.createSubtask(launch.id, { title: '=Write copy', dueDate: day(11, 3) });
   tasks.createSubtask(copy.id, { title: 'Proofread', status: TaskStatus.COMPLETED });
-  tasks.createTask({ title: 'Cancelled idea', status: TaskStatus.CANCELLED, dueDate: day(11, 9) });
+  tasks.createTask({ title: 'Canceled idea', status: TaskStatus.CANCELLED, dueDate: day(11, 9) });
   return { website, launch };
 }
 

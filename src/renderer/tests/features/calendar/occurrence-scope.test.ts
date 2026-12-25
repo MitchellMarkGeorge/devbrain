@@ -95,11 +95,11 @@ describe('the occurrence a target is', () => {
     });
   });
 
-  it('is the series’ first when the URL named no occurrence', () => {
+  it("is the series' first when the URL named no occurrence", () => {
     expect(seriesOccurrenceOf({ event: series })?.originalStartAt).toEqual(series.startAt);
   });
 
-  it('is an override’s own series and original start, drawn where it moved', () => {
+  it("is an override's own series and original start, drawn where it moved", () => {
     expect(seriesOccurrenceOf({ event: movedRow })).toEqual({
       seriesId: series.id,
       originalStartAt: movedRow.originalStartAt,
@@ -132,7 +132,7 @@ describe('the choices offered', () => {
     ]);
   });
 
-  it('leaves out "This and following" for a rule core can’t split', () => {
+  it('leaves out "This and following" for a rule core can\'t split', () => {
     for (const rule of [
       'RRULE:FREQ=DAILY\nRDATE:20261010T090000',
       'RRULE:FREQ=DAILY\nEXRULE:FREQ=WEEKLY;BYDAY=SA',
@@ -202,7 +202,7 @@ describe('the call each choice makes', () => {
     });
   });
 
-  it('moves "All events" from a later occurrence onto the series’ first by the same amount', () => {
+  it('moves "All events" from a later occurrence onto the series\' first by the same amount', () => {
     // Thursday 9:00–10:00 dragged to 10:00–11:30
     const patch = {
       title: 'Sync',
@@ -237,7 +237,7 @@ describe('the call each choice makes', () => {
     expect(() => planEdit({ event: movedRow }, 'all', { title: 'Sync' })).toThrow();
   });
 
-  it('moves an all-day series’ dates by the days the occurrence moved', () => {
+  it("moves an all-day series' dates by the days the occurrence moved", () => {
     const allDay = event({
       id: id('evt_offsite'),
       allDay: true,
@@ -318,7 +318,7 @@ describe('a series moved to another day', () => {
     ).not.toHaveProperty('recurrenceRule');
   });
 
-  it('moves an all-day series’ weekdays by the days its dates moved', () => {
+  it("moves an all-day series' weekdays by the days its dates moved", () => {
     const allDay = event({
       id: id('evt_review_day'),
       allDay: true,
@@ -364,7 +364,7 @@ describe('shiftWeekdays', () => {
 
 describe('the repeat choices', () => {
   const monday = new Date(2026, 9, 5, 9);
-  it('writes a rule per choice, a weekly one on the start’s weekday', () => {
+  it("writes a rule per choice, a weekly one on the start's weekday", () => {
     expect(repeatRule('none', monday)).toBeNull();
     expect(repeatRule('weekly', monday)).toBe('RRULE:FREQ=WEEKLY;BYDAY=MO');
     expect(repeatRule('weekdays', monday)).toBe('RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR');

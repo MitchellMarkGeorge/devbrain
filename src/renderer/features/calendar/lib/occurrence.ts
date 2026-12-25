@@ -119,7 +119,7 @@ export function editScopes(patch: EventPatch, seriesRule: string | null): ScopeC
     },
     {
       scope: 'following',
-      unavailable: canSplit(seriesRule) ? undefined : 'This series can’t be split.',
+      unavailable: canSplit(seriesRule) ? undefined : "This series can't be split.",
     },
     { scope: 'all' },
   ];
@@ -131,7 +131,7 @@ export function deleteScopes(seriesRule: string | null): ScopeChoice[] {
     { scope: 'this' },
     {
       scope: 'following',
-      unavailable: canSplit(seriesRule) ? undefined : 'This series can’t be split.',
+      unavailable: canSplit(seriesRule) ? undefined : "This series can't be split.",
     },
     { scope: 'all' },
   ];

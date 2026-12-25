@@ -266,7 +266,7 @@ describe('TaskService — createSubtask', () => {
     expect(sub.linkedEventId).toBe(FAKE_EVENT_ID);
   });
 
-  it('takes a project and a link of its own, or none, over its parent’s', async () => {
+  it("takes a project and a link of its own, or none, over its parent's", async () => {
     const other = new ProjectService(db, new TaskService(db)).createProject({ title: 'Other' });
     const parent = tasks.createTask({
       title: 'Parent',
@@ -1281,7 +1281,7 @@ describe('TaskService — updateLinks', () => {
     );
   });
 
-  it('sets, changes and removes a subtask’s own link, leaving its parent’s', async () => {
+  it("sets, changes and removes a subtask's own link, leaving its parent's", async () => {
     const parent = tasks.createTask({
       title: 'Parent',
       dueDate: TOMORROW_DAY,
@@ -1307,7 +1307,7 @@ describe('TaskService — updateLinks', () => {
       dueDate: TOMORROW_DAY,
       linkedNoteId: FAKE_NOTE_ID,
     });
-    const took = tasks.createSubtask(parent.id, { title: 'Took its parent’s' });
+    const took = tasks.createSubtask(parent.id, { title: "Took its parent's" });
     const own = tasks.createSubtask(parent.id, { title: 'Own', linkedEventId: FAKE_EVENT_ID });
     const none = tasks.createSubtask(parent.id, { title: 'None', linkedNoteId: null });
 
@@ -1403,7 +1403,7 @@ describe('TaskService — demoteTask', () => {
     expect(demoted.parentTaskId).toBe(sub.id);
   });
 
-  it('gives a demoted task its new parent’s project and link where it has none, and leaves its subtasks', async () => {
+  it("gives a demoted task its new parent's project and link where it has none, and leaves its subtasks", async () => {
     const task = tasks.createTask({ title: 'Future child', dueDate: TOMORROW_DAY });
     const sub = tasks.createSubtask(task.id, { title: 'Sub' });
     const subSub = tasks.createSubtask(sub.id, { title: 'Sub sub' });
@@ -1428,7 +1428,7 @@ describe('TaskService — demoteTask', () => {
     expect(tasks.getById(subSub.id).parentTaskId).toBe(sub.id);
   });
 
-  it('keeps a demoted task’s own project and link', async () => {
+  it("keeps a demoted task's own project and link", async () => {
     const other = new ProjectService(db, new TaskService(db)).createProject({ title: 'Other' });
     const task = tasks.createTask({
       title: 'Future child',
@@ -1968,7 +1968,7 @@ describe('TaskService — undated tasks', () => {
     await undated('No date');
     const done = await dated('Done next week', NEXT_WEEK_DAY);
     tasks.updateStatus(done.id, TaskStatus.COMPLETED);
-    const cancelled = await dated('Cancelled tomorrow', TOMORROW_DAY);
+    const cancelled = await dated('Canceled tomorrow', TOMORROW_DAY);
     tasks.updateStatus(cancelled.id, TaskStatus.CANCELLED);
 
     const ids = (filter: Parameters<TaskService['listTasks']>[0]) =>
@@ -2081,7 +2081,7 @@ describe('TaskService — cancelled tasks', () => {
       status: TaskStatus.COMPLETED,
     });
     const cancelled = tasks.createTask({
-      title: 'Cancelled',
+      title: 'Canceled',
       dueDate: TOMORROW_DAY,
       status: TaskStatus.CANCELLED,
     });
@@ -2098,7 +2098,7 @@ describe('TaskService — cancelled tasks', () => {
       status: TaskStatus.IN_PROGRESS,
     });
     tasks.createTask({ title: 'Completed', dueDate: TOMORROW_DAY, status: TaskStatus.COMPLETED });
-    tasks.createTask({ title: 'Cancelled', dueDate: TOMORROW_DAY, status: TaskStatus.CANCELLED });
+    tasks.createTask({ title: 'Canceled', dueDate: TOMORROW_DAY, status: TaskStatus.CANCELLED });
 
     const page = tasks.listTasks({ excludeClosed: true });
     expect(page.items.map((t) => t.id).sort()).toEqual([notStarted.id, inProgress.id].sort());
@@ -2108,12 +2108,12 @@ describe('TaskService — cancelled tasks', () => {
         .listTasks({ onlyClosed: true })
         .items.map((t) => t.title)
         .sort(),
-    ).toEqual(['Cancelled', 'Completed']);
+    ).toEqual(['Canceled', 'Completed']);
   });
 
   it('sorts cancelled tasks after completed ones by status', async () => {
     const cancelled = tasks.createTask({
-      title: 'Cancelled',
+      title: 'Canceled',
       dueDate: TOMORROW_DAY,
       status: TaskStatus.CANCELLED,
     });

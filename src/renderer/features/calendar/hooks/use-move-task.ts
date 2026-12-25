@@ -29,10 +29,10 @@ export type TaskMove =
   | { kind: 'unschedule'; id: TimeBlockId };
 
 const FAILED: Record<TaskMove['kind'], string> = {
-  retime: 'Couldn’t move the time',
-  schedule: 'Couldn’t schedule the time',
-  due: 'Couldn’t change the due date',
-  unschedule: 'Couldn’t unschedule the time',
+  retime: "Couldn't move the time",
+  schedule: "Couldn't schedule the time",
+  due: "Couldn't change the due date",
+  unschedule: "Couldn't unschedule the time",
 };
 
 /**
@@ -78,16 +78,13 @@ export function useMoveTask(track: TrackMove) {
       if (move.kind === 'due') settle();
       else settle(trpc.timeBlocks.pathKey());
 
-      // 5. ⌘Z takes it back. An undo that fails shows its own toast, as ⌘Z only logs it
+      // 5. ⌘Z takes it back. An undo that fails throws to ⌘Z, which says so (AppWindow): caught
+      // here, ⌘Z would also say it was undone
       const undo = undoTaskMove(move, oldEvent, created);
       undoStack.push({
         label: taskMoveLabel(move, event.title),
         undo: async () => {
-          try {
-            await saveTaskMove(queryClient, undo);
-          } catch (error) {
-            showError(error, 'Couldn’t undo the change');
-          }
+          await saveTaskMove(queryClient, undo);
         },
       });
     },
@@ -155,17 +152,17 @@ export function undoTaskMove(
   }
 }
 
-/** What the undo stack calls a task's move: “Changed the time for “Fix login”” */
+/** What the undo stack calls a task's move: "Changed the time for "Fix login"" */
 export function taskMoveLabel(move: TaskMove, title: string): string {
   switch (move.kind) {
     case 'retime':
-      return `Changed the time for “${title}”`;
+      return `Changed the time for "${title}"`;
     case 'schedule':
-      return `Scheduled time for “${title}”`;
+      return `Scheduled time for "${title}"`;
     case 'due':
-      return `Changed the due date of “${title}”`;
+      return `Changed the due date of "${title}"`;
     case 'unschedule':
-      return `Unscheduled time for “${title}”`;
+      return `Unscheduled time for "${title}"`;
   }
 }
 

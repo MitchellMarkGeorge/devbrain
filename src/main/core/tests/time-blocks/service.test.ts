@@ -91,7 +91,7 @@ describe('TimeBlockService — create', () => {
     expect(storedIds()).toEqual([]);
   });
 
-  it('schedules a synced task: the block is not its provider’s', () => {
+  it("schedules a synced task: the block is not its provider's", () => {
     db.insert(externalLinks)
       .values({
         provider: 'linear',
@@ -223,7 +223,7 @@ describe('TimeBlockService — a block follows its task', () => {
     expect(blocks.listBetween(at(23, 0), at(24, 0)).map((b) => b.id)).toEqual([block.id]);
   });
 
-  it('hides a subtask’s blocks when its parent goes to the trash', () => {
+  it("hides a subtask's blocks when its parent goes to the trash", () => {
     const subtask = tasks.createSubtask(taskId, { title: 'Write the tests' });
     blocks.create({ taskId: subtask.id, startAt: at(23, 10), endAt: at(23, 12) });
 
@@ -234,7 +234,7 @@ describe('TimeBlockService — a block follows its task', () => {
     expect(blocks.listBetween(at(23, 0), at(24, 0))).toHaveLength(1);
   });
 
-  it('deletes a task’s blocks with it, and its subtasks’ with theirs', () => {
+  it("deletes a task's blocks with it, and its subtasks' with theirs", () => {
     const subtask = tasks.createSubtask(taskId, { title: 'Write the tests' });
     const kept = tasks.createTask({ title: 'Audit OAuth scopes' });
     blocks.create({ taskId, startAt: at(23, 10), endAt: at(23, 12) });

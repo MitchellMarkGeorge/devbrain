@@ -27,7 +27,7 @@ export const Filled: Story = {
 };
 
 /** The borderless description on task and note pages */
-export const Ghost: Story = { args: { variant: 'ghost', placeholder: 'Add description…' } };
+export const Ghost: Story = { args: { variant: 'ghost', placeholder: 'Add a description…' } };
 
 export const Invalid: Story = { args: { invalid: true } };
 

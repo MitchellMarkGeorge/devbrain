@@ -24,7 +24,7 @@ function CodeBlockNodeView({ node, updateAttributes, editor }: ReactNodeViewProp
         }
         onCopy={() =>
           navigator.clipboard.writeText(node.textContent).catch((error: unknown) => {
-            toast({ tone: 'error', title: 'Couldn’t copy the code' });
+            toast({ tone: 'error', title: "Couldn't copy the code" });
             throw error;
           })
         }

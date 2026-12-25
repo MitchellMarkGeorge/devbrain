@@ -108,7 +108,7 @@ export function useSetTaskLink(task: Pick<Task, 'id'>) {
         await ipc.tasks.updateLinks.mutate({ id: task.id, ...links });
       } catch (error) {
         rollback();
-        showError(error, 'Couldn’t change the link');
+        showError(error, "Couldn't change the link");
       }
     })();
   };
@@ -120,7 +120,7 @@ export function useMakeSubtask(task: Pick<Task, 'id'>) {
   return (parentTaskId: Task['id']) =>
     ipc.tasks.demote
       .mutate({ id: task.id, parentTaskId })
-      .catch((error: unknown) => showError(error, 'Couldn’t make it a subtask'));
+      .catch((error: unknown) => showError(error, "Couldn't make it a subtask"));
 }
 
 // an event a picker listed, as the instance a link to it names, to draw while
@@ -342,7 +342,7 @@ export function ParentPill({
           onClick={() =>
             ipc.tasks.promote
               .mutate({ id: task.id })
-              .catch((error: unknown) => showError(error, 'Couldn’t make it a top-level task'))
+              .catch((error: unknown) => showError(error, "Couldn't make it a top-level task"))
           }
         >
           Make top-level task
@@ -380,7 +380,7 @@ export function PullRequestPill({
   const save = (url: string | null) =>
     ipc.tasks.update
       .mutate({ id: task.id, pullRequestUrl: url })
-      .catch((error: unknown) => showError(error, 'Couldn’t save the pull request'));
+      .catch((error: unknown) => showError(error, "Couldn't save the pull request"));
 
   const pill = (
     <EntityPill interactive glyph={PullRequest}>

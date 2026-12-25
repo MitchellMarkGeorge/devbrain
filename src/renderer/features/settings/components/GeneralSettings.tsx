@@ -43,7 +43,7 @@ const TIME_FORMATS: readonly Option<General['timeFormat']>[] = [
 
 /** The open workspace's name and colour, saved with `workspaces.update`, and its folder. */
 function WorkspaceSection({ workspace }: { workspace: WorkspaceInfo }) {
-  const showError = useMutationErrorToast('Couldn’t change the workspace');
+  const showError = useMutationErrorToast("Couldn't change the workspace");
   const showFolderError = useMutationErrorToast();
   const { fileManager } = usePlatformWords();
   const update = useMutation(
@@ -75,7 +75,7 @@ function WorkspaceSection({ workspace }: { workspace: WorkspaceInfo }) {
       <SettingsGroup>
         <SettingsRow
           label="Name"
-          description="Shown in the sidebar and the window’s title."
+          description="Shown in the sidebar and the window's title."
           control={
             <Input
               aria-label="Workspace name"
@@ -94,11 +94,11 @@ function WorkspaceSection({ workspace }: { workspace: WorkspaceInfo }) {
           }
         />
         <SettingsRow
-          label="Colour"
-          description="Colours the workspace’s tile."
+          label="Color"
+          description="Colors the workspace's tile."
           control={
             <SwatchPicker
-              aria-label="Workspace colour"
+              aria-label="Workspace color"
               value={color}
               onValueChange={(swatch) =>
                 update.mutate({ id: workspace.id, color: SWATCH_HEX[swatch] })
@@ -119,7 +119,7 @@ function WorkspaceSection({ workspace }: { workspace: WorkspaceInfo }) {
               onClick={() =>
                 ipc.workspace.showInFolder
                   .mutate()
-                  .catch((error: unknown) => showFolderError(error, 'Couldn’t show the folder'))
+                  .catch((error: unknown) => showFolderError(error, "Couldn't show the folder"))
               }
             >
               Show in {fileManager}
@@ -154,7 +154,7 @@ function DangerZone({ workspace }: { workspace: WorkspaceInfo }) {
             // (routing.md, "Changes that come from no navigation"); this covers the window
             // being busy loading when it did
             .then(() => navigate({ to: '/onboarding', replace: true }))
-            .catch((error: unknown) => showError(error, 'Couldn’t delete the workspace'));
+            .catch((error: unknown) => showError(error, "Couldn't delete the workspace"));
         }}
       >
         <KeyScope name="dialog" />
@@ -167,7 +167,7 @@ function DangerZone({ workspace }: { workspace: WorkspaceInfo }) {
         <SettingsRow
           danger
           label="Delete workspace"
-          description={`Deletes its tasks, notes and projects from ${computer}. This can’t be undone.`}
+          description={`Deletes its tasks, notes and projects from ${computer}. This can't be undone.`}
           control={
             <Button variant="destructive" onClick={deleteWorkspace}>
               Delete workspace…
@@ -195,7 +195,7 @@ export function WorkspaceSettings() {
 }
 
 /**
- * Settings › Preferences, for every workspace: the theme and time format, what DevBrain opens to,
+ * Settings › General under All workspaces, for every workspace: the theme and time format, what DevBrain opens to,
  * and the confirmations (pages.md "Settings", Preferences).
  */
 export function PreferencesSettings() {
@@ -325,7 +325,7 @@ export function ResetSettingsSection() {
               queryClient.setQueryData(trpc.settings.get.queryKey(), settings);
               toast({ tone: 'success', title: 'Settings reset' });
             })
-            .catch((error: unknown) => showError(error, 'Couldn’t reset the settings'));
+            .catch((error: unknown) => showError(error, "Couldn't reset the settings"));
         }}
       >
         <KeyScope name="dialog" />

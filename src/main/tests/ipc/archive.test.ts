@@ -142,7 +142,7 @@ describe('archive', () => {
     );
   });
 
-  it('lists what each row draws: a task’s status and project, a project’s colour, a note’s preview', async () => {
+  it("lists what each row draws: a task's status and project, a project's colour, a note's preview", async () => {
     const project = workspace().projects.createProject({ title: 'Gateway', color: '#f59e0b' });
     const task = workspace().tasks.createTask({
       title: 'Set up',
@@ -180,7 +180,7 @@ describe('archive', () => {
     });
   });
 
-  it('gets a trashed project and note, and the note’s markdown, for their read-only pages', async () => {
+  it("gets a trashed project and note, and the note's markdown, for their read-only pages", async () => {
     const project = workspace().projects.createProject({ title: 'Gone' });
     const note = await workspace().notes.createNote({ title: 'Gone too', content: 'Kept body' });
     await mutate('archive.archiveProject', { id: project.id });

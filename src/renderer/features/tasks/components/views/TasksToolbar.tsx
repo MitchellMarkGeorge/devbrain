@@ -75,7 +75,7 @@ export const STATUS_FILTER_LABELS: Record<StatusFilter, string> = {
   not_started: 'Not started',
   in_progress: 'In progress',
   completed: 'Completed',
-  cancelled: 'Cancelled',
+  cancelled: 'Canceled',
 };
 export const PRIORITY_FILTER_LABELS: Record<PriorityFilter, string> = {
   high: 'High',

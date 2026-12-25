@@ -36,10 +36,10 @@ export function useWorkspaceEditorHost(): (options: EditorHostOptions) => Editor
   // a link that can't be opened (main refuses an unsafe one) says so, rather than nothing happening
   const { mutate: openUrl } = useMutation({
     ...trpc.workspace.openUrl.mutationOptions(),
-    onError: useMutationErrorToast('Couldn’t open the link'),
+    onError: useMutationErrorToast("Couldn't open the link"),
   });
-  const showError = useMutationErrorToast('Couldn’t create the task');
-  const showNoteError = useMutationErrorToast('Couldn’t create the note');
+  const showError = useMutationErrorToast("Couldn't create the task");
+  const showNoteError = useMutationErrorToast("Couldn't create the note");
   // the "@" menu's quiet text on the right, in the app's date format
   const { formatDate } = useFormat();
   const openEntity = useOpenEntity();

@@ -39,7 +39,7 @@ describe('OAuth loopback pages', () => {
     }
   });
 
-  it('allow only their inline styles and data: images, and no script but the Finishing page’s', () => {
+  it("allow only their inline styles and data: images, and no script but the Finishing page's", () => {
     for (const page of [FAILED_PAGE, BAD_REQUEST_PAGE, NOT_FOUND_PAGE]) {
       expect(policyOf(page)).toBe(PAGE_POLICY);
       expect(scriptsOf(page)).toEqual([]);

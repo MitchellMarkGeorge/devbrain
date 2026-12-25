@@ -46,7 +46,7 @@ const labelledBy = (element: Element) =>
     .map((id) => document.getElementById(id)?.textContent ?? '')
     .join(' ');
 
-describe('a grid’s rows', () => {
+describe("a grid's rows", () => {
   it('ListRow: a row holding one cell, named by its title and described by its meta', () => {
     draw(
       grid(
@@ -146,7 +146,7 @@ describe('an item that opens, holding a control', () => {
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
-  it('Home’s rows: no row role; the title is the button that opens it, Join beside it', () => {
+  it("Home's rows: no row role; the title is the button that opens it, Join beside it", () => {
     const onOpen = vi.fn();
     const onJoin = vi.fn();
     const now = new Date();
@@ -183,7 +183,7 @@ describe('an item that opens, holding a control', () => {
 });
 
 describe('names without key hints or icons read twice', () => {
-  it('a menu item’s shortcut is hidden and given as aria-keyshortcuts', () => {
+  it("a menu item's shortcut is hidden and given as aria-keyshortcuts", () => {
     draw(
       createElement(
         DropdownMenu,
@@ -204,7 +204,7 @@ describe('names without key hints or icons read twice', () => {
     expect(document.querySelector('[role="menu"]')?.getAttribute('aria-label')).toBe('New');
   });
 
-  it('a selection bar action’s key is hidden and given as aria-keyshortcuts', () => {
+  it("a selection bar action's key is not drawn, and given as aria-keyshortcuts", () => {
     // an action is a button of the bar's toolbar, so it is drawn in a bar
     draw(
       createElement(SelectionBar, {
@@ -215,7 +215,9 @@ describe('names without key hints or icons read twice', () => {
     );
     const button = container.querySelector('button')!;
     expect(button.getAttribute('aria-keyshortcuts')).toBe('S');
-    expect(button.querySelector('kbd')?.getAttribute('aria-hidden')).toBe('true');
+    // the key is not drawn in the button (docs/copy.md)
+    expect(button.querySelector('kbd')).toBeNull();
+    expect(button.textContent).toBe('Status');
   });
 
   it('a decorative status or priority icon is hidden; otherwise it names itself', () => {

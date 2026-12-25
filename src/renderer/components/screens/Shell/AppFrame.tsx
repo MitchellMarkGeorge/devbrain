@@ -75,7 +75,7 @@ const NAV: { label: PageName; icon: typeof Home }[] = [
 /** The figures at the pages' end, as the app draws them on a working day. */
 const FIGURES: Partial<Record<PageName, { meta: string | number; metaLabel: string }>> = {
   Focus: { meta: 3, metaLabel: '3 tasks in focus' },
-  Calendar: { meta: '2:30 PM', metaLabel: 'Next meeting at 2:30 PM' },
+  Calendar: { meta: '2:30 PM', metaLabel: 'Next event at 2:30 PM' },
 };
 
 export const WORKSPACES: WorkspaceSummary[] = [
@@ -135,7 +135,7 @@ export function DemoSidebar({ active, empty, sync, workspaceMenuOpen }: DemoSide
         {empty ? (
           <>
             <SidebarGroup label="Favorites">
-              <SidebarHint>Star a task, note or project to keep it here.</SidebarHint>
+              <SidebarHint>Favorite a task, note or project to keep it here.</SidebarHint>
             </SidebarGroup>
             <SidebarGroup label="Recents">
               <SidebarHint>What you open shows here.</SidebarHint>
@@ -184,6 +184,8 @@ export function DemoSidebar({ active, empty, sync, workspaceMenuOpen }: DemoSide
   );
 }
 
+// "Preferences" names every workspace's General page, which the sidebar and the title bar call
+// "General" as they do the open workspace's
 export type SettingsSectionName =
   | 'General'
   | 'Integrations'
@@ -213,7 +215,7 @@ const ALL_WORKSPACES: { label: SettingsSectionName; icon: IconComponent }[] = [
 export function DemoSettingsSidebar({ active }: { active: SettingsSectionName }) {
   const item = ({ label, icon }: { label: SettingsSectionName; icon: IconComponent }) => (
     <SidebarItem key={label} icon={icon} active={label === active}>
-      {label}
+      {label === 'Preferences' ? 'General' : label}
     </SidebarItem>
   );
   return (

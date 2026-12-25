@@ -187,7 +187,7 @@ describe('MentionService', () => {
     expect(mentionsOf(target.id)).toEqual([note.id]);
   });
 
-  it('drops a deleted item’s rows, as source and as target', async () => {
+  it("drops a deleted item's rows, as source and as target", async () => {
     const target = workspace.tasks.createTask({ title: 'Target' });
     const note = await workspace.notes.createNote({ content: link('task', target.id) });
     const source = workspace.tasks.createTask({

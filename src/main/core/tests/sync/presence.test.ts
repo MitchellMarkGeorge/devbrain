@@ -17,7 +17,7 @@ describe('keepsTask', () => {
     expect(keepsTask(task(TaskStatus.COMPLETED, false))).toBe(true);
   });
 
-  it('takes out a hidden open task, and keeps a hidden closed one as the user’s record', () => {
+  it("takes out a hidden open task, and keeps a hidden closed one as the user's record", () => {
     expect(keepsTask(task(TaskStatus.NOT_STARTED, true))).toBe(false);
     expect(keepsTask(task(TaskStatus.IN_PROGRESS, true))).toBe(false);
     expect(keepsTask(task(TaskStatus.COMPLETED, true))).toBe(true);

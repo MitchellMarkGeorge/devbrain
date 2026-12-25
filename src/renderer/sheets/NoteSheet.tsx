@@ -57,7 +57,7 @@ export interface NoteSheetProps {
  * "‹ Event" back to the event. Both name the instance the note's own link names (one occurrence of
  * a series), however the note was opened.
  *
- * The header's "…" is the note page's menu, with Add to favorites first. A note in the trash is
+ * The header's "…" is the note page's menu, with Favorite first. A note in the trash is
  * shown as its page shows it: "Trashed …" under the title, the rest read-only, and Delete forever
  * and Restore in the header.
  */
@@ -87,7 +87,7 @@ export function NoteSheet({ noteId, created = false, sheet }: NoteSheetProps) {
             // as a page's failed read: why, and Retry, which reads the note again
             <LoadError
               placement="inline"
-              title="This note couldn’t be loaded"
+              title="This note couldn't be loaded"
               onRetry={() => void query.refetch()}
               retrying={query.isFetching}
             />
@@ -101,7 +101,7 @@ export function NoteSheet({ noteId, created = false, sheet }: NoteSheetProps) {
 }
 
 /**
- * The header's actions: the note page's "…" menu, with Add to favorites first; for a note in the
+ * The header's actions: the note page's "…" menu, with Favorite first; for a note in the
  * trash, Delete forever (its entry replaced: it is gone) and Restore.
  */
 function NoteSheetActions({ note, sheet }: { note: NoteListItem; sheet: SheetNavigation }) {
@@ -112,7 +112,7 @@ function NoteSheetActions({ note, sheet }: { note: NoteListItem; sheet: SheetNav
     const restore = () =>
       ipc.archive.restoreNote
         .mutate({ id: note.id })
-        .catch((error: unknown) => showError(error, 'Couldn’t restore the note'));
+        .catch((error: unknown) => showError(error, "Couldn't restore the note"));
     const deleteForever = async () => {
       if (await trashActions.remove({ ...note, entityType: 'notes' })) {
         sheet.close({ replace: true });
@@ -212,7 +212,7 @@ function NoteSheetBody({
   const linkTask = (id: TaskId) =>
     ipc.tasks.updateLinks
       .mutate({ id, linkedNoteId: note.id })
-      .catch((error: unknown) => showError(error, 'Couldn’t link the task'));
+      .catch((error: unknown) => showError(error, "Couldn't link the task"));
   return (
     <>
       <SheetItemHead>

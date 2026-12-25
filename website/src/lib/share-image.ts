@@ -7,5 +7,5 @@ export const SHARE_IMAGE = {
   path: '/og.png',
   width: 1200,
   height: 630,
-  alt: 'DevBrain, the second brain for developers: its task list beside the words “Your tasks, projects, notes and calendar, in one local-first desktop app.”',
+  alt: 'DevBrain, the second brain for developers: its task list beside the words "Your tasks, projects, notes and calendar, in one local-first desktop app."',
 };

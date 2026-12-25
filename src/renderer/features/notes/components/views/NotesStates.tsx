@@ -40,7 +40,7 @@ export function NotesEmptyState({
     <EmptyState
       illustration={<EmptyIllustration name="pages" />}
       title="No notes yet"
-      description="Meeting notes, designs and decisions: write them here, as plain Markdown files."
+      description="Event notes, designs and decisions: write them here, as plain Markdown files."
       action={
         <Button size="sm" icon={Add} onClick={onNewNote}>
           New note
@@ -54,8 +54,8 @@ export function NotesEmptyState({
 export function NotesErrorState({ onRetry }: { onRetry: () => void }) {
   return (
     <LoadError
-      title="Notes couldn’t be loaded"
-      description="Something went wrong reading this workspace’s notes."
+      title="Notes couldn't be loaded"
+      description="Something went wrong reading this workspace's notes."
       onRetry={onRetry}
     />
   );

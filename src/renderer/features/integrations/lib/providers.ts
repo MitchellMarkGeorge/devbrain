@@ -134,7 +134,7 @@ export function providerHealth({
     .filter((d): d is Date => d !== null && d > now)
     .sort((a, b) => b.getTime() - a.getTime())[0];
   if (retry) return { tone: 'attention', text: `Paused until ${time(retry)}` };
-  if (sources.some((s) => s.lastError)) return { tone: 'attention', text: 'Couldn’t sync' };
+  if (sources.some((s) => s.lastError)) return { tone: 'attention', text: "Couldn't sync" };
   const last = sources
     .map((s) => (s.lastSyncedAt ? new Date(s.lastSyncedAt) : null))
     .filter((d): d is Date => d !== null)

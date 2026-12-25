@@ -98,6 +98,15 @@ A design change lands in all three in the same change: the component, its storie
   components and Storybook and out of date; don't build from it.
 - `docs/design-system/archive/` holds superseded systems; don't build from them.
 
+## Copy
+
+`docs/copy.md` is the guide to every word the app shows: straight quotes (`'` and `"`, never
+curly ones: a test holds the code and the website to it), sentence case, one name per thing ("Move to trash",
+"Delete forever", "Favorite"), "Couldn't <verb> the <thing>" for a failed write and "<Things>
+couldn't be loaded" for a failed read, and when a toast is the right feedback (`Toast.md`, "When
+to toast": only for what the user can't see). New copy follows it, in the voice under "Website ›
+Voice"; a new term or pattern is added to it.
+
 ## Rich text
 
 Every place the user writes or reads markdown uses `RichTextEditor` (`src/renderer/editor`), TipTap
@@ -317,7 +326,8 @@ The renderer routes with TanStack Router: file routes in `src/renderer/routes`, 
 - **A saved page names its workspace** (`lastPageSchema`); main keeps one per workspace. Don't send
   the location over IPC.
 - **Each page declares its own title and actions.** A page component renders a `Page`
-  (`src/renderer/components`) with its `title` ("Tasks", the task's title), shown in the title
+  (`src/renderer/components`) with its `title` ("Tasks", the task's title, "Settings › General"),
+  shown after the workspace's name ("Acme › Tasks", from the shell's `workspaceName`) in the title
   bar's search field and as the window's title, and its `actions` (a detail page's star and "…"),
   or none. There are no breadcrumbs. The workspace layout holds nothing of the page's; `Page` itself puts both in the
   window's title bar (`WorkspaceShell`'s `locationContainer` and `titleBarContainer`), so a page

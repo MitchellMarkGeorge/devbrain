@@ -10,6 +10,7 @@ import { useTransferCommands } from '@renderer/features/settings/hooks/use-trans
 import { useAppCommands } from './hooks/use-app-commands';
 import { useMenuCommands } from './hooks/use-menu-commands';
 import { useHistoryPosition } from '@renderer/shared/hooks/use-history-position';
+import { useOpenWorkspace } from '@renderer/shared/hooks/use-open-workspace';
 import { useModalShown } from '@renderer/app/modals';
 import { usePageSearches } from '@renderer/app/page-searches';
 import { PillCardsProvider } from '@renderer/shared/components/PillCards';
@@ -50,6 +51,8 @@ export function AppLayout() {
   const openSearch = useOpenSearch();
   // the app-wide keys; ⌘\ toggles the shell's sidebar
   const shell = useRef<WorkspaceShellControls>(null);
+  // leads every page's title, in the title bar and as the window's
+  const workspace = useOpenWorkspace();
   // a section's sidebar link and its key go back to it as it was left (its view and filters)
   const searchOf = usePageSearches();
   const goBack = () => {
@@ -89,6 +92,7 @@ export function AppLayout() {
   return (
     <WorkspaceShell
       controlsRef={shell}
+      workspaceName={workspace?.name}
       sidebar={
         settingsSidebar ? (
           <SettingsSidebar onBack={backToApp} />

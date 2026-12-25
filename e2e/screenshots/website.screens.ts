@@ -171,7 +171,8 @@ const PAGES: {
       await goTo(window, 'Settings');
       await window
         .getByRole('navigation', { name: 'Settings' })
-        .getByRole('link', { name: 'Preferences' })
+        .getByRole('link', { name: 'General' })
+        .last()
         .click();
     },
     close: (window) => window.getByRole('button', { name: 'Back to app' }).click(),

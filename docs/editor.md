@@ -109,7 +109,7 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   paragraph per line unless pasted into a code block. From VS Code, a markdown file's text reads
   as markdown and several lines of other code become a code block in its language. Web pages and
   documents paste as TipTap reads their HTML. An image pasted or dropped with no text beside it
-  is left out, with a toast ("Images can’t be added yet"): the format has none yet. One that
+  is left out, with a toast ("Images can't be added yet"): the format has none yet. One that
   comes with text or HTML pastes the text. A URL pasted over selected text links the text
   (TipTap's Link).
 - Selecting text shows the `FormatToolbar` above it (`FormatBubble.tsx`), centred over what is
@@ -165,7 +165,7 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   match"). It closes, leaving the text as prose, on a space straight after the `@` ("@ noon") and on
   a space after a query that found nothing ("@zzz "), and stays closed while that text is typed on.
   Where the host can make a note (`EditorHost.createNote`) and notes are searched, a last row,
-  Create note “<query>”, is offered once the search has answered, under the matches or alone; the
+  Create note "<query>", is offered once the search has answered, under the matches or alone; the
   first match is highlighted, so Enter makes a note only when nothing matches or the row was
   chosen. Picking it closes the menu, makes the note through the host (the app: `notes.create`, in
   the project the editor's `newTaskOptions` names) and puts its pill where the `@query` was
@@ -188,8 +188,8 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   `TableInsertButton` near the line between two columns or rows, `TableAddButton` bars under and
   beside it, the `TableToolbar` under its bottom right corner (Header row, its size, Copy as
   Markdown, Delete table) and the `TableCellToolbar` over a block of cells selected by dragging.
-  What they do is in `table-commands.ts`, each change one transaction so ⌘Z undoes it whole, and
-  a delete says so in a toast with Undo (which only undoes while nothing else has changed). The
+  What they do is in `table-commands.ts`, each change one transaction so ⌘Z undoes it whole;
+  none of them toasts, as the change is in front of the caret (`Toast.md`, "When to toast"). The
   table keys and the red tint over the cells a delete would remove are
   `extensions/table-controls.ts`: ↵ goes to the cell below (a new row under the last), ⌘↵
   inserts a row below, ⌘⌥←/→ a column, and ⌥⇧ with an arrow moves the row or column. They offer only what a Markdown table holds: the first row as

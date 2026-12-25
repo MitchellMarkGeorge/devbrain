@@ -88,6 +88,8 @@ export default tseslint.config(
       ...reactPlugin.configs.recommended.rules,
       ...reactHooks.configs.recommended.rules,
       'react/react-in-jsx-scope': 'off', // not needed with React 17+ JSX transform
+      // copy is written with the straight apostrophe (docs/copy.md), in JSX text too
+      'react/no-unescaped-entities': ['error', { forbid: ['>', '}'] }],
       // strings from core are text (docs/security/untrusted-content.md); search's HTML is the one
       // exception, drawn by SearchHighlight alone
       'react/no-danger': 'error',

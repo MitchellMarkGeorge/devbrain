@@ -9,14 +9,14 @@ const releases = await getReleases();
 const latestId = releases.find((r) => !r.prerelease)?.version;
 ---
 
-<Layout title="Changelog" description="What’s new in each version of DevBrain, the second brain for developers: new features, changes and fixes, from the release notes.">
+<Layout title="Changelog" description="What's new in each version of DevBrain, the second brain for developers: new features, changes and fixes, from the release notes.">
   <PageHeader
     live={releases.length > 0}
     badge={releases.length > 0
       ? `${releases.length} ${releases.length === 1 ? 'release' : 'releases'}`
       : 'Coming soon'}
     title="Changelog"
-    lede="What’s new in each version of DevBrain, newest first."
+    lede="What's new in each version of DevBrain, newest first."
   />
 
   <section class="container page">
@@ -24,7 +24,7 @@ const latestId = releases.find((r) => !r.prerelease)?.version;
       releases.length === 0 ? (
         <div class="empty spotlight" data-spotlight data-reveal>
           <h2>No releases yet</h2>
-          <p class="muted">Each version’s notes will be here, from its release on GitHub.</p>
+          <p class="muted">Each version's notes will be here, from its release on GitHub.</p>
           <a class="button" href={REPOSITORY_URL}>
             <GitHubMark size={16} />
             Follow along on GitHub

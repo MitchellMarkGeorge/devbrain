@@ -1,7 +1,7 @@
 import { test, expect } from '../support/fixtures';
 import { chooseNew, createWorkspace, goTo } from '../support/ui';
 
-test('new project: write its description with the editor’s menus, then create it', async ({
+test("new project: write its description with the editor's menus, then create it", async ({
   devbrain,
 }) => {
   const { window } = await devbrain.launch();
@@ -57,7 +57,7 @@ test('new project: write its description with the editor’s menus, then create 
   await expect(pageDescription).toBeFocused();
 });
 
-test('a project’s rail sits beside the work on a wide page, and is pill rows under its name on a narrow one', async ({
+test("a project's rail sits beside the work on a wide page, and is pill rows under its name on a narrow one", async ({
   devbrain,
 }) => {
   const { app, window } = await devbrain.launch();

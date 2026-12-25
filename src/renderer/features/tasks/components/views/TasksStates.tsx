@@ -112,8 +112,8 @@ export function TasksEmptyState({
 export function TasksErrorState({ onRetry }: { onRetry: () => void }) {
   return (
     <LoadError
-      title="Tasks couldn’t be loaded"
-      description="Something went wrong reading this workspace’s tasks."
+      title="Tasks couldn't be loaded"
+      description="Something went wrong reading this workspace's tasks."
       onRetry={onRetry}
     />
   );

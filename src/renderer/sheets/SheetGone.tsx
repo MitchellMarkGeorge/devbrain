@@ -19,7 +19,7 @@ export function SheetGone({ noun, onClose }: SheetGoneProps) {
       placement="inline"
       illustration={<EmptyIllustration name="broken-page" />}
       title={`This ${noun} was deleted`}
-      description="It’s no longer in this workspace."
+      description="It's no longer in this workspace."
       data-testid="sheet-gone"
       action={
         <Button size="sm" onClick={onClose}>

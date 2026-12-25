@@ -253,7 +253,7 @@ describe('the table', () => {
     expect(markdown()).toBe(TABLE);
   });
 
-  it('clears cells, keeping a column’s name', () => {
+  it("clears cells, keeping a column's name", () => {
     load(TABLE);
     clearCells(editor, tablePos(), { left: 2, right: 3, top: 0, bottom: 4 }, { keepHeader: true });
     expect(grid().map((row) => row[2])).toEqual(['p95', '', '', '']);

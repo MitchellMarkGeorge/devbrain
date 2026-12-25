@@ -566,7 +566,7 @@ describe('RichTextEditor', () => {
       const createNote = vi.fn();
       render({ initialValue: '', searchEntities: vi.fn(login), createNote });
       await type('@login');
-      expect(options()).toEqual(['Fix login', 'Create note “login”']);
+      expect(options()).toEqual(['Fix login', 'Create note "login"']);
       expect(highlighted()).toBe('Fix login');
       expect(status()).toBeNull();
       await press('Enter');
@@ -579,11 +579,11 @@ describe('RichTextEditor', () => {
       render({ initialValue: '', searchEntities: vi.fn(nothing), createNote });
       await type('See @New');
       expect(status()).toBe('Nothing matches');
-      expect(options()).toEqual(['Create note “New”']);
+      expect(options()).toEqual(['Create note "New"']);
       // a title has spaces: the menu stays
       await type('  idea');
-      expect(options()).toEqual(['Create note “New idea”']);
-      expect(highlighted()).toBe('Create note “New idea”');
+      expect(options()).toEqual(['Create note "New idea"']);
+      expect(highlighted()).toBe('Create note "New idea"');
       // the caret is in the text, which names the row for a screen reader
       const row = document.querySelector('[aria-label="Mention"] [role="option"]')!;
       expect(editor.view.dom.getAttribute('aria-activedescendant')).toBe(row.id);
@@ -600,7 +600,7 @@ describe('RichTextEditor', () => {
       render({ initialValue: '', searchEntities: vi.fn(login), createNote });
       await type('@login');
       await press('ArrowDown');
-      expect(highlighted()).toBe('Create note “login”');
+      expect(highlighted()).toBe('Create note "login"');
       await press('Enter');
       expect(editor.getMarkdown()).toBe('[login](devbrain://note/nte_new)');
     });
@@ -610,7 +610,7 @@ describe('RichTextEditor', () => {
       render({ initialValue: '', searchEntities, createNote: vi.fn() });
       await type('@log');
       await press('ArrowDown');
-      expect(highlighted()).toBe('Create note “log”');
+      expect(highlighted()).toBe('Create note "log"');
       await type('in');
       expect(highlighted()).toBe('Fix login');
     });
@@ -655,7 +655,7 @@ describe('RichTextEditor', () => {
         release([]);
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
-      expect(options()).toEqual(['Create note “login”']);
+      expect(options()).toEqual(['Create note "login"']);
     });
 
     it('has no Create note without a host that makes notes', async () => {
@@ -700,7 +700,7 @@ describe('RichTextEditor', () => {
       expect(status()).toBe('Type to search notes');
       await type('zzz');
       expect(status()).toBe('No notes match');
-      expect(options()).toEqual(['Create note “zzz”']);
+      expect(options()).toEqual(['Create note "zzz"']);
     });
   });
 
@@ -807,7 +807,7 @@ describe('RichTextEditor', () => {
 describe('RichTextEditor when the markdown layer fails', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('says an image can’t be added when one is pasted alone, and changes nothing', () => {
+  it("says an image can't be added when one is pasted alone, and changes nothing", () => {
     const added = vi.spyOn(toastManager, 'add');
     const onChange = vi.fn();
     render({ onChange });
@@ -819,7 +819,7 @@ describe('RichTextEditor when the markdown layer fails', () => {
       );
     });
     expect(added).toHaveBeenCalledTimes(1);
-    expect(added.mock.calls[0][0].title).toBe('Images can’t be added yet');
+    expect(added.mock.calls[0][0].title).toBe("Images can't be added yet");
     expect(onChange).not.toHaveBeenCalled();
     added.mockRestore();
   });
@@ -837,7 +837,7 @@ describe('RichTextEditor when the markdown layer fails', () => {
     expect(onChange).not.toHaveBeenCalled();
     // said above the text for as long as it is shown, not in a toast
     const notice = () => container.querySelector('[data-testid="editor-unreadable"]');
-    expect(notice()?.textContent).toContain('can’t be shown as rich text');
+    expect(notice()?.textContent).toContain("can't be shown as rich text");
 
     // a text it can read, loaded over it, is editable again, and the notice goes
     reading.mockRestore();
@@ -965,8 +965,8 @@ describe('RichTextEditor to-dos', () => {
   });
 });
 
-describe('RichTextEditor’s host', () => {
-  it('outside a provider shows a pill’s stored label, and a click on it does nothing', async () => {
+describe("RichTextEditor's host", () => {
+  it("outside a provider shows a pill's stored label, and a click on it does nothing", async () => {
     render({ bare: true, initialValue: 'See [Old title](devbrain://task/tsk_1)' });
     await act(async () => {});
     const pill = container.querySelector<HTMLElement>('[data-entity-type="task"]')!;
@@ -974,7 +974,7 @@ describe('RichTextEditor’s host', () => {
     expect(() => act(() => pill.querySelector('button')!.click())).not.toThrow();
   });
 
-  it('makes each editor’s host from its options, again only when they change', () => {
+  it("makes each editor's host from its options, again only when they change", () => {
     const made: EditorHostOptions[] = [];
     const openNewTaskDialog = vi.fn();
     const host = (options: EditorHostOptions): EditorHost => {

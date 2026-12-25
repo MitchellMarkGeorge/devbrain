@@ -97,7 +97,7 @@ describe('the default keymap', () => {
     expect(app.openSearch).toHaveBeenCalledTimes(1);
   });
 
-  it('draws the shortcuts sheet’s sections', () => {
+  it("draws the shortcuts sheet's sections", () => {
     const commands = createAppCommands(actions());
     const [everywhere] = shortcutSections(defaultKeymap, commands, 'default', 'macos');
     expect(everywhere.title).toBe('Everywhere');
@@ -163,8 +163,8 @@ describe('shortcutSections', () => {
   });
 });
 
-describe('the shortcuts dialog’s listed keys', () => {
-  it('follow the keymap’s entries as rows of their groups, named for the platform', () => {
+describe("the shortcuts dialog's listed keys", () => {
+  it("follow the keymap's entries as rows of their groups, named for the platform", () => {
     const map = keymap([{ scope: 'global', keys: 'c', command: 'task.new', label: 'New task' }], {
       groups: ['Everywhere', 'Board', 'Dialogs'],
       listed: [
@@ -180,7 +180,7 @@ describe('the shortcuts dialog’s listed keys', () => {
     ]);
   });
 
-  it('give the default keymap the board’s and the dialogs’ sections', () => {
+  it("give the default keymap the board's and the dialogs' sections", () => {
     const commands = createAppCommands(actions());
     const titles = shortcutSections(defaultKeymap, commands, 'default', 'macos').map(
       (section) => section.title,
@@ -209,7 +209,7 @@ describe('useCommands', () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
-  it('runs the latest render’s closure without re-registering', () => {
+  it("runs the latest render's closure without re-registering", () => {
     const seen: number[] = [];
     const map = keymap([{ scope: 'global', keys: 'x', command: 'demo' }]);
     const tree = (value: number) =>

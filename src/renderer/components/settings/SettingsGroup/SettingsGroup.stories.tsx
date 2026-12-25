@@ -96,12 +96,12 @@ function Groups() {
         <SettingsGroup>
           <SettingsRow
             label="Name"
-            description="Shown in the sidebar and the window’s title."
+            description="Shown in the sidebar and the window's title."
             control={<Input defaultValue="SurveyMonkey" aria-label="Name" style={{ width: 220 }} />}
           />
           <SettingsRow
-            label="Colour"
-            description="Colours the workspace’s tile."
+            label="Color"
+            description="Colors the workspace's tile."
             control={<SwatchPicker defaultValue="green" />}
           />
           <SettingsRow
@@ -120,7 +120,7 @@ function Groups() {
           <SettingsRow
             danger
             label="Delete workspace"
-            description="Deletes its tasks, notes and projects from this Mac. This can’t be undone."
+            description="Deletes its tasks, notes and projects from this Mac. This can't be undone."
             control={
               <Button size="sm" variant="destructive">
                 Delete workspace…
@@ -156,7 +156,7 @@ const CALENDARS = [
 
 /** Compact rows with something before the label: Google Calendar's calendars. */
 export const Compact: Story = {
-  name: 'Compact, with a colour bar',
+  name: 'Compact, with a color bar',
   args: { rows: undefined },
   render: () => (
     <SettingsSection title="Calendars">

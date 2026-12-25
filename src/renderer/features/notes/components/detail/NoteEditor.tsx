@@ -59,7 +59,7 @@ function NoteEditorLoaded({
     writeSaveToCache(queryClient, noteContentQuery(noteId).queryKey, () => markdown);
     ipc.notes.updateContent
       .mutate({ id: noteId, content: markdown })
-      .catch((error: unknown) => showError(error, 'Couldn’t save the note'));
+      .catch((error: unknown) => showError(error, "Couldn't save the note"));
   });
   return (
     <RichTextEditor

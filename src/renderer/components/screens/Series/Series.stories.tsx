@@ -268,7 +268,7 @@ function MeetingSheet({ initial, google = false }: MeetingSheetProps) {
       </PropertyList>
       <SheetDivider />
       {meeting.cancelled ? (
-        <Quiet>This meeting was cancelled.</Quiet>
+        <Quiet>This meeting was canceled.</Quiet>
       ) : (
         <>
           <DetailSection title="Event note" style={{ gap: 8 }}>
@@ -339,7 +339,7 @@ export const PastMeeting: Story = {
  * line, with nothing to add.
  */
 export const CancelledMeeting: Story = {
-  name: 'Cancelled meeting',
+  name: 'Canceled meeting',
   render: () => <MeetingSheet initial="jun9" />,
 };
 

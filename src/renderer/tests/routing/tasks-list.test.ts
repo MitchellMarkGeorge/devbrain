@@ -78,7 +78,7 @@ describe('the list view', () => {
     expect(app.container.querySelector('[data-testid="tasks-loading"]')).toBeNull();
   });
 
-  it('lists the open tasks, by the settings’ defaults', async () => {
+  it("lists the open tasks, by the settings' defaults", async () => {
     const { app } = tasksPage();
     await eventually(() => expect(app.text()).toContain('Plan the launch'));
     expect(app.text()).toContain('Build the page');
@@ -255,7 +255,7 @@ describe('the list view', () => {
     await eventually(() => expect(row('Build the page')).toBeDefined());
   });
 
-  it('reads a filter’s one value from a link made before it could hold several', async () => {
+  it("reads a filter's one value from a link made before it could hold several", async () => {
     const { main } = tasksPage('?priority=high&source=local');
     await eventually(() => expect(row('Plan the launch')).toBeDefined());
     expect(row('Build the page')).toBeUndefined();
@@ -351,7 +351,7 @@ describe('the list view', () => {
     expect(toggle().getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('forgets a parent’s folded subtasks once it leaves the list', async () => {
+  it("forgets a parent's folded subtasks once it leaves the list", async () => {
     const parent = fakeTask('tsk_parent', 'Ship the release', {
       priority: TaskPriority.HIGH,
       subtaskProgress: { completed: 0, total: 1 },
@@ -405,7 +405,7 @@ describe('the list view', () => {
     // its Undo would do nothing now
     await eventually(() => expect(byText(document.body, 'button', 'Undo')).toBeNull());
     await eventually(() =>
-      expect(app.text() + document.body.textContent).toContain('Undid: Completed'),
+      expect(app.text() + document.body.textContent).toContain('UndoneCompleted'),
     );
   });
 
@@ -496,14 +496,21 @@ describe('the list view', () => {
     await eventually(() => expect(document.activeElement).toBe(row('Plan the launch')));
   });
 
-  it('opens the bar’s pickers with S, P, D and M, the keys shown on its buttons', async () => {
+  it("opens the bar's pickers with S, P, D and M, its buttons' keys", async () => {
     const { app, main } = tasksPage();
     await eventually(() => expect(row('Plan the launch')).toBeDefined());
     row('Plan the launch')!.focus();
     key(row('Plan the launch')!, 'x');
     await eventually(() => expect(app.text()).toContain('1 selected'));
-    for (const label of ['StatusS', 'PriorityP', 'Due dateD', 'MoveM']) {
-      expect(document.body.textContent).toContain(label);
+    for (const [label, keys] of [
+      ['Status', 'S'],
+      ['Priority', 'P'],
+      ['Due date', 'D'],
+      ['Move', 'M'],
+    ]) {
+      expect(document.querySelector(`button[aria-keyshortcuts="${keys}"]`)?.textContent).toBe(
+        label,
+      );
     }
     const menu = () => document.querySelector('[role="menu"]');
     key(row('Plan the launch')!, 'p');
@@ -517,7 +524,7 @@ describe('the list view', () => {
     });
   });
 
-  it('opens a focused row’s priority menu with P, and selects it for D', async () => {
+  it("opens a focused row's priority menu with P, and selects it for D", async () => {
     const { app } = tasksPage();
     await eventually(() => expect(row('Plan the launch')).toBeDefined());
     row('Plan the launch')!.focus();
@@ -536,7 +543,7 @@ describe('the list view', () => {
     expect(picker()!.querySelector('[role="grid"]')).not.toBeNull();
   });
 
-  it('leaves ↵ on the bar’s buttons to them, and Clear puts focus back on the list', async () => {
+  it("leaves ↵ on the bar's buttons to them, and Clear puts focus back on the list", async () => {
     const { app } = tasksPage();
     await eventually(() => expect(row('Plan the launch')).toBeDefined());
     row('Plan the launch')!.focus();
@@ -555,8 +562,8 @@ describe('the list view', () => {
   });
 });
 
-describe('a row’s menu', () => {
-  it('opens a row’s menu on the row, and none on the space below the rows', async () => {
+describe("a row's menu", () => {
+  it("opens a row's menu on the row, and none on the space below the rows", async () => {
     tasksPage();
     await eventually(() => expect(row('Plan the launch')).toBeDefined());
     rightClick(row('Plan the launch')!.closest('[role="grid"]'));
@@ -567,7 +574,7 @@ describe('a row’s menu', () => {
     expect(document.querySelector('[data-popup-open]')).toBe(row('Plan the launch'));
   });
 
-  it('offers the date picker’s quick picks, and the picker itself from “Pick a date…”', async () => {
+  it('offers the date picker\'s quick picks, and the picker itself from "Pick a date…"', async () => {
     const { main } = tasksPage();
     await eventually(() => expect(row('Plan the launch')).toBeDefined());
     rightClick(row('Plan the launch')!);
@@ -576,7 +583,7 @@ describe('a row’s menu', () => {
     await menuItem('Next week');
     expect(await menuItem('Pick a date…')).not.toBeNull();
     expect(await menuItem('No date')).not.toBeNull();
-    // “Pick a date… ›” is a submenu holding the picker
+    // "Pick a date… ›" is a submenu holding the picker
     click(await menuItem('Pick a date…'));
     const picker = () =>
       document.querySelector<HTMLElement>('[role="menu"][aria-label="Due date"]');
@@ -604,7 +611,7 @@ describe('a row’s menu', () => {
     await eventually(() => expect(document.querySelector('[role="menu"]')).toBeNull());
   });
 
-  it('opens “Pick a date… ›” from the keyboard with focus in the picker’s field', async () => {
+  it('opens "Pick a date… ›" from the keyboard with focus in the picker\'s field', async () => {
     tasksPage();
     await eventually(() => expect(row('Plan the launch')).toBeDefined());
     rightClick(row('Plan the launch')!);
@@ -820,7 +827,7 @@ describe('the Focus page', () => {
     await eventually(() => expect(row('Draft the outline')).toBeDefined());
   });
 
-  it('is not a grouping of the tasks page: its Group by has none, and the URL’s is dropped', async () => {
+  it("is not a grouping of the tasks page: its Group by has none, and the URL's is dropped", async () => {
     const { app } = tasksPage('?view=group&group_by=focus');
     await eventually(() => expect(row('Build the page')).toBeDefined());
     // grouped by project, the group view's own grouping
@@ -996,7 +1003,7 @@ describe('the Focus page', () => {
 });
 
 describe('Create task', () => {
-  it('opens with C and creates with the settings’ defaults', async () => {
+  it("opens with C and creates with the settings' defaults", async () => {
     const { app, main } = tasksPage();
     await eventually(() => expect(row('Plan the launch')).toBeDefined());
     key(document.body, 'c');

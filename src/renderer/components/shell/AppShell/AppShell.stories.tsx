@@ -29,7 +29,7 @@ export const NoWorkspace: Story = {
     description: 'Your tasks, notes and calendar in one place, stored on this Mac.',
     footer: (
       <Button variant="ghost" size="sm" icon={Help}>
-        What’s a workspace?
+        What's a workspace?
       </Button>
     ),
     children: (

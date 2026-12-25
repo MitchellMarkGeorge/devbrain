@@ -50,7 +50,7 @@ export const SwatchPicker = forwardRef<HTMLDivElement, SwatchPickerProps>(functi
     <RadioGroup<Swatch>
       ref={ref}
       data-slot="swatch-picker"
-      aria-label="Colour"
+      aria-label="Color"
       onValueChange={(value, details) => onValueChange?.(value, details)}
       className={mergeClassName(styles.group, className)}
       {...props}

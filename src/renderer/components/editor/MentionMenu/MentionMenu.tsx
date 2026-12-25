@@ -45,7 +45,7 @@ export interface MentionMenuProps extends Omit<
   groups: SuggestionGroup<MentionItem>[];
   handleRef?: Ref<SuggestionMenuHandle>;
   /**
-   * What was typed, as the title of a note to make: adds a last row, Create note “<title>”, under
+   * What was typed, as the title of a note to make: adds a last row, Create note "<title>", under
    * the matches or, with none, under `empty`. Leave it out (or blank) for no row.
    */
   createNote?: string;
@@ -127,7 +127,7 @@ export function MentionMenu({
         <>
           <Glyph item={item} />
           <span className={menuStyles.itemLabel}>
-            {item.kind === CREATE ? `Create note “${item.title}”` : item.title}
+            {item.kind === CREATE ? `Create note "${item.title}"` : item.title}
           </span>
           {item.kind !== CREATE && item.meta != null && (
             <span className={menuStyles.meta}>{item.meta}</span>

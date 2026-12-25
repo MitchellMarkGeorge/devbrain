@@ -359,7 +359,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
                 placement="inline"
                 className={styles.empty}
                 icon={Failed}
-                title="Search failed"
+                title="Results couldn't be loaded"
                 description="Something went wrong searching this workspace."
                 data-testid="search-error"
                 action={
@@ -389,8 +389,8 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
                 placement="inline"
                 className={styles.empty}
                 illustration={<EmptyIllustration name="search" />}
-                title={`No ${resultsFilter === 'all' ? 'results' : GROUP_LABELS[resultsFilter].toLowerCase()} for “${shown?.query}”`}
-                description="Try fewer words, or check the spelling. Items in the trash aren’t searched."
+                title={`No ${resultsFilter === 'all' ? 'results' : GROUP_LABELS[resultsFilter].toLowerCase()} for "${shown?.query}"`}
+                description="Try fewer words, or check the spelling. Items in the trash aren't searched."
                 action={
                   (onNewTask || canNewNote) && (
                     <span className={styles.actions}>
@@ -403,7 +403,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
                             onNewTask(shown?.query ?? '');
                           }}
                         >
-                          New task “{shown?.query}”
+                          New task "{shown?.query}"
                         </Button>
                       )}
                       {canNewNote && (

@@ -75,7 +75,7 @@ export function CreateWorkspacePage() {
       title="Create a workspace"
       description={
         open
-          ? 'A folder with its own tasks, notes and connected accounts. It opens once it’s created.'
+          ? "A folder with its own tasks, notes and connected accounts. It opens once it's created."
           : 'A folder with its own tasks, notes and connected accounts.'
       }
       back={
@@ -96,12 +96,12 @@ export function CreateWorkspacePage() {
             }}
           />
         </Field>
-        <Field label="Colour">
-          <SwatchPicker value={color} onValueChange={setColor} aria-label="Colour" />
+        <Field label="Color">
+          <SwatchPicker value={color} onValueChange={setColor} aria-label="Color" />
         </Field>
         {create.error && (
           <p className={styles.error} role="alert">
-            {ipcErrorOf(create.error)?.message ?? 'The workspace couldn’t be created.'}
+            {ipcErrorOf(create.error)?.message ?? "The workspace couldn't be created."}
           </p>
         )}
         <Button type="submit" variant="primary" size="lg" keys="↵" disabled={pending}>

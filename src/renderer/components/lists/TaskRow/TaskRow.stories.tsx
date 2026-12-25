@@ -69,7 +69,7 @@ export const States: Story = {
           dueDate: storyDay(-1),
         })}
       />
-      <Label>Cancelled</Label>
+      <Label>Canceled</Label>
       <TaskRow
         task={sampleTask({
           title: 'Prototype a menu bar app',

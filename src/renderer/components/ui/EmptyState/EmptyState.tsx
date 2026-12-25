@@ -25,7 +25,7 @@ export interface EmptyStateProps
   title: ReactNode;
   /** one line on how it gets here, or what to try */
   description?: ReactNode;
-  /** one action, a default button with its keys: "New task C", "Clear filters" */
+  /** one action, a default button: "New task", "Clear filters" */
   action?: ReactNode;
 }
 

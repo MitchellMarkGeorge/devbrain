@@ -106,8 +106,8 @@ export function TrashPage() {
         {list.isError && items.length === 0 ? (
           // the trash couldn't be read: why, and Retry, as the other lists do
           <LoadError
-            title="The trash couldn’t be loaded"
-            description="Something went wrong reading this workspace’s trash."
+            title="The trash couldn't be loaded"
+            description="Something went wrong reading this workspace's trash."
             onRetry={() => void list.refetch()}
             retrying={list.isFetching}
           />

@@ -25,7 +25,7 @@ describe('notesSearchSchema', () => {
     expect(notesSearchSchema.parse(search)).toEqual(search);
   });
 
-  it('reads the project’s one value, as older links have it, as a list of one', () => {
+  it("reads the project's one value, as older links have it, as a list of one", () => {
     expect(notesSearchSchema.parse({ project: 'prj_1', link: 'event' })).toEqual({
       project: ['prj_1'],
       link: 'event',
@@ -106,7 +106,7 @@ describe('resolveNotesSearch', () => {
 const TODAY = new Date(2026, 5, 22, 15, 30);
 
 describe('noteListInput', () => {
-  it('maps Edited to the days it covers, today among them, and Has tasks to core’s flag', () => {
+  it("maps Edited to the days it covers, today among them, and Has tasks to core's flag", () => {
     const input = (search: Parameters<typeof resolveNotesSearch>[0]) =>
       noteListInput(resolveNotesSearch(search), TODAY).filter;
     expect(input({ edited: 'today' })).toEqual({ editedFrom: new Date(2026, 5, 22) });
@@ -117,7 +117,7 @@ describe('noteListInput', () => {
     expect(input({ tasks: 'without' })).toEqual({ hasTasks: false });
   });
 
-  it('maps each filter to core’s', () => {
+  it("maps each filter to core's", () => {
     const input = (search: Parameters<typeof resolveNotesSearch>[0]) =>
       noteListInput(resolveNotesSearch(search), TODAY).filter;
     expect(input({})).toEqual({});
@@ -169,7 +169,7 @@ describe('noteGroups', () => {
     ]);
   });
 
-  it('keeps each group to the Edited filter’s days, leaving out those it rules out', () => {
+  it("keeps each group to the Edited filter's days, leaving out those it rules out", () => {
     const ids = (edited: 'today' | 'week' | 'month' | 'older') =>
       noteGroups(resolveNotesSearch({ edited }), TODAY).map((group) => group.id);
     expect(ids('today')).toEqual(['today']);
@@ -191,7 +191,7 @@ describe('noteGroups', () => {
     expect(byTitle[0].id).toBe('today');
   });
 
-  it('reads each group with its days and the page’s filters and sort', () => {
+  it("reads each group with its days and the page's filters and sort", () => {
     const resolved = resolveNotesSearch({ link: 'task', sort: 'title' });
     const [today] = noteGroups(resolved, TODAY);
     expect(noteListInput(resolved, TODAY, today.edited)).toMatchObject({

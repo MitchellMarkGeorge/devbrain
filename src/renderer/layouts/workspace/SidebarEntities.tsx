@@ -104,7 +104,7 @@ export function SidebarFavorites() {
     // nothing starred yet: the group says how to fill it
     return (
       <SidebarGroup label="Favorites">
-        <SidebarHint>Star a task, note or project to keep it here.</SidebarHint>
+        <SidebarHint>Favorite a task, note or project to keep it here.</SidebarHint>
       </SidebarGroup>
     );
   }
@@ -152,7 +152,7 @@ export function SidebarSync() {
   const status = useQuery(trpc.sync.status.queryOptions());
   const syncNow = useMutation({
     ...trpc.sync.now.mutationOptions(),
-    onError: useMutationErrorToast('Couldn’t sync'),
+    onError: useMutationErrorToast("Couldn't sync"),
   });
   const openIntegrations = () =>
     navigate({ to: '/app/$workspaceId/settings/integrations', params: { workspaceId } });

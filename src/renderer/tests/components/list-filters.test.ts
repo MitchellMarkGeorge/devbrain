@@ -97,7 +97,7 @@ const openField = (label: string) => {
   press(items('menuitem').find((element) => element.textContent?.startsWith(label)) ?? null);
 };
 
-describe('the filters’ row and the Filter button', () => {
+describe("the filters' row and the Filter button", () => {
   it('draws nothing while no filter is set', () => {
     render({ fields: [field('Priority'), field('Due')] });
     expect(chips()).toEqual([]);
@@ -106,7 +106,7 @@ describe('the filters’ row and the Filter button', () => {
     expect(container.querySelectorAll('button')).toHaveLength(1);
   });
 
-  it('draws a chip for each filter that is set, in the fields’ order, then Clear', () => {
+  it("draws a chip for each filter that is set, in the fields' order, then Clear", () => {
     render({
       fields: [multi('Priority', ['a', 'b']), field('Due'), multi('Link', ['c', 'b', 'a'])],
     });
@@ -127,7 +127,7 @@ describe('the filters’ row and the Filter button', () => {
     expect([...container.querySelectorAll('button')].at(-1)).toBe(button());
   });
 
-  it('removes a filter from its chip’s ×', () => {
+  it("removes a filter from its chip's ×", () => {
     const priority = multi('Priority', ['a', 'b']);
     const due = field('Due', 'a');
     render({ fields: [priority, due] });
@@ -139,7 +139,7 @@ describe('the filters’ row and the Filter button', () => {
     expect(due.onChange).toHaveBeenCalledWith(undefined);
   });
 
-  it('opens a field’s values from its chip, with no "Any": the × removes the filter', () => {
+  it('opens a field\'s values from its chip, with no "Any": the × removes the filter', () => {
     const priority = multi('Priority', ['c', 'a']);
     render({ fields: [priority, field('Due', 'a')] });
     press(chips()[0]!.querySelector('button'));
@@ -199,7 +199,7 @@ describe('a filter that holds several values', () => {
     expect(filterSummary(multi('Priority', ['c', 'b', 'a']))).toEqual({ text: 'Alpha', more: 2 });
   });
 
-  it('ticks its values on their own in its submenu, in the options’ order', () => {
+  it("ticks its values on their own in its submenu, in the options' order", () => {
     const priority = multi('Priority', ['c', 'a']);
     render({ fields: [priority] });
     openField('Priority');
@@ -247,8 +247,8 @@ describe('a filter that holds one value', () => {
   });
 });
 
-describe('a chip’s icon', () => {
-  it('draws the field’s icon alone, none for its values, and is named by its words', () => {
+describe("a chip's icon", () => {
+  it("draws the field's icon alone, none for its values, and is named by its words", () => {
     render({
       fields: [
         {
@@ -295,7 +295,7 @@ describe('ListFilterRow', () => {
     expect(onClear).toHaveBeenCalledTimes(1);
   });
 
-  it('removes a filter from its chip’s ×', () => {
+  it("removes a filter from its chip's ×", () => {
     const due = field('Due', 'a');
     renderRow({ fields: [due] });
     act(() => container.querySelector<HTMLElement>('[aria-label="Remove Due filter"]')!.click());

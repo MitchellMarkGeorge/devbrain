@@ -76,7 +76,7 @@ export function RootError() {
     <AppShell
       logo={<Logomark size="md" />}
       title="Something went wrong"
-      description="DevBrain hit an error it couldn’t recover from. Reload the window to try again."
+      description="DevBrain hit an error it couldn't recover from. Reload the window to try again."
     >
       <Button icon={Reload} onClick={() => window.location.reload()}>
         Reload
@@ -94,7 +94,7 @@ export function DevBrainUnavailable() {
   return (
     <AppShell
       logo={<Logomark size="md" />}
-      title="DevBrain couldn’t open its data folder"
+      title="DevBrain couldn't open its data folder"
       description="Check that the folder is there and DevBrain can read it, then quit and reopen DevBrain. The log file says what went wrong."
     >
       <Button icon={Log} onClick={() => showLogFile.mutate()}>

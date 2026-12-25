@@ -214,7 +214,7 @@ describe('TaskRow in a tree', () => {
     }
   });
 
-  it('takes a subtask with no parent field, as a task’s own Subtasks list gives it', () => {
+  it("takes a subtask with no parent field, as a task's own Subtasks list gives it", () => {
     const { parentTask, ...own } = sampleTask({ title: 'Own subtask' });
     void parentTask;
     act(() => root.render(createElement(TaskRow, { task: own })));

@@ -22,7 +22,7 @@ DevBrain is sent to Google. See [how sync works](/docs/integrations/#how-sync-wo
 If you don't finish within five minutes, or choose **Cancel**, nothing is connected; try again
 when you're ready. If either permission was left unticked, nothing is connected either: the browser
 tab says "Permission not granted", DevBrain says it needs to see your calendars and their events,
-and **Try again** opens Google's page again.
+and **Retry** opens Google's page again.
 You can connect several Google accounts, such as a work one and a personal one.
 
 The sign-in is stored encrypted with your computer's keychain. DevBrain signs in through your own
@@ -32,7 +32,7 @@ browser, so it never sees your Google password.
 
 At first, only your **primary** calendar syncs. Google Calendar's page in **Settings ›
 Integrations** lists the account's calendars under **Calendars**, its own first (marked
-**Primary**), each with its colour and a switch. Turn one on to bring its events into DevBrain; each
+**Primary**), each with its color and a switch. Turn one on to bring its events into DevBrain; each
 change saves at once and starts a sync. With several Google accounts, each has its own list.
 
 Calendars you leave off, and any new ones added to your Google account later, stay in Google until
@@ -51,7 +51,7 @@ To hide a synced calendar for a while without unticking it, use the calendar pag
 - Regular events, **focus time**, **out of office**, and events Gmail adds. Working-location and
   birthday events are left out.
 - Each event's title, times, repeat, location, meeting link and description, in its calendar's
-  colour.
+  color.
 - Your **response**: events you've declined are shown faded, and ones you answered "maybe" have a
   dashed edge.
 
@@ -66,7 +66,7 @@ You can still:
 - start a [meeting note](/docs/calendar/#meeting-notes), and link tasks to the event;
 - join the meeting from its **Join** button, and find the event in [search](/docs/search/).
 
-If a meeting you've written a note for or linked a task to is cancelled in Google, DevBrain keeps it
+If a meeting you've written a note for or linked a task to is canceled in Google, DevBrain keeps it
 hidden from the calendar, so the note and the tasks keep their link.
 
 ## Reconnecting

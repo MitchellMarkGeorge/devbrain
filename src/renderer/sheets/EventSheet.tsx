@@ -172,7 +172,7 @@ export function EventSheet({ eventId, originalStart, sheet, eventDraft }: EventS
             // as a page's failed read: why, and Retry, which reads the event again
             <LoadError
               placement="inline"
-              title="This event couldn’t be loaded"
+              title="This event couldn't be loaded"
               onRetry={() => void query.refetch()}
               retrying={query.isFetching}
             />
@@ -228,7 +228,7 @@ function EventSheetTarget({
   useRecordView(instance.data?.event.id ?? event.id, loaded && (!asked || instance.isSuccess));
   if (asked && !instance.data) {
     return instance.isError ? (
-      <Text tone="muted">This event couldn’t be loaded.</Text>
+      <Text tone="muted">This event couldn't be loaded.</Text>
     ) : (
       <SheetBodySkeleton />
     );
@@ -549,10 +549,10 @@ function EventSheetBody({
       {cancelled && (
         <Text size="sm" tone="subtle" data-testid="event-cancelled">
           {notInSeries
-            ? "This meeting is unscheduled: the event's time or repeat changed."
+            ? "This occurrence is unscheduled: the event's time or repeat changed."
             : occurrence
-              ? 'This meeting was cancelled.'
-              : 'This event was cancelled.'}
+              ? 'This occurrence was canceled.'
+              : 'This event was canceled.'}
         </Text>
       )}
       <EventNoteSection event={event} eventRef={eventRef} readOnly={cancelled} sheet={sheet} />
@@ -570,7 +570,7 @@ function EventSheetBody({
         }
         onOpenTask={(id) => sheet.show(id)}
       />
-      {/* in the header: "…" (Add to favorites; Delete event, for one that can be deleted) and,
+      {/* in the header: "…" (Favorite; Delete event, for one that can be deleted) and,
           for a synced event, Open in Google Calendar */}
       {actionsSlot &&
         createPortal(
@@ -588,7 +588,7 @@ function EventSheetBody({
                 icon={Favorite}
                 onClick={() => actions.setFavorite(event, event.favoritedAt === null)}
               >
-                {event.favoritedAt === null ? 'Add to favorites' : 'Remove from favorites'}
+                {event.favoritedAt === null ? 'Favorite' : 'Unfavorite'}
               </DropdownMenuItem>
               {!readOnly && (
                 <>

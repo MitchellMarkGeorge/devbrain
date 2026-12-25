@@ -206,7 +206,7 @@ function useEventDraft(
       const leave = await confirm({
         kind: 'always',
         title: 'Discard your changes?',
-        description: `The changes to the ${listText(changed)} of “${lost.saved.title}” aren’t saved.`,
+        description: `The changes to the ${listText(changed)} of "${lost.saved.title}" aren't saved.`,
         actionLabel: 'Discard changes',
         cancelLabel: 'Keep editing',
       });

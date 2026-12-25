@@ -31,19 +31,19 @@ const theirs = {
 };
 
 describe('scheduleItems', () => {
-  it('leaves the task’s own times as they are, so they move and resize', () => {
+  it("leaves the task's own times as they are, so they move and resize", () => {
     const [item] = scheduleItems([mine], TASK, undefined);
     expect(item).toBe(mine);
   });
 
-  it('fixes events and other tasks’ time in place, drawn as they are', () => {
+  it("fixes events and other tasks' time in place, drawn as they are", () => {
     const [fixedEvent, fixedTime] = scheduleItems([event, theirs], TASK, undefined);
     expect(fixedEvent).toMatchObject({ id: 'evt_1', editable: false });
     expect(fixedTime).toMatchObject({ id: 'tbk_2', editable: false });
     expect(fixedTime.extendedProps).toEqual(theirs.extendedProps);
   });
 
-  it('puts the task’s due day first, as a chip that doesn’t move', () => {
+  it("puts the task's due day first, as a chip that doesn't move", () => {
     const task = {
       id: TASK,
       title: 'Mine',
@@ -90,7 +90,7 @@ describe('freeHour', () => {
     expect(freeHour(day, at(10, 0), [])).toEqual({ start: at(10), end: at(11) });
   });
 
-  it('skips what’s in the way, an hour that only half fits included', () => {
+  it("skips what's in the way, an hour that only half fits included", () => {
     const busy = [stretch([9, 30], [9, 45]), stretch([10, 30], [11, 0])];
     expect(freeHour(day, at(9), busy)).toEqual({ start: at(11), end: at(12) });
   });
@@ -128,14 +128,14 @@ describe('scheduleWeekOf', () => {
     startAt: new Date(2026, 5, day, 10),
   });
 
-  it('is the time clicked’s day, the week the calendar shows', () => {
+  it("is the time clicked's day, the week the calendar shows", () => {
     const blocks = [time('tbk_a', 23), time('tbk_b', 30)];
     expect(scheduleWeekOf(blocks, 'tbk_b' as never, '2026-06-24' as never, blocks)).toEqual(
       new Date(2026, 5, 30, 10),
     );
   });
 
-  it('is the due day when its chip was clicked, else the next time’s', () => {
+  it("is the due day when its chip was clicked, else the next time's", () => {
     const coming = [time('tbk_a', 29)];
     expect(scheduleWeekOf(coming, undefined, '2026-06-24' as never, coming)).toEqual(
       new Date(2026, 5, 24),

@@ -77,7 +77,7 @@ function DeleteTask({ defaultOpen }: { defaultOpen?: boolean }) {
         <AlertDialogHeader>
           <AlertDialogTitle>Delete task?</AlertDialogTitle>
           <AlertDialogDescription>
-            “Ship the onboarding flow” and its 3 subtasks move to the trash. Its note stays,
+            "Ship the onboarding flow" and its 3 subtasks move to the trash. Its note stays,
             unlinked. You can restore them from the trash for 30 days.
           </AlertDialogDescription>
         </AlertDialogHeader>

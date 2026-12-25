@@ -1,6 +1,6 @@
 # ThemePicker
 
-The theme as three small windows, Dark, Light and System, in Preferences' Appearance group (a
+The theme as three small windows, Dark, Light and System, in the Appearance group of every workspace's General settings (a
 `stacked` `SettingsRow`, "Theme").
 
 - **A window** is an inline SVG, 84px high and as wide as its column, 8px corners, in its theme

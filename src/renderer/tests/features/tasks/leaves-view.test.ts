@@ -53,7 +53,7 @@ describe('leavesView', () => {
     expect(leavesView(view({ project: ['none'] }), { projectId: null })).toBe(false);
   });
 
-  it('a project other than the one a project’s Tasks tab is fixed to', () => {
+  it("a project other than the one a project's Tasks tab is fixed to", () => {
     expect(leavesView(view({ status: 'all' }), { projectId: null }, BILLING)).toBe(true);
     expect(leavesView(view({ status: 'all' }), { projectId: BILLING }, BILLING)).toBe(false);
   });

@@ -42,7 +42,7 @@ export function ProjectDescription({
       }));
       ipc.projects.update
         .mutate({ id: project.id, description })
-        .catch((error: unknown) => showError(error, 'Couldn’t save the description'));
+        .catch((error: unknown) => showError(error, "Couldn't save the description"));
     },
   );
   if (readOnly && !project.description) return null;

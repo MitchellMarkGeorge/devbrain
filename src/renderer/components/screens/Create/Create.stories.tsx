@@ -178,7 +178,7 @@ function NewTask({ expand = false, description = '' }: { expand?: boolean; descr
               initialValue={description}
               compact={!expanded}
               fill={expanded}
-              placeholder="Add description…"
+              placeholder="Add a description…"
             />
           </CreateDialogFields>
           <CreateDialogProperties onMore={() => undefined}>
@@ -267,7 +267,7 @@ export const CreateTaskScheduled: Story = {
                 entityPill={StoryEntityPill}
                 initialValue=""
                 compact
-                placeholder="Add description…"
+                placeholder="Add a description…"
               />
             </CreateDialogFields>
             <CreateDialogProperties onMore={() => undefined}>
@@ -287,7 +287,7 @@ export const CreateTaskScheduled: Story = {
                 <Icon icon={ArrowRight} size={12} style={{ color: 'var(--muted-foreground)' }} />
                 <EntityPill>3:00 PM</EntityPill>
                 <span style={{ marginLeft: 'auto' }}>
-                  <IconButton size="sm" tone="muted" icon={Close} label="Don’t schedule time" />
+                  <IconButton size="sm" tone="muted" icon={Close} label="Don't schedule time" />
                 </span>
               </CreateDialogField>
             </CreateDialogFieldList>
@@ -468,7 +468,7 @@ export const CreateEvent: Story = {
               entityPill={StoryEntityPill}
               initialValue="Daily check-in while the PKCE flag rolls out to mobile."
               compact
-              placeholder="Add description…"
+              placeholder="Add a description…"
             />
           </CreateDialogBody>
           <Footer action="Create event" />

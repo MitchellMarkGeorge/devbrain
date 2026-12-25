@@ -56,7 +56,7 @@ export function ProjectColourTile({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Tile color={color} render={<button type="button" aria-label="Change colour" />} />}
+        render={<Tile color={color} render={<button type="button" aria-label="Change color" />} />}
       />
       <DropdownMenuContent align="start">
         <ColourItems color={color} onChange={onChange} />

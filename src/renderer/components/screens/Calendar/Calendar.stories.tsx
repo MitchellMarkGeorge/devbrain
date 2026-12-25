@@ -212,7 +212,7 @@ function CardBeside({ title, children }: { title: string; children: ReactNode })
  * and how soon, whether it repeats, its calendar, task and note; Join, and Open ↵. Nothing docks.
  */
 export const EventCard: Story = {
-  name: 'Week — an event’s card',
+  name: "Week — an event's card",
   render: () => (
     <CalendarScreen view="week" toSchedule={{ count: 7 }}>
       <CalendarView
@@ -252,7 +252,7 @@ export const EventCard: Story = {
 
 export const EventCardLight: Story = {
   ...EventCard,
-  name: 'Week — an event’s card (light)',
+  name: "Week — an event's card (light)",
   globals: { theme: 'light' },
 };
 
@@ -261,7 +261,7 @@ export const EventCardLight: Story = {
  * and time scheduled; its key, project, priority and times; Mark done, Schedule, Open ↵.
  */
 export const TaskCard: Story = {
-  name: 'Week — a task’s card',
+  name: "Week — a task's card",
   render: () => (
     <CalendarScreen view="week" toSchedule={{ count: 7 }}>
       <CalendarView

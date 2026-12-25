@@ -137,7 +137,7 @@ function QuietSubtasks({ canAdd = true }: { canAdd?: boolean }) {
  * Tasks board – task sheet, the sheet alone: a local task as its narrow page, in the sheet's
  * column. The page's pill rows (`PropertyRow`): only what is set, then "+ Add"; under them what it
  * connects to, its task note and what mentions it. Then the description and Subtasks, adding from
- * their foot. The header's "…" is the task page's menu, with Add to favorites first.
+ * their foot. The header's "…" is the task page's menu, with Favorite first.
  */
 export const TaskSheet: Story = {
   name: 'Tasks board – task sheet',
@@ -366,14 +366,14 @@ function CalendarBar({ color }: { color: string }) {
  * Close: there is no item to open as a page or act on.
  */
 export const SheetLoadError: Story = {
-  name: 'A sheet that couldn’t be loaded',
+  name: "A sheet that couldn't be loaded",
   render: () => (
     <SheetColumn name="Task" openAsPage={false} menu={false}>
       <EmptyState
         role="alert"
         placement="inline"
         illustration={<EmptyIllustration name="warning" />}
-        title="This task couldn’t be loaded"
+        title="This task couldn't be loaded"
         description="Something went wrong reading this workspace."
         action={<Button size="sm">Retry</Button>}
       />
@@ -393,7 +393,7 @@ export const SheetDeleted: Story = {
         placement="inline"
         illustration={<EmptyIllustration name="broken-page" />}
         title="This task was deleted"
-        description="It’s no longer in this workspace."
+        description="It's no longer in this workspace."
         action={<Button size="sm">Close</Button>}
       />
     </SheetColumn>

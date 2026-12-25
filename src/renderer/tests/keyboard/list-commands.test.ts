@@ -112,7 +112,7 @@ describe('list keys', () => {
 });
 
 describe('→ and ←', () => {
-  it('show and hide the focused row’s subtasks, and go through on a row with none', () => {
+  it("show and hide the focused row's subtasks, and go through on a row with none", () => {
     const setSubtasksShown = vi.fn();
     const parent = mount([], { setSubtasksShown, hasSubtasks: () => true });
     press(parent.row, 'ArrowRight');
@@ -241,7 +241,7 @@ describe('selecting with the keys', () => {
   });
 });
 
-describe('a list’s pickers', () => {
+describe("a list's pickers", () => {
   it('registers the keys of the pickers it has alone', () => {
     const opened: string[] = [];
     const { row } = mount([{ id: 'a' }], {

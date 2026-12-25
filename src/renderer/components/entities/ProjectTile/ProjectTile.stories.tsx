@@ -32,14 +32,14 @@ export const Colors: Story = {
 /** As a button, the page's colour picker's trigger: pointed at it takes a deeper tint */
 export const Button: Story = {
   render: (args) => (
-    <ProjectTile {...args} render={<button type="button" aria-label="Change colour" />} />
+    <ProjectTile {...args} render={<button type="button" aria-label="Change color" />} />
   ),
 };
 
 /** Keyboard focus: `shadow-focus`, the accent ring every control takes */
 export const Focus: Story = {
   render: (args) => (
-    <ProjectTile {...args} render={<button type="button" aria-label="Change colour" />} />
+    <ProjectTile {...args} render={<button type="button" aria-label="Change color" />} />
   ),
   play: async () => {
     await userEvent.tab();

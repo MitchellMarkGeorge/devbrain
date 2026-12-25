@@ -24,7 +24,7 @@ A task can point to **one note** (the spec it implements, the decision it follow
 event** (the meeting it came out of). Choose **+ Add › Event or note** on the task.
 
 From the other side, the note shows the tasks that point to it in its **Tasks** section, and the
-event lists them as **Linked tasks**. So the follow-ups from a meeting, or the work a spec calls for,
+event lists them under **Tasks**. So the follow-ups from a meeting, or the work a spec calls for,
 are all in one place.
 
 ## Tasks and events have a note of their own
@@ -47,7 +47,7 @@ date. After that each is the subtask's own: change its project or its link as yo
 and changing the parent's leaves it alone. Move a task under another with **Make subtask of…**, and
 it keeps its own project and link, taking the parent's only where it has none.
 
-**Settings → Tasks → New subtasks** chooses which of the three a subtask takes.
+**Settings › Tasks › New subtasks** chooses which of the three a subtask takes.
 
 ## Mentions link anything in your writing
 
@@ -63,7 +63,7 @@ the notes and tasks that link to it, so you can go back from it to where it was 
 
 - **On the item:** its links are pills under the title. Click one to open what it links to. The
   last pill says how many items mention it.
-- **On Home:** what's due today and the meetings coming up, from your dates and links.
+- **On Home:** what's due today and the events coming up, from your dates and links.
 - **In search:** every task, note, project and event, in one search.
 - **When you export:** tasks keep their project and subtasks, and notes their project. Links to
   events and notes aren't exported.

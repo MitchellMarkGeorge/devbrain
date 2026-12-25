@@ -121,7 +121,7 @@ export interface CreateEventDialogProps extends ModalProps {
  */
 export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventDialogProps) {
   const calendars = useQuery(trpc.calendars.list.queryOptions()).data ?? [];
-  const showError = useMutationErrorToast('Couldn’t create the event');
+  const showError = useMutationErrorToast("Couldn't create the event");
   const titleRef = useRef<HTMLInputElement>(null);
 
   const [title, setTitle] = useState('');

@@ -23,7 +23,7 @@ const dialogLabelled = (label: string) =>
 const menuItem = (text: string) => byText(document.body, '[role="menuitem"]', text);
 
 describe('the title bar', () => {
-  it('shows the page’s title in the search field, following the page', async () => {
+  it("shows the page's title in the search field, following the page", async () => {
     const { app } = await onWorkHome();
     await eventually(() => expect(field()?.textContent).toContain('Home'));
     click(byText(app.container, 'nav[aria-label="Main"] a', 'Tasks'));
@@ -40,18 +40,18 @@ describe('the title bar', () => {
         .split(' ')
         .map((id) => document.getElementById(id)?.textContent ?? '')
         .join(' ');
-    await eventually(() => expect(name()).toBe('Home Search or jump to…'));
+    await eventually(() => expect(name()).toBe('Work › Home Search or jump to…'));
     expect(field()?.getAttribute('aria-label')).toBeNull();
   });
 
   it('names the window after the page, following it', async () => {
     const { app } = await onWorkHome();
-    await eventually(() => expect(document.title).toBe('Home'));
+    await eventually(() => expect(document.title).toBe('Work › Home'));
     click(byText(app.container, 'nav[aria-label="Main"] a', 'Tasks'));
-    await eventually(() => expect(document.title).toBe('Tasks'));
+    await eventually(() => expect(document.title).toBe('Work › Tasks'));
   });
 
-  it('announces the field’s shortcut for the platform, and doesn’t draw it', async () => {
+  it("announces the field's shortcut for the platform, and doesn't draw it", async () => {
     await onWorkHome();
     expect(field()?.getAttribute('aria-keyshortcuts')).toBe('Meta+K');
     expect(field()?.textContent).not.toContain('⌘K');

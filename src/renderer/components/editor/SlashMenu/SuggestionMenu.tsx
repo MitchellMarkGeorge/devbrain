@@ -95,7 +95,7 @@ export function SuggestionMenu<Item>({
   renderItem,
   onSelect,
   handleRef,
-  empty = 'No results',
+  empty = 'Nothing matches',
   note,
   defaultHighlighted,
   highlighted: controlled,
@@ -169,7 +169,7 @@ export function SuggestionMenu<Item>({
         }}
       >
         {visible.length === 0 && (
-          // named as the list it stands in for ("Mention: No results")
+          // named as the list it stands in for ("Mention: Nothing matches")
           <div role="status" aria-label={props['aria-label']} className={styles.empty}>
             {empty}
           </div>

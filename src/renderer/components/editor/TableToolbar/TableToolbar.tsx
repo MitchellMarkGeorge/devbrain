@@ -33,7 +33,7 @@ export const TableToolbar = forwardRef<HTMLDivElement, TableToolbarProps>(functi
 ) {
   return (
     <FormatToolbarRoot ref={ref} aria-label="Table" {...props}>
-      <Tooltip content="The first row is the table’s header" side="top">
+      <Tooltip content="The first row is the table's header" side="top">
         <Toolbar.Button
           className={styles.textButton}
           render={

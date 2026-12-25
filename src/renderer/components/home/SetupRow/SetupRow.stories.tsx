@@ -11,7 +11,7 @@ const meta = {
   args: {
     icon: <ProviderTile provider="google-calendar" />,
     title: 'Connect Google Calendar',
-    description: 'Your meetings show up here, and move to the top just before they start.',
+    description: 'Your events show up here, and move to the top just before they start.',
     action: <Button size="sm">Connect</Button>,
   },
   decorators: [
@@ -45,7 +45,7 @@ export const GetStarted: Story = {
       <SetupRow
         icon={<ProviderTile provider="google-calendar" />}
         title="Connect Google Calendar"
-        description="Your meetings show up here, and move to the top just before they start."
+        description="Your events show up here, and move to the top just before they start."
         action={<Button size="sm">Connect</Button>}
       />
       <SetupRow

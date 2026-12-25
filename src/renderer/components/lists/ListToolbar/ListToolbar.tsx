@@ -187,7 +187,7 @@ function FieldValues({ field, any }: { field: ListFilterField; any?: boolean }) 
     <>
       <DropdownMenuSearch aria-label={field.search} placeholder={field.search} />
       <DropdownMenuList>{values}</DropdownMenuList>
-      <DropdownMenuEmpty>{field.searching ? 'Searching…' : 'No matches'}</DropdownMenuEmpty>
+      <DropdownMenuEmpty>{field.searching ? 'Searching…' : 'Nothing matches'}</DropdownMenuEmpty>
     </>
   );
 }

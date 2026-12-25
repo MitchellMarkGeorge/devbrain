@@ -20,7 +20,7 @@ describe('toTaskInput', () => {
     });
   });
 
-  it('lets a synced task go only onto the hours: its due date is its provider’s', () => {
+  it("lets a synced task go only onto the hours: its due date is its provider's", () => {
     const external = { provider: 'linear', state: LinkState.SYNCED } as never;
     const task = fakeTask('tsk_synced', 'Synced', {
       dueDate: parseDateString('2026-06-22'),

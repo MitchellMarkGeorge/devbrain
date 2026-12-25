@@ -159,7 +159,7 @@ function SearchPalette({ query: initial, groups }: { query: string; groups: Resu
             ]}
           />
         </CommandToolbar>
-        <CommandEmpty>No results for “{query}”</CommandEmpty>
+        <CommandEmpty>No results for "{query}"</CommandEmpty>
         <CommandList>
           {(group: ResultGroup) => (
             <CommandGroup

@@ -16,7 +16,7 @@ export function RouteErrorPage({ error, reset }: ErrorComponentProps) {
       <PageContent>
         <EmptyState
           icon={Warning}
-          title="This page couldn’t be loaded"
+          title="This page couldn't be loaded"
           description={message}
           action={
             <Button

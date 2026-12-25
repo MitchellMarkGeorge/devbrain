@@ -301,7 +301,7 @@ How the pages use the foundations. Sizes are given as their tokens; until a comp
 - **Header actions stay put.** The star and the "…" menu sit at the right of the top bar on every detail page; nothing under them is covered, because the page has no side column.
 - **One "…" menu for every detail page**, in the same order: the page's own actions, then Copy as Markdown, then Move to trash last. Favorite stays the star button, and there is no "Copy link": everything is local.
   - Task: Convert to project, Link to ›, Make subtask of ›, Duplicate (⌘D). A Linear task adds Open in Linear, Copy Linear URL and Detach from Linear before Move to trash; a detached one offers Reattach to Linear instead.
-  - Project: New task, New note, Change colour ›.
+  - Project: New task, New note, Change color ›.
   - Note: Link to ›, Change project ›, Duplicate (⌘D), Show in Finder.
 - **Note rows open a right-click menu** (no "…" button on the row): Open note (↵), Favorite (F), Change link ›, Change project ›, Copy as Markdown, then Move to trash.
 - **Task rows and cards open a right-click menu**: Open task (↵), Status ›, Priority ›, Start date ›, Due date ›, Change project ›, Link to › (Change link › once linked), Favorite (F), Open parent task, Open project, then Move to trash (⌘⌫). Project rows: Open (↵), Status ›, Due date ›, Favorite (F), Move to trash (⌘⌫).
@@ -473,7 +473,7 @@ at most 480px wide on `panel`. They follow the browser's light or dark preferenc
 app's theme setting.
 
 The Finishing page opens on "Finishing the connection…" and its one script swaps the title and the
-line for how the sign-in ended ("You’re signed in", or the outcome's own title and message, such as
+line for how the sign-in ended ("You're signed in", or the outcome's own title and message, such as
 "Wrong account"), and the tab's title with them. It changes only their text, never the layout.
 
 Beyond the Finishing page's request for the outcome they load nothing, and their
@@ -503,6 +503,7 @@ Two kinds of page, one rule each:
 
 ### Content
 
+- The words themselves (characters, case, one name per thing, errors, empty states) are `docs/copy.md`.
 - Write in the user's terms: tasks, projects, notes, events, workspaces.
 - Buttons and menu items are verbs. Everything is in sentence case: buttons ("New task", "Show in Finder", "Create project"), menu items, headings and labels ("Turn into", "Due date"). Only the native app menu follows the platform's title case.
 - Name the platform's things as the platform does, with `usePlatformWords` (`components/lib/platform.ts`), as the menu bar does: "Show in Finder", "Show in Explorer" or "Show in File Manager"; "this Mac", "this PC" or "this computer". The designs are drawn for macOS.
@@ -510,7 +511,7 @@ Two kinds of page, one rule each:
 - Dates are short and worded through `useFormat()`: a task's due date in a list or on the board is always the date ("Jul 1", "Dec 2025" in another year, from `formatListDate`), with today and overdue in its colour; elsewhere (hover cards, pickers, Home) due dates read "Today", "Tomorrow", "In 3 days" within a week, else "Jul 1"; times "10:30 AM" (or "10:30" on a 24 hour clock); edits and countdowns "2h ago", "In 12m".
 - A destructive confirmation says what happens to linked items and how to undo it.
 - **Feedback:** confirm what can't be undone, and nothing the user is already doing (`Dialog.md`, its checklist); toast what you can't see, one line saying what happened, the name in the description, every failure included (`Toast.md`, "When to toast"); say a lasting state on the page, not in a toast.
-- Empty values are invitations: "Add description…", "+ Add start date". No emoji.
+- Empty values are invitations: "Add a description…", "+ Add start date". No emoji.
 
 ### How this system is built
 

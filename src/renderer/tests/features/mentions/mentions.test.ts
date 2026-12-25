@@ -95,7 +95,7 @@ describe('a task page', () => {
     });
   });
 
-  it('lists them in a popover, each its source’s title and when it changed', async () => {
+  it("lists them in a popover, each its source's title and when it changed", async () => {
     app(`/app/${WORK}/tasks/${TASK}`, { [TASK]: [BY_NOTE, BY_TASK] });
     await eventually(() => expect(pill()).not.toBeNull());
     expect(rowOf(NOTE)).toBeNull();
@@ -107,7 +107,7 @@ describe('a task page', () => {
     expect(rowOf('tsk_guide')?.textContent).toContain('Yesterday');
   });
 
-  it('opens a row’s source where it lives', async () => {
+  it("opens a row's source where it lives", async () => {
     const { app: running } = app(`/app/${WORK}/tasks/${TASK}`, { [TASK]: [BY_NOTE] });
     await eventually(() => expect(pill()).not.toBeNull());
     click(pill());

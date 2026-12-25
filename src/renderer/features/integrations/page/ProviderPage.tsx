@@ -158,7 +158,7 @@ function ProviderLoadError({
       header={<ProviderHeader provider={provider} />}
     >
       <LoadError
-        title="Your accounts couldn’t be loaded"
+        title="Your accounts couldn't be loaded"
         onRetry={() => failed.forEach((query) => void query.refetch())}
         retrying={failed.some((query) => query.isFetching)}
       />

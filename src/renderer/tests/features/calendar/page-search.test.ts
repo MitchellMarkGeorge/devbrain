@@ -179,7 +179,7 @@ describe('the visible range', () => {
     ]);
   });
 
-  it('titles the page with the anchor’s month', () => {
+  it("titles the page with the anchor's month", () => {
     expect(monthTitle(wednesday)).toBe('June 2026');
     expect(monthTitle(wednesday, 'short')).toBe('Jun 2026');
   });
