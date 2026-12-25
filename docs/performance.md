@@ -1,162 +1,376 @@
-# Performance and memory with a large workspace
+# Performance and memory
 
-How DevBrain behaves with about 10,000 tasks: how to make such a workspace, how to measure it, what
-was found and fixed, what is left, and budgets to check against. Measured in November 2026 and
-again, with memory and idle cost, in December 2026 (the V1 pass), on Linux (Electron 45 under xvfb,
-a production build), on `main`.
+How DevBrain behaves at the sizes a person's workspace reaches: the workspaces it is measured on,
+how to measure, the numbers, what was changed and what was measured and left, and budgets to check
+against. Measured in December 2026 (the V1 pass) on Linux (Electron 45 under xvfb, a production
+build); the stress case at the end was first measured in November.
 
-**In short.** Lists, pages, search and the calendar are fast at this size: a list query costs
-1–14 ms in main, a page paints in 70–160 ms, the app does nothing while idle, and nothing it holds
-in memory grows with use. The December pass fixed five things, each under
-[What December fixed](#what-december-fixed). What is left, under [Open](#open):
+**In short.** At a realistic size and at the heaviest a person plausibly reaches, every page paints
+in 30–180 ms, a read costs 0.2–9 ms in main, an edit 1–3 ms, the app does nothing while idle, and
+nothing it holds in memory grows with use. The pass found one real regression, a CSS rule that made
+an ordinary long note take seconds to open, and fixed it with two smaller things
+([What changed](#what-changed)). Two more fixes were built, measured at these sizes, found not to
+earn their cost, and taken out again ([Measured and left](#measured-and-left)).
 
-| What                                              | Now                                   | Matters in real use?                    |
-| ------------------------------------------------- | ------------------------------------- | --------------------------------------- |
-| Opening a note with hundreds of to-dos            | 3.3 s for the seed's 200 KB note      | Only for very long checklist notes      |
-| A list scrolled dozens of pages deep, on a change | every loaded page read again          | Only past a few thousand rows scrolled  |
-| The calendar's month, on a change                 | three months read again, 3 MB here    | Only with hundreds of tasks due a month |
-| A task page's pickers                             | their rows read as the task opens     | Hardly: 40–80 ms of main here           |
-| A note's mentions                                 | one IPC call each, again after a save | Hardly: about 1 ms per mention          |
-| Restoring 200 tasks from the trash                | 280 ms in main                        | Hardly: a rare, one-off pause           |
+**A change is judged at the realistic and the heavy workspace, not at the stress case.** DevBrain
+is one developer's tool. The large seed is there to find what grows without bound and to show a
+regression early; a cost that only shows there is written down, not fixed.
 
-Numbers here come from one cloud container. They move by 10–20% between runs, and single runs of
-`perf:core` by more; treat them as relative, compare a change against `main` on the same machine,
-and see [What to check on real hardware](#what-to-check-on-real-hardware).
+Numbers here come from one cloud container. Page times move by 10–15 ms between runs and a core
+call by about 1 ms; compare a change against `main` on the same machine, in the same sitting, and
+see [What to check on real hardware](#what-to-check-on-real-hardware).
 
-## The large workspace
+## The workspaces
 
-`npm run seed:large` (`setup_dev_workspace.mts --size=large`) makes it through the services the app
-uses, so every rule, index and search entry is as the app would make them:
+`setup_dev_workspace.mts --size=…` makes each through the services the app uses, so every rule,
+index and search entry is as the app would make them. Each is deterministic (`--seed`, 42 by
+default), with dates relative to the day it runs.
 
-| Rows               | Count                                                                                                                                                                                                  |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Projects           | 200 (the 15 base projects, then each per team), mixed statuses                                                                                                                                         |
-| Tasks              | 9,903: 6,205 top-level and 3,698 subtasks (1,001 of them the task tree below); 15% of the regular ones undated                                                                                         |
-| Notes              | 3,067: p50 0.5 KB, p90 10 KB, p99 51 KB, and one synthetic note of 200 KB with 354 to-dos, 57 code blocks and about 650 mentions, far more than a real note holds ("Engineering handbook (long note)") |
-| Events             | 5,000: 30 recurring series (6 kinds for 5 teams, from six months back) and 4,970 one-offs over ±180 days                                                                                               |
-| Task tree          | one High parent with 1,000 subtasks, a hundred under it and nine under each of those ("Migrate every endpoint to v2 (1,000 subtasks)"), which the task list sends alone and expands on a click         |
-| Favorites, recents | 67 favorites; 231 entities viewed                                                                                                                                                                      |
-| Trash              | about 1,100 rows (10 projects with their tasks and notes, 300 tasks, 100 notes)                                                                                                                        |
+|                        | `realistic`                         | `heavy`                                       | `large` (the stress case)                |
+| ---------------------- | ----------------------------------- | --------------------------------------------- | ---------------------------------------- |
+| Who                    | one developer after about a year    | three or four years, or a busy synced tracker | nobody: about 10,000 tasks               |
+| Tasks                  | 984 (611 top-level; 533 closed)     | 3,638 (2,276 top-level; 2,063 closed)         | 9,903 (6,205 top-level)                  |
+| Projects               | 14                                  | 45                                            | 200                                      |
+| Notes                  | 300; 80% under 1 KB, a few to 15 KB | 1,201; 4% of 20–60 KB                         | 3,067, and one of 200 KB with 354 to-dos |
+| Events                 | 456 over a year                     | 2,212 over two years                          | 5,000 over a year (28 a day)             |
+| Repeating meetings     | 6, begun 10 months ago              | 12, begun two years ago                       | 30, begun six months ago                 |
+| Tasks due in six weeks | 119                                 | 162                                           | about 900                                |
+| Search entries         | 1,754                               | 7,096                                         | about 17,000                             |
+| Database               | 3.5 MB                              | 21 MB                                         | 40 MB                                    |
+| Seeding takes          | 4 s                                 | 15–20 s                                       | a minute                                 |
 
-The database is about 40 MB and the search index holds about 17,000 entries. The seed is
-deterministic (`--seed`, 42 by default); dates are relative to the day it runs. It takes about a
-minute. It is denser than a person's workspace in two ways that show below: about 28 events a day,
-and about 900 tasks due in a month.
+The realistic one errs heavy where it errs: nearly half its tasks are open, where most of a real
+year's would be done.
 
 ```sh
-npm run seed:large -- --path=.perf --reset      # its own DevBrain folder; --name to rename
+npm run seed:dev -- --size=realistic --path=.perf-realistic --reset
+npm run seed:dev -- --size=heavy --path=.perf-heavy --reset
+npm run seed:large -- --path=.perf --reset
 ```
 
 ## How to measure
 
-Three scripts: one for main's code alone, one for the app as a person uses it, one for memory.
+Three scripts, each taking `--path=<a seeded folder>`: one for main's code alone, one for the app as
+a person uses it, one for memory.
 
-**Core and SQL: `npm run perf:core -- --path=.perf [--plans] [--runs=30] [--json=out.json]`.**
+**Core and SQL: `npm run perf:core -- --path=… [--plans] [--runs=30] [--bulk=5,20,50] [--json=out.json]`.**
 Opens the workspace in Node (on Electron's, like the seed) and times each read a page makes, with
-the inputs the pages send, then the writes: a bulk and a single status change, and trashing and
-restoring 200 tasks and a project (each undone). It records every statement each read runs and
-prints its `EXPLAIN QUERY PLAN` with `--plans`, flagging a scan of a whole table and a temporary
-sort. It also times `workspaces.open` and the copy of the database that opening makes.
+the inputs the pages send, then the writes: a bulk status change of each `--bulk` size (200 by
+default, the stress case's; 5 to 50 is what a person selects), a single status change, a rename,
+and trashing and restoring 200 tasks and a project (each undone). It records every statement each
+read runs and prints its `EXPLAIN QUERY PLAN` with `--plans`, flagging a scan of a whole table and
+a temporary sort. It also times `workspaces.open` and the copy of the database that opening makes.
 
-**The app: `npm run build`, then `xvfb-run -a npm run perf:app -- --path=.perf [--json=out.json] [--shots=dir]`**
-(no xvfb on a desktop). Launches the built app through Playwright's Electron driver (from
-`@playwright/test`, which the end-to-end tests already install) and walks through startup, a
-switch, every page, scrolling, the long note, ⌘K, a bulk edit and a sync page. Each step is timed in
-the page, from the navigation to the frame its content first shows (polled each animation frame),
-with the renderer's long tasks (over 50 ms) counted. Main's IPC handler is wrapped for the run, so
-each step also reports its calls, their time in main and their size. A sync page is played as main's
-`db.changes` push for the tasks, projects and events a page writes, which is what the renderer sees
-of one. A step whose content never shows is reported as failed (with a screenshot under `--shots`)
-and the run goes on: fix its selector, as the pages have changed under the script before.
+**The app: `npm run build`, then `xvfb-run -a npm run perf:app -- --path=… [--bulk=20] [--json=out.json] [--shots=dir]`**
+(no xvfb on a desktop). Launches the built app through Playwright's Electron driver and walks
+through startup, a switch, every page, scrolling, ⌘K, a bulk edit and a sync page, and in the large
+workspace its 1,000-subtask parent and its long note. Each step is timed in the page, from the
+navigation to the frame its content first shows, with the renderer's long tasks (over 50 ms)
+counted. Main's IPC handler is wrapped for the run, so each step also reports its calls, their time
+in main and their size. A step whose content never shows is reported as failed (with a screenshot
+under `--shots`) and the run goes on: the Trash step fails in a workspace with an empty trash, and
+any other is a selector the pages have changed under.
 
-**Memory: `xvfb-run -a npm run perf:memory -- --path=.perf [--json=out.json] [--repeats=10]`.**
+**Memory: `xvfb-run -a npm run perf:memory -- --path=… [--json=out.json] [--repeats=10]`.**
 Launches the built app with `gc()` exposed and samples, after a collection in main and in the page:
-each process's resident memory (`app.getAppMetrics`), the JavaScript heap of main and of the
-renderer, and the page's DOM nodes and listeners. It samples at startup, after a tour of every
-page, after ten more tours and ten more again, after 30 sheets opened and closed (twice), 20 ⌘K
-searches (twice), 10 workspace switches there and back (twice), the tasks list scrolled to its end
-and left, and the long note opened and left four times. Growth that a repeat adds and the next
-repeat adds again is a leak; a step up that then stays flat is a cache filling.
+each process's resident memory, the JavaScript heap of main and of the renderer, and the page's DOM
+nodes and listeners. It samples at startup, after a tour of every page, after ten more tours and
+ten more again, after 30 sheets opened and closed (twice), 20 ⌘K searches (twice), 10 workspace
+switches there and back (twice), and the tasks list scrolled to its end and left. Growth that a
+repeat adds and the next repeat adds again is a leak; a step up that then stays flat is a cache
+filling.
 
 Things to know when measuring:
 
+- **Judge one change at a time.** A page's time moves by 10–15 ms from run to run, more than most
+  changes are worth, so "before" and "after" builds a day apart say little. Build the branch, then
+  the branch with the one change taken out (`git show <commit> -- src | git apply -R`), and open
+  each page five times in each, taking the median, in one sitting. For core, run `perf:core` on
+  both, three times each, in turn.
+- **Seed with the older code** when comparing two versions: a workspace made by the newer one may
+  hold migrations the older refuses to open.
 - **Build before the app scripts, all of it** (`npm run build`): they run `dist`, and a stale
   `dist/main` measures the old main.
-- **Run the app scripts on a copy.** They write to the workspace (a second workspace to switch to,
-  typing in the long note, the status of 200 tasks). A DevBrain folder's registry records absolute
-  paths: keep a copy of the seeded folder and copy it back to the same place before each run, or
-  seed again.
+- **Run the app scripts on a copy.** They write to the workspace. A DevBrain folder's registry
+  records absolute paths: keep a copy of the seeded folder and copy it back to the same place
+  before each run, or seed again.
 - **A harness can leak for the app.** Playwright's `waitForSelector` returns a handle that keeps
   its element, and all it is attached to, alive: 40 searches looked like 12,000 leaked DOM nodes
   until the script stopped holding the palette's input. To find what holds something, take a heap
-  snapshot over CDP (`HeapProfiler.takeHeapSnapshot`) and walk back from the node to a root; a
-  retainer named "DevTools console" is the harness.
+  snapshot over CDP and walk back from the node to a root; a retainer named "DevTools console" is
+  the harness.
 - **A development build logs every IPC call to the window's devtools**, which a packaged app does
-  not (electron-log's `ipc` transport is on only when the app isn't packaged). It adds about
-  0.5 ms to each call's round trip here. In a packaged app a call's log line costs about 20 µs
-  (the file and the console), so per-call numbers below are a little high.
+  not. It adds about 0.5 ms to each call's round trip here; in a packaged app a call's log line
+  costs about 20 µs.
 - **For where the time goes**, build the renderer unminified
   (`npx vite build --config vite/renderer.config.ts --minify false`) and record a CPU profile over
-  CDP (`Profiler.start`/`stop`) around the step; function names then read as in the source.
+  CDP around the step.
 
 ## The numbers
 
-App, large workspace. Times are to the first frame showing the step's content; long tasks are the
-renderer's. "Before" is `main` when the December pass began, "now" after it.
+The app, as the branch stands. Time to the first frame showing the page's content; in brackets the
+renderer's long tasks. Where two figures are given they are `perf:app`'s single run and the median
+of five opens.
 
-| Step                                          | Before (December)                  | Now                              |
-| --------------------------------------------- | ---------------------------------- | -------------------------------- |
-| Startup, launch to Home                       | 1.29–1.50 s                        | 1.26–1.46 s                      |
-| Switch to another workspace                   | 679 ms                             | 668 ms                           |
-| Switch back, to Tasks                         | 781 ms (288 ms in main)            | 733 ms (321 ms in main)          |
-| Home                                          | 152 ms, a 111 ms long task         | 85–102 ms, long tasks ≤ 51 ms    |
-| Tasks list, first paint                       | 145–158 ms, a 128–135 ms long task | 91 ms, a 76 ms long task         |
-| Expand a parent with 1,000 subtasks           | 265–307 ms                         | 251 ms                           |
-| Tasks list, scrolled to the end               | 12.7 s of long tasks over 56 pages | 2.1 s of long tasks              |
-| Tasks grouped by project                      | 211–222 ms, 26 calls               | 144 ms                           |
-| Board                                         | 190 ms                             | 78–101 ms                        |
-| Open a task (subtasks, a note)                | 210 ms, 102 ms in main             | 114–156 ms, 60–81 ms in main     |
-| Notes cards                                   | 114 ms                             | 65–68 ms                         |
-| Open the 200 KB note                          | 39.6 s                             | 2.6–3.3 s                        |
-| Type in it, per key p50 / p95                 | 31 / 36 ms                         | 21–28 / 30–37 ms                 |
-| Its autosave and the refetch                  | 388 calls, 627 ms in main          | 388 calls, 470–540 ms in main    |
-| Projects list, leaving the note               | 502 ms (a 441 ms long task)        | 460–560 ms (the same)            |
-| Calendar month                                | 390 ms, 3 MB of events and tasks   | 250–295 ms                       |
-| Calendar week                                 | 280 ms                             | 270 ms                           |
-| Trash                                         | 117 ms                             | 64–73 ms                         |
-| Tasks list again, having scrolled to its end  | 231 ms, 58 calls, 401 ms in main   | 123–171 ms, 58 calls, 360–440 ms |
-| ⌘K, "design system", last key to last answer  | 272 ms (120 ms of it the debounce) | 267–277 ms                       |
-| Status of 200 tasks                           | write 1,432 ms                     | write 155–169 ms                 |
-| A sync page with the tasks list scrolled deep | 63 calls, 406 ms in main           | the same                         |
-| A sync page with the month open               | 13 calls, 136 ms in main, 3.1 MB   | 13 calls, 93–122 ms              |
-| A sync page with Home open                    | 16 calls, 29 ms in main            | the same                         |
+| Step                                             | Realistic                    | Heavy                    |
+| ------------------------------------------------ | ---------------------------- | ------------------------ |
+| Startup, launch to Home                          | 1.20–1.21 s                  | 1.23–1.41 s              |
+| Switch to another workspace, and back            | 647 / 745 ms                 | 643 / 738 ms             |
+| Home                                             | 55–66 ms (none)              | 76–83 ms (none)          |
+| Tasks list, first paint                          | 90–99 ms (75–86 ms)          | 84–96 ms (70–83 ms)      |
+| Tasks list, scrolled to the end                  | 6 pages, 37 ms of main       | 23 pages, 129 ms of main |
+| Tasks grouped by project                         | 115 ms, 26 calls             | 148 ms, 26 calls         |
+| Board                                            | 124–175 ms (80–207 ms)       | 77–175 ms (53–163 ms)    |
+| A task page                                      | 80–97 ms, 40 ms of main      | 96–102 ms, 63 ms of main |
+| Notes                                            | 58–68 ms                     | 61–73 ms                 |
+| A note of 2.5 KB                                 | 63 ms (none)                 | 66 ms (none)             |
+| The longest of the last 100 notes                | 154 ms (15 KB)               | 352 ms (40 KB)           |
+| A key, and Enter, in a 2.5 KB note               | 0.5 and 0.7 ms of blocking   | 0.4 and 0.9 ms           |
+| Projects                                         | 28–47 ms                     | 38–52 ms                 |
+| Calendar month                                   | 133 ms, 361 KB               | 149 ms, 555 KB           |
+| Calendar week                                    | 82–84 ms                     | 113–118 ms               |
+| ⌘K, "design system", last key to last answer     | 247 ms (120 ms the debounce) | 258 ms                   |
+| Status of 20 tasks                               | write 27 ms                  | write 63 ms              |
+| A change with the tasks list scrolled to its end | 13 calls, 43 ms of main      | 29 calls, 123 ms of main |
+| A change with the month open                     | 13 calls, 24 ms of main      | 13 calls, 46 ms of main  |
+| A change with Home open                          | 16 calls, 15 ms of main      | 16 calls, 17 ms of main  |
 
-Core (`perf:core`), p50 / p95 over 30 runs, now:
+Core (`perf:core`), p50, as the branch stands:
 
-| Call                                                   | p50 / p95         | Size        |
-| ------------------------------------------------------ | ----------------- | ----------- |
-| `workspaces.open`                                      | 205–234 ms        |             |
-| of which the copy of the database                      | 180–195 ms        |             |
-| `tasks.list`, a page of 100 (list, Home, board)        | 2.2–3.3 / 3–6 ms  | 67–79 KB    |
-| `tasks.list`, a task's Make subtask of                 | 2.7 / 3.1 ms      | 78 KB       |
-| `tasks.tree`, 100 roots (list, a group, Focus)         | 2.5–8.4 / 3–10 ms | 45–124 KB   |
-| `tasks.subtree`, the parent with 1,000 subtasks        | 14–23 / 23 ms     | 693 KB      |
-| `tasks.listDueBetween`, a week / a month grid          | 2.7 / 14 ms       | 87 / 750 KB |
-| `tasks.count`, due today / Focus                       | 1.3 / 3.4 ms      |             |
-| `tasks.get`, `tasks.subtasks`                          | 0.2–0.7 ms        | 1 KB        |
-| `projects.list`, 200 with stats                        | 8.9 / 9.9 ms      | 89 KB       |
-| `notes.list`, 100                                      | 1.3 / 1.6 ms      | 96 KB       |
-| `notes.readContent`, 200 KB                            | 0.9 / 1.3 ms      | 200 KB      |
-| `events.listForCalendar`, a week / a month grid        | 3.1 / 8.9 ms      | 88 / 446 KB |
-| `events.listMeetings` (the pickers' list)              | 13–16 / 19–22 ms  | 400–440 KB  |
-| `search.search` "design system" / "d" / "standup", ⌘K  | 7.4 / 13.7 / 12.9 | 44–73 KB    |
-| `search.counts`                                        | 3.8 ms            |             |
-| recents, favorites, trash pages                        | 0.7–1.0 ms        |             |
-| `tasks.updateMany`, 200 tasks                          | 126–163 ms        |             |
-| `tasks.updateStatus`, twice                            | 1.8–2.5 ms        |             |
-| `archive.archiveTasks`, 200 tasks                      | 52 ms             |             |
-| `archive.restoreMany`, those 200                       | 280–295 ms        |             |
-| `archive.archiveProject` / `restoreProject`, 106 tasks | 38 / 24 ms        |             |
+| Call                                              | Realistic      | Heavy            |
+| ------------------------------------------------- | -------------- | ---------------- |
+| `workspaces.open`                                 | 21–28 ms       | 81–108 ms        |
+| of which the copy of the database                 | 14–20 ms       | 78–97 ms         |
+| `tasks.list`, a page of 100                       | 1.4–2.5 ms     | 1.5–2.5 ms       |
+| `tasks.tree`, 100 roots (list, a group, Focus)    | 1.8–3.5 ms     | 2.6–5.1 ms       |
+| `tasks.list`, a task's Make subtask of            | 2.6 ms         | 2.0 ms           |
+| `tasks.listDueBetween`, a week / a month grid     | 0.9 / 2.3 ms   | 1.3 / 3.1 ms     |
+| `tasks.count`, due today / Focus                  | 0.2 / 0.5 ms   | 0.8 / 1.3 ms     |
+| `tasks.get`, `tasks.subtasks`                     | 0.4 ms         | 0.2–0.5 ms       |
+| `projects.list` with stats                        | 0.7 ms         | 2.1 ms           |
+| `notes.list`, 100                                 | 0.8 ms         | 1.0 ms           |
+| `events.listForCalendar`, a week / a month grid   | 1.0 / 1.4 ms   | 1.8 / 2.7 ms     |
+| `events.listMeetings` (the pickers' list)         | 3.2 ms, 55 KB  | 8.3 ms, 97 KB    |
+| `search.search`, three queries                    | 1.2–3.6 ms     | 6.4–8.8 ms       |
+| `tasks.updateStatus`, one                         | 1.2 ms         | 2.5 ms           |
+| `tasks.update`, a title                           | 1.1 ms         | 2.9 ms           |
+| `tasks.updateMany`, 5 / 20 / 50 tasks             | 5 / 16 / 40 ms | 13 / 49 / 117 ms |
+| `archive.archiveTasks` / `restoreMany`, 200 tasks | 19 / 103 ms    | 35 / 118 ms      |
+
+## What changed
+
+Three changes are on the branch. Each was measured with it and with it alone taken out.
+
+### The drag-region rule
+
+`base.css` turned off the window's drag regions while a menu, select, popover or dialog is open
+with `:root:has([data-light-dismiss][data-open]) * { -webkit-app-region: no-drag }`. A `:has()` on
+the root with `*` after it makes Chromium recalculate the style of **every element whenever one is
+added anywhere**: it can't tell whether the new element changes what the root "has", so everything
+the rule could style is redone. Tiptap forces a style and layout pass for each React node view as a
+note opens, so a note's opening time grew much faster than its size.
+
+With the old rule put back in the new build, against without it:
+
+|                                        | With the old rule | Without    |
+| -------------------------------------- | ----------------- | ---------- |
+| The longest note, realistic (15 KB)    | 411 ms            | 206–212 ms |
+| The longest note, heavy (40 KB)        | 2,889 ms          | 365–521 ms |
+| A 2.5 KB note                          | 87–105 ms         | 75–94 ms   |
+| Enter in a 2.5 KB note, blocking       | 6–7 ms            | 1 ms       |
+| Style after one element is added there | 2–3 ms            | 0.1 ms     |
+| The tasks list                         | 102–111 ms        | 87–93 ms   |
+| The stress case's 200 KB note          | 39.6 s            | 2.6–3.3 s  |
+
+A regression, not a matter of scale: a 40 KB note, which a long-running design note reaches, took
+most of three seconds to open. The rule now names what it turns off:
+`:root:has(…) [data-drag-region]`, and the three title bars (`AppShell`, `WindowBar`,
+`WorkspaceShell`) mark themselves `data-drag-region`. `app-region` is inherited, so turning a
+region off turns off everything in it, as before; with a layer open no element computes `drag`, and
+with it closed they all do again (checked in the app, on Linux).
+`tests/styles/cascade-layers.test.ts` fails a stylesheet that follows a `:has()` on the root with
+`*`, and one that sets `drag` in a component that doesn't mark itself.
+
+### The sidebar's meetings
+
+The sidebar's Calendar item and its meeting card each expanded every repeating event of today
+(`meetingsOf`: a walk of each rule from its first meeting) **on every render**, and they render on
+every navigation. `useMeetingsAhead` now works them out when the events or the minute change.
+
+The cost grows with how many repeating meetings there are and how long ago they began, which a
+calendar only adds to. With six, ten months old (realistic), taking the change out is within the
+noise (under 10 ms a navigation). With twelve, two years old (heavy), it adds 30–45 ms and a
+70–110 ms long task to every navigation: the tasks list 62–93 → 125 ms, Projects 42–52 → 88 ms, a
+task page 90–101 → 133 ms. It is one `useMemo`.
+
+### Top-level tasks and the parent index
+
+A read of top-level tasks only (`excludeSubtasks`) filters on `parent_task_id IS NULL`. Most tasks
+are top-level, but DevBrain never runs `ANALYZE`, and with no statistics SQLite takes that for a
+selective equality: it reads every top-level task through `idx_tasks_parent_task_id` and sorts
+them, where the sort's own index gives the first page in order. `taskFilterClauses` now writes the
+term as `+parent_task_id IS NULL`, which SQLite will not pick an index by.
+
+Nobody would notice it at a person's sizes: the task page's Make subtask of read costs 5.2 → 5.0 ms
+realistic and 4.0 → 2.1 ms heavy (14.7 → 2.8 ms at the stress case's 6,200 top-level tasks). It is
+kept because it is one line, changes no other read's plan (`perf:core --plans`), and takes out a
+plan that gets worse as tasks accumulate. `tests/db/pagination-indexes.test.ts` holds the plan for
+each sort. Gathering statistics instead (`PRAGMA optimize`) was left: it changes every plan at
+once, in each user's database differently.
+
+## Memory
+
+`perf:memory`, after a collection. Realistic and heavy differ by a megabyte or two throughout, so
+one row serves both:
+
+| After                                    | Main heap | Renderer heap | DOM nodes   | All processes (resident) |
+| ---------------------------------------- | --------- | ------------- | ----------- | ------------------------ |
+| Startup, idle on Home                    | 12.5 MB   | 14.5 MB       | 410         | 600–640 MB               |
+| A tour of every page                     | 13.5 MB   | 23–24 MB      | 430         | 670–710 MB               |
+| 10 more tours, and 10 more               | 14.2–14.4 | 29–32 MB      | 1,040       | 680–750 MB               |
+| 30 sheets opened and closed, and 30 more | 14.2      | 46–48 MB      | 1,850–1,900 | 640–680 MB               |
+| 20 ⌘K searches, and 20 more              | 14.2–14.3 | 48–50 MB      | 2,100       | 670–720 MB               |
+| 10 workspace switches, and 10 more       | 14.7      | 41–44 MB      | 1,500       | 670–710 MB               |
+| The tasks list scrolled to its end       | 14.7      | 42–48 MB      | 1,400       | 670–715 MB               |
+| Home again                               | 14.7      | 32–36 MB      | 690         | 665–710 MB               |
+
+- **Nothing leaks.** Each repeat's second half adds nothing to the first: main's heap ends 2 MB
+  above where it started after everything, the renderer's settles under 50 MB, and the DOM returns
+  to Home's few hundred nodes. The stress case behaves the same (main 12.6 → 14.9 MB, the renderer
+  40–55 MB).
+- **Main holds little**: 12–15 MB of heap whatever the workspace's size. Rows are read a page at a
+  time and nothing is cached between calls. Its resident 200–270 MB is Electron's.
+- **The renderer's 20–35 MB over startup is React Query's cache**: what the pages visited read,
+  kept for `gcTime` (5 minutes) after a page is left.
+- The first figure, 600–700 MB resident at startup for all processes (main 205–255, renderer 170,
+  GPU 170), is mostly Chromium under xvfb with software rendering; it is the number most worth
+  taking again on a Mac and on Windows.
+
+## Idle
+
+With the app left open for 60 s on Home, Tasks, the calendar's week and Focus (IPC calls counted in
+main, CPU from `process.cpuUsage` and the page's `Performance.getMetrics`; taken on the stress
+case): **no IPC call at all**, main used 27–123 ms of CPU and the renderer 80–180 ms, with at most
+one layout. Home's minute clock accounts for its few style recalculations. Nothing polls. Not
+measured: a connected integration, whose sync runs every 5 minutes and on window focus; no provider
+was connected here.
+
+## Startup
+
+1.2–1.4 s from launch to Home drawn, at any size. About 370 ms is Electron starting main and making
+the window; the page's first paint comes 140 ms after that and its first content at 210 ms (the
+3 MB bundle is read and run in about 90 ms, so splitting it would save nothing a person sees); the
+rest is the workspace opening (21–28 ms realistic, 81–108 ms heavy, nearly all of it the backup
+copy `Workspace.open` makes) behind the splash's minimum of 600 ms (`SPLASH_MINIMUM_MS`). A switch
+is the same open behind the same splash. So about 350 ms of a start, and most of a switch, is the
+splash holding itself up, by design.
+
+## Measured and left
+
+Each was measured at the realistic and the heavy size and does not earn a change there. Kept short
+on purpose; the numbers are here so the question need not be asked again until one of them changes.
+
+**Built, then taken out:**
+
+- **A map of search entries by rowid** (a `search_index_entries` table, with two migrations).
+  `search_index` is FTS5, which can't index `entity_id`, so replacing an entry by id reads the
+  whole index, once per task edited. With the map: one status change 1.1 → 0.9 ms realistic and
+  2.6 → 1.0 ms heavy; a bulk change of 50 tasks 57 → 32 ms and 139 → 35 ms. Only that last one, a
+  one-off pause at the heavy size, is near being felt, and it cost a table, two migrations and two
+  tables to keep in step for good. The 1.1–1.4 s it removed needs the stress case's 17,000 entries
+  and 200 tasks at once. If the heavy bulk edit ever matters, index a bulk update once rather than
+  once a task: no schema, and by estimate (not built) the same gain.
+- **A task row's menus mounted on first use.** A closed `StatusMenu` and `PriorityMenu` are nearly
+  half of what a `TaskRow` costs to draw: a fresh screenful of 40 rows takes 91–127 ms with them
+  and 51–74 ms mounted on demand, at any size, and the tasks list's first paint 127 against
+  87–90 ms. Real, but about 35 ms on opening a list, which nobody would report, for a swap of each
+  button for its menu's trigger on pointer-enter, a separate path for touch, and a rule every
+  later control on the row would have to follow.
+
+**Never built** (each shows only in the stress case):
+
+- **Notes with hundreds of to-dos.** The stress case's 200 KB note (354 to-dos, 650 mentions) opens
+  in 2.6–3.3 s and holds 142,000 event listeners while open, as each React node view is a portal
+  with React's listeners of its own. A person's longest note opens in 0.15–0.5 s. Plain node views
+  for to-dos and mentions would fix it (pull request #194, closed).
+- **One IPC call per mention**, about 1 ms each, again after a save (pull request #195, closed). A
+  real note holds a handful.
+- **A list scrolled deep reads every page again** after a change: one call a page. The realistic
+  list is 6 pages at its end (43 ms of main), the heavy one 23 (123 ms); the stress case's 56 take
+  300–440 ms.
+- **The calendar reads three ranges on every change** (`usePrefetchRanges`): 24 ms of main
+  realistic, 46 ms heavy; 93–136 ms and 3 MB only at the stress case's 900 tasks due a month.
+- **A task page loads its pickers' rows** as it opens (`usePickerCandidates`): `events.listMeetings`
+  costs 3 ms realistic and 8 ms heavy, after the page has drawn.
+- **Restoring many tasks walks each one** (`ArchiveService.restoreMany`): about 0.6 ms a task at any
+  size, so 103–118 ms for 200 and a dozen for 20.
+- **What is left of a bulk edit** is each task's own `updated` change, about 0.8 ms a task
+  realistic and 2.3 ms heavy (most of it, at the heavy size, the search entry above).
+
+**Not looked into yet:** the board. On repeated opens it is the slowest page at both sizes
+(175–290 ms, with 160–250 ms of long tasks), before the December changes and after, where its
+first open in `perf:app` takes 77–124 ms. Why is not known.
+
+## Measured and fine
+
+- **Refetches after a change** stay small: after one task change, 4–17 calls and 13–58 ms of main
+  on any page even in the stress case, and under 50 ms at a person's sizes but for a list scrolled
+  to its end. `ENTITIES_READ_BY_ROUTE` needs no tighter lines.
+- **A paged list reaches its last row.** The lists once set React Query's `maxPages: 10`, which
+  dropped the first pages with no way to load them again, so the tasks list ended at row 1,000;
+  they keep every page now (`tests/shared/infinite-lists.test.ts`).
+- **Typing**: a key blocks for half a millisecond and Enter for one, in a 2.5 KB note.
+- **What every IPC call does before its handler** (the context, a desktop object,
+  `BrowserWindow.fromWebContents`, the log line): the cheapest route, `workspaces.current`, takes
+  0.34 ms in main in a development build, most of it the devtools log line a packaged app doesn't
+  write, and 0.86 ms there and back.
+- **`PRAGMA foreign_key_check` on every open**: 6.5 ms even on the stress case's 40 MB.
+- **`TaskList` counting its selection** with a filter over every entry on each render: 0.17 ms
+  for 9,008 rows.
+- **A task page** makes 13–15 calls as it opens; `mentions.list` and `tasks.get` are each read
+  twice (under 2 ms together). `useTaskPills` running several times adds no calls: the reads share
+  a cache entry. `MentionService.count`, which runs the whole `list`, has no caller.
+- **Main's synchronous file reads** are the workspace registry and manifests (a few hundred bytes
+  each), read on `workspaces.list` and `workspaces.get`, not on a page's reads.
+- **Sync writes a page in one transaction** (`SyncWriter.applyTaskPage`, `applyEventPage`); read
+  in the code, not run, as no provider was connected. **Not measured** for the same reason: sync's
+  `removeEvents` and `adoptSeries`, said to scan a source's links through `json_extract` a page.
+- **The bundle** is one 3 MB chunk, read and run in about 90 ms.
+
+## What to check on real hardware
+
+These numbers are from a 4-core cloud container with software rendering. Before trusting them:
+
+- **The drag regions, on macOS and Windows.** The rule that turns them off was rewritten
+  ([above](#the-drag-region-rule)) and checked here by computed style only: with a menu open, press
+  on the title bar (it should close the menu, not move the window), and with none open, drag the
+  window by each title bar (the workspace's, Settings', onboarding's and Create workspace's).
+- **Resident memory** at startup and after use, per process (Activity Monitor, Task Manager), and
+  the GPU process's above all.
+- **Startup**, cold, from a real disk: the 370 ms of process start is the part most unlike here.
+- **Scrolling a long list and the calendar's week** at the display's refresh rate: frames were not
+  measured, only long tasks.
+
+## The stress case
+
+`seed:large` is about three times the heavy workspace in tasks and five in what is due and on the
+calendar each day. It is where a cost that grows shows first, and its numbers are not a target. The
+app's are from the run with the drag-region fix alone, core's from before the search map:
+
+| Step                                             | Large workspace                                |
+| ------------------------------------------------ | ---------------------------------------------- |
+| Startup; a switch                                | 1.3–1.5 s; 0.67–0.78 s                         |
+| Home; Tasks list; board; a task page             | 85–130; 150–176; 190; 178 ms                   |
+| Tasks list scrolled to the end                   | 56 pages, 490 ms of main, 12.7 s of long tasks |
+| Calendar month; week                             | 250–295 ms and 3 MB; 260–280 ms                |
+| The 200 KB note: open; a key; leaving it         | 2.6–3.3 s; 21–28 ms; a 0.5 s long task         |
+| ⌘K, last key to last answer                      | 267–277 ms                                     |
+| Status of 200 tasks                              | 1.1–1.4 s in main                              |
+| A change with the list scrolled deep / the month | 63 calls, 406 ms / 13 calls, 136 ms            |
+| `tasks.tree`, 100 roots; a month's tasks         | 2.5–8.4 ms; 14 ms and 750 KB                   |
+| `search.search`; `events.listMeetings`           | 7–14 ms; 13–16 ms and 440 KB                   |
+| `tasks.updateStatus`, one                        | 6.5 ms                                         |
+| `workspaces.open`                                | 205–260 ms                                     |
 
 ### The task tree
 
@@ -210,267 +424,9 @@ flags are temporary sorts of small sets, none worth an index:
 - search orders its matches by rank (`bm25`), which no index can give, and `search.counts` groups by
   type: 3–14 ms, the most a one-letter query.
 
-The one missing index is the search index's own (finding 2).
-
-The search index's own missing index (finding 2 of November) is now `search_index_entries`
-([below](#search-entries-are-found-by-rowid)).
-
-## What December fixed
-
-Each with what it cost, what it costs now, and how it was measured. One commit each.
-
-### The drag-region rule
-
-`base.css` turned off the window's drag regions while a menu, select, popover or dialog is open
-with `:root:has([data-light-dismiss][data-open]) * { -webkit-app-region: no-drag }`. A `:has()` on
-the root with `*` after it makes Chromium recalculate the style of **every element whenever one is
-added anywhere**: it can't tell whether the new element changes what the root "has", so everything
-the rule could style is redone.
-
-Measured in the page, in the seed's long note (13,600 elements): appending one `<span>` and reading
-a computed style took 86–140 ms; with that one rule removed, 1.4 ms. A text edit, which adds no
-element, cost nothing either way. Tiptap forces a style and layout pass for each React node view as
-a note opens (`captureDOMSelection`, finding 3 below), so the long note took **39.6 s** to open,
-36 s of it in that one function, where it took 4.1 s in November, before the rule. At ordinary
-sizes the cost was smaller but everywhere: each row a list drew, each paragraph Enter made.
-
-The rule now names what it turns off: `:root:has(…) [data-drag-region]`, and the three title bars
-(`AppShell`, `WindowBar`, `WorkspaceShell`) mark themselves `data-drag-region`. `app-region` is
-inherited, so turning a region off turns off everything in it, as before; with a layer open no
-element computes `drag`, and with it closed they all do again (checked in the app). The same insert
-costs 2 ms. The long note opens in 2.6–3.3 s, and Home, Notes and Trash lost their 90–110 ms long
-tasks. `tests/styles/cascade-layers.test.ts` fails a stylesheet that follows a `:has()` on the root
-with `*`, and one that sets `drag` in a component that doesn't mark itself.
-
-### Search entries are found by rowid
-
-`search_index` is FTS5, which can't index `entity_id`, so replacing or removing an entry by id read
-the whole index: 6 ms an entry at 17,000 entries. Every task update re-indexes the task, so the
-status of 200 tasks blocked main for 1.1–1.4 s, and a single edit for about 6 ms. The cost grew
-with the index (at 2,000 entries, 0.6 ms an entry).
-
-`search_index_entries` (migrations 0054, generated, and 0055, which fills it from the index) maps
-each entity id to its FTS row's rowid, which FTS5 looks up directly. `SearchService` keeps the two
-in step: an entry is added by inserting its map row and then the FTS row under that rowid, and
-removed through the map; a rebuild also clears rows the map lost track of. Batches are written in
-chunks, so one past SQLite's 32,766 bound variables no longer fails. A migration that rebuilds
-`search_index` must copy each row with its rowid.
-
-`perf:core`: `tasks.updateMany` of 200 tasks 1,121 → 126–163 ms; `tasks.updateStatus` twice
-13.1 → 1.9 ms; search unchanged. In the app the bulk write is 1,432 → 155–169 ms. A created task
-or note still only inserts (two statements where it was one): `tests/transfer/performance.test.ts`
-(`DEVBRAIN_PERF=1`) imports 10,000 tasks in 4.4 s against 3.9 s before, inside the noise of two
-runs here.
-
-What is left of the bulk write, about 0.7 ms a task, is each task's own `updated` change: its
-listeners index and re-read it one at a time, each in a savepoint. A batch change would make it
-one write; it wasn't needed to get under a frame or two per hundred tasks.
-
-### Top-level tasks and the parent index
-
-A read of top-level tasks only (`excludeSubtasks`) filters on `parent_task_id IS NULL`. Most tasks
-are top-level, but DevBrain never runs `ANALYZE`, and with no statistics SQLite takes that for a
-selective equality: it read every top-level task through `idx_tasks_parent_task_id` (6,200 rows
-here, each with its link lookup) and sorted them, where the sort's own index gives the first page
-in order. The task page's Make subtask of candidates, read each time a task opens, cost 14.7 ms in
-core; a board column was spared only because its status filter won.
-
-`taskFilterClauses` now writes the term as `+parent_task_id IS NULL`, which SQLite will not pick an
-index by. The candidates cost 2.8 ms; no other read's plan changed (`perf:core --plans`).
-`tests/db/pagination-indexes.test.ts` holds the plan for each sort.
-
-Gathering statistics instead (`PRAGMA optimize`) was looked at and left: it changes every plan at
-once, in each user's database differently as their data differs, for one query that needed it. The
-tree walk names its index for the same reason (`descendants`, `core/tasks/tree.ts`).
-
-### The sidebar's meetings
-
-The sidebar's Calendar item and its meeting card each expanded every repeating event of today
-(`meetingsOf`: a walk of each rule from its first meeting, about 1 ms a series) **on every render**,
-and they render on every navigation. A CPU profile of ten navigations between Home and Tasks
-showed 334 ms of React's 1,529 ms there. `useMeetingsAhead` now works them out when the events or
-the minute change: 111 ms of 1,148 ms, which is Home's own summary and the first render.
-
-### A row's menus
-
-A `TaskRow` drew its `StatusMenu` and `PriorityMenu` whether or not anyone would open them. Closed,
-each is still a Base UI menu root, a trigger and a tooltip to mount. Measured by jumping the list a
-screen at a time (each jump draws about 40 fresh rows): 96–115 ms a screenful, 55 ms with the two
-menus left out, and no different without the context menu and the date button.
-
-The row now mounts them when they are first needed: once it is pointed at with a mouse or focused,
-or a menu is opened (the list's `S` and `P`, or a press on its button with no pointer over the row
-first, as a touch's is). Until then each is its button alone, the same element, classes, name and
-ARIA. A screenful draws in about 50 ms; the tasks list's first paint went from 145–158 ms (a
-128–135 ms long task) to 91 ms (76 ms), and scrolling the list to its end from 12.7 s of long tasks
-to 2.1 s. The tooltips, the menus by mouse and by key, and the press with no pointer first were
-checked in the app, and the end-to-end flows pass.
-
-The other rows (`NoteRow`, `ProjectRow`, `BoardCard`, `HomeRow`) were not profiled one by one; their
-pages paint in 65–100 ms.
-
-## Memory
-
-`perf:memory`, large workspace, after a collection:
-
-| After                                      | Main heap | Renderer heap | DOM nodes   | All processes (resident) |
-| ------------------------------------------ | --------- | ------------- | ----------- | ------------------------ |
-| Startup, idle on Home                      | 12.6 MB   | 13–14 MB      | 440         | 700 MB                   |
-| A tour of every page                       | 13.5 MB   | 27–29 MB      | 1,000–1,600 | 780–790 MB               |
-| 10 more tours, and 10 more                 | 14.3–14.4 | 33–35 MB      | 1,600       | 810–830 MB               |
-| 30 sheets opened and closed, and 30 more   | 14.2      | 39–51 MB      | 2,440       | 730–745 MB               |
-| 20 ⌘K searches, and 20 more                | 14.3–14.4 | 42–53 MB      | 2,580       | 770–790 MB               |
-| 10 workspace switches, and 10 more         | 14.7–14.8 | 36–46 MB      | 1,430       | 760–780 MB               |
-| The tasks list scrolled to its end (9,008) | 14.8      | 46–55 MB      | 1,360       | 775–790 MB               |
-| Home again                                 | 14.7      | 39–42 MB      | 590         | 775–780 MB               |
-| The long note open                         | 14.8      | 69–71 MB      | 19,400      | 880–890 MB               |
-| Home, after it four times                  | 14.9      | 41–43 MB      | 590         | 800 MB                   |
-
-- **Nothing leaks.** Each repeat's second half adds nothing to the first: main's heap ends 2 MB
-  above where it started after everything, the renderer's settles around 40 MB, and the DOM
-  returns to Home's 590 nodes. Listeners follow the nodes.
-- **Main holds little**: 12–15 MB of heap whatever the workspace's size. Rows are read a page at a
-  time and nothing is cached between calls. Its resident 250–290 MB is Electron's.
-- **The renderer's 25–40 MB over startup is React Query's cache**: what the pages visited read,
-  kept for `gcTime` (5 minutes) after a page is left. A list scrolled to its end holds its 56
-  pages (7 MB as JSON, about 12 MB of heap) for those 5 minutes.
-- **The long note is the one heavy page**: 30 MB of heap, 19,000 nodes and 142,000 event listeners
-  while open, all given back on leaving. The listeners are React's: each node view is a portal,
-  and React attaches its ~140 event listeners to every portal's container; the note has about
-  1,000 node views (650 mentions, 354 to-dos). See [Open](#open).
-- The first figure, 700 MB resident at startup for all processes (main 255, renderer 185, GPU 170,
-  a utility process the rest), is mostly Chromium under xvfb with software rendering; it is the
-  number most worth taking again on a Mac and on Windows.
-
-## Idle
-
-With the app left open for 60 s on Home, Tasks, the calendar's week and Focus (IPC calls counted in
-main, CPU from `process.cpuUsage` and the page's `Performance.getMetrics`): **no IPC call at all**,
-main used 27–123 ms of CPU and the renderer 80–180 ms, with at most one layout. Home's minute clock
-accounts for its few style recalculations. Nothing polls. Not measured: a connected integration,
-whose sync runs every 5 minutes and on window focus; no provider was connected here.
-
-## Startup
-
-1.26–1.46 s from launch to Home drawn. About 370 ms is Electron starting main and making the
-window; the page's first paint comes 140 ms after that and its first content at 210 ms (the 3 MB
-bundle is read and run in about 90 ms, so splitting it would save nothing a person sees); the rest
-is the workspace opening (205–260 ms, 180–240 of it the backup copy `Workspace.open` makes) behind
-the splash's minimum of 600 ms (`SPLASH_MINIMUM_MS`). The copy grows with the database, and would
-outlast the splash past about 100 MB. A switch is the same open behind the same splash.
-
-## Open
-
-What was measured and left, with what a fix would take. The first two were built in November
-(pull requests #194 and #195, closed unmerged), which hold code and numbers.
-
-### Notes with hundreds of to-dos open slowly
-
-Opening the seed's 200 KB note takes 2.6–3.3 s, almost all one renderer long task, and leaving it
-0.5 s. With the drag-region rule gone the causes are November's again:
-
-- **Tiptap's `captureDOMSelection`.** Every React node view with a `NodeViewContent` reads the
-  page's selection as it mounts. With nothing selected, as while a note opens, Chromium lays the
-  page out to answer, so each of the 354 to-dos lays out a page growing with each one before it.
-  The same code is in `@tiptap/react` 3.32.
-- **Parsing the markdown** (about 0.6 s, the block tokenizers' `start` patterns run at every
-  position) and mounting the code blocks' and the mentions' React node views, each a portal with
-  its own set of React's event listeners (142,000 in all, see Memory).
-- **Typing** costs 21–28 ms a key (p50) in this note, most of it `editor.getMarkdown()`
-  serializing the whole note on every keystroke. In a note of 1–32 KB a key costs a frame
-  (16–17 ms, p95 19 ms) and Enter the same, with no long task.
-
-A note with a few dozen to-dos is not affected. **Fix (#194):** to-dos as a plain node view with
-only the `Checkbox` in React, and `content-visibility: auto` on top-level blocks; it brought the
-open from 4.1 to 2.3 s in November. Mentions as plain node views would cut the listeners and the
-teardown. It restructures the editor's node views, so it is left for a decision.
-
-### Each mention is its own IPC call
-
-Each mention in a note reads its entity with its own `get`, and all of them refetch after every
-save. About 1 ms each: tens of milliseconds for a note with a few dozen mentions. Only the seed's
-note makes it show (651 calls and 0.6 s of main on opening, 388 and 0.5 s after a save).
-**Option (#195):** a `notes.mentions({ ids })` route. Worth it for the design, not for speed.
-
-### A list scrolled deep reads every page again
-
-An infinite list keeps every page it loaded and a change refetches them all, one call a page.
-With the tasks list scrolled to its end (56 pages): 57 calls, 300–440 ms of main and 7 MB, after
-any task change, a sync page, or on coming back to the list within 5 minutes. With one or two pages
-loaded it is one or two calls. Cutting a list no longer shown back to its first pages would fix the
-coming back, but a list is put back where it was scrolled to on Back
-([routing.md](renderer/routing.md), "Scrolling"), which needs those pages: a choice between the
-two for the owner.
-
-### The calendar reads three ranges on every change
-
-The calendar keeps the ranges either side of the one shown loaded and observed
-(`usePrefetchRanges`), so ‹ and › draw at once and a change refetches all three. On the seed a
-month is 750 KB of tasks and 450 KB of events, so a task change with the month open reads 3 MB
-(13 calls, 93–136 ms of main, a little over the budget below). A person's month is a tenth of
-that. Reading the neighbours without observing them would refetch only the shown range, at the
-price of ‹ showing a neighbour as it was for a moment after a change.
-
-### A task page loads its pickers' rows
-
-`usePickerCandidates` reads what Link to and Make subtask of list while nothing is typed
-(`events.listMeetings`, 50 notes, 100 tasks) as a task opens, so a picker opens with its rows:
-40–80 ms of main on the seed (439 KB of meetings, 1,000 of them in five weeks), after the page has
-drawn. A person's five weeks hold a tenth of that. Reading them when a picker's trigger is first
-pointed at or focused would spare every open that never uses one.
-
-### Restoring many tasks walks each one
-
-`ArchiveService.restoreMany` reads and restores each chosen task's subtree in its own statements:
-280–295 ms for 200 tasks, against 52 ms to trash them. One pass over the selection would do; it is
-a rare, one-off pause.
-
-## Measured and fine
-
-- **Refetches after a change** stay small. After one task change: Home 12 calls and 26 ms of main,
-  Focus 9 and 47 ms, the tasks list 5 and 29 ms, the group view 17 and 58 ms, the board 10 and
-  31 ms, a task page 11 and 21 ms, Notes 8 and 16 ms, Projects 4 and 13 ms, a project page 9 and
-  19 ms, the calendar's week 11 and 43 ms. `ENTITIES_READ_BY_ROUTE` needs no tighter lines.
-- **The sidebar's Focus figure** (`tasks.count` with the `focus` filter) is read again on every
-  task change, on every page: 3.4 ms in core.
-- **IPC logging**: 20 µs a call in a packaged app (see How to measure).
-- **Typing** in notes of ordinary size, and ⌘K as you type (one search per pause, 22–33 ms of
-  main).
-- **Main's synchronous file reads** are the workspace registry and manifests (a few hundred bytes
-  each), read on `workspaces.list` and `workspaces.get`, not on a page's reads. Note files are read
-  and written with promises.
-- **Sync writes a page in one transaction** (`SyncWriter.applyTaskPage`, `applyEventPage`), with
-  one multi-row insert per table; read in the code, not run, as no provider was connected.
-- **The group view** opens with one `tasks.tree` per group on screen (24 calls, 67–100 ms of main).
-- **What every IPC call does before its handler** (the context, a desktop object,
-  `BrowserWindow.fromWebContents`, the log line): the cheapest route, `workspaces.current`, takes
-  0.34 ms in main in a development build, most of it the devtools log line a packaged app doesn't
-  write, and 0.86 ms there and back.
-- **`PRAGMA foreign_key_check` on every open**: 6.5 ms of the 205–260 ms (a `quick_check` of the
-  same database takes 600 ms, and is not run).
-- **`TaskList` counting its selection** with a filter over every entry on each render: 0.17 ms
-  for 9,008 rows.
-- **A task page** makes 13 calls as it opens; `mentions.list` and `tasks.get` are each read twice
-  (under 2 ms together). `useTaskPills` running several times adds no calls: the reads share a
-  cache entry. `MentionService.count`, which runs the whole `list`, has no caller.
-- **Not measured**: sync's `removeEvents` and `adoptSeries`, said to scan a source's links through
-  `json_extract` a page; the seed has no synced rows. Worth a look with a connected calendar.
-- **P2** (project health) is a feature, not a cost; nothing here calls for it.
-
-## What to check on real hardware
-
-These numbers are from a 4-core cloud container with software rendering. Before trusting them:
-
-- **The drag regions, on macOS and Windows.** The rule that turns them off was rewritten
-  ([above](#the-drag-region-rule)) and checked here by computed style only: with a menu open, press
-  on the title bar (it should close the menu, not move the window), and with none open, drag the
-  window by each title bar (the workspace's, Settings', onboarding's and Create workspace's).
-- **Resident memory** at startup and after use, per process (Activity Monitor, Task Manager), and
-  the GPU process's above all.
-- **Startup**, cold, from a real disk: the 370 ms of process start is the part most unlike here.
-- **Scrolling a long list and the calendar's week** at the display's refresh rate: frames were not
-  measured, only long tasks.
-- **A row's menus by touch and pen** on a Windows touch screen: a press with no hover first.
+The one read that didn't was of top-level tasks, by any sort
+([above](#top-level-tasks-and-the-parent-index)). The search index has no index by entity id
+([Measured and left](#measured-and-left)).
 
 ## The editor's markdown
 
@@ -502,27 +458,25 @@ whole write.
 
 ## Budgets
 
-For the large seed, measured as above (Linux, xvfb). A change that breaks one should say why in its
-PR, with the before and after. **Over** marks a budget `main` misses today, with the section that
-explains it.
+At the heavy workspace, measured as above (Linux, xvfb). A change that breaks one should say why in
+its PR, with the before and after at the realistic and the heavy size.
 
-| What                                                                     | Budget                   | Now                                                                                        |
-| ------------------------------------------------------------------------ | ------------------------ | ------------------------------------------------------------------------------------------ |
-| Startup, launch to Home                                                  | 2 s                      | 1.3–1.5 s                                                                                  |
-| Workspace switch                                                         | 800 ms                   | 0.67–0.73 s                                                                                |
-| A page's first paint: Home, Tasks, board, a task, Notes, Projects, Trash | 150 ms                   | 65–156 ms (a task page, at times)                                                          |
-| The group view, the calendar's month and week                            | 300 ms                   | 144–295 ms                                                                                 |
-| Any renderer long task, outside the 200 KB note                          | 150 ms                   | ≤ 120 ms; the week reaches 140–160 ms on the seed                                          |
-| A list or `get` call in core, p95                                        | 15 ms                    | ≤ 10 ms; **over** for a month's tasks (20 ms) and the 1,000-subtask tree (23 ms)           |
-| `search.search`, p95                                                     | 25 ms                    | 18 ms                                                                                      |
-| A list scrolls to its last row                                           | always                   | yes                                                                                        |
-| A single-task write                                                      | 5 ms                     | about 1 ms                                                                                 |
-| A bulk write of 200 tasks                                                | 100 ms                   | **Over:** 126–169 ms (was 1.1–1.4 s; see Search entries)                                   |
-| What a change or a sync page refetches                                   | 15 calls, 100 ms in main | ≤ 17 calls, 58 ms; **over** with the month open (93–136 ms) or a list scrolled deep (Open) |
-| Memory: main's heap, any workspace size                                  | 30 MB                    | 15 MB                                                                                      |
-| Memory: the renderer's heap after long use, outside the 200 KB note      | 100 MB                   | 35–55 MB                                                                                   |
-| Memory: growth between two repeats of the same actions                   | none                     | none                                                                                       |
-| Idle: IPC calls with no integration connected                            | none                     | none                                                                                       |
-| The markdown layer on a 3,000-line note: read / save an edit             | 100 / 20 ms              | 29–33 / 4–6 ms (`markdown:perf`)                                                           |
-| The 200 KB note: open                                                    | 2.5 s                    | **Over:** 2.6–3.3 s (Open)                                                                 |
-| The 200 KB note: typing, per key p50 / p95                               | 30 / 60 ms               | 21–28 / 30–37 ms                                                                           |
+| What                                                         | Budget                   | Now                                                  |
+| ------------------------------------------------------------ | ------------------------ | ---------------------------------------------------- |
+| Startup, launch to Home                                      | 2 s                      | 1.2–1.4 s                                            |
+| Workspace switch                                             | 800 ms                   | 0.64–0.75 s                                          |
+| A page's first paint: Home, Tasks, a task, Notes, Projects   | 150 ms                   | 38–102 ms                                            |
+| The board                                                    | 150 ms                   | **Over** on repeated opens: 175–290 ms               |
+| The group view, the calendar's month and week                | 300 ms                   | 113–149 ms                                           |
+| A note of ordinary length (2.5 KB); the longest (40 KB)      | 100 ms; 500 ms           | 66 ms; 352–521 ms                                    |
+| A renderer long task on a page's first paint                 | 150 ms                   | ≤ 88 ms, but the board and the longest note (232 ms) |
+| A list or `get` call in core, p95                            | 15 ms                    | ≤ 8 ms                                               |
+| `search.search`, p95                                         | 25 ms                    | 10 ms                                                |
+| A single-task write                                          | 5 ms                     | 2.5–2.9 ms                                           |
+| A bulk write of 20 tasks; of 50                              | 100 ms; 200 ms           | 49 ms; 117 ms                                        |
+| What a change refetches, on a page as first opened           | 15 calls, 100 ms in main | ≤ 16 calls, 46 ms                                    |
+| Memory: main's heap, any workspace size                      | 30 MB                    | 15 MB                                                |
+| Memory: the renderer's heap after long use                   | 100 MB                   | 32–50 MB                                             |
+| Memory: growth between two repeats of the same actions       | none                     | none                                                 |
+| Idle: IPC calls with no integration connected                | none                     | none                                                 |
+| The markdown layer on a 3,000-line note: read / save an edit | 100 / 20 ms              | 29–33 / 4–6 ms (`markdown:perf`)                     |

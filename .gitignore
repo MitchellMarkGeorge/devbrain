@@ -10,6 +10,7 @@ release
 .dev-logs
 # npm run seed:large -- --path=.perf (docs/performance.md)
 .perf
+.perf-*
 storybook-static
 
 # end-to-end test output (npm run e2e)

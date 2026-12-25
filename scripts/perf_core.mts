@@ -446,7 +446,7 @@ async function main() {
     });
     report(`tasks.updateMany: status of ${chosen.length} tasks`, bulk);
   }
-  // an edit of a task's title, and a save of a note of ordinary length: each rewrites its entry
+  // an edit of a task's title, which rewrites its search entry
   const titled = sqlite.prepare(`SELECT title FROM tasks WHERE id = ?`).get(ids.tasks[0]) as {
     title: string;
   };
@@ -455,22 +455,6 @@ async function main() {
     w.tasks.updateTask(ids.tasks[0] as never, { title: titled.title });
   });
   report('tasks.update: a title (x2)', rename);
-  const ordinaryNote = sqlite
-    .prepare(
-      `SELECT id FROM notes WHERE archived_at IS NULL AND title NOT LIKE 'Engineering handbook%'
-       ORDER BY abs(length(preview) - 200), id LIMIT 1`,
-    )
-    .get() as { id: string } | undefined;
-  if (ordinaryNote) {
-    const content = await w.notes.readContent(ordinaryNote.id as never, {
-      includeArchived: true,
-    });
-    const save = await time(RUNS, async () => {
-      await w.notes.updateNoteContent(ordinaryNote.id as never, `${content}\n\nA line more.`);
-      await w.notes.updateNoteContent(ordinaryNote.id as never, content);
-    });
-    report(`notes.updateContent: a note of ${content.length} characters (x2)`, save);
-  }
   const single = await time(RUNS, async () => {
     w.tasks.updateStatus(ids.tasks[0] as never, 3);
     w.tasks.updateStatus(ids.tasks[0] as never, 2);
