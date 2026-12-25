@@ -56,7 +56,7 @@ import {
   withExternalRefs,
 } from '../integrations/refs';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
-import { linkColumns, linkFilter } from '../events/links';
+import { linkColumns, linkFilter } from '../events/refs';
 import { assertNotTrashed, assertRowNotTrashed } from '../shared/trash';
 import type { Db } from '../shared/db';
 

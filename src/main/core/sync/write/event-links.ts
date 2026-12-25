@@ -9,8 +9,13 @@ import {
   LinkState,
   SyncEntityType,
 } from '@common/types';
-import { firstOccurrenceStart } from '../../events/refs';
-import { linkedStarts, LinkChanges, moveRefs, shiftRefs } from '../../events/links';
+import {
+  firstOccurrenceStart,
+  linkedStarts,
+  LinkChanges,
+  moveRefs,
+  shiftRefs,
+} from '../../events/refs';
 import { withAllDayDates, type EventRow } from '../../events/model';
 import { movedStarts, slotOf } from '../../events/timing';
 import { originalStartToDate } from '@common/original-starts';

@@ -24,7 +24,7 @@ import type { Db } from '../shared/db';
 import { noteAsMarkdown } from '../transfer/markdown-copy';
 import { copyTitle } from '../tasks/utils';
 import { consoleLogger, errorClass, type Logger } from '../shared/logger';
-import { linkColumns, linkFilter } from '../events/links';
+import { linkColumns, linkFilter } from '../events/refs';
 
 // what a note row shows of its markdown, or null for an empty note
 function previewOf(content: string): string | null {

@@ -33,17 +33,19 @@ import { localTimeZone } from '../shared/dates';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { withMeetings } from './meetings';
 import { meetingRange } from '@common/occurrences';
-import { firstOccurrenceStart, instanceOf, type EventRefInput } from './refs';
 import {
   addLinkChanges,
   clearRef,
   clearRefs,
+  firstOccurrenceStart,
   hasLinkChanges,
+  instanceOf,
   linkedStarts,
   LinkChanges,
   moveRefs,
   shiftRefs,
-} from './links';
+  type EventRefInput,
+} from './refs';
 import { checkTimeZone, shiftOf, slotOf, splitUpdates, timing, timingColumns } from './timing';
 import { withEventDetails, inRange } from './details';
 import {

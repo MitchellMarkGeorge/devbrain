@@ -8,7 +8,7 @@ import { projects } from '@main/db/schema/projects';
 import { and, eq, exists, inArray, isNotNull, notExists, notInArray, or, sql } from 'drizzle-orm';
 import { type DisconnectCounts, type EntityCounts, LinkState, SyncEntityType } from '@common/types';
 import { KEPT_BY_DISCONNECT } from './schema';
-import { isLinked } from '../events/links';
+import { isLinked } from '../events/refs';
 import type { Db } from '../shared/db';
 
 // What a disconnect does to an integration's mirrored rows. IntegrationService.previewDisconnect
