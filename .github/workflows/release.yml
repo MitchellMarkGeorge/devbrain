@@ -1,0 +1,278 @@
+name: Release
+
+# Builds DevBrain's installers for every platform, checks each packaged app starts, and, for a
+# version tag, collects them in a draft GitHub release (docs/releasing.md).
+#
+# - A pushed tag v<version> is a release: it must match package.json, is signed with the
+#   repository's secrets, and ends as a draft release for the owner to read and publish.
+# - Run by hand (Actions > Release > Run workflow) it is a dry run: the same builds and checks,
+#   with the installers kept as the run's artifacts and nothing published, plus a test of an
+#   update between two AppImages.
+#
+# Nothing here publishes a release: a draft is invisible to users, to the website and to installed
+# copies until the owner publishes it.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+# read-only by default; the one job that writes (the draft release) asks for it
+permissions:
+  contents: read
+
+env:
+  HUSKY: '0'
+
+jobs:
+  # What is being built: the version, and whether this run makes a release
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      release: ${{ steps.plan.outputs.release }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        name: Read the version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          release=false
+          if [ "$EVENT" = push ] && [ "$REF_TYPE" = tag ]; then
+            if [ "$REF_NAME" != "v$version" ]; then
+              echo "::error::The tag $REF_NAME doesn't match package.json's version $version. Tag with npm version (docs/releasing.md)."
+              exit 1
+            fi
+            release=true
+          fi
+          # 1.2.0-beta.1 is a pre-release; 1.2.0 is not
+          case "$version" in *-*) prerelease=true ;; *) prerelease=false ;; esac
+          {
+            echo "version=$version"
+            echo "release=$release"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
+          echo "DevBrain $version: release=$release prerelease=$prerelease" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: plan
+    name: Build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # an Apple silicon Mac builds both architectures: better-sqlite3 ships a binary for each
+          - name: macOS
+            os: macos-15
+            target: --mac
+          - name: Windows
+            os: windows-latest
+            target: --win
+          - name: Linux
+            os: ubuntu-latest
+            target: --linux
+    env:
+      RELEASE: ${{ needs.plan.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/electron
+            ~/.cache/electron-builder
+            ~/Library/Caches/electron
+            ~/Library/Caches/electron-builder
+            ~/AppData/Local/electron/Cache
+            ~/AppData/Local/electron-builder/Cache
+          key: electron-builder-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            electron-builder-${{ runner.os }}-${{ runner.arch }}-
+
+      # The OAuth clients are inlined into the app when it is built (vite/main.config.ts). A
+      # release without them can't connect Google Calendar, and offers Linear by API key only.
+      - name: Build the app
+        shell: bash
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          LINEAR_CLIENT_ID: ${{ secrets.LINEAR_CLIENT_ID }}
+        run: |
+          if [ -z "$GOOGLE_CLIENT_ID" ] || [ -z "$GOOGLE_CLIENT_SECRET" ] || [ -z "$LINEAR_CLIENT_ID" ]; then
+            if [ "$RELEASE" = true ]; then
+              echo "::error::A release needs the GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and LINEAR_CLIENT_ID secrets (docs/releasing.md)."
+              exit 1
+            fi
+            echo "::warning::Built without the OAuth client secrets: this build can't sign in to Google Calendar or Linear."
+          fi
+          npm run build
+
+      # Signing happens when the credentials are in the environment, so each is exported only when
+      # its secret exists: an empty CSC_LINK is an error to electron-builder, not "unsigned".
+      - name: Set up macOS signing
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          MAC_CERTIFICATE: ${{ secrets.MAC_CERTIFICATE }}
+          MAC_CERTIFICATE_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          ALLOW_UNSIGNED: ${{ vars.ALLOW_UNSIGNED_RELEASE }}
+        run: |
+          if [ -n "$MAC_CERTIFICATE" ] && [ -n "$APPLE_API_KEY_P8" ]; then
+            printf '%s' "$APPLE_API_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
+            {
+              echo "CSC_LINK=$MAC_CERTIFICATE"
+              echo "CSC_KEY_PASSWORD=$MAC_CERTIFICATE_PASSWORD"
+              echo "APPLE_API_KEY=$RUNNER_TEMP/AuthKey.p8"
+              echo "APPLE_API_KEY_ID=$APPLE_API_KEY_ID"
+              echo "APPLE_API_ISSUER=$APPLE_API_ISSUER"
+            } >> "$GITHUB_ENV"
+            echo "macOS: signed with the Developer ID certificate and notarized." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$RELEASE" = true ] && [ "$ALLOW_UNSIGNED" != true ]; then
+            echo "::error::A release needs the macOS signing secrets: an unsigned app won't open on a Mac and can't update itself (docs/releasing.md, Signing)."
+            exit 1
+          else
+            echo "CSC_IDENTITY_AUTO_DISCOVERY=false" >> "$GITHUB_ENV"
+            echo "::warning::macOS: unsigned. Gatekeeper refuses it, and it can't update itself."
+            echo "macOS: **unsigned**." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Windows is not signed yet (docs/releasing.md, Signing): SmartScreen warns before running
+      # the installer. Signing goes here once a provider is chosen.
+      - name: Note that Windows is unsigned
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          echo "Windows: **unsigned**." >> "$GITHUB_STEP_SUMMARY"
+
+      # never publishes: the release job below uploads what this leaves in release/
+      - name: Package
+        shell: bash
+        run: npx electron-builder --config electron-builder.yml ${{ matrix.target }} --publish never
+
+      - name: Check the signature (macOS)
+        if: runner.os == 'macOS' && env.CSC_LINK != ''
+        run: |
+          for app in release/mac*/DevBrain.app; do
+            codesign --verify --deep --strict --verbose=2 "$app"
+            spctl --assess --type execute --verbose=2 "$app"
+            xcrun stapler validate "$app"
+          done
+
+      # Chromium's sandbox, as a non-root user on a runner that restricts user namespaces: its
+      # helper must be setuid root
+      - name: Prepare the sandbox (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sandbox=release/linux-unpacked/chrome-sandbox
+          sudo chown root:root "$sandbox" && sudo chmod 4755 "$sandbox"
+          command -v xvfb-run || (sudo apt-get update && sudo apt-get install -y xvfb)
+
+      # the packaged app, started as a first run: it serves its page, loads the native module and
+      # runs the shipped migrations (scripts/smoke_packaged.mts)
+      - name: Check the packaged app starts
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a npm run smoke:packaged; else npm run smoke:packaged; fi
+
+      - name: List what was built
+        shell: bash
+        run: |
+          {
+            echo "### ${{ matrix.name }}"
+            echo '| File | Size |'
+            echo '| --- | --- |'
+            for file in release/*.dmg release/*.zip release/*.exe release/*.AppImage; do
+              [ -f "$file" ] || continue
+              echo "| $(basename "$file") | $(( $(wc -c < "$file") / 1000000 )) MB |"
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # the installers, and the index and block maps installed copies update from
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ matrix.name }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            release/*.dmg
+            release/*.zip
+            release/*.exe
+            release/*.AppImage
+            release/*.blockmap
+            release/latest*.yml
+            release/beta*.yml
+
+  # An update, end to end, between two AppImages built from this commit, against a release host
+  # on the runner (scripts/test_update.mts). On dry runs only: it drives the app's window, and a
+  # release shouldn't wait on it or fail with it.
+  update:
+    needs: plan
+    if: needs.plan.outputs.release != 'true'
+    name: Test an update (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Allow the AppImages' sandbox
+        run: |
+          # ubuntu-24.04 restricts unprivileged user namespaces, which an AppImage's sandbox needs
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          command -v xvfb-run || (sudo apt-get update && sudo apt-get install -y xvfb)
+      - run: xvfb-run -a npm run test:update
+
+  # The draft release: every platform's files, their checksums, and notes to edit. Only for a
+  # version tag, and only once every platform has built and its packaged app has started.
+  release:
+    needs: [plan, build]
+    if: needs.plan.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          pattern: installers-*
+          merge-multiple: true
+      - name: Write the checksums
+        working-directory: installers
+        run: |
+          sha256sum *.dmg *.zip *.exe *.AppImage > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Draft the release
+        run: |
+          # the notes start as GitHub's list of merged pull requests, for the owner to rewrite
+          flags=(--draft --verify-tag --title "DevBrain $VERSION" --generate-notes)
+          if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
+          gh release create "v$VERSION" "${flags[@]}" installers/*
+          echo "Draft release: $(gh release view "v$VERSION" --json url --jq .url)" >> "$GITHUB_STEP_SUMMARY"

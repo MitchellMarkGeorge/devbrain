@@ -9,7 +9,8 @@ import type { EntityType } from './ids';
 // recents list reads, so a view doesn't refetch every list of that entity. `settings` is the app's
 // settings, outside any workspace (the theme, the time format). `mention` is what mentions an
 // item: a saved note or description added or removed a link (core/mentions). `timeBlock` is time
-// scheduled for a task: its start and end, not the task's own row.
+// scheduled for a task: its start and end, not the task's own row. `update` is the app's own
+// update state (a check, a download's progress, an update ready to install), outside any workspace.
 export type ChangedEntity =
   | Extract<
       EntityType,
@@ -25,4 +26,5 @@ export type ChangedEntity =
     >
   | 'recent'
   | 'mention'
-  | 'settings';
+  | 'settings'
+  | 'update';

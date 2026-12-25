@@ -20,6 +20,7 @@ function fakeActions(): MenuActions {
     showWorkspaceFolder: vi.fn(async () => undefined),
     showDevBrainFolder: vi.fn(async () => undefined),
     showLogFile: vi.fn(),
+    showLicenses: vi.fn(async () => undefined),
   };
 }
 
@@ -224,6 +225,14 @@ describe('buildMenuTemplate', () => {
     expect(roles(template({ isPackaged: false }))).toEqual(
       expect.arrayContaining(['toggleDevTools', 'forceReload']),
     );
+  });
+
+  it('opens the open source licences from Help in the packaged app only', () => {
+    const actions = fakeActions();
+    click(item(template({ actions }), 'show-licenses'));
+    expect(actions.showLicenses).toHaveBeenCalled();
+    const development = flatten(template({ isPackaged: false }));
+    expect(development.some((each) => each.id === 'show-licenses')).toBe(false);
   });
 
   it('names the platform file manager', () => {

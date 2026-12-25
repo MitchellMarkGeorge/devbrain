@@ -4,7 +4,9 @@
  * The installers are the files electron-builder names in electron-builder.yml (`artifactName`):
  * `DevBrain-<version>-arm64.dmg`, `DevBrain-<version>-x64.dmg`,
  * `DevBrain-Setup-<version>-x64.exe` and `DevBrain-<version>-x86_64.AppImage`. A change to those
- * names needs one here too.
+ * names needs one here too. A release also
+ * holds the files installed copies update from (the `.zip` of each Mac build, `latest*.yml`,
+ * `*.blockmap`) and `SHA256SUMS.txt`: none is an installer, and none is listed.
  */
 
 export const REPOSITORY = 'MitchellMarkGeorge/devbrain';

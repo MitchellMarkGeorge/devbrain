@@ -14,9 +14,9 @@ import {
   shell,
 } from 'electron';
 import { DRAWN_MACOS_FRAME_ARG, IPC_EVENT_PREFIX } from '@common/ipc/constants';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { config as loadEnv } from '@dotenvx/dotenvx';
 import log from 'electron-log';
 import os from 'node:os';
 import type { DevBrain } from '@main/core';
@@ -40,6 +40,7 @@ import { ChangeTracker } from './ipc/changes';
 import { appRouter } from './ipc/router';
 import { createContext } from './ipc/context';
 import { attachContextMenu } from './runtime/context-menu';
+import { startAppUpdates, type UpdateService } from './runtime/updates';
 import {
   loadWindowState,
   MIN_WINDOW_SIZE,
@@ -78,9 +79,15 @@ const isOnlyInstance = holdSingleInstance(app, () => showMainWindow());
 // The repository's .env, in development only. A packaged app ships no .env: the OAuth client values
 // are inlined at build time (vite/main.config.ts), DEVBRAIN_PATH has a default, and every other
 // variable main reads is for development.
+// dotenvx is required here, from the repository's node_modules, rather than imported: an import
+// would bundle it and what it depends on (a third of dist/main/index.js) into an app that never
+// calls it (vite/main.config.ts leaves it external, and electron-builder.yml doesn't ship it).
 function loadDevelopmentEnv() {
   if (app.isPackaged) return;
-  loadEnv({ path: path.join(REPO_ROOT, '.env') });
+  const dotenvx = createRequire(import.meta.url)(
+    '@dotenvx/dotenvx',
+  ) as typeof import('@dotenvx/dotenvx');
+  dotenvx.config({ path: path.join(REPO_ROOT, '.env') });
 }
 
 // where electron-log writes: the menu's Show Log File, and app.showLogFile
@@ -146,7 +153,7 @@ const changeTracker = new ChangeTracker((name, payload, skipWindow) => {
 
 // The typed router (src/main/ipc/router.ts); the renderer reaches it through the generic bridge in
 // src/preload/index.ts. Attached before the window is created, so its first calls find it.
-function attachIpc(devBrain: DevBrain | null) {
+function attachIpc(devBrain: DevBrain | null, updates: UpdateService) {
   attachRouter(appRouter, {
     isTrustedSender: (event) => isAppSender(event, APP_URL),
     // the dialogs are modal to the window the call came from
@@ -158,6 +165,7 @@ function attachIpc(devBrain: DevBrain | null) {
           desktopDeps,
           BrowserWindow.fromWebContents(call.event.sender),
         ),
+        updates,
         log: ipcLog,
       }),
     changeTracker,
@@ -303,6 +311,31 @@ function followLaunchAtLoginSetting(devBrain: DevBrain | null) {
   followLaunchAtLogin(app, devBrain.settings, log.scope('login-item'));
 }
 
+// --- Updates --------------------------------------------------------------
+// Looks for a newer DevBrain on its schedule, downloads it and installs it on a restart or the
+// next quit (src/main/runtime/updates, docs/releasing.md). A development build never looks.
+function startUpdates(devBrain: DevBrain | null): Promise<UpdateService> {
+  return startAppUpdates({
+    app,
+    platform: process.platform,
+    appImage: process.env.APPIMAGE,
+    settings: devBrain?.settings ?? null,
+    isOnline: () => net.isOnline(),
+    // Restart to update: the workspace closes first, as for any quit (closeBeforeQuit then finds
+    // nothing left to close). `quitting` lets the window close on macOS, where Electron's updater
+    // closes every window before it quits, and a window that only hid would stop the install.
+    // The new version starts while this one is still quitting, so it needs the single-instance
+    // lock given up first, or it would hand over to this one and quit.
+    beforeInstall: async () => {
+      quitting = true;
+      await devBrain?.close();
+      app.releaseSingleInstanceLock();
+    },
+    openExternal: (url) => shell.openExternal(url),
+    logger: log.scope('updates'),
+  });
+}
+
 // --- Security -------------------------------------------------------------
 // Every web contents stays on the app's page and opens no windows or webviews, and only the app's
 // page is granted a permission (src/main/runtime/security.ts, docs/security/electron.md). Set before
@@ -322,6 +355,8 @@ function attachMenu(devBrain: DevBrain | null) {
     devBrain,
     actions: createMenuActions({
       devBrain,
+      licensesPath: path.join(process.resourcesPath, 'THIRD-PARTY-NOTICES.txt'),
+      openPath: (fullPath) => shell.openPath(fullPath),
       window: focusedWindow,
       desktop: (win) => createElectronDesktop(desktopDeps, win),
       // a command or a report shows the window first: on macOS the menu stays when it is hidden
@@ -358,7 +393,9 @@ app.whenReady().then(async () => {
 
   const devBrain = await loadCore();
   devBrainLoaded = devBrain;
-  attachIpc(devBrain);
+  const updates = await startUpdates(devBrain);
+  changeTracker.watchUpdates(updates);
+  attachIpc(devBrain, updates);
   if (devBrain !== null) {
     // before the last workspace opens, so the tracker follows it from the start
     changeTracker.watch(devBrain);

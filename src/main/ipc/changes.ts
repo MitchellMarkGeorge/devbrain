@@ -110,6 +110,14 @@ export class ChangeTracker {
   }
 
   /**
+   * Follows the app's update service from now on: each change of its state refetches what reads
+   * it (`updates.state`). Returns the function that stops.
+   */
+  watchUpdates(updates: { onChange(listener: () => void): () => void }): () => void {
+    return updates.onChange(() => this.recordChange('update'));
+  }
+
+  /**
    * Runs one IPC mutation from `window`, giving `onChange` the entities core changes while it runs.
    * Once it has settled, the other windows get those entities as a `db.changes` event.
    */

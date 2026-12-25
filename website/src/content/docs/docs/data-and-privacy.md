@@ -33,14 +33,20 @@ system keeps each app's settings. Deleting it opens the next window at its usual
 
 ## What goes over the network
 
-DevBrain only connects to the internet for the [integrations](/docs/integrations/) you turn on:
+DevBrain connects to the internet for the [integrations](/docs/integrations/) you turn on, and to
+keep itself up to date:
 
 - **Linear**, at `api.linear.app`, to sign you in and read your issues, with read access, or with
   your API key.
 - **Google**, to sign you in and read your calendars, with read-only access.
+- **GitHub**, to look for a new version of DevBrain and download it. The request says nothing
+  about you or your work. Turn it off with **Update automatically** in
+  [Settings › Preferences](/docs/settings/#preferences).
+- On Windows and Linux, **Google's servers** once per language, for the spell checker's
+  dictionary. Nothing you type is sent: spelling is checked on your computer.
 
-That's all. There's no analytics or crash reporting, and DevBrain doesn't check for updates by
-itself. Requests use your system's proxy settings and certificates.
+That's all. There's no analytics or crash reporting. Requests use your system's proxy settings and
+certificates.
 
 Synced content is treated with care: images in Linear descriptions and Google events are never
 loaded (they show as links), and links open in your browser, never inside DevBrain.

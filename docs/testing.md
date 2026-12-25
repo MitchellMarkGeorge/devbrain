@@ -125,6 +125,17 @@ under Xvfb. It makes Electron's `chrome-sandbox` setuid root first, as Chromium'
 when it runs as a non-root user. It runs two tests at a time, and uploads `test-results/e2e` as
 an artifact only when a test fails: the traces, screenshots, logs and folders above.
 
-The tests run against the built app, not the packaged one. Once packaging is in CI they can run
-against `release/linux-unpacked` instead: `launchApp` (`e2e/support/app.ts`) is the one place that
-says how the app starts, and a packaged app reads the folder from `DEVBRAIN_PATH`.
+The tests run against the built app, not the packaged one: the packaged app's fuses refuse
+`--inspect`, which Playwright's Electron support needs.
+
+## The packaged app
+
+Two scripts cover what only the package can get wrong, by starting the packaged binary with
+Chromium's remote debugging port and driving its window ([releasing.md](releasing.md)):
+
+- `npm run smoke:packaged` (after `npm run compile`): a first run of the packaged app. Its page is
+  served from the app's scheme, it draws in Inter, creating a workspace loads the native module
+  and runs every shipped migration, and Settings shows the version. CI's `package_linux` runs it,
+  and the Release workflow runs it on macOS, Windows and Linux.
+- `npm run test:update` (Linux): an update end to end between two AppImages, against a release
+  host on the same machine. A dry run of the Release workflow runs it.

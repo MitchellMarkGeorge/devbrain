@@ -7,6 +7,7 @@ import { AppSidebar } from './AppSidebar';
 import { CreateMenu } from './CreateMenu';
 import { SettingsSidebar } from './SettingsSidebar';
 import { useTransferCommands } from '@renderer/features/settings/hooks/use-transfers';
+import { useUpdateNotice } from '@renderer/features/settings/hooks/use-updates';
 import { useAppCommands } from './hooks/use-app-commands';
 import { useMenuCommands } from './hooks/use-menu-commands';
 import { useHistoryPosition } from '@renderer/shared/hooks/use-history-position';
@@ -67,6 +68,8 @@ export function AppLayout() {
   // import and export, as commands, for the app menu; then the menu's commands, from main
   useTransferCommands();
   useMenuCommands();
+  // an update that is ready to install, or out, said once (Settings › Preferences has the rest)
+  useUpdateNotice();
   // a dialog (search, a create dialog, a confirmation) closes the sidebar's drawer, peeking or
   // pinned: the dialog is what the user turned to, and it shouldn't open over a sheet left open.
   // Before paint, so the two never show together
