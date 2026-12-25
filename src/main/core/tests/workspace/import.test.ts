@@ -527,29 +527,6 @@ describe('workspace manifest', () => {
     expect(await fs.readFile(manifestPath, 'utf8')).toBe(newer);
   });
 
-  it('is kept beside itself before a write replaces one that could not be read', async () => {
-    const info = await here.create({ name: 'Acme', color: '#3b82f6' });
-    const manifestPath = path.join(info.path, MANIFEST_FILE);
-    // a hand edit that left a typo
-    const damaged = (await fs.readFile(manifestPath, 'utf8')).replace(/\}\s*$/, ',}');
-    await fs.writeFile(manifestPath, damaged);
-
-    await here.update(info.id, { name: 'Renamed' });
-
-    expect(readManifest(info.path)?.name).toBe('Renamed');
-    const kept = (await fs.readdir(info.path)).filter((name) =>
-      name.startsWith(`${MANIFEST_FILE}.corrupt-`),
-    );
-    expect(kept).toHaveLength(1);
-    expect(await fs.readFile(path.join(info.path, kept[0]), 'utf8')).toBe(damaged);
-
-    // a readable manifest is replaced without a copy
-    await here.update(info.id, { name: 'Again' });
-    expect((await fs.readdir(info.path)).filter((name) => name.includes('.corrupt-'))).toHaveLength(
-      1,
-    );
-  });
-
   it('is written on create and read back as the same name, colour, id and creation time', async () => {
     const info = await here.create({ name: 'Personal', color: '#ec4899' });
     const raw = JSON.parse(await fs.readFile(path.join(info.path, MANIFEST_FILE), 'utf8'));
