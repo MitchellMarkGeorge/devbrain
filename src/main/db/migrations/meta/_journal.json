@@ -379,20 +379,6 @@
       "when": 1796679891911,
       "tag": "0053_constrain_all_day_event_times",
       "breakpoints": true
-    },
-    {
-      "idx": 54,
-      "version": "6",
-      "when": 1798147745453,
-      "tag": "0054_add_search_index_entries",
-      "breakpoints": true
-    },
-    {
-      "idx": 55,
-      "version": "6",
-      "when": 1798147751465,
-      "tag": "0055_fill_search_index_entries",
-      "breakpoints": true
     }
   ]
 }

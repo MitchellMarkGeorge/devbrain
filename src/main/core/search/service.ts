@@ -30,7 +30,6 @@ import { notes } from '@main/db/schema/notes';
 import { events } from '@main/db/schema/events';
 import { hasLinkInState } from '../integrations/refs';
 import { searchIndex } from './search-index';
-import { searchIndexEntries } from '@main/db/schema/search';
 import { withListDetails } from '../tasks/details';
 import { withNoteListDetails } from '../notes/details';
 import { withProjectListDetails } from '../projects/details';
@@ -39,10 +38,9 @@ import { linkedMeetings, meetingsIn, withoutLinked } from '../events/meetings';
 import type { EventRow } from '../events/model';
 import { meetingRange } from '@common/occurrences';
 
-// entries per statement when writing many at once: an INSERT binds six values per entry, a DELETE
-// one, both well under SQLite's limit of 32,766 variables in one statement
+// rows per INSERT when writing many entries at once: five bound values each, well under SQLite's
+// limit on variables in one statement
 const INSERT_CHUNK = 1000;
-const DELETE_CHUNK = 10_000;
 // task ids per lookup of their keys, under the same limit
 const KEY_LOOKUP_CHUNK = 5000;
 
@@ -318,11 +316,12 @@ export class SearchService {
   }
 
   /**
-   * Indexes a task just created, which has no entry yet: it only inserts, skipping the lookup a
-   * replace makes, which keeps an import of thousands of rows cheap.
+   * Indexes a task just created, which has no entry yet. Only inserts: replacing an entry first
+   * deletes by entity_id, which FTS5 can't index, so that delete reads the whole index, and doing
+   * it for every row of an import made the import quadratic.
    */
   indexCreatedTask(task: Task): void {
-    this.addEntries(this.taskEntities([task]));
+    this.db.run(insertQuery(this.taskEntities([task])));
   }
 
   async indexNote(note: Note) {
@@ -331,15 +330,17 @@ export class SearchService {
 
   // a note just created, from its markdown; only inserts, as indexCreatedTask does
   indexCreatedNote(note: Note, content: string): void {
-    this.addEntries([
-      {
-        title: note.title,
-        body: stripMarkdown(content.trim()),
-        key: '',
-        entityId: note.id,
-        entityType: 'note',
-      },
-    ]);
+    this.db.run(
+      insertQuery([
+        {
+          title: note.title,
+          body: stripMarkdown(content.trim()),
+          key: '',
+          entityId: note.id,
+          entityType: 'note',
+        },
+      ]),
+    );
     for (const written of this.noteWrites) written.add(note.id);
   }
 
@@ -414,23 +415,15 @@ export class SearchService {
           .map((note) => noteEntity(note, bodies)),
       ];
 
-      // every entry but those of the notes written meanwhile, and with them any row the map lost
-      // track of (the drift a rebuild repairs): one pass over the index
-      if (written.size === 0) {
-        this.db.run(sql`DELETE FROM search_index`);
-        this.db.run(sql`DELETE FROM search_index_entries`);
-      } else {
-        const kept = sql.join(
-          [...written].map((id) => sql`${id}`),
-          sql.raw(', '),
-        );
-        this.db.run(
-          sql`DELETE FROM search_index WHERE rowid NOT IN
-              (SELECT row_id FROM search_index_entries WHERE entity_id IN (${kept}))`,
-        );
-        this.db.run(sql`DELETE FROM search_index_entries WHERE entity_id NOT IN (${kept})`);
+      const kept = [...written].map((id) => sql`${id}`);
+      this.db.run(
+        kept.length === 0
+          ? sql`DELETE FROM search_index`
+          : sql`DELETE FROM search_index WHERE entity_id NOT IN (${sql.join(kept, sql.raw(', '))})`,
+      );
+      for (let i = 0; i < entities.length; i += INSERT_CHUNK) {
+        this.db.run(insertQuery(entities.slice(i, i + INSERT_CHUNK)));
       }
-      this.insertEntries(entities);
       markIndexBuilt(this.db, 'search');
       const [[indexed]] = this.db.values<[number]>(sql`SELECT count(*) FROM search_index`);
       return { indexed, unreadableNoteIds: unreadable };
@@ -529,18 +522,20 @@ export class SearchService {
   }
 
   // drops the entries for these entities, e.g. synced rows that left scope; ids with no entry
-  // are ignored
+  // are ignored. One DELETE for the whole batch, like upsertIndexBatch.
   removeFromIndex(entityIds: IndexEntity['entityId'][]): void {
     if (entityIds.length === 0) return;
-    this.db.transaction(() => this.deleteEntries(entityIds));
+
+    const ids = sql.join(
+      entityIds.map((entityId) => sql`${entityId}`),
+      sql.raw(', '),
+    );
+    this.db.run(sql`DELETE FROM search_index WHERE entity_id IN (${ids})`);
   }
 
   // changes an entry's title and keeps its body; an entity with no entry is ignored
   updateIndexedTitle(entityId: IndexEntity['entityId'], title: string): void {
-    this.db.run(
-      sql`UPDATE search_index SET title = ${title}
-          WHERE rowid = (SELECT row_id FROM search_index_entries WHERE entity_id = ${entityId})`,
-    );
+    this.db.run(sql`UPDATE search_index SET title = ${title} WHERE entity_id = ${entityId}`);
   }
 
   /**
@@ -657,102 +652,38 @@ export class SearchService {
     return running;
   }
 
-  // replaces these entities' entries, or adds them, in one transaction
   private upsertIndexBatch(entities: IndexEntity[]): void {
     if (entities.length === 0) return;
-    this.db.transaction(() => {
-      this.deleteEntries(entities.map(({ entityId }) => entityId));
-      this.insertEntries(entities);
+
+    // search_index is a plain (non-content-linked) fts5 table, so there's no
+    // rowid tied to entityId to UPSERT against — clear out any existing rows
+    // for these entities first, then insert the current versions. entity_id
+    // alone is enough to match on: ids are generated per-entity-type-prefixed
+    // uuidv7s (see @common/ids), so they're globally unique across every
+    // entity type already, the same guarantee the rest of the schema relies
+    // on — no need to also filter on entity_type here.
+    const entityIds = sql.join(
+      entities.map(({ entityId }) => sql`${entityId}`),
+      sql.raw(', '),
+    );
+    const deleteQuery = sql`DELETE FROM search_index WHERE entity_id IN (${entityIds})`;
+
+    this.db.transaction((tx) => {
+      tx.run(deleteQuery);
+      tx.run(insertQuery(entities));
     });
-  }
-
-  /**
-   * Adds the entries of entities just created, without looking for one to replace. Should one
-   * have an entry after all, it is replaced, so an entity never ends with two.
-   */
-  private addEntries(entities: IndexEntity[]): void {
-    this.db.transaction(() => {
-      // one entry, as each created task or note is: two plain statements, the FTS row taking the
-      // rowid the map just gave
-      if (entities.length === 1) {
-        const [{ title, body, key, entityId, entityType }] = entities;
-        const mapped = this.db.run(
-          sql`INSERT INTO search_index_entries (entity_id) VALUES (${entityId}) ON CONFLICT DO NOTHING`,
-        );
-        if (mapped.changes === 1) {
-          this.db.run(
-            sql`INSERT INTO search_index (rowid, title, body, key, entity_id, entity_type)
-                VALUES (${mapped.lastInsertRowid}, ${title}, ${body}, ${key}, ${entityId}, ${entityType})`,
-          );
-          return;
-        }
-      }
-      const added = this.insertEntries(entities, { skipIndexed: true });
-      if (added < entities.length) this.upsertIndexBatch(entities);
-    });
-  }
-
-  /**
-   * Drops these entities' entries. search_index can't index entity_id, so finding an entry by it
-   * reads the whole index; search_index_entries gives each one's rowid, which FTS5 looks up. An id
-   * is enough to match on: ids are uuidv7s prefixed by entity type (@common/ids), unique across
-   * every type. Runs inside the caller's transaction, so the two tables change together.
-   */
-  private deleteEntries(entityIds: readonly string[]): void {
-    for (let i = 0; i < entityIds.length; i += DELETE_CHUNK) {
-      const ids = sql.join(
-        entityIds.slice(i, i + DELETE_CHUNK).map((id) => sql`${id}`),
-        sql.raw(', '),
-      );
-      this.db.run(
-        sql`DELETE FROM search_index WHERE rowid IN
-            (SELECT row_id FROM search_index_entries WHERE entity_id IN (${ids}))`,
-      );
-      this.db.run(sql`DELETE FROM search_index_entries WHERE entity_id IN (${ids})`);
-    }
-  }
-
-  /**
-   * Adds entries for entities that have none: a row in search_index_entries for each, whose rowid
-   * the FTS row then takes. An entity listed twice gets its last entry. Returns how many were
-   * added: all of them, unless `skipIndexed` leaves out those that turn out to have an entry (the
-   * map's unique entity id would otherwise fail the write). Runs inside the caller's transaction.
-   */
-  private insertEntries(
-    entities: readonly IndexEntity[],
-    { skipIndexed = false }: { skipIndexed?: boolean } = {},
-  ): number {
-    const unique = [...new Map(entities.map((entity) => [entity.entityId, entity])).values()];
-    let added = 0;
-    for (let i = 0; i < unique.length; i += INSERT_CHUNK) {
-      const chunk = unique.slice(i, i + INSERT_CHUNK);
-      const insert = this.db
-        .insert(searchIndexEntries)
-        .values(chunk.map(({ entityId }) => ({ entityId })));
-      const rows = (skipIndexed ? insert.onConflictDoNothing() : insert).returning().all();
-      if (rows.length === 0) continue;
-      const rowIds = new Map(rows.map(({ entityId, rowId }) => [entityId, rowId]));
-      this.db.run(
-        insertQuery(
-          chunk.filter(({ entityId }) => rowIds.has(entityId)),
-          rowIds,
-        ),
-      );
-      added += rows.length;
-    }
-    return added;
   }
 }
 
-function insertQuery(entities: readonly IndexEntity[], rowIds: ReadonlyMap<string, number>): SQL {
+function insertQuery(entities: IndexEntity[]): SQL {
   const valueRows = sql.join(
     entities.map(
       ({ title, body, key, entityId, entityType }) =>
-        sql`(${rowIds.get(entityId)}, ${title}, ${body}, ${key}, ${entityId}, ${entityType})`,
+        sql`(${title}, ${body}, ${key}, ${entityId}, ${entityType})`,
     ),
     sql.raw(', '),
   );
-  return sql`INSERT INTO search_index (rowid, title, body, key, entity_id, entity_type) VALUES ${valueRows}`;
+  return sql`INSERT INTO search_index (title, body, key, entity_id, entity_type) VALUES ${valueRows}`;
 }
 
 // what each entity type puts in the index; tables' rows and the services' types both fit
