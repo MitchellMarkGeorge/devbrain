@@ -16,7 +16,7 @@ import {
 import { ipc, trpc } from '@renderer/ipc';
 import { NotFoundPage } from '@renderer/shared/components/NotFoundPage';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
-import { goBack, stepsBackOffPage } from '@renderer/shared/lib/go-back';
+import { goBack } from '@renderer/shared/lib/go-back';
 import { useHistoryPosition } from '@renderer/shared/hooks/use-history-position';
 import { useRecordView } from '@renderer/shared/hooks/use-record-view';
 import { TrashedActions, TrashedStatus } from '@renderer/shared/components/Trashed';
@@ -123,14 +123,15 @@ function NotePageContent({ note }: { note: NoteListItem }) {
   // the note is going (to the trash, or for good): back where it was opened from, or to Notes;
   // resolves once that page is drawn
   function leave(): Promise<void> {
-    // past this page's own entries (a sheet shown and closed beside it), which would show it again
-    const steps = canGoBack ? stepsBackOffPage() : 0;
-    if (steps > 0) return goBack(router, steps);
+    if (canGoBack) return goBack(router);
     return navigate({ to: '/app/$workspaceId/notes', params: { workspaceId }, replace: true });
   }
 
+  // To Notes, in this entry's place, as a project's page does. Going back instead can show the
+  // note again, now in the trash: a sheet shown and closed beside the page are entries of the page.
   async function trash() {
-    if (await actions.trash([note])) await leave();
+    if (!(await actions.trash([note]))) return;
+    await navigate({ to: '/app/$workspaceId/notes', params: { workspaceId }, replace: true });
   }
 
   function restore() {

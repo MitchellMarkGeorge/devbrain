@@ -14,7 +14,7 @@ import {
 import { ipc, trpc } from '@renderer/ipc';
 import { NotFoundPage } from '@renderer/shared/components/NotFoundPage';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
-import { goBack, stepsBackOffPage } from '@renderer/shared/lib/go-back';
+import { goBack } from '@renderer/shared/lib/go-back';
 import { useHistoryPosition } from '@renderer/shared/hooks/use-history-position';
 import { useRecordView } from '@renderer/shared/hooks/use-record-view';
 import { useConfirmRestore } from '@renderer/shared/hooks/use-confirm-restore';
@@ -142,14 +142,15 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
   // the task is going (to the trash, or for good): back where it was opened from, or to Tasks;
   // resolves once that page is drawn
   function leave(): Promise<void> {
-    // past this page's own entries (a sheet shown and closed beside it), which would show it again
-    const steps = canGoBack ? stepsBackOffPage() : 0;
-    if (steps > 0) return goBack(router, steps);
+    if (canGoBack) return goBack(router);
     return navigate({ to: '/app/$workspaceId/tasks', params: { workspaceId }, replace: true });
   }
 
+  // To Tasks, in this entry's place, as a project's page does. Going back instead can show the
+  // task again, now in the trash: a sheet shown and closed beside the page are entries of the page.
   async function trash() {
-    if (await actions.trash([task])) await leave();
+    if (!(await actions.trash([task]))) return;
+    await navigate({ to: '/app/$workspaceId/tasks', params: { workspaceId }, replace: true });
   }
 
   // one sync moved to the trash comes back detached, after asking
