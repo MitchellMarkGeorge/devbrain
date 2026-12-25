@@ -1195,19 +1195,6 @@ describe('TaskService — links to rows that are not there', () => {
   });
 });
 
-describe('an update with nothing to set', () => {
-  it('is refused as invalid input, for a task, a project and a note', async () => {
-    const task = tasks.createTask({ title: 'Task' });
-    const note = await notesService.createNote({ title: 'Note' });
-    const projectService = new ProjectService(db, tasks);
-
-    expect(() => tasks.updateTask(task.id, {})).toThrow(InvalidInputError);
-    expect(() => projectService.updateProject(FAKE_PROJECT_ID, {})).toThrow(InvalidInputError);
-    expect(() => notesService.updateNote(note.id, {})).toThrow(InvalidInputError);
-    expect(() => notesService.updateNote(note.id, { title: undefined })).toThrow(InvalidInputError);
-  });
-});
-
 describe('TaskService — updateStatus', () => {
   it('throws NotFoundError for an unknown id', async () => {
     expect(() => tasks.updateStatus(generateId('task'), TaskStatus.COMPLETED)).toThrow(

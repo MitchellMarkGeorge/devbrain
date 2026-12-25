@@ -19,7 +19,6 @@ import { anyOf, isOneOf } from '../shared/filters';
 import { keyset, PageOptions } from '../shared/pagination';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { withNoteListDetails } from './details';
-import { assertHasValues } from '../shared/filters';
 import { assertLinkable, assertNotTrashed } from '../shared/trash';
 import { jsonList, type Db } from '../shared/db';
 import { noteAsMarkdown } from '../transfer/markdown-copy';
@@ -369,7 +368,6 @@ export class NoteService {
         );
       }
       if (options.linkedTaskId !== undefined) updates.linkedTaskId = options.linkedTaskId;
-      assertHasValues(updates);
       released = claimLink(tx, updates, id);
       return tx.update(notes).set(updates).where(eq(notes.id, id)).returning().get();
     });

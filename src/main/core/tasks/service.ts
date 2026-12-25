@@ -71,7 +71,6 @@ import {
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { linkColumns, linkFilter } from '../events/refs';
 import { assertLinkable, assertNotTrashed, assertRowNotTrashed } from '../shared/trash';
-import { assertHasValues } from '../shared/filters';
 import { jsonList, type Db } from '../shared/db';
 
 // the columns a new task is inserted with; the database fills in its id (unless given) and stamps
@@ -504,7 +503,6 @@ export class TaskService {
   updateTask(id: TaskId, updates: UpdateTaskOptions): Task {
     assertNotTrashed(this.db, id);
     assertEditable(this.db, id);
-    assertHasValues(updates);
     const row = this.db.update(tasks).set(updates).where(eq(tasks.id, id)).returning().get();
     return this.updated(id, row);
   }
