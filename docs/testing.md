@@ -138,4 +138,4 @@ Chromium's remote debugging port and driving its window ([releasing.md](releasin
   and runs every shipped migration, and Settings shows the version. CI's `package_linux` runs it,
   and the Release workflow runs it on macOS, Windows and Linux.
 - `npm run test:update` (Linux): an update end to end between two AppImages, against a release
-  host on the same machine. The Release workflow runs it.
+  host on the same machine. A dry run of the Release workflow runs it.

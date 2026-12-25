@@ -355,7 +355,7 @@ published and updated to; change it with anything below.
   electron-updater and the repository's GitHub releases. A change to when it checks, what it
   sends or what the user is told updates the privacy policy and the install docs too.
   `npm run test:update` tests an update end to end on Linux.
-- Everything in `build/` is drawn by `npm run icons`; never add hand-made artwork.
+- The icons in `build/` are drawn by `npm run icons`; never add hand-made artwork.
 
 ## Website
 

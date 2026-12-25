@@ -19,8 +19,7 @@ The tag starts the **Release** workflow (`.github/workflows/release.yml`), which
 1. checks the tag matches `package.json`;
 2. builds the installers on a macOS, a Windows and a Linux runner, signing and notarizing with the
    repository's secrets (**Signing**);
-3. starts each packaged app as a first run (`npm run smoke:packaged`), and tests an update between
-   two AppImages (`npm run test:update`);
+3. starts each packaged app as a first run (`npm run smoke:packaged`);
 4. collects every file, with `SHA256SUMS.txt`, in a **draft** GitHub release, marked as a
    pre-release when the version has a suffix (`1.1.0-beta.1`).
 
@@ -36,11 +35,11 @@ the next patch version, as installed copies only move forward.
 
 ### A dry run
 
-**Actions › Release › Run workflow** on any branch builds, signs (if the secrets are there), checks
-and tests everything the same way, and publishes nothing: the installers are the run's artifacts,
-kept 14 days. A pull request that changes the packaging (`electron-builder.yml`, `build/`, the
-workflow, the Vite configs, the lockfile) runs it too. Use it before the first release, and after
-changing anything on this page.
+**Actions › Release › Run workflow** on any branch builds, signs (if the secrets are there) and
+checks everything the same way, and publishes nothing: the installers are the run's artifacts,
+kept 14 days. It also tests an update between two AppImages (`npm run test:update`), which a
+release doesn't wait on. Use it before the first release, and after changing anything on this
+page.
 
 ### Release checklist
 
@@ -50,7 +49,7 @@ changing anything on this page.
 - [ ] A release with a new migration: its upgrade was tried on a copy of a real workspace.
 - [ ] `npm version …`, `git push --follow-tags`, and the Release workflow is green.
 - [ ] The draft's summary says each platform was **signed** (the run's summary lists it).
-- [ ] The notes are rewritten for users, and keep the "Before you update" line if there is one.
+- [ ] The notes are rewritten for users, and say so if the release updates workspaces.
 - [ ] One installer was downloaded from the draft and opened on its platform.
 - [ ] Published. The website shows it a few minutes later (**Website** workflow).
 - [ ] An installed copy of the previous version offers the update (Settings › Preferences ›
@@ -100,15 +99,16 @@ A workspace's database is migrated forward when a newer DevBrain opens it, and n
   leaving it untouched. It still opens workspaces the newer version never opened.
 - The updater never offers an older version (`allowDowngrade` is off), so this only arises when
   someone installs an old version by hand.
-- The release's notes say when it migrates: `scripts/release_notes.mjs` adds a "Before you
-  update" line to the draft when a migration was added since the last tag. Keep it when editing.
+- The release's notes say when it migrates (`git diff --stat v<last>..v<new> --
+src/main/db/migrations` shows whether it does): once a workspace is opened in it, an earlier
+  version can't open that workspace again.
 - A release that turns out to be broken is followed by a patch release, never withdrawn in favour
   of the one before it.
 
 ## Release notes
 
-The draft starts with what GitHub generates: the pull requests merged since the last tag, under
-the "Before you update" line when there is one. Before publishing, rewrite it in the words a user
+The draft starts with what GitHub generates: the pull requests merged since the last tag. Before
+publishing, rewrite it in the words a user
 would use, in the site's voice (`CLAUDE.md`, **Voice**): what is new, what changed, what was fixed,
 a few lines each, no pull request numbers. The website's changelog shows the notes as written.
 
@@ -119,11 +119,11 @@ electron-builder (`electron-builder.yml`) for the platform it runs on, into `rel
 publishes (`--publish never`). Each platform is built on its own OS: better-sqlite3 is a native
 module, and macOS signing and notarization need macOS.
 
-| Platform | Built on               | Output in `release/`                                                 |
-| -------- | ---------------------- | -------------------------------------------------------------------- |
-| macOS    | `macos-15` (arm64)     | `DevBrain-<version>-arm64.dmg`, `-x64.dmg`, and a `.zip` of each     |
-| Windows  | `windows-latest` (x64) | `DevBrain-Setup-<version>-x64.exe` (NSIS, one click, per user)       |
-| Linux    | `ubuntu-latest` (x64)  | `DevBrain-<version>-x86_64.AppImage`, `DevBrain-<version>-amd64.deb` |
+| Platform | Built on               | Output in `release/`                                             |
+| -------- | ---------------------- | ---------------------------------------------------------------- |
+| macOS    | `macos-15` (arm64)     | `DevBrain-<version>-arm64.dmg`, `-x64.dmg`, and a `.zip` of each |
+| Windows  | `windows-latest` (x64) | `DevBrain-Setup-<version>-x64.exe` (NSIS, one click, per user)   |
+| Linux    | `ubuntu-latest` (x64)  | `DevBrain-<version>-x86_64.AppImage`                             |
 
 Beside them: `latest.yml`, `latest-mac.yml`, `latest-linux.yml` (each platform's files, sizes and
 SHA-512, which installed copies read) and `.blockmap` files (so an update downloads only the
@@ -139,11 +139,10 @@ Choices, and what was weighed:
   download page; the updater picks the right one itself.
 - **Windows x64 only.** It runs on Windows on Arm under emulation. An arm64 build would be a third
   installer to sign, test and explain; add it when someone asks.
-- **Linux x64, as an AppImage and a `.deb`.** The AppImage runs anywhere and updates itself. The
-  `.deb` installs properly on Debian and Ubuntu (menu entry, icons), and keeps Chromium's sandbox
-  on Ubuntu 24.04 and later, where an AppImage loses it (below). No `.rpm` yet: Fedora users have
-  the AppImage. No arm64 yet: better-sqlite3 ships the binary, so it is a matter of adding
-  `arm64` to the Linux targets and an `ubuntu-24.04-arm` job.
+- **Linux x64, as an AppImage**, which runs on most distributions and updates itself. A `.deb`
+  would install properly on Debian and Ubuntu and keep Chromium's sandbox on Ubuntu 24.04 and
+  later (below), but it can't update itself without a password, so it is left until someone asks.
+  The same goes for an `.rpm` and for arm64.
 - **One click on Windows**, for one user: no administrator prompt and no pages to click through,
   and an update installs the same way, silently. An assisted installer would let a user pick the
   folder, at the cost of those.
@@ -176,8 +175,7 @@ ships: no dev tools menu (`isPackaged`), no `.env`, no dotenvx, no source maps.
 The AppImage starts through electron-builder's `AppRun`, which adds `--no-sandbox` when the system
 gives no unprivileged user namespaces (Ubuntu 24.04 and later restrict them with AppArmor), as
 Chromium's sandbox can't start there from an AppImage. The page is still sandboxed in Electron's
-sense (no Node in the page or the preload), without the OS sandbox around the renderer. The `.deb`
-installs `chrome-sandbox` setuid, and keeps it.
+sense (no Node in the page or the preload), without the OS sandbox around the renderer.
 
 ### Size
 
@@ -188,7 +186,6 @@ with. The Release workflow prints each installer's size in its summary.
 | What                            | Before   | After    |
 | ------------------------------- | -------- | -------- |
 | AppImage                        | 130.3 MB | 102.3 MB |
-| `.deb`                          | n/a      | 102.8 MB |
 | Windows installer               | n/a      | 106 MB   |
 | macOS disk image, Apple silicon | n/a      | 111 MB   |
 | macOS disk image, Intel         | n/a      | 114 MB   |
@@ -203,8 +200,7 @@ Where it went: `compression: maximum` (most of the installer's drop); English on
 55 locales (`electronLanguages`; the app's own text is English); the migrations without
 drizzle-kit's snapshots; the main bundle without dotenvx and what it pulls in, which only
 development uses (`loadDevelopmentEnv`), a saving of 2.2 MB that the updater then takes 0.5 MB
-of; no `.woff` copies of the fonts; no elevation helper in the
-per-user Windows installer.
+of; no `.woff` copies of the fonts.
 
 What is left is Electron: its binary, `resources.pak` and ICU data are 260 MB of the 289 MB
 installed, and nothing in the app's control short of another runtime. The renderer is one 3.1 MB
@@ -229,9 +225,8 @@ Automatically, in the Release workflow and locally:
 
 By hand, before publishing a draft, on at least the platform you use:
 
-- it installs: the disk image shows DevBrain, the arrow and Applications; the Windows installer
-  runs without an administrator prompt and starts DevBrain; the `.deb` adds a menu entry with the
-  icon;
+- it installs: the disk image shows DevBrain and Applications; the Windows installer runs without
+  an administrator prompt and starts DevBrain;
 - it opens without a Gatekeeper or SmartScreen warning (a signed release);
 - Help › Show Log File shows `main.log` in the platform's logs folder (`~/Library/Logs/DevBrain`,
   `%APPDATA%\DevBrain\logs`, `~/.config/DevBrain/logs`), starting with the version.
@@ -249,16 +244,12 @@ works the same way but costs hosting, and is worth it only if the releases ever 
 
 **What each platform does.**
 
-| Copy              | Finds an update                       | Installs it                                                  |
-| ----------------- | ------------------------------------- | ------------------------------------------------------------ |
-| macOS (dmg)       | `latest-mac.yml`, the zip of its arch | Squirrel.Mac swaps the app. Needs a **signed** app.          |
-| Windows (NSIS)    | `latest.yml`                          | runs the new installer silently, per user, no prompt         |
-| Linux AppImage    | `latest-linux.yml`                    | replaces its own file, wherever the user keeps it            |
-| Linux `.deb`      | `latest-linux.yml`                    | doesn't: it says a new version is out, and opens the website |
-| development build | never looks                           |                                                              |
-
-A `.deb` is installed by the system's package manager as root, which the app can't do without
-asking for a password; telling the user is the honest version (`updateMode`).
+| Copy              | Finds an update                       | Installs it                                          |
+| ----------------- | ------------------------------------- | ---------------------------------------------------- |
+| macOS (dmg)       | `latest-mac.yml`, the zip of its arch | Squirrel.Mac swaps the app. Needs a **signed** app.  |
+| Windows (NSIS)    | `latest.yml`                          | runs the new installer silently, per user, no prompt |
+| Linux AppImage    | `latest-linux.yml`                    | replaces its own file, wherever the user keeps it    |
+| development build | never looks                           |                                                      |
 
 **When it checks.** Ten seconds after startup, then every four hours while the app stays open
 (`UpdateService`), as long as **Update automatically** is on (Settings › Preferences, under All
@@ -297,8 +288,9 @@ download from GitHub's file servers. No account, no identifier: electron-updater
 AppImage, as `9.0.0` and `9.0.1`, both reading their updates from a server it starts on this
 machine; serves the newer; starts the older; and checks that it finds the update, downloads and
 verifies it, says so, and that **Restart to update** replaces the AppImage and starts `9.0.1` on
-the same DevBrain folder. Everything but the release host is as shipped. The Release workflow
-runs it on every release and dry run.
+the same DevBrain folder, and that quitting instead installs it without starting it. Everything
+but the release host is as shipped. A dry run of the Release workflow runs it; a release doesn't,
+as it drives the app's window and shouldn't hold up or fail a release.
 
 It doesn't cover macOS and Windows, which can only be tried with real, signed builds: publish a
 `1.0.0-beta.1` and a `1.0.0-beta.2` and update one from the other on each (**Before the first
@@ -326,9 +318,9 @@ put them in a GitHub **environment** with the owner as required reviewer if anyo
 ### macOS
 
 Developer ID signing and notarization: both are needed for Gatekeeper to open a downloaded app,
-and for the app to update itself. The app is built with the hardened runtime and one entitlement,
-`com.apple.security.cs.allow-jit` (`build/entitlements.mac.plist`), which V8 needs; it asks for no
-camera, microphone, location or Apple Events. A release **fails** without these secrets (set the
+and for the app to update itself. The app is built with the hardened runtime and
+electron-builder's default entitlements, which are broader than Electron strictly needs; narrow
+them once a signed build exists to try them on. A release **fails** without these secrets (set the
 repository variable `ALLOW_UNSIGNED_RELEASE` to `true` to release an unsigned beta anyway).
 
 | Secret                     | What it is                                                                                              |
@@ -359,39 +351,24 @@ an EV certificate no longer does.
 Certificates are issued only on hardware or cloud keys now, so a `.pfx` in a secret is no longer
 an option. The choices, as of December 2026:
 
-| Option                                                      | Cost                 | Notes                                                                                                                                                                                                                            |
-| ----------------------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Azure Artifact Signing** (was Trusted Signing)            | about $10 a month    | Signs in CI with no hardware. **Check eligibility first**: identity validation has been limited to organizations in the US and Canada with three years of history, with individual sign-up paused. The workflow is wired for it. |
-| **SignPath Foundation**                                     | free for open source | DevBrain's MIT licence qualifies. Signs from GitHub Actions; the publisher shown is "SignPath Foundation". Needs an application and their build conditions.                                                                      |
-| **Certum Open Source Code Signing**, in the cloud           | about €70 a year     | For an individual. Signs through their SimplySign app, which is awkward to run in CI.                                                                                                                                            |
-| **OV or EV certificate** on a cloud HSM (SSL.com, DigiCert) | $250 to $700 a year  | The conventional route, and the most expensive. EV needs a registered company.                                                                                                                                                   |
-| **Unsigned**                                                | free                 | Works. SmartScreen warns on every release, and updates aren't checked against a publisher.                                                                                                                                       |
+| Option                                                      | Cost                 | Notes                                                                                                                                                                                              |
+| ----------------------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Azure Artifact Signing** (was Trusted Signing)            | about $10 a month    | Signs in CI with no hardware. **Check eligibility first**: identity validation has been limited to organizations in the US and Canada with three years of history, with individual sign-up paused. |
+| **SignPath Foundation**                                     | free for open source | DevBrain's MIT licence qualifies. Signs from GitHub Actions; the publisher shown is "SignPath Foundation". Needs an application and their build conditions.                                        |
+| **Certum Open Source Code Signing**, in the cloud           | about €70 a year     | For an individual. Signs through their SimplySign app, which is awkward to run in CI.                                                                                                              |
+| **OV or EV certificate** on a cloud HSM (SSL.com, DigiCert) | $250 to $700 a year  | The conventional route, and the most expensive. EV needs a registered company.                                                                                                                     |
+| **Unsigned**                                                | free                 | Works. SmartScreen warns on every release, and updates aren't checked against a publisher.                                                                                                         |
 
 Recommendation: Azure Artifact Signing if the owner is eligible; otherwise apply to SignPath
 Foundation; release unsigned on Windows until one is in place rather than hold 1.0 for it.
 
-For Azure, the workflow reads:
-
-| Name                     | Kind     | What it is                                                               |
-| ------------------------ | -------- | ------------------------------------------------------------------------ |
-| `AZURE_TENANT_ID`        | secret   | The directory (tenant) of the app registration that signs                |
-| `AZURE_CLIENT_ID`        | secret   | That app registration's client id                                        |
-| `AZURE_CLIENT_SECRET`    | secret   | A client secret of it                                                    |
-| `AZURE_SIGNING_ENDPOINT` | variable | The account's region endpoint, e.g. `https://eus.codesigning.azure.net/` |
-| `AZURE_SIGNING_ACCOUNT`  | variable | The Artifact Signing account's name                                      |
-| `AZURE_SIGNING_PROFILE`  | variable | The certificate profile's name                                           |
-| `WINDOWS_PUBLISHER_NAME` | variable | The certificate's subject name, exactly, e.g. `Mitchell Mark-George`     |
-
-To get them: create an Artifact Signing account in the Azure portal, complete identity validation,
-and create a **Public Trust** certificate profile. Register an app in Microsoft Entra ID, give it
-the **Artifact Signing Certificate Profile Signer** role on the account, and create a client
-secret for it. Another provider means replacing the "Set up Windows signing" step
-(`win.signtoolOptions` for a certificate, SignPath's action for theirs).
+The workflow doesn't sign Windows yet: its "Note that Windows is unsigned" step is where the
+chosen provider's signing goes (`win.azureSignOptions` and its `AZURE_*` secrets for Azure,
+`win.signtoolOptions` for a certificate, SignPath's action for theirs).
 
 ### Linux
 
-Neither format is signed, by convention: an AppImage has no trusted signature scheme, and a `.deb`
-is trusted through its repository, which DevBrain doesn't have. Every release carries
+An AppImage isn't signed, by convention: it has no trusted signature scheme. Every release carries
 `SHA256SUMS.txt`, and the install docs say how to check a download against it.
 
 ## The other secrets
@@ -411,11 +388,9 @@ logomark, with Chromium, so nothing is made by hand:
 - `icon.icns` (macOS, 16 to 1024 px, on the macOS icon grid), `icon.ico` (Windows, 16 to 256 px)
   and `icon.png`;
 - `icons/<size>x<size>.png` (Linux, 16 to 512 px, installed under the icon theme);
-- `background.png` and `background@2x.png`: the disk image's window, 540 by 380, with an arrow
-  from DevBrain to Applications. Its surface is the middle neutral because Finder draws the icons'
-  names itself, black in light mode and white in dark, and both must read on it.
 
-The Windows installer is one click and has no pages, so its only artwork is the icon. What each
+The installers have no artwork of their own: the Windows one is one click with no pages, and the
+macOS disk image is electron-builder's default window. What each
 platform says about the app (name, copyright, description, category, keywords) is in
 `electron-builder.yml` and `package.json`.
 
@@ -429,16 +404,14 @@ update.
 **Only the owner can do:**
 
 1. **Apple.** Join the Developer Program, and add the five macOS secrets (**Signing**).
-2. **Windows.** Decide how to sign (**Signing**), and add its secrets and variables, or accept
-   unsigned for now.
+2. **Windows.** Ships unsigned for now. Decide how to sign (**Signing**) when it matters.
 3. **OAuth clients.** Add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `LINEAR_CLIENT_ID`.
 4. **Website.** Add `CLOUDFLARE_PAGES_DEPLOY_HOOK`.
 5. **Dry run** the Release workflow with the secrets in place, and check its summary says macOS
    was signed and notarized.
 6. **Try the updates that can't be tested without signed builds:** release `1.0.0-beta.1`, install
    it on a Mac and on Windows, release `1.0.0-beta.2`, and watch each update itself.
-7. **Look at the installers**: the disk image's window in light and dark mode, the Windows
-   installer, the `.deb`'s menu entry.
+7. **Look at the installers** once: the disk image and the Windows installer.
 8. Release `1.0.0`.
 
 **Not verified, and why:**
@@ -447,7 +420,6 @@ update.
 - **Updating on macOS and Windows**: Squirrel.Mac needs a signed app, and the Windows path needs
   two published installers. The service, its UI and the quit are the same code the Linux test
   exercises; the platform's own installer step is what is untested.
-- The **disk image's look**: built on the runner, never seen in Finder.
 - The app id (`dev.devbrainapp.app`) and name (`DevBrain`) name the app's data, keychain entry and
   installed identity on every platform. They can't change after a release without the OS treating
   the new version as another app.
