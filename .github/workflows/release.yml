@@ -15,6 +15,8 @@ name: Release
 on:
   push:
     tags: ['v*']
+    # TEMPORARY, for one dry run on the runners: removed in the next commit
+    branches: ['claude/release-engineering']
   workflow_dispatch:
 
 concurrency:
