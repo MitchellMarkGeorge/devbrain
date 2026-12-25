@@ -29,7 +29,7 @@ import {
   TaskPriority,
   TaskStatus,
 } from '@common/types';
-import { DEFAULT_CALENDAR_ID } from '@main/db/schema/constants';
+import { DEFAULT_CALENDAR_ID } from '@main/core/calendars/types';
 import { type ExternalEvent, type ExternalTask } from '@main/core/integrations/types';
 import { IntegrationAuthError } from '@main/core/shared/errors';
 import { FakeCipher } from '@main/core/tests/__mocks__/fake-cipher';

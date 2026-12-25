@@ -8,7 +8,7 @@ import { externalSources, integrations } from '@main/db/schema/integrations';
 import { withAllDayDates } from '../../events/model';
 import { EventService } from '../../events/service';
 import { CalendarService } from '../../calendars/service';
-import { DEFAULT_CALENDAR_ID } from '@main/db/schema/constants';
+import { DEFAULT_CALENDAR_ID } from '../../calendars/types';
 import {
   AuthType,
   type DateString,

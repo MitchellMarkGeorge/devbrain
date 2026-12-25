@@ -13,7 +13,7 @@ import { timing } from '../../events/timing';
 import { TaskService } from '../../tasks/service';
 import { ProjectService } from '../../projects/service';
 import { type DateString, TaskStatus } from '@common/types';
-import { DEFAULT_CALENDAR_ID } from '@main/db/schema/constants';
+import { DEFAULT_CALENDAR_ID } from '../../calendars/types';
 import { createDb } from '../utils';
 import { parseDateString } from '@common/dates';
 

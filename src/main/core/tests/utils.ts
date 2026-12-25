@@ -1,6 +1,6 @@
 import Database from 'better-sqlite3';
 import { BetterSQLite3Database, drizzle } from 'drizzle-orm/better-sqlite3';
-import { runMigrations } from '@main/core/workspace/migrate';
+import { runMigrations } from '@main/db/migrate';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

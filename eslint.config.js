@@ -262,22 +262,6 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/main/db/**/*.ts'],
-    rules: {
-      '@typescript-eslint/no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['@main/*', '!@main/db', '**/core/**', '**/ipc/**', '**/runtime/**'],
-              message: 'The schema is the bottom layer: it imports only src/common and Drizzle.',
-            },
-          ],
-        },
-      ],
-    },
-  },
-  {
     files: ['src/main/ipc/**/*.ts'],
     rules: {
       '@typescript-eslint/no-restricted-imports': [

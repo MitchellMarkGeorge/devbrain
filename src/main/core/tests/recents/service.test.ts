@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import { BetterSQLite3Database, drizzle } from 'drizzle-orm/better-sqlite3';
-import { runMigrations } from '@main/core/workspace/migrate';
+import { runMigrations } from '@main/db/migrate';
 import { EventId, TaskId } from '@common/ids';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
 import { createDb, MIGRATIONS_PATH } from '../utils';

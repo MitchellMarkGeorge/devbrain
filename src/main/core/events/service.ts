@@ -1,6 +1,5 @@
 import { CalendarId, EventId, NoteId, TaskId } from '@common/ids';
 import { calendars } from '@main/db/schema/calendars';
-import { DEFAULT_CALENDAR_ID } from '@main/db/schema/constants';
 import { eventExceptions, events } from '@main/db/schema/events';
 import { and, eq, inArray, isNull, not, or } from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
@@ -30,6 +29,7 @@ import {
 } from './recurrence';
 import { assertNotSynced, assertRowEditable, hasLinkInState } from '../integrations/refs';
 import { localTimeZone } from '../shared/dates';
+import { DEFAULT_CALENDAR_ID } from '../calendars/types';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { withMeetings } from './meetings';
 import { meetingRange } from '@common/occurrences';
