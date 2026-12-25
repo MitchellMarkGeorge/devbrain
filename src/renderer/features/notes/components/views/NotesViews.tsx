@@ -70,7 +70,7 @@ function NotesCards({ resolved, search, onClearFilters, onNewNote }: NotesViewPr
   const open = (note: { id: string }) => openEntity({ id: note.id });
 
   if (query.isPending) return <NotesLoading view="card" />;
-  if (query.isError) return <NotesErrorState onRetry={() => query.refetch()} />;
+  if (query.isLoadingError) return <NotesErrorState onRetry={() => query.refetch()} />;
   if (notes.length === 0)
     return (
       <NotesEmptyState
@@ -110,7 +110,7 @@ function NotesCards({ resolved, search, onClearFilters, onNewNote }: NotesViewPr
 function NotesList({ resolved, search, onClearFilters, onNewNote }: NotesViewProps) {
   const { query, notes, more } = useNotePages(resolved);
   if (query.isPending) return <NotesLoading view="list" />;
-  if (query.isError) return <NotesErrorState onRetry={() => query.refetch()} />;
+  if (query.isLoadingError) return <NotesErrorState onRetry={() => query.refetch()} />;
   if (notes.length === 0)
     return (
       <NotesEmptyState

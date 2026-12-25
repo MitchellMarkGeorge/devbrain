@@ -87,7 +87,7 @@ export const calloutMarkdown: MarkdownRule = {
         type: 'callout',
         raw: consumed + (rest.startsWith('\n') ? '\n' : ''),
         kind: marker[1].toLowerCase(),
-        tokens: lexer.blockTokens(body.join('\n')),
+        tokens: lexer.blockTokens(body.join('\n'), true),
       };
     },
   },

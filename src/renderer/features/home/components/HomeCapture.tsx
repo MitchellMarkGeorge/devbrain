@@ -59,9 +59,10 @@ export function HomeCapture({ firstRun }: { firstRun: boolean }) {
     () =>
       parseCapture(text, {
         today: now,
+        now: minute,
         times: kind === 'event',
       }),
-    [text, now, kind],
+    [text, now, minute, kind],
   );
 
   const projectId = picked.project?.id ?? null;

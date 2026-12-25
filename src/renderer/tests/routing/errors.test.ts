@@ -80,6 +80,25 @@ describe('errors', () => {
     },
   );
 
+  it('says a note’s text couldn’t be loaded where it would be, the note’s page as it was', async () => {
+    const main = mainWithData();
+    main.routes.set('notes.readContent', () => {
+      throw FakeMain.error('internal', 'ENOENT: no such file');
+    });
+    const app = startApp(main, { url: `/app/${WORK}/notes/nte_pkce` });
+    await eventually(() =>
+      expect(loadError()?.textContent).toContain('This note’s text couldn’t be loaded'),
+    );
+    // its title and the rest of its page are drawn
+    expect(app.text()).toContain('PKCE design notes');
+    main.routes.delete('notes.readContent');
+    click(byText(loadError()!, 'button', 'Retry'));
+    await eventually(() => expect(loadError()).toBeNull());
+    await eventually(() =>
+      expect(app.container.querySelector('[role="textbox"][aria-label="Note"]')).not.toBeNull(),
+    );
+  });
+
   it('shows a sheet’s own error with Retry when its item can’t be read, the page behind it as it was', async () => {
     const main = mainWithData();
     main.routes.set('tasks.get', () => {
@@ -157,6 +176,29 @@ describe('errors', () => {
     click(byText(loadError()!, 'button', 'Retry'));
     await eventually(() => expect(loadError()).toBeNull());
     await eventually(() => expect(app.text()).toContain('Work'));
+  });
+
+  it.each([
+    ['/tasks?view=list', 'tasks.tree', 'Implement PKCE flow'],
+    ['/tasks?view=group&group_by=status', 'tasks.tree', 'Implement PKCE flow'],
+    ['/tasks?view=board', 'tasks.list', 'Implement PKCE flow'],
+    ['/notes', 'notes.list', 'PKCE design notes'],
+    ['/projects?view=list', 'projects.list', 'Auth Revamp'],
+  ])('keeps %s’s rows when a later read of them fails', async (path, read, row) => {
+    const main = mainWithData();
+    const app = startApp(main, { url: `/app/${WORK}${path}` });
+    await eventually(() => expect(app.text()).toContain(row));
+    main.routes.set(read, () => {
+      throw FakeMain.error('internal', 'The database is locked');
+    });
+    // a change core reports reads the list again, and that read fails
+    const before = main.callsTo(read).length;
+    await queryInvalidator.onChanged(['task', 'note', 'project']);
+    await eventually(() => expect(main.callsTo(read).length).toBeGreaterThan(before));
+    // drawn again with the failed read
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(loadError()).toBeNull();
+    expect(app.text()).toContain(row);
   });
 
   it('keeps a detail page’s content when a later read of its item fails', async () => {

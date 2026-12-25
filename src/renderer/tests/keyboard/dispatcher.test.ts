@@ -128,6 +128,18 @@ describe('sequences', () => {
     expect(other.calls).toHaveLength(1);
   });
 
+  it('leaves a key typed into a field its own, though a sequence was waiting', () => {
+    const { registry, dispatcher } = start(map);
+    registry.register([recorder('nav.tasks').command]);
+    press(document.body, 'g');
+    // a click in a field before the sequence timed out: its first character is typed
+    const field = document.createElement('input');
+    document.body.appendChild(field);
+    expect(press(field, 'x').defaultPrevented).toBe(false);
+    expect(dispatcher.getState().pending).toEqual([]);
+    field.remove();
+  });
+
   it('times out after a second', () => {
     vi.useFakeTimers();
     const { registry, dispatcher } = start(map);
@@ -517,6 +529,20 @@ describe('typing targets', () => {
     expect(press(field, 'c').defaultPrevented).toBe(false);
     expect(newTask.calls).toHaveLength(0);
     press(field, 'k', { meta: true });
+    expect(search.calls).toHaveLength(1);
+  });
+
+  it.each(['menu', 'listbox'])('leaves an open %s its letters, to jump to an item', (role) => {
+    const { newTask, search } = mount();
+    const popup = document.createElement('div');
+    popup.setAttribute('role', role);
+    const item = document.createElement('div');
+    item.tabIndex = -1;
+    popup.appendChild(item);
+    document.body.appendChild(popup);
+    expect(press(item, 'c').defaultPrevented).toBe(false);
+    expect(newTask.calls).toHaveLength(0);
+    press(item, 'k', { meta: true });
     expect(search.calls).toHaveLength(1);
   });
 

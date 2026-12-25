@@ -148,6 +148,16 @@
     color: var(--muted-foreground);
     font: var(--font-weight-normal) var(--text-xs) / var(--text-xs-leading) var(--font-sans);
   }
+  /* a name is as long as its item's: three lines of it at most, broken anywhere (a title with no
+     space in it), or a long one fills the window's height with the toast */
+  .title,
+  .description {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
   .description:empty {
     display: none;
   }

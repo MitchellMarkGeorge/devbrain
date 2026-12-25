@@ -29,6 +29,7 @@ import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { comingTitle, type HomeSectionChoice, type SetupStep } from '../lib/summary';
 import { useCreateProject } from '@renderer/features/projects/hooks/use-create-project';
 import { HomeTaskList } from './HomeTaskList';
+import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 
 type Section<K> = Extract<NonNullable<HomeSectionChoice>, { kind: K }>;
 
@@ -70,7 +71,12 @@ function MeetingsSection({ section }: { section: Section<'meetings'> }) {
   const goTo = useGoTo();
   const openEntity = useOpenEntity();
   // through main, which checks the link (docs/security/untrusted-content.md)
-  const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
+  // a meeting link that can't be opened says so, as the sidebar's Join does, rather than doing
+  // nothing
+  const { mutate: openUrl } = useMutation({
+    ...trpc.workspace.openUrl.mutationOptions(),
+    onError: useMutationErrorToast('Couldn’t open the meeting link'),
+  });
   // time scheduled for tasks is on the day beside the meetings: the section is then the schedule
   const mixed = section.rows.some(({ meeting }) => 'block' in meeting);
   return (

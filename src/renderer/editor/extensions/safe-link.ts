@@ -122,7 +122,10 @@ export const safeLinkMarkdown: MarkdownRule = {
       return text;
     }
     const target = destination(href);
-    return title ? `[${text}](${target} "${title}")` : `[${text}](${target})`;
+    // a `"` or `\` in the title is escaped, or it ended the title and the link read back as text
+    return title
+      ? `[${text}](${target} "${title.replace(/[\\"]/g, '\\$&')}")`
+      : `[${text}](${target})`;
   },
 };
 
@@ -139,7 +142,7 @@ function bracketsPair(text: string): boolean {
 
 // An address as `[text](…)` holds it: between `<` and `>` when it has a space or a bracket that
 // doesn't pair up, which would end it early.
-function destination(href: string): string {
+export function destination(href: string): string {
   const needsBrackets = /[ \t]/.test(href) || !bracketsPair(href);
   return needsBrackets && !/[<>\n]/.test(href) ? `<${href}>` : href;
 }

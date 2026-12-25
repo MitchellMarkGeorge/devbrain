@@ -293,7 +293,7 @@ export function TasksGroups({
   if (grouped.priming) {
     return <TasksLoading grouped />;
   }
-  if (resolved.groupBy === 'project' && projects.isError) {
+  if (resolved.groupBy === 'project' && projects.isLoadingError) {
     return <TasksErrorState onRetry={() => projects.refetch()} />;
   }
   // no groups at all is empty too: grouped by project, core found no project with a task for

@@ -117,6 +117,10 @@ export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksB
     now,
   );
   const sort = taskSortOf(resolved);
+  // On the Focus page a task added to a column must be in the period to show there: due today,
+  // as one added under a heading of its list is (`groupDefs`). With the default due date set to
+  // none it was created and never appeared.
+  const focusDefaults = resolved.scope === 'focus' ? { dueDate: now } : {};
 
   // the four, always called in the same order (hooks can't vary in number)
   const all = [
@@ -201,7 +205,7 @@ export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksB
   if (columns.length > 0 && columns.every((column) => column.query.isPending)) {
     return <TasksBoardLoading columns={columns.length} />;
   }
-  if (columns.some((column) => column.query.isError)) {
+  if (columns.some((column) => column.query.isLoadingError)) {
     return <TasksErrorState onRetry={() => columns.forEach((column) => column.query.refetch())} />;
   }
   if (columns.every((column) => !column.query.isPending && column.tasks.length === 0)) {
@@ -259,7 +263,9 @@ export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksB
                   {status !== TaskStatus.COMPLETED && status !== TaskStatus.CANCELLED && (
                     <DropdownMenuItem
                       icon={Add}
-                      onClick={() => createTask({ defaults: { status, projectId } })}
+                      onClick={() =>
+                        createTask({ defaults: { status, projectId, ...focusDefaults } })
+                      }
                     >
                       Add task
                     </DropdownMenuItem>
@@ -292,7 +298,7 @@ export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksB
                 else columnHandles.current.delete(status);
               }}
               add={status !== TaskStatus.COMPLETED && status !== TaskStatus.CANCELLED}
-              onAdd={() => createTask({ defaults: { status, projectId } })}
+              onAdd={() => createTask({ defaults: { status, projectId, ...focusDefaults } })}
               onOpen={(task) => onOpen(task.id as TaskId)}
               onDueDateChange={(task, date) => {
                 const full = byId.get(task.id);
@@ -319,7 +325,10 @@ export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksB
                         {...card}
                         selected={selectedIds.includes(task.id)}
                         open={task.id === openId}
-                        selecting={selectedIds.length > 0}
+                        // of the cards drawn: a selected card that left (completed from the
+                        // selection bar in the Open view) no longer counts, or every card kept
+                        // its checkbox out with nothing selected and no bar to clear it
+                        selecting={selectedTasks.length > 0}
                         onSelect={(shift) => range.toggle(task.id, shift)}
                         showProject={showProjectPill}
                         onOpenEntity={openEntity}

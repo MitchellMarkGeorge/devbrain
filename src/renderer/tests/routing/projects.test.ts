@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { TaskId, WorkspaceId } from '@common/ids';
-import { LinkState, ProjectStatus, Provider, TaskPriority, TaskStatus } from '@common/types';
+import {
+  LinkState,
+  ProjectStatus,
+  Provider,
+  TaskPriority,
+  TaskStatus,
+  type DateString,
+} from '@common/types';
 import { FakeMain, workspace } from './fake-main';
 import { fakeNote, fakeProject, fakeTask, FakeTasks } from './fake-tasks';
 import {
@@ -393,6 +400,29 @@ describe('a project’s page', () => {
     // the 2 open tasks of the store and the 25 added: 27, though the list read 20
     await eventually(() => expect(heading()?.textContent).toContain('27'));
     expect(heading()!.querySelectorAll('[data-task-id]')).toHaveLength(3);
+  });
+
+  it('leads Up next with a task in progress however many are due before it', async () => {
+    const tasks = store();
+    for (let i = 0; i < 25; i++) {
+      tasks.tasks.push(
+        fakeTask(`tsk_due${i}`, `Due soon ${i}`, {
+          projectId: auth.id,
+          dueDate: '2026-01-02' as DateString,
+        }),
+      );
+    }
+    // in progress, with no due date: after every dated task, past the twenty the section reads
+    tasks.tasks.push(
+      fakeTask('tsk_doing', 'Being done', { projectId: auth.id, status: TaskStatus.IN_PROGRESS }),
+    );
+    const { app } = open(`/projects/${auth.id}`, tasks);
+    const rows = () =>
+      [...app.container.querySelectorAll('section')]
+        .find((each) => each.querySelector('h2')?.textContent === 'Up next')
+        ?.querySelectorAll('[data-task-id]');
+    await eventually(() => expect(rows()).toHaveLength(3));
+    expect([...rows()!].map((row) => row.getAttribute('data-task-id'))).toContain('tsk_doing');
   });
 
   it('leaves out a section with nothing in it', async () => {

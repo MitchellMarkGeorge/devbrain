@@ -103,6 +103,9 @@ export const TaskComposer = forwardRef<HTMLDivElement, TaskComposerProps>(functi
 
   // its keys stay its own: ↵ never submits a form around it, nor Esc closes a dialog
   function onKeyDown(event: KeyboardEvent<HTMLElement>, enterSubmits: boolean) {
+    // a key an input method takes (the ↵ that accepts a conversion, the Esc that drops one) is
+    // its own: it neither adds the task nor closes the composer
+    if (event.nativeEvent.isComposing) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();

@@ -160,8 +160,16 @@ export const blockRules: Record<string, MarkdownRule> = {
 
   blockquote: {
     name: 'blockquote',
-    parse: (token, helpers) =>
-      helpers.createNode('blockquote', undefined, helpers.parseBlockChildren(token.tokens || [])),
+    parse: (token, helpers) => {
+      // a quote of `>` lines alone holds an empty paragraph, as the editor's empty quote does:
+      // with no block in it there is nowhere to put the caret, and the schema refuses it
+      const children = helpers.parseBlockChildren(token.tokens || []);
+      return helpers.createNode(
+        'blockquote',
+        undefined,
+        children.length > 0 ? children : [helpers.createNode('paragraph', undefined, [])],
+      );
+    },
     render: (node, h) => {
       if (!node.content) return '';
       return node.content
@@ -236,7 +244,10 @@ export const blockRules: Record<string, MarkdownRule> = {
       // a break with nothing on its line before it (the paragraph's first, or one straight after
       // another) is a tag: spaces or a backslash alone on a line would end the paragraph
       const previous = context.previousNode;
-      if (!previous || previous.type === 'hardBreak') return `${tag ?? '<br>'}\n`;
+      // The paragraph's first: the tag with its text straight after it. On a line of its own it
+      // would start an HTML block, and the paragraph came back as its source, no longer text.
+      if (!previous) return tag ?? '<br>';
+      if (previous.type === 'hardBreak') return `${tag ?? '<br>'}\n`;
       if (markup === '\\') return '\\\n';
       return tag ?? '  \n';
     },

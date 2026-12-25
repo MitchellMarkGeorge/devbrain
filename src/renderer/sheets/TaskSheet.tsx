@@ -187,7 +187,9 @@ export function ScheduledTimeSheet({ blockId, sheet }: ScheduledTimeSheetProps) 
         showError(error);
       });
   };
-  if (query.data) {
+  // not once the time is gone (its card's Unschedule, an undo), which a later read says while the
+  // query still holds the time it last read
+  if (query.data && !(query.isError && ipcErrorCode(query.error) === 'not_found')) {
     return (
       <TaskSheet
         taskId={query.data.taskId}
@@ -312,7 +314,15 @@ function TaskSheetBody({
         <TaskProperties key={`properties:${task.id}`} {...properties} compactDates />
         {/* edited in place, as on the task page */}
         <TaskDescription key={task.id} task={task} className={styles.description} />
-        <TaskSubtasksSection task={task} quiet={!trashed} sheet onOpenTask={(id) => open({ id })} />
+        {/* keyed like the rest: a subtask opened in this sheet must not list its parent's
+            subtasks (the section keeps what it last read) while its own load */}
+        <TaskSubtasksSection
+          key={`subtasks:${task.id}`}
+          task={task}
+          quiet={!trashed}
+          sheet
+          onOpenTask={(id) => open({ id })}
+        />
       </Inert>
     </>
   );

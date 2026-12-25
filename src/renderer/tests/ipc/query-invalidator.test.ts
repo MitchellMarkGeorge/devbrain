@@ -95,6 +95,16 @@ describe('onChanged', () => {
     expect(count('recents.list')).toBe(3);
   });
 
+  it('refetches the favourites and the recents when a calendar changes: an event’s row has its colour', async () => {
+    await Promise.all(['favorites.list', 'recents.list', 'app.version'].map((path) => query(path)));
+
+    await queryInvalidator.onChanged(['calendar']);
+
+    expect(count('favorites.list')).toBe(2);
+    expect(count('recents.list')).toBe(2);
+    expect(count('app.version')).toBe(1);
+  });
+
   it('refetches only what mentions an item when a save changes its links, and it when a source changes', async () => {
     await Promise.all(['mentions.list', 'notes.list', 'tasks.list'].map((path) => query(path)));
 

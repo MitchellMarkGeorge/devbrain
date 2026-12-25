@@ -401,6 +401,25 @@ describe('RichTextEditor', () => {
     expect(editor.getMarkdown()).toBe('- [ ] Call Ana about the launch');
   });
 
+  it('leaves the "@" menu closed when the caret is put after an "@" already in the text', async () => {
+    const searchEntities = vi.fn(async () => []);
+    render({ initialValue: 'cc @maria about the budget\n\nsecond', searchEntities });
+    await act(async () => {
+      // a click at the end of the line, then the arrow keys along it
+      editor.chain().focus().setTextSelection(27).run();
+      editor.commands.setTextSelection(20);
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    });
+    expect(searchEntities).not.toHaveBeenCalled();
+    expect(document.querySelector('[aria-label="Mention"]')).toBeNull();
+    // typed there, it opens
+    await act(async () => {
+      editor.chain().focus().setTextSelection(27).insertContent(' @bud').run();
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    });
+    expect(searchEntities).toHaveBeenLastCalledWith('bud', ['task', 'note', 'event']);
+  });
+
   it('searches tasks, notes and events on "@" and inserts the pick as an entity link', async () => {
     const searchEntities = vi.fn(async () => [
       { type: 'task' as const, id: 'tsk_1', title: 'Fix login', status: TaskStatus.IN_PROGRESS },
@@ -800,6 +819,27 @@ describe('RichTextEditor', () => {
     });
     expect(editor.storage.editorHost.linkEditing).toBe(false);
     expect(document.querySelector('[aria-label="Link address"]')).toBeNull();
+  });
+
+  it('closes the link editor alone on Escape in its field, leaving the dialog around the editor open', async () => {
+    render({ initialValue: 'Some text to link' });
+    const heard = vi.fn();
+    document.addEventListener('keydown', heard);
+    await act(async () => {
+      editor.chain().focus().setTextSelection({ from: 6, to: 10 }).run();
+      await vi.waitFor(() => expect(editor.isFocused).toBe(true));
+      setLinkEditing(editor, true);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    const field = document.querySelector<HTMLInputElement>('[aria-label="Link address"]')!;
+    await act(async () => {
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    document.removeEventListener('keydown', heard);
+    expect(editor.storage.editorHost.linkEditing).toBe(false);
+    // Base UI's dialogs and sheets listen for Escape on the document
+    expect(heard).not.toHaveBeenCalled();
   });
 });
 

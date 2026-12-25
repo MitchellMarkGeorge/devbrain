@@ -44,7 +44,12 @@ import type { StatusFilter, TasksSearch } from '@renderer/features/tasks/api/sea
 import { isSynced } from '@renderer/features/tasks/api/queries';
 import { DatePill } from '@renderer/features/tasks/components/menus/pickers';
 import { DatesPopover } from '@renderer/features/tasks/components/detail/TaskDatesPicker';
-import { overviewNotesQuery, upNextCountQuery, upNextQuery } from '../../api/queries';
+import {
+  overviewNotesQuery,
+  upNextCountQuery,
+  upNextInProgressQuery,
+  upNextQuery,
+} from '../../api/queries';
 import { projectRoute } from '../../api/route-api';
 import { ProjectColourTile } from '../colour';
 import { ProjectStatusPill } from '../ProjectStatusPill';
@@ -547,8 +552,10 @@ function useProjectSections(project: Project) {
   const notes = useQuery(overviewNotesQuery(project.id)).data?.items ?? [];
   const mentions = useQuery(mentionsQuery(project.id)).data ?? [];
   // in progress first, then the rest, each soonest due first as core sent them: three at most
+  const inProgress = useQuery({ ...upNextInProgressQuery(project.id), enabled: !trashed }).data
+    ?.items;
   const next = [
-    ...upNext.filter((task) => task.status === TaskStatus.IN_PROGRESS),
+    ...(inProgress ?? upNext.filter((task) => task.status === TaskStatus.IN_PROGRESS)),
     ...upNext.filter((task) => task.status !== TaskStatus.IN_PROGRESS),
   ].slice(0, 3);
   return {

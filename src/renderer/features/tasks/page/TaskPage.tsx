@@ -146,8 +146,11 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
     return navigate({ to: '/app/$workspaceId/tasks', params: { workspaceId }, replace: true });
   }
 
+  // To Tasks, in this entry's place, as a project's page does. Going back instead can show the
+  // task again, now in the trash: a sheet shown and closed beside the page are entries of the page.
   async function trash() {
-    if (await actions.trash([task])) await leave();
+    if (!(await actions.trash([task]))) return;
+    await navigate({ to: '/app/$workspaceId/tasks', params: { workspaceId }, replace: true });
   }
 
   // one sync moved to the trash comes back detached, after asking

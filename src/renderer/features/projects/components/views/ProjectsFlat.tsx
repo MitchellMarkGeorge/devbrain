@@ -40,7 +40,7 @@ export function ProjectsFlat({ resolved, filtered, onClearFilters }: ProjectsFla
   };
 
   if (query.isPending) return <ProjectsLoading />;
-  if (query.isError) return <ProjectsErrorState onRetry={() => query.refetch()} />;
+  if (query.isLoadingError) return <ProjectsErrorState onRetry={() => query.refetch()} />;
   if (projects.length === 0) {
     return (
       <ProjectsEmptyState
