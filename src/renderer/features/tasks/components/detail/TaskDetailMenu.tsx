@@ -80,7 +80,7 @@ export interface TaskDetailMenuProps {
   onAdd: (property: Exclude<AddingProperty, null>) => void;
   onTrash: () => void;
   /**
-   * Add to favorites (or Remove from favorites), first: the task's sheet, whose header has no star.
+   * Favorite (or Unfavorite), first: the task's sheet, whose header has no star.
    * A page leaves it out, its star being in the title bar.
    */
   favorite?: { value: boolean; onChange: (favorite: boolean) => void };
@@ -197,7 +197,7 @@ export function TaskDetailMenu({
       {favorite && (
         <>
           <DropdownMenuItem icon={Favorite} onClick={() => favorite.onChange(!favorite.value)}>
-            {favorite.value ? 'Remove from favorites' : 'Add to favorites'}
+            {favorite.value ? 'Unfavorite' : 'Favorite'}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
         </>

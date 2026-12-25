@@ -133,7 +133,7 @@ export function useIntegrationFlows(): IntegrationFlows {
           : integration
             ? `Couldn't reconnect ${name}`
             : `Couldn't connect ${name}`;
-        const tryAgain = { label: 'Try again', onClick: () => void signInTo(provider, options) };
+        const tryAgain = { label: 'Retry', onClick: () => void signInTo(provider, options) };
         if (code === 'integration_scope_missing') {
           // a permission was unticked on Google's page; core stored nothing
           toast({

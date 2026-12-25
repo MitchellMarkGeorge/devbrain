@@ -242,7 +242,7 @@ function TaskHead({
 }) {
   const { formatDue } = useFormat();
   if (failed && !task) {
-    return <LoadError title="Couldn't load the task" onRetry={onRetry} placement="inline" />;
+    return <LoadError title="This task couldn't be loaded" onRetry={onRetry} placement="inline" />;
   }
   const provider = task?.external && providerOf(task.external);
   return (
@@ -309,7 +309,7 @@ function ScheduledTimes({
       </h3>
       {failed && blocks === undefined && (
         <LoadError
-          title="Couldn't load the times"
+          title="Times couldn't be loaded"
           onRetry={onRetry}
           retrying={retrying}
           placement="inline"

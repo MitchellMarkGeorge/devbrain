@@ -124,7 +124,7 @@ export const Toggle: Story = {
     return (
       <IconButton
         icon={<Favorite size={16} fill={on ? 'currentColor' : 'none'} />}
-        label={on ? 'Remove from favorites' : 'Add to favorites'}
+        label={on ? 'Unfavorite' : 'Favorite'}
         tone="muted"
         aria-pressed={on}
         onClick={() => setOn(!on)}

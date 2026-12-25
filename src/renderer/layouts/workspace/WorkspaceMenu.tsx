@@ -17,7 +17,7 @@ import { workspacePagesOptions } from '@renderer/features/workspaces/api/queries
  *
  * The button names the open workspace (`useOpenWorkspace`), which the route has read before any
  * page draws, never from the list: the list is paged, and the open one may not be on the
- * pages loaded. The menu shows the list's first page (the route primes it) and "Show more…" for
+ * pages loaded. The menu shows the list's first page (the route primes it) and "Show more" for
  * the next.
  */
 export function WorkspaceMenu() {

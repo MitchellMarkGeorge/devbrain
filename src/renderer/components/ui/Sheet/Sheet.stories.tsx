@@ -190,7 +190,7 @@ export const LongTitle: Story = {
 
 /**
  * The header's `actions`: the item's "…" menu between its name and "open as page", the page's own
- * menu with Add to favorites first.
+ * menu with Favorite first.
  */
 export const HeaderActions: Story = {
   name: "Header – the item's “…” menu",
@@ -204,7 +204,7 @@ export const HeaderActions: Story = {
               render={<IconButton tone="muted" icon={More} label="More actions" />}
             />
             <DropdownMenuContent align="end">
-              <DropdownMenuItem icon={Favorite}>Add to favorites</DropdownMenuItem>
+              <DropdownMenuItem icon={Favorite}>Favorite</DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem icon={Delete} variant="destructive">
                 Move to trash

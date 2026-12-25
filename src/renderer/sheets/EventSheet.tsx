@@ -570,7 +570,7 @@ function EventSheetBody({
         }
         onOpenTask={(id) => sheet.show(id)}
       />
-      {/* in the header: "…" (Add to favorites; Delete event, for one that can be deleted) and,
+      {/* in the header: "…" (Favorite; Delete event, for one that can be deleted) and,
           for a synced event, Open in Google Calendar */}
       {actionsSlot &&
         createPortal(
@@ -588,7 +588,7 @@ function EventSheetBody({
                 icon={Favorite}
                 onClick={() => actions.setFavorite(event, event.favoritedAt === null)}
               >
-                {event.favoritedAt === null ? 'Add to favorites' : 'Remove from favorites'}
+                {event.favoritedAt === null ? 'Favorite' : 'Unfavorite'}
               </DropdownMenuItem>
               {!readOnly && (
                 <>

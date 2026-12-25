@@ -359,7 +359,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
                 placement="inline"
                 className={styles.empty}
                 icon={Failed}
-                title="Search failed"
+                title="Results couldn't be loaded"
                 description="Something went wrong searching this workspace."
                 data-testid="search-error"
                 action={

@@ -723,7 +723,7 @@ describe("the board's task sheet", () => {
     const { main } = board(`/app/${WORK}/tasks?view=board&sheet=tsk_plan`);
     await eventually(() => expect(title()).toBe('Plan the launch'));
     more();
-    click(await menuItem('Add to favorites'));
+    click(await menuItem('Favorite'));
     await eventually(() =>
       expect(main.callsTo('tasks.setFavorite').map((call) => call.input)).toEqual([
         { id: 'tsk_plan', favorite: true },

@@ -401,7 +401,7 @@ describe('⌘K search', () => {
     });
     type('pkce');
     const error = () => dialog()?.querySelector<HTMLElement>('[data-testid="search-error"]');
-    await eventually(() => expect(error()?.textContent).toContain('Search failed'));
+    await eventually(() => expect(error()?.textContent).toContain("Results couldn't be loaded"));
     expect(dialog()?.textContent).not.toContain('No results');
     // not Recent or Go to either, as if nothing had been typed
     expect(optionTexts()).toEqual([]);

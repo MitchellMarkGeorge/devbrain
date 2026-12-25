@@ -427,7 +427,7 @@ describe("an integration's page", () => {
         'That sign-in was for another account. Sign in as Mitchell George, Acme.',
       ),
     );
-    click(byText(document.body, 'button', 'Try again'));
+    click(byText(document.body, 'button', 'Retry'));
     await eventually(() => expect(attempts).toBe(2));
   });
 
@@ -504,7 +504,7 @@ describe("an integration's page", () => {
     // nothing was connected
     expect(account('int_google')).toBeUndefined();
 
-    click(byText(document.body, 'button', 'Try again'));
+    click(byText(document.body, 'button', 'Retry'));
     await eventually(() => expect(main.callsTo('integrations.connect')).toHaveLength(2));
     expect(main.callsTo('integrations.connect')[1].input).toEqual({
       auth: 'oauth',

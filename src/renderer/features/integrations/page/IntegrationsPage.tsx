@@ -210,7 +210,7 @@ function IntegrationsIndex({ integrations }: { integrations: Integration[] }) {
           <Input
             icon={Search}
             aria-label="Search integrations"
-            placeholder="Search integrations"
+            placeholder="Search integrations…"
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}
           />
@@ -258,7 +258,11 @@ export function IntegrationsLoading() {
           ]}
         />
         <div className={styles.search}>
-          <Input icon={Search} aria-label="Search integrations" placeholder="Search integrations" />
+          <Input
+            icon={Search}
+            aria-label="Search integrations"
+            placeholder="Search integrations…"
+          />
         </div>
       </Inert>
       <div aria-busy data-testid="integrations-loading" className={styles.pending}>

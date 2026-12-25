@@ -97,7 +97,7 @@ export const CreateDialogDescription = forwardRef<
   {
     label = 'Description',
     initialValue = '',
-    placeholder = 'Add description…',
+    placeholder = 'Add a description…',
     className,
     ...props
   },

@@ -46,7 +46,7 @@
     cursor: not-allowed;
   }
 
-  /* a quiet field with no box: a create dialog's description, a page's "Add description…" */
+  /* a quiet field with no box: a create dialog's description, a page's "Add a description…" */
   .ghost,
   .ghost:hover,
   .ghost:focus {

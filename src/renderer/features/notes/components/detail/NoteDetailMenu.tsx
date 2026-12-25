@@ -11,7 +11,7 @@ import type { NoteActions } from '../../hooks/use-note-actions';
 /**
  * The note page's "…" menu (Figma `7527:51820`): Link to ›, Change project ›, Duplicate (⌘D,
  * then opens the copy), Show in Finder (named for the platform), Copy as Markdown, Move to trash (⌘⌫).
- * A note's sheet adds Add to favorites first (its header has no star), and leaves ⌘D and ⌘⌫ to the
+ * A note's sheet adds Favorite first (its header has no star), and leaves ⌘D and ⌘⌫ to the
  * page beside it (`pageKeys={false}`).
  */
 export function NoteDetailMenu({
@@ -24,7 +24,7 @@ export function NoteDetailMenu({
   note: Note;
   actions: NoteActions;
   onTrash: () => void;
-  /** Add to favorites (or Remove from favorites), first: a sheet's, whose header has no star */
+  /** Favorite (or Unfavorite), first: a sheet's, whose header has no star */
   favorite?: boolean;
   /** ⌘D duplicates the note and ⌘⌫ trashes it: the page's; a sheet's menu shows and binds no keys */
   pageKeys?: boolean;
@@ -55,7 +55,7 @@ export function NoteDetailMenu({
             icon={Favorite}
             onClick={() => actions.setFavorite([note], note.favoritedAt === null)}
           >
-            {note.favoritedAt === null ? 'Add to favorites' : 'Remove from favorites'}
+            {note.favoritedAt === null ? 'Favorite' : 'Unfavorite'}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
         </>

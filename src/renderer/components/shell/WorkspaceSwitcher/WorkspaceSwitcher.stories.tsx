@@ -37,7 +37,7 @@ export const Open: Story = {
   ),
 };
 
-/** More workspaces than a page: "Show more…" after them loads the next page. */
+/** More workspaces than a page: "Show more" after them loads the next page. */
 export const MoreToShow: Story = {
   args: { hasMore: true },
   render: Open.render,
