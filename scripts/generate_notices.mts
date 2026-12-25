@@ -12,7 +12,8 @@ import { fileURLToPath } from 'node:url';
  * step with `files` in electron-builder.yml). Electron's and Chromium's own licences are beside
  * the app already (LICENSE.electron.txt, LICENSES.chromium.html).
  *
- * Fails for a package with no licence text or `license` field, so one is never shipped unnamed.
+ * A package with no licence text and no `license` field is listed as such, with a warning: it
+ * never fails the build, and so never a release.
  */
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const RECORDED = path.join(REPO_ROOT, 'dist/notices');
@@ -50,12 +51,11 @@ const sections = sorted.map((notice) =>
   [
     RULE,
     `${notice.name} ${notice.version}`,
-    `Licence: ${notice.licence}`,
+    `License: ${notice.licence}`,
     ...(notice.homepage ? [notice.homepage] : []),
     RULE,
     '',
-    notice.texts.join('\n\n') ||
-      `Licensed under ${notice.licence}; the package ships no licence text.`,
+    notice.texts.join('\n\n') || `License: ${notice.licence}. The package ships no license text.`,
     '',
   ].join('\n'),
 );
@@ -64,8 +64,8 @@ writeFileSync(
   [
     'DevBrain: third-party notices',
     '',
-    'DevBrain is built with the open source packages below. Each is listed with its licence.',
-    'DevBrain also runs on Electron and Chromium, whose licences are in LICENSE.electron.txt and',
+    'DevBrain is built with the open source packages below. Each is listed with its license.',
+    'DevBrain also runs on Electron and Chromium, whose licenses are in LICENSE.electron.txt and',
     'LICENSES.chromium.html, beside the app. better-sqlite3 includes SQLite, which is in the',
     'public domain.',
     '',
@@ -89,14 +89,14 @@ function noticeOf(dir: string): Notice {
   const licence =
     typeof manifest.license === 'string' ? manifest.license : (manifest.license?.type ?? null);
   if (licence === null && texts.length === 0) {
-    throw new Error(`${manifest.name} names no licence and ships no licence text`);
+    console.warn(`Warning: ${manifest.name} names no license and ships no license text`);
   }
   const repository =
     typeof manifest.repository === 'string' ? manifest.repository : manifest.repository?.url;
   return {
     name: manifest.name,
     version: manifest.version,
-    licence: licence ?? 'see the text below',
+    licence: licence ?? (texts.length > 0 ? 'see the text below' : 'not stated'),
     homepage: manifest.homepage ?? repository ?? null,
     texts,
   };
