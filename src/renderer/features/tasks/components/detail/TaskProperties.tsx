@@ -228,28 +228,7 @@ export function LinkPill({
       onClick={menu ? undefined : open}
     />
   ) : null;
-  if (!pill) {
-    // A link with nothing to draw (its note is in the trash) can still be changed: "Change link"
-    // opens the picker on a pill of its own, where it was a dead end with no pill to open it on.
-    if (!changing) return null;
-    return (
-      <TaskLinkPicker
-        task={task}
-        open
-        onOpenChange={(open) => !open && setChanging(false)}
-        trigger={
-          <EntityPill interactive glyph={Add}>
-            Link to event or note
-          </EntityPill>
-        }
-        onPick={(link) => {
-          setChanging(false);
-          setPicked(link);
-          setLink(link).finally(() => setPicked(undefined));
-        }}
-      />
-    );
-  }
+  if (!pill) return null;
   const kind = eventLink ? 'event' : 'note';
   if (changing) {
     return (
