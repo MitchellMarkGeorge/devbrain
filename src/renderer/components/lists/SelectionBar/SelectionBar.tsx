@@ -91,11 +91,6 @@ export const SelectionBarAction = forwardRef<HTMLButtonElement, SelectionBarActi
       >
         {renderIcon(icon, 14)}
         {label}
-        {keys && (
-          <kbd className={styles.keys} aria-hidden>
-            {keys}
-          </kbd>
-        )}
       </Toolbar.Button>
     );
   },

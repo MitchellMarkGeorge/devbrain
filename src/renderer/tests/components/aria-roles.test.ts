@@ -204,7 +204,7 @@ describe('names without key hints or icons read twice', () => {
     expect(document.querySelector('[role="menu"]')?.getAttribute('aria-label')).toBe('New');
   });
 
-  it("a selection bar action's key is hidden and given as aria-keyshortcuts", () => {
+  it("a selection bar action's key is not drawn, and given as aria-keyshortcuts", () => {
     // an action is a button of the bar's toolbar, so it is drawn in a bar
     draw(
       createElement(SelectionBar, {
@@ -215,7 +215,9 @@ describe('names without key hints or icons read twice', () => {
     );
     const button = container.querySelector('button')!;
     expect(button.getAttribute('aria-keyshortcuts')).toBe('S');
-    expect(button.querySelector('kbd')?.getAttribute('aria-hidden')).toBe('true');
+    // the key is not drawn in the button (docs/copy.md)
+    expect(button.querySelector('kbd')).toBeNull();
+    expect(button.textContent).toBe('Status');
   });
 
   it('a decorative status or priority icon is hidden; otherwise it names itself', () => {

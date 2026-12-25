@@ -25,6 +25,9 @@ this note holds the rest.
 - A button or menu item that asks for more before it acts (a form, a picker, a file dialog) ends
   in "…": "Export…", "Pick a date…". One that acts at once, or only confirms, doesn't:
   "Move to trash", "Delete event".
+- **A button never shows its shortcut.** No `Kbd`, "↵" or "⌘K" inside a button, whatever its
+  kind (dialog actions, toolbars, the selection bar, toasts). The key still works and is the
+  button's `aria-keyshortcuts`; menus, tooltips, the ⌘K search and the shortcuts list show keys.
 - A placeholder that invites ends in "…" ("Search…", "Add a description…"); one that names its
   field doesn't ("Task title", "Untitled").
 

@@ -1709,11 +1709,11 @@ describe('the task page', () => {
       await choose(app, 'Convert to project');
       await eventually(() => expect(document.body.textContent).toContain('Convert to project?'));
       expect(main.callsTo('tasks.convertToProject')).toEqual([]);
-      // the primary action, with its ↵
+      // the primary action, whose key is Enter
       const confirm = [...document.querySelectorAll('button')].find((button) =>
         button.textContent?.startsWith('Convert'),
       )!;
-      expect(confirm.textContent).toContain('↵');
+      expect(confirm.getAttribute('aria-keyshortcuts')).toBe('Enter');
       confirm.click();
       await eventually(() => expect(main.callsTo('tasks.convertToProject')).toHaveLength(1));
       await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/prj_pkce`));

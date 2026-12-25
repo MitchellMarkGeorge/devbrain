@@ -2,7 +2,7 @@ import { forwardRef, type ReactNode } from 'react';
 import { Button as BaseButton } from '@base-ui/react/button';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { mergeClassName } from '../../lib/cn';
-import { ariaKeyShortcuts, useFormatKeys, usePlatform } from '../../lib/platform';
+import { ariaKeyShortcuts, usePlatform } from '../../lib/platform';
 import { SIZE } from '@renderer/styles/tokens';
 import { renderIcon, type IconSource } from '../Icon';
 import { Tooltip } from '../Tooltip';
@@ -44,9 +44,8 @@ export interface ButtonProps
   icon?: IconSource;
   trailingIcon?: IconSource;
   /**
-   * the button's shortcut, after its label in the secondary grey ("New task C", "Create task ⌘↵").
-   * Written as on macOS: it reads "Ctrl+Enter" on Windows and Linux, and is the button's
-   * `aria-keyshortcuts`.
+   * the button's shortcut, written as on macOS ("⌘↵"): its `aria-keyshortcuts` only. A button
+   * never draws its keys (docs/copy.md): menus, tooltips and the shortcuts list show them.
    */
   keys?: string;
   /**
@@ -91,7 +90,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   ref,
 ) {
   const platform = usePlatform();
-  const formatKeys = useFormatKeys();
   const iconSize = SMALL_SIZES.includes(size ?? 'default') ? SIZE['icon-sm'] : SIZE['icon-button'];
   const valueHidden = hideValue === true && value != null && value !== '';
   const button = (
@@ -115,11 +113,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         children
       )}
       {renderIcon(trailingIcon, iconSize)}
-      {keys && (
-        <span className={styles.keys} aria-hidden>
-          {formatKeys(keys)}
-        </span>
-      )}
     </BaseButton>
   );
   if (!valueHidden) return button;
