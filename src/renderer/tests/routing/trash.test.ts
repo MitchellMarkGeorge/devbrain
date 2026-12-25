@@ -258,7 +258,7 @@ describe('the trash page', () => {
     await eventually(() => expect(document.body.textContent).toContain('Empty the trash?'));
     click(byText(document.querySelector('[role="alertdialog"]')!, 'button', 'Empty trash'));
     await eventually(() => expect(main.callsTo('archive.emptyTrash')).toHaveLength(1));
-    await eventually(() => expect(document.body.textContent).toContain('Deleted 3 items'));
+    await eventually(() => expect(document.body.textContent).toContain('Deleted forever3 items.'));
     expect(document.body.textContent).toContain('1 task stayed');
     await eventually(() => expect(row('Sprint 14 retro')).toBeUndefined());
     expect(row('Parent with live subtasks')).toBeDefined();
@@ -407,9 +407,7 @@ describe('the trash page', () => {
     click(byText(app.container, 'button', 'Delete forever'));
     await eventually(() => expect(alert()?.textContent).toContain('Delete note forever?'));
     click(byText(alert()!, 'button', 'Delete forever'));
-    await eventually(() =>
-      expect(document.body.textContent).toContain("Couldn't delete “Sprint 14 retro”"),
-    );
+    await eventually(() => expect(document.body.textContent).toContain("Couldn't delete the note"));
     expect(app.path()).toBe(`/app/${WORK}/trash`);
     // Trash draws the list again after the move there: the row is back once it has
     await eventually(() => expect(row('Sprint 14 retro')).toBeDefined());
@@ -597,7 +595,9 @@ describe('the trash page', () => {
     expect(row('Sprint 14 retro')!.getAttribute('aria-selected')).toBe('false');
 
     click(byText(bar()!, 'button', 'Restore'));
-    await eventually(() => expect(document.body.textContent).toContain('Restored 2 items'));
+    await eventually(() =>
+      expect(document.body.textContent).toContain('Restored2 items are back where they were.'),
+    );
     expect(main.callsTo('archive.restoreMany').map((call) => call.input)).toEqual([
       { taskIds: ['tsk_summary'], projectIds: ['prj_ai'], noteIds: [] },
     ]);
@@ -619,7 +619,7 @@ describe('the trash page', () => {
     await eventually(() => expect(document.body.textContent).toContain('Delete 2 items forever?'));
     expect(main.callsTo('archive.deleteMany')).toHaveLength(0);
     click(byText(document.querySelector('[role="alertdialog"]')!, 'button', 'Delete forever'));
-    await eventually(() => expect(document.body.textContent).toContain('Deleted 2 items'));
+    await eventually(() => expect(document.body.textContent).toContain('Deleted forever2 items'));
     expect(main.callsTo('archive.deleteMany').map((call) => call.input)).toEqual([
       { taskIds: [], projectIds: ['prj_ai'], noteIds: ['nte_retro'] },
     ]);

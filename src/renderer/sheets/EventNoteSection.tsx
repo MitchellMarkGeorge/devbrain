@@ -65,7 +65,7 @@ export function EventNoteSection({
 }) {
   const { formatRelative } = useFormat('minute');
   const openEntity = useOpenEntity();
-  const showError = useMutationErrorToast("Couldn't start the note");
+  const showError = useMutationErrorToast("Couldn't add the note");
   const notes = useQuery(eventNoteQuery(eventRef));
   const note = notes.data?.items[0];
 

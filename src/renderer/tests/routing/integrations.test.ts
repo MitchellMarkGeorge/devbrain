@@ -555,9 +555,9 @@ describe("an integration's page", () => {
 
     await eventually(() => expect(main.callsTo('integrations.reattachKept')).toHaveLength(1));
     expect(main.callsTo('integrations.reattachKept')[0].input).toEqual({ id: 'int_linear' });
-    await eventually(() => expect(document.body.textContent).toContain('2 tasks reattached'));
+    await eventually(() => expect(document.body.textContent).toContain('Reattached'));
     expect(document.body.textContent).toContain(
-      "1 task stays local. Task ENG-4 can't be reattached because it was deleted.",
+      "2 tasks. 1 task stays local. Task ENG-4 can't be reattached because it was deleted.",
     );
     // the task change refetches the offer, which counts what is left
     await eventually(() =>

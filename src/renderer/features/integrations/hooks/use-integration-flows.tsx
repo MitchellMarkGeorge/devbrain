@@ -208,14 +208,15 @@ export function useIntegrationFlows(): IntegrationFlows {
                 .mutateAsync({ id: integration.id, keepLocalCopies })
                 .then((result) => {
                   const kept = keepLocalCopies ? countsText(result.kept) : null;
-                  toast({
-                    tone: 'success',
-                    title: `${name} disconnected`,
-                    // connecting the account again offers to reattach the kept tasks
-                    description: kept
-                      ? `${kept} kept as local copies. Connect the account again to sync them.`
-                      : integration.accountLabel,
-                  });
+                  // the account's row goes from the page; only what was kept needs saying, and
+                  // that connecting the account again offers to reattach the kept tasks
+                  if (kept) {
+                    toast({
+                      tone: 'success',
+                      title: `${name} disconnected`,
+                      description: `${kept} kept as local copies. Connect the account again to sync them.`,
+                    });
+                  }
                 })
                 .catch((error: unknown) => showError(error, `Couldn't disconnect ${name}`));
             }}
@@ -237,9 +238,12 @@ export function useIntegrationFlows(): IntegrationFlows {
               toast(
                 reattached > 0
                   ? {
-                      tone: 'success',
-                      title: `${tasksText(reattached)} reattached`,
-                      description: failed.length > 0 ? `${left}${why}` : integration.accountLabel,
+                      tone: failed.length > 0 ? 'warning' : 'success',
+                      title: 'Reattached',
+                      description:
+                        failed.length > 0
+                          ? `${tasksText(reattached)}. ${left}${why}`
+                          : tasksText(reattached),
                     }
                   : { tone: 'error', title: "Couldn't reattach the tasks", description: why },
               );

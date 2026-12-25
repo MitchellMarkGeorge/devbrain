@@ -129,8 +129,12 @@ export function emptyTrashSummary(result: EmptyTrashResult): {
     );
   }
   return {
-    title: deleted === 0 ? 'Nothing was deleted' : `Deleted ${plural(deleted, 'item')}`,
-    description: notes.length > 0 ? notes.join(' ') : undefined,
+    title: deleted === 0 ? 'Nothing was deleted' : 'Deleted forever',
+    description:
+      [
+        ...(deleted === 0 ? [] : [`${plural(deleted, 'item')}${notes.length > 0 ? '.' : ''}`]),
+        ...notes,
+      ].join(' ') || undefined,
   };
 }
 
@@ -183,7 +187,7 @@ export function useTrashActions(): TrashActions {
         try {
           await restore(item);
         } catch (error) {
-          showError(error, `Couldn't restore “${item.title}”`);
+          showError(error, `Couldn't restore the ${NOUN[item.entityType]}`);
           return false;
         }
         // one line of title; the name in the description (Toast.md)
@@ -211,7 +215,7 @@ export function useTrashActions(): TrashActions {
         try {
           await runDelete({ item, leave: options.leave });
         } catch (error) {
-          showError(error, `Couldn't delete “${item.title}”`);
+          showError(error, `Couldn't delete the ${noun}`);
           return false;
         }
         toast({ tone: 'success', title: 'Deleted forever', description: item.title });
@@ -228,8 +232,8 @@ export function useTrashActions(): TrashActions {
         }
         toast({
           tone: 'success',
-          title: `Restored ${plural(items.length, 'item')}`,
-          description: "They're back where they were.",
+          title: 'Restored',
+          description: `${capitalize(plural(items.length, 'item'))} are back where they were.`,
         });
         return true;
       },

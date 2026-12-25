@@ -59,7 +59,6 @@ export function useTaskSource(task: Task) {
         onConfirm={() => {
           ipc.tasks.detach
             .mutate({ id: task.id })
-            .then(() => toast({ tone: 'success', title: `Detached from ${provider}` }))
             .catch((error: unknown) => showError(error, "Couldn't detach the task"));
         }}
       >
@@ -70,7 +69,6 @@ export function useTaskSource(task: Task) {
   const reattach = () =>
     ipc.tasks.reattach
       .mutate({ id: task.id })
-      .then(() => toast({ tone: 'success', title: `Reattached to ${provider}` }))
       .catch((error: unknown) => showError(error, "Couldn't reattach the task"));
 
   return { provider, synced, detached, detach, reattach };

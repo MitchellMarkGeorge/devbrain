@@ -79,9 +79,9 @@ describe('emptyTrashSummary', () => {
         taskIds: ['tsk_1' as TaskId, 'tsk_2' as TaskId],
         noteIds: ['nte_1' as NoteId],
       }),
-    ).toEqual({ title: 'Deleted 3 items', description: undefined });
-    expect(emptyTrashSummary({ ...empty, noteIds: ['nte_1' as NoteId] }).title).toBe(
-      'Deleted 1 item',
+    ).toEqual({ title: 'Deleted forever', description: '3 items' });
+    expect(emptyTrashSummary({ ...empty, noteIds: ['nte_1' as NoteId] }).description).toBe(
+      '1 item',
     );
   });
 
