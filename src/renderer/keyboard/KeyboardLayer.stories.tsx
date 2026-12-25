@@ -225,7 +225,7 @@ function DemoList({ log }: { log: (line: string) => void }) {
         setRows((current) => [...current.slice(0, index), ...current.slice(index + count)]);
         log(`Moved ${removed.length} to trash`);
         return {
-          label: `Moved “${removed[0]}” to trash`,
+          label: `Moved "${removed[0]}" to trash`,
           undo: () => {
             setRows((current) => [...current.slice(0, index), ...removed, ...current.slice(index)]);
             log(`Restored ${removed.length}`);

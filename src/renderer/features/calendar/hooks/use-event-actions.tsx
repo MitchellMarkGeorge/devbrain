@@ -109,7 +109,7 @@ export function useEventActions() {
             if (!open && !chosen) options.onNotSaved?.();
             props.onOpenChange(open);
           }}
-          title={`Change “${series.title}”?`}
+          title={`Change "${series.title}"?`}
           description={
             options.changed
               ? `${series.title} repeats ${repeats}, and you changed its ${options.changed}. Which events should change?`
@@ -150,7 +150,7 @@ export function useEventActions() {
         // forever" is about the trash
         const ok = await confirm({
           kind: 'always',
-          title: `Delete “${target.event.title}”?`,
+          title: `Delete "${target.event.title}"?`,
           description,
           irreversible: true,
           actionLabel: 'Delete event',
@@ -169,7 +169,7 @@ export function useEventActions() {
       modals.open((props) => (
         <ScopeDialog
           {...props}
-          title={`Delete “${series.title}”?`}
+          title={`Delete "${series.title}"?`}
           description={description}
           irreversible
           choices={deleteScopes(series.recurrenceRule)}

@@ -49,7 +49,9 @@ export const TrashDeleteConfirm: Story = {
       <ConfirmDialog
         defaultOpen
         title="Delete note forever?"
-        description="“Sprint 14 retro” will be removed from the trash for good, along with its links to tasks and events."
+        description={
+          '"Sprint 14 retro" will be removed from the trash for good, along with its links to tasks and events.'
+        }
         irreversible
         actionLabel="Delete note"
       />

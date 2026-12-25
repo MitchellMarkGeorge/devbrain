@@ -202,7 +202,7 @@ describe('the trash page', () => {
     click(byText(row('Summarise sprint feedback')!, 'button', 'Restore'));
     await eventually(() => expect(main.callsTo('archive.restoreTask')).toHaveLength(1));
     await eventually(() =>
-      expect(document.body.textContent).toContain('“Summarise sprint feedback” is back in'),
+      expect(document.body.textContent).toContain('"Summarise sprint feedback" is back in'),
     );
     await eventually(() => expect(row('Summarise sprint feedback')).toBeUndefined());
     click(byText(document.body, 'button', 'Open'));
@@ -498,7 +498,7 @@ describe('the trash page', () => {
     await eventually(() => expect(row('test 5')).toBeDefined());
     click(byText(row('test 5')!, 'button', 'Restore'));
     await eventually(() => expect(alert()?.textContent).toContain('Restore as a local copy?'));
-    expect(alert()!.textContent).toContain('Linear no longer syncs “test 5”');
+    expect(alert()!.textContent).toContain('Linear no longer syncs "test 5"');
     expect(alert()!.textContent).toContain('you can reattach it');
     click(byText(alert()!, 'button', 'Cancel'));
     await eventually(() => expect(alert()).toBeNull());
@@ -537,7 +537,7 @@ describe('the trash page', () => {
     await eventually(() => expect(bar()?.textContent).toContain('2 selected'));
     click(byText(bar()!, 'button', 'Restore'));
     await eventually(() =>
-      expect(alert()?.textContent).toContain('Linear no longer syncs “test 5”'),
+      expect(alert()?.textContent).toContain('Linear no longer syncs "test 5"'),
     );
     expect(main.callsTo('archive.restoreMany')).toHaveLength(0);
     click(byText(alert()!, 'button', 'Restore'));

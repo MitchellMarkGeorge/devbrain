@@ -100,8 +100,8 @@ A design change lands in all three in the same change: the component, its storie
 
 ## Copy
 
-`docs/copy.md` is the guide to every word the app shows: the straight apostrophe (`'`, never a
-curly one: a test holds the code to it), sentence case, one name per thing ("Move to trash",
+`docs/copy.md` is the guide to every word the app shows: straight quotes (`'` and `"`, never
+curly ones: a test holds the code and the website to it), sentence case, one name per thing ("Move to trash",
 "Delete forever", "Favorite"), "Couldn't <verb> the <thing>" for a failed write and "<Things>
 couldn't be loaded" for a failed read, and when a toast is the right feedback (`Toast.md`, "When
 to toast": only for what the user can't see). New copy follows it, in the voice under "Website ›

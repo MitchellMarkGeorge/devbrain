@@ -670,7 +670,7 @@ describe('the integrations index', () => {
     await eventually(() => expect(row('Linear')).toBeUndefined());
     expect(row('Google Calendar')).toBeDefined();
     typeInto(search, 'zzz');
-    await eventually(() => expect(app.text()).toContain('No integrations match “zzz”.'));
+    await eventually(() => expect(app.text()).toContain('No integrations match "zzz".'));
   });
 
   it('reconnects from the row', async () => {

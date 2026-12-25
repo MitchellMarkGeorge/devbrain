@@ -24,7 +24,7 @@ const PLACE = { tasks: 'Tasks', projects: 'Projects', notes: 'Notes' } as const;
 
 /** What deleting an item does to what links to it, as the confirmation says it. */
 export function deleteConsequence(item: TrashEntry): string {
-  const title = `“${item.title}”`;
+  const title = `"${item.title}"`;
   switch (item.entityType) {
     case 'tasks':
       // a trashed row doesn't carry its subtasks' count: said as it applies, not as if it had some
@@ -194,7 +194,7 @@ export function useTrashActions(): TrashActions {
         toast({
           tone: 'success',
           title: 'Restored',
-          description: `“${item.title}” is back in ${PLACE[item.entityType]}.`,
+          description: `"${item.title}" is back in ${PLACE[item.entityType]}.`,
           action: { label: 'Open', onClick: () => open(item) },
         });
         return true;

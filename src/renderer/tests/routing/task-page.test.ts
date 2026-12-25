@@ -1278,7 +1278,7 @@ describe('the task page', () => {
     );
   });
 
-  it("opens the subtask composer at once from New task's “…”, and drops the list when it closes empty", async () => {
+  it('opens the subtask composer at once from New task\'s "…", and drops the list when it closes empty', async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
     await eventually(() => expect(app.text()).toContain('Mobile fallback'));

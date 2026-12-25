@@ -34,12 +34,12 @@ const ICON: Record<Platform, Glyph> = {
       ? `v${latest.version} · Released ${formatDate(latest.publishedAt)}`
       : 'Coming soon'}
     title="Download DevBrain"
-    lede="For macOS, Windows and Linux. Install it, create your first workspace, and you’re planning in a minute."
+    lede="For macOS, Windows and Linux. Install it, create your first workspace, and you're planning in a minute."
   >
     {
       latest && (
         <a class="link" href={`/changelog/#v${latest.version}`}>
-          What’s new in {latest.version} <Icon glyph={ArrowRight} size={16} />
+          What's new in {latest.version} <Icon glyph={ArrowRight} size={16} />
         </a>
       )
     }
@@ -87,14 +87,14 @@ const ICON: Record<Platform, Glyph> = {
               <Icon glyph={Laptop} size={16} />
               <h2>Which Mac do I have?</h2>
               <p class="muted">
-                Open the Apple menu › About This Mac. “Apple M…” is Apple silicon; “Intel” is Intel.
+                Open the Apple menu › About This Mac. "Apple M…" is Apple silicon; "Intel" is Intel.
               </p>
             </article>
             <article class="spotlight" data-spotlight data-reveal style="--delay: 80ms">
               <Icon glyph={Docs} size={16} />
               <h2>Installing for the first time</h2>
               <p class="muted">
-                Each platform’s steps, and where your data lives:{' '}
+                Each platform's steps, and where your data lives:{' '}
                 <a href="/docs/install/">Installing DevBrain</a>.
               </p>
             </article>
@@ -116,7 +116,7 @@ const ICON: Record<Platform, Glyph> = {
             <Icon glyph={Monitor} size={20} />
             <Icon glyph={Terminal} size={20} />
           </span>
-          <h2>DevBrain hasn’t been released yet</h2>
+          <h2>DevBrain hasn't been released yet</h2>
           <p class="muted">
             Installers for macOS, Windows and Linux will be here with the first release. Until then
             you can build it from source.

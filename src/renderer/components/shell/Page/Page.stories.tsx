@@ -65,7 +65,7 @@ export const DetailPage: Story = {
       }
     >
       <PageContent layout="document">
-        <Text tone="muted">A task: the star and “…” are its actions.</Text>
+        <Text tone="muted">A task: the star and "…" are its actions.</Text>
       </PageContent>
     </Page>
   ),

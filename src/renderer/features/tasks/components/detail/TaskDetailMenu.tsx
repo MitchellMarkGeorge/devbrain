@@ -102,7 +102,7 @@ function convertDescription(
   notes: number,
 ): string {
   const subtasks = task.subtaskProgress === undefined ? null : (task.subtaskProgress?.total ?? 0);
-  const parts = [`“${task.title}” becomes a project.`];
+  const parts = [`"${task.title}" becomes a project.`];
   if (subtasks === null) parts.push("Any subtasks become the project's tasks.");
   else if (subtasks === 1) parts.push("Its subtask becomes the project's task.");
   else if (subtasks > 1) parts.push(`Its ${subtasks} subtasks become the project's tasks.`);

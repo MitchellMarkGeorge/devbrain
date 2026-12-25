@@ -33,7 +33,7 @@ const examples = {
   // a title that wraps, with no description: measured, it takes the 12px corners
   wrapped: () =>
     toast({
-      title: "Couldn't move “Ship proration for mid-cycle plan changes” to its new project",
+      title: 'Couldn\'t move "Ship proration for mid-cycle plan changes" to its new project',
       tone: 'error',
     }),
   success: () =>

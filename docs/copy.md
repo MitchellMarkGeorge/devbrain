@@ -8,9 +8,9 @@ this note holds the rest.
 
 ## Characters
 
-- **The apostrophe is straight (`'`), never curly.** `scripts/tests/copy.test.mts` fails on a
-  curly one anywhere in `src`, `e2e` or `scripts`.
-- An item's name inside a sentence goes in curly double quotes: Delete “Standup”?
+- **Quotes are straight (`'` and `"`), never curly.** `scripts/tests/copy.test.mts` fails on a
+  curly one anywhere in `src`, `e2e`, `scripts` or the website.
+- An item's name inside a sentence goes in double quotes: Delete "Standup"?
 - The ellipsis is one character (`…`), never three dots.
 - No exclamation marks, no emoji, "and" rather than "&".
 
@@ -51,7 +51,7 @@ action is "Move to trash". One label per action in every menu and bar (the desig
 
 ## Dialogs
 
-`Dialog.md`'s checklist. The title is a question, naming the one item in curly quotes when there
+`Dialog.md`'s checklist. The title is a question, naming the one item in double quotes when there
 is one. The body says what happens, in the present tense. "This can't be undone." only when true.
 Cancel, then one action.
 

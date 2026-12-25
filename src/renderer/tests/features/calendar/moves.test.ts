@@ -96,7 +96,7 @@ describe('undoTaskMove', () => {
       endAt: at(11),
     });
     expect(taskMoveLabel(move, 'Refresh token rotation')).toBe(
-      'Changed the time for “Refresh token rotation”',
+      'Changed the time for "Refresh token rotation"',
     );
   });
 
@@ -118,7 +118,7 @@ describe('undoTaskMove', () => {
       taskId: 'tsk_1',
       dueDate: parseDateString('2026-06-24'),
     });
-    expect(taskMoveLabel(move, 'Ship it')).toBe('Changed the due date of “Ship it”');
+    expect(taskMoveLabel(move, 'Ship it')).toBe('Changed the due date of "Ship it"');
   });
 });
 

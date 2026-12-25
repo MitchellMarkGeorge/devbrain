@@ -33,7 +33,7 @@ import { sampleNote } from '../../notes/NoteCard/fixtures';
 import { HomeMeetingRow } from '../../home/HomeRow';
 import { SAMPLE_MEETINGS } from '../../home/HomeRow/fixtures';
 
-const TIP = 'Type a day, like “tomorrow”, and the date fills in. Press Enter to add.';
+const TIP = 'Type a day, like "tomorrow", and the date fills in. Press Enter to add.';
 
 const TASKS: TaskRowData[] = [
   sampleTask({
@@ -453,7 +453,7 @@ export function FirstRunScreen(frame: Partial<ScreenFrameProps>) {
       <HomePage
         greeting="Welcome to SurveyMonkey"
         paused={false}
-        tip="Try “Draft Q3 roadmap tomorrow”. Press Enter to add it."
+        tip={'Try "Draft Q3 roadmap tomorrow". Press Enter to add it.'}
         summary="This is your Home. As you add tasks, notes and meetings, the ones that matter most right now show up here."
       >
         <GetStarted steps={['calendar', 'linear', 'project']} />

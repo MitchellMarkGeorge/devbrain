@@ -92,12 +92,12 @@ describe('importSummaryText', () => {
         created: 1,
         skipped: [],
         errors: [],
-        warnings: [{ file: 'retro.md', title: 'Retro', message: 'No project named “Q4”' }],
+        warnings: [{ file: 'retro.md', title: 'Retro', message: 'No project named "Q4"' }],
       },
       'Work',
     );
     expect(text.title).toBe('Imported 1 note');
     expect(text.description).toBe('Into Work. 1 file imported without something, listed below.');
-    expect(text.lines).toEqual([{ where: 'retro.md', message: 'No project named “Q4”' }]);
+    expect(text.lines).toEqual([{ where: 'retro.md', message: 'No project named "Q4"' }]);
   });
 });

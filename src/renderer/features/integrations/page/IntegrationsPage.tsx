@@ -220,7 +220,7 @@ function IntegrationsIndex({ integrations }: { integrations: Integration[] }) {
         <Text tone="muted" render={<p className={styles.none} />}>
           {view === 'connected' && needle === ''
             ? 'Nothing connected yet. Pick an integration under All to connect it.'
-            : `No integrations match “${query.trim()}”.`}
+            : `No integrations match "${query.trim()}".`}
         </Text>
       ) : (
         INTEGRATION_KINDS.map((kind) => {

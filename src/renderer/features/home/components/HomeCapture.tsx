@@ -32,9 +32,9 @@ interface Picked {
 }
 
 const TIPS: Record<CaptureKind, string> = {
-  task: 'Type a day, like “tomorrow”, and the date fills in. Press Enter to add.',
+  task: 'Type a day, like "tomorrow", and the date fills in. Press Enter to add.',
   note: 'Press Enter to add it and start writing.',
-  event: 'Type a day and a time, like “tomorrow at 3pm”. Press Enter to add.',
+  event: 'Type a day and a time, like "tomorrow at 3pm". Press Enter to add.',
 };
 
 /**
@@ -162,7 +162,7 @@ export function HomeCapture({ firstRun }: { firstRun: boolean }) {
       pickers={pickers}
       tip={
         firstRun && kind === 'task'
-          ? 'Try “Draft Q3 roadmap tomorrow”. Press Enter to add it.'
+          ? 'Try "Draft Q3 roadmap tomorrow". Press Enter to add it.'
           : TIPS[kind]
       }
     />

@@ -8,7 +8,7 @@ Home's composer, for adding a task, note or event. It holds the slot an AI promp
 
 Typing is read as you go, by the page: a date ("tomorrow") and, for an event, a time ("at 3pm") fill their pickers (the caller passes the filled `pickers`) and leave the title. Nothing is marked in the field. A project is picked, not typed. Enter, or the button, adds the item and clears the field. While the field has the keyboard the box takes a field's focus: the accent edge and its 3px ring, as `Input` does.
 
-`tip`: the one-line tip 10px under the box, centred in 12px `muted-foreground` ("Type a day, like “tomorrow”, and the date fills in. Press Enter to add."; in a new workspace, "Try “Draft Q3 roadmap tomorrow”. Press Enter to add it.").
+`tip`: the one-line tip 10px under the box, centred in 12px `muted-foreground` ("Type a day, like "tomorrow", and the date fills in. Press Enter to add."; in a new workspace, "Try "Draft Q3 roadmap tomorrow". Press Enter to add it.").
 
 **Motion:** the views' thumb slides (`ToggleGroup`); under reduced motion it moves at once. The focus edge fades in `duration-fast`.
 

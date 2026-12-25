@@ -322,7 +322,7 @@ describe('⌘K search', () => {
     type('pkce');
     await eventually(() => expect(optionTexts()).toHaveLength(2));
     key('Tab');
-    await eventually(() => expect(dialog()?.textContent).toContain('No tasks for “pkce”'));
+    await eventually(() => expect(dialog()?.textContent).toContain('No tasks for "pkce"'));
   });
 
   it('draws escaped text as text and only <b> as markup', async () => {
@@ -386,9 +386,9 @@ describe('⌘K search', () => {
     await openSearch([]);
     type('rotation policy');
     await eventually(() =>
-      expect(dialog()?.textContent).toContain('No results for “rotation policy”'),
+      expect(dialog()?.textContent).toContain('No results for "rotation policy"'),
     );
-    expect(dialog()?.textContent).toContain('New task “rotation policy”');
+    expect(dialog()?.textContent).toContain('New task "rotation policy"');
     await eventually(() => expect(filterButton('All')?.textContent).toBe('All0'));
   });
 
@@ -463,14 +463,14 @@ describe('⌘K search', () => {
   it('keeps the no-results state, naming the query searched, while the next search runs', async () => {
     const { main } = await openSearch([]);
     type('rotation');
-    await eventually(() => expect(dialog()?.textContent).toContain('No results for “rotation”'));
+    await eventually(() => expect(dialog()?.textContent).toContain('No results for "rotation"'));
     const release = main.hold('search.search');
     type('rotation policy');
     await eventually(() => expect(main.callsTo('search.search')).toHaveLength(2));
-    expect(dialog()?.textContent).toContain('No results for “rotation”');
+    expect(dialog()?.textContent).toContain('No results for "rotation"');
     release();
     await eventually(() =>
-      expect(dialog()?.textContent).toContain('No results for “rotation policy”'),
+      expect(dialog()?.textContent).toContain('No results for "rotation policy"'),
     );
   });
 

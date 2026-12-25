@@ -23,7 +23,7 @@ export function restoreDetachDescription(removed: readonly RestoreEntry[], total
   const provider = PROVIDER_LABELS[providerOf(removed[0].external!) ?? 'linear'];
   const one = removed.length === 1;
   const subject = one
-    ? `“${removed[0].title}”`
+    ? `"${removed[0].title}"`
     : removed.length === total
       ? `these ${total} items`
       : `${removed.length} of these items`;

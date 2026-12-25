@@ -389,7 +389,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
                 placement="inline"
                 className={styles.empty}
                 illustration={<EmptyIllustration name="search" />}
-                title={`No ${resultsFilter === 'all' ? 'results' : GROUP_LABELS[resultsFilter].toLowerCase()} for “${shown?.query}”`}
+                title={`No ${resultsFilter === 'all' ? 'results' : GROUP_LABELS[resultsFilter].toLowerCase()} for "${shown?.query}"`}
                 description="Try fewer words, or check the spelling. Items in the trash aren't searched."
                 action={
                   (onNewTask || canNewNote) && (
@@ -403,7 +403,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
                             onNewTask(shown?.query ?? '');
                           }}
                         >
-                          New task “{shown?.query}”
+                          New task "{shown?.query}"
                         </Button>
                       )}
                       {canNewNote && (
