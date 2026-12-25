@@ -8,7 +8,8 @@ import {
   timeZoneSchema,
   toDateString,
 } from '../../shared/dates';
-import { EventService, timing } from '../../events/service';
+import { EventService } from '../../events/service';
+import { timing } from '../../events/timing';
 import { TaskService } from '../../tasks/service';
 import { ProjectService } from '../../projects/service';
 import { type DateString, TaskStatus } from '@common/types';

@@ -6,7 +6,7 @@ import type {
 } from 'electron';
 import type { DevBrain, Workspace } from '@main/core';
 import { CoreError } from '@main/core/shared/errors';
-import type { AppEventName, AppEvents, MenuCommandId, MenuPage } from '@common/events';
+import type { AppEventName, AppEvents, MenuCommandId, MenuPage } from '@common/ipc/app-events';
 import type { Desktop } from '../ipc/desktop';
 
 // The app's menu bar: the platform's standard menus, plus DevBrain's own commands, of two kinds.

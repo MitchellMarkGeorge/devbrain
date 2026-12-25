@@ -33,6 +33,7 @@ import { NotePills } from '../components/detail/NotePills';
 import styles from '../components/detail/NotePage.module.css';
 import { NotePageLoading } from './NotePageLoading';
 import { LoadError } from '@renderer/shared/components/LoadError';
+import { lowerFirst } from '@renderer/components/lib/text';
 
 /**
  * A note's page (`/app/$workspaceId/notes/$noteId`, pages.md "Note page"): the document
@@ -72,10 +73,6 @@ export function NotePage() {
   }
   // a new note, a fresh page: the title and body start from it
   return <NotePageContent key={note.data.id} note={note.data} />;
-}
-
-function lowerFirst(text: string): string {
-  return text.charAt(0).toLowerCase() + text.slice(1);
 }
 
 function NotePageContent({ note }: { note: NoteListItem }) {

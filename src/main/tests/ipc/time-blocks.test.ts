@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
-import type { AppEventName, AppEvents } from '@common/events';
+import type { AppEventName, AppEvents } from '@common/ipc/app-events';
 import type { TaskId } from '@common/ids';
 import { TaskStatus, type TimeBlock } from '@common/types';
 import type { DevBrain, Workspace } from '@main/core';

@@ -32,7 +32,8 @@ import { toDateString } from '../shared/dates';
 import { InvalidInputError, NotFoundError } from '../shared/errors';
 import { isOccurrence, seriesHasStart } from './recurrence';
 import { withAllDayDates } from './model';
-import { slotOf, withEventDetails } from './service';
+import { withEventDetails } from './details';
+import { slotOf } from './timing';
 
 // Refs to events: how a note or a task names the instance it is for (EventRef,
 // docs/calendar/occurrence-links.md). An instance is named by its event and its original start, the

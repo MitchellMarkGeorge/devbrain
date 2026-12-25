@@ -30,6 +30,7 @@ import {
   linearProjectNodeSchema,
   projectsByIdResponseSchema,
 } from './schema';
+import { chunks } from '../../../shared/collections';
 
 // The viewer's assigned Linear issues as a task source: the queries, their filters, and the
 // mapping of what comes back. Which query a sync asks, and where it resumes, is TaskSyncer's.
@@ -128,7 +129,7 @@ export class LinearTaskSource implements TaskSource {
     let skipped = 0;
 
     // 1.
-    for (const batch of batches([...new Set(ids)])) {
+    for (const batch of chunks([...new Set(ids)], LOOKUP_BATCH_SIZE)) {
       const { viewer, issues } = await this.client.request(
         auth,
         ISSUES_BY_ID_QUERY,
@@ -165,7 +166,7 @@ export class LinearTaskSource implements TaskSource {
     const gone: string[] = [];
     let skipped = 0;
 
-    for (const batch of batches([...new Set(ids)])) {
+    for (const batch of chunks([...new Set(ids)], LOOKUP_BATCH_SIZE)) {
       const response = await this.client.request(
         auth,
         PROJECTS_BY_ID_QUERY,
@@ -242,15 +243,6 @@ function mapIssues(nodes: unknown[], viewerId: string): MappedIssues {
   }
 
   result.projects = [...projects.values()];
-  return result;
-}
-
-// ids in lookup-sized batches
-function batches(ids: string[]): string[][] {
-  const result: string[][] = [];
-  for (let start = 0; start < ids.length; start += LOOKUP_BATCH_SIZE) {
-    result.push(ids.slice(start, start + LOOKUP_BATCH_SIZE));
-  }
   return result;
 }
 

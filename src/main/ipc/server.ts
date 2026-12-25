@@ -2,7 +2,7 @@ import { ipcMain } from 'electron';
 import type { IpcMainInvokeEvent } from 'electron';
 import { callTRPCProcedure, getTRPCErrorFromUnknown, getTRPCErrorShape } from '@trpc/server';
 import type { AnyTRPCRouter, inferRouterContext, TRPCError } from '@trpc/server';
-import type { ChangedEntity } from '@common/changes';
+import type { ChangedEntity } from '@common/ipc/changes';
 import { IPC_CALL_CHANNEL } from '@common/ipc/constants';
 import type { IpcErrorShape, IpcRequest, IpcResult } from '@common/ipc/types';
 import type { ChangeTracker } from './changes';

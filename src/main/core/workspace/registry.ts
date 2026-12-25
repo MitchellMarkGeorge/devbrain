@@ -19,7 +19,7 @@ export const REGISTRY_FILE = 'workspaces.json';
 // the last registry written, kept to restore one found missing or invalid at start
 export const REGISTRY_BACKUP_FILE = 'workspaces.json.bak';
 // a workspace directory holds its database here; one without it never finished being created
-const WORKSPACE_DB_FILE = 'db.sqlite';
+export const WORKSPACE_DB_FILE = 'db.sqlite';
 // the colour of a workspace whose folder has no manifest, and of an imported folder without one
 export const RECOVERED_COLOR = '#808080';
 

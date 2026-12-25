@@ -1,13 +1,13 @@
 import { queryOptions, noop, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 import type { TaskId } from '@common/ids';
-import {
-  type AppSettings,
-  type Event,
-  type EventMeetings,
-  type NoteListItem,
-  type Page,
-  type TaskListItem,
-  type TaskTreeItem,
+import type {
+  AppSettings,
+  Event,
+  EventMeetings,
+  NoteListItem,
+  Page,
+  TaskListItem,
+  TaskTreeItem,
 } from '@common/types';
 import { ipc, trpc } from '@renderer/ipc';
 import { taskListInput, type ResolvedTasksSearch, type TaskListInput } from './search';
@@ -298,4 +298,24 @@ export async function patchTaskInCaches(
   return () => {
     for (const [key, data] of snapshot) queryClient.setQueryData(key, data);
   };
+}
+
+/** The notes Link to › offers: the 50 edited last. */
+export const linkNotesQuery = () =>
+  trpc.notes.list.queryOptions({ sort: { sortBy: 'updatedAt', direction: 'desc' }, limit: 50 });
+
+/**
+ * The tasks Make subtask of › offers while nothing is typed: open local top-level tasks, the 100
+ * changed last. A search's matches are narrowed the same way (`canBeParent`).
+ */
+export const parentTasksQuery = () =>
+  trpc.tasks.list.queryOptions({
+    filter: { excludeSubtasks: true, excludeClosed: true, origin: 'local' },
+    sort: { sortBy: 'updatedAt', direction: 'desc' },
+    limit: 100,
+  });
+
+/** A task's note: the one whose `linkedTaskId` is the task. */
+export function taskNoteQuery(taskId: TaskId) {
+  return trpc.notes.list.queryOptions({ filter: { linkedTaskId: taskId }, limit: 1 });
 }

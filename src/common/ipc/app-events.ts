@@ -1,5 +1,5 @@
 import type { ChangedEntity } from './changes';
-import type { ExternalSourceId, IntegrationId, WorkspaceId } from './ids';
+import type { ExternalSourceId, IntegrationId, WorkspaceId } from '../ids';
 
 // The events main pushes to the renderer, by name. Each is a delta: it says what changed, and the
 // renderer refetches what it shows rather than applying a snapshot.
