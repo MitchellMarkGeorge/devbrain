@@ -9,7 +9,7 @@ productName: DevBrain
 copyright: Copyright © 2026 Mitchell Mark-George
 directories:
   output: release
-  # the icons and the installers' artwork (npm run icons)
+  # the icons (npm run icons)
   buildResources: build
 
 # What goes in the app's asar. Vite bundles every dependency into dist except what
@@ -96,31 +96,12 @@ mac:
     - target: zip
       arch: [arm64, x64]
   category: public.app-category.productivity
-  # Notarization needs the hardened runtime. Signing and notarizing happen when their credentials
-  # are in the environment (docs/releasing.md); without them the app is unsigned.
+  # Notarization needs the hardened runtime; electron-builder's default entitlements give
+  # Electron what it needs under it. Signing and notarizing happen when their credentials are in
+  # the environment (docs/releasing.md); without them the app is unsigned.
   hardenedRuntime: true
-  # the least Electron needs under it: V8's JIT. Nothing else: no camera, microphone, location,
-  # Apple Events or unsigned libraries (better-sqlite3's binary is signed with the app)
-  entitlements: build/entitlements.mac.plist
-  entitlementsInherit: build/entitlements.mac.plist
 dmg:
   artifactName: ${productName}-${version}-${arch}.${ext}
-  title: ${productName} ${version}
-  # build/background.png and background@2x.png (npm run icons): DevBrain on the left, an arrow,
-  # Applications on the right. The window and the icons' places match scripts/icons/render-dmg.mjs
-  background: build/background.png
-  window:
-    width: 540
-    height: 380
-  iconSize: 96
-  contents:
-    - x: 150
-      y: 180
-      type: file
-    - x: 390
-      y: 180
-      type: link
-      path: /Applications
 
 win:
   target:
@@ -138,8 +119,6 @@ nsis:
   # uninstalling removes the app, never what the user made: the DevBrain folder is in their home
   # folder, and the app's own data folder (window size, logs) stays too
   deleteAppDataOnUninstall: false
-  # the helper that asks for administrator rights is for per-machine installs, which this isn't
-  packElevateHelper: false
 
 linux:
   target:

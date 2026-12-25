@@ -11,15 +11,14 @@ import electronPath from 'electron';
  *
  * - build/icon.png: 1024 px, for Linux (and the source electron-builder falls back to);
  * - build/icon.icns: macOS, 16 to 1024 px;
- * - build/icon.ico: Windows, 16 to 256 px;
- * - build/background.png and background@2x.png: the macOS disk image's window, with the arrow
- *   from DevBrain to Applications (scripts/icons/render-dmg.mjs).
+ * - build/icon.ico: Windows, 16 to 256 px.
  *
  * - build/icons/<size>x<size>.png: Linux, 16 to 512 px, the sizes a desktop's icon theme looks
  *   for (electron-builder installs each under hicolor/<size>; from icon.png alone it would
  *   install only 1024 px, and the desktop would scale that down for every menu and task bar).
  *
- * The Windows installer is one click with no pages, so it shows only icon.ico.
+ * The installers have no artwork of their own: the Windows one is one click with no pages, and
+ * the macOS disk image is electron-builder's default window.
  *
  * The icon is flat: the mark in one light neutral on a plain dark rounded square
  * (scripts/icons/render.mjs), on the macOS icon grid (824 of 1024 px, with room for the shadow macOS adds); the Windows sizes fill more of the
@@ -71,9 +70,8 @@ try {
   for (const size of LINUX_SIZES) {
     writeFileSync(path.join(OUT, 'icons', `${size}x${size}.png`), png(`linux-${size}`));
   }
-  runOnElectron('icons/render-dmg.mjs', [OUT]);
   console.log(
-    `Wrote icon.png, icon.icns, icon.ico, icons/ and the disk image's background to ${path.relative(REPO_ROOT, OUT)}/`,
+    `Wrote icon.png, icon.icns, icon.ico and icons/ to ${path.relative(REPO_ROOT, OUT)}/`,
   );
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
