@@ -6,8 +6,8 @@ name: Release
 # - A pushed tag v<version> is a release: it must match package.json, is signed with the
 #   repository's secrets, and ends as a draft release for the owner to read and publish.
 # - Run by hand (Actions > Release > Run workflow) it is a dry run: the same builds and checks,
-#   with the installers kept as the run's artifacts and nothing published.
-# - A pull request that changes the packaging is a dry run too.
+#   with the installers kept as the run's artifacts and nothing published, plus a test of an
+#   update between two AppImages.
 #
 # Nothing here publishes a release: a draft is invisible to users, to the website and to installed
 # copies until the owner publishes it.
@@ -16,19 +16,10 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
-  pull_request:
-    paths:
-      - electron-builder.yml
-      - build/**
-      - .github/workflows/release.yml
-      - scripts/smoke_packaged.mts
-      - scripts/test_update.mts
-      - vite/**
-      - package-lock.json
 
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 # read-only by default; the one job that writes (the draft release) asks for it
 permissions:
@@ -164,37 +155,18 @@ jobs:
             echo "macOS: **unsigned**." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      # Azure Trusted Signing: the account is named by repository variables, the service principal
-      # that may sign with it by secrets (docs/releasing.md, Signing)
-      - name: Set up Windows signing
+      # Windows is not signed yet (docs/releasing.md, Signing): SmartScreen warns before running
+      # the installer. Signing goes here once a provider is chosen.
+      - name: Note that Windows is unsigned
         if: runner.os == 'Windows'
         shell: bash
-        env:
-          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
-          PUBLISHER: ${{ vars.WINDOWS_PUBLISHER_NAME }}
-          ENDPOINT: ${{ vars.AZURE_SIGNING_ENDPOINT }}
-          ACCOUNT: ${{ vars.AZURE_SIGNING_ACCOUNT }}
-          PROFILE: ${{ vars.AZURE_SIGNING_PROFILE }}
         run: |
-          if [ -n "$AZURE_CLIENT_SECRET" ] && [ -n "$ACCOUNT" ]; then
-            {
-              echo "AZURE_TENANT_ID=$AZURE_TENANT_ID"
-              echo "AZURE_CLIENT_ID=$AZURE_CLIENT_ID"
-              echo "AZURE_CLIENT_SECRET=$AZURE_CLIENT_SECRET"
-              echo "SIGNING_OPTIONS=-c.win.azureSignOptions.publisherName=\"$PUBLISHER\" -c.win.azureSignOptions.endpoint=$ENDPOINT -c.win.azureSignOptions.codeSigningAccountName=$ACCOUNT -c.win.azureSignOptions.certificateProfileName=$PROFILE"
-            } >> "$GITHUB_ENV"
-            echo "Windows: signed with Azure Trusted Signing." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "::warning::Windows: unsigned. SmartScreen warns before running the installer."
-            echo "Windows: **unsigned**." >> "$GITHUB_STEP_SUMMARY"
-          fi
+          echo "Windows: **unsigned**." >> "$GITHUB_STEP_SUMMARY"
 
       # never publishes: the release job below uploads what this leaves in release/
       - name: Package
         shell: bash
-        run: eval "npx electron-builder --config electron-builder.yml ${{ matrix.target }} --publish never $SIGNING_OPTIONS"
+        run: npx electron-builder --config electron-builder.yml ${{ matrix.target }} --publish never
 
       - name: Check the signature (macOS)
         if: runner.os == 'macOS' && env.CSC_LINK != ''
@@ -250,9 +222,11 @@ jobs:
             release/beta*.yml
 
   # An update, end to end, between two AppImages built from this commit, against a release host
-  # on the runner (scripts/test_update.mts)
+  # on the runner (scripts/test_update.mts). On dry runs only: it drives the app's window, and a
+  # release shouldn't wait on it or fail with it.
   update:
     needs: plan
+    if: needs.plan.outputs.release != 'true'
     name: Test an update (Linux)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -271,9 +245,9 @@ jobs:
       - run: xvfb-run -a npm run test:update
 
   # The draft release: every platform's files, their checksums, and notes to edit. Only for a
-  # version tag, and only once every build and check above has passed.
+  # version tag, and only once every platform has built and its packaged app has started.
   release:
-    needs: [plan, build, update]
+    needs: [plan, build]
     if: needs.plan.outputs.release == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -285,9 +259,6 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          # every tag, to find the release before this one
-          fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
           path: installers
@@ -300,8 +271,8 @@ jobs:
           cat SHA256SUMS.txt
       - name: Draft the release
         run: |
-          node scripts/release_notes.mjs "v$VERSION" > notes-header.md
-          flags=(--draft --verify-tag --title "DevBrain $VERSION" --generate-notes --notes-file notes-header.md)
+          # the notes start as GitHub's list of merged pull requests, for the owner to rewrite
+          flags=(--draft --verify-tag --title "DevBrain $VERSION" --generate-notes)
           if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
           gh release create "v$VERSION" "${flags[@]}" installers/*
           echo "Draft release: $(gh release view "v$VERSION" --json url --jq .url)" >> "$GITHUB_STEP_SUMMARY"

@@ -148,8 +148,10 @@ jobs:
           key: electron-builder-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
           restore-keys: |
             electron-builder-${{ runner.os }}-${{ runner.arch }}-
+      # stored, not compressed: this checks the package starts, and the release's maximum
+      # compression would add minutes to every pull request
       - name: Package the AppImage
-        run: npm run compile
+        run: npm run compile -- -c.compression=store
       - name: Check the packaged app starts
         run: |
           # Chromium's sandbox, as a non-root user: its helper must be setuid root
