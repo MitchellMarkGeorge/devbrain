@@ -63,7 +63,7 @@ the notes and tasks that link to it, so you can go back from it to where it was 
 
 - **On the item:** its links are pills under the title. Click one to open what it links to. The
   last pill says how many items mention it.
-- **On Home:** what's due today and the meetings coming up, from your dates and links.
+- **On Home:** what's due today and the events coming up, from your dates and links.
 - **In search:** every task, note, project and event, in one search.
 - **When you export:** tasks keep their project and subtasks, and notes their project. Links to
   events and notes aren't exported.

@@ -5,7 +5,7 @@ import { Button } from '../../ui/Button';
 import styles from './HomeSection.module.css';
 
 export interface HomeSectionProps extends Omit<ComponentPropsWithoutRef<'section'>, 'title'> {
-  /** the section's name: "Meetings", "Tasks", "Recent notes", "Get started" */
+  /** the section's name: "Events", "Tasks", "Recent notes", "Get started" */
   title: ReactNode;
   /** how many there are in all, after the name: today's meetings or tasks */
   count?: number;

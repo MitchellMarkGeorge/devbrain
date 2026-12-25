@@ -50,8 +50,8 @@ const tour = [
     icon: Calendar,
     label: 'Calendar',
     title: 'Your week, beside your work',
-    body: 'Meetings on a time grid, with the tasks waiting for time beside them.',
-    alt: 'DevBrain\'s week view: meetings and the time scheduled for tasks on a time grid, a month calendar, and the tasks to schedule',
+    body: 'Events on a time grid, with the tasks waiting for time beside them.',
+    alt: 'DevBrain\'s week view: events and the time scheduled for tasks on a time grid, a month calendar, and the tasks to schedule',
     focusX: 0.19,
   },
 ] as const;
@@ -79,8 +79,8 @@ const closeups = [
     page: 'calendar',
     eyebrow: 'Calendar',
     title: 'Plan the week on the week',
-    body: 'Your meetings and the tasks due each day share one week. To schedule lists the tasks still waiting for time, ready to drag onto the grid.',
-    alt: 'The calendar\'s week: the month and To schedule in its header, meetings, the tasks due each day and the time scheduled for tasks',
+    body: 'Your events and the tasks due each day share one week. To schedule lists the tasks still waiting for time, ready to drag onto the grid.',
+    alt: 'The calendar\'s week: the month and To schedule in its header, events, the tasks due each day and the time scheduled for tasks',
     crop: { x: 0.165, y: 0.03, w: 0.835, h: 0.62 },
   },
 ] as const;
@@ -205,7 +205,7 @@ const softwareApplication = {
     <div class="section-head" data-reveal>
       <span class="badge">The app</span>
       <h2 id="tour-title">Plan, track and write without switching apps</h2>
-      <p>Everything links to everything: a task to its project, a note to its meeting.</p>
+      <p>Everything links to everything: a task to its project, a note to its event.</p>
     </div>
     <div class="tour" data-tour data-reveal>
       <div class="tabs" role="tablist" aria-label="Parts of DevBrain">

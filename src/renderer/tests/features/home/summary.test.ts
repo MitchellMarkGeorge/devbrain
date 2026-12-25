@@ -219,7 +219,7 @@ describe('summarizeHome', () => {
       "Nothing's due today. Write the RFC is scheduled now.",
     );
     // over by 9:48, done, dropped, or tomorrow's: none of them is coming up today
-    const clear = 'Your day is clear: nothing due and no meetings.';
+    const clear = 'Your day is clear: nothing due and no events.';
     expect(text([block('Write the RFC', at(10, 8))])).toBe(clear);
     expect(text([block('Write the RFC', at(10, 14), TaskStatus.COMPLETED)])).toBe(clear);
     expect(text([block('Write the RFC', at(10, 14), TaskStatus.CANCELLED)])).toBe(clear);
@@ -266,7 +266,7 @@ describe('summarizeHome', () => {
     const notes = [note('PKCE'), note('Sprint'), note('ADR'), note('Older')];
     const result = home({ events: [STANDUP_TOMORROW], recentNotes: notes });
     expect(result.text).toBe(
-      'Your day is clear: nothing due and no meetings. Your next meeting is tomorrow at 9:30 AM.',
+      'Your day is clear: nothing due and no events. Your next event is tomorrow at 9:30 AM.',
     );
     expect(result.summary[0]).toEqual({ text: 'Your day is clear', tone: 'onTrack' });
     expect(result.section).toEqual({ kind: 'notes', rows: notes.slice(0, 3) });
@@ -274,13 +274,13 @@ describe('summarizeHome', () => {
 
   it('says "no more meetings" once today\'s are over', () => {
     const result = home({ now: at(10, 17), events: [SPRINT] });
-    expect(result.text).toBe('Your day is clear: nothing due and no more meetings.');
+    expect(result.text).toBe('Your day is clear: nothing due and no more events.');
   });
 
   it('No events (7259:11058): the tasks due today, with every overdue one counted', () => {
     const result = home({ dueTasks: [...OVERDUE, ...TODAY] });
     expect(result.text).toBe(
-      'You have 4 tasks due today, and 2 tasks are overdue. There are no meetings today.',
+      'You have 4 tasks due today, and 2 tasks are overdue. There are no events today.',
     );
     expect(result.section).toMatchObject({
       kind: 'tasks',
@@ -316,13 +316,13 @@ describe('summarizeHome', () => {
 
   it('words one task, and overdue tasks with nothing due today', () => {
     expect(home({ dueTasks: [TODAY[0]] }).text).toBe(
-      'You have 1 task due today. There are no meetings today.',
+      'You have 1 task due today. There are no events today.',
     );
     expect(home({ dueTasks: [OVERDUE[0]] }).text).toBe(
-      "Nothing's due today, but 1 task is overdue. There are no meetings today.",
+      "Nothing's due today, but 1 task is overdue. There are no events today.",
     );
     expect(home({ dueTasks: OVERDUE }).text).toBe(
-      "Nothing's due today, but 2 tasks are overdue. There are no meetings today.",
+      "Nothing's due today, but 2 tasks are overdue. There are no events today.",
     );
   });
 
@@ -378,7 +378,7 @@ describe('summarizeHome', () => {
     const withNote = home({ dueProjects: [project], recentNotes: [note('PKCE')] });
     expect(withNote.section).toEqual({ kind: 'projects', rows: [project], due: true });
     expect(withNote.text).toBe(
-      'API Gateway v2 is due in 2 days. Your day is clear: nothing due and no meetings.',
+      'API Gateway v2 is due in 2 days. Your day is clear: nothing due and no events.',
     );
     // a meeting today comes before a project due on Thursday
     expect(home({ dueProjects: [project], events: [RETRO] }).section?.kind).toBe('meetings');
@@ -413,7 +413,7 @@ describe('summarizeHome', () => {
     expect(result.isNew).toBe(true);
     expect(result.greeting).toBe('Welcome to Acme');
     expect(result.text).toBe(
-      'This is your Home. As you add tasks, notes and meetings, the ones that matter most right now show up here.',
+      'This is your Home. As you add tasks, notes and events, the ones that matter most right now show up here.',
     );
     expect(result.section).toEqual({
       kind: 'getStarted',
