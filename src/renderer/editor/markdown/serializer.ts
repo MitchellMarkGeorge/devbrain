@@ -86,15 +86,6 @@ export function escapeLineStart(line: string): string {
     .replace(/^(\d{1,9})([.)])(?=[ \t]|$)/, '$1\\$2');
 }
 
-// A paragraph's text that starts four spaces or a tab in (typed so, or pasted): its first
-// character as an entity, which is still that character. Left as it is, the paragraph reads back
-// as indented code.
-function keepIndent(text: string): string {
-  const indent = /^(?: {4}| {0,3}\t)/.exec(text);
-  if (!indent) return text;
-  return `${text.startsWith('\t') ? '&#9;' : '&#32;'}${text.slice(1)}`;
-}
-
 // `text` with each of its lines that starts a line of the paragraph escaped: all but the first,
 // and the first too when `atLineStart`
 function escapeLineStarts(text: string, atLineStart: boolean): string {
@@ -247,10 +238,7 @@ export class MarkdownSerializer {
     );
     const relaxed = relaxEntities(escaped, closedLater);
     if (parentNode?.type !== 'paragraph') return relaxed;
-    return escapeLineStarts(
-      parentNode.content?.[0] === node ? keepIndent(relaxed) : relaxed,
-      startsParagraphLine(node, parentNode),
-    );
+    return escapeLineStarts(relaxed, startsParagraphLine(node, parentNode));
   }
 
   private renderNode(

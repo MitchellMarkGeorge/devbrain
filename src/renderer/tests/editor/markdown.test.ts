@@ -542,25 +542,6 @@ describe('writing what reads back the same', () => {
     expectRoundTrip('intro\n\n>');
   });
 
-  it('keeps a paragraph that starts four spaces or a tab in a paragraph', () => {
-    const para = (value: string): JSONContent => ({
-      type: 'doc',
-      content: [
-        { type: 'paragraph', content: [{ type: 'text', text: 'intro' }] },
-        { type: 'paragraph', content: [{ type: 'text', text: value }] },
-      ],
-    });
-    for (const value of ['    indented by hand', '\tindented by a tab', '      deeper']) {
-      const markdown = serializeMarkdown(para(value));
-      const read = parseMarkdown(markdown);
-      expect(types(read)).toEqual(['paragraph', 'paragraph']);
-      expect(read.content?.[1].content?.[0].text).toBe(value);
-      expect(normalizeMarkdown(markdown)).toBe(markdown);
-    }
-    // fewer is no code: left as typed
-    expect(serializeMarkdown(para('  two in'))).toBe('intro\n\n  two in');
-  });
-
   it('reads the paragraphs of a callout or a section inside a list item', () => {
     // inside an item a line of text is read as text, not a paragraph: the callout held text with
     // no paragraph around it, which the schema refuses, and nothing could be typed in it
