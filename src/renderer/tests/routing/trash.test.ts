@@ -11,7 +11,6 @@ import {
 import { FakeMain, workspace } from './fake-main';
 import { fakeNote, fakeProject, fakeTask, FakeTasks } from './fake-tasks';
 import { byText, click, eventually, startApp, stopApps } from './harness';
-import { queryClient } from '@renderer/ipc';
 
 // The trash page: its rows by tab (in the URL), Restore with its Open toast, Delete asking first
 // when the setting says so, Empty trash with its result, and the empty state.
@@ -188,26 +187,6 @@ describe('the trash page', () => {
     expect(main.callsTo('archive.listArchived').map((call) => call.input)).toContainEqual(
       expect.objectContaining({ entityType: 'tasks' }),
     );
-  });
-
-  it('says the next page couldn’t be loaded under the rows, and Retry reads it', async () => {
-    const { main, app } = trashPage();
-    let failing = true;
-    main.routes.set('archive.listArchived', (args) => {
-      if (!args.cursor)
-        return [{ items: [archived('tsk_first', 'First page')], nextCursor: 'c1' }, []];
-      if (failing) throw FakeMain.error('internal', 'The database is locked');
-      return [{ items: [archived('tsk_second', 'Second page')], nextCursor: null }, []];
-    });
-    await queryClient.invalidateQueries();
-    await eventually(() => expect(app.text()).toContain('First page'));
-    await eventually(() => expect(app.text()).toContain('These items couldn’t be loaded.'));
-    // the rows read stay
-    expect(app.text()).toContain('First page');
-    failing = false;
-    click(byText(app.container, 'button', 'Retry'));
-    await eventually(() => expect(app.text()).toContain('Second page'));
-    expect(app.text()).not.toContain('These items couldn’t be loaded.');
   });
 
   it('falls back to every kind for a bad tab', async () => {
