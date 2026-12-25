@@ -28,7 +28,6 @@ import type { WorkspaceOptions } from './types';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import { isDevBrainDatabase, runMigrations } from './migrate';
-import { WORKSPACE_DB_FILE } from './registry';
 import { fileExists } from '../local/fs';
 import {
   WorkspaceClosedError,
@@ -264,7 +263,7 @@ export class Workspace {
 
   static async create(info: WorkspaceInfo, options: WorkspaceOptions): Promise<Workspace> {
     // just handles creating the db file (including running migrations)
-    const dbPath = path.join(info.path, WORKSPACE_DB_FILE);
+    const dbPath = path.join(info.path, 'db.sqlite');
     if (await fileExists(dbPath)) {
       throw new Error(`Workspace database already exists at ${dbPath}`);
     }
@@ -299,7 +298,7 @@ export class Workspace {
 
   static async open(info: WorkspaceInfo, options: WorkspaceOptions): Promise<Workspace> {
     // handles opening and existing workspace and backing up the exising database
-    const dbPath = path.join(info.path, WORKSPACE_DB_FILE);
+    const dbPath = path.join(info.path, 'db.sqlite');
     if (!(await fileExists(dbPath))) {
       throw new WorkspaceDataMissingError(info.id, `No workspace database found at ${dbPath}`);
     }
