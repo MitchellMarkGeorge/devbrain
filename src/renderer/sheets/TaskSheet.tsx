@@ -93,7 +93,7 @@ export function TaskSheet({ taskId, block, onUnschedule, sheet }: TaskSheetProps
             // as a page's failed read: why, and Retry, which reads the task again
             <LoadError
               placement="inline"
-              title="This task couldn’t be loaded"
+              title="This task couldn't be loaded"
               onRetry={() => void query.refetch()}
               retrying={query.isFetching}
             />
@@ -129,7 +129,7 @@ function TaskSheetActions({
       if (!(await confirmRestore([task]))) return;
       ipc.archive.restoreTask
         .mutate({ id: task.id })
-        .catch((error: unknown) => showError(error, 'Couldn’t restore the task'));
+        .catch((error: unknown) => showError(error, "Couldn't restore the task"));
     };
     // gone for good: its entry is replaced, so Back doesn't return to a deleted task
     const deleteForever = async () => {
@@ -167,7 +167,7 @@ export interface ScheduledTimeSheetProps {
  * row's scheduled pill and a task's Scheduled pill open it.
  */
 export function ScheduledTimeSheet({ blockId, sheet }: ScheduledTimeSheetProps) {
-  const showError = useMutationErrorToast('Couldn’t unschedule the time');
+  const showError = useMutationErrorToast("Couldn't unschedule the time");
   // set while Unschedule removes the time: the removal's change would otherwise have the sheet,
   // still open, read a time that is gone (`not_found`) before it closes
   const [removing, setRemoving] = useState(false);
@@ -205,7 +205,7 @@ export function ScheduledTimeSheet({ blockId, sheet }: ScheduledTimeSheetProps) 
           <Text tone="muted">
             {ipcErrorCode(query.error) === 'not_found'
               ? 'This time was removed, or its task was moved to the trash.'
-              : 'This time couldn’t be loaded.'}
+              : "This time couldn't be loaded."}
           </Text>
         ) : (
           <SheetBodySkeleton />
@@ -218,7 +218,7 @@ export function ScheduledTimeSheet({ blockId, sheet }: ScheduledTimeSheetProps) 
 // the title, editable in place for a local task: saved on Enter or when it loses focus
 function SheetTitle({ task }: { task: Task }) {
   const [title, setTitle] = useState(task.title);
-  const showError = useMutationErrorToast('Couldn’t rename the task');
+  const showError = useMutationErrorToast("Couldn't rename the task");
   const rename = useMutation(trpc.tasks.update.mutationOptions({ onError: (e) => showError(e) }));
   // a synced task's title is its provider's; one in the trash is read-only until it is restored
   if (isSynced(task) || task.archivedAt !== null) {

@@ -54,13 +54,13 @@ export function useTaskSource(task: Task) {
       <ConfirmDialog
         {...props}
         title={`Detach from ${provider}?`}
-        description={`The task becomes a local copy you can edit here. ${provider} stops updating it, and your edits don’t go back to ${provider}. You can reattach it later, which replaces your edits with ${provider}’s.`}
+        description={`The task becomes a local copy you can edit here. ${provider} stops updating it, and your edits don't go back to ${provider}. You can reattach it later, which replaces your edits with ${provider}'s.`}
         actionLabel="Detach"
         onConfirm={() => {
           ipc.tasks.detach
             .mutate({ id: task.id })
             .then(() => toast({ tone: 'success', title: `Detached from ${provider}` }))
-            .catch((error: unknown) => showError(error, 'Couldn’t detach the task'));
+            .catch((error: unknown) => showError(error, "Couldn't detach the task"));
         }}
       >
         <KeyScope name="dialog" />
@@ -71,7 +71,7 @@ export function useTaskSource(task: Task) {
     ipc.tasks.reattach
       .mutate({ id: task.id })
       .then(() => toast({ tone: 'success', title: `Reattached to ${provider}` }))
-      .catch((error: unknown) => showError(error, 'Couldn’t reattach the task'));
+      .catch((error: unknown) => showError(error, "Couldn't reattach the task"));
 
   return { provider, synced, detached, detach, reattach };
 }
@@ -105,9 +105,9 @@ function convertDescription(
 ): string {
   const subtasks = task.subtaskProgress === undefined ? null : (task.subtaskProgress?.total ?? 0);
   const parts = [`“${task.title}” becomes a project.`];
-  if (subtasks === null) parts.push('Any subtasks become the project’s tasks.');
-  else if (subtasks === 1) parts.push('Its subtask becomes the project’s task.');
-  else if (subtasks > 1) parts.push(`Its ${subtasks} subtasks become the project’s tasks.`);
+  if (subtasks === null) parts.push("Any subtasks become the project's tasks.");
+  else if (subtasks === 1) parts.push("Its subtask becomes the project's task.");
+  else if (subtasks > 1) parts.push(`Its ${subtasks} subtasks become the project's tasks.`);
   if (notes > 0) parts.push('Its task note moves to the project.');
   parts.push('The task moves to the trash.');
   return parts.join(' ');
@@ -156,7 +156,7 @@ export function TaskDetailMenu({
             .mutate({ id: task.id })
             // the project's page that opens says it: no toast
             .then((project) => openEntity(project))
-            .catch((error: unknown) => showError(error, 'Couldn’t convert the task'));
+            .catch((error: unknown) => showError(error, "Couldn't convert the task"));
         }}
       >
         <KeyScope name="dialog" />
@@ -167,14 +167,14 @@ export function TaskDetailMenu({
     ipc.tasks.duplicate
       .mutate({ id: task.id })
       .then((copy) => openEntity(copy))
-      .catch((error: unknown) => showError(error, 'Couldn’t duplicate the task'));
+      .catch((error: unknown) => showError(error, "Couldn't duplicate the task"));
 
   const copyAsMarkdown = () =>
     ipc.tasks.toMarkdown
       .query({ id: task.id })
       .then((markdown) => navigator.clipboard.writeText(markdown))
       .then(() => toast({ tone: 'success', title: 'Copied as Markdown' }))
-      .catch((error: unknown) => showError(error, 'Couldn’t copy the task'));
+      .catch((error: unknown) => showError(error, "Couldn't copy the task"));
 
   // ⌘D and ⌘⌫ are the page's, shown as the keymap binds them
   useCommands(
@@ -239,7 +239,7 @@ export function TaskDetailMenu({
             onClick={() =>
               ipc.tasks.promote
                 .mutate({ id: task.id })
-                .catch((error: unknown) => showError(error, 'Couldn’t make it a top-level task'))
+                .catch((error: unknown) => showError(error, "Couldn't make it a top-level task"))
             }
           >
             Make top-level task
@@ -260,7 +260,7 @@ export function TaskDetailMenu({
             onClick={() =>
               ipc.tasks.update
                 .mutate({ id: task.id, pullRequestUrl: null })
-                .catch((error: unknown) => showError(error, 'Couldn’t remove the pull request'))
+                .catch((error: unknown) => showError(error, "Couldn't remove the pull request"))
             }
           >
             Remove pull request
@@ -289,7 +289,7 @@ export function TaskDetailMenu({
             onClick={() =>
               navigator.clipboard.writeText(external.url).then(
                 () => toast({ tone: 'success', title: `Copied ${provider} URL` }),
-                () => toast({ tone: 'error', title: `Couldn’t copy the ${provider} URL` }),
+                () => toast({ tone: 'error', title: `Couldn't copy the ${provider} URL` }),
               )
             }
           >

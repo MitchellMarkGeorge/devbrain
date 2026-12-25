@@ -206,11 +206,11 @@ function AccountMenu({
   const { name, vendor } = PROVIDER_INFO[account.provider];
   const setEnabled = useMutation(
     trpc.integrations.setEnabled.mutationOptions({
-      onError: (error) => showError(error, `Couldn’t switch ${name}`),
+      onError: (error) => showError(error, `Couldn't switch ${name}`),
     }),
   );
   const syncNow = useMutation(
-    trpc.sync.now.mutationOptions({ onError: (error) => showError(error, 'Couldn’t sync') }),
+    trpc.sync.now.mutationOptions({ onError: (error) => showError(error, "Couldn't sync") }),
   );
   const off = isOff(account);
   const sources = account.sources.filter((s) => s.enabled);
@@ -366,7 +366,7 @@ function useSourceSwitch() {
   const showError = useMutationErrorToast();
   const setSource = useMutation(
     trpc.sources.setEnabled.mutationOptions({
-      onError: (error) => showError(error, 'Couldn’t switch the source'),
+      onError: (error) => showError(error, "Couldn't switch the source"),
     }),
   );
   const on = (source: ExternalSource) =>
@@ -437,7 +437,7 @@ export function CalendarsSection({
   accounts: readonly Integration[];
   calendars: readonly CalendarRow[];
 }) {
-  const showError = useMutationErrorToast('Couldn’t change the calendar');
+  const showError = useMutationErrorToast("Couldn't change the calendar");
   const select = useMutation(
     trpc.calendars.setSelected.mutationOptions({ onError: (error) => showError(error) }),
   );

@@ -56,7 +56,7 @@ async function shown() {
   return started;
 }
 
-describe('the calendar’s keys', () => {
+describe("the calendar's keys", () => {
   it('step through the range and switch view as ‹ › and the view switch do, each a history entry', async () => {
     const { app } = await shown();
     const entries = app.router.history.length;
@@ -121,7 +121,7 @@ describe('the calendar’s keys', () => {
     await eventually(() => expect(search(app).get('date')).toBe('2026-06-24'));
   });
 
-  it('open New event’s dialog with E, which then has the keys', async () => {
+  it("open New event's dialog with E, which then has the keys", async () => {
     const { app } = await shown();
     key('e');
     await eventually(() => expect(createDialog()).not.toBeNull());
@@ -130,7 +130,7 @@ describe('the calendar’s keys', () => {
     expect(search(app).get('view')).toBeNull();
   });
 
-  it('work with focus left on the sidebar link that came here, and on the header’s buttons', async () => {
+  it("work with focus left on the sidebar link that came here, and on the header's buttons", async () => {
     const { app } = start(`/app/${WORK}/home`);
     await eventually(() => expect(app.text()).toContain('Work recents.list'));
     const link = byText(app.container, 'nav[aria-label="Main"] a', 'Calendar')!;
@@ -147,7 +147,7 @@ describe('the calendar’s keys', () => {
     await eventually(() => expect(search(app).get('view')).toBe('day'));
   });
 
-  it('leave ← and → to the month’s popover while it has focus', async () => {
+  it("leave ← and → to the month's popover while it has focus", async () => {
     const { app } = await shown();
     click(app.container.querySelector('[data-testid="calendar-month"]'));
     let day: HTMLElement | null = null;
@@ -167,7 +167,7 @@ describe('the calendar’s keys', () => {
     expect(search(app).get('date')).toBe('2026-06-24');
   });
 
-  it('open a focused event’s card with ↵, and its sheet with ↵ again', async () => {
+  it("open a focused event's card with ↵, and its sheet with ↵ again", async () => {
     const { app } = await shown();
     const review = eventEl('Design Review')!;
     review.focus();
@@ -197,7 +197,7 @@ describe('the calendar’s keys', () => {
     await eventually(() => expect(document.activeElement).toBe(eventEl('Design Review')));
   });
 
-  it('don’t fire while typing in the sheet’s fields or its editor', async () => {
+  it("don't fire while typing in the sheet's fields or its editor", async () => {
     const { app } = start(`/app/${WORK}/calendar?date=2026-06-22&sheet=evt_review`);
     await eventually(() =>
       expect(sheet()?.querySelector('[role="textbox"][aria-label="Description"]')).toBeTruthy(),
@@ -218,7 +218,7 @@ describe('the calendar’s keys', () => {
     expect(createDialog()).toBeNull();
   });
 
-  it('are listed in the shortcuts dialog’s Calendar section', async () => {
+  it("are listed in the shortcuts dialog's Calendar section", async () => {
     await shown();
     document.body.dispatchEvent(
       new KeyboardEvent('keydown', { key: '?', shiftKey: true, bubbles: true, cancelable: true }),

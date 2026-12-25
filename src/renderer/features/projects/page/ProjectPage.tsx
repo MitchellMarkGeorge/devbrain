@@ -47,7 +47,7 @@ export function ProjectPage() {
         <Page title="Projects">
           <PageContent>
             <LoadError
-              title="This project couldn’t be loaded"
+              title="This project couldn't be loaded"
               onRetry={() => void project.refetch()}
               retrying={project.isFetching}
             />
@@ -93,7 +93,7 @@ function ProjectPageContent({ project }: { project: Project }) {
     if (!(await confirmRestore([project]))) return;
     ipc.archive.restoreProject
       .mutate({ id: project.id })
-      .catch((error: unknown) => showError(error, 'Couldn’t restore the project'));
+      .catch((error: unknown) => showError(error, "Couldn't restore the project"));
   }
 
   // gone for good: to the projects list, in this entry's place, as after moving it to the trash.

@@ -152,7 +152,7 @@ export function SidebarSync() {
   const status = useQuery(trpc.sync.status.queryOptions());
   const syncNow = useMutation({
     ...trpc.sync.now.mutationOptions(),
-    onError: useMutationErrorToast('Couldn’t sync'),
+    onError: useMutationErrorToast("Couldn't sync"),
   });
   const openIntegrations = () =>
     navigate({ to: '/app/$workspaceId/settings/integrations', params: { workspaceId } });

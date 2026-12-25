@@ -210,7 +210,7 @@ export function CreateTaskDialog({
           });
         } catch (error) {
           // the task is there all the same: it is said, so it is not made a second time
-          showError(error, `The ${kind} was created, but its time couldn’t be scheduled`);
+          showError(error, `The ${kind} was created, but its time couldn't be scheduled`);
         }
       }
       toast({
@@ -236,7 +236,7 @@ export function CreateTaskDialog({
         modal.onOpenChange(false);
       }
     } catch (error) {
-      showError(error, `Couldn’t create the ${kind}`);
+      showError(error, `Couldn't create the ${kind}`);
     } finally {
       setSaving(false);
     }
@@ -363,7 +363,7 @@ export function CreateTaskDialog({
                       size="sm"
                       tone="muted"
                       icon={Close}
-                      label="Don’t schedule time"
+                      label="Don't schedule time"
                       onClick={() => setScheduled(null)}
                     />
                   </span>

@@ -396,7 +396,7 @@ describe('WorkspaceService — update', () => {
     expect(registeredWhenSent).toEqual(updated);
   });
 
-  it('updates the open workspace’s info when it is the one changed', async () => {
+  it("updates the open workspace's info when it is the one changed", async () => {
     const { service, infos } = setup();
     const open = { info: { ...infos[0] }, sync: { start: vi.fn() }, startIndexes: vi.fn() };
     await setOpenWorkspace(service, open);
@@ -407,7 +407,7 @@ describe('WorkspaceService — update', () => {
     expect(open.info).toMatchObject({ id: infos[0].id, name: 'Renamed', color: '#fe9a00' });
   });
 
-  it('leaves the open workspace’s info alone when another one is changed', async () => {
+  it("leaves the open workspace's info alone when another one is changed", async () => {
     const { service, infos } = setup();
     const open = { info: { ...infos[0] }, sync: { start: vi.fn() }, startIndexes: vi.fn() };
     await setOpenWorkspace(service, open);

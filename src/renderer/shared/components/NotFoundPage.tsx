@@ -9,7 +9,7 @@ export function NotFoundPage() {
       <PageContent>
         <EmptyState
           illustration={<EmptyIllustration name="broken-page" />}
-          title="There’s nothing here"
+          title="There's nothing here"
           description="It may have been deleted, or the link is out of date."
           action={
             workspaceId ? (

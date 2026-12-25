@@ -35,7 +35,7 @@ export function useCreateNote(): (options?: CreateNoteOptions) => Promise<void> 
           state: (previous) => ({ ...previous, newNote: true }),
         });
       } catch (error) {
-        showError(error, 'Couldn’t create a note');
+        showError(error, "Couldn't create a note");
       }
     },
     [workspaceId, navigate, showError],

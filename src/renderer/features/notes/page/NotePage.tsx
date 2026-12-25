@@ -59,7 +59,7 @@ export function NotePage() {
         <Page title="Notes">
           <PageContent>
             <LoadError
-              title="This note couldn’t be loaded"
+              title="This note couldn't be loaded"
               onRetry={() => void note.refetch()}
               retrying={note.isFetching}
             />
@@ -134,7 +134,7 @@ function NotePageContent({ note }: { note: NoteListItem }) {
   function restore() {
     ipc.archive.restoreNote
       .mutate({ id: note.id })
-      .catch((error: unknown) => showError(error, 'Couldn’t restore the note'));
+      .catch((error: unknown) => showError(error, "Couldn't restore the note"));
   }
 
   // leaves once confirmed, then deletes: nothing on screen asks for the note once it is gone
@@ -146,7 +146,7 @@ function NotePageContent({ note }: { note: NoteListItem }) {
   const linkTask = (id: TaskId) =>
     ipc.tasks.updateLinks
       .mutate({ id, linkedNoteId: note.id })
-      .catch((error: unknown) => showError(error, 'Couldn’t link the task'));
+      .catch((error: unknown) => showError(error, "Couldn't link the task"));
 
   return (
     <Page

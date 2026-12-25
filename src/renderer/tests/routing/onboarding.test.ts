@@ -79,7 +79,7 @@ describe('onboarding', () => {
     expect(main.open).toBe('wsp_new1');
   });
 
-  it('Create workspace’s Back returns to Welcome', async () => {
+  it("Create workspace's Back returns to Welcome", async () => {
     const main = new FakeMain([]);
     const app = startApp(main, { url: '/onboarding' });
     await eventually(() => expect(app.text()).toContain('Create workspace'));
@@ -118,7 +118,7 @@ describe('onboarding', () => {
     expect(main.callsTo('workspaces.open')).toEqual([]);
   });
 
-  describe('a folder that can’t be added says why', () => {
+  describe("a folder that can't be added says why", () => {
     async function failingImport(error: ReturnType<typeof FakeMain.error>) {
       const main = new FakeMain([workspace(WORK, 'Work')]);
       main.importResult = error;
@@ -139,7 +139,7 @@ describe('onboarding', () => {
           { reason: 'not_a_workspace' },
         ),
       );
-      expect(dialog.textContent).toContain('This folder isn’t a DevBrain workspace');
+      expect(dialog.textContent).toContain("This folder isn't a DevBrain workspace");
       click(byText(dialog, 'button', 'Choose another folder'));
       await eventually(() => expect(main.callsTo('workspaces.importFolder')).toHaveLength(2));
     });
@@ -168,11 +168,11 @@ describe('onboarding', () => {
 
     it('unreadable', async () => {
       const { dialog } = await failingImport(
-        FakeMain.error('workspace_import', 'DevBrain doesn’t have permission to read Private', {
+        FakeMain.error('workspace_import', "DevBrain doesn't have permission to read Private", {
           reason: 'unreadable',
         }),
       );
-      expect(dialog.textContent).toContain('DevBrain can’t read this folder');
+      expect(dialog.textContent).toContain("DevBrain can't read this folder");
     });
   });
 });
@@ -199,7 +199,7 @@ describe('in the app', () => {
     await openMenuItem(app, 'New workspace…');
     await eventually(() => expect(app.text()).toContain('Create a workspace'));
     expect(app.path()).toBe('/workspaces/new');
-    expect(app.text()).toContain('It opens once it’s created.');
+    expect(app.text()).toContain("It opens once it's created.");
     // no sidebar, no splash, nothing opened or closed
     expect(app.text()).not.toContain('Work tasks.list');
     dom.flush();
@@ -209,7 +209,7 @@ describe('in the app', () => {
     dom.stop();
   });
 
-  it('Create workspace’s Back returns to Work’s page, opening nothing and showing no splash', async () => {
+  it("Create workspace's Back returns to Work's page, opening nothing and showing no splash", async () => {
     const main = new FakeMain([workspace(WORK, 'Work')], WORK);
     const app = await onWork(main);
     await openMenuItem(app, 'New workspace…');
@@ -269,7 +269,7 @@ describe('an open that fails', () => {
     const app = startApp(main, { url: `/app/${WORK}/tasks` });
     await eventually(() => expect(app.text()).toContain('Work tasks.list'));
     await app.router.navigate({ to: '/app/$workspaceId/notes', params: { workspaceId: HOME } });
-    await eventually(() => expect(app.text()).toContain('Can’t find Home’s folder'));
+    await eventually(() => expect(app.text()).toContain("Can't find Home's folder"));
     expect(splashOf(app.container)).toBeNull();
     expect(main.open).toBe(WORK);
 
@@ -291,7 +291,7 @@ describe('an open that fails', () => {
     const app = startApp(main, { url: `/app/${WORK}/tasks` });
     await eventually(() => expect(app.text()).toContain('Work tasks.list'));
     await app.router.navigate({ to: '/app/$workspaceId', params: { workspaceId: HOME } });
-    await eventually(() => expect(app.text()).toContain('Home couldn’t be updated'));
+    await eventually(() => expect(app.text()).toContain("Home couldn't be updated"));
     expect(main.open).toBeNull();
     expect(app.text()).toContain('Show log file');
 
@@ -305,7 +305,7 @@ describe('an open that fails', () => {
       workspace(HOME, 'Home'),
     ]);
     const app = startApp(main, { url: `/app/${WORK}` });
-    await eventually(() => expect(app.text()).toContain('Can’t find Work’s folder'));
+    await eventually(() => expect(app.text()).toContain("Can't find Work's folder"));
     click(byText(app.container, 'button', 'Choose a workspace'));
     await eventually(() => expect(app.text()).toContain('Recent workspaces'));
   });
@@ -313,6 +313,6 @@ describe('an open that fails', () => {
   it('for a workspace no longer in the list', async () => {
     const main = new FakeMain([workspace(HOME, 'Home')]);
     const app = startApp(main, { url: '/app/wsp_gone/home' });
-    await eventually(() => expect(app.text()).toContain('This workspace isn’t in your list'));
+    await eventually(() => expect(app.text()).toContain("This workspace isn't in your list"));
   });
 });

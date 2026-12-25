@@ -138,26 +138,26 @@ const taskPill = (
 
 /** An event's card: what and when (how soon in the today colour), who, the calendar, its task and note; Join, Open ↵ */
 export const EventCard: Story = {
-  name: 'An event’s card',
+  name: "An event's card",
   render: () => <Opened trigger={eventBlock} card={<EventCardContent />} width={156} />,
   globals: { theme: 'dark' },
 };
 
 export const EventCardLight: Story = {
-  name: 'An event’s card (light)',
+  name: "An event's card (light)",
   render: () => <Opened trigger={eventBlock} card={<EventCardContent />} width={156} />,
   globals: { theme: 'light' },
 };
 
 /** A task's card: its status, due date and time scheduled; key, project, priority, times; Mark done, Schedule, Open ↵ */
 export const TaskCard: Story = {
-  name: 'A task’s card',
+  name: "A task's card",
   render: () => <Opened trigger={taskPill} card={<TaskCardContent />} width={156} />,
   globals: { theme: 'dark' },
 };
 
 export const TaskCardLight: Story = {
-  name: 'A task’s card (light)',
+  name: "A task's card (light)",
   render: () => <Opened trigger={taskPill} card={<TaskCardContent />} width={156} />,
   globals: { theme: 'light' },
 };
@@ -174,7 +174,7 @@ export const ReducedMotion: Story = {
 
 /** An overdue task's card: its due date in the overdue red (`<b data-tone="overdue">`), as every overdue date is */
 export const TaskCardOverdue: Story = {
-  name: 'A task’s card, overdue',
+  name: "A task's card, overdue",
   render: () => (
     <div style={{ padding: 40, background: 'var(--panel)' }}>
       <TaskCardContent

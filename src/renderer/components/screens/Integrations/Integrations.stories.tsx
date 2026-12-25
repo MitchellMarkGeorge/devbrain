@@ -107,7 +107,7 @@ function Index({ linearKeyRejected = false }: { linearKeyRejected?: boolean }) {
         <header>
           <h1 style={title}>Integrations</h1>
           <p style={lead}>
-            Your meetings and issues, brought into this workspace and kept in sync. They’re
+            Your meetings and issues, brought into this workspace and kept in sync. They're
             read-only here.
           </p>
         </header>
@@ -409,7 +409,7 @@ export const SigningIn: Story = {
               Continue in your browser…
             </p>
             <p style={{ margin: 0, color: 'var(--muted-foreground)' }}>
-              Google’s sign-in page opened in your default browser. Allow access there and DevBrain
+              Google's sign-in page opened in your default browser. Allow access there and DevBrain
               picks up from here.
             </p>
           </div>

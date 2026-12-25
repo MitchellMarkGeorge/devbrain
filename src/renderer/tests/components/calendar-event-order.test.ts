@@ -23,7 +23,7 @@ const task = (title: string, status = TaskStatus.NOT_STARTED): OrderedItem =>
 const titles = (items: OrderedItem[]) => [...items].sort(compareCalendarItems).map((i) => i.title);
 
 describe('compareCalendarItems', () => {
-  it('puts a day’s events first, then open tasks, then closed ones, each by title', () => {
+  it("puts a day's events first, then open tasks, then closed ones, each by title", () => {
     expect(
       titles([
         task('Review the RFC', TaskStatus.COMPLETED),
@@ -41,7 +41,7 @@ describe('compareCalendarItems', () => {
     ]);
   });
 
-  it('keeps FullCalendar’s order ahead of that: earlier, then longer, then timed before all-day', () => {
+  it("keeps FullCalendar's order ahead of that: earlier, then longer, then timed before all-day", () => {
     const course = allDay('Course', { duration: 3 * DAY });
     const standup: OrderedItem = {
       title: 'Standup',

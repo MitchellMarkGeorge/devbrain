@@ -257,7 +257,7 @@ describe('⌘K search', () => {
     expect(decodeURIComponent(app.path())).toContain(at(-63).toISOString());
   });
 
-  it('keeps the list on screen as the filter switches, until the next one’s is read', async () => {
+  it("keeps the list on screen as the filter switches, until the next one's is read", async () => {
     const { main } = await openSearch();
     await eventually(() => expect(dialog()?.textContent).toContain('Go to'));
     const atRest = optionTexts();
@@ -285,7 +285,7 @@ describe('⌘K search', () => {
     release();
   });
 
-  it('empties the list, claiming nothing, when a type’s latest can’t be read', async () => {
+  it("empties the list, claiming nothing, when a type's latest can't be read", async () => {
     const { main } = await openSearch();
     await eventually(() => expect(dialog()?.textContent).toContain('Go to'));
     main.routes.set('tasks.list', () => {

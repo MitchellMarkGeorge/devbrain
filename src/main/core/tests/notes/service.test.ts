@@ -133,7 +133,7 @@ describe('NoteService — createNote', () => {
     await expect(fs.readdir(notesDir)).rejects.toThrow();
   });
 
-  it('unlinks the task’s note in the trash when a new task note is made, which restores plain', async () => {
+  it("unlinks the task's note in the trash when a new task note is made, which restores plain", async () => {
     const changes: string[] = [];
     notesService.onChange((change) =>
       changes.push(change.type === 'deleted' ? change.type : `${change.type} ${change.note.id}`),
@@ -151,7 +151,7 @@ describe('NoteService — createNote', () => {
     expect(archive.restoreNote(old.id).linkedTaskId).toBeNull();
   });
 
-  it('unlinks the task’s note in the trash when another note is linked to the task', async () => {
+  it("unlinks the task's note in the trash when another note is linked to the task", async () => {
     const old = await notesService.createNote({ linkedTaskId: FAKE_TASK_ID });
     archive.archiveNote(old.id);
     const other = await notesService.createNote({ title: 'Plain' });

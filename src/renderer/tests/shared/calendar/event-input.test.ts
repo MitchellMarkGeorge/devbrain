@@ -90,7 +90,7 @@ describe('toEventInputs', () => {
     expectNoUndefined(input);
   });
 
-  it('passes an all-day one-off’s dates through as text', () => {
+  it("passes an all-day one-off's dates through as text", () => {
     const holiday = event({
       id: id('evt_holiday'),
       title: 'Canada Day',
@@ -110,7 +110,7 @@ describe('toEventInputs', () => {
     expectNoUndefined(input);
   });
 
-  it('draws an all-day series’ occurrences as dates, each as long as the first', () => {
+  it("draws an all-day series' occurrences as dates, each as long as the first", () => {
     const series = allDaySeries(
       'evt_offsite',
       '2026-10-05',

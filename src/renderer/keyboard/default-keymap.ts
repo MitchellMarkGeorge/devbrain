@@ -396,7 +396,7 @@ const calendarEntries: Keymap['entries'] = [
  * their own keydowns.
  */
 const listedKeys: Keymap['listed'] = [
-  { group: CALENDAR, label: 'Open the focused event’s card, then its sheet', keys: ['enter'] },
+  { group: CALENDAR, label: "Open the focused event's card, then its sheet", keys: ['enter'] },
   { group: BOARD, label: 'Pick up a card, or drop it', keys: ['space'] },
   {
     group: BOARD,
@@ -405,7 +405,7 @@ const listedKeys: Keymap['listed'] = [
   },
   { group: BOARD, label: 'Put the card back', keys: ['escape'] },
   { group: DIALOGS, label: 'Create', keys: ['mod+enter'] },
-  { group: DIALOGS, label: 'Save / undo a title you’re editing', keys: ['enter', 'escape'] },
+  { group: DIALOGS, label: "Save / undo a title you're editing", keys: ['enter', 'escape'] },
   { group: DIALOGS, label: 'Next / previous type in search', keys: ['tab', 'shift+tab'] },
 ];
 

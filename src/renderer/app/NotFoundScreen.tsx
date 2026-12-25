@@ -6,7 +6,7 @@ export function NotFoundScreen() {
   return (
     <AppShell
       logo={<Logomark size="md" />}
-      title="There’s no page here"
+      title="There's no page here"
       description="The link may be out of date."
     >
       <Button render={<Link to="/" />} nativeButton={false}>

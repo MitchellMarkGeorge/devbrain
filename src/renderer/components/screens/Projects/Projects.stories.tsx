@@ -474,7 +474,7 @@ function AuthDescription() {
       <ul>
         <li>Web, iOS and Android sign in through the code flow with PKCE (S256).</li>
         <li>The implicit grant endpoint returns 410 and is gone from the SDK docs.</li>
-        <li>Partners have had two weeks’ notice of the change.</li>
+        <li>Partners have had two weeks' notice of the change.</li>
       </ul>
       <h3>Decisions</h3>
       <ul>

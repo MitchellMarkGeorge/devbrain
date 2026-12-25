@@ -76,7 +76,7 @@ describe('tasksSearchSchema', () => {
     });
   });
 
-  it('reads a filter’s one value, as older links have it, as a list of one', () => {
+  it("reads a filter's one value, as older links have it, as a list of one", () => {
     expect(tasksSearchSchema.parse({ priority: 'high', project: 'prj_1' })).toEqual({
       priority: ['high'],
       project: ['prj_1'],
@@ -155,7 +155,7 @@ describe('the filter tasks.list gets', () => {
   const filterOf = (search: Parameters<typeof resolveTasksSearch>[0]) =>
     taskFilterOf(resolveTasksSearch(search, SETTINGS), TODAY);
 
-  it('maps each param to core’s field', () => {
+  it("maps each param to core's field", () => {
     expect(filterOf({})).toEqual({ excludeClosed: true });
     expect(filterOf({ status: 'all' })).toEqual({});
     expect(
@@ -177,7 +177,7 @@ describe('the filter tasks.list gets', () => {
     expect(filterOf({ priority: ['none'] }).priority).toEqual([TaskPriority.NONE]);
   });
 
-  it('shows Upcoming as core’s upcoming filter, on today', () => {
+  it("shows Upcoming as core's upcoming filter, on today", () => {
     expect(filterOf({ status: 'upcoming' })).toEqual({
       upcoming: { today: '2026-06-22' },
     });
@@ -188,7 +188,7 @@ describe('the filter tasks.list gets', () => {
     });
   });
 
-  it('narrows the view to the Status filter’s statuses', () => {
+  it("narrows the view to the Status filter's statuses", () => {
     expect(filterOf({ statuses: ['in_progress'] })).toEqual({
       status: [TaskStatus.IN_PROGRESS],
     });
@@ -251,7 +251,7 @@ describe('the filter tasks.list gets', () => {
   });
 });
 
-describe('the group view’s groups', () => {
+describe("the group view's groups", () => {
   const resolved = (search: Parameters<typeof resolveTasksSearch>[0]) =>
     resolveTasksSearch({ view: 'group', ...search }, SETTINGS);
 
@@ -332,7 +332,7 @@ describe('the group view’s groups', () => {
     expect(defs.map((def) => def.startsCollapsed)).toEqual([false, false, false, true]);
   });
 
-  it('narrows the Focus page to the period’s set, whatever arranges it', () => {
+  it("narrows the Focus page to the period's set, whatever arranges it", () => {
     const focused = resolveTasksSearch(focusTasksSearch({ priority: ['high'] }), SETTINGS, 'focus');
     // the period decides which tasks, completed ones among them: no status narrows it
     expect(taskFilterOf(focused, TODAY).excludeClosed).toBeUndefined();

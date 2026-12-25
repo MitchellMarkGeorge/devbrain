@@ -52,7 +52,7 @@ describe("RichTextEditor's placeholders", () => {
     expect(hints()).toEqual(['P:Add a description…']);
   });
 
-  it('says which heading an empty heading is, not the paragraph’s hint', () => {
+  it("says which heading an empty heading is, not the paragraph's hint", () => {
     render({});
     for (const level of [1, 2, 3] as const) {
       act(() => void editor.commands.setHeading({ level }));
@@ -62,7 +62,7 @@ describe("RichTextEditor's placeholders", () => {
     expect(hints()).toEqual(['P:Start writing, or press / for commands…']);
   });
 
-  it('shows one in the caret’s block only, and none in a list item', () => {
+  it("shows one in the caret's block only, and none in a list item", () => {
     render({ initialValue: '## \n\ntext' });
     act(() => void editor.commands.focus('end'));
     expect(hints()).toEqual([]);

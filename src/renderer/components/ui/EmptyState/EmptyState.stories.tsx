@@ -153,8 +153,8 @@ const ILLUSTRATED: {
   },
   {
     name: 'warning',
-    title: 'Tasks couldn’t be loaded',
-    description: 'Something went wrong reading this workspace’s tasks.',
+    title: "Tasks couldn't be loaded",
+    description: "Something went wrong reading this workspace's tasks.",
     action: 'Retry',
   },
 ];
@@ -216,7 +216,7 @@ export const Kinds: Story = {
       <EmptyState
         placement="inline"
         icon={Failed}
-        title="Tasks couldn’t be loaded"
+        title="Tasks couldn't be loaded"
         description="Something went wrong reading them. Try again."
         action={<Button>Retry</Button>}
       />

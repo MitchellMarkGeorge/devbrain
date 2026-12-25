@@ -38,7 +38,7 @@ export function DataStorageSettings() {
               onClick={() =>
                 ipc.settings.showDataFolder
                   .mutate()
-                  .catch((error: unknown) => showError(error, 'Couldn’t show the folder'))
+                  .catch((error: unknown) => showError(error, "Couldn't show the folder"))
               }
             >
               Show in {fileManager}

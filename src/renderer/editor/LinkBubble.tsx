@@ -229,7 +229,7 @@ export function LinkBubble({
         onCopy={() => {
           navigator.clipboard.writeText(link.href).then(
             () => toast({ tone: 'success', title: 'Link copied' }),
-            () => toast({ tone: 'error', title: 'Couldn’t copy the link' }),
+            () => toast({ tone: 'error', title: "Couldn't copy the link" }),
           );
           close();
         }}

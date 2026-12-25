@@ -13,7 +13,7 @@ import { applyThemeSetting } from './theme';
 const sayUndone = (entry: Undoable) => toast({ title: `Undid: ${entry.label}` });
 const sayUndoFailed = (error: unknown) => {
   console.error('Undo failed:', error);
-  toast({ tone: 'error', title: 'Couldn’t undo the last change' });
+  toast({ tone: 'error', title: "Couldn't undo the last change" });
 };
 
 /**

@@ -138,7 +138,7 @@ export const Restore: Story = {
     trigger: <Button>Restore</Button>,
     title: 'Restore as a local copy?',
     description:
-      'Linear no longer syncs “Rotate the staging API keys”. Restored, it becomes a local copy you can edit here, and your edits don’t go back to Linear.',
+      "Linear no longer syncs “Rotate the staging API keys”. Restored, it becomes a local copy you can edit here, and your edits don't go back to Linear.",
     irreversible: false,
     actionLabel: 'Restore',
     tone: 'primary',

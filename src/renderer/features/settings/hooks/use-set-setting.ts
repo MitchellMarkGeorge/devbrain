@@ -31,7 +31,7 @@ let inFlight = 0;
  */
 export function useSetSetting(): (update: SettingUpdate) => Promise<void> {
   const queryClient = useQueryClient();
-  const showError = useMutationErrorToast('Couldn’t save the setting');
+  const showError = useMutationErrorToast("Couldn't save the setting");
   return useCallback(
     async (update) => {
       const key = trpc.settings.get.queryKey();

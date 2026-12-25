@@ -181,7 +181,7 @@ function ScheduledTimes({
 function FreeHours({ taskId }: { taskId: TaskId }) {
   const { formatTime } = useFormat('minute');
   const free = useFreeTime();
-  const showError = useMutationErrorToast('Couldn’t schedule the time');
+  const showError = useMutationErrorToast("Couldn't schedule the time");
   if (free.length === 0) return null;
   return (
     <div className={styles.free}>
@@ -228,8 +228,8 @@ function ScheduledRow({
   current: boolean;
   onUnschedule?: () => void;
 }) {
-  const showChangeError = useMutationErrorToast('Couldn’t change the time');
-  const showRemoveError = useMutationErrorToast('Couldn’t unschedule the time');
+  const showChangeError = useMutationErrorToast("Couldn't change the time");
+  const showRemoveError = useMutationErrorToast("Couldn't unschedule the time");
   const save = (startAt: Date, endAt: Date) =>
     // core refuses an end that is not after the start
     ipc.timeBlocks.update.mutate({ id: block.id, startAt, endAt }).catch(showChangeError);

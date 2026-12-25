@@ -41,7 +41,7 @@ function focusFrom(source: 'pointer' | 'keyboard') {
   });
 }
 
-describe('the scroll area’s focus', () => {
+describe("the scroll area's focus", () => {
   it('marks a focus taken from a click until the viewport loses it', () => {
     const onFocus = vi.fn();
     const scroll = viewport(onFocus);
@@ -63,8 +63,8 @@ describe('the scroll area’s focus', () => {
 
 // The children go in one content element inside the scrolling one: Base UI watches its size, so
 // the scrollbar follows what is in the area, and it carries the content's layout.
-describe('the scroll area’s content', () => {
-  it('holds the children in a content element with the content’s class', () => {
+describe("the scroll area's content", () => {
+  it("holds the children in a content element with the content's class", () => {
     act(() =>
       root.render(
         createElement(

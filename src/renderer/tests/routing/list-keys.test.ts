@@ -106,7 +106,7 @@ async function arrive(url: string, link: string, firstRow: string) {
   return started;
 }
 
-describe('a page’s main list', () => {
+describe("a page's main list", () => {
   it('takes ↓ on arriving at Tasks, from the sidebar link, landing on the first row', async () => {
     await arrive('/tasks', 'Tasks', 'Plan the launch');
     expect(key('ArrowDown').defaultPrevented).toBe(true);
@@ -176,7 +176,7 @@ describe('a page’s main list', () => {
     expect(document.body.textContent).not.toContain('1 selected');
   });
 
-  it('leaves ↓ to a widget that moves focus with arrows, such as Trash’s tabs', async () => {
+  it("leaves ↓ to a widget that moves focus with arrows, such as Trash's tabs", async () => {
     const { app } = start('/trash');
     await eventually(() => expect(pageRow('Old task')).toBeDefined());
     const tab = byText(app.container, '[data-slot="toggle-group"] button', 'Tasks')!;
@@ -186,7 +186,7 @@ describe('a page’s main list', () => {
   });
 });
 
-describe('a task sheet’s subtasks', () => {
+describe("a task sheet's subtasks", () => {
   async function withSheet() {
     const started = start('/calendar?sheet=tsk_plan');
     await eventually(() => expect(sheetRow('Review the post')).toBeDefined());
@@ -206,7 +206,7 @@ describe('a task sheet’s subtasks', () => {
     });
   });
 
-  it('are not ambient: ↓ from the sheet’s buttons leaves them be', async () => {
+  it("are not ambient: ↓ from the sheet's buttons leaves them be", async () => {
     await withSheet();
     // a plain button (× here): ↓ on the header's "…" opens its menu, as on any menu's button
     const button = sheet()!.querySelector<HTMLElement>('button[aria-label="Close"]')!;
@@ -215,7 +215,7 @@ describe('a task sheet’s subtasks', () => {
     expect(focusedRow()).toBeFalsy();
   });
 
-  it('take no keys while typing in the sheet’s title or its editor', async () => {
+  it("take no keys while typing in the sheet's title or its editor", async () => {
     const { main } = await withSheet();
     await eventually(() =>
       expect(sheet()?.querySelector('[role="textbox"][aria-label="Description"]')).toBeTruthy(),
@@ -278,7 +278,7 @@ describe('the shortcuts dialog', () => {
     await eventually(() => expect(sections()).toHaveLength(3));
   });
 
-  it('opens on the board’s keys on the board', async () => {
+  it("opens on the board's keys on the board", async () => {
     start('/tasks?view=board');
     await eventually(() =>
       expect(document.querySelector('section[aria-label="Not started"]')).not.toBeNull(),
@@ -397,7 +397,7 @@ describe('selecting rows', () => {
     await eventually(() => expect(selectedText(app)).toBeUndefined());
   });
 
-  it('opens the projects’ Due picker with d, and has no p or m', async () => {
+  it("opens the projects' Due picker with d, and has no p or m", async () => {
     const { app, main } = start('/projects');
     await eventually(() => expect(pageRow('Billing Revamp')).toBeDefined());
     pageRow('Auth Overhaul')!.focus();
@@ -442,7 +442,7 @@ describe('selecting rows', () => {
     await eventually(() => expect(focusedRow()).toBe(pageRow('Review the post')));
   });
 
-  it('extends Trash’s selection with Shift+↓', async () => {
+  it("extends Trash's selection with Shift+↓", async () => {
     const { app } = start('/trash');
     await eventually(() => expect(pageRow('Older task')).toBeDefined());
     key('ArrowDown', document.body);

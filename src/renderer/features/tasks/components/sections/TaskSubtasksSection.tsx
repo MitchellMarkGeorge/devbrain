@@ -305,7 +305,7 @@ export function TaskSubtasksSection({
           onAdd={(draft) =>
             ipc.tasks.createSubtask
               .mutate({ parentTaskId: task.id, ...draft })
-              .catch((error: unknown) => showError(error, 'Couldn’t add the subtask'))
+              .catch((error: unknown) => showError(error, "Couldn't add the subtask"))
           }
         />
       )}

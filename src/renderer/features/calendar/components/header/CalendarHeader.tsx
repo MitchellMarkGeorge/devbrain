@@ -261,7 +261,7 @@ export function CalendarFilterMenu({
 }) {
   const { computer } = usePlatformWords();
   const integrations = useQuery(trpc.integrations.list.queryOptions()).data;
-  const showError = useMutationErrorToast('Couldn’t change the calendars shown');
+  const showError = useMutationErrorToast("Couldn't change the calendars shown");
   const setVisible = useMutation(
     trpc.calendars.setVisible.mutationOptions({ onError: (e) => showError(e) }),
   );

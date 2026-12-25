@@ -360,7 +360,7 @@ export function AllCaughtUpScreen(frame: Partial<ScreenFrameProps>) {
         summary={
           <>
             <Text tone="onTrack" style={INHERIT}>
-              Nothing’s due today
+              Nothing's due today
             </Text>
             . <Strong>Sprint Planning</Strong> starts in 12 minutes, and you closed 3 tasks today.
           </>
@@ -421,7 +421,7 @@ export function NoTasksYetScreen(frame: Partial<ScreenFrameProps>) {
       <HomePage
         summary={
           <>
-            <Strong>Sprint Planning</Strong> starts in 12 minutes. You don’t have any tasks yet; add
+            <Strong>Sprint Planning</Strong> starts in 12 minutes. You don't have any tasks yet; add
             one in the box above.
           </>
         }

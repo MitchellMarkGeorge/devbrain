@@ -152,12 +152,12 @@ describe('the note page', () => {
     );
   });
 
-  it('shows not-found for a note that doesn’t exist, or an id of no note', async () => {
+  it("shows not-found for a note that doesn't exist, or an id of no note", async () => {
     const missing = notePage(undefined, 'nte_gone');
-    await eventually(() => expect(missing.app.text()).toContain('There’s nothing here'));
+    await eventually(() => expect(missing.app.text()).toContain("There's nothing here"));
     stopApps();
     const wrong = notePage(undefined, 'tsk_pkce');
-    await eventually(() => expect(wrong.app.text()).toContain('There’s nothing here'));
+    await eventually(() => expect(wrong.app.text()).toContain("There's nothing here"));
   });
 
   it('renames the note as its title is left', async () => {
@@ -383,7 +383,7 @@ describe('the note page', () => {
     expect(app.text()).not.toContain('Old title');
   });
 
-  it('shows the note’s file in Finder from the menu', async () => {
+  it("shows the note's file in Finder from the menu", async () => {
     const { main, app } = notePage();
     await eventually(() => expect(app.text()).toContain('The implicit flow leaks tokens.'));
     click(document.querySelector('[aria-label="More actions"]'));
@@ -509,7 +509,7 @@ describe('the note page', () => {
     expect(main.callsTo('tasks.list').length).toBeGreaterThan(0);
   });
 
-  it('opens a task’s menu on a right-click of its row, the row itself being the right-click area', async () => {
+  it("opens a task's menu on a right-click of its row, the row itself being the right-click area", async () => {
     const { main } = notePage();
     const list = await openTasks();
     const row = list.querySelector('[data-task-id="tsk_pkce"]')!;
@@ -525,7 +525,7 @@ describe('the note page', () => {
     );
   });
 
-  it('changes a task’s status from its row in the popover', async () => {
+  it("changes a task's status from its row in the popover", async () => {
     const { main } = notePage();
     const list = await openTasks();
     click(list.querySelector('[data-task-id="tsk_pkce"] button[aria-label^="Status"]'));
@@ -676,7 +676,7 @@ describe('a link to one occurrence in a note', () => {
       });
     });
 
-    it('reads a link written as the day’s local midnight, before days had a form, as that day', async () => {
+    it("reads a link written as the day's local midnight, before days had a form, as that day", async () => {
       const { app } = notePage(
         `[Focus](devbrain://event/evt_focus/${basic(localDay(24))})`,
         NOTE,

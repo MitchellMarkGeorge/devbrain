@@ -607,7 +607,7 @@ export function TableControls({ editor, minimal = false }: { editor: Editor; min
               const markdown = tables.tableMarkdown(editor, info.pos);
               navigator.clipboard.writeText(markdown).then(
                 () => toast({ tone: 'success', title: 'Copied as Markdown' }),
-                () => toast({ title: 'Couldn’t copy the table', tone: 'error' }),
+                () => toast({ title: "Couldn't copy the table", tone: 'error' }),
               );
             }}
             onDelete={() => {

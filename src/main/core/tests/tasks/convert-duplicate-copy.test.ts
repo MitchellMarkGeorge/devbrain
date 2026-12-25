@@ -305,7 +305,7 @@ describe('TaskService.duplicateTask', () => {
     expect(notes.listNotes({ linkedTaskId: copy.id }).items).toEqual([]);
   });
 
-  it('puts a subtask’s copy under the same parent', () => {
+  it("puts a subtask's copy under the same parent", () => {
     const parent = tasks.createTask({ title: 'Parent' });
     const sub = tasks.createSubtask(parent.id, { title: 'Sub' });
     const copy = tasks.duplicateTask(sub.id);
@@ -381,7 +381,7 @@ describe('NoteService.duplicateNote', () => {
     expect(changes).toEqual([{ type: 'created', note: copy, content: '# Agenda\n\n- [ ] Ship' }]);
   });
 
-  it('leaves a task note’s copy linked to no task, and an untitled note untitled', async () => {
+  it("leaves a task note's copy linked to no task, and an untitled note untitled", async () => {
     const task = tasks.createTask({ title: 'Task' });
     const note = await notes.createNote({ linkedTaskId: task.id });
     const copy = await notes.duplicateNote(note.id);

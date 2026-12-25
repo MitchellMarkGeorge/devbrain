@@ -52,7 +52,7 @@ describe('the settings', () => {
     await eventually(() => expect(app.text()).toContain('Hide weekends'));
   });
 
-  it('list the open workspace’s sections apart from every workspace’s, in place of the app’s sidebar', async () => {
+  it("list the open workspace's sections apart from every workspace's, in place of the app's sidebar", async () => {
     settingsPage();
     await eventually(() => expect(settingsNav()).not.toBeNull());
     const groups = [...settingsNav().querySelectorAll('[role="group"]')]
@@ -72,7 +72,7 @@ describe('the settings', () => {
     expect(document.querySelector('nav[aria-label="Main"]')).toBeNull();
   });
 
-  it('open General at /settings, and an older link’s ?tab at its section', async () => {
+  it("open General at /settings, and an older link's ?tab at its section", async () => {
     const { app } = settingsPage('/settings');
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/settings/general`));
     stopApps();
@@ -175,15 +175,15 @@ describe('the settings', () => {
 
   it('chooses what a new subtask takes from its parent in Tasks', async () => {
     const { main } = settingsPage('/settings/tasks');
-    await eventually(() => expect(control('Subtasks take their parent’s project')).toBeDefined());
+    await eventually(() => expect(control("Subtasks take their parent's project")).toBeDefined());
     // each is on until it is turned off
     for (const what of ['project', 'link', 'due date']) {
-      expect(control(`Subtasks take their parent’s ${what}`)!.hasAttribute('data-checked')).toBe(
+      expect(control(`Subtasks take their parent's ${what}`)!.hasAttribute('data-checked')).toBe(
         true,
       );
     }
-    click(control('Subtasks take their parent’s project')!);
-    click(control('Subtasks take their parent’s link')!);
+    click(control("Subtasks take their parent's project")!);
+    click(control("Subtasks take their parent's link")!);
     await eventually(() =>
       expect(setCalls(main)).toEqual([
         { path: 'settings.tasks.subtaskInheritanceRules.project', value: false },
@@ -312,7 +312,7 @@ describe('the settings', () => {
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks`));
   });
 
-  it('says nothing when an import’s file dialog is cancelled', async () => {
+  it("says nothing when an import's file dialog is cancelled", async () => {
     const { main, app } = settingsPage('/settings/import-export');
     main.routes.set('transfer.importNotes', () => [null, []]);
     await eventually(() => expect(app.text()).toContain('Import notes'));

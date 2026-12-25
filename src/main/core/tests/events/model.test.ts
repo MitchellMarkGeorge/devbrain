@@ -377,7 +377,7 @@ describe('EventService — series and exdates', () => {
     expect(eventsService.getById(weekly.id).overrideStarts).toEqual([week2]);
   });
 
-  it('reads every event with its calendar, its colour apart from the event’s own', async () => {
+  it("reads every event with its calendar, its colour apart from the event's own", async () => {
     db.update(calendars)
       .set({ color: '#f59e0b' })
       .where(eq(calendars.id, DEFAULT_CALENDAR_ID))

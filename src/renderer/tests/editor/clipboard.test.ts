@@ -79,7 +79,7 @@ describe('pasting plain text', () => {
     expect(editor.getMarkdown()).toBe(markdown);
   });
 
-  it('takes no markers from pasted markdown, which is not the note’s own text', () => {
+  it("takes no markers from pasted markdown, which is not the note's own text", () => {
     load('* kept\n\nEnd');
     editor.commands.focus('end');
     paste({ 'text/plain': '\n\n* pasted\n\n__bold__ and a tilde fence:\n\n~~~\ncode\n~~~' });

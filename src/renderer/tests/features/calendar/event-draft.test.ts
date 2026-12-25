@@ -25,14 +25,14 @@ const draftOf = (...changes: Partial<EventFields>[]) => ({
   fields: changes.reduce((fields, change) => changeFields(fields, change, saved), {}),
 });
 
-describe('an event’s draft', () => {
+describe("an event's draft", () => {
   it('drops a field put back to what is saved', () => {
     const later = moveStart(saved.timing, at(22, 10));
     expect(draftOf({ title: 'Sync' }, { title: 'Standup' }).fields).toEqual({});
     expect(draftOf({ timing: later }, { timing: moveStart(later, at(22, 9)) }).fields).toEqual({});
   });
 
-  it('keeps the space typed at a title’s end, which is no change on its own', () => {
+  it("keeps the space typed at a title's end, which is no change on its own", () => {
     const draft = draftOf({ title: 'Standup ' });
     expect(draft.fields.title).toBe('Standup ');
     expect(changedLabels(draft)).toEqual([]);
@@ -68,7 +68,7 @@ describe('an event’s draft', () => {
     });
   });
 
-  it('can’t be saved with no title, or a meeting link that isn’t one', () => {
+  it("can't be saved with no title, or a meeting link that isn't one", () => {
     expect(draftPatch(draftOf({ title: ' ' }))).toBeNull();
     expect(draftPatch(draftOf({ meetingUrl: 'javascript:alert(1)' }))).toBeNull();
   });

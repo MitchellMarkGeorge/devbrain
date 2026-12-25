@@ -54,7 +54,7 @@ export function SignInDialog({ provider, title, subtitle, onCancel, ...modal }: 
           </span>
           <p className={styles.waitingTitle}>Continue in your browser…</p>
           <p className={styles.waitingText}>
-            {vendor}’s sign-in page opened in your default browser. Allow access there and DevBrain
+            {vendor}'s sign-in page opened in your default browser. Allow access there and DevBrain
             picks up from here.
           </p>
         </div>

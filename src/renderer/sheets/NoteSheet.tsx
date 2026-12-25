@@ -87,7 +87,7 @@ export function NoteSheet({ noteId, created = false, sheet }: NoteSheetProps) {
             // as a page's failed read: why, and Retry, which reads the note again
             <LoadError
               placement="inline"
-              title="This note couldn’t be loaded"
+              title="This note couldn't be loaded"
               onRetry={() => void query.refetch()}
               retrying={query.isFetching}
             />
@@ -112,7 +112,7 @@ function NoteSheetActions({ note, sheet }: { note: NoteListItem; sheet: SheetNav
     const restore = () =>
       ipc.archive.restoreNote
         .mutate({ id: note.id })
-        .catch((error: unknown) => showError(error, 'Couldn’t restore the note'));
+        .catch((error: unknown) => showError(error, "Couldn't restore the note"));
     const deleteForever = async () => {
       if (await trashActions.remove({ ...note, entityType: 'notes' })) {
         sheet.close({ replace: true });
@@ -212,7 +212,7 @@ function NoteSheetBody({
   const linkTask = (id: TaskId) =>
     ipc.tasks.updateLinks
       .mutate({ id, linkedNoteId: note.id })
-      .catch((error: unknown) => showError(error, 'Couldn’t link the task'));
+      .catch((error: unknown) => showError(error, "Couldn't link the task"));
   return (
     <>
       <SheetItemHead>

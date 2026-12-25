@@ -38,7 +38,7 @@ function start(tasks: FakeTasks, url = `/app/${WORK}/home`) {
 }
 
 describe("the sidebar's figures", () => {
-  it('counts the tasks in focus at Focus’s end, keeping the link named Focus', async () => {
+  it("counts the tasks in focus at Focus's end, keeping the link named Focus", async () => {
     start(
       new FakeTasks([
         fakeTask('tsk_now', 'Fix the build', {
@@ -154,7 +154,7 @@ describe("the sidebar's next meeting", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it('shows the next meeting’s time at Calendar’s end, and the card from 15 minutes before it', async () => {
+  it("shows the next meeting's time at Calendar's end, and the card from 15 minutes before it", async () => {
     const { main } = onDay([
       meeting('evt_standup', 'Daily standup', at(10), 15, {
         meetingUrl: 'https://meet.example.com/abc',
@@ -193,7 +193,7 @@ describe("the sidebar's next meeting", () => {
     await eventually(() => expect(figure('Calendar')).toBeNull());
   });
 
-  it('opens the meeting in the calendar’s sheet from the card', async () => {
+  it("opens the meeting in the calendar's sheet from the card", async () => {
     const { app } = onDay([
       meeting('evt_standup', 'Daily standup', at(9, 50), 15, {
         meetingUrl: 'https://meet.example.com/abc',

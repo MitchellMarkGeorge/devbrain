@@ -43,7 +43,7 @@ describe('deleteAllConsequence', () => {
   const task = { id: 'tsk_1' as TaskId, entityType: 'tasks' as const, title: 'Plan' };
   const note = { id: 'nte_1' as NoteId, entityType: 'notes' as const, title: 'Notes' };
 
-  it('says what one item’s delete does, as for one row', () => {
+  it("says what one item's delete does, as for one row", () => {
     expect(deleteAllConsequence([task])).toBe(deleteConsequence(task));
   });
 
@@ -93,7 +93,7 @@ describe('emptyTrashSummary', () => {
     });
     expect(summary.title).toBe('Nothing was deleted');
     expect(summary.description).toBe(
-      '1 task stayed, as it has subtasks outside the trash. 2 note files couldn’t be removed from the notes folder.',
+      "1 task stayed, as it has subtasks outside the trash. 2 note files couldn't be removed from the notes folder.",
     );
   });
 });

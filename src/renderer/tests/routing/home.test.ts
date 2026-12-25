@@ -93,7 +93,7 @@ describe('Home', () => {
     expect(main.callsTo('tasks.count').length).toBeGreaterThanOrEqual(2);
   });
 
-  it('draws today’s tasks without selection, and links to Focus while some are due today', async () => {
+  it("draws today's tasks without selection, and links to Focus while some are due today", async () => {
     const { app } = home(new FakeTasks(TASKS()));
     await eventually(() => expect(taskRow('Implement PKCE')).toBeDefined());
     // no checkbox strip, and ⌘A selects nothing: no bar

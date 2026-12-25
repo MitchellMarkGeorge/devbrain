@@ -99,7 +99,7 @@ describe('loading', () => {
     expect(app.container.querySelector('[data-testid="calendar-loading"]')).toBeNull();
   });
 
-  it('draws Choose workspace’s shell over a busy column while its workspaces are read', async () => {
+  it("draws Choose workspace's shell over a busy column while its workspaces are read", async () => {
     const main = new FakeMain([workspace(WORK, 'Work')]);
     const app = startApp(main, { url: '/onboarding' });
     await eventually(() => expect(app.text()).toContain('Welcome back'));
@@ -119,7 +119,7 @@ describe('loading', () => {
     const app = startApp(main, { url: `/app/${WORK}/home` });
     await eventually(() => expect(document.title).toBe('Home'));
     await app.router.navigate({ href: `/app/${WORK}/tasks/tsk_gone` });
-    await eventually(() => expect(app.text()).toContain('There’s nothing here'));
+    await eventually(() => expect(app.text()).toContain("There's nothing here"));
     expect(main.callsTo('recents.recordView')).toEqual([]);
     await app.router.navigate({ href: `/app/${WORK}/tasks/tsk_pkce` });
     await eventually(() => expect(main.callsTo('recents.recordView')).toHaveLength(1));

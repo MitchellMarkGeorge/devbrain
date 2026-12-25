@@ -180,7 +180,7 @@ const failure = (code: string, message = 'Nope', data: Record<string, unknown> =
 
 describe('mutationErrorCopy', () => {
   it('explains a synced task', () => {
-    expect(mutationErrorCopy(failure('external_read_only'), 'Couldn’t move the task')).toEqual({
+    expect(mutationErrorCopy(failure('external_read_only'), "Couldn't move the task")).toEqual({
       title: 'This task is synced from Linear',
       description: 'Change it there, or detach it to edit it here.',
     });
@@ -198,8 +198,8 @@ describe('mutationErrorCopy', () => {
   });
 
   it('asks to wait for a reconnect before switching the account', () => {
-    expect(mutationErrorCopy(failure('integration_busy'), 'Couldn’t switch Linear')).toEqual({
-      title: 'Couldn’t switch Linear',
+    expect(mutationErrorCopy(failure('integration_busy'), "Couldn't switch Linear")).toEqual({
+      title: "Couldn't switch Linear",
       description: 'The account is being reconnected. Try again once its sign-in has finished.',
     });
   });
@@ -209,28 +209,28 @@ describe('mutationErrorCopy', () => {
       title: 'Something went wrong',
       description: 'Try again.',
     });
-    expect(mutationErrorCopy(failure('internal', 'secret detail'), 'Couldn’t save')).toEqual({
-      title: 'Couldn’t save',
+    expect(mutationErrorCopy(failure('internal', 'secret detail'), "Couldn't save")).toEqual({
+      title: "Couldn't save",
       description: 'Something went wrong. Try again.',
     });
   });
 
-  it('names the action, with core’s reason', () => {
-    expect(mutationErrorCopy(failure('not_found'), 'Couldn’t open the task')).toEqual({
-      title: 'Couldn’t open the task',
+  it("names the action, with core's reason", () => {
+    expect(mutationErrorCopy(failure('not_found'), "Couldn't open the task")).toEqual({
+      title: "Couldn't open the task",
       description: 'It may have been deleted.',
     });
     for (const entity of ['task', 'event']) {
       expect(
-        mutationErrorCopy(failure('already_has_note', '', { entity }), 'Couldn’t link the note'),
+        mutationErrorCopy(failure('already_has_note', '', { entity }), "Couldn't link the note"),
       ).toEqual({
-        title: 'Couldn’t link the note',
+        title: "Couldn't link the note",
         description: `This ${entity} already has a note.`,
       });
     }
     expect(
-      mutationErrorCopy(failure('task_hierarchy', 'A task can’t be its own parent'), 'x'),
-    ).toEqual({ title: 'x', description: 'A task can’t be its own parent' });
+      mutationErrorCopy(failure('task_hierarchy', "A task can't be its own parent"), 'x'),
+    ).toEqual({ title: 'x', description: "A task can't be its own parent" });
   });
 });
 

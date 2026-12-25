@@ -83,7 +83,7 @@ export function HomePage() {
               {home.isError ? (
                 <EmptyState
                   icon={Failed}
-                  title="Home couldn’t be loaded"
+                  title="Home couldn't be loaded"
                   description="Something went wrong reading this workspace."
                   action={
                     <Button size="sm" onClick={home.retry}>

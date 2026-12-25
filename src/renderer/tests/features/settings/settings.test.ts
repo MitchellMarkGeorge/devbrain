@@ -40,7 +40,7 @@ const SETTINGS: AppSettings = {
   },
 };
 
-describe('an older settings link’s ?tab', () => {
+describe("an older settings link's ?tab", () => {
   it('reads the tab, snake case, and drops a bad one', () => {
     expect(legacySettingsSearchSchema.parse({ tab: 'data_storage' })).toEqual({
       tab: 'data_storage',
@@ -85,7 +85,7 @@ describe('importSummaryText', () => {
     ]);
   });
 
-  it('names a note import’s files', () => {
+  it("names a note import's files", () => {
     const text = importSummaryText(
       'notes',
       {

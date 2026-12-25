@@ -22,8 +22,8 @@ const KINDS = [
 
 const PLACEHOLDERS: Record<CaptureKind, string> = {
   task: 'What needs doing?',
-  note: 'What’s it about?',
-  event: 'What’s happening?',
+  note: "What's it about?",
+  event: "What's happening?",
 };
 
 /**

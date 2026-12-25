@@ -377,7 +377,7 @@ describe('SyncEngine reconcile — returning issues', () => {
     expect(provider.tasks.lookups).toEqual([]);
   });
 
-  it('sends the source’s synced projects with the lookup', async () => {
+  it("sends the source's synced projects with the lookup", async () => {
     const proj = project();
     const gone = issue({ projectExternalId: proj.externalId });
     await seed([gone, issue({ projectExternalId: proj.externalId })], [proj]);

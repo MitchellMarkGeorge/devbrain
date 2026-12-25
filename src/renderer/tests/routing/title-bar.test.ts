@@ -23,7 +23,7 @@ const dialogLabelled = (label: string) =>
 const menuItem = (text: string) => byText(document.body, '[role="menuitem"]', text);
 
 describe('the title bar', () => {
-  it('shows the page’s title in the search field, following the page', async () => {
+  it("shows the page's title in the search field, following the page", async () => {
     const { app } = await onWorkHome();
     await eventually(() => expect(field()?.textContent).toContain('Home'));
     click(byText(app.container, 'nav[aria-label="Main"] a', 'Tasks'));
@@ -51,7 +51,7 @@ describe('the title bar', () => {
     await eventually(() => expect(document.title).toBe('Tasks'));
   });
 
-  it('announces the field’s shortcut for the platform, and doesn’t draw it', async () => {
+  it("announces the field's shortcut for the platform, and doesn't draw it", async () => {
     await onWorkHome();
     expect(field()?.getAttribute('aria-keyshortcuts')).toBe('Meta+K');
     expect(field()?.textContent).not.toContain('⌘K');

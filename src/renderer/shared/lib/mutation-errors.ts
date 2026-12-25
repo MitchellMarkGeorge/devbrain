@@ -11,13 +11,13 @@ export interface MutationErrorCopy {
 
 /**
  * The words for a failed write, by core's error code (docs/ipc/design.md, "The envelope and
- * errors"). `action` names what failed ("Couldn’t move the task"); codes with a cause of their own
+ * errors"). `action` names what failed ("Couldn't move the task"); codes with a cause of their own
  * say it instead. An unknown failure leads with the action, then "Something went wrong. Try
  * again.": an internal error's message is generic by design.
  */
 export function mutationErrorCopy(
   error: unknown,
-  action = 'That didn’t work',
+  action = "That didn't work",
   format: Pick<Format, 'formatTime'> | null = null,
 ): MutationErrorCopy {
   const serialized = ipcErrorOf(error);
@@ -51,9 +51,9 @@ export function mutationErrorCopy(
             : 'This event already has a note.',
       };
     case 'already_archived':
-      return { title: action, description: 'It’s already in the trash.' };
+      return { title: action, description: "It's already in the trash." };
     case 'not_archived':
-      return { title: action, description: 'It’s no longer in the trash.' };
+      return { title: action, description: "It's no longer in the trash." };
     case 'task_hierarchy':
       return { title: action, description: serialized?.message };
     case 'invalid_input':
@@ -68,14 +68,14 @@ export function mutationErrorCopy(
       };
     case 'provider_unavailable':
     case 'provider_api':
-      return { title: action, description: 'The service didn’t answer. Try again later.' };
+      return { title: action, description: "The service didn't answer. Try again later." };
     case 'no_workspace_open':
     case 'workspace_closed':
     case 'workspace_not_open':
       return { title: action, description: 'The workspace was closed.' };
     case 'internal':
       // what failed leads; the cause, generic by design, follows
-      return action === 'That didn’t work'
+      return action === "That didn't work"
         ? { title: 'Something went wrong', description: 'Try again.' }
         : { title: action, description: 'Something went wrong. Try again.' };
     default:
@@ -85,7 +85,7 @@ export function mutationErrorCopy(
 
 /**
  * Shows a failed write as an error toast, in the words `mutationErrorCopy` chooses:
- * `useMutation({ ...options, onError: useMutationErrorToast('Couldn’t move the task') })`, or call
+ * `useMutation({ ...options, onError: useMutationErrorToast('Couldn't move the task') })`, or call
  * it with the error and an action.
  */
 export function useMutationErrorToast(defaultAction?: string) {
