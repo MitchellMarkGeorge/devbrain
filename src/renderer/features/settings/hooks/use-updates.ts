@@ -19,15 +19,15 @@ export function useUpdateActions(): (action: UpdateAction) => void {
         ipc.updates.check
           .mutate()
           .then((state) => queryClient.setQueryData(trpc.updates.state.queryKey(), state))
-          .catch((error: unknown) => showError(error, 'Couldn’t check for updates'));
+          .catch((error: unknown) => showError(error, "Couldn't check for updates"));
       } else if (action === 'install') {
         ipc.updates.install
           .mutate()
-          .catch((error: unknown) => showError(error, 'Couldn’t restart to update'));
+          .catch((error: unknown) => showError(error, "Couldn't restart to update"));
       } else {
         ipc.updates.openDownloadPage
           .mutate()
-          .catch((error: unknown) => showError(error, 'Couldn’t open the download page'));
+          .catch((error: unknown) => showError(error, "Couldn't open the download page"));
       }
     },
     [queryClient, showError],

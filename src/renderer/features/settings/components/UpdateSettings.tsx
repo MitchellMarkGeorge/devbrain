@@ -45,8 +45,8 @@ export function UpdateSettings() {
         )}
         {updates.isError ? (
           <LoadError
-            title="Couldn’t read the version"
-            description="Something went wrong reading DevBrain’s update state."
+            title="The version couldn't be loaded"
+            description="Something went wrong. Try again."
             onRetry={() => void updates.refetch()}
           />
         ) : (

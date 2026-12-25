@@ -19,7 +19,7 @@ const DOWNLOAD = { kind: 'download', label: 'Download' } as const;
  */
 export function updateStatusLine(state: UpdateState, checkedAt: string | null): UpdateStatusLine {
   if (state.mode === 'none') {
-    return { text: 'A development build. It doesn’t update itself.', action: null };
+    return { text: "A development build. It doesn't update itself.", action: null };
   }
   const { progress } = state;
   switch (progress.status) {
@@ -44,13 +44,13 @@ export function updateStatusLine(state: UpdateState, checkedAt: string | null): 
       };
     case 'failed':
       if (progress.reason === 'offline') {
-        return { text: 'Couldn’t check: there’s no internet connection.', action: CHECK };
+        return { text: "Couldn't check: there's no internet connection.", action: CHECK };
       }
       return progress.version !== null
         ? {
-            text: `${progress.version} couldn’t be installed. Download it from the website.`,
+            text: `${progress.version} couldn't be installed. Download it from the website.`,
             action: DOWNLOAD,
           }
-        : { text: 'Couldn’t check for updates. Try again later.', action: CHECK };
+        : { text: "Couldn't check for updates. Try again later.", action: CHECK };
   }
 }

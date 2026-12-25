@@ -40,7 +40,7 @@ describe('updateStatusLine', () => {
     });
   });
 
-  it('offers the download when an update couldn’t be installed, and a retry otherwise', () => {
+  it("offers the download when an update couldn't be installed, and a retry otherwise", () => {
     const failed = (reason: 'offline' | 'error', version: string | null) =>
       updateStatusLine(state({ status: 'failed', reason, version }), null).action?.kind;
     expect(failed('error', '1.1.0')).toBe('download');

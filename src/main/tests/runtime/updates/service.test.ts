@@ -146,7 +146,7 @@ describe('UpdateService.check', () => {
     expect(updates.state.progress.status).toBe('ready');
   });
 
-  it('never looks in a copy that can’t be updated', async () => {
+  it("never looks in a copy that can't be updated", async () => {
     const updates = noUpdates('1.0.0');
     expect(await updates.check()).toEqual({
       currentVersion: '1.0.0',
@@ -218,7 +218,7 @@ describe('UpdateService.start', () => {
     expect((await updates.check()).progress.status).toBe('upToDate');
   });
 
-  it('schedules nothing in a copy that can’t be updated', () => {
+  it("schedules nothing in a copy that can't be updated", () => {
     const timers = fakeTimers();
     const { updates } = service(fakeUpdater(), { timers, mode: 'none' });
     updates.start();

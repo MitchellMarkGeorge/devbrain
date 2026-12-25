@@ -51,13 +51,13 @@ describe('adaptUpdater', () => {
     });
   });
 
-  it('answers null for a copy electron-updater won’t update', async () => {
+  it("answers null for a copy electron-updater won't update", async () => {
     const updater = fakeAppUpdater();
     updater.checkForUpdates.mockResolvedValue(null);
     expect(await adaptUpdater(updater as unknown as Adapted).check()).toBeNull();
   });
 
-  it('reports a download’s progress, and stops listening when it ends', async () => {
+  it("reports a download's progress, and stops listening when it ends", async () => {
     const updater = fakeAppUpdater();
     const onProgress = vi.fn();
     await adaptUpdater(updater as unknown as Adapted).download(onProgress);
