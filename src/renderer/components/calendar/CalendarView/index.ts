@@ -1,10 +1,10 @@
 export {
   CALENDAR_DRAG_MINUTES,
   CalendarView,
+  calendarEventInput,
   useCalendarDragSource,
   dropAllowed,
 } from './CalendarView';
-export { calendarEventInput } from './event-input';
 export {
   type CalendarViewChange,
   type CalendarViewDrop,

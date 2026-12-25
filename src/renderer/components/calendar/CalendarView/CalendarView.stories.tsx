@@ -14,7 +14,7 @@ import { toEventInputs } from '@renderer/shared/lib/calendar';
 import type { CalendarEvent } from '../../types';
 import { MONTH_EVENTS, NOW, WEEK_EVENTS, WEEK_EVENTS_MORE } from '../../screens/Calendar/data';
 import { CALENDAR_DRAG_MINUTES, CalendarView } from './CalendarView';
-import { calendarEventInput } from './event-input';
+import { calendarEventInput } from './CalendarView';
 import { type CalendarViewChange, type CalendarViewProps } from './types';
 
 /** The events as FullCalendar input, coloured by their own swatch names */

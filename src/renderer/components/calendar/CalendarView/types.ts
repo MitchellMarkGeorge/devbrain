@@ -1,6 +1,5 @@
 import { type CSSProperties, type ReactNode } from 'react';
 import { type EventClickInfo, type EventInput } from '@fullcalendar/react';
-// FullCalendar's layout only; everything it looks like comes from the classes below
 import { TaskStatus } from '@common/types';
 import { type TimeFormat } from '../calendar-events';
 

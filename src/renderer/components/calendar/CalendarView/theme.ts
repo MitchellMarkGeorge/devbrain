@@ -1,4 +1,3 @@
-// FullCalendar's layout only; everything it looks like comes from the classes below
 import { cn } from '../../lib/cn';
 import styles from './CalendarView.module.css';
 
