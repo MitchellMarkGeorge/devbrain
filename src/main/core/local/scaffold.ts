@@ -1,7 +1,7 @@
 import path from 'node:path';
 import fs from 'fs/promises';
 import { getDefaults } from '../settings/defaults';
-import { createFileAtomicSync } from '../local/atomic';
+import { createFileAtomicSync } from './atomic';
 
 /**
  * Creates a DevBrain folder at `rootPath`, which must not exist yet or be an empty directory (see

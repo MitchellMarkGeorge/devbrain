@@ -4,7 +4,7 @@ import { notes } from '@main/db/schema/notes';
 import { projects } from '@main/db/schema/projects';
 import { tasks } from '@main/db/schema/tasks';
 import { and, inArray, isNotNull, isNull, not, SQL, sql } from 'drizzle-orm';
-import type { Db } from '../shared/db';
+import type { Db } from './db';
 import { unionAll } from 'drizzle-orm/sqlite-core';
 import { withEventDetails } from '../events/details';
 import {
@@ -16,7 +16,7 @@ import {
   type StampedId,
 } from '@common/types';
 import { hasLinkInState, withExternalRefs } from '../integrations/refs';
-import { keyset, PageOptions } from '../shared/pagination';
+import { keyset, PageOptions } from './pagination';
 
 // Lists of tasks, projects, notes and events ordered by a timestamp DevBrain stamps on them:
 // favorites by `favoritedAt`, recents by `viewedAt`.

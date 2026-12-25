@@ -64,3 +64,7 @@ export interface OAuthClient {
   // `signal` cuts the request short, e.g. for a disconnect that won't wait on the network
   revoke(config: OAuthConfig, tokens: OAuthTokens, opts?: { signal?: AbortSignal }): Promise<void>;
 }
+
+// Opens a URL in the system browser. The main process passes shell.openExternal; tests pass one
+// that requests the URL and follows the redirect, standing in for the browser.
+export type OpenExternal = (url: string) => Promise<void>;

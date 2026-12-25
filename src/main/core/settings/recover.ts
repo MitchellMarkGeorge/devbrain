@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { settingsFileSchema, type SettingsFile } from '@common/types';
 import { writeFileAtomicSync } from '../local/atomic';
-import { isNotFound } from '../local/fs';
+import { isNotFound } from '../local/utils';
 import { getDefaults, isRecord, withDefaults } from './defaults';
 
 export const SETTINGS_FILE = 'settings.json';

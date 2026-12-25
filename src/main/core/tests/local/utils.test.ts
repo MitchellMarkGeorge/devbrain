@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { isErrnoException, isNotFound, fileExists, directoryExists } from '../../local/fs';
+import { isErrnoException, isNotFound, fileExists, directoryExists } from '../../local/utils';
 
 describe('isErrnoException', () => {
   it('returns true when error has a code property', () => {

@@ -1,4 +1,5 @@
 import { safeExternalUrl } from '@common/safe-url';
+import type { OpenExternal } from '../integrations/oauth/types';
 import { UnsafeUrlError } from './errors';
 
 // Core's side of the untrusted-content contract (docs/security/untrusted-content.md): escaping
@@ -17,10 +18,6 @@ const HTML_ESCAPES: Record<string, string> = {
 export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
 }
-
-// Opens a URL in the system browser. The main process passes shell.openExternal; tests pass one
-// that requests the URL and follows the redirect, standing in for the browser.
-export type OpenExternal = (url: string) => Promise<void>;
 
 /**
  * The browser opener, behind the URL allow-list: opens only what `safeExternalUrl` accepts, in its

@@ -7,8 +7,7 @@ import { createDb } from '../../utils';
 import { FakeCipher } from '../../__mocks__/fake-cipher';
 import { Auth } from '../../../integrations/auth';
 import { CredentialStore } from '../../../integrations/credential-store';
-import { OAuthClient, OAuthConfig } from '../../../integrations/oauth/types';
-import { OpenExternal } from '../../../shared/untrusted';
+import { OAuthClient, OAuthConfig, OpenExternal } from '../../../integrations/oauth/types';
 import { ExternalAccount, Provider } from '../../../integrations/providers/provider';
 import {
   createProviderRegistry,

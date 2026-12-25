@@ -4,7 +4,7 @@ import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { NotFoundError } from '../shared/errors';
 import { Page, type RecentEntity, type RecentEntityType, type RecentId } from '@common/types';
 import { PageOptions } from '../shared/pagination';
-import { listByStamp, STAMPED_TABLES, stampedEntityTypeOf, withEntities } from '../stamped/lists';
+import { listByStamp, STAMPED_TABLES, stampedEntityTypeOf, withEntities } from '../shared/stamped';
 import type { RecentsFilterOptions } from './types';
 
 // What recording a view changed, for in-process subscribers such as the IPC layer forwarding it to

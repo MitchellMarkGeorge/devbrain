@@ -25,7 +25,7 @@ import { ArchiveService } from '../../archive/service';
 import { FavoritesService } from '../../favorites/service';
 import { EventService } from '../../events/service';
 import { AlreadyArchivedError, ExternalReadOnlyError, NotFoundError } from '../../shared/errors';
-import { readNoteFile } from '../../notes/files';
+import { readNoteFile } from '../../local/notes';
 import { toDateString } from '@common/dates';
 
 // C1–C3: convert a task to a project, duplicate a task or note, copy a task, project or note as

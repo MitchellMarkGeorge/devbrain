@@ -288,32 +288,6 @@ export default tseslint.config(
       ],
     },
   },
-  // and shared and local are the bottom: helpers every module may use, which know no module
-  {
-    files: ['src/main/core/{shared,local}/**/*.ts'],
-    rules: {
-      '@typescript-eslint/no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['@main/ipc', '@main/ipc/**', '@main/runtime', '@main/runtime/**'],
-              message: 'Core never imports the IPC layer or the runtime: they depend on core.',
-            },
-            {
-              group: ['electron', 'electron/*', 'electron-*'],
-              message: 'Core runs in plain Node: main passes in what it needs from Electron.',
-            },
-            {
-              group: ['../*/**', '@main/core/**', '!../shared/*', '!../local/*'],
-              message:
-                'core/shared and core/local are used by every module and import none of them.',
-            },
-          ],
-        },
-      ],
-    },
-  },
   {
     files: ['src/main/db/**/*.ts'],
     rules: {

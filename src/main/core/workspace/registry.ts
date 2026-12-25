@@ -6,7 +6,7 @@ import type { WorkspaceId } from '@common/ids';
 import { defaultWorkspaceSettings, type WorkspaceInfo } from '@common/types';
 import { workspaceRegistrySchema, type registryEntrySchema } from './schema';
 import { writeFileAtomicSync } from '../local/atomic';
-import { isNotFound } from '../local/fs';
+import { isNotFound } from '../local/utils';
 import { readManifest, writeManifest, type WorkspaceManifest } from './manifest';
 
 // What workspaces.json keeps about one workspace: where its folder is and when it was last opened

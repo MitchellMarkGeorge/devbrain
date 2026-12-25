@@ -19,7 +19,7 @@ import {
   REGISTRY_FILE,
 } from '../../workspace/registry';
 import { DevBrain } from '../../devbrain';
-import { scaffoldDevBrain } from '../../devbrain-folder/scaffold';
+import { scaffoldDevBrain } from '../../local/scaffold';
 import { openMemorySettingsStore } from '../__mocks__/memory-settings-store';
 import { AuthType, IntegrationStatus, Provider, type WorkspaceInfo } from '@common/types';
 import {

@@ -6,7 +6,7 @@ import { eventExceptions } from '@main/db/schema/events';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
 import { EventService } from '../../events/service';
 import { instanceOf, linkColumns, linkFilter, normalize, resolve } from '../../events/refs';
-import { eventLinkSummaries } from '../../events/summaries';
+import { eventLinkSummaries } from '../../shared/summaries';
 import { InvalidInputError, NotFoundError } from '../../shared/errors';
 import { createDb } from '../utils';
 import { parseDateString } from '@common/dates';
