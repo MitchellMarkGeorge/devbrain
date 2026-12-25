@@ -88,7 +88,7 @@ export const DocumentContent: Story = {
   render: () => (
     <Page style={outline}>
       <PageContent layout="document" style={{ outline: '1px dashed var(--border)' }}>
-        <Text tone="muted">A note or a task: 720px, centred.</Text>
+        <Text tone="muted">A note or a task: 720px, centerd.</Text>
       </PageContent>
     </Page>
   ),
@@ -99,7 +99,7 @@ export const SettingsContent: Story = {
   render: () => (
     <Page style={outline}>
       <PageContent layout="settings" style={{ outline: '1px dashed var(--border)' }}>
-        <Text tone="muted">A Settings section: 640px, centred.</Text>
+        <Text tone="muted">A Settings section: 640px, centerd.</Text>
       </PageContent>
     </Page>
   ),
@@ -149,7 +149,7 @@ export const HomeContent: Story = {
     <Page style={outline}>
       <PageContent layout="home">
         <Text tone="muted" align="center">
-          Home's column, centred across the page and down it.
+          Home's column, centerd across the page and down it.
         </Text>
       </PageContent>
     </Page>

@@ -203,7 +203,7 @@ export class WorkspaceService {
     const trimmedName = name?.trim();
     if (trimmedName === '') throw new InvalidInputError('A workspace name cannot be empty');
     if (color !== undefined && !hexColorSchema.safeParse(color).success) {
-      throw new InvalidInputError(`Not a #rrggbb colour: ${color}`);
+      throw new InvalidInputError(`Not a #rrggbb color: ${color}`);
     }
     const info = this.getById(id);
     const updated: WorkspaceInfo = {

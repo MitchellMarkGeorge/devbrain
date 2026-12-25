@@ -89,7 +89,7 @@ function restoreOf<Field extends 'status' | 'priority' | 'dueDate' | 'projectId'
 
 const STATUS_DONE: Partial<Record<TaskStatus, string>> = {
   [TaskStatus.COMPLETED]: 'Completed',
-  [TaskStatus.CANCELLED]: 'Cancelled',
+  [TaskStatus.CANCELLED]: 'Canceled',
 };
 
 export function useTaskActions(): TaskActions {

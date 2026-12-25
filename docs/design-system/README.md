@@ -301,7 +301,7 @@ How the pages use the foundations. Sizes are given as their tokens; until a comp
 - **Header actions stay put.** The star and the "…" menu sit at the right of the top bar on every detail page; nothing under them is covered, because the page has no side column.
 - **One "…" menu for every detail page**, in the same order: the page's own actions, then Copy as Markdown, then Move to trash last. Favorite stays the star button, and there is no "Copy link": everything is local.
   - Task: Convert to project, Link to ›, Make subtask of ›, Duplicate (⌘D). A Linear task adds Open in Linear, Copy Linear URL and Detach from Linear before Move to trash; a detached one offers Reattach to Linear instead.
-  - Project: New task, New note, Change colour ›.
+  - Project: New task, New note, Change color ›.
   - Note: Link to ›, Change project ›, Duplicate (⌘D), Show in Finder.
 - **Note rows open a right-click menu** (no "…" button on the row): Open note (↵), Favorite (F), Change link ›, Change project ›, Copy as Markdown, then Move to trash.
 - **Task rows and cards open a right-click menu**: Open task (↵), Status ›, Priority ›, Start date ›, Due date ›, Change project ›, Link to › (Change link › once linked), Favorite (F), Open parent task, Open project, then Move to trash (⌘⌫). Project rows: Open (↵), Status ›, Due date ›, Favorite (F), Move to trash (⌘⌫).

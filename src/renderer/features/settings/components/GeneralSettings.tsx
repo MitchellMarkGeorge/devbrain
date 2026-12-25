@@ -94,11 +94,11 @@ function WorkspaceSection({ workspace }: { workspace: WorkspaceInfo }) {
           }
         />
         <SettingsRow
-          label="Colour"
-          description="Colours the workspace's tile."
+          label="Color"
+          description="Colors the workspace's tile."
           control={
             <SwatchPicker
-              aria-label="Workspace colour"
+              aria-label="Workspace color"
               value={color}
               onValueChange={(swatch) =>
                 update.mutate({ id: workspace.id, color: SWATCH_HEX[swatch] })

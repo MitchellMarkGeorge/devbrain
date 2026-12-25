@@ -69,7 +69,7 @@ const UNDOABLE_FIELDS = {
   title: 'Project renamed',
   startDate: 'Project start date changed',
   dueDate: 'Project due date changed',
-  color: 'Project colour changed',
+  color: 'Project color changed',
 } as const satisfies Partial<Record<keyof ProjectFields, string>>;
 
 export function useProjectActions(): ProjectActions {

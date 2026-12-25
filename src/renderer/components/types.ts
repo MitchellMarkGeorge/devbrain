@@ -125,7 +125,7 @@ export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
   [TaskStatus.NOT_STARTED]: 'Not started',
   [TaskStatus.IN_PROGRESS]: 'In progress',
   [TaskStatus.COMPLETED]: 'Completed',
-  [TaskStatus.CANCELLED]: 'Cancelled',
+  [TaskStatus.CANCELLED]: 'Canceled',
 };
 
 /** A task's subtasks done, in words: "3 of 4 subtasks done". */

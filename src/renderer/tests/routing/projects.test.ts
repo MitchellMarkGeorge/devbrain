@@ -332,7 +332,7 @@ describe("a project's page", () => {
     }
     // no overdue tasks: no Overdue row
     expect(rail().textContent).not.toContain('Overdue');
-    expect(rail().textContent).not.toContain('Colour');
+    expect(rail().textContent).not.toContain('Color');
     expect(rail().textContent).not.toContain('PKCE design notes');
   });
 

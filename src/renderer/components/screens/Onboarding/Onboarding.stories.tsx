@@ -129,8 +129,8 @@ export const CreateWorkspace: Story = {
           <Field label="Workspace name">
             <Input defaultValue="SurveyMonkey" />
           </Field>
-          <Field label="Colour">
-            <SwatchPicker defaultValue="green" aria-label="Colour" />
+          <Field label="Color">
+            <SwatchPicker defaultValue="green" aria-label="Color" />
           </Field>
           <Button variant="primary" size="lg" keys="↵" style={{ marginTop: 8 }}>
             Create workspace

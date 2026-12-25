@@ -138,7 +138,7 @@ export const FormatToolbar = forwardRef<HTMLDivElement, FormatToolbarProps>(func
   const colourButton = (
     <Toolbar.Button
       className={styles.button}
-      aria-label="Colour"
+      aria-label="Color"
       style={{ '--format-colour': cssColor(colour) } as CSSProperties}
     >
       <span className={styles.letter} aria-hidden>
