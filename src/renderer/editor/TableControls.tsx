@@ -1,4 +1,5 @@
 import type { Editor } from '@tiptap/core';
+import type { Selection } from '@tiptap/pm/state';
 import type { Rect } from '@tiptap/pm/tables';
 import {
   useCallback,
@@ -8,6 +9,7 @@ import {
   useState,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
+  type RefObject,
 } from 'react';
 import { DropdownMenu } from '@renderer/components/ui/DropdownMenu';
 import {
@@ -17,12 +19,11 @@ import {
   type TableAxis,
 } from '@renderer/components/editor/TableHandle';
 import { TableCellToolbar, TableToolbar } from '@renderer/components/editor/TableToolbar';
+import { TableMenu, type TableAlignment } from '@renderer/components/editor/TableMenu';
 import { toast } from '@renderer/components/ui/Toast';
 import { setTableDanger } from './extensions/table-controls';
 import * as tables from './table-commands';
 import styles from './TableControls.module.css';
-import { dropIndex, linesOf, measure, nearestLine, spanAt, INSERT_REACH } from './table-geometry';
-import { TableMenuFor, alignValue, commonAlign, MenuState } from './TableMenuFor';
 
 /**
  * The controls around a table while you work in it, drawn over the editor (a layer the size of
@@ -48,12 +49,36 @@ import { TableMenuFor, alignValue, commonAlign, MenuState } from './TableMenuFor
  * in a toast with Undo. Everything they do is one undo step (table-commands.ts).
  */
 
+interface Span {
+  start: number;
+  end: number;
+}
+
+// a table's box and its rows and columns, relative to the layer
+interface Geometry {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  rows: Span[];
+  cols: Span[];
+}
+
 interface Hover {
   tablePos: number;
   row: number;
   col: number;
   // the line between two columns or rows the pointer is near, outside the table
   insert: { axis: TableAxis; index: number } | null;
+}
+
+interface MenuState {
+  axis: TableAxis;
+  tablePos: number;
+  index: number;
+  // the selection and document when it opened: put back if it closes having done nothing
+  selection: Selection;
+  doc: Editor['state']['doc'];
 }
 
 interface Drag {
@@ -69,8 +94,35 @@ interface Drag {
 // how far around a table the pointer still counts as over it: the handles' and +'s strip on the
 // left and above, the add bars right and under, the toolbar under the add bar
 const ZONE = { left: 30, top: 28, right: 28, bottom: 56 };
+// how near a line between two columns or rows the pointer must be for its +
+const INSERT_REACH = 10;
 // how far the pointer moves on a handle before a press is a drag
 const DRAG_THRESHOLD = 4;
+
+function measure(editor: Editor, tablePos: number, layer: HTMLElement): Geometry | null {
+  const dom = editor.view.nodeDOM(tablePos);
+  if (!(dom instanceof HTMLElement)) return null;
+  const table = dom instanceof HTMLTableElement ? dom : dom.querySelector('table');
+  if (!table || table.rows.length === 0) return null;
+  const origin = layer.getBoundingClientRect();
+  const box = table.getBoundingClientRect();
+  const rows = Array.from(table.rows, (row) => {
+    const r = row.getBoundingClientRect();
+    return { start: r.top - origin.top, end: r.bottom - origin.top };
+  });
+  const cols = Array.from(table.rows[0].cells, (cell) => {
+    const r = cell.getBoundingClientRect();
+    return { start: r.left - origin.left, end: r.right - origin.left };
+  });
+  return {
+    left: box.left - origin.left,
+    top: box.top - origin.top,
+    right: box.right - origin.left,
+    bottom: box.bottom - origin.top,
+    rows,
+    cols,
+  };
+}
 
 /**
  * Whether the pointer, over `target`, is over the editor whose controls are drawn in `layer`: on
@@ -84,6 +136,39 @@ function reaches(layer: HTMLElement, target: EventTarget | null): boolean {
   return area.contains(target) || target.contains(area);
 }
 
+// the span `at` falls in, or the nearest
+function spanAt(spans: Span[], at: number): number {
+  let index = 0;
+  for (let i = 0; i < spans.length; i += 1) if (at >= spans[i].start) index = i;
+  return index;
+}
+
+// the lines between spans, both outer edges included
+const linesOf = (spans: Span[]) => [spans[0].start, ...spans.map((span) => span.end)];
+
+// the line nearest `at`, if within reach
+function nearestLine(spans: Span[], at: number): number | null {
+  let best: number | null = null;
+  let distance = INSERT_REACH;
+  linesOf(spans).forEach((line, index) => {
+    const d = Math.abs(line - at);
+    if (d <= distance) {
+      distance = d;
+      best = index;
+    }
+  });
+  return best;
+}
+
+// where a dragged column or row would land: the line before the span whose middle is past `at`
+function dropIndex(spans: Span[], at: number): number {
+  let index = 0;
+  spans.forEach((span, i) => {
+    if (at > (span.start + span.end) / 2) index = i + 1;
+  });
+  return index;
+}
+
 const sameHover = (a: Hover | null, b: Hover | null) =>
   a === b ||
   (a !== null &&
@@ -94,7 +179,7 @@ const sameHover = (a: Hover | null, b: Hover | null) =>
     a.insert?.axis === b.insert?.axis &&
     a.insert?.index === b.insert?.index);
 
-export const at = (left: number, top: number, extra?: CSSProperties): CSSProperties => ({
+const at = (left: number, top: number, extra?: CSSProperties): CSSProperties => ({
   left,
   top,
   ...extra,
@@ -636,5 +721,117 @@ export function TableControls({ editor, minimal = false }: { editor: Editor; min
         )}
       </DropdownMenu>
     </div>
+  );
+}
+
+// the alignment shared by the columns of `rect`, or null when they differ
+function commonAlign(info: tables.TableInfo, rect: Rect): TableAlignment | null {
+  let common: TableAlignment | null | undefined;
+  for (let col = rect.left; col < rect.right; col += 1) {
+    const align = tables.columnAlign(info, col) ?? 'left';
+    if (common === undefined) common = align;
+    else if (common !== align) return null;
+  }
+  return common ?? null;
+}
+
+// left is a column with no alignment, as Markdown writes it plainly
+const alignValue = (align: TableAlignment): tables.TableAlign | null =>
+  align === 'left' ? null : align;
+
+function TableMenuFor({
+  editor,
+  menu,
+  info,
+  anchor,
+  act,
+  onDeleted,
+  onPreview,
+}: {
+  editor: Editor;
+  menu: MenuState;
+  info: tables.TableInfo;
+  anchor: RefObject<HTMLButtonElement | null>;
+  act: (run: () => void) => () => void;
+  onDeleted: (title: string) => void;
+  onPreview: (on: boolean) => void;
+}) {
+  const { axis, index } = menu;
+  const pos = info.pos;
+  const column = axis === 'column';
+  const headerRow = !column && info.hasHeader && index === 0;
+  const name = column && info.hasHeader ? tables.cellNode(info, 0, index).textContent.trim() : '';
+  const label = column
+    ? name
+      ? `${name} column`
+      : `Column ${index + 1}`
+    : headerRow
+      ? 'Header row'
+      : `Row ${info.hasHeader ? index : index + 1}`;
+  const first = column ? 0 : info.hasHeader ? 1 : 0;
+  const last = (column ? info.cols : info.rows) - 1;
+  const deleteAll = column ? info.cols === 1 : info.rows === 1;
+  return (
+    <TableMenu
+      anchor={anchor}
+      axis={axis}
+      label={label}
+      headerRow={headerRow}
+      alignment={column ? (tables.columnAlign(info, index) ?? 'left') : undefined}
+      onAlignmentChange={(align) => {
+        // the menu stays open, so its column stays selected
+        tables.alignColumns(editor, pos, index, index, alignValue(align));
+        tables.selectLine(editor, pos, axis, index);
+      }}
+      numeric={column && tables.isNumericColumn(info, index)}
+      onSort={(direction) => act(() => tables.sortByColumn(editor, pos, index, direction))()}
+      onInsertBefore={act(() =>
+        column
+          ? tables.insertColumn(editor, pos, index, 0)
+          : tables.insertRow(editor, pos, index, 0),
+      )}
+      onInsertAfter={act(() =>
+        column
+          ? tables.insertColumn(editor, pos, index + 1, 0)
+          : tables.insertRow(editor, pos, index + 1, 0),
+      )}
+      onMoveBefore={
+        index > first && !headerRow
+          ? act(() =>
+              column
+                ? tables.moveColumn(editor, pos, index, index - 1, 0)
+                : tables.moveRow(editor, pos, index, index - 1, 0),
+            )
+          : undefined
+      }
+      onMoveAfter={
+        index < last && !headerRow
+          ? act(() =>
+              column
+                ? tables.moveColumn(editor, pos, index, index + 1, 0)
+                : tables.moveRow(editor, pos, index, index + 1, 0),
+            )
+          : undefined
+      }
+      onDuplicate={act(() =>
+        column
+          ? tables.duplicateColumn(editor, pos, index)
+          : tables.duplicateRow(editor, pos, index),
+      )}
+      onToggleHeader={act(() => tables.toggleHeaderRow(editor, pos))}
+      onClear={act(() => {
+        const rect = column
+          ? { left: index, right: index + 1, top: 0, bottom: info.rows }
+          : { left: 0, right: info.cols, top: index, bottom: index + 1 };
+        tables.clearCells(editor, pos, rect, { keepHeader: column });
+        tables.focusCell(editor, pos, column ? 0 : index, column ? index : 0);
+      })}
+      onDelete={act(() => {
+        if (column) tables.deleteColumns(editor, pos, index, index);
+        else tables.deleteRows(editor, pos, index, index);
+        onDeleted(deleteAll ? 'Table deleted' : column ? 'Column deleted' : 'Row deleted');
+      })}
+      onPreviewChange={(kind) => onPreview(kind === 'delete')}
+    />
   );
 }

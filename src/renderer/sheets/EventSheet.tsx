@@ -1,6 +1,6 @@
 import { SheetGone } from './SheetGone';
 import { LoadError } from '@renderer/shared/components/LoadError';
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -33,6 +33,7 @@ import {
   DropdownMenuSeparator,
   EntityPill,
   Icon,
+  Input,
   IconButton,
   PageMenuButton,
   PropertyRow,
@@ -41,14 +42,18 @@ import {
   providerOf,
   resolveColor,
   SheetBody,
+  SheetFooter,
   SheetHeader,
   SheetItemHead,
+  SheetItemTitle,
+  SheetItemTitleInput,
   Text,
   useFormat,
 } from '@renderer/components';
 import { SheetBodySkeleton } from './SheetBodySkeleton';
 import { eventCountdown } from '@renderer/components/event-text';
 import { trpc } from '@renderer/ipc';
+import { RichTextEditor, type RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { dayText, useEventActions } from '@renderer/features/calendar/hooks/use-event-actions';
 import {
@@ -78,6 +83,7 @@ import { EventLinkedTasks } from './EventLinkedTasks';
 import { EventNoteSection } from './EventNoteSection';
 import { asksInstance, eventTargetOf, occurrenceStartOf } from './event-target';
 import type { SheetEventDraft, SheetNavigation } from './types';
+import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import { ItemMentionsPill } from '@renderer/shared/components/ItemMentions';
 import { mentionsQuery } from '@renderer/shared/api/mentions';
 import { useRecordView } from '@renderer/shared/hooks/use-record-view';
@@ -89,9 +95,7 @@ import {
   zoneAbbreviation,
 } from '@renderer/features/calendar/lib/timing';
 import styles from './EventSheet.module.css';
-import { DraftBar } from './EventDraftBar';
-import { InlineText, SheetTitle } from './EventInlineFields';
-import { EventDescription } from './EventDescription';
+import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
 export const RESPONSE_LABELS: Record<EventResponse, string> = {
   [EventResponse.ACCEPTED]: 'Going',
@@ -612,6 +616,136 @@ function EventSheetBody({
   );
 }
 
+/**
+ * The unsaved changes' bar, at the sheet's foot: Discard, and Save, which submits the form the
+ * event's fields are in. When it goes with the focus in it (Save or Discard pressed), focus goes to
+ * the sheet, not the window's body.
+ */
+function DraftBar({
+  eventDraft,
+  formId,
+  saving,
+}: {
+  eventDraft: SheetEventDraft;
+  formId: string;
+  saving: boolean;
+}) {
+  const { draft } = eventDraft;
+  const open = draft !== null && !draft.settled && changedLabels(draft).length > 0;
+  // false for changes that can't be saved: no title, a meeting link that isn't one
+  const canSave = open && !saving && draftPatch(draft) !== null;
+  useEffect(() => {
+    if (!open) return;
+    return () => {
+      requestAnimationFrame(() => {
+        const active = document.activeElement;
+        if (active && active !== document.body && !active.closest('[inert]')) return;
+        document.querySelector<HTMLElement>('[data-sheet]')?.focus({ preventScroll: true });
+      });
+    };
+  }, [open]);
+  return (
+    <SheetFooter open={open} status="Event changed" data-testid="event-draft">
+      <Button size="sm" onClick={eventDraft.discard}>
+        Discard
+      </Button>
+      <Button type="submit" form={formId} size="sm" variant="primary" keys="⌘↵" disabled={!canSave}>
+        Save
+      </Button>
+    </SheetFooter>
+  );
+}
+
+// a one-line field's keys: Enter (and ⌘↵) saves the sheet's changes, and Esc puts this field back to what is
+// saved before it closes the sheet
+function fieldKeys(changed: boolean, revert: () => void, submit: () => void) {
+  return (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+      // handled here, so the fields' own ⌘↵ doesn't save a second time
+      e.preventDefault();
+      submit();
+    }
+    if (e.key === 'Escape' && changed) {
+      e.stopPropagation();
+      revert();
+    }
+  };
+}
+
+// the title, editable in place for a local event
+function SheetTitle({
+  value,
+  saved,
+  readOnly,
+  barColor,
+  onChange,
+  onSubmit,
+}: {
+  value: string;
+  saved: string;
+  readOnly: boolean;
+  barColor: string | undefined;
+  onChange: (title: string) => void;
+  onSubmit: () => void;
+}) {
+  if (readOnly) return <SheetItemTitle barColor={barColor}>{value}</SheetItemTitle>;
+  return (
+    <SheetItemTitle barColor={barColor}>
+      <SheetItemTitleInput
+        aria-label="Title"
+        aria-invalid={value.trim() === '' || undefined}
+        placeholder="Event title"
+        value={value}
+        onChange={(e) => onChange(e.currentTarget.value)}
+        onKeyDown={fieldKeys(value !== saved, () => onChange(saved), onSubmit)}
+      />
+    </SheetItemTitle>
+  );
+}
+
+// a short text property edited in place (location, meeting link)
+function InlineText({
+  label,
+  glyph,
+  value,
+  saved,
+  placeholder,
+  valid = true,
+  autoFocus = false,
+  onDone,
+  onChange,
+  onSubmit,
+}: {
+  label: string;
+  glyph: typeof Place;
+  value: string;
+  saved: string;
+  placeholder: string;
+  /** false for text that can't be saved: marked, and Save waits */
+  valid?: boolean;
+  /** just added from "+ Add": the caret goes in at once */
+  autoFocus?: boolean;
+  /** it was left: a row added from "+ Add" and left empty goes again */
+  onDone: () => void;
+  onChange: (text: string) => void;
+  onSubmit: () => void;
+}) {
+  return (
+    <Input
+      variant="inline"
+      icon={glyph}
+      aria-label={label}
+      aria-invalid={!valid || undefined}
+      autoFocus={autoFocus}
+      value={value}
+      placeholder={placeholder}
+      onChange={(e) => onChange(e.currentTarget.value)}
+      onBlur={onDone}
+      onKeyDown={fieldKeys(value !== saved, () => onChange(saved), onSubmit)}
+    />
+  );
+}
+
 function JoinButton({ url }: { url: string }) {
   const openUrl = useMutation(trpc.workspace.openUrl.mutationOptions());
   return (
@@ -626,5 +760,47 @@ function CalendarBar({ color }: { color: string | undefined }) {
     <span className={styles.calendarBar} aria-hidden>
       <span style={{ background: color }} />
     </span>
+  );
+}
+
+/**
+ * The description, in the editor, which holds its own text. It is given the saved one whenever
+ * nothing in the draft changes it: after a discard, or a change from outside.
+ */
+function EventDescription({
+  event,
+  draft,
+  editable,
+  onChange,
+}: {
+  event: Event;
+  /** the text not saved yet */
+  draft: string | undefined;
+  editable: boolean;
+  onChange: (description: string) => void;
+}) {
+  const createTask = useCreateTask();
+  const editor = useRef<RichTextEditorHandle>(null);
+  const saved = event.description ?? '';
+  const [initialValue] = useState(draft ?? saved);
+  const edited = draft !== undefined;
+  useEffect(() => {
+    const handle = editor.current;
+    if (!edited && handle && handle.markdown().trim() !== saved.trim()) handle.load(saved);
+  }, [saved, edited]);
+  if (!editable && !event.description) return null;
+  return (
+    <RichTextEditor
+      entityPill={WorkspaceEntityPill}
+      className={styles.description}
+      label="Description"
+      initialValue={initialValue}
+      ref={editor}
+      editable={editable}
+      placeholder="Add a description…"
+      ownerId={event.id}
+      openNewTaskDialog={createTask}
+      onChange={onChange}
+    />
   );
 }
