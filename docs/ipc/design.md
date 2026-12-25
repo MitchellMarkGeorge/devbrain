@@ -11,20 +11,19 @@ refetches.
 
 ## The pieces
 
-| Process  | Files                                                                                  | Role                                                                    |
-| -------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| shared   | [`src/common/ipc`](../../src/common/ipc)                                               | Channel names, `IpcRequest`, `IpcResult`, `IpcErrorCode`, `IpcBridge`   |
-| shared   | [`src/common/ipc/changes.ts`](../../src/common/ipc/changes.ts)                         | `ChangedEntity`, the kinds of rows a change is reported as              |
-| shared   | [`src/common/ipc/app-events.ts`](../../src/common/ipc/app-events.ts)                   | `AppEvents`, the push events main sends                                 |
-| shared   | [`src/common/types`](../../src/common/types)                                           | What routes return (`Task`, `Page<T>`, …), their enums, `AppSettings`   |
-| main     | [`src/main/ipc/router.ts`](../../src/main/ipc/router.ts)                               | `appRouter` and its type `AppRouter`, built from `routers/`             |
-| main     | [`src/main/ipc/server.ts`](../../src/main/ipc/server.ts)                               | `attachRouter`: the transport over `ipcMain`                            |
-| main     | [`src/main/ipc/changes.ts`](../../src/main/ipc/changes.ts)                             | `ChangeTracker`: core's changes to `changed` and push events            |
-| main     | [`src/main/ipc/changed-entities.ts`](../../src/main/ipc/changed-entities.ts)           | Each core change as the `ChangedEntity` list the renderer refetches for |
-| preload  | [`src/preload/index.ts`](../../src/preload/index.ts)                                   | A generic bridge, `window.ipcBridge`, with nothing in it per route      |
-| renderer | [`src/renderer/ipc/link.ts`](../../src/renderer/ipc/link.ts)                           | `ipcLink`, tRPC's transport over the bridge                             |
-| renderer | [`src/renderer/ipc/query-invalidator.ts`](../../src/renderer/ipc/query-invalidator.ts) | `ENTITIES_READ_BY_ROUTE` and the invalidation it drives                 |
-| renderer | [`src/renderer/ipc/index.ts`](../../src/renderer/ipc/index.ts)                         | `queryClient`, `ipc`, `trpc`, `events`, `queryInvalidator`              |
+| Process  | Files                                                                                  | Role                                                                  |
+| -------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| shared   | [`src/common/ipc`](../../src/common/ipc)                                               | Channel names, `IpcRequest`, `IpcResult`, `IpcErrorCode`, `IpcBridge` |
+| shared   | [`src/common/ipc/changes.ts`](../../src/common/ipc/changes.ts)                         | `ChangedEntity`, the kinds of rows a change is reported as            |
+| shared   | [`src/common/ipc/app-events.ts`](../../src/common/ipc/app-events.ts)                   | `AppEvents`, the push events main sends                               |
+| shared   | [`src/common/types`](../../src/common/types)                                           | What routes return (`Task`, `Page<T>`, …), their enums, `AppSettings` |
+| main     | [`src/main/ipc/router.ts`](../../src/main/ipc/router.ts)                               | `appRouter` and its type `AppRouter`, built from `routers/`           |
+| main     | [`src/main/ipc/server.ts`](../../src/main/ipc/server.ts)                               | `attachRouter`: the transport over `ipcMain`                          |
+| main     | [`src/main/ipc/changes.ts`](../../src/main/ipc/changes.ts)                             | `ChangeTracker`: core's changes to `changed` and push events          |
+| preload  | [`src/preload/index.ts`](../../src/preload/index.ts)                                   | A generic bridge, `window.ipcBridge`, with nothing in it per route    |
+| renderer | [`src/renderer/ipc/link.ts`](../../src/renderer/ipc/link.ts)                           | `ipcLink`, tRPC's transport over the bridge                           |
+| renderer | [`src/renderer/ipc/query-invalidator.ts`](../../src/renderer/ipc/query-invalidator.ts) | `ENTITIES_READ_BY_ROUTE` and the invalidation it drives               |
+| renderer | [`src/renderer/ipc/index.ts`](../../src/renderer/ipc/index.ts)                         | `queryClient`, `ipc`, `trpc`, `events`, `queryInvalidator`            |
 
 The renderer imports `AppRouter` as a type only, so the client is typed from the router without
 bundling any of main. An ESLint rule rejects a value import from `src/main` in the renderer.
@@ -417,7 +416,7 @@ The renderer starts a switch by navigating to a page of the other workspace; its
    already hold none). A new type a route returns goes in `src/common/types`, not in core.
 3. **If the service emits nothing for the write,** add an `onChange` to the service, following
    `CLAUDE.md`'s "Change events", not to the route. A new change type also needs its mapping in
-   `src/main/ipc/changed-entities.ts`, subscribed in the `ChangeTracker`, and a new kind of row a new `ChangedEntity`. A write that rewrites an
+   the `ChangeTracker`, and a new kind of row a new `ChangedEntity`. A write that rewrites an
    existing note's markdown must also make `notes.readContent` read its entity, which it doesn't
    today (see [Invalidation in the renderer](#invalidation-in-the-renderer)).
 4. **Add the router to `ENTITIES_READ_BY_ROUTE`** with the entities its queries read, including

@@ -3,9 +3,14 @@ import type { BrowserWindow, MenuItemConstructorOptions } from 'electron';
 import type { DevBrain } from '@main/core';
 import { NotFoundError } from '@main/core/shared/errors';
 import type { Desktop } from '../../ipc/desktop';
-import { installAppMenu } from '../../runtime/menu';
-import { createMenuActions, type MenuActionDeps } from '../../runtime/menu-actions';
-import { buildMenuTemplate, type MenuActions, type MenuState } from '../../runtime/menu-template';
+import {
+  buildMenuTemplate,
+  createMenuActions,
+  installAppMenu,
+  type MenuActionDeps,
+  type MenuActions,
+  type MenuState,
+} from '../../runtime/menu';
 
 function fakeActions(): MenuActions {
   return {

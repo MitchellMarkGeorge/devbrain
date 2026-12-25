@@ -267,8 +267,8 @@ The renderer reaches core through the typed tRPC router in `src/main/ipc`, run o
   reshaping or extra lookups.
 - A write the renderer must hear about is announced by its service through `onChange`, never by a
   route: the `ChangeTracker` (`src/main/ipc/changes.ts`) only hears core's events.
-- A new core change type must be mapped to its `ChangedEntity` list
-  (`src/main/ipc/changed-entities.ts`) and subscribed in the `ChangeTracker`, and a new router added to `ENTITIES_READ_BY_ROUTE` (`src/renderer/ipc/query-invalidator.ts`).
+- A new core change type must be mapped to its `ChangedEntity` list in the `ChangeTracker`, and a
+  new router added to `ENTITIES_READ_BY_ROUTE` (`src/renderer/ipc/query-invalidator.ts`).
 
 ## Renderer layout
 
