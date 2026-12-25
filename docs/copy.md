@@ -12,6 +12,8 @@ this note holds the rest.
   curly one anywhere in `src`, `e2e`, `scripts` or the website.
 - An item's name inside a sentence goes in double quotes: Delete "Standup"?
 - The ellipsis is one character (`…`), never three dots.
+- American spelling: color, canceled, favorite, gray, center. (Code and design notes may spell
+  otherwise; what the user reads doesn't.)
 - No exclamation marks, no emoji, "and" rather than "&".
 
 ## Case and punctuation

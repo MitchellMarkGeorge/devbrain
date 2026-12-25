@@ -445,7 +445,7 @@ describe("an integration's page", () => {
     );
     const release = main.hold('integrations.reconnect');
     main.routes.set('integrations.reconnect', () => {
-      throw FakeMain.error('cancelled', 'The sign-in was cancelled');
+      throw FakeMain.error('cancelled', 'The sign-in was canceled');
     });
     main.routes.set('integrations.cancelConnect', () => {
       release();

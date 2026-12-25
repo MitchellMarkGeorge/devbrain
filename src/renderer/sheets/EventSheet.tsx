@@ -551,8 +551,8 @@ function EventSheetBody({
           {notInSeries
             ? "This meeting is unscheduled: the event's time or repeat changed."
             : occurrence
-              ? 'This meeting was cancelled.'
-              : 'This event was cancelled.'}
+              ? 'This meeting was canceled.'
+              : 'This event was canceled.'}
         </Text>
       )}
       <EventNoteSection event={event} eventRef={eventRef} readOnly={cancelled} sheet={sheet} />

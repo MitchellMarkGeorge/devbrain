@@ -1957,7 +1957,7 @@ describe('untrusted content', () => {
     'Inline <span class="x">html</span> and <img src=x onerror=alert(1)> stay as text.',
     '',
     '<div align="center">',
-    'Centred',
+    'Centerd',
     '</div>',
     '',
     '![diagram](https://tracker.example/pixel.png "Diagram")',

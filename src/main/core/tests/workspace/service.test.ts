@@ -175,7 +175,7 @@ describe('WorkspaceService — create', () => {
     vi.mocked(Workspace.create).mockResolvedValue(fakeWorkspace as never);
 
     const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await service.create({ name: 'Coloured', color: '#aabbcc' });
+    await service.create({ name: 'Colored', color: '#aabbcc' });
 
     expect(service.listAll().items[0].color).toBe('#aabbcc');
   });
@@ -435,7 +435,7 @@ describe('WorkspaceService — update', () => {
   it.each([
     ['an empty name', { name: '' }],
     ['a blank name', { name: '   ' }],
-    ['a colour that is not #rrggbb', { color: 'red' }],
+    ['a color that is not #rrggbb', { color: 'red' }],
     ['a short hex colour', { color: '#fff' }],
     ['a colour with alpha', { color: '#fb2c36ff' }],
   ])('refuses %s, changing nothing', async (_label, options) => {

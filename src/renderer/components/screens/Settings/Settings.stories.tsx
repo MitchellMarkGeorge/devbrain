@@ -92,7 +92,7 @@ const Path = ({ children }: { children: string }) => (
 function General() {
   const [colour, setColour] = useState<Swatch>('green');
   return (
-    <SettingsPage section="General" description="This workspace's name and colour.">
+    <SettingsPage section="General" description="This workspace's name and color.">
       <SettingsSection title="Workspace">
         <SettingsGroup>
           <SettingsRow
@@ -107,14 +107,10 @@ function General() {
             }
           />
           <SettingsRow
-            label="Colour"
-            description="Colours the workspace's tile."
+            label="Color"
+            description="Colors the workspace's tile."
             control={
-              <SwatchPicker
-                value={colour}
-                onValueChange={setColour}
-                aria-label="Workspace colour"
-              />
+              <SwatchPicker value={colour} onValueChange={setColour} aria-label="Workspace color" />
             }
           />
           <SettingsRow

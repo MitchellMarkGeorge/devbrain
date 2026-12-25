@@ -1968,7 +1968,7 @@ describe('TaskService — undated tasks', () => {
     await undated('No date');
     const done = await dated('Done next week', NEXT_WEEK_DAY);
     tasks.updateStatus(done.id, TaskStatus.COMPLETED);
-    const cancelled = await dated('Cancelled tomorrow', TOMORROW_DAY);
+    const cancelled = await dated('Canceled tomorrow', TOMORROW_DAY);
     tasks.updateStatus(cancelled.id, TaskStatus.CANCELLED);
 
     const ids = (filter: Parameters<TaskService['listTasks']>[0]) =>
@@ -2081,7 +2081,7 @@ describe('TaskService — cancelled tasks', () => {
       status: TaskStatus.COMPLETED,
     });
     const cancelled = tasks.createTask({
-      title: 'Cancelled',
+      title: 'Canceled',
       dueDate: TOMORROW_DAY,
       status: TaskStatus.CANCELLED,
     });
@@ -2098,7 +2098,7 @@ describe('TaskService — cancelled tasks', () => {
       status: TaskStatus.IN_PROGRESS,
     });
     tasks.createTask({ title: 'Completed', dueDate: TOMORROW_DAY, status: TaskStatus.COMPLETED });
-    tasks.createTask({ title: 'Cancelled', dueDate: TOMORROW_DAY, status: TaskStatus.CANCELLED });
+    tasks.createTask({ title: 'Canceled', dueDate: TOMORROW_DAY, status: TaskStatus.CANCELLED });
 
     const page = tasks.listTasks({ excludeClosed: true });
     expect(page.items.map((t) => t.id).sort()).toEqual([notStarted.id, inProgress.id].sort());
@@ -2108,12 +2108,12 @@ describe('TaskService — cancelled tasks', () => {
         .listTasks({ onlyClosed: true })
         .items.map((t) => t.title)
         .sort(),
-    ).toEqual(['Cancelled', 'Completed']);
+    ).toEqual(['Canceled', 'Completed']);
   });
 
   it('sorts cancelled tasks after completed ones by status', async () => {
     const cancelled = tasks.createTask({
-      title: 'Cancelled',
+      title: 'Canceled',
       dueDate: TOMORROW_DAY,
       status: TaskStatus.CANCELLED,
     });

@@ -30,7 +30,7 @@ export const Open: Story = {
     const [highlight, setHighlight] = useState<EditorColour>('default');
     return (
       <DropdownMenu defaultOpen>
-        <DropdownMenuTrigger render={<IconButton icon={TextColour} label="Colour" />} />
+        <DropdownMenuTrigger render={<IconButton icon={TextColour} label="Color" />} />
         <ColourMenu
           textColour={text}
           onTextColourChange={setText}

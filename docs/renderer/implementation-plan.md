@@ -338,7 +338,7 @@ period (`periodBefore`, `@common/dates`), and the heading says its days (`focusP
 Overdue's heading has no "Add task" (`TaskGroupDef.noAdd`): no task is added as late. A fourth
 group, Completed (core's `completed`), holds the completed tasks that are the period's: due from
 its first day (`focusPeriodStart`: today, or the first day of its week; the read's `from`) to its
-last, with time scheduled within those days, or completed on or after its first day. Cancelled
+last, with time scheduled within those days, or completed on or after its first day. Canceled
 tasks are in none. It is collapsed until the user opens it (`TaskGroupDef.startsCollapsed`, until
 a choice is stored) and has no "Add task".
 
@@ -893,7 +893,7 @@ composition in `screens/Tasks`.
 - **Group**: `GroupHeading` per group with done/total and "Add task" (opens `QuickAddRow` in the
   group, creating with the group's project or status). Collapsed state per group in
   `localStorage`.
-- **Board**: a `BoardColumn` per status (Not started, In progress, Completed; Cancelled hidden
+- **Board**: a `BoardColumn` per status (Not started, In progress, Completed; Canceled hidden
   unless filtered), `BoardCard`s, dashed "Add task". Clicking a card sets `?sheet=tsk_…`, showing
   the **task sheet** (`7175:31599`) docked beside the board (floating in compact windows, as
   the old test bench's `SheetPage` did with `shell.sheetContainer`); its ⤢ goes to `/app/tasks/$taskId`.
@@ -943,7 +943,7 @@ Figma `7158:15157` (list), `7158:15487` (cards), `7159:12540` / `7159:13218` / `
   - Tasks: the tasks list scoped with `projectId` (reuse the tasks page's list component with a
     fixed filter).
   - Notes: `notes.list({ filter: { projectId } })` as cards.
-- Menu: New task, New note (both prefilled with the project), Change colour › (`ColourMenu` →
+- Menu: New task, New note (both prefilled with the project), Change color › (`ColourMenu` →
   `projects.update`), Copy as Markdown (C3), Move to trash. A synced (Linear) project is read-only
   where mirrored.
 
@@ -1515,7 +1515,7 @@ linkedTaskId } })`), separate from the task's event or note link.
      tab's list view filtered to overdue tasks; core's `numOfOverdue` counts tasks due before
      today, as that filter and the rows do (it counted those due earlier today too). Colours are
      stored as `#rrggbb` (`shared/lib/workspace/colors.ts`'s `SWATCH_HEX`), as `projects.update` takes no
-     swatch names; "Change colour" is a submenu of the six swatches rather than the editor's
+     swatch names; "Change color" is a submenu of the six swatches rather than the editor's
      `ColourMenu`.
    - The Notes tab draws `NoteCard`s and opens them on the note page with `useOpenEntity`. New note (the menu's and the tab's) creates an empty note in the project and
      opens it. Copy as Markdown calls C3 (`projects.toMarkdown`).

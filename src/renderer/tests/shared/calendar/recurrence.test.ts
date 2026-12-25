@@ -37,7 +37,7 @@ interface Case {
 
 const CASES: Case[] = [
   {
-    name: "the spec's standup: Mon, Tue and Thu from the rule, Wed moved, Fri cancelled",
+    name: "the spec's standup: Mon, Tue and Thu from the rule, Wed moved, Fri canceled",
     events: () => {
       const seriesEvent = timedSeries(
         'standup',

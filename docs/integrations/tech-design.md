@@ -410,7 +410,7 @@ Open issues are included regardless of age because a 60-day-old open issue is st
 | completed                  | COMPLETED       | `completedAt` taken from Linear |
 | canceled                   | CANCELLED (new) | `completedAt` stays null        |
 
-`TaskStatus` gains `CANCELLED = 4`. The column is an integer, so no migration is needed, and the `completed_at_consistency` check still holds because a cancelled task has no `completedAt`. The value is part of the shared enum, so local tasks can be cancelled too. Cancelled tasks sort after completed ones, are hidden by the same `showCompletedTasks` setting, and are counted separately in project stats so they do not inflate progress.
+`TaskStatus` gains `CANCELLED = 4`. The column is an integer, so no migration is needed, and the `completed_at_consistency` check still holds because a cancelled task has no `completedAt`. The value is part of the shared enum, so local tasks can be cancelled too. Canceled tasks sort after completed ones, are hidden by the same `showCompletedTasks` setting, and are counted separately in project stats so they do not inflate progress.
 
 The team's own state name ("In Review", "Blocked") is kept in `metadata.statusLabel` and shown on the task. The mapped value drives grouping, sorting and project stats. Mapping by state type means custom workflows need no per-team setup.
 
@@ -1161,7 +1161,7 @@ Each decision below lists the chosen option first.
 | Option                                                             | Pros                                                                                                                | Cons                                                                                        |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | Map to DevBrain enums, keep raw label, add CANCELLED only (chosen) | Sorting, grouping and stats keep working; cancelled work is not shown as done; the user still sees Linear's wording | "Urgent" and "High" sort together; a new status touches local task views, filters and stats |
-| Map to the existing three statuses                                 | No change to local tasks                                                                                            | Cancelled issues count as completed and inflate progress                                    |
+| Map to the existing three statuses                                 | No change to local tasks                                                                                            | Canceled issues count as completed and inflate progress                                     |
 | Also add URGENT                                                    | More faithful priorities                                                                                            | Changes local priority settings and defaults for little gain                                |
 | Per-source custom status tables                                    | Fully faithful                                                                                                      | Large UI and query cost for v1                                                              |
 
@@ -1229,7 +1229,7 @@ None open.
 
 | Question                               | Decision                                                                                     |
 | -------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Cancelled Linear issues                | Shown with a new CANCELLED task status                                                       |
+| Canceled Linear issues                 | Shown with a new CANCELLED task status                                                       |
 | Separate "Urgent" priority             | No. Urgent groups with High                                                                  |
 | Sub-issue whose parent is not mirrored | Shown as a top-level task                                                                    |
 | Declined calendar events               | Shown dimmed                                                                                 |

@@ -57,7 +57,7 @@ export function ProjectMenu({ project, actions, onTrash }: ProjectMenuProps) {
       </DropdownMenuItem>
       <DropdownMenuSub>
         <DropdownMenuSubTrigger icon={Circle} disabled={synced}>
-          Change colour
+          Change color
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent width="sm">
           <ColourItems

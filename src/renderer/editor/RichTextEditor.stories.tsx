@@ -54,7 +54,7 @@ const UNTRUSTED = `A synced description, as Google or Linear sent it.
 Inline <span style="color:red">HTML</span> and <img src=x onerror=alert(1)> stay as text.
 
 <div align="center">
-<b>Centred block</b>
+<b>Centerd block</b>
 </div>
 
 ![tracking pixel](https://tracker.example/pixel.png "Tracking pixel")

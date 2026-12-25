@@ -1808,7 +1808,7 @@ describe('the calendar page', () => {
       startApp(mainWith(calendar, tasks()), { url: meeting(wednesday) });
       await eventually(() =>
         expect(document.querySelector('[data-testid="event-cancelled"]')?.textContent).toBe(
-          'This meeting was cancelled.',
+          'This meeting was canceled.',
         ),
       );
       // what was linked to it is still listed, but nothing more can be added
@@ -2173,7 +2173,7 @@ describe('the calendar page', () => {
 
   it("draws the strip in the event's own colour, or else its calendar's, from the event alone", async () => {
     const calendar = store();
-    calendar.events.push(fakeEvent('evt_own', 'Own colour', at(2, 10), { color: '#ef4444' }));
+    calendar.events.push(fakeEvent('evt_own', 'Own color', at(2, 10), { color: '#ef4444' }));
     const tasks = new FakeTasks(
       [],
       [],
@@ -2189,7 +2189,7 @@ describe('the calendar page', () => {
     await eventually(() => expect(strip()?.textContent).toContain('Gym'));
     expect(strip()!.innerHTML).toContain('#f59e0b');
     await app.router.navigate({ href: `/app/${WORK}/calendar?date=2026-06-22&sheet=nte_own` });
-    await eventually(() => expect(strip()?.textContent).toContain('Own colour'));
+    await eventually(() => expect(strip()?.textContent).toContain('Own color'));
     expect(strip()!.innerHTML).toContain('#ef4444');
   });
 

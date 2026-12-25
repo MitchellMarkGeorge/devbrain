@@ -28,7 +28,7 @@ most spreadsheets import as they are.
 | `pull_request_url` | A link to the task's pull request                      |
 | `id`, `parent_id`  | Make a row a subtask of the row whose `id` it names    |
 
-The status column also accepts `todo`, `done` and `canceled`.
+The status column also accepts `todo`, `done` and `cancelled`.
 
 ### JSON
 

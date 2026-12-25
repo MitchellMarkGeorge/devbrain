@@ -27,7 +27,7 @@ export const Controlled: Story = {
       <Stack gap="3">
         <SwatchPicker value={colour} onValueChange={setColour} />
         <Text size="xs" tone="muted">
-          Project colour: {colour}
+          Project color: {colour}
         </Text>
       </Stack>
     );

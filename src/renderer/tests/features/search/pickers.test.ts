@@ -175,7 +175,7 @@ describe('Make subtask of ›', () => {
       taskRow(SELF, 'This parent'),
       taskRow('tsk_sub', 'Subtask parent', { parentTaskId: 'tsk_far' }),
       taskRow('tsk_done', 'Done parent', { status: TaskStatus.COMPLETED }),
-      taskRow('tsk_cancelled', 'Cancelled parent', { status: TaskStatus.CANCELLED }),
+      taskRow('tsk_cancelled', 'Canceled parent', { status: TaskStatus.CANCELLED }),
       taskRow('tsk_synced', 'Synced parent', { external: synced }),
     );
     open();
