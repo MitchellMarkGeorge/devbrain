@@ -241,7 +241,10 @@ export class SyncWriter {
         .where(
           and(
             detached,
-            inArray(externalLinks.externalId, jsonList(items.tasks.map((task) => task.externalId))),
+            inArray(
+              externalLinks.externalId,
+              items.tasks.map((task) => task.externalId),
+            ),
           ),
         )
         .returning({ taskId: externalLinks.taskId })
@@ -252,11 +255,11 @@ export class SyncWriter {
       const stayed = tx
         .select({ taskId: externalLinks.taskId })
         .from(externalLinks)
-        .where(and(detached, inArray(externalLinks.externalId, jsonList(leftDetached))));
+        .where(and(detached, inArray(externalLinks.externalId, leftDetached)));
       const promoted = tx
         .update(tasks)
         .set({ parentTaskId: null })
-        .where(and(inArray(tasks.id, stayed), inArray(tasks.parentTaskId, jsonList(reattached))))
+        .where(and(inArray(tasks.id, stayed), inArray(tasks.parentTaskId, reattached)))
         .returning({ id: tasks.id })
         .all()
         .map((task) => task.id);
@@ -637,7 +640,7 @@ class PageWrite {
       .where(
         and(
           eq(externalLinks.sourceId, this.sourceId),
-          inArray(externalLinks.externalId, jsonList(externalIds)),
+          inArray(externalLinks.externalId, externalIds),
           eq(externalLinks.state, LinkState.SYNCED),
           isNotNull(externalLinks.taskId),
         ),
@@ -648,15 +651,16 @@ class PageWrite {
     // 2. archived, not deleted, so an issue that comes back keeps its notes and links. Linked notes
     // are left as they are: they are the user's, and the task may well return
     const taskIds = links.map((link) => link.taskId!);
-    this.tx
-      .update(tasks)
-      .set({ archivedAt: this.now })
-      .where(inArray(tasks.id, jsonList(taskIds)))
-      .run();
+    this.tx.update(tasks).set({ archivedAt: this.now }).where(inArray(tasks.id, taskIds)).run();
     this.tx
       .update(externalLinks)
       .set({ state: LinkState.REMOVED, removedAt: this.now })
-      .where(inArray(externalLinks.id, jsonList(links.map((link) => link.id))))
+      .where(
+        inArray(
+          externalLinks.id,
+          links.map((link) => link.id),
+        ),
+      )
       .run();
     // 3. sub-issues removed in this call are archived above, so only those that stay move
     this.updated += this.tx
@@ -664,7 +668,7 @@ class PageWrite {
       .set({ parentTaskId: null })
       .where(
         and(
-          inArray(tasks.parentTaskId, jsonList(taskIds)),
+          inArray(tasks.parentTaskId, taskIds),
           isNull(tasks.archivedAt),
           hasLinkInState('task', tasks.id, LinkState.SYNCED),
         ),
@@ -736,7 +740,7 @@ class PageWrite {
           eq(externalLinks.sourceId, this.sourceId),
           eq(externalLinks.state, LinkState.SYNCED),
           isNotNull(externalLinks.projectId),
-          inArray(externalLinks.externalId, jsonList(goneExternalIds)),
+          inArray(externalLinks.externalId, goneExternalIds),
         ),
       )
       .all();
@@ -747,7 +751,12 @@ class PageWrite {
       .update(tasks)
       .set({ projectId: null })
       .where(
-        syncedTasksWhere(inArray(tasks.projectId, jsonList(gone.map((link) => link.projectId!)))),
+        syncedTasksWhere(
+          inArray(
+            tasks.projectId,
+            gone.map((link) => link.projectId!),
+          ),
+        ),
       )
       .run().changes;
     if (moved > 0) this.changed.add(SyncEntityType.TASK);
@@ -1473,11 +1482,11 @@ class PageWrite {
           eq(externalLinks.state, LinkState.SYNCED),
           isNotNull(externalLinks.eventId),
           or(
-            inArray(externalLinks.externalId, jsonList(ids)),
+            inArray(externalLinks.externalId, ids),
             // the overrides of a cancelled series go with it
             inArray(
               sql`json_extract(${externalLinks.metadata}, '$.recurringEventExternalId')`,
-              jsonList(ids),
+              ids,
             ),
           ),
         ),
@@ -1490,7 +1499,7 @@ class PageWrite {
       .where(
         and(
           eq(externalEventExceptions.sourceId, this.sourceId),
-          inArray(externalEventExceptions.seriesExternalId, jsonList(ids)),
+          inArray(externalEventExceptions.seriesExternalId, ids),
         ),
       )
       .run();
@@ -1509,7 +1518,7 @@ class PageWrite {
       .where(
         and(
           eq(externalLinks.sourceId, this.sourceId),
-          inArray(externalLinks.externalId, jsonList([...new Set(externalIds)])),
+          inArray(externalLinks.externalId, [...new Set(externalIds)]),
         ),
       )
       .run();
@@ -1792,7 +1801,7 @@ class PageWrite {
     this.tx
       .update(externalLinks)
       .set({ lastSyncedAt: this.now })
-      .where(inArray(externalLinks.id, jsonList(this.touched.splice(0))))
+      .where(inArray(externalLinks.id, this.touched.splice(0)))
       .run();
   }
 
@@ -1810,12 +1819,7 @@ class PageWrite {
     const links = this.tx
       .select()
       .from(externalLinks)
-      .where(
-        and(
-          eq(externalLinks.sourceId, this.sourceId),
-          inArray(externalLinks.externalId, jsonList(ids)),
-        ),
-      )
+      .where(and(eq(externalLinks.sourceId, this.sourceId), inArray(externalLinks.externalId, ids)))
       .all();
     const found = new Map(links.map((link) => [link.externalId, link]));
 
@@ -1828,7 +1832,7 @@ class PageWrite {
         and(
           isNull(externalLinks.sourceId),
           eq(externalLinks.provider, this.provider),
-          inArray(externalLinks.externalId, jsonList(missing)),
+          inArray(externalLinks.externalId, missing),
         ),
       )
       // the newest copy when more than one was left, e.g. by two accounts sharing a calendar

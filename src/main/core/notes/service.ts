@@ -20,7 +20,7 @@ import { keyset, PageOptions } from '../shared/pagination';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { withNoteListDetails } from './details';
 import { assertNotTrashed } from '../shared/trash';
-import { jsonList, type Db } from '../shared/db';
+import type { Db } from '../shared/db';
 import { noteAsMarkdown } from '../transfer/markdown-copy';
 import { copyTitle } from '../tasks/utils';
 import { consoleLogger, errorClass, type Logger } from '../shared/logger';
@@ -110,7 +110,7 @@ export class NoteService {
   }
 
   getByIds(ids: NoteId[]): Note[] {
-    return this.activeNotes(inArray(notes.id, jsonList(ids))).all();
+    return this.activeNotes(inArray(notes.id, ids)).all();
   }
 
   // the note's row, for the checks before a write: what they read, without the list's details.
@@ -497,7 +497,7 @@ export class NoteService {
       this.db
         .select({ id: notes.id })
         .from(notes)
-        .where(inArray(notes.id, jsonList(noteIds)))
+        .where(inArray(notes.id, noteIds))
         .all()
         .map((row) => row.id),
     );

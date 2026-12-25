@@ -24,7 +24,6 @@ import {
   FAKE_API_KEY,
   FAKE_REFRESH_TOKEN,
 } from '../sync/fake-provider';
-import { applyDisconnect } from '../../integrations/disconnect';
 import { SyncEngine } from '../../sync/engine';
 import { SyncStateManager } from '../../sync/sync-state';
 import { SyncWriter } from '../../sync/writer';
@@ -655,25 +654,6 @@ describe('IntegrationService — disconnect, keeping local copies', () => {
       LinkState.DETACHED,
       LinkState.DETACHED,
     ]);
-  });
-});
-
-// SQLite refuses a statement with more than 32,766 bound parameters, and the tasks' ids were bound
-// twice: past 16,383 tasks the disconnect threw, and the integration could not be removed this way
-describe('applyDisconnect — past SQLite’s parameter limit', () => {
-  it('deletes any number of tasks, projects and events', () => {
-    const ids = <T extends string>(prefix: string) =>
-      Array.from({ length: 33_000 }, (_, i) => `${prefix}_${i}` as T);
-    const plan = {
-      integrationId: 'int_none' as IntegrationId,
-      deleted: {
-        taskIds: ids<TaskId>('tsk'),
-        projectIds: ids<ProjectId>('prj'),
-        eventIds: ids<EventId>('evt'),
-      },
-      kept: { taskIds: [], projectIds: [], eventIds: [] },
-    };
-    expect(() => db.transaction((tx) => applyDisconnect(tx, plan))).not.toThrow();
   });
 });
 

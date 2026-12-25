@@ -4,7 +4,7 @@ import { inArray, sql, SQL, SQLWrapper } from 'drizzle-orm';
 import { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { ExternalRef, LinkState } from '@common/types';
 import { projectLinkMetadataSchema, taskLinkMetadataSchema } from './schema';
-import { jsonList, type Db } from '../shared/db';
+import type { Db } from '../shared/db';
 import { ExternalReadOnlyError } from '../shared/errors';
 
 // the entities an external link can point at
@@ -150,7 +150,7 @@ export function getRefs<T extends LinkedEntityId>(db: Db, ids: T[]): Map<T, Exte
   const links = db
     .select({ entityId: sql<T>`${column}`, link: refColumns })
     .from(externalLinks)
-    .where(inArray(column, jsonList(ids)))
+    .where(inArray(column, ids))
     .all();
 
   for (const { entityId, link } of links) refs.set(entityId, toExternalRef(entity, link));

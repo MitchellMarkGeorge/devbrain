@@ -28,7 +28,7 @@ import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { hasLinkInState } from '../integrations/refs';
 import type { NoteService } from '../notes/service';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
-import { jsonList, type Db } from '../shared/db';
+import type { Db } from '../shared/db';
 import { isIndexBuilt, markIndexBuilt } from '../shared/index-builds';
 import { errorClass, type Logger } from '../shared/logger';
 import { occurrenceToOpen } from '@common/occurrences';
@@ -137,30 +137,22 @@ export class MentionService {
         ...tx
           .select({ targetId: mentions.targetId })
           .from(mentions)
-          .where(inArray(mentions.mentionedInId, jsonList(ids)))
+          .where(inArray(mentions.mentionedInId, ids))
           .all()
           .map((row) => row.targetId),
         ...tx
           .select({ eventId: occurrenceMentions.eventId })
           .from(occurrenceMentions)
-          .where(inArray(occurrenceMentions.mentionedInId, jsonList(ids)))
+          .where(inArray(occurrenceMentions.mentionedInId, ids))
           .all()
           .map((row) => row.eventId),
       ];
-      tx.delete(mentions)
-        .where(inArray(mentions.mentionedInId, jsonList(ids)))
-        .run();
-      tx.delete(mentions)
-        .where(inArray(mentions.targetId, jsonList(ids)))
-        .run();
-      tx.delete(occurrenceMentions)
-        .where(inArray(occurrenceMentions.mentionedInId, jsonList(ids)))
-        .run();
+      tx.delete(mentions).where(inArray(mentions.mentionedInId, ids)).run();
+      tx.delete(mentions).where(inArray(mentions.targetId, ids)).run();
+      tx.delete(occurrenceMentions).where(inArray(occurrenceMentions.mentionedInId, ids)).run();
       const eventIds = ids.filter((id): id is EventId => isId('event', id));
       if (eventIds.length > 0) {
-        tx.delete(occurrenceMentions)
-          .where(inArray(occurrenceMentions.eventId, jsonList(eventIds)))
-          .run();
+        tx.delete(occurrenceMentions).where(inArray(occurrenceMentions.eventId, eventIds)).run();
       }
       const deleted = new Set<string>(ids);
       return [...new Set(sourced)].filter((id) => !deleted.has(id));
@@ -254,7 +246,7 @@ export class MentionService {
         // an event whose provider item was removed is kept only for its note, as other lists do
         .where(
           and(
-            inArray(events.id, jsonList(eventIds)),
+            inArray(events.id, eventIds),
             not(hasLinkInState('event', events.id, LinkState.REMOVED)),
           ),
         )
@@ -370,11 +362,9 @@ export class MentionService {
           tx.delete(mentions).run();
           tx.delete(occurrenceMentions).run();
         } else {
-          tx.delete(mentions)
-            .where(notInArray(mentions.mentionedInId, jsonList(kept)))
-            .run();
+          tx.delete(mentions).where(notInArray(mentions.mentionedInId, kept)).run();
           tx.delete(occurrenceMentions)
-            .where(notInArray(occurrenceMentions.mentionedInId, jsonList(kept)))
+            .where(notInArray(occurrenceMentions.mentionedInId, kept))
             .run();
         }
 
