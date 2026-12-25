@@ -13,7 +13,7 @@ const meta = {
     trigger: <Button variant="destructive">Delete forever</Button>,
     title: 'Delete task forever?',
     description:
-      '“Implement OAuth2 PKCE flow” and its 4 subtasks will be removed from the trash for good. Its task note is kept.',
+      '"Implement OAuth2 PKCE flow" and its 4 subtasks will be removed from the trash for good. Its task note is kept.',
     irreversible: true,
     actionLabel: 'Delete forever',
   },
@@ -35,7 +35,7 @@ export const DeleteProject: Story = {
   args: {
     title: 'Delete project forever?',
     description:
-      '“Auth Overhaul” will be removed from the trash for good. Its 12 tasks and 3 notes are kept and no longer belong to a project.',
+      '"Auth Overhaul" will be removed from the trash for good. Its 12 tasks and 3 notes are kept and no longer belong to a project.',
     actionLabel: 'Delete forever',
   },
 };
@@ -44,7 +44,7 @@ export const DeleteNote: Story = {
   args: {
     title: 'Delete note forever?',
     description:
-      '“Sprint 14 retro” will be removed from the trash for good, along with its links to tasks and events.',
+      '"Sprint 14 retro" will be removed from the trash for good, along with its links to tasks and events.',
     actionLabel: 'Delete forever',
   },
 };
@@ -138,7 +138,7 @@ export const Restore: Story = {
     trigger: <Button>Restore</Button>,
     title: 'Restore as a local copy?',
     description:
-      "Linear no longer syncs “Rotate the staging API keys”. Restored, it becomes a local copy you can edit here, and your edits don't go back to Linear.",
+      'Linear no longer syncs "Rotate the staging API keys". Restored, it becomes a local copy you can edit here, and your edits don\'t go back to Linear.',
     irreversible: false,
     actionLabel: 'Restore',
     tone: 'primary',

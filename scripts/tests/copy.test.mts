@@ -3,13 +3,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// docs/copy.md: the app's words use the straight apostrophe, never a curly one. The code is held
-// to it whole (comments, tests and stories too), so that a string copied from one never brings a
-// curly one back.
+// docs/copy.md: the app's words use straight quotes (' and "), never curly ones. The code and the
+// website are held to it whole (comments, tests and stories too), so that a string copied from
+// one never brings a curly one back.
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const FOLDERS = ['src', 'e2e', 'scripts'];
-const TEXT = /\.(ts|tsx|mts|js|mjs|css|json|html|md|mdx|sql|svg)$/;
-const CURLY = /[\u2018\u2019]/;
+const FOLDERS = ['src', 'e2e', 'scripts', 'website/src'];
+const TEXT = /\.(ts|tsx|mts|js|mjs|css|json|html|md|mdx|sql|svg|astro)$/;
+const CURLY = /[\u2018\u2019\u201c\u201d]/;
 
 function filesIn(folder: string): string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -20,7 +20,7 @@ function filesIn(folder: string): string[] {
 }
 
 describe('copy', () => {
-  it("has no curly apostrophes (\u2018 \u2019): write ' instead", () => {
+  it('has no curly quotes (\u2018 \u2019 \u201c \u201d): write \' and " instead', () => {
     const found = FOLDERS.flatMap((folder) => filesIn(path.join(ROOT, folder))).flatMap((file) =>
       readFileSync(file, 'utf8')
         .split('\n')

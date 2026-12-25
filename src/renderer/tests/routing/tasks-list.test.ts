@@ -567,7 +567,7 @@ describe("a row's menu", () => {
     expect(document.querySelector('[data-popup-open]')).toBe(row('Plan the launch'));
   });
 
-  it("offers the date picker's quick picks, and the picker itself from “Pick a date…”", async () => {
+  it('offers the date picker\'s quick picks, and the picker itself from "Pick a date…"', async () => {
     const { main } = tasksPage();
     await eventually(() => expect(row('Plan the launch')).toBeDefined());
     rightClick(row('Plan the launch')!);
@@ -576,7 +576,7 @@ describe("a row's menu", () => {
     await menuItem('Next week');
     expect(await menuItem('Pick a date…')).not.toBeNull();
     expect(await menuItem('No date')).not.toBeNull();
-    // “Pick a date… ›” is a submenu holding the picker
+    // "Pick a date… ›" is a submenu holding the picker
     click(await menuItem('Pick a date…'));
     const picker = () =>
       document.querySelector<HTMLElement>('[role="menu"][aria-label="Due date"]');
@@ -604,7 +604,7 @@ describe("a row's menu", () => {
     await eventually(() => expect(document.querySelector('[role="menu"]')).toBeNull());
   });
 
-  it("opens “Pick a date… ›” from the keyboard with focus in the picker's field", async () => {
+  it('opens "Pick a date… ›" from the keyboard with focus in the picker\'s field', async () => {
     tasksPage();
     await eventually(() => expect(row('Plan the launch')).toBeDefined());
     rightClick(row('Plan the launch')!);

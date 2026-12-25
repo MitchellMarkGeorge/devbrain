@@ -627,7 +627,7 @@ describe("the board's columns", () => {
     expect(main.callsTo('tasks.count').length).toBeGreaterThan(0);
   });
 
-  it('folds Completed from its “…”, kept in the settings file, and unfolds it from the strip', async () => {
+  it('folds Completed from its "…", kept in the settings file, and unfolds it from the strip', async () => {
     const { app, main } = board(`/app/${WORK}/tasks?view=board&status=all`);
     main.routes.set('settings.set', (args) => {
       (main.taskSettings as Record<string, unknown>).boardCompletedFolded = args.value;
@@ -719,7 +719,7 @@ describe("the board's task sheet", () => {
     await eventually(() => expect(card('Build the page')!.hasAttribute('data-open')).toBe(false));
   });
 
-  it('stars the task from its “…” menu, where the page has its star', async () => {
+  it('stars the task from its "…" menu, where the page has its star', async () => {
     const { main } = board(`/app/${WORK}/tasks?view=board&sheet=tsk_plan`);
     await eventually(() => expect(title()).toBe('Plan the launch'));
     more();
@@ -731,7 +731,7 @@ describe("the board's task sheet", () => {
     );
   });
 
-  it('moves the task to the trash from “…”, closing; Back shows it in the trash', async () => {
+  it('moves the task to the trash from "…", closing; Back shows it in the trash', async () => {
     const { app, main } = board(`/app/${WORK}/tasks?view=board&sheet=tsk_plan`);
     await eventually(() => expect(title()).toBe('Plan the launch'));
     more();

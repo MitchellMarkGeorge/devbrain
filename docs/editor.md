@@ -165,7 +165,7 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   match"). It closes, leaving the text as prose, on a space straight after the `@` ("@ noon") and on
   a space after a query that found nothing ("@zzz "), and stays closed while that text is typed on.
   Where the host can make a note (`EditorHost.createNote`) and notes are searched, a last row,
-  Create note “<query>”, is offered once the search has answered, under the matches or alone; the
+  Create note "<query>", is offered once the search has answered, under the matches or alone; the
   first match is highlighted, so Enter makes a note only when nothing matches or the row was
   chosen. Picking it closes the menu, makes the note through the host (the app: `notes.create`, in
   the project the editor's `newTaskOptions` names) and puts its pill where the `@query` was

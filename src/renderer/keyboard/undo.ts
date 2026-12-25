@@ -3,7 +3,7 @@
  * The toast's Undo button, ⌘Z and later Vim's `u` pop the app's undo stack.
  */
 export interface Undoable {
-  /** what is undone, for the toast and menus: "Moved “Fix login” to trash" */
+  /** what is undone, for the toast and menus: "Moved "Fix login" to trash" */
   label: string;
   undo: () => void | Promise<void>;
 }

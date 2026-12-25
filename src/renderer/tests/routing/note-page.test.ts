@@ -122,7 +122,7 @@ describe('the note page', () => {
     expect(tasks()!.getAttribute('aria-label')).toBe('Tasks, 0 of 1 done');
   });
 
-  it('links a task, or the note itself, from “+ Link”', async () => {
+  it('links a task, or the note itself, from "+ Link"', async () => {
     const { app } = notePage(undefined, NOTE, {}, (main) => {
       // no task made from it: no tasks pill, "+ Link" offers New and Link
       main.routes.set('tasks.list', () => [{ items: [], nextCursor: null }, []]);
@@ -336,7 +336,7 @@ describe('the note page', () => {
     editor.chain().focus('end').insertContent(' @New idea').run();
     // nothing matches, so the row is the only one
     await eventually(() =>
-      expect(byText(document.body, '[role="option"]', 'Create note “New idea”')).not.toBeNull(),
+      expect(byText(document.body, '[role="option"]', 'Create note "New idea"')).not.toBeNull(),
     );
     editor.view.dom.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 
@@ -465,7 +465,7 @@ describe('the note page', () => {
     expect(main.callsTo('archive.archiveNote').map((call) => call.input)).toEqual([{ id: NOTE }]);
   });
 
-  it('links an existing task from “+ Link”, the popover having New alone', async () => {
+  it('links an existing task from "+ Link", the popover having New alone', async () => {
     const { main, app } = notePage();
     const list = await openTasks();
     const popup = list.closest('[role="dialog"]')!;

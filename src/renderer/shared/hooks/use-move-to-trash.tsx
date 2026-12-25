@@ -15,7 +15,7 @@ export interface TrashItem {
 }
 
 function describe(items: readonly TrashItem[]): string {
-  if (items.length === 1) return `“${items[0].title}”`;
+  if (items.length === 1) return `"${items[0].title}"`;
   const kinds = new Set(items.map((item) => item.id.slice(0, 3)));
   const noun =
     kinds.size > 1

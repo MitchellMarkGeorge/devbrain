@@ -95,7 +95,7 @@ export function useMoveEvent(track: TrackMove, onMoved?: (moved: EventMoved) => 
           settle(trpc.events.listForCalendar.pathKey());
           const undo = undoEventMove(saved, scope, movedTo, before);
           undoStack.push({
-            label: `Moved “${event.title}”`,
+            label: `Moved "${event.title}"`,
             undo: () =>
               runEdit(undo).then(
                 () => undefined,

@@ -17,7 +17,7 @@ import type { ModalProps } from '@renderer/app/modals';
 import type { OccurrenceScope, ScopeChoice } from '../../lib/occurrence';
 
 export interface ScopeDialogProps extends ModalProps {
-  /** a question naming the series: "Change “Standup”?", "Delete “Design review”?" */
+  /** a question naming the series: "Change "Standup"?", "Delete "Design review"?" */
   title: ReactNode;
   description: ReactNode;
   /** the choices, those unavailable for this change left out */

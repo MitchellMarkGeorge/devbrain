@@ -522,7 +522,7 @@ describe('the calendar page', () => {
     click(eventEl('Design Review')!);
     await eventually(() => expect(card()?.textContent).toContain('Design Review'));
     click(trash('Delete event'));
-    await eventually(() => expect(document.body.textContent).toContain('Delete “Design Review”?'));
+    await eventually(() => expect(document.body.textContent).toContain('Delete "Design Review"?'));
     expect(main.callsTo('events.delete')).toHaveLength(0);
     click(byText(document.body, 'button', 'Delete event'));
     await eventually(() =>
@@ -816,7 +816,7 @@ describe('the calendar page', () => {
     await eventually(() => expect(draftBar()?.textContent).toContain('Event changed'));
     expect(dialog()).toBeNull();
     pressSave();
-    await eventually(() => expect(dialog()?.textContent).toContain('Change “Daily Standup”?'));
+    await eventually(() => expect(dialog()?.textContent).toContain('Change "Daily Standup"?'));
     expect(dialog()!.textContent).toContain('you changed its location');
     expect(dialog()!.textContent).toContain('This event');
     expect(dialog()!.textContent).toContain('This and following events');
@@ -1003,7 +1003,7 @@ describe('the calendar page', () => {
 
     // ×: Keep editing stays, with the changes
     click(closeButton());
-    await eventually(() => expect(question()?.textContent).toContain('title of “Daily Standup”'));
+    await eventually(() => expect(question()?.textContent).toContain('title of "Daily Standup"'));
     click(byText(question()!, 'button', 'Keep editing'));
     await eventually(() => expect(question()).toBeUndefined());
     expect(search(app).get('sheet')).toBe('evt_standup');
@@ -1017,7 +1017,7 @@ describe('the calendar page', () => {
     expect(main.callsTo('events.update')).toHaveLength(0);
   });
 
-  it('shows how soon a meeting is with Join under its title, and stars it from “…”', async () => {
+  it('shows how soon a meeting is with Join under its title, and stars it from "…"', async () => {
     const main = mainWith(store());
     startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_review` });
     const line = () => document.querySelector<HTMLElement>('[data-testid="event-countdown"]');
@@ -1045,7 +1045,7 @@ describe('the calendar page', () => {
     );
     await eventMenu();
     click(await menuItem('Delete event'));
-    await eventually(() => expect(document.body.textContent).toContain('Delete “Design Review”?'));
+    await eventually(() => expect(document.body.textContent).toContain('Delete "Design Review"?'));
     click(byText(document.body, 'button', 'Delete event'));
     await eventually(() => expect(main.callsTo('events.delete')).toHaveLength(1));
     expect(main.callsTo('events.delete')[0].input).toEqual({ id: 'evt_review' });
@@ -1558,7 +1558,7 @@ describe('the calendar page', () => {
     await eventually(() => expect(search(app).get('sheet')).toBe('nte_review'));
   });
 
-  it("stars an event's note from its “…”, and shows one in the trash read-only, to restore", async () => {
+  it('stars an event\'s note from its "…", and shows one in the trash read-only, to restore', async () => {
     const tasks = new FakeTasks(
       [],
       [],
@@ -1699,7 +1699,7 @@ describe('the calendar page', () => {
       });
     });
 
-    it("names the note's own meeting in its strip and “‹ Event”, however it was opened", async () => {
+    it('names the note\'s own meeting in its strip and "‹ Event", however it was opened', async () => {
       const app = startApp(mainWith(store(), tasks()), { url: meeting(wednesday) });
       await eventually(() => expect(note()?.textContent).toContain('Wednesday standup'));
       click(byText(note()!, '[role="button"], button', 'Wednesday standup'));

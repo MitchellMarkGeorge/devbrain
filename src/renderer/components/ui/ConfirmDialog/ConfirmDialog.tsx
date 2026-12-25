@@ -40,7 +40,7 @@ export interface ConfirmDialogProps {
   actionDisabled?: boolean;
   cancelLabel?: ReactNode;
   /**
-   * a name to type before the action enables ("SurveyMonkey"): adds the "Type “…” to confirm"
+   * a name to type before the action enables ("SurveyMonkey"): adds the "Type "…" to confirm"
    * field
    */
   confirmText?: string;
@@ -122,7 +122,7 @@ export function ConfirmDialog({
           </AlertDialogHeader>
           {children}
           {confirmText != null && (
-            <Field label={`Type “${confirmText}” to confirm`} className={styles.field}>
+            <Field label={`Type "${confirmText}" to confirm`} className={styles.field}>
               <Input
                 value={typed}
                 onChange={(event) => setTyped(event.currentTarget.value)}

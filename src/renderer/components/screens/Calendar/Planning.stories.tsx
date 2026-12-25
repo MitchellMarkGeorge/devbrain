@@ -194,7 +194,7 @@ const week = (
  * meanwhile). Drag a row here to see the preview.
  */
 export const ToSchedule: Story = {
-  name: '“To schedule”',
+  name: '"To schedule"',
   render: () => (
     <CalendarScreen
       view="week"
@@ -208,7 +208,7 @@ export const ToSchedule: Story = {
 
 export const ToScheduleLight: Story = {
   ...ToSchedule,
-  name: '“To schedule” (light)',
+  name: '"To schedule" (light)',
   globals: { theme: 'light' },
 };
 

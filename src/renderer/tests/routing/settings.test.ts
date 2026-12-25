@@ -220,7 +220,7 @@ describe('the settings', () => {
     await eventually(() => expect(app.text()).toContain('Delete workspace'));
     click(byText(app.container, 'button', 'Delete workspace'));
     const dialog = () => document.querySelector('[role="alertdialog"]')!;
-    await eventually(() => expect(dialog().textContent).toContain('Type “Work” to confirm'));
+    await eventually(() => expect(dialog().textContent).toContain('Type "Work" to confirm'));
     const action = byText(dialog(), 'button', 'Delete workspace')!;
     expect(action.hasAttribute('disabled') || action.hasAttribute('data-disabled')).toBe(true);
     const input = dialog().querySelector('input')!;
