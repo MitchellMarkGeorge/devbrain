@@ -189,7 +189,7 @@ describe('the calendar page', () => {
     expect(readsFrom(at(7, 0))).toBe(2);
   });
 
-  it('draws each calendar’s answer to a change as it comes, with the skeleton while one lasts', async () => {
+  it("draws each calendar's answer to a change as it comes, with the skeleton while one lasts", async () => {
     const calendar = store();
     const main = mainWith(calendar);
     startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-24` });
@@ -230,7 +230,7 @@ describe('the calendar page', () => {
     );
   });
 
-  it('says the calendar couldn’t be loaded when a read fails, and reads it again with Retry', async () => {
+  it("says the calendar couldn't be loaded when a read fails, and reads it again with Retry", async () => {
     const calendar = store();
     const main = mainWith(calendar);
     let failing = true;
@@ -248,7 +248,7 @@ describe('the calendar page', () => {
     startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-24` });
     const error = () => document.querySelector<HTMLElement>('[data-testid="calendar-error"]');
     await eventually(() =>
-      expect(error()?.textContent).toContain('The calendar couldn’t be loaded'),
+      expect(error()?.textContent).toContain("The calendar couldn't be loaded"),
     );
     expect(document.querySelector('[data-testid="calendar-loading"]')).toBeNull();
 
@@ -463,7 +463,7 @@ describe('the calendar page', () => {
     });
   });
 
-  it('opens an event’s card on a click, with no URL param or history entry, and its sheet from Open', async () => {
+  it("opens an event's card on a click, with no URL param or history entry, and its sheet from Open", async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22` });
     await eventually(() => expect(eventEl('Design Review')).toBeDefined());
@@ -498,7 +498,7 @@ describe('the calendar page', () => {
     await eventually(() => expect(card()).toBeNull());
   });
 
-  it('deletes an event from its card after confirming, and unschedules a task’s time from its card', async () => {
+  it("deletes an event from its card after confirming, and unschedules a task's time from its card", async () => {
     const tasks = new FakeTasks([
       fakeTask('tsk_refresh', 'Refresh token rotation', { dueDate: day(3) }),
     ]);
@@ -554,7 +554,7 @@ describe('the calendar page', () => {
     expect(app.router.state.location.href).toBe(href);
   });
 
-  it('opens a task’s card from its pill: Mark done completes it, Open shows its sheet', async () => {
+  it("opens a task's card from its pill: Mark done completes it, Open shows its sheet", async () => {
     const tasks = new FakeTasks([
       fakeTask('tsk_guide', 'Write PKCE migration guide', {
         dueDate: day(1),
@@ -582,7 +582,7 @@ describe('the calendar page', () => {
     await eventually(() => expect(search(app).get('sheet')).toBe('tsk_guide'));
   });
 
-  it('offers no Mark done on a synced task’s card, whose status is its provider’s', async () => {
+  it("offers no Mark done on a synced task's card, whose status is its provider's", async () => {
     const tasks = new FakeTasks([
       fakeTask('tsk_linear', 'Fix the token refresh race', {
         dueDate: day(1),
@@ -607,7 +607,7 @@ describe('the calendar page', () => {
     expect(labels).toContain('Schedule');
   });
 
-  it('opens Schedule time from a task’s card, over the calendar, on the week it shows', async () => {
+  it("opens Schedule time from a task's card, over the calendar, on the week it shows", async () => {
     const tasks = new FakeTasks([
       fakeTask('tsk_due', 'Write the rollout plan', { dueDate: day(2) }),
     ]);
@@ -752,7 +752,7 @@ describe('the calendar page', () => {
     expect(search(app).get('date')).toBe('2026-06-29');
   });
 
-  it('opens a task’s linked event in the same sheet, keeping the view', async () => {
+  it("opens a task's linked event in the same sheet, keeping the view", async () => {
     const tasks = new FakeTasks([
       fakeTask('tsk_guide', 'Write PKCE migration guide', {
         dueDate: day(1),
@@ -771,7 +771,7 @@ describe('the calendar page', () => {
     expect(search(app).get('view')).toBe('day');
   });
 
-  it('ignores an id its sheet doesn’t show, and the params sheets had before', async () => {
+  it("ignores an id its sheet doesn't show, and the params sheets had before", async () => {
     const app = startApp(mainWith(store()), {
       url: `/app/${WORK}/calendar?date=2026-06-22&sheet=prj_auth&open=evt_review`,
     });
@@ -1269,7 +1269,7 @@ describe('the calendar page', () => {
     expect(card()).toBeNull();
   });
 
-  it('keeps the count on "To schedule" while another week’s tasks are read', async () => {
+  it('keeps the count on "To schedule" while another week\'s tasks are read', async () => {
     const tasks = new FakeTasks([fakeTask('tsk_soon', 'Audit OAuth scopes', {})]);
     const main = mainWith(store(), tasks);
     const app = startApp(main, { url: `/app/${WORK}/calendar` });
@@ -1390,7 +1390,7 @@ describe('the calendar page', () => {
     expect(eventEl('Design Review')).toBeDefined();
   });
 
-  it('shows only the time scheduled for tasks with Settings’ "Only scheduled tasks": none on its due day, in the week and the month', async () => {
+  it('shows only the time scheduled for tasks with Settings\' "Only scheduled tasks": none on its due day, in the week and the month', async () => {
     const tasks = new FakeTasks([
       fakeTask('tsk_refresh', 'Refresh token rotation', { dueDate: day(3) }),
       fakeTask('tsk_guide', 'Write PKCE migration guide', { dueDate: day(3) }),
@@ -1474,11 +1474,11 @@ describe('the calendar page', () => {
   it('offers an event only the notes linked to nothing', async () => {
     const free = fakeNote('nte_free', 'Free note');
     const others = [
-      fakeNote('nte_event', 'Another event’s note', {
+      fakeNote('nte_event', "Another event's note", {
         linkedEventId: 'evt_2' as never,
         linkedEventOriginalStart: at(0, 9),
       }),
-      fakeNote('nte_task', 'A task’s note', { linkedTaskId: 'tsk_1' as never }),
+      fakeNote('nte_task', "A task's note", { linkedTaskId: 'tsk_1' as never }),
     ];
     const main = mainWith(
       new FakeCalendar(
@@ -1515,7 +1515,7 @@ describe('the calendar page', () => {
     });
   });
 
-  it('opens the event’s note in the sheet from its card, under the meeting, and goes back to the event', async () => {
+  it("opens the event's note in the sheet from its card, under the meeting, and goes back to the event", async () => {
     const tasks = new FakeTasks(
       [],
       [],
@@ -1558,7 +1558,7 @@ describe('the calendar page', () => {
     await eventually(() => expect(search(app).get('sheet')).toBe('nte_review'));
   });
 
-  it('stars an event’s note from its “…”, and shows one in the trash read-only, to restore', async () => {
+  it("stars an event's note from its “…”, and shows one in the trash read-only, to restore", async () => {
     const tasks = new FakeTasks(
       [],
       [],
@@ -1601,7 +1601,7 @@ describe('the calendar page', () => {
     );
   });
 
-  it('closes the whole sheet from the event’s note, however the event was opened', async () => {
+  it("closes the whole sheet from the event's note, however the event was opened", async () => {
     const tasks = () =>
       new FakeTasks(
         [],
@@ -1666,7 +1666,7 @@ describe('the calendar page', () => {
 
     afterEach(() => vi.useRealTimers());
 
-    it('shows only that meeting’s note and tasks', async () => {
+    it("shows only that meeting's note and tasks", async () => {
       const main = mainWith(store(), tasks());
       startApp(main, { url: meeting(wednesday) });
       await eventually(() => expect(note()?.textContent).toContain('Wednesday standup'));
@@ -1699,7 +1699,7 @@ describe('the calendar page', () => {
       });
     });
 
-    it('names the note’s own meeting in its strip and “‹ Event”, however it was opened', async () => {
+    it("names the note's own meeting in its strip and “‹ Event”, however it was opened", async () => {
       const app = startApp(mainWith(store(), tasks()), { url: meeting(wednesday) });
       await eventually(() => expect(note()?.textContent).toContain('Wednesday standup'));
       click(byText(note()!, '[role="button"], button', 'Wednesday standup'));
@@ -2171,7 +2171,7 @@ describe('the calendar page', () => {
     });
   });
 
-  it('draws the strip in the event’s own colour, or else its calendar’s, from the event alone', async () => {
+  it("draws the strip in the event's own colour, or else its calendar's, from the event alone", async () => {
     const calendar = store();
     calendar.events.push(fakeEvent('evt_own', 'Own colour', at(2, 10), { color: '#ef4444' }));
     const tasks = new FakeTasks(
@@ -2193,7 +2193,7 @@ describe('the calendar page', () => {
     expect(strip()!.innerHTML).toContain('#ef4444');
   });
 
-  it('starts the event’s note from "Add a note", in the sheet with the caret in its body', async () => {
+  it('starts the event\'s note from "Add a note", in the sheet with the caret in its body', async () => {
     const main = mainWith(store());
     const app = startApp(main, {
       url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_review`,
@@ -2220,7 +2220,7 @@ describe('the calendar page', () => {
     );
   });
 
-  it('links an existing note as the event’s from the section’s Link', async () => {
+  it("links an existing note as the event's from the section's Link", async () => {
     const tasks = new FakeTasks([], [], [fakeNote('nte_loose', 'Loose notes')]);
     const main = mainWith(store(), tasks);
     startApp(main, { url: `/app/${WORK}/calendar?date=2026-06-22&sheet=evt_review` });

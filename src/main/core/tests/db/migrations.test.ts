@@ -1269,7 +1269,7 @@ describe('migrations 0044–0049 — original starts as text, all-day ones as da
   });
 });
 
-describe('migration 0050 — the default calendar’s colour', () => {
+describe("migration 0050 — the default calendar's colour", () => {
   const colors = (sqlite: Database.Database) =>
     sqlite.prepare('SELECT id, color FROM calendars ORDER BY id').all();
 
@@ -1378,7 +1378,7 @@ describe('migrations 0051–0053 — an all-day event is its dates alone', () =>
       .prepare('SELECT id, start_at, end_at, all_day, start_date, end_date FROM events ORDER BY id')
       .all();
 
-  it('clears an all-day row’s instants and keeps its dates, and leaves a timed row as it was', () => {
+  it("clears an all-day row's instants and keeps its dates, and leaves a timed row as it was", () => {
     const { sqlite, db } = seededAt50();
     const before = snapshot(sqlite);
 

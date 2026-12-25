@@ -95,7 +95,7 @@ describe('TaskService — the Focus groups', () => {
     });
   });
 
-  it('lists every group’s tasks as the page’s set', () => {
+  it("lists every group's tasks as the page's set", () => {
     tasks.createTask({ title: 'Started', status: IN_PROGRESS });
     tasks.createTask({ title: 'Started, due soon', status: IN_PROGRESS, dueDate: day(2) });
     tasks.createTask({ title: 'Late', dueDate: day(-1) });

@@ -115,7 +115,7 @@ describe('the time block routes', () => {
     expect(await listDay()).toEqual([]);
   });
 
-  it('leaves out a trashed task’s blocks, and reports the trash and the restore as task', async () => {
+  it("leaves out a trashed task's blocks, and reports the trash and the restore as task", async () => {
     await mutate('timeBlocks.create', { taskId, startAt: TEN, endAt: NOON });
 
     const trashed = await mutate('archive.archiveTask', { id: taskId });
@@ -134,7 +134,7 @@ describe('the time block routes', () => {
     expect(await listDay()).toHaveLength(1);
   });
 
-  it('shows a block with its task’s new title and status', async () => {
+  it("shows a block with its task's new title and status", async () => {
     await mutate('timeBlocks.create', { taskId, startAt: TEN, endAt: NOON });
 
     const renamed = await mutate('tasks.update', { id: taskId, title: 'Rotate refresh tokens' });

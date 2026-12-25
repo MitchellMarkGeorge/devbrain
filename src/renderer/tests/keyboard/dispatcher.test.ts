@@ -45,7 +45,7 @@ describe('single keys and chords', () => {
     expect(calls).toHaveLength(0);
   });
 
-  it('passes the entry’s args', () => {
+  it("passes the entry's args", () => {
     const { registry } = start(
       keymap([
         { scope: 'global', keys: '2', command: 'task.setStatus', args: { status: 'doing' } },
@@ -145,7 +145,7 @@ describe('sequences', () => {
     expect(other.calls).toHaveLength(1);
   });
 
-  it('restarts the timeout on each stroke, and takes the keymap’s own', () => {
+  it("restarts the timeout on each stroke, and takes the keymap's own", () => {
     vi.useFakeTimers();
     const { registry, dispatcher } = start(
       keymap([{ scope: 'global', keys: 'a b c', command: 'abc' }], { sequenceTimeout: 500 }),
@@ -188,7 +188,7 @@ describe('sequences', () => {
 });
 
 describe('scopes', () => {
-  it('lets the innermost scope’s binding win', () => {
+  it("lets the innermost scope's binding win", () => {
     const { registry } = start(
       keymap([
         { scope: 'global', keys: 'x', command: 'global.x' },
@@ -209,7 +209,7 @@ describe('scopes', () => {
     expect([l.calls.length, p.calls.length, g.calls.length]).toEqual([1, 1, 1]);
   });
 
-  it('only takes a scope’s bindings while focus is inside it', () => {
+  it("only takes a scope's bindings while focus is inside it", () => {
     const { registry } = start(keymap([{ scope: 'list', keys: 'j', command: 'list.down' }]));
     const down = recorder('list.down', 'list');
     registry.register([down.command]);
@@ -298,7 +298,7 @@ describe('ambient scopes', () => {
     expect(newTask.calls).toHaveLength(1);
   });
 
-  it('is not active inside another region, even where that region’s key is unavailable', () => {
+  it("is not active inside another region, even where that region's key is unavailable", () => {
     const { today, previous } = mount();
     const list = scoped(document.body, 'list');
     // the list's ← isn't registered: it falls through to global, not to the calendar
@@ -366,7 +366,7 @@ describe('commands bound to a scope', () => {
     expect([pageDown.calls.length, sheetDown.calls.length]).toEqual([1, 1]);
   });
 
-  it('run the ambient list’s with focus in no scope, as on a sheet’s buttons', () => {
+  it("run the ambient list's with focus in no scope, as on a sheet's buttons", () => {
     const { sheet, pageDown, sheetDown } = mount();
     press(button(sheet), 'j');
     press(document.body, 'j');
@@ -384,7 +384,7 @@ describe('commands bound to a scope', () => {
     expect([pageDown.calls.length, unbound.calls.length]).toEqual([1, 1]);
   });
 
-  it('never run while their element isn’t active: the key goes through', () => {
+  it("never run while their element isn't active: the key goes through", () => {
     const { registry, pageDown, sheetDown } = mount();
     const other = scoped(document.body, 'list');
     const event = press(button(other), 'j');
@@ -551,7 +551,7 @@ describe('typing targets', () => {
     expect([newTask.calls.length, search.calls.length]).toEqual([0, 1]);
   });
 
-  it('lets through a key the IME takes before composition starts (Chromium’s Process key)', () => {
+  it("lets through a key the IME takes before composition starts (Chromium's Process key)", () => {
     const { newTask, dispatcher } = mount();
     expect(press(document.body, 'Process').defaultPrevented).toBe(false);
     expect(newTask.calls).toHaveLength(0);
@@ -642,7 +642,7 @@ describe('modes', () => {
     { modes: ['normal', 'insert'] },
   );
 
-  it('starts in the keymap’s first mode, and takes only its bindings and mode-less ones', () => {
+  it("starts in the keymap's first mode, and takes only its bindings and mode-less ones", () => {
     const { registry, dispatcher } = start(vimish);
     const down = recorder('list.down');
     const search = recorder('search.open');
@@ -775,12 +775,12 @@ describe('a held key', () => {
     expect(down.calls).toHaveLength(3);
   });
 
-  it('lets a key the keymap doesn’t bind repeat for the page', () => {
+  it("lets a key the keymap doesn't bind repeat for the page", () => {
     start(keymap([{ scope: 'global', keys: 'x', command: 'list.toggleSelect' }]));
     expect(hold(document.body, 'q').defaultPrevented).toBe(false);
   });
 
-  it('doesn’t step a sequence on, or run one, while held', () => {
+  it("doesn't step a sequence on, or run one, while held", () => {
     const { registry } = start(keymap([{ scope: 'global', keys: 'g t', command: 'nav.tasks' }]));
     const tasks = recorder('nav.tasks');
     registry.register([tasks.command]);

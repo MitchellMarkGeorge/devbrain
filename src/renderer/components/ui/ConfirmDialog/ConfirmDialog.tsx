@@ -25,7 +25,7 @@ export interface ConfirmDialogProps {
   title: ReactNode;
   /** what happens, to it and to what links to it */
   description: ReactNode;
-  /** adds "This can’t be undone." under the description */
+  /** adds "This can't be undone." under the description */
   irreversible?: boolean;
   /** the action's label, repeating what opened the dialog: "Delete forever", "Disconnect" */
   actionLabel: ReactNode;
@@ -59,7 +59,7 @@ export interface ConfirmDialogProps {
 
 /**
  * A confirmation (an `AlertDialog`: no ×, it closes through its buttons or Esc): a title, the
- * consequence, "This can’t be undone." when it can’t, optional choices or a name to type, then
+ * consequence, "This can't be undone." when it can't, optional choices or a name to type, then
  * Cancel and the action at the end of the last row: the destructive button, tinted at rest, or for
  * an action that loses nothing (`tone="primary"`) the primary one, which Enter presses.
  */
@@ -117,7 +117,7 @@ export function ConfirmDialog({
             <AlertDialogTitle>{title}</AlertDialogTitle>
             <AlertDialogDescription render={<div />} className={styles.description}>
               <p>{description}</p>
-              {irreversible && <p>This can’t be undone.</p>}
+              {irreversible && <p>This can't be undone.</p>}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {children}

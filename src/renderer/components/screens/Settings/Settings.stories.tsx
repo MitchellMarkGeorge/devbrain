@@ -92,12 +92,12 @@ const Path = ({ children }: { children: string }) => (
 function General() {
   const [colour, setColour] = useState<Swatch>('green');
   return (
-    <SettingsPage section="General" description="This workspace’s name and colour.">
+    <SettingsPage section="General" description="This workspace's name and colour.">
       <SettingsSection title="Workspace">
         <SettingsGroup>
           <SettingsRow
             label="Name"
-            description="Shown in the sidebar and the window’s title."
+            description="Shown in the sidebar and the window's title."
             control={
               <Input
                 defaultValue="SurveyMonkey"
@@ -108,7 +108,7 @@ function General() {
           />
           <SettingsRow
             label="Colour"
-            description="Colours the workspace’s tile."
+            description="Colours the workspace's tile."
             control={
               <SwatchPicker
                 value={colour}
@@ -131,7 +131,7 @@ function General() {
           <SettingsRow
             danger
             label="Delete workspace"
-            description="Deletes its tasks, notes and projects from this Mac. This can’t be undone."
+            description="Deletes its tasks, notes and projects from this Mac. This can't be undone."
             control={<Button variant="destructive">Delete workspace…</Button>}
           />
         </SettingsGroup>

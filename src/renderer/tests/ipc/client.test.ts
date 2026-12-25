@@ -134,7 +134,7 @@ describe('ipcLink', () => {
     expect(order).toEqual(['onChanged task,note', 'refetched', 'resolved']);
   });
 
-  it('waits on onChanged before throwing, with the failed call’s changes', async () => {
+  it("waits on onChanged before throwing, with the failed call's changes", async () => {
     const order: string[] = [];
     const onChanged = vi.fn(async (changed: ChangedEntity[]) => {
       await Promise.resolve();

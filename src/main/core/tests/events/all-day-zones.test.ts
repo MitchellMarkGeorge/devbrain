@@ -377,7 +377,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     expect(toDateString(instance.start)).toBe('2026-06-02');
   });
 
-  it('reads an all-day one-off by its dates, on the range’s first and last day', async () => {
+  it("reads an all-day one-off by its dates, on the range's first and last day", async () => {
     const event = workspace.events.createEvent({
       title: 'Offsite',
       startAt: fromDateString(parseDateString('2026-06-10')),
@@ -406,7 +406,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     expect(note.linkedEventOriginalStart).toBe('2026-06-10');
   });
 
-  it('reads an all-day event’s start and end as the starts of its days where it is read', async () => {
+  it("reads an all-day event's start and end as the starts of its days where it is read", async () => {
     const oneOff = workspace.events.createEvent({
       title: 'Offsite',
       startAt: fromDateString(parseDateString('2026-06-10')),
@@ -450,7 +450,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     });
   });
 
-  it('stores an all-day event as its dates alone, and lists it by them at the range’s edges', async () => {
+  it("stores an all-day event as its dates alone, and lists it by them at the range's edges", async () => {
     // June 10 and 11, a weekly series from June 12, and a call on June 12 at 09:00 where it is read
     const offsite = workspace.events.createEvent({
       title: 'Offsite',

@@ -61,7 +61,7 @@ const ENTRIES: readonly Entry[] = [
  */
 // the section's lead, under its title
 const INTEGRATIONS_LEAD =
-  'Your meetings and issues, brought into this workspace and kept in sync. They’re read-only here.';
+  "Your meetings and issues, brought into this workspace and kept in sync. They're read-only here.";
 
 export function IntegrationsPage() {
   // read by the loader for a moment at most: until the accounts and how each provider connects
@@ -74,7 +74,7 @@ export function IntegrationsPage() {
     return (
       <SettingsSectionPage title="Integrations" description={INTEGRATIONS_LEAD}>
         <LoadError
-          title="Your integrations couldn’t be loaded"
+          title="Your integrations couldn't be loaded"
           onRetry={() => failed.forEach((query) => void query.refetch())}
           retrying={failed.some((query) => query.isFetching)}
         />

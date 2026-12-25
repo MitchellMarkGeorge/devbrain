@@ -19,7 +19,7 @@ export interface GroupLoadErrorProps {
 export function GroupLoadError({ noun, onRetry, retrying = false }: GroupLoadErrorProps) {
   return (
     <div role="alert" className={styles.row} data-testid="group-load-error">
-      <Text tone="muted">These {noun} couldn’t be loaded.</Text>
+      <Text tone="muted">These {noun} couldn't be loaded.</Text>
       <Button size="sm" variant="ghost" disabled={retrying} onClick={onRetry}>
         {retrying ? 'Retrying…' : 'Retry'}
       </Button>

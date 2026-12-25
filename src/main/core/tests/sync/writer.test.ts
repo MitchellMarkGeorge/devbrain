@@ -552,7 +552,7 @@ describe('SyncWriter — removed', () => {
     expect(searchIds('cron')).toEqual([]);
   });
 
-  it('removes the page’s removedIds and issues no longer assigned to the viewer', () => {
+  it("removes the page's removedIds and issues no longer assigned to the viewer", () => {
     const trashed = issue();
     const reassigned = issue();
     const kept = issue();
@@ -662,7 +662,7 @@ describe('SyncWriter — projects emptied by a run', () => {
     });
   }
 
-  it('detaches a project holding your own task on the run’s last page, with its issues out', () => {
+  it("detaches a project holding your own task on the run's last page, with its issues out", () => {
     const proj = project();
     const a = issue({ projectExternalId: proj.externalId });
     const b = issue({ projectExternalId: proj.externalId });
@@ -693,7 +693,7 @@ describe('SyncWriter — projects emptied by a run', () => {
     expect(projectRow(projectIdOf(proj.externalId)).archivedAt).toBeInstanceOf(Date);
   });
 
-  it('leaves an emptied project alone until the walk’s last page', () => {
+  it("leaves an emptied project alone until the walk's last page", () => {
     const proj = project();
     const a = issue({ projectExternalId: proj.externalId });
     writer.applyTaskPage(sourceId, page({ projects: [proj], tasks: [a] }));
@@ -809,7 +809,7 @@ describe('SyncWriter — subtasks', () => {
   });
 
   it('a child whose parent is not mirrored is top-level and keeps the parent in metadata', async () => {
-    const parent = issue({ key: 'ENG-900', title: 'Someone else’s epic' });
+    const parent = issue({ key: 'ENG-900', title: "Someone else's epic" });
     const child = childOf(parent);
 
     writer.applyTaskPage(sourceId, page({ tasks: [child] }));
@@ -818,7 +818,7 @@ describe('SyncWriter — subtasks', () => {
     expect(linkOf(child.externalId)!.metadata).toMatchObject({
       parentExternalId: parent.externalId,
       parentKey: 'ENG-900',
-      parentTitle: 'Someone else’s epic',
+      parentTitle: "Someone else's epic",
     });
     // listed as an ordinary top-level task
     const page1 = tasks.listTasks({ excludeSubtasks: true });
@@ -997,7 +997,7 @@ describe('SyncWriter — transactions', () => {
     expect(linkOf(item.externalId)!.externalUpdatedAt).toEqual(V1);
   });
 
-  it('nests inside a caller’s transaction, so the engine can save its cursor with the page', () => {
+  it("nests inside a caller's transaction, so the engine can save its cursor with the page", () => {
     const item = issue();
 
     expect(() =>

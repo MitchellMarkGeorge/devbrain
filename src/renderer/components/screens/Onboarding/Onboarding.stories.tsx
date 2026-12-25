@@ -28,7 +28,7 @@ const column = { display: 'flex', flexDirection: 'column', gap: 8, width: 360 } 
 
 const HELP = (
   <Button variant="ghost" size="sm" icon={Help} disabled>
-    What’s a workspace?
+    What's a workspace?
   </Button>
 );
 

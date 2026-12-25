@@ -473,7 +473,7 @@ at most 480px wide on `panel`. They follow the browser's light or dark preferenc
 app's theme setting.
 
 The Finishing page opens on "Finishing the connection…" and its one script swaps the title and the
-line for how the sign-in ended ("You’re signed in", or the outcome's own title and message, such as
+line for how the sign-in ended ("You're signed in", or the outcome's own title and message, such as
 "Wrong account"), and the tab's title with them. It changes only their text, never the layout.
 
 Beyond the Finishing page's request for the outcome they load nothing, and their

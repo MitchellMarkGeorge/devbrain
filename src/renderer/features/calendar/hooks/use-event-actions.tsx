@@ -63,8 +63,8 @@ export function useEventActions() {
   const modals = useModals();
   const confirm = useConfirm();
   const queryClient = useQueryClient();
-  const showEditError = useMutationErrorToast('Couldn’t save the event');
-  const showDeleteError = useMutationErrorToast('Couldn’t delete the event');
+  const showEditError = useMutationErrorToast("Couldn't save the event");
+  const showDeleteError = useMutationErrorToast("Couldn't delete the event");
 
   // the series: the target itself, or fetched for an override
   const seriesOf = useCallback(
@@ -190,7 +190,7 @@ export function useEventActions() {
   );
 
   // stars the event (a series as a whole, a synced one too), as a task's or note's "…" does
-  const showFavoriteError = useMutationErrorToast('Couldn’t change the favorite');
+  const showFavoriteError = useMutationErrorToast("Couldn't change the favorite");
   const setFavorite = useCallback(
     (event: Pick<Event, 'id'>, favorite: boolean) =>
       void ipc.events.setFavorite

@@ -86,7 +86,7 @@ export function useMoveToTrash(): (items: readonly TrashItem[]) => Promise<boole
       try {
         await archive(items);
       } catch (error) {
-        showError(error, `Couldn’t move ${what} to trash`);
+        showError(error, `Couldn't move ${what} to trash`);
         return false;
       }
       const entry: Undoable = { label: `Moved ${what} to trash`, undo: () => restore(items) };
@@ -95,7 +95,7 @@ export function useMoveToTrash(): (items: readonly TrashItem[]) => Promise<boole
         title: items.length === 1 ? 'Moved to trash' : `Moved ${what} to trash`,
         description: items.length === 1 ? items[0].title : undefined,
         keys: undoKeys,
-        onError: (error) => showError(error, `Couldn’t restore ${what}`),
+        onError: (error) => showError(error, `Couldn't restore ${what}`),
       });
       return true;
     },

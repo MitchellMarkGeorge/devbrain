@@ -80,10 +80,10 @@ export function TasksSettings() {
         <SettingsGroup>
           <SettingsRow
             label="Project"
-            description="Put a new subtask in its parent’s project."
+            description="Put a new subtask in its parent's project."
             control={
               <SettingSwitch
-                label="Subtasks take their parent’s project"
+                label="Subtasks take their parent's project"
                 checked={tasks.subtaskInheritanceRules.project}
                 onChange={(value) =>
                   set({ path: 'settings.tasks.subtaskInheritanceRules.project', value })
@@ -96,7 +96,7 @@ export function TasksSettings() {
             description="Link a new subtask to the event or note its parent is linked to."
             control={
               <SettingSwitch
-                label="Subtasks take their parent’s link"
+                label="Subtasks take their parent's link"
                 checked={tasks.subtaskInheritanceRules.link}
                 onChange={(value) =>
                   set({ path: 'settings.tasks.subtaskInheritanceRules.link', value })
@@ -106,10 +106,10 @@ export function TasksSettings() {
           />
           <SettingsRow
             label="Due date"
-            description="Give a new subtask its parent’s due date."
+            description="Give a new subtask its parent's due date."
             control={
               <SettingSwitch
-                label="Subtasks take their parent’s due date"
+                label="Subtasks take their parent's due date"
                 checked={tasks.subtaskInheritanceRules.dueDate}
                 onChange={(value) =>
                   set({ path: 'settings.tasks.subtaskInheritanceRules.dueDate', value })
@@ -237,7 +237,7 @@ export function CalendarSettingsSection() {
         />
         <SettingsRow
           label="Only scheduled tasks"
-          description="Show a task only where you’ve scheduled time for it, not on the day it’s due."
+          description="Show a task only where you've scheduled time for it, not on the day it's due."
           control={
             <SettingSwitch
               label="Only scheduled tasks"

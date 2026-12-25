@@ -33,7 +33,7 @@ const examples = {
   // a title that wraps, with no description: measured, it takes the 12px corners
   wrapped: () =>
     toast({
-      title: 'Couldn’t move “Ship proration for mid-cycle plan changes” to its new project',
+      title: "Couldn't move “Ship proration for mid-cycle plan changes” to its new project",
       tone: 'error',
     }),
   success: () =>
@@ -42,12 +42,12 @@ const examples = {
     toast({
       tone: 'warning',
       title: 'Calendar is read-only',
-      description: 'Events from this calendar can’t be edited in DevBrain.',
+      description: "Events from this calendar can't be edited in DevBrain.",
     }),
   error: () =>
     toast({
       tone: 'error',
-      title: 'Couldn’t sync with Linear',
+      title: "Couldn't sync with Linear",
       description: 'Check your connection and try again.',
       action: { label: 'Retry', onClick: () => undefined },
     }),

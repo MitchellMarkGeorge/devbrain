@@ -35,7 +35,7 @@ describe('placeSections', () => {
       here ? `${title} (here)` : relevant ? title : `${title} (hidden)`,
     );
 
-  it('puts the page’s sections first, and hides the other pages’', () => {
+  it("puts the page's sections first, and hides the other pages'", () => {
     expect(order(['board', 'global'])).toEqual([
       'Board (here)',
       'Everywhere',

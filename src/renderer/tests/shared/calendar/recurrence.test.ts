@@ -176,7 +176,7 @@ const CASES: Case[] = [
     ],
   },
   {
-    name: 'a series whose zone is not the system’s keeps its own local time',
+    name: "a series whose zone is not the system's keeps its own local time",
     events: () => [
       timedSeries('tokyo', '2026-10-26T00:00:00Z', 60, 'Asia/Tokyo', 'RRULE:FREQ=DAILY;COUNT=3'),
     ],

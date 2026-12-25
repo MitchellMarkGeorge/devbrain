@@ -107,7 +107,7 @@ export function SidebarMeetingCard() {
   // a meeting link that can't be opened says so, rather than Join doing nothing
   const { mutate: openUrl } = useMutation({
     ...trpc.workspace.openUrl.mutationOptions(),
-    onError: useMutationErrorToast('Couldn’t open the meeting link'),
+    onError: useMutationErrorToast("Couldn't open the meeting link"),
   });
   const now = format.now.getTime();
   const meeting = useMeetingsAhead(format.now).find(

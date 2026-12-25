@@ -95,7 +95,7 @@ describe('the task page', () => {
     ]);
   });
 
-  it('outlines the page without a jump: the title, then its sections and the rail’s Properties', async () => {
+  it("outlines the page without a jump: the title, then its sections and the rail's Properties", async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
     const page = () => app.container.querySelector('[data-testid="task-page"]')!;
@@ -130,12 +130,12 @@ describe('the task page', () => {
     );
   });
 
-  it('shows not-found for a task that doesn’t exist', async () => {
+  it("shows not-found for a task that doesn't exist", async () => {
     const app = startApp(mainWith(store()), { url: `/app/${WORK}/tasks/tsk_gone` });
-    await eventually(() => expect(app.text()).toContain('There’s nothing here'));
+    await eventually(() => expect(app.text()).toContain("There's nothing here"));
   });
 
-  it('schedules time in a dialog over the page, from its row and from the page’s menu', async () => {
+  it("schedules time in a dialog over the page, from its row and from the page's menu", async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
     // nothing scheduled: no pill, and its row offers it
@@ -163,7 +163,7 @@ describe('the task page', () => {
     expect(app.path()).toContain(`/tasks/${parent.id}`);
   });
 
-  it('unschedules one of the task’s times from the dialog, with its ×', async () => {
+  it("unschedules one of the task's times from the dialog, with its ×", async () => {
     midweek();
     const main = mainWith(store());
     // earlier today: on the week the dialog opens on, and over, so the pill still says Schedule time
@@ -203,7 +203,7 @@ describe('the task page', () => {
     expect(dialog()).not.toBeNull();
   });
 
-  it('lists every time in the dialog’s column, and a time’s row shows its week', async () => {
+  it("lists every time in the dialog's column, and a time's row shows its week", async () => {
     midweek();
     const main = mainWith(store());
     // three weeks on: not on the week the dialog opens on
@@ -277,7 +277,7 @@ describe('the task page', () => {
     await eventually(() => expect(main.callsTo('timeBlocks.delete')).toHaveLength(1));
   });
 
-  it('draws the free hours on the dialog’s week, each a click to take', async () => {
+  it("draws the free hours on the dialog's week, each a click to take", async () => {
     midweek();
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
@@ -303,7 +303,7 @@ describe('the task page', () => {
     expect(input.endAt.getTime() - input.startAt.getTime()).toBe(3_600_000);
   });
 
-  it('steps the dialog’s week with → and comes back with T, as the calendar’s keys do', async () => {
+  it("steps the dialog's week with → and comes back with T, as the calendar's keys do", async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
     await eventually(() => expect(app.text()).toContain('Mobile fallback'));
@@ -326,7 +326,7 @@ describe('the task page', () => {
     await eventually(() => expect(firstDay()).toBe(thisWeek));
   });
 
-  it('offers the free hours in the pill’s list, and Pick on the week… opens the dialog', async () => {
+  it("offers the free hours in the pill's list, and Pick on the week… opens the dialog", async () => {
     const main = mainWith(store());
     const soon = new Date(Date.now() + 3 * 86_400_000);
     soon.setHours(10, 0, 0, 0);
@@ -358,7 +358,7 @@ describe('the task page', () => {
     );
   });
 
-  it('opens Schedule time from the task’s sheet, beside the tasks, with nothing navigating', async () => {
+  it("opens Schedule time from the task's sheet, beside the tasks, with nothing navigating", async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks?view=board&sheet=${parent.id}` });
     const sheet = () => document.querySelector<HTMLElement>('[data-testid="task-sheet"]');
@@ -443,7 +443,7 @@ describe('the task page', () => {
     );
   });
 
-  it('sets a subtask’s status from its row without opening the subtask', async () => {
+  it("sets a subtask's status from its row without opening the subtask", async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
     await eventually(() => expect(app.text()).toContain('Mobile fallback'));
@@ -469,7 +469,7 @@ describe('the task page', () => {
     expect(app.path()).toBe(`/app/${WORK}/tasks/${parent.id}`);
   });
 
-  it('shows a subtask’s project only where it isn’t its parent’s', async () => {
+  it("shows a subtask's project only where it isn't its parent's", async () => {
     const shared = { id: 'prj_auth' as never, title: 'Auth rework', color: '#123456' };
     const other = { id: 'prj_docs' as never, title: 'Docs site', color: '#654321' };
     const main = mainWith(
@@ -490,7 +490,7 @@ describe('the task page', () => {
     expect(row('S256 challenge').textContent).toContain('Docs site');
   });
 
-  it('draws its subtasks as a tree, in the setting’s order, and saves a new order from the menu', async () => {
+  it("draws its subtasks as a tree, in the setting's order, and saves a new order from the menu", async () => {
     const second = fakeTask('tsk_s256', 'S256 challenge', { parentTaskId: parent.id });
     const nested = fakeTask('tsk_retry', 'Retry on a network error', {
       parentTaskId: subtask.id,
@@ -576,7 +576,7 @@ describe('the task page', () => {
     await eventually(() => expect(picker()).toBeNull());
   });
 
-  it('opens a subtask’s menu on a right-click of its row', async () => {
+  it("opens a subtask's menu on a right-click of its row", async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
     const selector = `[data-key-scope="list"] [data-task-id="${subtask.id}"]`;
@@ -594,7 +594,7 @@ describe('the task page', () => {
     );
   });
 
-  it('shows a synced task’s fields read-only, with its provider’s labels', async () => {
+  it("shows a synced task's fields read-only, with its provider's labels", async () => {
     const synced = fakeTask('tsk_eng124', 'Synced from Linear', {
       status: TaskStatus.IN_PROGRESS,
       external: {
@@ -644,7 +644,7 @@ describe('the task page', () => {
     expect(title.hasAttribute('aria-label')).toBe(false);
   });
 
-  it('shows what a synced task’s provider leaves unset as none, read-only, not as Low', async () => {
+  it("shows what a synced task's provider leaves unset as none, read-only, not as Low", async () => {
     const synced = fakeTask('tsk_mit69', 'Re-run codegen', {
       priority: TaskPriority.NONE,
       external: {
@@ -681,7 +681,7 @@ describe('the task page', () => {
     expect(app.container.querySelector('[role="textbox"][aria-label="Description"]')).toBeNull();
   });
 
-  it('shows what a synced task’s provider leaves unset as none in its sheet’s pills too', async () => {
+  it("shows what a synced task's provider leaves unset as none in its sheet's pills too", async () => {
     const synced = fakeTask('tsk_mit13', 'Synced, empty', {
       priority: TaskPriority.NONE,
       description: null,
@@ -710,7 +710,7 @@ describe('the task page', () => {
     expect(app.path()).toContain(`sheet=${synced.id}`);
   });
 
-  it('shows the provider’s description again at once when a task is reattached after an edit', async () => {
+  it("shows the provider's description again at once when a task is reattached after an edit", async () => {
     const external = (state: LinkState) => ({
       provider: Provider.LINEAR,
       state,
@@ -758,7 +758,7 @@ describe('the task page', () => {
     await eventually(() => expect(description()?.textContent).toBe('From Linear'));
   });
 
-  it('shows a synced task’s description once a sync gives it one', async () => {
+  it("shows a synced task's description once a sync gives it one", async () => {
     const synced = fakeTask('tsk_synced', 'From Linear', {
       description: null,
       external: {
@@ -816,7 +816,7 @@ describe('the task page', () => {
     await eventually(() => expect(description()?.textContent).toBe('Use PKCE everywhere.'));
   });
 
-  it('keeps what was typed when a save’s refetch answers while a later save is on its way', async () => {
+  it("keeps what was typed when a save's refetch answers while a later save is on its way", async () => {
     const tasks = store();
     const main = mainWith(tasks);
     // a copy each time, as IPC sends one, of the task as it was when the read came in; held back
@@ -968,7 +968,7 @@ describe('the task page', () => {
     editor.chain().focus('end').insertContent(' one').run();
     window.dispatchEvent(new Event('blur'));
     await eventually(() =>
-      expect(document.body.textContent).toContain('Couldn’t save the description'),
+      expect(document.body.textContent).toContain("Couldn't save the description"),
     );
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(editor.getMarkdown()).toBe('Replace the implicit flow. one');
@@ -1015,7 +1015,7 @@ describe('the task page', () => {
     expect(main.callsTo('notes.get').length).toBeGreaterThan(0);
   });
 
-  it('still opens when the event it links to can’t be read', async () => {
+  it("still opens when the event it links to can't be read", async () => {
     const linked = fakeTask('tsk_linked', 'Prepare the demo', {
       linkedEventId: 'evt_gone' as never,
     });
@@ -1082,7 +1082,7 @@ describe('the task page', () => {
     expect(document.querySelector('[data-testid="task-sheet"]')).toBeNull();
   });
 
-  it('draws a subtask’s parent, its task note and what mentions it in one row under the title', async () => {
+  it("draws a subtask's parent, its task note and what mentions it in one row under the title", async () => {
     const tasks = new FakeTasks(
       [{ ...parent }, { ...subtask }],
       [],
@@ -1111,7 +1111,7 @@ describe('the task page', () => {
     expect(rows()[0].parentElement!.children).toHaveLength(2);
   });
 
-  it('ends a narrow page’s links with its task note and what mentions it', async () => {
+  it("ends a narrow page's links with its task note and what mentions it", async () => {
     const main = mainWith(store());
     main.mentions.set(parent.id, [
       {
@@ -1132,7 +1132,7 @@ describe('the task page', () => {
     expect(block.querySelector('[data-testid="task-note-pill"]')).not.toBeNull();
   });
 
-  it('has no Task note pill without one, and adds one from the page’s menu, opening it', async () => {
+  it("has no Task note pill without one, and adds one from the page's menu, opening it", async () => {
     const lone = fakeTask('tsk_lone', 'Lone task');
     const main = mainWith(new FakeTasks([lone]));
     const app = startApp(main, { url: `/app/${WORK}/tasks/${lone.id}` });
@@ -1252,7 +1252,7 @@ describe('the task page', () => {
     );
   });
 
-  it('starts a new subtask without its parent’s due date when the setting says so', async () => {
+  it("starts a new subtask without its parent's due date when the setting says so", async () => {
     const lone = fakeTask('tsk_lone', 'Lone task', { dueDate: '2026-06-24' as never });
     const main = mainWith(new FakeTasks([lone]));
     main.taskSettings.subtaskInheritanceRules = { project: true, link: true, dueDate: false };
@@ -1278,7 +1278,7 @@ describe('the task page', () => {
     );
   });
 
-  it('opens the subtask composer at once from New task’s “…”, and drops the list when it closes empty', async () => {
+  it("opens the subtask composer at once from New task's “…”, and drops the list when it closes empty", async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
     await eventually(() => expect(app.text()).toContain('Mobile fallback'));
@@ -1316,7 +1316,7 @@ describe('the task page', () => {
     expect(byText(list()!, 'button', 'Add subtask')).not.toBeNull();
   });
 
-  it('acts in the workspace in New task’s description and the composer’s, as in the page’s', async () => {
+  it("acts in the workspace in New task's description and the composer's, as in the page's", async () => {
     const main = mainWith(store());
     const app = startApp(main, { url: `/app/${WORK}/tasks/${parent.id}` });
     await eventually(() => expect(app.text()).toContain('Mobile fallback'));
@@ -1503,7 +1503,7 @@ describe('the task page', () => {
       );
     });
 
-    it('puts a subtask’s parent under the title, not in the rail', async () => {
+    it("puts a subtask's parent under the title, not in the rail", async () => {
       const app = startApp(mainWith(store()), { url: `/app/${WORK}/tasks/${subtask.id}` });
       await eventually(() => expect(rail(app)).not.toBeNull());
       const page = app.container.querySelector<HTMLElement>('[data-testid="task-page"]')!;
@@ -1566,7 +1566,7 @@ describe('the task page', () => {
       return menuItem(label);
     }
 
-    it('opens the project from its pill, and changes it from the page’s menu', async () => {
+    it("opens the project from its pill, and changes it from the page's menu", async () => {
       const task = fakeTask('tsk_auth', 'Ship the token refresh', {
         projectId: project.id,
         project,
@@ -1592,7 +1592,7 @@ describe('the task page', () => {
       await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/prj_auth`));
     });
 
-    it('changes or removes the link from the page’s menu', async () => {
+    it("changes or removes the link from the page's menu", async () => {
       const linked = fakeTask('tsk_linked', 'Write the guide', {
         linkedNoteId: 'nte_guide' as never,
       });
@@ -1628,7 +1628,7 @@ describe('the task page', () => {
       );
     });
 
-    it('changes a subtask’s parent, or makes it top-level, from the page’s menu', async () => {
+    it("changes a subtask's parent, or makes it top-level, from the page's menu", async () => {
       const main = mainWith(store());
       const app = startNarrow(main, { url: `/app/${WORK}/tasks/${subtask.id}` });
       // under the title, as beside the rail: not among the links
@@ -1655,7 +1655,7 @@ describe('the task page', () => {
       await eventually(() => expect(app.path()).toBe(`/app/${WORK}/tasks/${parent.id}`));
     });
 
-    it('shows a synced task’s own values as words, and its project as a pill that opens it', async () => {
+    it("shows a synced task's own values as words, and its project as a pill that opens it", async () => {
       const synced = fakeTask('tsk_eng7', 'Synced from Linear', {
         status: TaskStatus.IN_PROGRESS,
         priority: TaskPriority.HIGH,
@@ -1803,7 +1803,7 @@ describe('the task page', () => {
       );
     });
 
-    it('shows a synced task’s pull request read-only', async () => {
+    it("shows a synced task's pull request read-only", async () => {
       const synced = fakeTask('tsk_pkce', 'Implement OAuth2 PKCE flow', {
         pullRequestUrl: 'https://github.com/acme/app/pull/42',
         external: {
@@ -1829,7 +1829,7 @@ describe('the task page', () => {
       );
     });
 
-    it('can’t convert a synced task', async () => {
+    it("can't convert a synced task", async () => {
       const synced = fakeTask('tsk_pkce', 'Implement OAuth2 PKCE flow', {
         external: {
           provider: Provider.LINEAR,

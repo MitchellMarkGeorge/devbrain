@@ -113,7 +113,7 @@ export const FillDocument: Story = {
   render: () => (
     <Page style={outline}>
       <PageContent layout="document" fill>
-        <Text tone="muted">A note’s title and pills.</Text>
+        <Text tone="muted">A note's title and pills.</Text>
         <div style={{ flex: 1, marginTop: 32, outline: '1px dashed var(--border)' }}>
           <Text tone="muted">Its text, to the foot of the page.</Text>
         </div>
@@ -149,7 +149,7 @@ export const HomeContent: Story = {
     <Page style={outline}>
       <PageContent layout="home">
         <Text tone="muted" align="center">
-          Home’s column, centred across the page and down it.
+          Home's column, centred across the page and down it.
         </Text>
       </PageContent>
     </Page>

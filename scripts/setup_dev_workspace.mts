@@ -426,7 +426,7 @@ const RECURRING_SERIES: Array<{
   },
   {
     title: 'Sprint Retro',
-    description: 'What went well, what didn’t, what we’ll change.',
+    description: "What went well, what didn't, what we'll change.",
     recurrenceRule: 'RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=FR',
     hour: 15,
     minute: 0,
@@ -569,15 +569,15 @@ const FREEFORM_NOTE_TOPICS = [
 ];
 
 const FILLER_SENTENCES = [
-  'The current approach works but doesn’t scale past a few hundred items without a rewrite.',
+  "The current approach works but doesn't scale past a few hundred items without a rewrite.",
   'Worth revisiting once we have real usage data instead of guessing.',
   'This mirrors a pattern we already use elsewhere, so it should be a small lift.',
   'The main risk is migration — existing data needs a backfill step.',
-  'No strong opinion here; either option is fine as long as it’s documented.',
-  'This came up twice in the last two weeks, so it’s probably worth prioritizing.',
+  "No strong opinion here; either option is fine as long as it's documented.",
+  "This came up twice in the last two weeks, so it's probably worth prioritizing.",
   'Keeping this simple for now and revisiting if it becomes a bottleneck.',
   'The tradeoff is complexity now versus flexibility later.',
-  'Flagging this so it doesn’t get lost — not urgent, but not free either.',
+  "Flagging this so it doesn't get lost — not urgent, but not free either.",
   'Once this lands, a few other things become much easier.',
   'The team seemed aligned on this by the end of the discussion.',
   'Still an open question — need more input before committing to a direction.',

@@ -343,7 +343,7 @@ async function main() {
         async () => w.search.search({ query, entityType: [], limit: 200, withMeetings: true }),
       ],
       [
-        `search.search: "${query}", a note’s Link to`,
+        `search.search: "${query}", a note's Link to`,
         async () =>
           w.search.search({
             query,
@@ -355,12 +355,12 @@ async function main() {
       ],
     ]),
     [
-      'events.listForCalendar: the pickers’ range',
+      "events.listForCalendar: the pickers' range",
       () => w.events.listForCalendar(offered.start, offered.end),
     ],
-    ['events.listMeetings: a task’s Link to', () => w.events.listMeetings()],
+    ["events.listMeetings: a task's Link to", () => w.events.listMeetings()],
     [
-      'events.listMeetings: a note’s Link to',
+      "events.listMeetings: a note's Link to",
       () => w.events.listMeetings({ linkedFrom: ['note'] }),
     ],
     ['search.counts: "design"', async () => w.search.counts('design')],

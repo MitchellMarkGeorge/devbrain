@@ -67,8 +67,8 @@ function Frame({
             <PageContent>
               <Stack gap="2" align="start">
                 <Text tone="subtle">
-                  Page content. Press ⌘\ to show or hide the sidebar; while it’s hidden, point at
-                  the toggle or the window’s left edge to peek at it.
+                  Page content. Press ⌘\ to show or hide the sidebar; while it's hidden, point at
+                  the toggle or the window's left edge to peek at it.
                 </Text>
                 <Sizes />
               </Stack>

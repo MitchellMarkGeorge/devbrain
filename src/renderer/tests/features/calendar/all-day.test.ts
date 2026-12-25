@@ -13,7 +13,7 @@ describe('allDayRows', () => {
     expect(allDayRows([{ start: day(15), end: day(15), allDay: false }], WEEK, 3)).toBe(1);
   });
 
-  it('is the busiest day’s count, an event over several days counting on each', () => {
+  it("is the busiest day's count, an event over several days counting on each", () => {
     expect(allDayRows([allDay(15), allDay(15), allDay(16)], WEEK, 3)).toBe(2);
     expect(allDayRows([allDay(14, 17), allDay(16)], WEEK, 3)).toBe(2);
   });

@@ -90,7 +90,7 @@ function byId(items: ArchivedEntity[]): Map<string, ArchivedEntity> {
   return new Map(items.map((item) => [item.id as string, item]));
 }
 
-describe('ArchiveService.listArchived — each kind’s fields', () => {
+describe("ArchiveService.listArchived — each kind's fields", () => {
   it('gives a task its status, project and link; a project its status, colour and link; a note its preview and project', async () => {
     const project = projects.createProject({ title: 'Gateway', color: '#f59e0b' });
     const summary = { id: project.id, title: 'Gateway', color: '#f59e0b' };
@@ -162,7 +162,7 @@ describe('ArchiveService.listArchived — each kind’s fields', () => {
     expect(rows.get(note.id)).toMatchObject({ project: summary });
   });
 
-  it('fills one kind’s list, and every page of a paged one', async () => {
+  it("fills one kind's list, and every page of a paged one", async () => {
     const project = projects.createProject({ title: 'P', color: '#22c55e' });
     archive.archiveProject(project.id);
     for (let i = 0; i < 3; i++) {
@@ -185,7 +185,7 @@ describe('ArchiveService.listArchived — each kind’s fields', () => {
     }
   });
 
-  it('reads a page’s fields with the same few queries however many rows it has', async () => {
+  it("reads a page's fields with the same few queries however many rows it has", async () => {
     const client = (db as typeof db & { $client: Database.Database }).$client;
     const countQueries = (run: () => void) => {
       const prepare = vi.spyOn(client, 'prepare');

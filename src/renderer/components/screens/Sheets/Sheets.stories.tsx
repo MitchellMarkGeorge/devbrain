@@ -366,14 +366,14 @@ function CalendarBar({ color }: { color: string }) {
  * Close: there is no item to open as a page or act on.
  */
 export const SheetLoadError: Story = {
-  name: 'A sheet that couldn’t be loaded',
+  name: "A sheet that couldn't be loaded",
   render: () => (
     <SheetColumn name="Task" openAsPage={false} menu={false}>
       <EmptyState
         role="alert"
         placement="inline"
         illustration={<EmptyIllustration name="warning" />}
-        title="This task couldn’t be loaded"
+        title="This task couldn't be loaded"
         description="Something went wrong reading this workspace."
         action={<Button size="sm">Retry</Button>}
       />
@@ -393,7 +393,7 @@ export const SheetDeleted: Story = {
         placement="inline"
         illustration={<EmptyIllustration name="broken-page" />}
         title="This task was deleted"
-        description="It’s no longer in this workspace."
+        description="It's no longer in this workspace."
         action={<Button size="sm">Close</Button>}
       />
     </SheetColumn>

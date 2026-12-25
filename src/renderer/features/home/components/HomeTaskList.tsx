@@ -17,7 +17,7 @@ import styles from './HomeTaskList.module.css';
  */
 export function HomeTaskList({
   tasks,
-  label = 'Today’s tasks',
+  label = "Today's tasks",
   showProject,
 }: {
   tasks: readonly TaskListItem[];

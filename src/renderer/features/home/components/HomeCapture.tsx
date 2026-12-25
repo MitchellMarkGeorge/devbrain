@@ -115,7 +115,7 @@ export function HomeCapture({ firstRun }: { firstRun: boolean }) {
     } catch (error) {
       // put the text back, so nothing typed is lost
       setText(value);
-      showError(error, `Couldn’t add the ${kind}`);
+      showError(error, `Couldn't add the ${kind}`);
     }
   }
 

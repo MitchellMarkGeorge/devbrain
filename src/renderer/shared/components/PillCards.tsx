@@ -170,7 +170,7 @@ function SourceCard({ title, external }: { title: string; external: ExternalRef 
             onClick={() =>
               navigator.clipboard.writeText(external.url).then(
                 () => toast({ tone: 'success', title: 'Copied URL' }),
-                () => toast({ tone: 'error', title: 'Couldn’t copy the URL' }),
+                () => toast({ tone: 'error', title: "Couldn't copy the URL" }),
               )
             }
           >

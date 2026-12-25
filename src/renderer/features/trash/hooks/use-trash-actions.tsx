@@ -125,7 +125,7 @@ export function emptyTrashSummary(result: EmptyTrashResult): {
   }
   if (result.filesNotRemoved.length > 0) {
     notes.push(
-      `${plural(result.filesNotRemoved.length, 'note file')} couldn’t be removed from the notes folder.`,
+      `${plural(result.filesNotRemoved.length, 'note file')} couldn't be removed from the notes folder.`,
     );
   }
   return {
@@ -183,7 +183,7 @@ export function useTrashActions(): TrashActions {
         try {
           await restore(item);
         } catch (error) {
-          showError(error, `Couldn’t restore “${item.title}”`);
+          showError(error, `Couldn't restore “${item.title}”`);
           return false;
         }
         // one line of title; the name in the description (Toast.md)
@@ -211,7 +211,7 @@ export function useTrashActions(): TrashActions {
         try {
           await runDelete({ item, leave: options.leave });
         } catch (error) {
-          showError(error, `Couldn’t delete “${item.title}”`);
+          showError(error, `Couldn't delete “${item.title}”`);
           return false;
         }
         toast({ tone: 'success', title: 'Deleted forever', description: item.title });
@@ -223,13 +223,13 @@ export function useTrashActions(): TrashActions {
         try {
           await ipc.archive.restoreMany.mutate(selectionOf(items));
         } catch (error) {
-          showError(error, `Couldn’t restore the ${plural(items.length, 'item')}`);
+          showError(error, `Couldn't restore the ${plural(items.length, 'item')}`);
           return false;
         }
         toast({
           tone: 'success',
           title: `Restored ${plural(items.length, 'item')}`,
-          description: 'They’re back where they were.',
+          description: "They're back where they were.",
         });
         return true;
       },
@@ -247,7 +247,7 @@ export function useTrashActions(): TrashActions {
         try {
           result = await ipc.archive.deleteMany.mutate(selectionOf(items));
         } catch (error) {
-          showError(error, `Couldn’t delete the ${plural(items.length, 'item')}`);
+          showError(error, `Couldn't delete the ${plural(items.length, 'item')}`);
           return false;
         }
         // what went, and what stayed and why (a task with live subtasks, a file left behind)
@@ -272,7 +272,7 @@ export function useTrashActions(): TrashActions {
         try {
           result = await ipc.archive.emptyTrash.mutate();
         } catch (error) {
-          showError(error, 'Couldn’t empty the trash');
+          showError(error, "Couldn't empty the trash");
           return;
         }
         const summary = emptyTrashSummary(result);

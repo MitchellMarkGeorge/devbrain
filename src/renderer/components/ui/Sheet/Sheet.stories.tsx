@@ -193,7 +193,7 @@ export const LongTitle: Story = {
  * menu with Add to favorites first.
  */
 export const HeaderActions: Story = {
-  name: 'Header – the item’s “…” menu',
+  name: "Header – the item's “…” menu",
   render: () => (
     <HeaderExample>
       <SheetHeader

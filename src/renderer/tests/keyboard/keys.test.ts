@@ -19,12 +19,12 @@ describe('parseStroke', () => {
     expect(parseStroke('mod+\\', 'windows')).toBe('ctrl+\\');
   });
 
-  it('orders modifiers and lower-cases a chord’s key', () => {
+  it("orders modifiers and lower-cases a chord's key", () => {
     expect(parseStroke('shift+mod+F', 'macos')).toBe('shift+meta+f');
     expect(parseStroke('Cmd+Alt+N', 'macos')).toBe('alt+meta+n');
   });
 
-  it('keeps a typed character’s case, with Shift as part of it', () => {
+  it("keeps a typed character's case, with Shift as part of it", () => {
     expect(parseStroke('g', 'macos')).toBe('g');
     expect(parseStroke('G', 'macos')).toBe('G');
     expect(parseStroke('shift+g', 'macos')).toBe('G');
@@ -57,7 +57,7 @@ describe('strokeFromEvent', () => {
     expect(strokeFromEvent(event('?', { shiftKey: true }))).toBe('?');
   });
 
-  it('reads a chord’s letter from the physical key', () => {
+  it("reads a chord's letter from the physical key", () => {
     expect(strokeFromEvent(event('k', { metaKey: true, code: 'KeyK' }))).toBe('meta+k');
     expect(strokeFromEvent(event('F', { metaKey: true, shiftKey: true, code: 'KeyF' }))).toBe(
       'shift+meta+f',

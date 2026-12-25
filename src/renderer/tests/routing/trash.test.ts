@@ -264,7 +264,7 @@ describe('the trash page', () => {
     expect(row('Parent with live subtasks')).toBeDefined();
   });
 
-  it('opens a row’s item read-only, with Restore', async () => {
+  it("opens a row's item read-only, with Restore", async () => {
     const { app, main } = trashPage();
     main.taskStores.set(
       WORK,
@@ -310,7 +310,7 @@ describe('the trash page', () => {
   // The page goes before the item does: were it still drawn, the delete's refetch of what changed
   // would ask for the item gone, a call that can only fail and that the delete waits on (its
   // retries kept "Delete forever" on the page for seconds)
-  it('leaves a trashed note’s page before deleting it, so nothing asks for it again', async () => {
+  it("leaves a trashed note's page before deleting it, so nothing asks for it again", async () => {
     const { app, main } = trashPage();
     main.taskStores.set(
       WORK,
@@ -370,7 +370,7 @@ describe('the trash page', () => {
     expect(drawn).toBe(false);
   });
 
-  it('leaves a trashed project’s page for Projects before deleting it', async () => {
+  it("leaves a trashed project's page for Projects before deleting it", async () => {
     const { app, main } = trashPage();
     main.taskStores.set(
       WORK,
@@ -408,14 +408,14 @@ describe('the trash page', () => {
     await eventually(() => expect(alert()?.textContent).toContain('Delete note forever?'));
     click(byText(alert()!, 'button', 'Delete forever'));
     await eventually(() =>
-      expect(document.body.textContent).toContain('Couldn’t delete “Sprint 14 retro”'),
+      expect(document.body.textContent).toContain("Couldn't delete “Sprint 14 retro”"),
     );
     expect(app.path()).toBe(`/app/${WORK}/trash`);
     // Trash draws the list again after the move there: the row is back once it has
     await eventually(() => expect(row('Sprint 14 retro')).toBeDefined());
   });
 
-  it('draws each row’s own fields and pills from the list', async () => {
+  it("draws each row's own fields and pills from the list", async () => {
     const project = { id: 'prj_api' as ProjectId, title: 'API Gateway v2', color: '#f59e0b' };
     trashPage('', [
       archived('prj_ai', 'AI Action Items', { status: ProjectStatus.ON_HOLD, color: '#22c55e' }),
@@ -562,7 +562,7 @@ describe('the trash page', () => {
     await eventually(() => expect(main.callsTo('archive.restoreTask')).toHaveLength(1));
   });
 
-  it('shows a removed task’s description read-only, with no table controls', async () => {
+  it("shows a removed task's description read-only, with no table controls", async () => {
     const description = '| Badge | Status |\n| --- | --- |\n| CI | passing |\n';
     const { app, main } = trashPage('', [archived('tsk_gone', 'test 5', { external: REMOVED })]);
     main.taskStores.set(
@@ -639,13 +639,13 @@ describe('the trash page', () => {
     await eventually(() => expect(bar()?.textContent).toContain('2 selected'));
     click(byText(bar()!, 'button', 'Delete forever'));
     await eventually(() =>
-      expect(document.body.textContent).toContain('Couldn’t delete the 2 items'),
+      expect(document.body.textContent).toContain("Couldn't delete the 2 items"),
     );
     expect(row('AI Action Items')).toBeDefined();
     expect(bar()?.textContent).toContain('2 selected');
   });
 
-  it('clears the selection on another tab, and with the bar’s clear', async () => {
+  it("clears the selection on another tab, and with the bar's clear", async () => {
     const { app } = trashPage();
     await eventually(() => expect(row('Sprint 14 retro')).toBeDefined());
     select('Sprint 14 retro');

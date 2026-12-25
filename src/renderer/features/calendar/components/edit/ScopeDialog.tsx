@@ -26,7 +26,7 @@ export interface ScopeDialogProps extends ModalProps {
   describe: (scope: OccurrenceScope) => ReactNode;
   actionLabel: ReactNode;
   destructive?: boolean;
-  /** adds "This can’t be undone." under the description, on its own line, as `ConfirmDialog` does */
+  /** adds "This can't be undone." under the description, on its own line, as `ConfirmDialog` does */
   irreversible?: boolean;
   onChoose: (scope: OccurrenceScope) => void;
 }
@@ -66,7 +66,7 @@ export function ScopeDialog({
             <AlertDialogTitle>{title}</AlertDialogTitle>
             <AlertDialogDescription render={<div />} className={confirmDialogStyles.description}>
               <p>{description}</p>
-              {irreversible && <p>This can’t be undone.</p>}
+              {irreversible && <p>This can't be undone.</p>}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <ConfirmDialogChoices

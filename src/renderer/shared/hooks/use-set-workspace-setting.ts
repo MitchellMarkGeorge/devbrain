@@ -28,7 +28,7 @@ export function withWorkspaceSetting(
  */
 export function useSetWorkspaceSetting(): (update: WorkspaceSettingUpdate) => Promise<void> {
   const queryClient = useQueryClient();
-  const showError = useMutationErrorToast('Couldn’t save that for this workspace');
+  const showError = useMutationErrorToast("Couldn't save that for this workspace");
   return useCallback(
     async (update) => {
       const key = trpc.workspaces.current.queryKey();

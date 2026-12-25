@@ -53,7 +53,7 @@ describe('resolveProjectsSearch', () => {
     });
   });
 
-  it('groups only All’s list, unless Group by is None', () => {
+  it("groups only All's list, unless Group by is None", () => {
     expect(isGroupedProjects(resolveProjectsSearch({ status: 'all' }))).toBe(true);
     expect(isGroupedProjects(resolveProjectsSearch({ status: 'all', group_by: 'none' }))).toBe(
       false,
@@ -108,17 +108,17 @@ describe('projectListInput', () => {
   });
 });
 
-describe('the project page’s params', () => {
+describe("the project page's params", () => {
   const id = 'prj_1' as ProjectId;
 
-  it('reads the tab and the Tasks tab’s params, without a project of its own', () => {
+  it("reads the tab and the Tasks tab's params, without a project of its own", () => {
     expect(
       projectSearchSchema.parse({ tab: 'tasks', view: 'board', project: 'prj_2', status: 'open' }),
     ).toEqual({ tab: 'tasks', view: 'board', status: 'open' });
     expect(projectSearchSchema.parse({ tab: 'settings' })).toEqual({});
   });
 
-  it('fixes the Tasks tab’s project, and groups by status instead of project', () => {
+  it("fixes the Tasks tab's project, and groups by status instead of project", () => {
     expect(projectTasksSearch({ tab: 'tasks', view: 'group' }, id)).toEqual({
       view: 'group',
       status: 'all',

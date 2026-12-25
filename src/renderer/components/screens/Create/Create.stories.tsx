@@ -287,7 +287,7 @@ export const CreateTaskScheduled: Story = {
                 <Icon icon={ArrowRight} size={12} style={{ color: 'var(--muted-foreground)' }} />
                 <EntityPill>3:00 PM</EntityPill>
                 <span style={{ marginLeft: 'auto' }}>
-                  <IconButton size="sm" tone="muted" icon={Close} label="Don’t schedule time" />
+                  <IconButton size="sm" tone="muted" icon={Close} label="Don't schedule time" />
                 </span>
               </CreateDialogField>
             </CreateDialogFieldList>

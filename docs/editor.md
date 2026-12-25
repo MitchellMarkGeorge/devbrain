@@ -109,7 +109,7 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   paragraph per line unless pasted into a code block. From VS Code, a markdown file's text reads
   as markdown and several lines of other code become a code block in its language. Web pages and
   documents paste as TipTap reads their HTML. An image pasted or dropped with no text beside it
-  is left out, with a toast ("Images can’t be added yet"): the format has none yet. One that
+  is left out, with a toast ("Images can't be added yet"): the format has none yet. One that
   comes with text or HTML pastes the text. A URL pasted over selected text links the text
   (TipTap's Link).
 - Selecting text shows the `FormatToolbar` above it (`FormatBubble.tsx`), centred over what is

@@ -28,8 +28,8 @@ export function restoreDetachDescription(removed: readonly RestoreEntry[], total
       ? `these ${total} items`
       : `${removed.length} of these items`;
   return one
-    ? `${provider} no longer syncs ${subject}. Restored, it becomes a local copy you can edit here, and your edits don’t go back to ${provider}. If it comes back in ${provider}, you can reattach it, which replaces your edits with ${provider}’s.`
-    : `${provider} no longer syncs ${subject}. Restored, they become local copies you can edit here, and your edits don’t go back to ${provider}. If they come back in ${provider}, you can reattach them, which replaces your edits with ${provider}’s.`;
+    ? `${provider} no longer syncs ${subject}. Restored, it becomes a local copy you can edit here, and your edits don't go back to ${provider}. If it comes back in ${provider}, you can reattach it, which replaces your edits with ${provider}'s.`
+    : `${provider} no longer syncs ${subject}. Restored, they become local copies you can edit here, and your edits don't go back to ${provider}. If they come back in ${provider}, you can reattach them, which replaces your edits with ${provider}'s.`;
 }
 
 /**

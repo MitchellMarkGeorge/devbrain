@@ -29,10 +29,10 @@ export type TaskMove =
   | { kind: 'unschedule'; id: TimeBlockId };
 
 const FAILED: Record<TaskMove['kind'], string> = {
-  retime: 'Couldn’t move the time',
-  schedule: 'Couldn’t schedule the time',
-  due: 'Couldn’t change the due date',
-  unschedule: 'Couldn’t unschedule the time',
+  retime: "Couldn't move the time",
+  schedule: "Couldn't schedule the time",
+  due: "Couldn't change the due date",
+  unschedule: "Couldn't unschedule the time",
 };
 
 /**
@@ -86,7 +86,7 @@ export function useMoveTask(track: TrackMove) {
           try {
             await saveTaskMove(queryClient, undo);
           } catch (error) {
-            showError(error, 'Couldn’t undo the change');
+            showError(error, "Couldn't undo the change");
           }
         },
       });

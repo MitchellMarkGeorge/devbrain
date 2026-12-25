@@ -82,17 +82,17 @@ describe('OAuth — the Finishing page in a browser', { timeout: 30_000 }, () =>
     expect(violations).toEqual([]);
   });
 
-  it('shows "You’re signed in" for a sign-in that connected, even when told before it asked', async () => {
+  it('shows "You\'re signed in" for a sign-in that connected, even when told before it asked', async () => {
     const { listener, page, violations } = await signIn();
     const loaded = open(page, listener);
     await listener.code;
     listener.finish({ ok: true });
     await loaded;
-    await expect.poll(() => heading(page).textContent()).toBe('You’re signed in');
+    await expect.poll(() => heading(page).textContent()).toBe("You're signed in");
     expect(await message(page).textContent()).toBe(
       'DevBrain is connected. You can close this tab.',
     );
-    expect(await page.title()).toBe('You’re signed in · DevBrain');
+    expect(await page.title()).toBe("You're signed in · DevBrain");
     expect(violations).toEqual([]);
   });
 
@@ -102,7 +102,7 @@ describe('OAuth — the Finishing page in a browser', { timeout: 30_000 }, () =>
     await open(page, listener);
     await expect.poll(() => heading(page).textContent()).toBe('Something unexpected happened');
     expect(await message(page).textContent()).toBe(
-      'This page couldn’t get the result. Return to the app to see whether you’re signed in.',
+      "This page couldn't get the result. Return to the app to see whether you're signed in.",
     );
   });
 

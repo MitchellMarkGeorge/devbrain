@@ -127,8 +127,8 @@ const STACK: ToastOptions[] = [
   },
   {
     tone: 'error',
-    title: 'Couldn’t sync Google Calendar',
-    description: 'Google didn’t respond. Events are as of 8:30 AM.',
+    title: "Couldn't sync Google Calendar",
+    description: "Google didn't respond. Events are as of 8:30 AM.",
     action: { label: 'Retry', onClick: () => undefined },
   },
   {

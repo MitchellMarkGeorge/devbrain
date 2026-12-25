@@ -66,7 +66,7 @@ function point(element: HTMLElement) {
   element.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
 }
 
-describe('a pill’s hover card', () => {
+describe("a pill's hover card", () => {
   it('opens on a project pill with its tasks done', async () => {
     const { main } = tasksPage();
     await eventually(() => expect(pill('Launch')).toBeDefined());
@@ -78,7 +78,7 @@ describe('a pill’s hover card', () => {
     expect(pill('Launch')!.hasAttribute('title')).toBe(false);
   });
 
-  it('shows a synced task’s state at its provider from the row', async () => {
+  it("shows a synced task's state at its provider from the row", async () => {
     tasksPage();
     await eventually(() => expect(pill('ENG-124')).toBeDefined());
     point(pill('ENG-124')!);
@@ -87,7 +87,7 @@ describe('a pill’s hover card', () => {
     expect(card(title)?.textContent).toContain('Open in Linear');
   });
 
-  it('lists a task’s scheduled times on its row’s scheduled pill, the ones to come first', async () => {
+  it("lists a task's scheduled times on its row's scheduled pill, the ones to come first", async () => {
     const day = (days: number, hour: number) => {
       const date = new Date(Date.now() + days * 86_400_000);
       date.setHours(hour, 0, 0, 0);
@@ -123,7 +123,7 @@ describe('a pill’s hover card', () => {
     expect(main.callsTo('timeBlocks.listForTask')[0]?.input).toEqual({ taskId: 'tsk_plan' });
   });
 
-  it('lists a task’s subtasks on a board card’s subtask count, open ones first', async () => {
+  it("lists a task's subtasks on a board card's subtask count, open ones first", async () => {
     const { main } = tasksPage('?view=board');
     await eventually(() => expect(anyPill('1/2')).toBeDefined());
     point(anyPill('1/2')!);
@@ -134,7 +134,7 @@ describe('a pill’s hover card', () => {
     expect(main.callsTo('tasks.subtasks')[0]?.input).toMatchObject({ id: 'tsk_parent' });
   });
 
-  it('opens none on the list’s subtask count, which shows and hides the subtasks', async () => {
+  it("opens none on the list's subtask count, which shows and hides the subtasks", async () => {
     const { main } = tasksPage();
     await eventually(() => expect(pill('1/2')).toBeDefined());
     const count = pill('1/2')!;

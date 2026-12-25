@@ -79,7 +79,7 @@ describe('Google Calendar source — getEventPage', () => {
     ]);
   });
 
-  it('sends only the change token, as Google’s sync token, for the changes since', async () => {
+  it("sends only the change token, as Google's sync token, for the changes since", async () => {
     const { fetch, calendars } = source([{ body: eventsPage([], { nextSyncToken: 'sync-2' }) }]);
 
     const page = await calendars.getEventPage(AUTH, TEAM, { changeToken: 'sync-1' });

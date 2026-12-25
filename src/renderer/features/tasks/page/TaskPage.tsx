@@ -67,7 +67,7 @@ export function TaskPage() {
         <Page title="Tasks">
           <PageContent>
             <LoadError
-              title="This task couldn’t be loaded"
+              title="This task couldn't be loaded"
               onRetry={() => void task.refetch()}
               retrying={task.isFetching}
             />
@@ -124,7 +124,7 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
     }
     ipc.tasks.update
       .mutate({ id: task.id, title })
-      .catch((error: unknown) => showError(error, 'Couldn’t rename the task'));
+      .catch((error: unknown) => showError(error, "Couldn't rename the task"));
   }
 
   function onTitleKey(event: KeyboardEvent<HTMLElement>) {
@@ -155,7 +155,7 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
     if (!(await confirmRestore([task]))) return;
     ipc.archive.restoreTask
       .mutate({ id: task.id })
-      .catch((error: unknown) => showError(error, 'Couldn’t restore the task'));
+      .catch((error: unknown) => showError(error, "Couldn't restore the task"));
   }
 
   // leaves once confirmed, then deletes: nothing on screen asks for the task once it is gone

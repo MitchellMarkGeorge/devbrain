@@ -13,7 +13,7 @@ shadcn's Dialog and AlertDialog. Too large for glass to stay calm, a dialog is o
 1. Is it needed? Confirm what can't be undone, or a choice that changes what happens (which events, keep or remove). What the user is already doing (opening a workspace that is already added) just happens.
 2. The title is a question naming the thing, its name in curly quotes: "Delete “Standup”?".
 3. The body says what happens to it and to what links to it, only as it applies (`ConfirmDialog`).
-4. "This can’t be undone." through `irreversible`, only when it's true.
+4. "This can't be undone." through `irreversible`, only when it's true.
 5. A `default` Cancel, then one action: `primary` when nothing is lost (it takes ↵), the tinted `destructive` when something is (no ↵), named in the words of what opened it.
 6. Sentence case, in the app's voice.
 7. A confirmation is a `ConfirmDialog` (choices and items as its children), opened with `useModals().open`; no hand-made footers.

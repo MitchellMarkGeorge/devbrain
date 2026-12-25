@@ -187,7 +187,7 @@ export function CalendarPage() {
         startAt: drop.start,
         endAt: new Date(drop.start.getTime() + CALENDAR_DRAG_MINUTES * 60_000),
       })
-      .catch((error: unknown) => showError(error, 'Couldn’t schedule the time'));
+      .catch((error: unknown) => showError(error, "Couldn't schedule the time"));
   };
 
   // an item moved or resized on the grid is saved by what it is: an event (`useMoveEvent`), or a
@@ -365,8 +365,8 @@ export function CalendarPage() {
               <div className={styles.error} data-testid="calendar-error">
                 <LoadError
                   placement="inline"
-                  title="The calendar couldn’t be loaded"
-                  description="Something went wrong reading this workspace’s events and tasks."
+                  title="The calendar couldn't be loaded"
+                  description="Something went wrong reading this workspace's events and tasks."
                   onRetry={retry}
                   retrying={retrying}
                 />

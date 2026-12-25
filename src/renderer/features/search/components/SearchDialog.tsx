@@ -390,7 +390,7 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
                 className={styles.empty}
                 illustration={<EmptyIllustration name="search" />}
                 title={`No ${resultsFilter === 'all' ? 'results' : GROUP_LABELS[resultsFilter].toLowerCase()} for “${shown?.query}”`}
-                description="Try fewer words, or check the spelling. Items in the trash aren’t searched."
+                description="Try fewer words, or check the spelling. Items in the trash aren't searched."
                 action={
                   (onNewTask || canNewNote) && (
                     <span className={styles.actions}>

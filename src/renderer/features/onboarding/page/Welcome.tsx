@@ -30,7 +30,7 @@ export function Welcome() {
         <div className={styles.column} aria-busy={!list.isError || undefined}>
           {list.isError && (
             <LoadError
-              title="Your workspaces couldn’t be loaded"
+              title="Your workspaces couldn't be loaded"
               description="Something went wrong reading your DevBrain folder."
               onRetry={() => void list.refetch()}
               retrying={list.isFetching}
@@ -59,7 +59,7 @@ function WelcomeContent({ data }: { data: Page<WorkspaceInfo> }) {
       }
       footer={
         <Button variant="ghost" size="sm" icon={Help} disabled>
-          What’s a workspace?
+          What's a workspace?
         </Button>
       }
     >

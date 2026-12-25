@@ -56,9 +56,9 @@ export const FAILED_PAGE = page(NOT_COMPLETED.title, NOT_COMPLETED.message);
 // a callback without the state DevBrain sent: a stale tab, or another process
 export const BAD_REQUEST_PAGE = page(
   'Unexpected sign-in link',
-  'DevBrain isn’t waiting for this sign-in. You can close this tab.',
+  "DevBrain isn't waiting for this sign-in. You can close this tab.",
 );
-export const NOT_FOUND_PAGE = page('Nothing here', 'This page isn’t part of a DevBrain sign-in.');
+export const NOT_FOUND_PAGE = page('Nothing here', "This page isn't part of a DevBrain sign-in.");
 
 // What the Finishing page shows. It opens on FINISHING, then shows the outcome the listener sends:
 // SIGNED_IN, or the outcome's own title and message. When it can't ask (the listener is gone, a
@@ -68,12 +68,12 @@ export const FINISHING = {
   message: 'Return to the app to see the details.',
 };
 export const SIGNED_IN = {
-  title: 'You’re signed in',
+  title: "You're signed in",
   message: 'DevBrain is connected. You can close this tab.',
 };
 export const ASK_THE_APP = {
   title: 'Something unexpected happened',
-  message: 'This page couldn’t get the result. Return to the app to see whether you’re signed in.',
+  message: "This page couldn't get the result. Return to the app to see whether you're signed in.",
 };
 
 // JSON that is safe inside a <script> element: no `<` to end it early

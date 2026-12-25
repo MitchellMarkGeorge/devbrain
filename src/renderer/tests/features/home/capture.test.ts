@@ -61,8 +61,8 @@ describe('parseCapture', () => {
 
   it('reads the date anywhere, and the last one when there are two', () => {
     expect(parse('tomorrow write the plan')).toMatchObject({ title: 'write the plan' });
-    expect(parse('Plan today’s demo tomorrow')).toMatchObject({
-      title: 'Plan today’s demo',
+    expect(parse("Plan today's demo tomorrow")).toMatchObject({
+      title: "Plan today's demo",
       date: day(10, 11),
     });
   });

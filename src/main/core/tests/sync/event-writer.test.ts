@@ -290,7 +290,7 @@ describe('SyncWriter events — insert and update', () => {
     expect(calendarRow(CALENDAR.id)).toEqual(before);
   });
 
-  it('stores an all-day event as its dates alone, without the provider’s instants', () => {
+  it("stores an all-day event as its dates alone, without the provider's instants", () => {
     const item = event({
       allDay: true,
       startDate: parseDateString('2026-10-14'),
