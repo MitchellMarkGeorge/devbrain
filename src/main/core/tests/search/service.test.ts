@@ -621,12 +621,7 @@ describe('SearchService — the entities found', () => {
       entity: { id: note.id, title: 'Widget note', project: null, link: null },
     });
     expect(results.find(({ entityType }) => entityType === 'event')).toMatchObject({
-      entity: {
-        id: event.id,
-        startAt: new Date(Math.floor(TOMORROW.getTime() / 1000) * 1000),
-        color: '#0000ff',
-        exdates: [],
-      },
+      entity: { id: event.id, startAt: TOMORROW, color: '#0000ff', exdates: [] },
     });
   });
 
