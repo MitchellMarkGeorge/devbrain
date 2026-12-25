@@ -7,7 +7,7 @@ import { notes } from '@main/db/schema/notes';
 import { events } from '@main/db/schema/events';
 import { createDb } from '../utils';
 import { keyset } from '../../shared/pagination';
-import { hasLinkInState, LinkedEntity } from '../../integrations/external-refs';
+import { hasLinkInState, LinkedEntity } from '../../integrations/refs';
 import { LinkState } from '@common/types';
 
 // Verifies the keyset-paginated queries are served by the pagination indexes: the plan must

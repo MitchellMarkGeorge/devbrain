@@ -6,7 +6,7 @@ import type { Db } from '../shared/db';
 import { CalendarSummary, DayRange, Event, OriginalStart, LinkState } from '@common/types';
 import { compareOriginalStarts } from '@common/original-starts';
 import { withAllDayDates, type EventRecord } from './model';
-import { hasLinkInState, withExternalRefs } from '../integrations/external-refs';
+import { hasLinkInState, withExternalRefs } from '../integrations/refs';
 import { toDateString } from '../shared/dates';
 
 // Event rows as the events core returns: with their calendar, external link and, for a series,

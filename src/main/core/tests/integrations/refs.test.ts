@@ -20,7 +20,7 @@ import {
   TaskStatus,
 } from '@common/types';
 import { TaskSortOptions } from '../../tasks/types';
-import { getRefs } from '../../integrations/external-refs';
+import { getRefs } from '../../integrations/refs';
 import { PageOptions } from '../../shared/pagination';
 import { toDateString } from '@common/dates';
 

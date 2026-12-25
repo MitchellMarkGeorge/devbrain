@@ -25,7 +25,7 @@ import {
   Task,
   TaskStatus,
 } from '@common/types';
-import { assertEditable, assertNotSynced } from '../../integrations/external-refs';
+import { assertEditable, assertNotSynced } from '../../integrations/refs';
 import { ExternalReadOnlyError, NotFoundError } from '../../shared/errors';
 import { toDateString } from '@common/dates';
 

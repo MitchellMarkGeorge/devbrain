@@ -16,7 +16,7 @@ import {
   Task,
 } from '@common/types';
 import { withEventDetails } from '../events/details';
-import { withExternalRef } from '../integrations/external-refs';
+import { withExternalRef } from '../integrations/refs';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { NotFoundError } from '../shared/errors';
 import { assertRowNotTrashed } from '../shared/trash';

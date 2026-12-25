@@ -37,8 +37,7 @@ import {
   NotFoundError,
   TaskHierarchyError,
 } from '../shared/errors';
-import { isSubtask } from './tree';
-import { copyTitle } from '../shared/titles';
+import { copyTitle, isSubtask } from './utils';
 import { FALLBACK_TASK_DEFAULTS, type SubtaskInheritanceRules } from './defaults';
 import { subtreeOf, subtreeOfAll } from './subtree';
 import { withListDetails, withSubtaskListDetails } from './details';
@@ -54,7 +53,7 @@ import {
   isSynced,
   withExternalRef,
   withExternalRefs,
-} from '../integrations/external-refs';
+} from '../integrations/refs';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { linkColumns, linkFilter } from '../events/links';
 import { assertNotTrashed, assertRowNotTrashed } from '../shared/trash';

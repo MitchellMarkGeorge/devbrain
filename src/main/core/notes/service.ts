@@ -22,7 +22,7 @@ import { withNoteListDetails } from './details';
 import { assertNotTrashed } from '../shared/trash';
 import type { Db } from '../shared/db';
 import { noteAsMarkdown } from '../transfer/markdown-copy';
-import { copyTitle } from '../shared/titles';
+import { copyTitle } from '../tasks/utils';
 import { consoleLogger, errorClass, type Logger } from '../shared/logger';
 import { linkColumns, linkFilter } from '../events/links';
 

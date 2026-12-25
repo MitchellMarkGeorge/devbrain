@@ -24,7 +24,7 @@ export interface StoredLink {
   // the provider's updatedAt, which tells an unchanged item
   externalUpdatedAt: Date;
   state: LinkState;
-  // validated with integrations/link-metadata on read
+  // validated with integrations/schema on read
   metadata: unknown;
   lastSyncedAt: Date;
   removedAt: Date | null;

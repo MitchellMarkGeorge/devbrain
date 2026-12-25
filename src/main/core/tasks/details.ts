@@ -3,7 +3,7 @@ import { tasks } from '@main/db/schema/tasks';
 import { timeBlocks } from '@main/db/schema/time-blocks';
 import { and, asc, count, gt, inArray, isNull, ne, SQL, sql } from 'drizzle-orm';
 import type { Db } from '../shared/db';
-import { withExternalRefs } from '../integrations/external-refs';
+import { withExternalRefs } from '../integrations/refs';
 import { noteSummaries, projectSummaries, taskSummaries, uniqueIds } from '../shared/summaries';
 import { eventLinkSummaries } from '../events/summaries';
 import {

@@ -4,7 +4,7 @@ import {
   eventLinkMetadataSchema,
   projectLinkMetadataSchema,
   taskLinkMetadataSchema,
-} from '../../integrations/link-metadata';
+} from '../../integrations/schema';
 import {
   ExternalReadOnlyError,
   IntegrationAuthError,

@@ -5,7 +5,7 @@ import { tasks } from '@main/db/schema/tasks';
 import { timeBlocks } from '@main/db/schema/time-blocks';
 import { addDaysToDateString, fromDateString, periodBefore } from '@common/dates';
 import { FocusBucket, LinkState, Task, TaskStatus } from '@common/types';
-import { hasLinkInState } from '../integrations/external-refs';
+import { hasLinkInState } from '../integrations/refs';
 import { isOneOf } from '../shared/filters';
 import { keyset, PageOptions } from '../shared/pagination';
 import type { TaskFilterOptions, TaskSortOptions } from './types';

@@ -20,7 +20,7 @@ import {
   type Task,
 } from '@common/types';
 import type { IndexEntity, RebuildResult, SearchOptions } from './types';
-import { HIGHLIGHT_END, HIGHLIGHT_START, highlightToHtml, toFtsQuery } from './fts';
+import { HIGHLIGHT_END, HIGHLIGHT_START, highlightToHtml, toFtsQuery } from './utils';
 import { and, count, eq, inArray, isNotNull, isNull, not, notInArray, sql, SQL } from 'drizzle-orm';
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { tasks } from '@main/db/schema/tasks';
@@ -28,7 +28,7 @@ import { externalLinks } from '@main/db/schema/integrations';
 import { projects } from '@main/db/schema/projects';
 import { notes } from '@main/db/schema/notes';
 import { events } from '@main/db/schema/events';
-import { hasLinkInState } from '../integrations/external-refs';
+import { hasLinkInState } from '../integrations/refs';
 import { searchIndex } from './search-index';
 import { withListDetails } from '../tasks/details';
 import { withNoteListDetails } from '../notes/details';

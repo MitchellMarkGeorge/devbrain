@@ -15,7 +15,7 @@ import {
   type StampedEntityType,
   type StampedId,
 } from '@common/types';
-import { hasLinkInState, withExternalRefs } from '../integrations/external-refs';
+import { hasLinkInState, withExternalRefs } from '../integrations/refs';
 import { keyset, PageOptions } from '../shared/pagination';
 
 // Lists of tasks, projects, notes and events ordered by a timestamp DevBrain stamps on them:
