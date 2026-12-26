@@ -13,6 +13,7 @@ import { instanceOf, normalize, refOf, resolve } from '../../events/refs';
 import type { OriginalStart } from '@common/types';
 import { createDb } from '../utils';
 import { parseDateString } from '@common/dates';
+import { occurrencesBetween } from '@common/recurrence';
 
 // Editing and deleting one occurrence of a series ("this") or it and every later one ("following").
 
@@ -250,6 +251,75 @@ describe('deleteOccurrence — following', () => {
       service.deleteOccurrence({ seriesId: series.id, originalStartAt: day(3) }, 'following'),
     ).toThrow(InvalidInputError);
     expect(service.getById(series.id).recurrenceRule).toBe(rule);
+  });
+});
+
+// A series' end is written as a day when it is all-day and as an instant when it is timed. Read
+// as the other, the series gains or loses its last day.
+describe('a series with an end made all-day, or timed', () => {
+  const days = (id: EventId) =>
+    occurrencesBetween(service.getById(id), day(-2), day(20)).map(
+      (occurrence) => occurrence.originalStart,
+    );
+  const daily = () =>
+    service.createEvent({
+      title: 'Standup',
+      startAt: START,
+      endAt: new Date(START.getTime() + HOUR / 2),
+      timeZone: 'UTC',
+      recurrenceRule: 'RRULE:FREQ=DAILY',
+    });
+
+  it('keeps its last meeting when a timed series cut short is made all-day', () => {
+    const series = daily();
+    // ends before the 4th: the 1st, 2nd and 3rd of June are left
+    service.deleteOccurrence({ seriesId: series.id, originalStartAt: day(3) }, 'following');
+
+    service.updateEvent(series.id, { allDay: true });
+
+    expect(days(series.id)).toEqual(['2026-06-01', '2026-06-02', '2026-06-03']);
+    expect(service.getById(series.id).recurrenceRule).toBe('RRULE:FREQ=DAILY;UNTIL=20260603');
+  });
+
+  it('keeps its last day when an all-day series cut short is made timed', () => {
+    const series = service.createEvent({
+      title: 'Offsite',
+      startAt: START,
+      endAt: START,
+      allDay: true,
+      startDate: parseDateString('2026-06-01'),
+      endDate: parseDateString('2026-06-02'),
+      recurrenceRule: 'RRULE:FREQ=DAILY',
+    });
+    service.deleteOccurrence(
+      { seriesId: series.id, originalStartAt: parseDateString('2026-06-04') },
+      'following',
+    );
+
+    service.updateEvent(series.id, {
+      allDay: false,
+      startAt: START,
+      endAt: new Date(START.getTime() + HOUR),
+      timeZone: 'UTC',
+    });
+
+    expect(days(series.id)).toEqual([day(0), day(1), day(2)]);
+  });
+
+  it('leaves the rule of a series with no end, and one given with the change, as they are', () => {
+    const series = daily();
+    service.updateEvent(series.id, { allDay: true });
+    expect(service.getById(series.id).recurrenceRule).toBe('RRULE:FREQ=DAILY');
+
+    service.updateEvent(series.id, {
+      allDay: false,
+      startAt: START,
+      endAt: new Date(START.getTime() + HOUR),
+      recurrenceRule: 'RRULE:FREQ=DAILY;UNTIL=20260610T000000Z',
+    });
+    expect(service.getById(series.id).recurrenceRule).toBe(
+      'RRULE:FREQ=DAILY;UNTIL=20260610T000000Z',
+    );
   });
 });
 
