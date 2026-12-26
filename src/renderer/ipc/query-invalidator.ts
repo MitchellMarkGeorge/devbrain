@@ -39,6 +39,8 @@ export const ENTITIES_READ_BY_ROUTE: {
   app: [],
   settings: ['settings'],
   workspaces: ['workspace'],
+  // the app's update state, which only its own service changes
+  updates: ['update'],
   workspace: [],
   // a task row shows its project, its linked event (in its calendar's colour) or note
   // `timeBlock`: the list's `notScheduledFrom` filter reads the time scheduled for each task
@@ -98,6 +100,7 @@ export const ENTITIES_READ_BY_ROUTE: {
 const ROUTERS_OUTSIDE_WORKSPACES = new Set<string>([
   'app',
   'settings',
+  'updates',
   'workspaces',
 ] satisfies RoutePath[]);
 

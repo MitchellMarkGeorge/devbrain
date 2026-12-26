@@ -14,4 +14,5 @@ export * from './stamped';
 export * from './tasks';
 export * from './time-blocks';
 export * from './transfer';
+export * from './updates';
 export * from './workspaces';
