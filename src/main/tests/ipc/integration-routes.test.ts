@@ -9,7 +9,7 @@ import {
   vi,
   type Mock,
 } from 'vitest';
-import type { AppEventName, AppEvents } from '@common/events';
+import type { AppEventName, AppEvents } from '@common/ipc/app-events';
 import { generateId, type ExternalSourceId } from '@common/ids';
 import type { IpcResult } from '@common/ipc/types';
 import type { DevBrain, Workspace } from '@main/core';

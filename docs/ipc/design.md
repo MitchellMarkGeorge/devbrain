@@ -14,8 +14,8 @@ refetches.
 | Process  | Files                                                                                  | Role                                                                  |
 | -------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | shared   | [`src/common/ipc`](../../src/common/ipc)                                               | Channel names, `IpcRequest`, `IpcResult`, `IpcErrorCode`, `IpcBridge` |
-| shared   | [`src/common/changes.ts`](../../src/common/changes.ts)                                 | `ChangedEntity`, the kinds of rows a change is reported as            |
-| shared   | [`src/common/events.ts`](../../src/common/events.ts)                                   | `AppEvents`, the push events main sends                               |
+| shared   | [`src/common/ipc/changes.ts`](../../src/common/ipc/changes.ts)                         | `ChangedEntity`, the kinds of rows a change is reported as            |
+| shared   | [`src/common/ipc/app-events.ts`](../../src/common/ipc/app-events.ts)                   | `AppEvents`, the push events main sends                               |
 | shared   | [`src/common/types`](../../src/common/types)                                           | What routes return (`Task`, `Page<T>`, …), their enums, `AppSettings` |
 | main     | [`src/main/ipc/router.ts`](../../src/main/ipc/router.ts)                               | `appRouter` and its type `AppRouter`, built from `routers/`           |
 | main     | [`src/main/ipc/server.ts`](../../src/main/ipc/server.ts)                               | `attachRouter`: the transport over `ipcMain`                          |
@@ -275,7 +275,7 @@ The rules that shape it:
 
 ### Push events
 
-Main pushes the events in [`AppEvents`](../../src/common/events.ts), each on
+Main pushes the events in [`AppEvents`](../../src/common/ipc/app-events.ts), each on
 `ipc-event:<name>`. The renderer subscribes with `events.on(name, listener)`
 ([`events.ts`](../../src/renderer/ipc/events.ts)), which returns the function that unsubscribes;
 the preload passes the payload only. Every event is a delta: it says what changed, carries ids,
