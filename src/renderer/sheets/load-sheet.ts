@@ -7,7 +7,7 @@ import { mentionsQuery } from '@renderer/shared/api/mentions';
 import type { SheetId } from '@renderer/shared/lib/sheet';
 import { eventRefOf, seriesOccurrenceOf } from '@renderer/features/calendar/lib/occurrence';
 import { noteContentQuery, noteTasksQuery } from '@renderer/features/notes/api/queries';
-import { taskNoteQuery } from '@renderer/features/tasks/components/sections/TaskNoteSection';
+import { taskNoteQuery } from '@renderer/features/tasks/api/queries';
 import { primeSubtasks } from '@renderer/features/tasks/api/queries';
 import { carriedFrom, carriedTasksQuery } from './EventCarriedTasks';
 import { eventTasksQuery } from './EventLinkedTasks';
