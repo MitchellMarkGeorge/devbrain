@@ -46,7 +46,7 @@ export class TaskSyncer implements ReconcilableSyncer {
   async start({ sourceId, auth, cursor, signal }: RunContext): Promise<ActiveSync<TaskSyncPage>> {
     return {
       cursor,
-      pull: (current) => this.pull(auth, current, signal),
+      pull: (current, pageAuth = auth) => this.pull(pageAuth, current, signal),
       // the walk's last page retires the projects its pages left empty
       apply: (page) => this.writer.applyTaskPage(sourceId, page, { last: page.done }),
     };
