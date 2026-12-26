@@ -1,6 +1,7 @@
 import { builtinModules } from 'node:module';
 import { defineConfig, loadEnv } from 'vite';
 import { OAUTH_CLIENT_ENV_KEYS } from '../src/main/core/integrations/providers/oauth-env';
+import { recordBundledPackages } from './bundled-packages';
 
 // What the main build leaves for Node to load from node_modules at runtime. Everything else is
 // bundled into dist/main/index.js, whatever package.json lists it under.
@@ -14,6 +15,9 @@ const EXTERNAL = [
   'better-sqlite3',
   // finds its preload script from its own folder (path.resolve(__dirname, ...))
   'electron-log',
+  // development only: main requires it when it isn't packaged (loadDevelopmentEnv), and the
+  // packaged app ships without it
+  '@dotenvx/dotenvx',
 ];
 
 // Main process build: a Node (SSR) build, so packages resolve to their Node builds (turndown's,
@@ -28,6 +32,8 @@ export default defineConfig(({ mode }) => {
 
   return {
     define,
+    // what the notices name (scripts/generate_notices.mts)
+    plugins: [recordBundledPackages('main')],
     build: {
       ssr: 'src/main/index.ts',
       outDir: 'dist/main',

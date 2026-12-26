@@ -47,6 +47,8 @@ export interface MenuActions {
   showWorkspaceFolder(): Promise<void>;
   showDevBrainFolder(): Promise<void>;
   showLogFile(): void;
+  // opens the notices of the open source packages DevBrain is built with
+  showLicenses(): Promise<void>;
 }
 
 export interface MenuTemplateOptions {
@@ -268,6 +270,16 @@ export function buildMenuTemplate({
     role: 'help',
     submenu: [
       { id: 'show-log-file', label: 'Show Log File', click: () => actions.showLogFile() },
+      // the packaged app ships the notices (electron-builder.yml, extraResources)
+      ...(isPackaged
+        ? [
+            {
+              id: 'show-licenses',
+              label: 'Open Source Licenses',
+              click: run(actions.showLicenses),
+            },
+          ]
+        : []),
       // the About item lives in the app menu on macOS
       ...(isMac ? [] : ([{ type: 'separator' }, { role: 'about' }] as const)),
     ],
@@ -304,6 +316,10 @@ export interface MenuActionDeps {
   // shows the log file in the file manager
   showItemInFolder: (fullPath: string) => void;
   logFilePath: () => string;
+  // the third-party notices shipped in the app's resources, and what opens them (shell.openPath,
+  // which resolves with an error message, or '' when it opened)
+  licensesPath?: string;
+  openPath?: (fullPath: string) => Promise<string>;
   logger: { warn(...params: unknown[]): void };
 }
 
@@ -384,6 +400,12 @@ export function createMenuActions(deps: MenuActionDeps): MenuActions {
     }),
 
     showLogFile: () => deps.showItemInFolder(deps.logFilePath()),
+
+    showLicenses: guard('showLicenses', async () => {
+      if (!deps.licensesPath || !deps.openPath) return;
+      const failure = await deps.openPath(deps.licensesPath);
+      if (failure !== '') throw new Error('The licences file could not be opened');
+    }),
   };
 }
 
