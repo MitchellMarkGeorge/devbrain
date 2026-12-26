@@ -137,7 +137,7 @@ function QuietSubtasks({ canAdd = true }: { canAdd?: boolean }) {
  * Tasks board – task sheet, the sheet alone: a local task as its narrow page, in the sheet's
  * column. The page's pill rows (`PropertyRow`): only what is set, then "+ Add"; under them what it
  * connects to, its task note and what mentions it. Then the description and Subtasks, adding from
- * their foot. The header's "…" is the task page's menu, with Add to favorites first.
+ * their foot. The header's "…" is the task page's menu, with Favorite first.
  */
 export const TaskSheet: Story = {
   name: 'Tasks board – task sheet',

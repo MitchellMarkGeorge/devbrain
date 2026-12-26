@@ -107,7 +107,7 @@ export function TaskSheet({ taskId, block, onUnschedule, sheet }: TaskSheetProps
 }
 
 /**
- * The header's actions: the task page's "…" menu, with Add to favorites first (the sheet has no
+ * The header's actions: the task page's "…" menu, with Favorite first (the sheet has no
  * star); for a task in the trash, Delete forever and Restore, as its page's title bar has them.
  */
 function TaskSheetActions({

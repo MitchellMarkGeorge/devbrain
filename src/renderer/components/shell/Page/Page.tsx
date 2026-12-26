@@ -71,7 +71,7 @@ export function PageFavoriteButton({ favorite, onFavoriteChange }: PageFavoriteB
     <IconButton
       tone="muted"
       icon={Favorite}
-      label={favorite ? 'Remove from favorites' : 'Add to favorites'}
+      label={favorite ? 'Unfavorite' : 'Favorite'}
       aria-pressed={favorite}
       data-favorite={favorite ? '' : undefined}
       className={styles.favorite}

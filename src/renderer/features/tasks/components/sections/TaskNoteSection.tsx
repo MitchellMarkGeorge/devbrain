@@ -24,7 +24,7 @@ export function useAddTaskNote(
   const create = useMutation({
     ...trpc.notes.create.mutationOptions(),
     onSuccess: (created) => openEntity({ id: created.id }),
-    onError: (error) => showError(error, 'Unable to add a task note'),
+    onError: (error) => showError(error, "Couldn't add the note"),
   });
   return {
     add: () =>

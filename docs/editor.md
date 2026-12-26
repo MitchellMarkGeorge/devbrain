@@ -188,8 +188,8 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   `TableInsertButton` near the line between two columns or rows, `TableAddButton` bars under and
   beside it, the `TableToolbar` under its bottom right corner (Header row, its size, Copy as
   Markdown, Delete table) and the `TableCellToolbar` over a block of cells selected by dragging.
-  What they do is in `table-commands.ts`, each change one transaction so ⌘Z undoes it whole, and
-  a delete says so in a toast with Undo (which only undoes while nothing else has changed). The
+  What they do is in `table-commands.ts`, each change one transaction so ⌘Z undoes it whole;
+  none of them toasts, as the change is in front of the caret (`Toast.md`, "When to toast"). The
   table keys and the red tint over the cells a delete would remove are
   `extensions/table-controls.ts`: ↵ goes to the cell below (a new row under the last), ⌘↵
   inserts a row below, ⌘⌥←/→ a column, and ⌥⇧ with an arrow moves the row or column. They offer only what a Markdown table holds: the first row as

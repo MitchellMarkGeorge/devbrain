@@ -10,7 +10,7 @@ import { applyThemeSetting } from './theme';
 
 // ⌘Z changes something that may be off screen (a task back on another view, a note back in its
 // project), and nothing else says it did: a short toast names what was taken back
-const sayUndone = (entry: Undoable) => toast({ title: `Undid: ${entry.label}` });
+const sayUndone = (entry: Undoable) => toast({ title: 'Undone', description: entry.label });
 const sayUndoFailed = (error: unknown) => {
   console.error('Undo failed:', error);
   toast({ tone: 'error', title: "Couldn't undo the last change" });

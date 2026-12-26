@@ -427,7 +427,7 @@ describe("an integration's page", () => {
         'That sign-in was for another account. Sign in as Mitchell George, Acme.',
       ),
     );
-    click(byText(document.body, 'button', 'Try again'));
+    click(byText(document.body, 'button', 'Retry'));
     await eventually(() => expect(attempts).toBe(2));
   });
 
@@ -504,7 +504,7 @@ describe("an integration's page", () => {
     // nothing was connected
     expect(account('int_google')).toBeUndefined();
 
-    click(byText(document.body, 'button', 'Try again'));
+    click(byText(document.body, 'button', 'Retry'));
     await eventually(() => expect(main.callsTo('integrations.connect')).toHaveLength(2));
     expect(main.callsTo('integrations.connect')[1].input).toEqual({
       auth: 'oauth',
@@ -551,13 +551,13 @@ describe("an integration's page", () => {
     );
     // nothing is written until the user confirms
     expect(main.callsTo('integrations.reattachKept')).toEqual([]);
-    click(byText(document.querySelector('[role="alertdialog"]')!, 'button', 'Reattach tasks'));
+    click(byText(document.querySelector('[role="alertdialog"]')!, 'button', 'Reattach'));
 
     await eventually(() => expect(main.callsTo('integrations.reattachKept')).toHaveLength(1));
     expect(main.callsTo('integrations.reattachKept')[0].input).toEqual({ id: 'int_linear' });
-    await eventually(() => expect(document.body.textContent).toContain('2 tasks reattached'));
+    await eventually(() => expect(document.body.textContent).toContain('Reattached'));
     expect(document.body.textContent).toContain(
-      "1 task stays local. Task ENG-4 can't be reattached because it was deleted.",
+      "2 tasks. 1 task stays local. Task ENG-4 can't be reattached because it was deleted.",
     );
     // the task change refetches the offer, which counts what is left
     await eventually(() =>

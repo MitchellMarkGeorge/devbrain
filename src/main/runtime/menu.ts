@@ -222,7 +222,7 @@ export function buildMenuTemplate({
     submenu: [
       {
         id: 'go-to',
-        label: 'Go to',
+        label: 'Go To',
         enabled: hasWorkspace,
         submenu: GO_TO.map(({ page, label }) => command(`go-to-${page}`, label, `nav.${page}`)),
       },

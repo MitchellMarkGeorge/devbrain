@@ -160,7 +160,7 @@ function ToScheduleList({
           <Input
             variant="bare"
             icon={Search}
-            placeholder="Search tasks"
+            placeholder="Search tasks…"
             aria-label="Search tasks"
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}

@@ -58,10 +58,10 @@ const sheet = () => document.querySelector<HTMLElement>('[data-testid="event-she
 // the card a click opens beside an item
 const card = () => document.querySelector<HTMLElement>('[data-testid="calendar-card"]');
 const noteSheet = () => document.querySelector<HTMLElement>('[data-testid="note-sheet"]');
-// the event sheet's "…" menu, open: Add to favorites, and Delete event for one that can be deleted
+// the event sheet's "…" menu, open: Favorite, and Delete event for one that can be deleted
 async function eventMenu() {
   click(document.querySelector('[data-testid="event-sheet"] button[aria-label="More actions"]'));
-  return menuItem('Add to favorites');
+  return menuItem('Favorite');
 }
 // a property the event's sheet shows once added: "+ Add", then its item (Location, Meeting link)
 async function addEventField(name: string) {
@@ -1578,7 +1578,7 @@ describe('the calendar page', () => {
       ),
     );
     click(noteSheet()!.querySelector('button[aria-label="More actions"]'));
-    click(await menuItem('Add to favorites'));
+    click(await menuItem('Favorite'));
     await eventually(() =>
       expect(main.callsTo('notes.setFavorite').map((call) => call.input)).toEqual([
         { id: 'nte_review', favorite: true },
