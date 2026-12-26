@@ -10,7 +10,7 @@ A button on the control surface, the one recipe for everything a click acts on t
   - `destructive-ghost`: `danger` text with no surface, tinted on hover with no edge, as a menu's destructive item is: a sheet footer's "Delete event".
   - `link`: text alone in `muted-foreground`, lifting to `foreground` ("View all tasks →").
 - `size`: `sm` 24px (12px text, 12px icon, 10px sides), `default` 28px (13px medium, 14px icon, 12px sides), `lg` 32px (14px sides); `icon` and `icon-sm` are circles of 28 and 24. Icon-only buttons are `IconButton`s, which always have a label.
-- `keys`: the button's shortcut after its label in the secondary grey ("New task C", "Create task ⌘↵"; 70% of `on-primary` on a primary). Written as on macOS, it reads "Ctrl+Enter" on Windows and Linux (`formatKeys`) and is the button's `aria-keyshortcuts`.
+- `keys`: the button's shortcut, written as on macOS ("⌘↵"). It is the button's `aria-keyshortcuts` and nothing else: **a button never draws its shortcut** (`docs/copy.md`). The key still works; menus, tooltips, the ⌘K search and the shortcuts list are where keys are shown.
 - **States:** hover (and while its menu or popover is open, `data-popup-open`): fill and edge a step up (`control-fill-hover`, `control-edge-hover`), the label to `foreground-strong`. Pressed: the fill a step past hover (`control-fill-pressed`) and the button at 97% while held; a menu trigger stays put as its menu opens. Focus: `shadow-focus`, 2px of the panel then 2px of the accent, outside the edge. Disabled: 45% opacity.
 - A default or ghost toggle that is on (`aria-pressed`, or `data-pressed`) keeps the pressed fill, as a toolbar filter that is set does in a compact window (`active`).
 

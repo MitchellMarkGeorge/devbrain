@@ -34,7 +34,10 @@ function SettingsPage({
   children: ReactNode;
 }) {
   return (
-    <ScreenFrame sidebar={<DemoSettingsSidebar active={section} />} title={`Settings · ${section}`}>
+    <ScreenFrame
+      sidebar={<DemoSettingsSidebar active={section} />}
+      title={`Settings › ${section === 'Preferences' ? 'General' : section}`}
+    >
       <PageContent layout="settings">
         <Heading level={1} variant="document">
           {section}
@@ -414,16 +417,16 @@ export const GeneralSettings: Story = {
   globals: { theme: 'dark' },
 };
 
-/** Preferences, every workspace's: the theme, time format, what it opens to, the confirmations */
+/** General, every workspace's: the theme, time format, what it opens to, the confirmations */
 export const PreferencesDark: Story = {
-  name: 'Preferences (dark)',
+  name: 'General, all workspaces (dark)',
   render: () => <Preferences theme="dark" />,
   globals: { theme: 'dark' },
 };
 
 /** The same in the light theme */
 export const PreferencesLight: Story = {
-  name: 'Preferences (light)',
+  name: 'General, all workspaces (light)',
   render: () => <Preferences theme="light" />,
   globals: { theme: 'light' },
 };

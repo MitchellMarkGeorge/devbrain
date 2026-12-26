@@ -65,6 +65,11 @@ export interface WorkspaceShellProps extends Omit<ComponentPropsWithoutRef<'div'
    * through it. Inside the shell, `useWorkspaceShell()` gives the same
    */
   controlsRef?: Ref<WorkspaceShellControls>;
+  /**
+   * The open workspace's name. A `Page` leads its title with it, in the title bar and as the
+   * window's title: "Acme › Tasks"
+   */
+  workspaceName?: string;
 }
 
 /** The shell's actions, for the code that renders it (`controlsRef`). */
@@ -112,6 +117,7 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
       create,
       keys,
       controlsRef,
+      workspaceName,
       className,
       ...props
     },
@@ -256,8 +262,10 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
         sheetContainer,
         titleBarContainer,
         locationContainer,
+        workspaceName: workspaceName ?? null,
       }),
       [
+        workspaceName,
         sheetContainer,
         titleBarContainer,
         locationContainer,

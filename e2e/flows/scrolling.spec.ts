@@ -147,9 +147,9 @@ test('Pages: one scroller each, at the top when first shown, where it was left w
   // a settings page scrolls in its PageContent: the next page starts at its top, Back restores it
   await goTo(window, 'Settings');
   const settings = window.getByRole('navigation', { name: 'Settings' });
-  await settings.getByRole('link', { name: 'Preferences' }).click();
+  await settings.getByRole('link', { name: 'General' }).last().click();
   await expect.poll(() => scrollers(window)).toEqual([{ slot: 'page-scroll', top: 0 }]);
-  // a short scroll: Preferences' 56px rows leave it little to scroll in the 420px window
+  // a short scroll: General's 56px rows leave it little to scroll in the 420px window
   await scrollTo(window, 80);
   await expect.poll(() => scrollers(window)).toEqual([{ slot: 'page-scroll', top: 80 }]);
   await settings.getByRole('link', { name: 'Tasks' }).click();

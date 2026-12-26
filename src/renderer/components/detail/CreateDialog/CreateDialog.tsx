@@ -224,7 +224,7 @@ export interface CreateDialogFooterProps extends ComponentPropsWithoutRef<'div'>
 
 /**
  * The last row, with no band: "Create more" (a switch) at its start, then the actions at its end:
- * a `default` Cancel, then the `primary` Create button with its keys (`keys="⌘↵"`).
+ * a `default` Cancel, then the `primary` Create button, on ⌘↵ (`keys="⌘↵"`, not drawn).
  */
 export function CreateDialogFooter({
   createMore,

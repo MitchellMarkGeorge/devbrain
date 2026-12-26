@@ -64,7 +64,7 @@ describe('the settings', () => {
       'General',
       'Integrations',
       'Import & export',
-      'Preferences',
+      'General',
       'Tasks',
       'Calendar',
       'Data & storage',

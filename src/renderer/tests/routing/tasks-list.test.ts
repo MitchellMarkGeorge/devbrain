@@ -496,14 +496,21 @@ describe('the list view', () => {
     await eventually(() => expect(document.activeElement).toBe(row('Plan the launch')));
   });
 
-  it("opens the bar's pickers with S, P, D and M, the keys shown on its buttons", async () => {
+  it("opens the bar's pickers with S, P, D and M, its buttons' keys", async () => {
     const { app, main } = tasksPage();
     await eventually(() => expect(row('Plan the launch')).toBeDefined());
     row('Plan the launch')!.focus();
     key(row('Plan the launch')!, 'x');
     await eventually(() => expect(app.text()).toContain('1 selected'));
-    for (const label of ['StatusS', 'PriorityP', 'Due dateD', 'MoveM']) {
-      expect(document.body.textContent).toContain(label);
+    for (const [label, keys] of [
+      ['Status', 'S'],
+      ['Priority', 'P'],
+      ['Due date', 'D'],
+      ['Move', 'M'],
+    ]) {
+      expect(document.querySelector(`button[aria-keyshortcuts="${keys}"]`)?.textContent).toBe(
+        label,
+      );
     }
     const menu = () => document.querySelector('[role="menu"]');
     key(row('Plan the launch')!, 'p');

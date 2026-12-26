@@ -37,13 +37,15 @@ export const Page = forwardRef<HTMLDivElement, PageProps>(function Page(
   { title, actions, className, children, ...props },
   ref,
 ) {
-  const { titleBarContainer, locationContainer } = useWorkspaceShell();
+  const { titleBarContainer, locationContainer, workspaceName } = useWorkspaceShell();
   // in a shell, the page is the panel under the title bar, actions or not
   const inShell = titleBarContainer !== null;
+  // where you are, from the workspace down: "Acme › Tasks"
+  const location = title && workspaceName ? `${workspaceName} › ${title}` : title;
   // the window's title (Electron's, for the Window menu and Mission Control) follows the page's
   useEffect(() => {
-    if (inShell && title) document.title = title;
-  }, [inShell, title]);
+    if (inShell && location) document.title = location;
+  }, [inShell, location]);
   const bar = actions && <div className={styles.actions}>{actions}</div>;
   return (
     <div
@@ -54,7 +56,7 @@ export const Page = forwardRef<HTMLDivElement, PageProps>(function Page(
       {...props}
     >
       {inShell && bar ? createPortal(bar, titleBarContainer) : bar}
-      {title && locationContainer && createPortal(<span>{title}</span>, locationContainer)}
+      {location && locationContainer && createPortal(<span>{location}</span>, locationContainer)}
       {children}
     </div>
   );

@@ -3,7 +3,6 @@ import { Close, Delete } from '../../ui/icons';
 import { cn } from '../../lib/cn';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
-import { Kbd } from '../../ui/Kbd';
 import { PopoverClose } from '../../ui/Popover';
 import { renderIcon, type IconSource } from '../../ui/Icon';
 import styles from './CalendarCard.module.css';
@@ -116,10 +115,9 @@ export const CalendarCard = forwardRef<HTMLDivElement, CalendarCardProps>(functi
           {actions}
           <span className={styles.spacer} />
           {onOpen && (
-            // named "Open", with ↵ as its key, not "Open ↵"
+            // ↵ is its key; a button doesn't draw it
             <Button variant="ghost" size="sm" aria-keyshortcuts="Enter" onClick={onOpen}>
               Open
-              <Kbd aria-hidden>↵</Kbd>
             </Button>
           )}
         </div>

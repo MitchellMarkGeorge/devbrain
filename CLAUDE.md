@@ -326,7 +326,8 @@ The renderer routes with TanStack Router: file routes in `src/renderer/routes`, 
 - **A saved page names its workspace** (`lastPageSchema`); main keeps one per workspace. Don't send
   the location over IPC.
 - **Each page declares its own title and actions.** A page component renders a `Page`
-  (`src/renderer/components`) with its `title` ("Tasks", the task's title), shown in the title
+  (`src/renderer/components`) with its `title` ("Tasks", the task's title, "Settings › General"),
+  shown after the workspace's name ("Acme › Tasks", from the shell's `workspaceName`) in the title
   bar's search field and as the window's title, and its `actions` (a detail page's star and "…"),
   or none. There are no breadcrumbs. The workspace layout holds nothing of the page's; `Page` itself puts both in the
   window's title bar (`WorkspaceShell`'s `locationContainer` and `titleBarContainer`), so a page

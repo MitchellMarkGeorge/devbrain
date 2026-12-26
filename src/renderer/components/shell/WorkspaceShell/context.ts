@@ -66,6 +66,8 @@ export interface WorkspaceShellContextValue {
    * Null outside a shell
    */
   locationContainer: HTMLElement | null;
+  /** the open workspace's name, which leads every page's title: "Acme › Tasks" */
+  workspaceName: string | null;
 }
 
 const noop = () => {};
@@ -90,6 +92,7 @@ export const WorkspaceShellContext = createContext<WorkspaceShellContextValue>({
   sheetContainer: null,
   titleBarContainer: null,
   locationContainer: null,
+  workspaceName: null,
 });
 
 /** The shell around this component: window size, whether the sidebar is hidden, the drawer, and the window controls. */
