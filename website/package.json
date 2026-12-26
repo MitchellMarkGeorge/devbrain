@@ -13,16 +13,16 @@
     "check": "astro check"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.42.9",
-    "@fontsource/geist-mono": "^5.3.0",
-    "@fontsource/inter": "^5.3.0",
+    "@astrojs/starlight": "^0.43.2",
+    "@fontsource/geist-mono": "^5.3.1",
+    "@fontsource/inter": "^5.3.1",
     "@hugeicons/core-free-icons": "^4.4.0",
-    "astro": "^7.4.7",
-    "sharp": "^0.35.5"
+    "astro": "^7.4.14",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "typescript": "^5.9.3",
-    "wrangler": "^4.165.0"
+    "wrangler": "^4.172.1"
   }
 }
