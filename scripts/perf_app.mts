@@ -30,6 +30,8 @@ const JSON_OUT = opt('json', '');
 // where to save a screenshot of a step whose content never showed (--shots=dir)
 const SHOTS = opt('shots', '');
 const STEP_TIMEOUT_MS = 20_000;
+// how many tasks the bulk status change selects (--bulk=20)
+const BULK_SIZE = Number(opt('bulk', '200'));
 const SWITCH_NAME = 'Perf switch';
 // seed:large's parent with more subtasks than a page of the task tree brings inline
 const BIG_PARENT_TITLE = 'Migrate every endpoint to v2 (1,000 subtasks)';
@@ -342,7 +344,8 @@ async function main() {
   await step(app, page, 'Tasks list, first paint', `${W}/tasks`, ROWS);
 
   // the parent with 1,000 subtasks: the list sends it alone, and clicking its count loads them
-  {
+  // (only seed:large has it: another workspace skips the step)
+  if (await page.locator('[role=row]', { hasText: BIG_PARENT_TITLE }).count()) {
     const parent = page.locator('[role=row]', { hasText: BIG_PARENT_TITLE });
     await parent.waitFor();
     await settle(app);
@@ -481,7 +484,7 @@ async function main() {
     await first.hover();
     // the row's checkbox shows on hover, which a headless pointer doesn't always give it
     await page.locator(`${ROWS.sel} [role=checkbox]`).first().dispatchEvent('click');
-    for (let i = 0; i < 199; i++) {
+    for (let i = 0; i < BULK_SIZE - 1; i++) {
       await page.keyboard.press('ArrowDown');
       await page.keyboard.press('x');
     }
@@ -493,7 +496,7 @@ async function main() {
     const calls = await takeCalls(app);
     const write = calls.find((call) => call.type === 'mutation');
     record({
-      name: 'Status of 200 tasks, and the refetch after it',
+      name: `Status of ${BULK_SIZE} tasks, and the refetch after it`,
       writeMs: write && round(write.ms),
       ...callStats(calls),
       ...longTaskStats(await takeLongTasks(page)),
