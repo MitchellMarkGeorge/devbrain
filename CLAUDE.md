@@ -35,6 +35,25 @@ Other points:
 - Cover a migration that changes existing rows in `src/main/core/tests/db/migrations.test.ts`,
   seeding a database at the migration before it.
 
+## Main layout
+
+`src/main` is four layers: `runtime` (Electron: the window, menus, the keychain, logging;
+`index.ts` starts them in order) → `ipc` (the typed router) → `core` (the app's logic, plain Node)
+→ `db` (the schema and its migrations). Core never imports `ipc`, `runtime` or Electron, and `ipc`
+never imports `db` or `runtime` (ESLint enforces both).
+
+`core` has one folder per area (`tasks`, `notes`, `events`, `sync`, …). What its files hold:
+
+- `service.ts`: the service class and its `*Change` union.
+- `types.ts`: the options its methods take, when it has any.
+- `details.ts`: rows as the read model core returns (`with*Details`), each lookup one query for a
+  whole page.
+- `filter.ts`: a list's conditions and its pager.
+- Its tests are in `core/tests/<area>/`.
+
+`core/shared` holds what several areas use (`Db`, errors, change listeners, pagination, dates);
+`core/local` reads and writes files on disk.
+
 ## Database access
 
 better-sqlite3 is synchronous: every query runs on the main process and returns when it is done.
@@ -260,7 +279,7 @@ The renderer reaches core through the typed tRPC router in `src/main/ipc`, run o
 - `sheets/`: the sheets beside a page, which several features' pages show: `useSheet`,
   `EntitySheet`, and the content for each kind (`TaskSheet`, `NoteSheet`, `EventSheet` and their
   pieces). Like a layout it builds on the features, so it may import their `api`, `hooks`,
-  `components` and `lib`; `shared` never imports it or a feature.
+  `components` and `lib`; `shared` never imports it or a feature (ESLint enforces it).
 - `shared/`: `hooks/`, `lib/` (including `workspace/` and `calendar/`), `components/` (app
   components that need IPC or the router; plain UI goes in `src/renderer/components`) and `api/`.
 - `components/`, `editor/`, `keyboard/`, `ipc/`, `routes/`, `styles/`, `assets/`: as described in
@@ -329,7 +348,7 @@ The renderer routes with TanStack Router: file routes in `src/renderer/routes`, 
   changes.
 - Route files stay thin (`params`, `validateSearch`, `beforeLoad`, `loader`, a page component).
   `src/renderer/components` stays the design system: its components never import IPC, the router,
-  React Query or app code themselves, nor does the editor. Behaviour that needs
+  React Query or app code themselves, nor does the editor (ESLint enforces both). Behaviour that needs
   the workspace reaches them through a context the app provides at its root, as the date formats
   (`FormatProvider`), the pills' hover cards (`PillHoverCardsProvider`) and the editor's host
   (`EditorHostProvider`) do, so a component renders the editor itself rather than taking it as a
