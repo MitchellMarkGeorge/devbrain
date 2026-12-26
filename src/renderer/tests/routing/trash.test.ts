@@ -408,7 +408,7 @@ describe('the trash page', () => {
     await eventually(() => expect(alert()?.textContent).toContain('Delete note forever?'));
     click(byText(alert()!, 'button', 'Delete forever'));
     await eventually(() =>
-      expect(document.body.textContent).toContain("Couldn't delete “Sprint 14 retro”"),
+      expect(document.body.textContent).toContain('Couldn\'t delete "Sprint 14 retro"'),
     );
     expect(app.path()).toBe(`/app/${WORK}/trash`);
     // Trash draws the list again after the move there: the row is back once it has

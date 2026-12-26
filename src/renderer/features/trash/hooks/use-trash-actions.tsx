@@ -183,7 +183,7 @@ export function useTrashActions(): TrashActions {
         try {
           await restore(item);
         } catch (error) {
-          showError(error, `Couldn't restore “${item.title}”`);
+          showError(error, `Couldn't restore "${item.title}"`);
           return false;
         }
         // one line of title; the name in the description (Toast.md)
@@ -211,7 +211,7 @@ export function useTrashActions(): TrashActions {
         try {
           await runDelete({ item, leave: options.leave });
         } catch (error) {
-          showError(error, `Couldn't delete “${item.title}”`);
+          showError(error, `Couldn't delete "${item.title}"`);
           return false;
         }
         toast({ tone: 'success', title: 'Deleted forever', description: item.title });
