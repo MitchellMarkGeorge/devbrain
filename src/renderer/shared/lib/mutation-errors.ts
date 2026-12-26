@@ -24,10 +24,9 @@ export function mutationErrorCopy(
   const code = serialized?.code ?? 'internal';
   switch (code) {
     case 'external_read_only':
-      return {
-        title: 'This task is synced from Linear',
-        description: 'Change it there, or detach it to edit it here.',
-      };
+      // a task, a project, an event or a calendar, from Linear or Google Calendar: core's error
+      // doesn't say which, so neither do the words
+      return { title: action, description: "It's synced from another app. Change it there." };
     case 'rate_limited': {
       const raw = serialized?.data.retryAt;
       const at = raw instanceof Date || typeof raw === 'string' ? new Date(raw) : null;

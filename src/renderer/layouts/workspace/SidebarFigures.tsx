@@ -92,7 +92,7 @@ export function CalendarItem(props: PageItemProps) {
   const format = useFormat('minute');
   const next = useMeetingsAhead(format.now)[0];
   const at = next && format.formatTime(next.start);
-  return <SidebarItem {...props} meta={at} metaLabel={at && `Next meeting at ${at}`} />;
+  return <SidebarItem {...props} meta={at} metaLabel={at && `Next event at ${at}`} />;
 }
 
 /**

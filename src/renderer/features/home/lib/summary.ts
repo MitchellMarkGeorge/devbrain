@@ -281,7 +281,7 @@ export function summarizeHome(
     isNew,
     summary: isNew
       ? [
-          'This is your Home. As you add tasks, notes and meetings, the ones that matter most right now show up here.',
+          'This is your Home. As you add tasks, notes and events, the ones that matter most right now show up here.',
         ]
       : summarize({ data, format, todays, upcoming, tomorrows, due, overdue, section }),
     section,
@@ -402,7 +402,7 @@ function summarize({
           : ` starts at ${format.formatTime(next.start)}.`,
   ];
   const nextTomorrow = tomorrows[0]
-    ? ` Your next meeting is tomorrow at ${format.formatTime(tomorrows[0].start)}.`
+    ? ` Your next event is tomorrow at ${format.formatTime(tomorrows[0].start)}.`
     : '';
 
   if (!data.hasTasks) {
@@ -429,7 +429,7 @@ function summarize({
     } else {
       sentences.push([
         { text: 'Your day is clear', tone: 'onTrack' },
-        `: nothing due and ${todays.length > 0 ? 'no more meetings' : 'no meetings'}.${nextTomorrow}`,
+        `: nothing due and ${todays.length > 0 ? 'no more events' : 'no events'}.${nextTomorrow}`,
       ]);
     }
   } else {
@@ -445,8 +445,8 @@ function summarize({
     }
     count.push('.');
     sentences.push(count);
-    if (todays.length === 0) sentences.push(['There are no meetings today.']);
-    else if (!meeting) sentences.push(['No more meetings today.']);
+    if (todays.length === 0) sentences.push(['There are no events today.']);
+    else if (!meeting) sentences.push(['No more events today.']);
   }
 
   // the sentences, one space apart, with neighbouring strings merged

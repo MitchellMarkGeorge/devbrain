@@ -12,7 +12,7 @@ import {
 } from '@common/types';
 import { toast } from '@renderer/components';
 import { ipc } from '@renderer/ipc';
-import { mutationErrorCopy, useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
+import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useMoveToTrash } from '@renderer/shared/hooks/use-move-to-trash';
 import { useCommandShortcut, useUndoStack, type Undoable } from '@renderer/keyboard';
 import { showUndoToast } from '@renderer/shared/lib/undo-toast';
@@ -106,10 +106,11 @@ export function useTaskActions(): TaskActions {
     // refuses a write to a synced task's mirrored fields before it is tried
     const editable = (tasks: readonly TaskRef[]) => {
       if (!tasks.some(isSynced)) return true;
-      const copy = mutationErrorCopy({
-        data: { code: 'external_read_only', message: '', data: {} },
+      toast({
+        tone: 'error',
+        title: 'This task is synced from Linear',
+        description: 'Change it there, or detach it to edit it here.',
       });
-      toast({ tone: 'error', title: copy.title, description: copy.description });
       return false;
     };
 

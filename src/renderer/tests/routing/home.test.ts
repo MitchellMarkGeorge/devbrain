@@ -144,7 +144,7 @@ describe('Home', () => {
       );
     });
     await eventually(() => expect(app.text()).toContain('Design sync is on now.'));
-    expect(app.text()).toContain('Meetings');
+    expect(app.text()).toContain('Events');
     expect(app.text()).toContain('Design review');
     // Join on the running meeting only: the next one is more than 5 minutes away
     expect(

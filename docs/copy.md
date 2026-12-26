@@ -36,7 +36,7 @@ this note holds the rest.
 | Move to trash; Trash (the place); Restore           | Delete, Remove or Archive, for something recoverable      |
 | Delete forever (from Trash only)                    | Delete permanently, Remove for good                       |
 | Delete (an event, a calendar's time: gone)          | Remove                                                    |
-| Event                                               | Meeting (Home's summary alone says "meetings")            |
+| Event; an occurrence (one of a repeating event)     | Meeting ("Meeting link", the call's URL, excepted)        |
 | Workspace; its folder                               | Folder, for the workspace itself                          |
 | Settings                                            | Preferences, Options (one Settings page is "Preferences") |
 | Search                                              | Find (the native Edit menu's "Find…" excepted)            |

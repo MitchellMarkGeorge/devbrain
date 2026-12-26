@@ -40,7 +40,7 @@ export const PROVIDER_INFO: Record<Provider, ProviderInfo> = {
     name: 'Google Calendar',
     vendor: 'Google',
     kind: 'calendars',
-    blurb: 'Your meetings beside your tasks, with a note for each.',
+    blurb: 'Your events beside your tasks, with a note for each.',
   },
   [Provider.LINEAR]: {
     name: 'Linear',

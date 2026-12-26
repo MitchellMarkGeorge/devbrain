@@ -156,7 +156,7 @@ function HomePage({
 
 function Meetings() {
   return (
-    <HomeSection title="Meetings" count={4} link="Calendar" more="1 more meeting today">
+    <HomeSection title="Events" count={4} link="Calendar" more="1 more event today">
       {SAMPLE_MEETINGS.map((meeting, i) => (
         <HomeMeetingRow
           key={meeting.title}
@@ -282,7 +282,7 @@ const SETUP = {
       key="calendar"
       icon={<ProviderTile provider="google-calendar" />}
       title="Connect Google Calendar"
-      description="Your meetings show up here, and move to the top just before they start."
+      description="Your events show up here, and move to the top just before they start."
       action={<Button size="sm">Connect</Button>}
     />
   ),
@@ -383,7 +383,7 @@ export function FreeDayScreen(frame: Partial<ScreenFrameProps>) {
             <Text tone="onTrack" style={INHERIT}>
               Your day is clear
             </Text>
-            : nothing due and no meetings. Your next meeting is tomorrow at 9:30.
+            : nothing due and no meetings. Your next event is tomorrow at 9:30.
           </>
         }
       >
@@ -404,7 +404,7 @@ export function NoEventsScreen(frame: Partial<ScreenFrameProps>) {
             <Text tone="overdue" style={INHERIT}>
               2 tasks are overdue
             </Text>
-            . There are no meetings today.
+            . There are no events today.
           </>
         }
       >
@@ -454,7 +454,7 @@ export function FirstRunScreen(frame: Partial<ScreenFrameProps>) {
         greeting="Welcome to SurveyMonkey"
         paused={false}
         tip={'Try "Draft Q3 roadmap tomorrow". Press Enter to add it.'}
-        summary="This is your Home. As you add tasks, notes and meetings, the ones that matter most right now show up here."
+        summary="This is your Home. As you add tasks, notes and events, the ones that matter most right now show up here."
       >
         <GetStarted steps={['calendar', 'linear', 'project']} />
       </HomePage>

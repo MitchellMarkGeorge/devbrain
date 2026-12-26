@@ -96,11 +96,8 @@ export function useMoveEvent(track: TrackMove, onMoved?: (moved: EventMoved) => 
           const undo = undoEventMove(saved, scope, movedTo, before);
           undoStack.push({
             label: `Moved "${event.title}"`,
-            undo: () =>
-              runEdit(undo).then(
-                () => undefined,
-                (error: unknown) => showError(error, "Couldn't undo the change"),
-              ),
+            // a failure throws to ⌘Z, which says so (AppWindow)
+            undo: () => runEdit(undo).then(() => undefined),
           });
           onMoved?.({
             from: { id, start: original },
