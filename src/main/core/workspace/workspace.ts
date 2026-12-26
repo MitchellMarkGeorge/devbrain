@@ -39,6 +39,7 @@ import { inArray } from 'drizzle-orm';
 import { tasks } from '@main/db/schema/tasks';
 import { projects } from '@main/db/schema/projects';
 import { guardOpenExternal } from '../shared/untrusted';
+import { WORKSPACE_DB_FILE } from './registry';
 
 type SqliteDatabaseClient = Database.Database;
 
@@ -263,7 +264,7 @@ export class Workspace {
 
   static async create(info: WorkspaceInfo, options: WorkspaceOptions): Promise<Workspace> {
     // just handles creating the db file (including running migrations)
-    const dbPath = path.join(info.path, 'db.sqlite');
+    const dbPath = path.join(info.path, WORKSPACE_DB_FILE);
     if (await fileExists(dbPath)) {
       throw new Error(`Workspace database already exists at ${dbPath}`);
     }
@@ -298,7 +299,7 @@ export class Workspace {
 
   static async open(info: WorkspaceInfo, options: WorkspaceOptions): Promise<Workspace> {
     // handles opening and existing workspace and backing up the exising database
-    const dbPath = path.join(info.path, 'db.sqlite');
+    const dbPath = path.join(info.path, WORKSPACE_DB_FILE);
     if (!(await fileExists(dbPath))) {
       throw new WorkspaceDataMissingError(info.id, `No workspace database found at ${dbPath}`);
     }
