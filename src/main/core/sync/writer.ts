@@ -64,7 +64,7 @@ import {
 } from '../integrations/schema';
 import { hasLinkInState } from '../integrations/refs';
 import { datesSpanning, toDateString } from '../shared/dates';
-import type { Db } from '../shared/db';
+import { jsonList, type Db } from '../shared/db';
 import { NotFoundError } from '../shared/errors';
 import {
   EventPageItems,
@@ -1575,7 +1575,7 @@ class PageWrite {
               unlisted,
               inArray(
                 sql`json_extract(${externalLinks.metadata}, '$.recurringEventExternalId')`,
-                gone.map((link) => link.externalId),
+                jsonList(gone.map((link) => link.externalId)),
               ),
             ),
           )
@@ -1766,18 +1766,16 @@ class PageWrite {
       this.tx
         .update(externalLinks)
         .set({ state: LinkState.REMOVED, removedAt: this.now })
-        .where(
-          inArray(
-            externalLinks.id,
-            kept.map((link) => link.id),
-          ),
-        )
+        .where(inArray(externalLinks.id, jsonList(kept.map((link) => link.id))))
         .run();
     }
     // 3. nothing links to the rest; the link cascades with the row
     const deleted = eventIds.filter((id) => !linked.has(id));
     if (deleted.length > 0) {
-      this.tx.delete(events).where(inArray(events.id, deleted)).run();
+      this.tx
+        .delete(events)
+        .where(inArray(events.id, jsonList(deleted)))
+        .run();
     }
 
     // 4. neither kind is searchable any more; a restore re-indexes a kept one
