@@ -497,6 +497,51 @@ describe('writing what reads back the same', () => {
     expect(types(parseMarkdown('a  \n<br>\nb'))).toEqual(['paragraph']);
   });
 
+  it('writes a line break that starts a paragraph on the line of its text', () => {
+    const br: JSONContent = { type: 'hardBreak' };
+    const text = (value: string): JSONContent => ({ type: 'text', text: value });
+    const para = (...content: JSONContent[]): JSONContent => ({ type: 'paragraph', content });
+    const doc = (...content: JSONContent[]): JSONContent => ({ type: 'doc', content });
+    const same = (written: JSONContent) => {
+      const markdown = serializeMarkdown(written);
+      expect(nodesOfType(parseMarkdown(markdown), 'rawHtmlBlock')).toEqual([]);
+      expect(normalizeMarkdown(markdown)).toBe(markdown);
+      expect(nodesOfType(parseMarkdown(markdown), 'hardBreak')).toHaveLength(
+        nodesOfType(written, 'hardBreak').length,
+      );
+    };
+    // alone on its line, `<br>` starts an HTML block: the paragraph came back as its source
+    expect(serializeMarkdown(doc(para(text('intro')), para(br, text('after'))))).toBe(
+      'intro\n\n<br>after',
+    );
+    same(doc(para(text('intro')), para(br, text('after'))));
+    same(doc(para(br, br, text('after'))));
+    same(doc({ type: 'blockquote', content: [para(br, text('quoted'))] }));
+    same(
+      doc({
+        type: 'bulletList',
+        content: [{ type: 'listItem', content: [para(br, text('item'))] }],
+      }),
+    );
+  });
+
+  it('writes a table cell’s line breaks once each, however many saves', () => {
+    for (const cell of ['a<br>b', 'a<br><br>b', '<br>a', 'a<br><br><br>b']) {
+      const breaks = cell.split('<br>').length - 1;
+      const once = normalizeMarkdown(`| h |\n| --- |\n| ${cell} |`);
+      expect(once).toContain(`| ${cell} |`);
+      expect(nodesOfType(parseMarkdown(once), 'hardBreak')).toHaveLength(breaks);
+      // it gained a break at every save
+      expect(normalizeMarkdown(once)).toBe(once);
+    }
+  });
+
+  it('reads a quote of nothing as a quote with an empty paragraph, and writes it back', () => {
+    const quote = parseMarkdown('intro\n\n>').content?.[1];
+    expect(quote).toMatchObject({ type: 'blockquote', content: [{ type: 'paragraph' }] });
+    expectRoundTrip('intro\n\n>');
+  });
+
   it('gives a list after a list of its kind another marker', () => {
     for (const text of [
       '- a\n\n* b\n\n- c',
