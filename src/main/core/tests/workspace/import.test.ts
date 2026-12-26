@@ -461,6 +461,22 @@ describe('WorkspaceService.import — integrations', () => {
 });
 
 describe('workspace manifest', () => {
+  // the manifest is the only place the name, colour and settings are kept
+  it("is left alone by a close's last page when a newer DevBrain wrote it", async () => {
+    const info = await here.create({ name: 'Acme', color: '#3b82f6' });
+    const manifestPath = path.join(info.path, MANIFEST_FILE);
+    const newer = JSON.stringify({
+      ...JSON.parse(await fs.readFile(manifestPath, 'utf8')),
+      version: 2,
+      added: true,
+    });
+    await fs.writeFile(manifestPath, newer);
+
+    here.setLastPage(info.id, `/app/${info.id}/tasks`);
+
+    expect(await fs.readFile(manifestPath, 'utf8')).toBe(newer);
+  });
+
   it('is written on create and read back as the same name, colour, id and creation time', async () => {
     const info = await here.create({ name: 'Personal', color: '#ec4899' });
     const raw = JSON.parse(await fs.readFile(path.join(info.path, MANIFEST_FILE), 'utf8'));

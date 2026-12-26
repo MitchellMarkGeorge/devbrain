@@ -20,7 +20,12 @@ import {
   writeRegistry,
   type WorkspaceRegistry,
 } from './registry';
-import { readManifest, writeManifest, type WorkspaceManifest } from './manifest';
+import {
+  hasUnreadableManifest,
+  readManifest,
+  writeManifest,
+  type WorkspaceManifest,
+} from './manifest';
 import { Workspace } from './workspace';
 import path from 'node:path';
 import fs from 'node:fs/promises';
@@ -258,6 +263,9 @@ export class WorkspaceService {
     }
     const info = this.getById(id);
     if (info.lastPage === page) return;
+    // Called on every close, not by the user: a manifest this version can't read (a newer
+    // DevBrain's, or a damaged one the user may yet mend) is left as it is, and the page not kept
+    if (hasUnreadableManifest(info.path)) return;
     try {
       writeManifest(info.path, { ...info, lastPage: page });
     } catch (error) {
