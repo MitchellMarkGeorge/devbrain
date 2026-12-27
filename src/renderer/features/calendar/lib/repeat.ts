@@ -1,4 +1,3 @@
-import { DateTime } from 'luxon';
 import { repeatLabel } from '@renderer/components/event-text';
 
 // The repeat choices the Create event dialog and the event sheet offer, as the rule each writes.
@@ -19,8 +18,8 @@ export const REPEAT_LABELS: Record<RepeatPreset, string> = {
 
 const BYDAY = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
 
-/** The rule a choice writes for a series starting at `start`, or null for none. */
-export function repeatRule(preset: RepeatPreset, start: Date): string | null {
+/** The rule a choice writes, or null for none. */
+export function repeatRule(preset: RepeatPreset): string | null {
   switch (preset) {
     case 'none':
       return null;
@@ -29,7 +28,11 @@ export function repeatRule(preset: RepeatPreset, start: Date): string | null {
     case 'weekdays':
       return 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR';
     case 'weekly':
-      return `RRULE:FREQ=WEEKLY;BYDAY=${BYDAY[DateTime.fromJSDate(start).weekday - 1]}`;
+      // On the weekday it starts on, which a rule naming no day means. Naming the day here went
+      // wrong whenever the start moved after the choice (another day picked in the same dialog or
+      // draft, "This and following" from another weekday's occurrence): the series kept the old
+      // day, and the event left the day it was put on.
+      return 'RRULE:FREQ=WEEKLY';
     case 'monthly':
       return 'RRULE:FREQ=MONTHLY';
     case 'yearly':
@@ -38,11 +41,14 @@ export function repeatRule(preset: RepeatPreset, start: Date): string | null {
 }
 
 /** The choice a rule is, or `custom` for one none of them writes. */
+// `start` is no longer read, now that no choice's rule names the start's weekday; it stays so the
+// callers needn't change
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function repeatPresetOf(rule: string | null, start: Date): RepeatPreset | 'custom' {
   if (!rule) return 'none';
   const normalized = rule.trim();
   for (const preset of REPEAT_PRESETS) {
-    if (preset !== 'none' && repeatRule(preset, start) === normalized) return preset;
+    if (preset !== 'none' && repeatRule(preset) === normalized) return preset;
   }
   // a weekly rule on another single day is still "every week"
   if (/^RRULE:FREQ=WEEKLY(;BYDAY=(MO|TU|WE|TH|FR|SA|SU))?$/.test(normalized)) return 'weekly';
