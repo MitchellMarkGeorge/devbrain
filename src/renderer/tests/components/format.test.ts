@@ -69,6 +69,17 @@ describe('formatRelative', () => {
     expect(format.formatRelative(day(-400))).toBe('1y ago');
     expect(format.formatRelative(new Date(NOW.getTime() - 20_000))).toBe('Now');
   });
+
+  it('says tomorrow and yesterday of the calendar’s days, not of 24 hours', () => {
+    const at = createFormat(day(0, 11));
+    // 47 hours on is the day after tomorrow
+    expect(at.formatRelative(day(2, 10))).toBe('In 2d');
+    expect(at.formatRelative(day(1, 23))).toBe('Tomorrow');
+    expect(at.formatRelative(day(-2, 12))).toBe('2d ago');
+    expect(at.formatRelative(day(-1, 1))).toBe('Yesterday');
+    // under a day stays hours, whichever day it falls on
+    expect(at.formatRelative(day(1, 9))).toBe('In 22h');
+  });
 });
 
 describe('overdue', () => {

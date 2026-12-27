@@ -234,7 +234,8 @@ export function TaskListFrame(props: TaskListFrameProps) {
             {...sharedListProps}
             data-scroll-restoration-id="grouped-task-list"
             groups={groups.map((group, i) => ({ ...group, tasks: visibleLists[i] }))}
-            selecting={selectedIds.length > 0}
+            // of the rows listed: a selected row that left the list no longer counts
+            selecting={taskRowsFor(selectedIds.map((id) => ({ id }))).length > 0}
           />
         ) : (
           <TaskList

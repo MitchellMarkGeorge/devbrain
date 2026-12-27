@@ -94,7 +94,15 @@ function renderTable(node: JSONContent, h: RenderHelpers): string {
             ? h.renderChildren(cell.content)
             : '';
       return {
-        text: escapePipesInCellText(collapseWhitespace(raw.replace(/[ \t]*\r?\n[ \t]*/g, '<br>'))),
+        text: escapePipesInCellText(
+          collapseWhitespace(
+            raw
+              // a break written as a tag ends its line too (one after another): that line end
+              // is the tag's own, not one more break, or the cell gained a break at every save
+              .replace(/(<br\s*\/?>)[ \t]*\r?\n/gi, '$1')
+              .replace(/[ \t]*\r?\n[ \t]*/g, '<br>'),
+          ),
+        ),
         isHeader: cell.type === 'tableHeader',
         align: normalizeAlign(cell.attrs?.align),
       };
