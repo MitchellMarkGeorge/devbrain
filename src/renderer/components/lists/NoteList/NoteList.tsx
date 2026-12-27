@@ -316,7 +316,11 @@ function NoteListInner<Note extends NoteListRow>(
   function handleFocus(event: FocusEvent<HTMLDivElement>) {
     onFocus?.(event);
     rowTookFocus(event.target);
-    if (event.target === event.currentTarget && focusedId) focusNote(focusedId);
+    // not after a click on the list's own ground (a group's heading, the gap under the rows),
+    // which focuses the viewport too (ScrollArea marks it): that would scroll back to the row
+    const tabbedInto =
+      event.target === event.currentTarget && event.currentTarget.dataset.pointerFocus == null;
+    if (tabbedInto && focusedId) focusNote(focusedId);
   }
 
   const isHeadingAt = (index: number) => entries[index]?.kind === 'heading';

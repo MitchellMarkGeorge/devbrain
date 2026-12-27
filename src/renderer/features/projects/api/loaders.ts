@@ -10,6 +10,7 @@ import {
   projectListQuery,
   projectNotesQuery,
   upNextCountQuery,
+  upNextInProgressQuery,
   upNextQuery,
 } from './queries';
 import {
@@ -89,6 +90,7 @@ export function loadProject(context: RouterContext, id: ProjectId, search: Proje
         ? [primeTasks(context, projectTasksSearch(search, id))]
         : [
             queryClient.query({ ...upNextQuery(id), staleTime: 'static' }),
+            queryClient.query({ ...upNextInProgressQuery(id), staleTime: 'static' }),
             queryClient.query({ ...upNextCountQuery(id), staleTime: 'static' }),
             queryClient.query({ ...overviewNotesQuery(id), staleTime: 'static' }),
           ]),

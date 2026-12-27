@@ -99,7 +99,8 @@ export function useGroupedPages<Item>(
       items: result.data?.items ?? [],
       seen: seen(group.id),
       pending: result.isPending,
-      error: result.isError,
+      // of a first read only: a later one that fails keeps the rows it read before
+      error: result.isLoadingError,
       fetching: result.isFetching,
       loadingMore: result.isFetching && result.isPlaceholderData,
       hasNextPage: (result.data?.nextCursor ?? null) !== null,

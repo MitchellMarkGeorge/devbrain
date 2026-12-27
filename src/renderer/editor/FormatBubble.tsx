@@ -234,6 +234,9 @@ export function FormatBubble({
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
               event.preventDefault();
+              // and goes no further: a dialog or sheet around the editor closes on any Escape it
+              // hears, prevented or not, and would take what was typed in it along
+              event.stopPropagation();
               closeLink();
             }
           }}
