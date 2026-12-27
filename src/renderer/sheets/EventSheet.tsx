@@ -137,6 +137,9 @@ export function EventSheet({ eventId, originalStart, sheet, eventDraft }: EventS
   const calendars = useQuery(trpc.calendars.list.queryOptions()).data ?? [];
   const { now } = useFormat('minute');
   const occurrenceStart = occurrenceStartOf(query.data, originalStart, now);
+  // Deleted, which a read after the first says too: the event's card on the grid deletes it with
+  // this sheet open, and the query keeps the event it last read beside the error
+  const gone = query.isError && ipcErrorCode(query.error) === 'not_found';
 
   // where the loaded event draws its actions in the header ("…", Open in Google Calendar)
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
@@ -151,7 +154,9 @@ export function EventSheet({ eventId, originalStart, sheet, eventDraft }: EventS
         Event
       </SheetHeader>
       <SheetBody>
-        {query.data ? (
+        {gone ? (
+          <SheetGone noun="event" onClose={() => sheet.close()} />
+        ) : query.data ? (
           <EventSheetTarget
             key={`${query.data.id}@${occurrenceStart ? originalStartKey(occurrenceStart) : ''}`}
             event={query.data}
@@ -166,17 +171,13 @@ export function EventSheet({ eventId, originalStart, sheet, eventDraft }: EventS
             onSaving={setSaving}
           />
         ) : query.isError ? (
-          ipcErrorCode(query.error) === 'not_found' ? (
-            <SheetGone noun="event" onClose={() => sheet.close()} />
-          ) : (
-            // as a page's failed read: why, and Retry, which reads the event again
-            <LoadError
-              placement="inline"
-              title="This event couldn’t be loaded"
-              onRetry={() => void query.refetch()}
-              retrying={query.isFetching}
-            />
-          )
+          // as a page's failed read: why, and Retry, which reads the event again
+          <LoadError
+            placement="inline"
+            title="This event couldn’t be loaded"
+            onRetry={() => void query.refetch()}
+            retrying={query.isFetching}
+          />
         ) : (
           <SheetBodySkeleton />
         )}
@@ -340,14 +341,26 @@ function EventSheetBody({
           id,
           originalStart: start && originalStartParam(start),
         });
-        if (now.id !== event.id) {
+        if (now.id !== event.id && now.id !== event.seriesId) {
           // a new series opens on its first occurrence (an all-day one's first day)
           eventDraft.settle(at(now.id, now.recurrenceRule ? originalStartOf(now) : undefined));
-        } else if (scope === 'all' && target.occurrenceStart && draft?.timing) {
-          // the occurrence shown moved with the series: an all-day one to the day it moved to
-          const { start, allDay } = draft.timing;
-          eventDraft.settle(at(event.id, allDay ? toDateString(start) : start));
+        } else if (now.id === event.id && scope !== 'this' && target.occurrenceStart) {
+          // The series itself changed ("All events", or "This and following" from its first
+          // meeting, which core writes on the series), so it may no longer meet at the time the
+          // sheet names, and the sheet would say the meeting is unscheduled.
+          if (draft?.timing) {
+            // the occurrence shown moved with the series: an all-day one to the day it moved to
+            const { start, allDay } = draft.timing;
+            eventDraft.settle(at(event.id, allDay ? toDateString(start) : start));
+          } else if (draft?.recurrenceRule !== undefined) {
+            // it repeats another way: its next meeting, as a series opened with none named
+            eventDraft.settle(at(event.id));
+          } else {
+            eventDraft.settle();
+          }
         } else {
+          // the event's own row, which stays what the sheet shows (a meeting edited on its own,
+          // whose series "All events" changed)
           eventDraft.settle();
         }
       },
@@ -373,7 +386,9 @@ function EventSheetBody({
     (useQuery(mentionsQuery(eventRef.eventId, eventRef.originalStart)).data?.length ?? 0) > 0;
   // a location or meeting link being added from "+ Add": its field opens, focused, among the pills
   const [adding, setAdding] = useState<'location' | 'meeting' | null>(null);
-  const hasLocation = event.location !== null || fields.location !== '';
+  // an emptied location is saved as "", not null: it is none all the same, or its empty field
+  // stayed for good and "Add" no longer offered it
+  const hasLocation = (event.location ?? '') !== '' || fields.location !== '';
   const hasMeeting = event.meetingUrl !== null || fields.meetingUrl !== '';
   const addItems = readOnly
     ? []

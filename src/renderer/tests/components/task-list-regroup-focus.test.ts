@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { TaskList, type TaskListGroup } from '@renderer/components/lists/TaskList';
@@ -35,6 +35,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  vi.restoreAllMocks();
 });
 
 const tasks = ['One', 'Two', 'Three', 'Four'].map((title) => sampleTask({ title }));
@@ -71,5 +72,38 @@ describe('a grouped TaskList', () => {
     expect(document.activeElement).toBe(row(moved));
     await draw(groups(c, d));
     expect(document.activeElement).toBe(row(moved));
+  });
+});
+
+// The list's viewport takes focus when it is tabbed into, and when its own ground is clicked (a
+// group's heading, the gap under the rows). Only the first goes to the focused row, scrolling it
+// into view: a click in a list scrolled away from that row must leave it where it is.
+describe('a TaskList whose viewport takes focus', () => {
+  // what the browser says of the focus just taken: a click's never matches :focus-visible
+  function focusFrom(source: 'pointer' | 'keyboard') {
+    const matches = HTMLElement.prototype.matches;
+    vi.spyOn(HTMLElement.prototype, 'matches').mockImplementation(function (
+      this: HTMLElement,
+      selector: string,
+    ) {
+      return selector === ':focus-visible' ? source === 'keyboard' : matches.call(this, selector);
+    });
+  }
+  const viewportOf = () => row(0).closest<HTMLElement>('[tabindex]:not([role="row"])')!;
+
+  it('goes to the focused row when tabbed into', async () => {
+    await draw(groups([0, 1], [2, 3]));
+    const viewport = container.querySelector<HTMLElement>('[role="grid"]') ?? viewportOf();
+    focusFrom('keyboard');
+    act(() => viewport.focus());
+    expect(document.activeElement).toBe(row(0));
+  });
+
+  it('stays where it is when its ground is clicked', async () => {
+    await draw(groups([0, 1], [2, 3]));
+    const viewport = container.querySelector<HTMLElement>('[role="grid"]') ?? viewportOf();
+    focusFrom('pointer');
+    act(() => viewport.focus());
+    expect(document.activeElement).toBe(viewport);
   });
 });

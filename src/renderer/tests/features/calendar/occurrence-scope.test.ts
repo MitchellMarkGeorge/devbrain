@@ -364,10 +364,11 @@ describe('shiftWeekdays', () => {
 
 describe('the repeat choices', () => {
   const monday = new Date(2026, 9, 5, 9);
-  it('writes a rule per choice, a weekly one on the start’s weekday', () => {
-    expect(repeatRule('none', monday)).toBeNull();
-    expect(repeatRule('weekly', monday)).toBe('RRULE:FREQ=WEEKLY;BYDAY=MO');
-    expect(repeatRule('weekdays', monday)).toBe('RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR');
+  it('writes a rule per choice, a weekly one naming no day', () => {
+    expect(repeatRule('none')).toBeNull();
+    // no day named: it repeats on the weekday it starts on, wherever its start is moved after
+    expect(repeatRule('weekly')).toBe('RRULE:FREQ=WEEKLY');
+    expect(repeatRule('weekdays')).toBe('RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR');
   });
 
   it('reads a rule back as its choice, or custom', () => {
