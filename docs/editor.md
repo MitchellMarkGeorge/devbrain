@@ -486,7 +486,13 @@ the layer no longer has:
   as a paragraph.
 - **A line break with nothing before it on its line is written `<br>`:** the second of two breaks,
   or a paragraph's first. As two spaces it was a blank line and ended the paragraph. And a line
-  end before a `<br>` on a line of its own is no part of the text.
+  end before a `<br>` on a line of its own is no part of the text. A paragraph's first break has
+  its text on its own line (`<br>text`): alone on a line the tag starts an HTML block, and the
+  paragraph came back as its source. In a table cell each break is one `<br>`: a break written
+  as a tag ends its line too, and that line end was written as one more, so a cell with two
+  breaks gained one at every save.
+- **A quote of `>` lines alone reads as a quote holding one empty paragraph,** which is what the
+  editor's empty quote is. It read as a quote holding nothing, with nowhere to put the caret.
 - **A list after a list of its kind is written with another marker** (`-` then `*`, `1.` then
   `1)`; `withListsApart`, markup.ts), as two lists with one marker are one list in markdown. A
   numbered list ends where the delimiter changes, as a bullet list does where the bullet does.

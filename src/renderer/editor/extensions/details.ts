@@ -268,7 +268,7 @@ export const detailsMarkdown: MarkdownRule = {
         raw: src.slice(0, endOfBlankLines(src, bounds.end)),
         open: Boolean(open[1]),
         summary: summary ? decodeSummary(summary[1].trim()) : '',
-        tokens: lexer.blockTokens(body.trim()),
+        tokens: lexer.blockTokens(body.trim(), true),
       };
     },
   },

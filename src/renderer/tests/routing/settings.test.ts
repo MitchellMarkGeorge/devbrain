@@ -215,6 +215,20 @@ describe('the settings', () => {
     expect(main.callsTo('workspaces.update')[0].input).toEqual({ id: WORK, name: 'Day job' });
   });
 
+  it('gives up a name being typed on Escape, saving nothing', async () => {
+    const { main } = settingsPage();
+    await eventually(() => expect(control('Workspace name')).toBeDefined());
+    const input = control('Workspace name') as HTMLInputElement;
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    input.focus();
+    setValue.call(input, 'Day job');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await eventually(() => expect(input.value).toBe('Work'));
+    expect(document.activeElement).not.toBe(input);
+    expect(main.callsTo('workspaces.update')).toEqual([]);
+  });
+
   it('deletes the workspace once its name is typed, then goes to onboarding', async () => {
     const { main, app } = settingsPage();
     await eventually(() => expect(app.text()).toContain('Delete workspace'));

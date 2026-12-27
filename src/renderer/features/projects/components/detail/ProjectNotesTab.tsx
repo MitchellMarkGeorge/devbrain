@@ -93,7 +93,7 @@ function ProjectNotesList({ project, onNewNote }: { project: Project; onNewNote:
   });
 
   if (query.isPending) return <NotesLoading view="list" />;
-  if (query.isError) return <NotesErrorState onRetry={() => query.refetch()} />;
+  if (query.isLoadingError) return <NotesErrorState onRetry={() => query.refetch()} />;
   if (notes.length === 0) {
     return (
       <EmptyState

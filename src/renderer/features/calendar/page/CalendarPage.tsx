@@ -32,6 +32,7 @@ import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useSheet } from '@renderer/sheets/use-sheet';
 import { KeyScope, useCalendarCommands } from '@renderer/keyboard';
 import { originalStartParam } from '@renderer/shared/lib/sheet';
+import { originalStartOf } from '@common/original-starts';
 import {
   defaultDurationMinutes,
   draftForDay,
@@ -158,7 +159,14 @@ export function CalendarPage() {
     useCallback(
       (event: Event) =>
         setSearch(
-          { ...openEventSearch(event.id), date: toDateString(event.startAt) },
+          {
+            // A series opens on its first meeting, the one on the day shown. With none named the
+            // sheet takes its next one, which is in another week once the first has passed (a
+            // daily event made on a Sunday afternoon): the sheet then showed a meeting the grid
+            // didn't, and its changes were drawn nowhere.
+            ...openEventSearch(event.id, event.recurrenceRule ? originalStartOf(event) : undefined),
+            date: toDateString(event.startAt),
+          },
           { push: true },
         ),
       [setSearch],
