@@ -13,10 +13,12 @@ export function createMarked(tokenizers: MarkdownTokenizer[]): Marked {
   // what a tokenizer gets to read what's inside its token, from the lexer it runs in
   const helpersFor = (lexer: Lexer): TokenizerHelpers => ({
     inlineTokens: (src) => lexer.inlineTokens(src) as MarkdownToken[],
-    blockTokens: (src) => {
+    blockTokens: (src, container = false) => {
       // reading a block's body leaves the lexer as it was: still at the top level if it was
       const wasTopLevel = lexer.state.top;
       try {
+        // as `marked` reads a quote's body
+        if (container) lexer.state.top = true;
         return lexer.blockTokens(src) as MarkdownToken[];
       } finally {
         lexer.state.top = wasTopLevel;

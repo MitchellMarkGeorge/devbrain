@@ -1,4 +1,4 @@
-import { useState, type FocusEvent, type KeyboardEvent } from 'react';
+import { useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { AppSettings, WorkspaceInfo } from '@common/types';
@@ -61,9 +61,12 @@ function WorkspaceSection({ workspace }: { workspace: WorkspaceInfo }) {
     setName(workspace.name);
   }
 
+  // set by Esc, which gives the name up: the blur it ends on must not save what the field holds
+  const cancelled = useRef(false);
   const saveName = (event: FocusEvent<HTMLInputElement>) => {
     const next = event.currentTarget.value.trim();
-    if (next === '' || next === workspace.name) {
+    if (cancelled.current || next === '' || next === workspace.name) {
+      cancelled.current = false;
       setName(workspace.name);
       return;
     }
@@ -86,7 +89,7 @@ function WorkspaceSection({ workspace }: { workspace: WorkspaceInfo }) {
               onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
                 if (event.key === 'Enter') event.currentTarget.blur();
                 if (event.key === 'Escape') {
-                  setName(workspace.name);
+                  cancelled.current = true;
                   event.currentTarget.blur();
                 }
               }}
