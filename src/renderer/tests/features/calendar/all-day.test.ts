@@ -29,4 +29,21 @@ describe('allDayRows', () => {
     expect(allDayRows([{ start: '2026-12-15', allDay: true }], WEEK, 3)).toBe(1);
     expect(allDayRows([allDay(22), allDay(22)], WEEK, 3)).toBe(1);
   });
+
+  it('reads a day given as a string in the system’s zone, not as midnight UTC', () => {
+    const zone = process.env.TZ;
+    process.env.TZ = 'America/New_York';
+    try {
+      // one on each of two days running: never two on a day
+      const days = [new Date(2026, 11, 15), new Date(2026, 11, 16)];
+      const items = [
+        { start: '2026-12-15', end: '2026-12-16', allDay: true },
+        { start: '2026-12-16', end: '2026-12-17', allDay: true },
+      ];
+      expect(allDayRows(items, days, 3)).toBe(1);
+    } finally {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
+  });
 });
