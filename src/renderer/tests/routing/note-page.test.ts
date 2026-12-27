@@ -155,6 +155,10 @@ describe('the note page', () => {
   it('shows not-found for a note that doesn’t exist, or an id of no note', async () => {
     const missing = notePage(undefined, 'nte_gone');
     await eventually(() => expect(missing.app.text()).toContain('There’s nothing here'));
+    // "Go home" is Home, never the workspace's last page, which this page can be
+    expect(byText(missing.app.container, 'a', 'Go home')?.getAttribute('href')).toMatch(
+      new RegExp(`/app/${WORK}/home$`),
+    );
     stopApps();
     const wrong = notePage(undefined, 'tsk_pkce');
     await eventually(() => expect(wrong.app.text()).toContain('There’s nothing here'));
@@ -437,6 +441,24 @@ describe('the note page', () => {
     click(byText(document.body, '[role="menuitem"]', 'Move to trash'));
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes`));
     expect(main.callsTo('archive.archiveNote').map((call) => call.input)).toEqual([{ id: NOTE }]);
+  });
+
+  it('goes to the notes from the trash, not back to the note with a sheet it showed', async () => {
+    const { app } = notePage();
+    await eventually(() => expect(app.text()).toContain('The implicit flow leaks tokens.'));
+    // from the tasks, to the note, where a task's sheet was shown and closed
+    await app.router.navigate({ href: `/app/${WORK}/tasks` });
+    await app.router.navigate({ href: `/app/${WORK}/notes/${NOTE}` });
+    await app.router.navigate({ href: `/app/${WORK}/notes/${NOTE}?sheet=tsk_pkce` });
+    await app.router.navigate({ href: `/app/${WORK}/notes/${NOTE}` });
+    await eventually(() => expect(app.text()).toContain('The implicit flow leaks tokens.'));
+    click(document.querySelector('[aria-label="More actions"]'));
+    await eventually(() =>
+      expect(byText(document.body, '[role="menuitem"]', 'Move to trash')).not.toBeNull(),
+    );
+    click(byText(document.body, '[role="menuitem"]', 'Move to trash'));
+    // not one step back, which is the note again, in the trash, with the sheet open
+    await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes`));
   });
 
   it('moves the note to the trash with ⌘⌫, the key its Move to trash shows', async () => {
