@@ -70,14 +70,27 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
 const numeric = new Intl.RelativeTimeFormat(undefined, { style: 'narrow', numeric: 'always' });
 const worded = new Intl.RelativeTimeFormat(undefined, { style: 'narrow', numeric: 'auto' });
 
-/** A span of `ms` (negative for the past) in its largest whole unit: "2h ago", "in 12m", "now". */
-export function relativeTime(ms: number): string {
+/**
+ * A span of `ms` (negative for the past) in its largest whole unit: "2h ago", "in 12m", "now".
+ * `now` is the time it is counted from, for its days to be the calendar's.
+ */
+export function relativeTime(ms: number, now?: number): string {
   for (const [unit, size] of UNITS) {
-    const count = Math.trunc(ms / size);
-    if (count !== 0)
+    let count = Math.trunc(ms / size);
+    if (count !== 0) {
+      // Days are days of the calendar when `now` is given, not spans of 24 hours: 47 hours on is
+      // the day after tomorrow, never "tomorrow"
+      if (unit === 'day' && now !== undefined) count = calendarDays(now, ms);
       return (unit === 'day' && Math.abs(count) === 1 ? worded : numeric).format(count, unit);
+    }
   }
   return worded.format(0, 'second');
+}
+
+// how many days of the calendar `ms` after `now` is from it (negative before)
+function calendarDays(now: number, ms: number): number {
+  const day = (at: number) => DateTime.fromMillis(at).startOf('day');
+  return Math.round(day(now + ms).diff(day(now), 'days').days);
 }
 
 // luxon's and Intl's relative words start lower case ("today", "in 3 days"); the components show them first
@@ -108,7 +121,7 @@ export function createFormat(now: Date, timeFormat: TimeFormat = '12'): Format {
       return formatDate(date);
     },
     formatRelative(date) {
-      return capitalize(relativeTime(date.getTime() - now.getTime()));
+      return capitalize(relativeTime(date.getTime() - now.getTime(), now.getTime()));
     },
     formatTime(date) {
       return DateTime.fromJSDate(date).toLocaleString({

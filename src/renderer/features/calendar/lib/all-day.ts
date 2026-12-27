@@ -10,8 +10,13 @@ export interface AllDayItem {
   allDay?: boolean;
 }
 
+// A string is read in the system's zone, as the grid reads it: an all-day item's dates are days
+// ("2026-06-05"), which `new Date` takes for midnight UTC, the evening before west of it, so the
+// item counted on two days and the row was held a line too tall
 const toDateTime = (value: DateLike) =>
-  DateTime.fromJSDate(value instanceof Date ? value : new Date(value));
+  typeof value === 'string'
+    ? DateTime.fromISO(value)
+    : DateTime.fromJSDate(value instanceof Date ? value : new Date(value));
 
 /**
  * How many lines the all-day row draws for `events` over `days` (the week's or day's dates, each

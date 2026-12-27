@@ -60,9 +60,15 @@ const NON_TEXT_INPUTS = new Set([
   'submit',
 ]);
 
+// An open menu or a select's list takes letters itself, to jump to the item they start ("n" for
+// Notes): a key pressed in one is typed into it, as into an input. They are drawn outside the page
+// (a portal), so no scope around them says so.
+const TYPEAHEAD_POPUPS = '[role="menu"], [role="menubar"], [role="listbox"]';
+
 function typingTarget(target: Element | null): TypingTarget {
   if (!target) return 'none';
   if (target.closest('[contenteditable]:not([contenteditable="false"])')) return 'editor';
+  if (target.closest(TYPEAHEAD_POPUPS)) return 'input';
   const tag = target.tagName;
   if (tag === 'TEXTAREA' || tag === 'SELECT') return 'input';
   if (tag === 'INPUT') {
@@ -217,8 +223,10 @@ export class KeyDispatcher {
     if (decision.kind === 'none') {
       const wasPending = this.state.pending.length > 0 || this.state.count !== undefined;
       this.clearSequence();
-      // the key ended a sequence or count that matched nothing: it was meant for the keymap
-      if (wasPending) {
+      // the key ended a sequence or count that matched nothing: it was meant for the keymap.
+      // Not one typed into a field focused since the sequence began ("g", then a click in a
+      // title): that key is the field's first character, and was swallowed
+      if (wasPending && typing === 'none') {
         event.preventDefault();
         event.stopPropagation();
       }

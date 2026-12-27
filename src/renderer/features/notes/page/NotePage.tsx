@@ -127,8 +127,11 @@ function NotePageContent({ note }: { note: NoteListItem }) {
     return navigate({ to: '/app/$workspaceId/notes', params: { workspaceId }, replace: true });
   }
 
+  // To Notes, in this entry's place, as a project's page does. Going back instead can show the
+  // note again, now in the trash: a sheet shown and closed beside the page are entries of the page.
   async function trash() {
-    if (await actions.trash([note])) await leave();
+    if (!(await actions.trash([note]))) return;
+    await navigate({ to: '/app/$workspaceId/notes', params: { workspaceId }, replace: true });
   }
 
   function restore() {

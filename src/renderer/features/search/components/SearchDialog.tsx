@@ -301,7 +301,18 @@ export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialog
     }
   };
 
+  // The list drawn isn't for what is typed yet: Recent and Go to before the first search lands,
+  // or the search before's results. Enter then would open the row highlighted there, something
+  // the user never looked for (type a title and press Enter at once: a Recent opened), so it does
+  // nothing until the search of what is typed has landed.
+  const stale = typed && !failed && (shown === null || shown.query !== query.trim());
+
   const onInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter' && stale && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      (event as { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
+      return;
+    }
     if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
     event.preventDefault();
     setFilter((current) => nextFilter(current, event.shiftKey ? -1 : 1));

@@ -509,6 +509,31 @@ describe('⌘K search', () => {
     await eventually(() => expect(dialog()).toBeNull());
   });
 
+  it('does nothing on ↵ until the search of what is typed has landed', async () => {
+    const { app, main } = await openSearch();
+    // Recent and Go to are drawn, a row of them highlighted, while the first search runs
+    await eventually(() => expect(dialog()?.textContent).toContain('Go to'));
+    const release = main.hold('search.search');
+    type('pkce');
+    // drawn with what was typed, as it is between two real keys
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const before = app.path();
+    key('Enter');
+    await eventually(() => expect(main.callsTo('search.search')).toHaveLength(1));
+    // nothing opened from the list that was drawn
+    expect(dialog()).not.toBeNull();
+    expect(app.path()).toBe(before);
+    release();
+    await eventually(() => expect(optionTexts()).toHaveLength(4));
+    // nor once the results are in: that Enter is gone
+    expect(dialog()).not.toBeNull();
+    expect(app.path()).toBe(before);
+    // with them drawn, ↵ opens the first
+    key('Enter');
+    await eventually(() => expect(dialog()).toBeNull());
+    expect(app.path()).toContain(RESULTS[0].entity.id);
+  });
+
   it('runs a Go to command', async () => {
     const { app } = await openSearch();
     await eventually(() => expect(optionTexts()).toContainEqual(expect.stringContaining('Notes')));
