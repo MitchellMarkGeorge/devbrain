@@ -91,7 +91,12 @@ export interface RenderContext {
 /** What a tokenizer is given to read the text inside its token. */
 export interface TokenizerHelpers {
   inlineTokens(src: string): MarkdownToken[];
-  blockTokens(src: string): MarkdownToken[];
+  /**
+   * `container`: the text is a container's own body (a callout's, a section's), whose lines of
+   * text are paragraphs wherever the container stands. Without it they are read as where the
+   * tokenizer stands: inside a list item `marked` reads a line of text as text, not a paragraph.
+   */
+  blockTokens(src: string, container?: boolean): MarkdownToken[];
   // whether `line`, after a paragraph's first line, carries on that paragraph
   isParagraphContinuation(line: string): boolean;
 }

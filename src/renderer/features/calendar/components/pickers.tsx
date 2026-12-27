@@ -232,8 +232,7 @@ export function RepeatPill({
         <DropdownMenuRadioGroup
           value={preset}
           onValueChange={(next) => {
-            if (next !== preset)
-              onChange(repeatRule(next as (typeof REPEAT_PRESETS)[number], start));
+            if (next !== preset) onChange(repeatRule(next as (typeof REPEAT_PRESETS)[number]));
           }}
         >
           {REPEAT_PRESETS.map((value) => (
