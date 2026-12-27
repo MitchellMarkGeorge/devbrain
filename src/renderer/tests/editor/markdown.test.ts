@@ -497,6 +497,88 @@ describe('writing what reads back the same', () => {
     expect(types(parseMarkdown('a  \n<br>\nb'))).toEqual(['paragraph']);
   });
 
+  it('writes a line break that starts a paragraph on the line of its text', () => {
+    const br: JSONContent = { type: 'hardBreak' };
+    const text = (value: string): JSONContent => ({ type: 'text', text: value });
+    const para = (...content: JSONContent[]): JSONContent => ({ type: 'paragraph', content });
+    const doc = (...content: JSONContent[]): JSONContent => ({ type: 'doc', content });
+    const same = (written: JSONContent) => {
+      const markdown = serializeMarkdown(written);
+      expect(nodesOfType(parseMarkdown(markdown), 'rawHtmlBlock')).toEqual([]);
+      expect(normalizeMarkdown(markdown)).toBe(markdown);
+      expect(nodesOfType(parseMarkdown(markdown), 'hardBreak')).toHaveLength(
+        nodesOfType(written, 'hardBreak').length,
+      );
+    };
+    // alone on its line, `<br>` starts an HTML block: the paragraph came back as its source
+    expect(serializeMarkdown(doc(para(text('intro')), para(br, text('after'))))).toBe(
+      'intro\n\n<br>after',
+    );
+    same(doc(para(text('intro')), para(br, text('after'))));
+    same(doc(para(br, br, text('after'))));
+    same(doc({ type: 'blockquote', content: [para(br, text('quoted'))] }));
+    same(
+      doc({
+        type: 'bulletList',
+        content: [{ type: 'listItem', content: [para(br, text('item'))] }],
+      }),
+    );
+  });
+
+  it('writes a table cell’s line breaks once each, however many saves', () => {
+    for (const cell of ['a<br>b', 'a<br><br>b', '<br>a', 'a<br><br><br>b']) {
+      const breaks = cell.split('<br>').length - 1;
+      const once = normalizeMarkdown(`| h |\n| --- |\n| ${cell} |`);
+      expect(once).toContain(`| ${cell} |`);
+      expect(nodesOfType(parseMarkdown(once), 'hardBreak')).toHaveLength(breaks);
+      // it gained a break at every save
+      expect(normalizeMarkdown(once)).toBe(once);
+    }
+  });
+
+  it('reads a quote of nothing as a quote with an empty paragraph, and writes it back', () => {
+    const quote = parseMarkdown('intro\n\n>').content?.[1];
+    expect(quote).toMatchObject({ type: 'blockquote', content: [{ type: 'paragraph' }] });
+    expectRoundTrip('intro\n\n>');
+  });
+
+  it('reads the paragraphs of a callout or a section inside a list item', () => {
+    // inside an item a line of text is read as text, not a paragraph: the callout held text with
+    // no paragraph around it, which the schema refuses, and nothing could be typed in it
+    const schema = getSchema(createDocumentExtensions());
+    for (const [text, type] of [
+      ['- step\n  > [!TIP]\n  > c\n  >\n  > d', 'callout'],
+      ['- step\n\n  <details>\n  <summary>More</summary>\n\n  c\n\n  d\n\n  </details>', 'details'],
+    ] as const) {
+      const read = parseMarkdown(text);
+      const [node] = nodesOfType(read, type);
+      expect(node, type).toBeDefined();
+      expect(() => schema.nodeFromJSON(read).check()).not.toThrow();
+      expect(nodesOfType(node, 'paragraph').map((p) => p.content?.[0].text)).toEqual(
+        expect.arrayContaining(['c', 'd']),
+      );
+    }
+  });
+
+  it('writes a link’s title with quotes in it, and an image’s address with a space', () => {
+    for (const text of [
+      `[x](https://x.com/a 'say "hi"')`,
+      '[x](https://x.com/a "back\\\\slash")',
+      '![a](<my file.png>)',
+      `![a](<my file.png> 'the "one"')`,
+    ]) {
+      const read = parseMarkdown(text);
+      const written = normalizeMarkdown(text);
+      // read back, it is the link or image it was
+      expect(parseMarkdown(written), written).toEqual(read);
+      expect(normalizeMarkdown(written)).toBe(written);
+    }
+    expect(normalizeMarkdown(`[x](https://x.com/a 'say "hi"')`)).toBe(
+      '[x](https://x.com/a "say \\"hi\\"")',
+    );
+    expect(normalizeMarkdown('![a](<my file.png>)')).toBe('![a](<my file.png>)');
+  });
+
   it('gives a list after a list of its kind another marker', () => {
     for (const text of [
       '- a\n\n* b\n\n- c',
