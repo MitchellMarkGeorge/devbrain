@@ -366,6 +366,20 @@ describe('WorkspaceService.import — errors', () => {
     await expectNothingAdded();
   });
 
+  it('never copies outside workspaces/, whatever id the manifest names', async () => {
+    const { folder } = await carryWorkspace();
+    const manifestPath = path.join(folder, MANIFEST_FILE);
+    const manifest = JSON.parse(await fs.readFile(manifestPath, 'utf8'));
+    await fs.writeFile(manifestPath, JSON.stringify({ ...manifest, id: 'wsp_x/../../../outside' }));
+
+    // the manifest is not one DevBrain wrote, so it is ignored: a new id, named after the folder
+    const info = await here.import(folder);
+
+    expect(fsSync.existsSync(path.join(dir, 'outside'))).toBe(false);
+    expect(path.dirname(info.path)).toBe(await fs.realpath(path.join(hereRoot, 'workspaces')));
+    expect(info.id).toMatch(/^wsp_[0-9a-f-]{36}$/);
+  });
+
   it('refuses a folder it may not read', async () => {
     const { folder } = await carryWorkspace();
     const denied = Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' });
@@ -446,7 +460,73 @@ describe('WorkspaceService.import — integrations', () => {
   });
 });
 
+// workspaces.json stores each folder's absolute path, but a workspace lives in workspaces/<id>
+describe('a DevBrain folder that was moved or copied', () => {
+  const open = (root: string, createIfMissing = false) =>
+    DevBrain.open({
+      path: root,
+      settingsStore: openMemorySettingsStore,
+      createIfMissing,
+      workspace: WORKSPACE_OPTIONS,
+    });
+
+  async function folderWithWorkspace(root: string): Promise<WorkspaceId> {
+    const devBrain = await open(root, true);
+    const { id } = await devBrain.workspaces.create({ name: 'Acme', color: '#3b82f6' });
+    await devBrain.close();
+    return id;
+  }
+
+  it('still opens its workspaces after it is renamed', async () => {
+    const id = await folderWithWorkspace(path.join(dir, 'before'));
+    await fs.rename(path.join(dir, 'before'), path.join(dir, 'after'));
+
+    const devBrain = await open(path.join(dir, 'after'));
+    try {
+      const workspace = await devBrain.workspaces.open(id);
+      expect(workspace.info.path).toBe(path.join(dir, 'after', 'workspaces', id));
+    } finally {
+      await devBrain.close();
+    }
+  });
+
+  it("opens, writes and deletes its own copies, never the original's folders", async () => {
+    const original = path.join(dir, 'original');
+    const id = await folderWithWorkspace(original);
+    const copy = path.join(dir, 'copy');
+    await fs.cp(original, copy, { recursive: true });
+
+    const devBrain = await open(copy);
+    try {
+      expect(devBrain.workspaces.getById(id).path).toBe(path.join(copy, 'workspaces', id));
+      await devBrain.workspaces.open(id);
+      await devBrain.workspaces.delete(id);
+    } finally {
+      await devBrain.close();
+    }
+
+    expect(fsSync.existsSync(path.join(copy, 'workspaces', id))).toBe(false);
+    expect(fsSync.existsSync(path.join(original, 'workspaces', id, 'db.sqlite'))).toBe(true);
+  });
+});
+
 describe('workspace manifest', () => {
+  // the manifest is the only place the name, colour and settings are kept
+  it("is left alone by a close's last page when a newer DevBrain wrote it", async () => {
+    const info = await here.create({ name: 'Acme', color: '#3b82f6' });
+    const manifestPath = path.join(info.path, MANIFEST_FILE);
+    const newer = JSON.stringify({
+      ...JSON.parse(await fs.readFile(manifestPath, 'utf8')),
+      version: 2,
+      added: true,
+    });
+    await fs.writeFile(manifestPath, newer);
+
+    here.setLastPage(info.id, `/app/${info.id}/tasks`);
+
+    expect(await fs.readFile(manifestPath, 'utf8')).toBe(newer);
+  });
+
   it('is written on create and read back as the same name, colour, id and creation time', async () => {
     const info = await here.create({ name: 'Personal', color: '#ec4899' });
     const raw = JSON.parse(await fs.readFile(path.join(info.path, MANIFEST_FILE), 'utf8'));

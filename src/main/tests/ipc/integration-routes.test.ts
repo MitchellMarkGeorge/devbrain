@@ -250,8 +250,12 @@ describe('integrations', () => {
 
     // the first sync runs after the response, and reaches the windows as events
     const sourceId = integration.sources[0].id;
-    await vi.waitFor(() => expect(sent('sources.changed')).toContainEqual({ sourceId }));
-    expect(sent('sync.progress')).toEqual([{ sourceId, phase: 'initial', itemsApplied: 1 }]);
+    // (`sources.changed` once as the run starts, and again as it ends)
+    await vi.waitFor(() =>
+      expect(sent('sync.progress')).toEqual([{ sourceId, phase: 'initial', itemsApplied: 1 }]),
+    );
+    await vi.waitFor(() => expect(sent('sources.changed').length).toBeGreaterThanOrEqual(2));
+    expect(sent('sources.changed')).toContainEqual({ sourceId });
     // batched to the end of the turn
     await vi.waitFor(() =>
       expect(sent('db.changes').flatMap(({ entities }) => entities)).toContain('task'),
@@ -544,6 +548,8 @@ describe('sync', () => {
       phase: 'incremental',
       itemsApplied: 1,
     });
+    // as the run started (its status says running), and as it and its reconcile pass ended
+    expect(sent('sources.changed').length).toBeGreaterThanOrEqual(2);
     expect(sent('sources.changed')).toContainEqual({ sourceId });
 
     const status = data<SourceSyncStatus[]>(await call('sync.status'));

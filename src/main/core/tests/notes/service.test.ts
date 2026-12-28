@@ -14,7 +14,7 @@ import { TaskService } from '../../tasks/service';
 import { type Note, ProjectStatus, TaskStatus } from '@common/types';
 import { AlreadyArchivedError, NotArchivedError, NotFoundError } from '../../shared/errors';
 import { fileExists } from '../../local/utils';
-import { readNoteFile } from '../../local/notes';
+import { MalformedNoteFileError, readNoteFile } from '../../local/notes';
 import { notes as notesTable } from '@main/db/schema/notes';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { projects as projectsTable } from '@main/db/schema/projects';
@@ -528,6 +528,36 @@ describe('NoteService — list row details', () => {
 });
 
 describe('NoteService — updateNote', () => {
+  // the file says what the note is called to whatever else reads it
+  it("rewrites the title in the file's front matter, leaving the body as it is", async () => {
+    const note = await notesService.createNote({ title: 'Old', content: 'body\n\n- [ ] item' });
+
+    notesService.updateNote(note.id, { title: 'New' });
+    await notesService.whenIdle();
+
+    expect(await readNoteFile(notesFilePath(workspacePath, note.id))).toEqual({
+      id: note.id,
+      title: 'New',
+      content: 'body\n\n- [ ] item',
+    });
+  });
+
+  it('keeps the last title in the file through renames and a content save in flight', async () => {
+    const note = await notesService.createNote({ title: 'Old', content: 'body' });
+
+    // the save read the old title before its file write
+    const save = notesService.updateNoteContent(note.id, 'body 2');
+    notesService.updateNote(note.id, { title: 'Newer' });
+    notesService.updateNote(note.id, { title: 'Newest' });
+    await save;
+    await notesService.whenIdle();
+
+    expect(await readNoteFile(notesFilePath(workspacePath, note.id))).toMatchObject({
+      title: 'Newest',
+      content: 'body 2',
+    });
+  });
+
   it('updates the title', async () => {
     const note = await notesService.createNote({ title: 'Old title' });
     const updated = notesService.updateNote(note.id, { title: 'New title' });
@@ -595,6 +625,15 @@ describe('NoteService — updateNote', () => {
     expect(() => notesService.updateNote(generateId('note'), { title: 'Ghost' })).toThrow(
       NotFoundError,
     );
+  });
+});
+
+describe('NoteService — a note whose file is gone', () => {
+  it('reads as a malformed note file, not a raw file system error', async () => {
+    const note = await notesService.createNote({ title: 'Note', content: 'body' });
+    await fs.rm(notesFilePath(workspacePath, note.id));
+
+    await expect(notesService.readContent(note.id)).rejects.toThrow(MalformedNoteFileError);
   });
 });
 
