@@ -22,7 +22,7 @@ DevBrain is sent to Google. See [how sync works](/docs/integrations/#how-sync-wo
 If you don't finish within five minutes, or choose **Cancel**, nothing is connected; try again
 when you're ready. If either permission was left unticked, nothing is connected either: the browser
 tab says "Permission not granted", DevBrain says it needs to see your calendars and their events,
-and **Try again** opens Google's page again.
+and **Retry** opens Google's page again.
 You can connect several Google accounts, such as a work one and a personal one.
 
 The sign-in is stored encrypted with your computer's keychain. DevBrain signs in through your own

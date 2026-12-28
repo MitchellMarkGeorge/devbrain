@@ -135,7 +135,7 @@ export function DemoSidebar({ active, empty, sync, workspaceMenuOpen }: DemoSide
         {empty ? (
           <>
             <SidebarGroup label="Favorites">
-              <SidebarHint>Star a task, note or project to keep it here.</SidebarHint>
+              <SidebarHint>Favorite a task, note or project to keep it here.</SidebarHint>
             </SidebarGroup>
             <SidebarGroup label="Recents">
               <SidebarHint>What you open shows here.</SidebarHint>

@@ -99,7 +99,7 @@ export function useMoveEvent(track: TrackMove, onMoved?: (moved: EventMoved) => 
             undo: () =>
               runEdit(undo).then(
                 () => undefined,
-                (error: unknown) => showError(error, "Couldn't undo the move"),
+                (error: unknown) => showError(error, "Couldn't undo the change"),
               ),
           });
           onMoved?.({

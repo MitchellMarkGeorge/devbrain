@@ -426,7 +426,7 @@ describe('the list view', () => {
     // its Undo would do nothing now
     await eventually(() => expect(byText(document.body, 'button', 'Undo')).toBeNull());
     await eventually(() =>
-      expect(app.text() + document.body.textContent).toContain('Undid: Completed'),
+      expect(app.text() + document.body.textContent).toContain('UndoneCompleted'),
     );
   });
 

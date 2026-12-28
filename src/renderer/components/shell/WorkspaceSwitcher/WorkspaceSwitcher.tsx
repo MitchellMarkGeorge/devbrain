@@ -20,9 +20,9 @@ export interface WorkspaceSummary {
 export interface WorkspaceSwitcherProps {
   /** the workspaces loaded so far: the list's pages, in order */
   workspaces: WorkspaceSummary[];
-  /** there are more pages: "Show more…" after the workspaces loads the next (`onShowMore`) */
+  /** there are more pages: "Show more" after the workspaces loads the next (`onShowMore`) */
   hasMore?: boolean;
-  /** the next page is loading: "Show more…" is disabled meanwhile */
+  /** the next page is loading: "Show more" is disabled meanwhile */
   loadingMore?: boolean;
   onShowMore?: () => void;
   /** the open workspace's id: ticked */
@@ -40,7 +40,7 @@ export interface WorkspaceSwitcherProps {
  * then "Show in Finder" for the open workspace ("Show in Explorer" on Windows, "Show in File
  * Manager" on Linux). Pass it as `WorkspaceButton`'s children.
  *
- * The workspaces are a page at a time: while there are more (`hasMore`), "Show more…" follows
+ * The workspaces are a page at a time: while there are more (`hasMore`), "Show more" follows
  * them and loads the next page, the menu staying open.
  */
 export function WorkspaceSwitcher({
@@ -79,7 +79,7 @@ export function WorkspaceSwitcher({
         </DropdownMenuRadioGroup>
         {hasMore && (
           <DropdownMenuItem inset closeOnClick={false} disabled={loadingMore} onClick={onShowMore}>
-            Show more…
+            Show more
           </DropdownMenuItem>
         )}
       </DropdownMenuGroup>

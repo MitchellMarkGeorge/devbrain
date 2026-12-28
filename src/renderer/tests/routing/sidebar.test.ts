@@ -26,7 +26,7 @@ describe('the sidebar', () => {
   it('keeps Favorites with a hint while nothing is starred', async () => {
     await onWorkHome();
     await eventually(() =>
-      expect(sidebar().textContent).toContain('Star a task, note or project to keep it here.'),
+      expect(sidebar().textContent).toContain('Favorite a task, note or project to keep it here.'),
     );
     expect(sidebar().textContent).toContain('Favorites');
   });
@@ -90,7 +90,7 @@ describe('the sidebar', () => {
     const item = (name: string) => byText(document.body, '[role="menuitemradio"]', name);
     await eventually(() => expect(item('Workspace 19')).not.toBeNull());
     expect(item('Workspace 20')).toBeNull();
-    click(byText(document.body, '[role="menuitem"]', 'Show more…'));
+    click(byText(document.body, '[role="menuitem"]', 'Show more'));
     await eventually(() => expect(item('Workspace 20')).not.toBeNull());
     expect(main.callsTo('workspaces.list')).toHaveLength(2);
   });

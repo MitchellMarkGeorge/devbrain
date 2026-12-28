@@ -45,8 +45,8 @@ import styles from './TableControls.module.css';
  * handles, centred on the table's edges so they stay within it, and the cells' bar: no "+", add
  * bars or table toolbar. The handles' menus still insert, move and delete columns and rows.
  *
- * Deletes tint what they would remove while pointed at (`setTableDanger`), and say what they did
- * in a toast with Undo. Everything they do is one undo step (table-commands.ts).
+ * Deletes tint what they would remove while pointed at (`setTableDanger`). Everything they do is
+ * one undo step (table-commands.ts), and none of it toasts: the change is in front of the caret.
  */
 
 interface Span {
@@ -320,22 +320,6 @@ export function TableControls({ editor, minimal = false }: { editor: Editor; min
   // ---------- what the controls do ----------
 
   const refocus = () => requestAnimationFrame(() => editor.isDestroyed || editor.view.focus());
-
-  const deleted = (title: string) => {
-    const doc = editor.state.doc;
-    toast({
-      title,
-      action: {
-        label: 'Undo',
-        // the editor's own undo key, which takes back the same change
-        keys: '⌘Z',
-        // only while nothing else has changed, so Undo takes back this and nothing more
-        onClick: () => {
-          if (!editor.isDestroyed && editor.state.doc === doc) editor.commands.undo();
-        },
-      },
-    });
-  };
 
   const preview = (danger: { tablePos: number; rect: Rect } | null) =>
     setTableDanger(editor, danger);
@@ -612,7 +596,7 @@ export function TableControls({ editor, minimal = false }: { editor: Editor; min
             }}
             onDelete={() => {
               setTableDanger(editor, null);
-              if (tables.deleteTable(editor, info.pos)) deleted('Table deleted');
+              tables.deleteTable(editor, info.pos);
               refocus();
             }}
             onDeletePreviewChange={(on) => preview(on ? { tablePos: info.pos, rect: whole } : null)}
@@ -651,29 +635,13 @@ export function TableControls({ editor, minimal = false }: { editor: Editor; min
               refocus();
             }}
             onDeleteRows={() => {
-              const count = cellRect.bottom - cellRect.top;
               setTableDanger(editor, null);
               tables.deleteRows(editor, info.pos, cellRect.top, cellRect.bottom - 1);
-              deleted(
-                count === info.rows
-                  ? 'Table deleted'
-                  : count > 1
-                    ? `${count} rows deleted`
-                    : 'Row deleted',
-              );
               refocus();
             }}
             onDeleteColumns={() => {
-              const count = cellRect.right - cellRect.left;
               setTableDanger(editor, null);
               tables.deleteColumns(editor, info.pos, cellRect.left, cellRect.right - 1);
-              deleted(
-                count === info.cols
-                  ? 'Table deleted'
-                  : count > 1
-                    ? `${count} columns deleted`
-                    : 'Column deleted',
-              );
               refocus();
             }}
             onPreviewChange={(kind) =>
@@ -710,7 +678,6 @@ export function TableControls({ editor, minimal = false }: { editor: Editor; min
             info={info}
             anchor={menuInfo.axis === 'column' ? columnHandle : rowHandle}
             act={act}
-            onDeleted={deleted}
             onPreview={(on) =>
               preview(
                 on ? { tablePos: info.pos, rect: menuLine(menuInfo.index, menuInfo.axis) } : null,
@@ -745,7 +712,6 @@ function TableMenuFor({
   info,
   anchor,
   act,
-  onDeleted,
   onPreview,
 }: {
   editor: Editor;
@@ -753,7 +719,6 @@ function TableMenuFor({
   info: tables.TableInfo;
   anchor: RefObject<HTMLButtonElement | null>;
   act: (run: () => void) => () => void;
-  onDeleted: (title: string) => void;
   onPreview: (on: boolean) => void;
 }) {
   const { axis, index } = menu;
@@ -770,7 +735,6 @@ function TableMenuFor({
       : `Row ${info.hasHeader ? index : index + 1}`;
   const first = column ? 0 : info.hasHeader ? 1 : 0;
   const last = (column ? info.cols : info.rows) - 1;
-  const deleteAll = column ? info.cols === 1 : info.rows === 1;
   return (
     <TableMenu
       anchor={anchor}
@@ -829,7 +793,6 @@ function TableMenuFor({
       onDelete={act(() => {
         if (column) tables.deleteColumns(editor, pos, index, index);
         else tables.deleteRows(editor, pos, index, index);
-        onDeleted(deleteAll ? 'Table deleted' : column ? 'Column deleted' : 'Row deleted');
       })}
       onPreviewChange={(kind) => onPreview(kind === 'delete')}
     />

@@ -133,7 +133,7 @@ export function useIntegrationFlows(): IntegrationFlows {
           : integration
             ? `Couldn't reconnect ${name}`
             : `Couldn't connect ${name}`;
-        const tryAgain = { label: 'Try again', onClick: () => void signInTo(provider, options) };
+        const tryAgain = { label: 'Retry', onClick: () => void signInTo(provider, options) };
         if (code === 'integration_scope_missing') {
           // a permission was unticked on Google's page; core stored nothing
           toast({
@@ -208,14 +208,15 @@ export function useIntegrationFlows(): IntegrationFlows {
                 .mutateAsync({ id: integration.id, keepLocalCopies })
                 .then((result) => {
                   const kept = keepLocalCopies ? countsText(result.kept) : null;
-                  toast({
-                    tone: 'success',
-                    title: `${name} disconnected`,
-                    // connecting the account again offers to reattach the kept tasks
-                    description: kept
-                      ? `${kept} kept as local copies. Connect the account again to sync them.`
-                      : integration.accountLabel,
-                  });
+                  // the account's row goes from the page; only what was kept needs saying, and
+                  // that connecting the account again offers to reattach the kept tasks
+                  if (kept) {
+                    toast({
+                      tone: 'success',
+                      title: `${name} disconnected`,
+                      description: `${kept} kept as local copies. Connect the account again to sync them.`,
+                    });
+                  }
                 })
                 .catch((error: unknown) => showError(error, `Couldn't disconnect ${name}`));
             }}
@@ -237,9 +238,12 @@ export function useIntegrationFlows(): IntegrationFlows {
               toast(
                 reattached > 0
                   ? {
-                      tone: 'success',
-                      title: `${tasksText(reattached)} reattached`,
-                      description: failed.length > 0 ? `${left}${why}` : integration.accountLabel,
+                      tone: failed.length > 0 ? 'warning' : 'success',
+                      title: 'Reattached',
+                      description:
+                        failed.length > 0
+                          ? `${tasksText(reattached)}. ${left}${why}`
+                          : tasksText(reattached),
                     }
                   : { tone: 'error', title: "Couldn't reattach the tasks", description: why },
               );
@@ -251,7 +255,7 @@ export function useIntegrationFlows(): IntegrationFlows {
             {...props}
             title={`Reattach ${tasksText(count)}?`}
             description={`They sync from ${vendor} again. Anything changed in them in DevBrain since the disconnect is replaced with ${vendor}'s copy.`}
-            actionLabel="Reattach tasks"
+            actionLabel="Reattach"
             onConfirm={reattach}
           >
             <KeyScope name="dialog" />

@@ -279,7 +279,7 @@ describe("a project row's menu", () => {
       ]),
     );
     await eventually(() =>
-      expect(document.body.textContent).toContain('Undid: Project status changed'),
+      expect(document.body.textContent).toContain('UndoneProject status changed'),
     );
     undo();
     await eventually(() =>
@@ -289,7 +289,7 @@ describe("a project row's menu", () => {
       ]),
     );
     await eventually(() =>
-      expect(document.body.textContent).toContain('Undid: Project due date changed'),
+      expect(document.body.textContent).toContain('UndoneProject due date changed'),
     );
   });
 });

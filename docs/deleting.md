@@ -168,7 +168,7 @@ columns.
   taken away. A failed delete brings the row back, with its error
   toast. The content is inert; the project page's tabs still switch.
 - **Several at once.** Rows select as the other lists' do (a checkbox, X), and the selection bar
-  restores them (Restore) or deletes them for good (Delete permanently, asking once when
+  restores them (Restore) or deletes them for good (Delete forever, asking once when
   `confirmBeforeDeleting` is on). Switching tab clears the selection. Each is one call, below.
 - Core refuses every write to a row in the trash too, not only the inert pages: see "Writes to
   items in the trash" above.
