@@ -399,12 +399,14 @@ export function createMenuActions(deps: MenuActionDeps): MenuActions {
       if (devBrain) await desktop().openFolder(devBrain.path);
     }),
 
-    showLogFile: () => deps.showItemInFolder(deps.logFilePath()),
+    // as the app.showLogFile route does: the file selected in its folder, or the folder when the
+    // file is not there yet, where showItemInFolder alone showed nothing
+    showLogFile: () => void guard('showLogFile', () => desktop().showLogFile())(),
 
     showLicenses: guard('showLicenses', async () => {
       if (!deps.licensesPath || !deps.openPath) return;
       const failure = await deps.openPath(deps.licensesPath);
-      if (failure !== '') throw new Error('The licences file could not be opened');
+      if (failure !== '') throw new Error('The licenses file could not be opened');
     }),
   };
 }

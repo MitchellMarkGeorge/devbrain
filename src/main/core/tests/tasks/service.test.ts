@@ -1188,6 +1188,37 @@ describe('TaskService — updateStatus', () => {
     expect(updated.completedAt!.getTime()).toBeLessThanOrEqual(after.getTime());
   });
 
+  // an Undo of reopening a task
+  it('completes a task at the time given, for putting its status back', () => {
+    const task = tasks.createTask({ title: 'Reopened' });
+    const longAgo = new Date('2026-01-05T10:00:00.000Z');
+
+    const updated = tasks.updateStatus(task.id, TaskStatus.COMPLETED, { completedAt: longAgo });
+
+    expect(updated.completedAt).toEqual(longAgo);
+  });
+
+  it('refuses a completion time with another status, or in the future', () => {
+    const task = tasks.createTask({ title: 'Task' });
+    expect(() =>
+      tasks.updateStatus(task.id, TaskStatus.IN_PROGRESS, { completedAt: new Date(0) }),
+    ).toThrow(InvalidInputError);
+    expect(() =>
+      tasks.updateStatus(task.id, TaskStatus.COMPLETED, {
+        completedAt: new Date(Date.now() + 60_000),
+      }),
+    ).toThrow(InvalidInputError);
+    expect(tasks.getById(task.id).status).toBe(TaskStatus.NOT_STARTED);
+  });
+
+  it('keeps the time a task was completed when it is set to COMPLETED again', () => {
+    const done = tasks.createTask({ title: 'Done long ago', status: TaskStatus.COMPLETED });
+    const longAgo = new Date('2026-01-05T10:00:00.000Z');
+    db.update(tasksTable).set({ completedAt: longAgo }).where(eq(tasksTable.id, done.id)).run();
+
+    expect(tasks.updateStatus(done.id, TaskStatus.COMPLETED).completedAt).toEqual(longAgo);
+  });
+
   it('clears completedAt when transitioning away from COMPLETED', async () => {
     const task = tasks.createTask({
       title: 'Task',
@@ -2257,6 +2288,19 @@ describe('TaskService — clearing fields', () => {
 });
 
 describe('TaskService — updateTasks', () => {
+  it('keeps the time a task already completed was completed, and stamps the others', () => {
+    const done = tasks.createTask({ title: 'Done long ago', status: TaskStatus.COMPLETED });
+    const longAgo = new Date('2026-01-05T10:00:00.000Z');
+    db.update(tasksTable).set({ completedAt: longAgo }).where(eq(tasksTable.id, done.id)).run();
+    const open = tasks.createTask({ title: 'Open' });
+
+    const before = Date.now();
+    tasks.updateTasks([done.id, open.id], { status: TaskStatus.COMPLETED });
+
+    expect(tasks.getById(done.id).completedAt).toEqual(longAgo);
+    expect(tasks.getById(open.id).completedAt!.getTime()).toBeGreaterThanOrEqual(before);
+  });
+
   it('sets each field of the patch on every task, keeping the others', () => {
     const a = tasks.createTask({ title: 'A', dueDate: TOMORROW_DAY, priority: TaskPriority.LOW });
     const b = tasks.createTask({ title: 'B', priority: TaskPriority.MEDIUM });
