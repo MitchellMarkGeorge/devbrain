@@ -8,8 +8,8 @@ build); the stress case at the end was first measured in November.
 **In short.** At a realistic size and at the heaviest a person plausibly reaches, every page paints
 in 30–180 ms, a read costs 0.2–9 ms in main, an edit 1–3 ms, the app does nothing while idle, and
 nothing it holds in memory grows with use. The pass found one real regression, a CSS rule that made
-an ordinary long note take seconds to open, and fixed it with two smaller things
-([What changed](#what-changed)). Two more fixes were built, measured at these sizes, found not to
+an ordinary long note take seconds to open, and fixed it with one smaller thing
+([What changed](#what-changed)). Three more fixes were built, measured at these sizes, found not to
 earn their cost, and taken out again ([Measured and left](#measured-and-left)).
 
 **A change is judged at the realistic and the heavy workspace, not at the stress case.** DevBrain
@@ -143,7 +143,7 @@ Core (`perf:core`), p50, as the branch stands:
 | of which the copy of the database                 | 14–20 ms       | 78–97 ms         |
 | `tasks.list`, a page of 100                       | 1.4–2.5 ms     | 1.5–2.5 ms       |
 | `tasks.tree`, 100 roots (list, a group, Focus)    | 1.8–3.5 ms     | 2.6–5.1 ms       |
-| `tasks.list`, a task's Make subtask of            | 2.6 ms         | 2.0 ms           |
+| `tasks.list`, a task's Make subtask of            | 5.2 ms         | 4.0 ms           |
 | `tasks.listDueBetween`, a week / a month grid     | 0.9 / 2.3 ms   | 1.3 / 3.1 ms     |
 | `tasks.count`, due today / Focus                  | 0.2 / 0.5 ms   | 0.8 / 1.3 ms     |
 | `tasks.get`, `tasks.subtasks`                     | 0.4 ms         | 0.2–0.5 ms       |
@@ -159,7 +159,7 @@ Core (`perf:core`), p50, as the branch stands:
 
 ## What changed
 
-Three changes are on the branch. Each was measured with it and with it alone taken out.
+Two changes are on the branch. Each was measured with it and with it alone taken out.
 
 ### The drag-region rule
 
@@ -202,21 +202,6 @@ calendar only adds to. With six, ten months old (realistic), taking the change o
 noise (under 10 ms a navigation). With twelve, two years old (heavy), it adds 30–45 ms and a
 70–110 ms long task to every navigation: the tasks list 62–93 → 125 ms, Projects 42–52 → 88 ms, a
 task page 90–101 → 133 ms. It is one `useMemo`.
-
-### Top-level tasks and the parent index
-
-A read of top-level tasks only (`excludeSubtasks`) filters on `parent_task_id IS NULL`. Most tasks
-are top-level, but DevBrain never runs `ANALYZE`, and with no statistics SQLite takes that for a
-selective equality: it reads every top-level task through `idx_tasks_parent_task_id` and sorts
-them, where the sort's own index gives the first page in order. `taskFilterClauses` now writes the
-term as `+parent_task_id IS NULL`, which SQLite will not pick an index by.
-
-Nobody would notice it at a person's sizes: the task page's Make subtask of read costs 5.2 → 5.0 ms
-realistic and 4.0 → 2.1 ms heavy (14.7 → 2.8 ms at the stress case's 6,200 top-level tasks). It is
-kept because it is one line, changes no other read's plan (`perf:core --plans`), and takes out a
-plan that gets worse as tasks accumulate. `tests/db/pagination-indexes.test.ts` holds the plan for
-each sort. Gathering statistics instead (`PRAGMA optimize`) was left: it changes every plan at
-once, in each user's database differently.
 
 ## Memory
 
@@ -280,6 +265,14 @@ on purpose; the numbers are here so the question need not be asked again until o
   tables to keep in step for good. The 1.1–1.4 s it removed needs the stress case's 17,000 entries
   and 200 tasks at once. If the heavy bulk edit ever matters, index a bulk update once rather than
   once a task: no schema, and by estimate (not built) the same gain.
+- **Keeping top-level task reads off the parent index.** A read of top-level tasks only
+  (`excludeSubtasks`) filters on `parent_task_id IS NULL`. DevBrain never runs `ANALYZE`, and with
+  no statistics SQLite takes that for a selective equality: it reads every top-level task through
+  `idx_tasks_parent_task_id` and sorts them, where the sort's own index gives the first page in
+  order. Writing the term as `+parent_task_id IS NULL`, which SQLite won't pick an index by, took
+  the task page's Make subtask of read from 5.2 to 5.0 ms realistic and 4.0 to 2.1 ms heavy
+  (14.7 to 2.8 ms at the stress case's 6,200 top-level tasks). One line, but a planner hint for a
+  gain nobody would feel; it is the first thing to try if that read ever shows.
 - **A task row's menus mounted on first use.** A closed `StatusMenu` and `PriorityMenu` are nearly
   half of what a `TaskRow` costs to draw: a fresh screenful of 40 rows takes 91–127 ms with them
   and 51–74 ms mounted on demand, at any size, and the tasks list's first paint 127 against
@@ -424,8 +417,8 @@ flags are temporary sorts of small sets, none worth an index:
 - search orders its matches by rank (`bm25`), which no index can give, and `search.counts` groups by
   type: 3–14 ms, the most a one-letter query.
 
-The one read that didn't was of top-level tasks, by any sort
-([above](#top-level-tasks-and-the-parent-index)). The search index has no index by entity id
+The one read that doesn't is of top-level tasks, by any sort, which sorts them all
+([Measured and left](#measured-and-left)). The search index has no index by entity id
 ([Measured and left](#measured-and-left)).
 
 ## The editor's markdown
