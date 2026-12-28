@@ -17,8 +17,6 @@ export interface ElectronDesktopDeps {
   menu: { getApplicationMenu(): Pick<Menu, 'popup'> | null };
   // where electron-log writes, read when asked
   logFilePath: () => string;
-  // the window's answer to a flush request (runtime/flush.ts); none when nothing asks
-  flushed?: () => void;
 }
 
 /**
@@ -26,7 +24,7 @@ export interface ElectronDesktopDeps {
  * window the call came from), or free-standing when it is null. The app menu pops up in `window`.
  */
 export function createElectronDesktop(
-  { dialog, shell, menu, logFilePath, flushed }: ElectronDesktopDeps,
+  { dialog, shell, menu, logFilePath }: ElectronDesktopDeps,
   window: BrowserWindow | null,
 ): Desktop {
   const showOpen = (options: OpenDialogOptions) =>
@@ -58,7 +56,6 @@ export function createElectronDesktop(
     openFolder,
     showItem,
     showLogFile: () => showItem(logFilePath()),
-    flushed: () => flushed?.(),
     async chooseFiles({ title, filters, multiple = false }) {
       const result = await showOpen({
         title,

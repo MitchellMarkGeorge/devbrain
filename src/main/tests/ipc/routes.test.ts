@@ -114,16 +114,6 @@ describe('app.showFile', () => {
   });
 });
 
-describe('app.flushed', () => {
-  it("passes the window's answer on, without DevBrain", async () => {
-    const desktop = { flushed: vi.fn() };
-    attachRouter(appRouter, { createContext: testContext(null, desktop as unknown as Desktop) });
-
-    expect(await call('app.flushed', undefined, 'mutation')).toMatchObject({ ok: true });
-    expect(desktop.flushed).toHaveBeenCalledOnce();
-  });
-});
-
 describe('workspaces', () => {
   beforeEach(() => attach());
 
