@@ -1588,6 +1588,58 @@ describe('SyncWriter events — copies a disconnect kept, connected again', () =
       linkedEventOriginalStart: OCCURRENCE_2,
     });
   });
+
+  it("drops what was done to a kept copy's occurrences while it was the user's own", async () => {
+    const meeting = event({
+      title: 'Planning',
+      startAt: SERIES_START,
+      endAt: new Date(SERIES_START.getTime() + 3_600_000),
+    });
+    writer.applyEventPage(sourceId, calendarId, page({ events: [meeting] }));
+    const id = eventIdOf(meeting.externalId);
+    disconnectAndConnectAgain();
+    // made weekly, with one meeting changed and one cancelled
+    db.update(calendars).set({ sourceId: null }).where(eq(calendars.id, calendarId)).run();
+    events.updateEvent(id, { recurrenceRule: WEEKLY });
+    events.updateOccurrence({ seriesId: id, originalStartAt: OCCURRENCE_2 }, 'this', {
+      title: 'Changed by me',
+    });
+    events.deleteOccurrence({ seriesId: id, originalStartAt: OCCURRENCE_3 }, 'this');
+    writer.applyCalendarList(sourceId, [CALENDAR]);
+
+    // Google still has the one meeting
+    writer.applyEventPage(sourceId, calendarId, page({ events: [meeting] }));
+
+    expect(await visibleTitles()).toEqual(['Planning']);
+    expect(count(eventsTable)).toBe(1);
+    expect(count(eventExceptions)).toBe(0);
+    expect(eventRow(meeting.externalId)).toMatchObject({ recurrenceRule: null, seriesId: null });
+    expect(searchIds('Changed')).toEqual([]);
+  });
+
+  it("keeps the provider's cancelled occurrence listed before its kept series", () => {
+    const series = seriesItem();
+    writer.applyEventPage(sourceId, calendarId, page({ events: [series] }));
+    const seriesId = eventIdOf(series.externalId);
+    disconnectAndConnectAgain();
+    // cancelled by the user while it was theirs
+    db.insert(eventExceptions).values({ seriesId, originalStartAt: OCCURRENCE_2 }).run();
+
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({ events: [occurrenceOf(series, OCCURRENCE_3, { cancelled: true })] }),
+    );
+    writer.applyEventPage(sourceId, calendarId, page({ events: [series] }));
+
+    expect(
+      db
+        .select({ at: eventExceptions.originalStartAt })
+        .from(eventExceptions)
+        .all()
+        .map((row) => row.at),
+    ).toEqual([OCCURRENCE_3]);
+  });
 });
 
 describe('SyncWriter events — removal', () => {

@@ -891,6 +891,8 @@ class PageWrite {
       linkId: ExternalLinkId;
       fields: EventFields;
       link: LinkSet;
+      // a copy a disconnect kept, synced again by this write
+      reattached: boolean;
     }[] = [];
 
     // 2.
@@ -945,7 +947,13 @@ class PageWrite {
 
       // 2d. remote changed, or a cancelled event came back: written in 4
       const linkSet = { ...linkFields, ...resynced() };
-      changes.push({ eventId, linkId: link.id, fields, link: linkSet });
+      changes.push({
+        eventId,
+        linkId: link.id,
+        fields,
+        link: linkSet,
+        reattached: link.state === LinkState.DETACHED,
+      });
       links.set(item.externalId, { ...link, ...linkSet });
       if (link.state !== LinkState.SYNCED && item.recurrenceRule !== null) {
         arrived.set(item.externalId, eventId);
@@ -966,8 +974,9 @@ class PageWrite {
     const updated: EventRow[] = [];
     const cut: EventRow[] = [];
     const moved: [EventId, EventId][] = [];
-    for (const { eventId, linkId, fields, link } of changes) {
+    for (const { eventId, linkId, fields, link, reattached } of changes) {
       const was = stored.get(eventId)!;
+      if (reattached) this.dropOwnOccurrences(eventId);
       // a series that no longer repeats keeps its occurrences, from the row as it was
       const former =
         was.recurrenceRule !== null && fields.recurrenceRule === null
@@ -1277,6 +1286,36 @@ class PageWrite {
     return externalIds.filter((id) => !discarded.has(id));
   }
 
+  /**
+   * A kept copy that syncs again is the provider's event again, so what the user did to its
+   * occurrences while it was theirs goes: the ones they cancelled, and the rows of the ones they
+   * changed. A changed occurrence this source has already synced (its page came before its
+   * series') stays; one the provider still has and lists later comes in as a new row. The note and
+   * task links name the series and a start, not these rows, so they are kept.
+   */
+  private dropOwnOccurrences(eventId: EventId): void {
+    this.tx.delete(eventExceptions).where(eq(eventExceptions.seriesId, eventId)).run();
+    const own = this.tx
+      .select({ id: events.id })
+      .from(events)
+      .leftJoin(
+        externalLinks,
+        and(
+          eq(externalLinks.eventId, events.id),
+          eq(externalLinks.sourceId, this.sourceId),
+          eq(externalLinks.state, LinkState.SYNCED),
+        ),
+      )
+      .where(and(eq(events.seriesId, eventId), isNull(externalLinks.id)))
+      .all()
+      .map((row) => row.id);
+    if (own.length === 0) return;
+    // a link a disconnect left on the row cascades with it
+    for (const batch of chunks(own)) this.tx.delete(events).where(inArray(events.id, batch)).run();
+    this.search.removeFromIndex(own);
+    this.removed += own.length;
+  }
+
   // records the notes and tasks whose event links a write moved, for `changed`
   private linksMoved(links: LinkChanges): void {
     if (links.noteIds.length > 0) this.changed.add(SyncEntityType.NOTE);
@@ -1418,7 +1457,7 @@ class PageWrite {
 
   /**
    * Records cancelled occurrences against their series: an event_exceptions row when the series
-   * is mirrored, else a parked row its arrival will take in. Ones already recorded are left as
+   * is mirrored, else a parked row its arrival (or its syncing again) will take in. Ones already recorded are left as
    * they are, so a page read twice records nothing new.
    */
   excludeOccurrences(items: ExternalEvent[]): void {
@@ -1426,7 +1465,9 @@ class PageWrite {
     const seriesLinks = this.findLinks(items.map((item) => item.recurringEventExternalId!));
     for (const item of items) {
       const series = seriesLinks.get(item.recurringEventExternalId!);
-      if (series?.eventId) {
+      // a kept copy not listed yet since its account was connected again is still the user's own:
+      // the occurrence is parked, and taken in when the series syncs again (adoptSeries)
+      if (series?.eventId && series.state !== LinkState.DETACHED) {
         const recorded = this.tx
           .insert(eventExceptions)
           .values({ seriesId: series.eventId, originalStartAt: item.originalStartAt! })
