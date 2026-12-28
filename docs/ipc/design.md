@@ -205,9 +205,9 @@ value: '24' }`), or one group (`settings.calendar`), checking the value against 
 - **Saving what is typed before the page goes.** An editor's text is saved a moment after the
   last key (`useAutosave`), so a quit, a closed window or a reload within that moment lost it: the
   quit closed the workspace under the timer, and the others dropped the timer with the page. Main
-  now asks first (`runtime/flush.ts`): it sends the window the `app.flush` event with an id, the
+  now asks first (`runtime/flush.ts`): it sends the window the `app.flush` event, the
   window saves everything waiting (`shared/lib/pending-saves.ts`), waits for those saves to be
-  answered and calls `app.flushed({ id })`. Main waits for that answer, 1.5 seconds at most, before
+  answered and calls `app.flushed`. Main waits for that answer, 1.5 seconds at most, before
   `closeBeforeQuit` closes DevBrain, before a window closes on Windows and Linux (on macOS it is
   only hidden), and before View › Reload loads the page again (its own menu item, not Electron's
   `reload` role). A page that is loading, crashed or silent is not waited for. `Workspace.close`

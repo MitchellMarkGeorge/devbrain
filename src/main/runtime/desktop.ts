@@ -17,8 +17,8 @@ export interface ElectronDesktopDeps {
   menu: { getApplicationMenu(): Pick<Menu, 'popup'> | null };
   // where electron-log writes, read when asked
   logFilePath: () => string;
-  // a window's answer to a flush request (runtime/flush.ts); none when nothing asks
-  flushed?: (id: number) => void;
+  // the window's answer to a flush request (runtime/flush.ts); none when nothing asks
+  flushed?: () => void;
 }
 
 /**
@@ -58,7 +58,7 @@ export function createElectronDesktop(
     openFolder,
     showItem,
     showLogFile: () => showItem(logFilePath()),
-    flushed: (id) => flushed?.(id),
+    flushed: () => flushed?.(),
     async chooseFiles({ title, filters, multiple = false }) {
       const result = await showOpen({
         title,

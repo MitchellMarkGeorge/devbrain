@@ -115,14 +115,12 @@ describe('app.showFile', () => {
 });
 
 describe('app.flushed', () => {
-  it("passes the window's answer on, without DevBrain, and refuses anything but a request's id", async () => {
+  it("passes the window's answer on, without DevBrain", async () => {
     const desktop = { flushed: vi.fn() };
     attachRouter(appRouter, { createContext: testContext(null, desktop as unknown as Desktop) });
 
-    expect(await call('app.flushed', { id: 3 }, 'mutation')).toMatchObject({ ok: true });
-    expect(desktop.flushed).toHaveBeenCalledExactlyOnceWith(3);
-    expect(code(await call('app.flushed', { id: 'x' }, 'mutation'))).toBe('invalid_input');
-    expect(code(await call('app.flushed', { id: 0 }, 'mutation'))).toBe('invalid_input');
+    expect(await call('app.flushed', undefined, 'mutation')).toMatchObject({ ok: true });
+    expect(desktop.flushed).toHaveBeenCalledOnce();
   });
 });
 
