@@ -15,7 +15,8 @@ import { chromium, type Page } from '@playwright/test';
  * - it starts, and its page is served from the app's own scheme, out of the asar;
  * - the page draws in Inter, so the fonts were shipped;
  * - creating a workspace works: the native module loaded from app.asar.unpacked, and the shipped
- *   migrations ran, every one of them.
+ *   migrations ran, every one of them;
+ * - Settings shows the version in package.json.
  *
  * The packaged app can't be driven as the end-to-end tests drive the built one: its fuses refuse
  * `--inspect`, which Playwright's Electron support needs. So this starts the binary itself with
@@ -24,6 +25,9 @@ import { chromium, type Page } from '@playwright/test';
  * AppImage, an installed copy).
  */
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
+const VERSION = (
+  JSON.parse(readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')) as { version: string }
+).version;
 const MIGRATIONS = path.join(REPO_ROOT, 'src/main/db/migrations');
 const START_TIMEOUT_MS = 60_000;
 
@@ -129,6 +133,12 @@ try {
 
   const workspaceId = /#\/app\/(wsp_[^/?]+)/.exec(window.url())?.[1];
   check(workspaceId !== undefined, 'the window is on the workspace');
+  await window.evaluate((id) => {
+    window.location.hash = `#/app/${id}/settings/preferences`;
+  }, workspaceId);
+  await window.getByText(`Version ${VERSION}`, { exact: true }).waitFor();
+  check(true, `Settings shows version ${VERSION}`);
+
   await browser.close();
   // the window's close quits the app on Windows and Linux; macOS keeps it running, so ask
   child.kill('SIGTERM');

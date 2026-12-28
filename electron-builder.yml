@@ -74,16 +74,26 @@ electronFuses:
   enableEmbeddedAsarIntegrityValidation: true
   grantFileProtocolExtraPrivileges: false
 
-# No auto-update, so nothing to publish to yet (docs/releasing.md): without this, electron-builder
-# guesses GitHub releases from the repository, and publishes on CI when it builds a tag
-publish: null
+# Where installed copies look for a newer version (src/main/runtime/updates): this repository's
+# GitHub releases. electron-builder writes the address into the app (resources/app-update.yml) and
+# an index of each platform's files beside the installers (latest.yml, latest-mac.yml,
+# latest-linux.yml; beta*.yml for a pre-release), which the release workflow uploads with them.
+# electron-builder itself never publishes: every build passes --publish never, and
+# .github/workflows/release.yml makes the draft release (docs/releasing.md).
+publish:
+  provider: github
+  owner: MitchellMarkGeorge
+  repo: devbrain
 
 # website/src/lib/releases.ts finds each platform's installer by these names: change both together
 artifactName: ${productName}-${version}-${arch}.${ext}
 
 mac:
   target:
+    # the disk image people download, and the zip an installed copy updates itself from
     - target: dmg
+      arch: [arm64, x64]
+    - target: zip
       arch: [arm64, x64]
   category: public.app-category.productivity
   # Notarization needs the hardened runtime; electron-builder's default entitlements give
@@ -99,8 +109,8 @@ win:
       arch: [x64]
 nsis:
   # One click, for one user, needing no administrator: it shows a progress bar and starts
-  # DevBrain. So it has no pages to draw; its artwork is the app icon (installer, uninstaller and
-  # the progress window's header).
+  # DevBrain, and an update installs the same way without a prompt. So it has no pages to draw;
+  # its artwork is the app icon (installer, uninstaller and the progress window's header).
   oneClick: true
   perMachine: false
   artifactName: ${productName}-Setup-${version}-${arch}.${ext}

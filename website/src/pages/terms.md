@@ -2,7 +2,7 @@
 layout: ../components/LegalPage.astro
 title: Terms of service
 description: 'The terms for using DevBrain, the open-source desktop app, and this website: your work is yours and stays on your computer, and the app comes as it is.'
-updated: November 19, 2026
+updated: December 24, 2026
 ---
 
 > **In short:** DevBrain is provided as it is. Your work is yours and stays on your computer, so
@@ -35,9 +35,13 @@ DevBrain can connect to services run by others, such as Linear and Google Calend
 those services is governed by their own terms and privacy policies, and their availability is up to
 them; a change on their side can stop an integration working.
 
-DevBrain isn't affiliated with, endorsed or sponsored by Linear or Google. Linear, Google and
-Google Calendar are trademarks of their owners and are used here only to name the services DevBrain
-works with.
+DevBrain's installers and updates are published on GitHub, and the app downloads its updates from
+there. GitHub's own terms govern its service, and an update can only arrive while GitHub is
+available.
+
+DevBrain isn't affiliated with, endorsed or sponsored by Linear, Google or GitHub. Linear, Google,
+Google Calendar and GitHub are trademarks of their owners and are used here only to name the
+services DevBrain works with.
 
 ## This website
 
