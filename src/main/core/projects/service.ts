@@ -16,7 +16,7 @@ import {
   UpdateProjectOptions,
 } from './types';
 import { projects } from '@main/db/schema/projects';
-import { eq, exists, inArray, SQL, and, isNull, not, ne, desc, gt, lt } from 'drizzle-orm';
+import { eq, exists, inArray, SQL, sql, and, isNull, not, ne, desc, gt, lt } from 'drizzle-orm';
 import { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { keyset, PageOptions } from '../shared/pagination';
 import { NotArchivedError, NotFoundError } from '../shared/errors';
@@ -118,9 +118,13 @@ export class ProjectService {
     const row = this.db
       .update(projects)
       .set({
-        // if a project is now complete, set a new completedAt timestamp
+        // if a project is now complete, set a new completedAt timestamp (one already complete
+        // keeps the time it was completed)
         // if not, set it to null (this also applies to projects that were once completed and have their status changed)
-        completedAt: newStatus === ProjectStatus.COMPLETED ? new Date() : null,
+        completedAt:
+          newStatus === ProjectStatus.COMPLETED
+            ? sql`coalesce(${projects.completedAt}, ${Date.now()})`
+            : null,
         status: newStatus,
       })
       .where(eq(projects.id, id))
