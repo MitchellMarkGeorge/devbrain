@@ -40,7 +40,8 @@ Other points:
 `src/main` is four layers: `runtime` (Electron: the window, menus, the keychain, logging;
 `index.ts` starts them in order) → `ipc` (the typed router) → `core` (the app's logic, plain Node)
 → `db` (the schema and its migrations). Core never imports `ipc`, `runtime` or Electron, and `ipc`
-never imports `db` or `runtime` (ESLint enforces both).
+never imports `db`, or `runtime` but for the update service its routes call
+(`runtime/updates/service.ts`, which has no Electron in it). ESLint enforces both.
 
 `core` has one folder per area (`tasks`, `notes`, `events`, `sync`, …). What its files hold:
 
@@ -355,6 +356,26 @@ The renderer routes with TanStack Router: file routes in `src/renderer/routes`, 
   slot.
 - When a TanStack upgrade fails `src/renderer/tests/routing/tanstack-behaviour.test.ts`, the
   routing note says which part of the design relied on it.
+
+## Releasing and updates
+
+`docs/releasing.md` is the single description of how a version is numbered, built, signed,
+published and updated to; change it with anything below.
+
+- A release is `npm version` and a pushed tag: `.github/workflows/release.yml` builds every
+  platform, checks each packaged app and drafts the GitHub release, which the owner publishes.
+  Never push a version tag or publish a release without the owner's go-ahead; run the workflow by
+  hand for a dry run.
+- `electron-builder.yml` says what ships. A dependency Vite leaves external
+  (`vite/main.config.ts`) needs its line in `files`, or the packaged app fails to start:
+  `npm run smoke:packaged` (after `npm run compile`) checks the packaged app, as CI does.
+- `artifactName` there is a contract with `website/src/lib/releases.ts`, and the app's id and
+  name (`appId`, `productName`) never change after a release.
+- Installed copies update through `UpdateService` (`src/main/runtime/updates`), over
+  electron-updater and the repository's GitHub releases. A change to when it checks, what it
+  sends or what the user is told updates the privacy policy and the install docs too.
+  `npm run test:update` tests an update end to end on Linux.
+- The icons in `build/` are drawn by `npm run icons`; never add hand-made artwork.
 
 ## Website
 

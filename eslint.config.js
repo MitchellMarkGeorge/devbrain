@@ -273,8 +273,12 @@ export default tseslint.config(
               message: 'A route calls a core service: the IPC layer never queries the database.',
             },
             {
-              group: ['@main/runtime', '@main/runtime/**', '**/runtime/**'],
-              message: 'The IPC layer never imports the runtime, which builds on it.',
+              // the update service is the one runtime module routes call: it has no Electron
+              // in it (its updater is passed in), and lives in runtime because it is the app's
+              // own, not a workspace's
+              regex: '^@main/runtime(?!/updates/service$)|^\\.{1,2}/(.*/)?runtime/',
+              message:
+                'The IPC layer never imports the runtime, which builds on it (but for the update service).',
             },
           ],
         },
