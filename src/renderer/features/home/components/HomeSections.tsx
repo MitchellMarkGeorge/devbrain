@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { Projects } from '@renderer/components/ui/icons';
 import { toDateString } from '@common/dates';
@@ -29,7 +29,7 @@ import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { comingTitle, type HomeSectionChoice, type SetupStep } from '../lib/summary';
 import { useCreateProject } from '@renderer/features/projects/hooks/use-create-project';
 import { HomeTaskList } from './HomeTaskList';
-import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
+import { useOpenUrl } from '@renderer/shared/hooks/use-open-url';
 
 type Section<K> = Extract<NonNullable<HomeSectionChoice>, { kind: K }>;
 
@@ -73,10 +73,7 @@ function MeetingsSection({ section }: { section: Section<'meetings'> }) {
   // through main, which checks the link (docs/security/untrusted-content.md)
   // a meeting link that can't be opened says so, as the sidebar's Join does, rather than doing
   // nothing
-  const { mutate: openUrl } = useMutation({
-    ...trpc.workspace.openUrl.mutationOptions(),
-    onError: useMutationErrorToast("Couldn't open the meeting link"),
-  });
+  const openUrl = useOpenUrl('meeting');
   // time scheduled for tasks is on the day beside the meetings: the section is then the schedule
   const mixed = section.rows.some(({ meeting }) => 'block' in meeting);
   return (
@@ -120,7 +117,7 @@ function MeetingsSection({ section }: { section: Section<'meetings'> }) {
             muted={muted}
             onJoin={
               joinable && meeting.event.meetingUrl
-                ? () => openUrl({ url: meeting.event.meetingUrl! })
+                ? () => openUrl(meeting.event.meetingUrl!)
                 : undefined
             }
             onOpen={() =>

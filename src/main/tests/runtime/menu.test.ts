@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { BrowserWindow, MenuItemConstructorOptions } from 'electron';
 import type { DevBrain } from '@main/core';
-import { NotFoundError } from '@main/core/shared/errors';
+import { NotFoundError, WorkspaceTooNewError } from '@main/core/shared/errors';
 import type { Desktop } from '../../ipc/desktop';
 import {
   buildMenuTemplate,
@@ -351,13 +351,23 @@ describe('createMenuActions', () => {
     expect(deps.send).toHaveBeenCalledOnce();
   });
 
-  it("shows core's message for a core error, a generic one otherwise, and never rejects", async () => {
+  it('shows an error written for the user, a generic line otherwise, and never rejects', async () => {
     const { actions, workspace, dialog, deps } = setup();
+    workspace.sync.syncNow.mockRejectedValueOnce(new WorkspaceTooNewError());
+    await expect(actions.syncNow()).resolves.toBeUndefined();
+    expect(dialog.showMessageBox).toHaveBeenLastCalledWith(
+      WINDOW,
+      expect.objectContaining({
+        detail:
+          'This workspace was last used by a newer version of DevBrain. Update DevBrain to open it.',
+      }),
+    );
+    // a core error whose message names an id is not shown
     workspace.sync.syncNow.mockRejectedValueOnce(new NotFoundError('task_x' as never));
     await expect(actions.syncNow()).resolves.toBeUndefined();
     expect(dialog.showMessageBox).toHaveBeenLastCalledWith(
       WINDOW,
-      expect.objectContaining({ detail: 'No entity found with id: task_x' }),
+      expect.objectContaining({ detail: 'Something went wrong. Try again.' }),
     );
 
     workspace.sync.syncNow.mockRejectedValueOnce(new Error('secret token abc'));

@@ -1,11 +1,5 @@
 import { useCallback, type ReactNode } from 'react';
-import {
-  noop,
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type QueryClient,
-} from '@tanstack/react-query';
+import { noop, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { Copy, Open, Meeting } from '@renderer/components/ui/icons';
 import type { EventId, NoteId, ProjectId, TaskId } from '@common/ids';
 import type { ExternalRef, OriginalStart } from '@common/types';
@@ -20,6 +14,7 @@ import {
   type PillTarget,
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
+import { useOpenUrl } from '../hooks/use-open-url';
 
 // The hover cards of the pills in rows and cards (TaskRow, NoteRow, BoardCard, NoteCard): each
 // loads its item through the route that reads one (`projects.get` and `projects.stats`,
@@ -132,7 +127,7 @@ function EventCard({
   originalStart?: OriginalStart | null;
 }) {
   const instance = useQuery(eventCardQuery(id, originalStart));
-  const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
+  const openUrl = useOpenUrl('meeting');
   if (instance.isError) return <EntityHoverCardPlaceholder title={title} message={GONE} />;
   if (!instance.data) return <EntityHoverCardPlaceholder title={title} />;
   const { event, start, end } = instance.data;
@@ -142,7 +137,7 @@ function EventCard({
       entity={{ type: 'event', ...event, startAt: start, endAt: end }}
       actions={
         meetingUrl && (
-          <Button size="sm" icon={Meeting} onClick={() => openUrl({ url: meetingUrl })}>
+          <Button size="sm" icon={Meeting} onClick={() => openUrl(meetingUrl)}>
             Join
           </Button>
         )
@@ -152,7 +147,7 @@ function EventCard({
 }
 
 function SourceCard({ title, external }: { title: string; external: ExternalRef }) {
-  const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
+  const openUrl = useOpenUrl();
   const provider = providerOf(external);
   const name = provider ? PROVIDER_LABELS[provider] : 'the provider';
   return (
@@ -160,7 +155,7 @@ function SourceCard({ title, external }: { title: string; external: ExternalRef 
       entity={{ type: 'source', title, external }}
       actions={
         <>
-          <Button size="sm" icon={Open} onClick={() => openUrl({ url: external.url })}>
+          <Button size="sm" icon={Open} onClick={() => openUrl(external.url)}>
             Open in {name}
           </Button>
           <Button

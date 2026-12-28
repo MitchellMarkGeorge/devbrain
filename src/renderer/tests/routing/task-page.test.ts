@@ -754,6 +754,14 @@ describe('the task page', () => {
 
     click(document.querySelector('[aria-label="More actions"]'));
     click(await menuItem('Reattach to Linear'));
+    // asked first: reattaching replaces the edits made here, and says which
+    const dialog = () => document.querySelector<HTMLElement>('[role="alertdialog"]');
+    await eventually(() => expect(dialog()?.textContent).toContain('Reattach to Linear?'));
+    expect(dialog()!.textContent).toContain(
+      "Its title, description, status, priority, dates and project are replaced with Linear's",
+    );
+    expect(main.callsTo('tasks.reattach')).toHaveLength(0);
+    click(byText(dialog()!, 'button', 'Reattach'));
     await eventually(() => expect(main.callsTo('tasks.reattach')).toHaveLength(1));
     await eventually(() => expect(description()?.textContent).toBe('From Linear'));
   });

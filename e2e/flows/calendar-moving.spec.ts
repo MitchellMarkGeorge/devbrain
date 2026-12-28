@@ -64,6 +64,8 @@ async function pressAndMove(
   from: { x: number; y: number },
   dx: number,
   dy: number,
+  // what happens while the pointer is held still where it ends, before it is let go
+  held?: () => Promise<void>,
 ): Promise<void> {
   await steadyAt(window, from);
   await window.mouse.move(from.x, from.y);
@@ -73,6 +75,7 @@ async function pressAndMove(
   await frames(window);
   await window.mouse.move(from.x + dx, from.y + dy, { steps: 6 });
   await frames(window);
+  await held?.();
   await window.mouse.up();
 }
 
@@ -399,4 +402,44 @@ test('calendar: move and resize one meeting of a timed repeating event', async (
   await noErrors(window);
   await window.keyboard.press('ControlOrMeta+z');
   await settled(window, 'Standup', same(start));
+});
+
+// The calendar is drawn again at any moment: the clock's minute, a sync, another change. One that
+// came between the pointer's last move and its release lost the drop: the event stayed drawn where
+// it was let go, with no question asked and nothing saved.
+test('calendar: a drop registers though the calendar is drawn again before the release', async ({
+  devbrain,
+}) => {
+  const { app, window } = await devbrain.launch();
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0].setContentSize(1440, 900);
+  });
+  const { week, mon, column } = await openCalendar(window);
+  const ten = (await week.getByText('10 AM', { exact: true }).boundingBox())!;
+  const eleven = (await week.getByText('11 AM', { exact: true }).boundingBox())!;
+  const hour = eleven.y - ten.y;
+  // two events, Monday's and Wednesday's
+  await drag(window, { x: mon.x + 40, y: ten.y + hour * 3.1 }, 0, hour * 0.9);
+  await createWeekly(window, 'Review');
+  const review = await settled(window, 'Review', () => true);
+  await drag(window, { x: mon.x + column * 2 + 40, y: ten.y + hour * 0.6 }, 0, hour * 0.9);
+  await createWeekly(window, 'Standup');
+  const standup = await settled(window, 'Standup', () => true);
+  const middle = (box: Box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+
+  // a change to undo: Monday's, an hour later
+  await drag(window, middle(review), 0, hour);
+  const moved = await choose(window, 'This event', 'Review');
+  await settled(window, 'Review', same(moved));
+
+  // Wednesday's dragged a day later and held there while the undo draws the calendar again
+  await pressAndMove(window, middle(standup), column, 0, async () => {
+    await window.keyboard.press('ControlOrMeta+z');
+    await settled(window, 'Review', same(review));
+  });
+  const scope = scopeDialog(window);
+  await expect(scope).toBeVisible();
+  await scope.getByRole('button', { name: 'Cancel' }).click();
+  await settled(window, 'Standup', same(standup));
+  await noErrors(window);
 });

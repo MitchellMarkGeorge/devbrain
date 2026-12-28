@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import { toDateString } from '@common/dates';
 import { useCallback, useMemo } from 'react';
@@ -19,6 +19,7 @@ import { createFormat, useFormat } from '@renderer/components';
 import { useMutationErrorToast } from '../lib/mutation-errors';
 import { defaultDueDate } from '../lib/task-defaults';
 import { originalStartToDate } from '@common/original-starts';
+import { useOpenUrl } from './use-open-url';
 
 /**
  * The open workspace's editor hosts, for WorkspaceEditorHostProvider (../components): makes each
@@ -34,10 +35,7 @@ import { originalStartToDate } from '@common/original-starts';
 export function useWorkspaceEditorHost(): (options: EditorHostOptions) => EditorHost {
   const queryClient = useQueryClient();
   // a link that can't be opened (main refuses an unsafe one) says so, rather than nothing happening
-  const { mutate: openUrl } = useMutation({
-    ...trpc.workspace.openUrl.mutationOptions(),
-    onError: useMutationErrorToast("Couldn't open the link"),
-  });
+  const openUrl = useOpenUrl();
   const showError = useMutationErrorToast("Couldn't create the task");
   const showNoteError = useMutationErrorToast("Couldn't create the note");
   // the "@" menu's quiet text on the right, in the app's date format
@@ -48,7 +46,7 @@ export function useWorkspaceEditorHost(): (options: EditorHostOptions) => Editor
   const shared = useMemo(
     () => ({
       // core checks the URL again and opens only http and https
-      onOpenUrl: (url: string) => openUrl({ url }),
+      onOpenUrl: openUrl,
       // an occurrence as its pill loaded it (`events.getInstance`), or by its link's start until
       // it has; an event as its pill loaded it (`events.get`): a series on the occurrence it
       // opens on

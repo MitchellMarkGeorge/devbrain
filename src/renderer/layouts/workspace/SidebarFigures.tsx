@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useParams, useRouterState } from '@tanstack/react-router';
 import { DateTime } from 'luxon';
 import { AnimatePresence } from 'motion/react';
@@ -15,10 +15,9 @@ import { meetingsQuery, startOfToday } from '@renderer/features/home/api/queries
 import { meetingsOf, type Meeting } from '@renderer/features/home/lib/summary';
 import { focusCountQuery } from '@renderer/features/tasks/api/queries';
 import { focusSearchSchema, resolveTasksSearch } from '@renderer/features/tasks/api/search';
-import { trpc } from '@renderer/ipc';
-import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { useSettings } from '@renderer/shared/hooks/use-settings';
+import { useOpenUrl } from '@renderer/shared/hooks/use-open-url';
 
 // The figures at the end of the sidebar's pages (docs/design-system/proposals/quiet/sidebar.md):
 // each page that carries one is an item of its own, which reads its figure itself, so a figure that
@@ -110,10 +109,7 @@ export function SidebarMeetingCard() {
   const openEntity = useOpenEntity();
   // through main, which checks the link (docs/security/untrusted-content.md)
   // a meeting link that can't be opened says so, rather than Join doing nothing
-  const { mutate: openUrl } = useMutation({
-    ...trpc.workspace.openUrl.mutationOptions(),
-    onError: useMutationErrorToast("Couldn't open the meeting link"),
-  });
+  const openUrl = useOpenUrl('meeting');
   const now = format.now.getTime();
   const meeting = useMeetingsAhead(format.now).find(
     (m) => m.event.meetingUrl && m.start.getTime() - now <= CARD_BEFORE,
@@ -138,7 +134,7 @@ export function SidebarMeetingCard() {
               originalStart: meeting.event.recurrenceRule ? meeting.originalStart : undefined,
             })
           }
-          onJoin={() => openUrl({ url: meeting.event.meetingUrl! })}
+          onJoin={() => openUrl(meeting.event.meetingUrl!)}
         />
       )}
     </AnimatePresence>

@@ -11,6 +11,7 @@ import { trpc } from '@renderer/ipc';
 import { ipcErrorCode, openFailure } from '@renderer/shared/lib/workspace/errors';
 import { useHistoryPosition } from '@renderer/shared/hooks/use-history-position';
 import styles from '@renderer/features/onboarding/page/Onboarding.module.css';
+import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 
 /**
  * The workspace the URL names couldn't be opened (the /app/$workspaceId route's error): why, by
@@ -24,7 +25,11 @@ export function WorkspaceOpenError({ error }: ErrorComponentProps) {
   // Back to the workspace still open, which is another workspace than the one the URL names
   const { canGoBack } = useHistoryPosition({ acrossWorkspaces: true });
   const { workspaceId } = useParams({ strict: false });
-  const showLogFile = useMutation(trpc.app.showLogFile.mutationOptions());
+  // one that can't be shown says so, rather than the button doing nothing
+  const showLogFile = useMutation({
+    ...trpc.app.showLogFile.mutationOptions(),
+    onError: useMutationErrorToast("Couldn't show the log file"),
+  });
   // the workspace the URL names, read as its open started; none when no such workspace is listed
   const name =
     useQuery({

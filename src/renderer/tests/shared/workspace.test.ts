@@ -74,7 +74,7 @@ describe('openFailure', () => {
     );
     expect(openFailure(new Error('boom'), null)).toEqual({
       title: "This workspace couldn't be opened",
-      description: 'Something went wrong.',
+      description: 'Something went wrong. Try again.',
     });
   });
 });

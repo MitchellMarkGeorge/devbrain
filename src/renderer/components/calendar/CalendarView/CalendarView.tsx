@@ -17,6 +17,8 @@ import FullCalendar, {
   type EventClickInfo,
   type EventDisplayInfo,
   type EventDropInfo,
+  type EventLeaveInfo,
+  type EventReceiveInfo,
   type EventInput,
   type EventResizeDoneInfo,
 } from '@fullcalendar/react';
@@ -257,6 +259,35 @@ export function CalendarView({
       }),
     [onEventChange],
   );
+  // FullCalendar takes a drop within this calendar for one made from another calendar when its
+  // options change between the pointer's last move and the release (it compares the context it
+  // kept from that move with its current one, and every draw of this component changes its
+  // options: the clock's minute, events read again). It then reports the event leaving and one
+  // received, in that order within the one call, and no drop: the event stayed drawn where it was
+  // let go, with nothing saved. No other calendar's events come to this one, so that pair is the
+  // drop, and is handed on as the move it is.
+  const left = useRef<Pick<EventLeaveInfo, 'event' | 'revert'> | null>(null);
+  const handleEventLeave = useCallback((info: EventLeaveInfo) => {
+    left.current = { event: info.event, revert: info.revert };
+  }, []);
+  const handleEventReceive = useCallback(
+    (info: EventReceiveInfo) => {
+      const from = left.current;
+      left.current = null;
+      if (!from) return;
+      onEventChange?.({
+        kind: 'move',
+        event: viewEventOf(info.event),
+        oldEvent: viewEventOf(from.event),
+        // out of where it was received, and back where it left
+        revert: () => {
+          info.revert();
+          from.revert();
+        },
+      });
+    },
+    [onEventChange],
+  );
   const handleEventResize = useCallback(
     (info: EventResizeDoneInfo) =>
       onEventChange?.({
@@ -317,6 +348,8 @@ export function CalendarView({
           eventAllow={onEventChange ? eventAllow : undefined}
           eventDrop={onEventChange ? handleEventDrop : undefined}
           eventResize={onEventChange ? handleEventResize : undefined}
+          eventLeave={onEventChange ? handleEventLeave : undefined}
+          eventReceive={onEventChange ? handleEventReceive : undefined}
           // a task's all-day chip dragged onto the hours is drawn as an hour there
           defaultTimedEventDuration={{ minutes: CALENDAR_DRAG_MINUTES }}
           selectable={onSelect != null}

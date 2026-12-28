@@ -2,7 +2,7 @@ import { SheetGone } from './SheetGone';
 import { LoadError } from '@renderer/shared/components/LoadError';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
   CalendarDate,
@@ -96,6 +96,7 @@ import {
 } from '@renderer/features/calendar/lib/timing';
 import styles from './EventSheet.module.css';
 import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
+import { useOpenUrl } from '@renderer/shared/hooks/use-open-url';
 
 export const RESPONSE_LABELS: Record<EventResponse, string> = {
   [EventResponse.ACCEPTED]: 'Going',
@@ -376,7 +377,7 @@ function EventSheetBody({
   const barColor = resolveColor(event.color) ?? resolveColor(shownCalendar.color, 'green');
   const zone = zoneAbbreviation(shown.start);
   const format = useFormat('minute');
-  const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
+  const openUrl = useOpenUrl();
   const countdown = eventCountdown(
     { startAt: shown.start, endAt: shown.end, allDay: shown.allDay },
     format,
@@ -595,7 +596,7 @@ function EventSheetBody({
                 tone="muted"
                 icon={OpenIn}
                 label={`Open in ${PROVIDER_LABELS[providerOf(event.external) ?? 'google-calendar']}`}
-                onClick={() => openUrl({ url: event.external!.url })}
+                onClick={() => openUrl(event.external!.url)}
               />
             )}
             <PageMenuButton>
@@ -762,9 +763,9 @@ function InlineText({
 }
 
 function JoinButton({ url }: { url: string }) {
-  const openUrl = useMutation(trpc.workspace.openUrl.mutationOptions());
+  const openUrl = useOpenUrl('meeting');
   return (
-    <Button size="sm" icon={Meeting} onClick={() => openUrl.mutate({ url })}>
+    <Button size="sm" icon={Meeting} onClick={() => openUrl(url)}>
       Join
     </Button>
   );

@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type KeyboardEvent, type Ref } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import { isId, type EventId, type TaskId, type TimeBlockId } from '@common/ids';
 import { TaskStatus, type OriginalStart } from '@common/types';
@@ -35,6 +35,7 @@ import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions'
 import { useScheduleTime } from '@renderer/features/tasks/hooks/use-schedule-time';
 import { listedEvent } from '../../api/queries';
 import { scheduleWeekOf } from '../../lib/schedule-time';
+import { useOpenUrl } from '@renderer/shared/hooks/use-open-url';
 
 /**
  * What a card is open on: an event's occurrence as it was clicked, or a task (from its pill or
@@ -204,7 +205,7 @@ function EventCardContent({
       limit: 1,
     }),
   ).data?.items[0];
-  const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
+  const openUrl = useOpenUrl('meeting');
   const actions = useEventActions();
   if (!event) return null;
 
@@ -229,7 +230,7 @@ function EventCardContent({
       ]}
       actions={
         event.meetingUrl && (
-          <Button size="sm" icon={Meeting} onClick={() => openUrl({ url: event.meetingUrl! })}>
+          <Button size="sm" icon={Meeting} onClick={() => openUrl(event.meetingUrl!)}>
             Join
           </Button>
         )

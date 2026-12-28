@@ -13,7 +13,7 @@ import {
 } from '@renderer/components';
 import { trpc } from '@renderer/ipc';
 import { SWATCH_HEX } from '@renderer/shared/lib/workspace/colors';
-import { ipcErrorOf } from '@renderer/shared/lib/workspace/errors';
+import { errorCause } from '@renderer/shared/lib/mutation-errors';
 import { useHistoryPosition } from '@renderer/shared/hooks/use-history-position';
 import styles from './CreateWorkspacePage.module.css';
 
@@ -114,7 +114,7 @@ export function CreateWorkspacePage() {
         </Field>
         {create.error && (
           <p className={styles.error} role="alert">
-            {ipcErrorOf(create.error)?.message ?? "The workspace couldn't be created."}
+            Couldn't create the workspace. {errorCause(create.error)}
           </p>
         )}
         <Button type="submit" variant="primary" size="lg" keys="↵" disabled={pending}>
