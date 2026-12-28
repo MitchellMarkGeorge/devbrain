@@ -156,7 +156,18 @@ const HTML_TAG = /<\/?[a-z][a-z0-9]*(\s[^>]*)?\/?>/i;
 export function descriptionToMarkdown(description: string): string | null {
   // a plain-text description, written through the API, keeps its own line breaks
   const markdown = HTML_TAG.test(description)
-    ? turndown.turndown(description)
+    ? htmlToMarkdown(description)
     : description.replace(/\r\n/g, '\n');
   return markdown.trim() || null;
+}
+
+// Anyone who can put an event on the calendar writes its description, and the converter walks its
+// HTML recursively: a few thousand nested tags overflow the stack. Such a description keeps its
+// text without the tags, so the meeting still syncs.
+function htmlToMarkdown(html: string): string {
+  try {
+    return turndown.turndown(html);
+  } catch {
+    return html.replace(/<[^>]*>/g, '');
+  }
 }

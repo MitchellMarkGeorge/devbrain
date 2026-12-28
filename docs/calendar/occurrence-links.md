@@ -557,7 +557,10 @@ meeting that had a title of its own, as Google does. Fields the edit doesn't giv
 them, a moved meeting's start among them. When the edit gives a timing, each kept override takes the
 series' length from its own start (`lengthFrom`; in days, all-day). "This and following" keeps the
 later ones in the new series by the same rule: a rename keeps them all, under the new series;
-moving the meetings to another time or day drops them.
+moving the meetings to another time or day drops them. That holds for a move by a whole repeat too (a daily
+series a day later, a weekly one a week): every old start is still a start of the new series, but
+of the meeting before, so `followSeries` is told which starts the move left in place (`stays`)
+and keeps only those.
 
 **Links.** The note and task links to a dropped override name its series and original start, so
 they stay (one that named the row moves to its occurrence). After the edit (`followLinks`, as

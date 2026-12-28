@@ -238,6 +238,20 @@ describe('SyncScheduler — start', () => {
     expect(engine.reconciles(calendarSourceId)).toEqual([]);
   });
 
+  // a status UI shows "Syncing…" from this: until it, nothing said a run was under way
+  it('says a run started, once for each, with the source already running', async () => {
+    const started: boolean[] = [];
+    scheduler.onRunStarted(({ sourceId }) =>
+      started.push(scheduler.getStatus().find((s) => s.sourceId === sourceId)!.running),
+    );
+
+    await start();
+    expect(started).toEqual([true]);
+
+    await scheduler.syncNow(linearSourceId);
+    expect(started).toEqual([true, true]);
+  });
+
   it('a source of a disabled integration does not run', async () => {
     service.setEnabled(linearId, false);
     await start();
@@ -336,6 +350,20 @@ describe('SyncScheduler — intervals', () => {
 
     await vi.advanceTimersByTimeAsync(RECONCILE_INTERVAL_MS);
     expect(engine.reconciles().map((call) => call.at)).toEqual([0, 30, 60]);
+  });
+
+  // an NTP correction, or a manual change: every wait was measured from a time now in the future
+  it('goes on syncing on each tick, and on focus, after the system clock is set back', async () => {
+    await start();
+    expect(engine.runs()).toHaveLength(1);
+
+    vi.setSystemTime(new Date(START.getTime() - 120 * MINUTE));
+    await vi.advanceTimersByTimeAsync(2 * MINUTE);
+    await scheduler.trigger('focus');
+    expect(engine.runs()).toHaveLength(2);
+
+    await vi.advanceTimersByTimeAsync(3 * INCREMENTAL_INTERVAL_MS);
+    expect(engine.runs()).toHaveLength(5);
   });
 
   it('a tick while the source is running starts no second run', async () => {
