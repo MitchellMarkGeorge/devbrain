@@ -102,7 +102,8 @@ The download page and changelog read `api.github.com/repos/MitchellMarkGeorge/de
 when the site is **built**, not in the visitor's browser:
 
 - A release's installers are found by the names electron-builder gives them
-  (`artifactName` in `electron-builder.yml`). Renaming them needs a change in `releases.ts`.
+  (`artifactName` in `electron-builder.yml`). Renaming them needs a change in `releases.ts`. The
+  release's other files (what installed copies update from, and the checksums) are not listed.
 - The download page offers the newest release that isn't a pre-release; drafts are never shown.
 - The changelog shows each release's notes as written on GitHub (`docs/releasing.md`), rendered and
   sanitised by GitHub.
@@ -113,10 +114,13 @@ when the site is **built**, not in the visitor's browser:
   on it. Set `GITHUB_TOKEN` (any token that can read the repository) in the build's environment if
   the API's limit of 60 requests an hour per address is hit.
 
-So a new release appears once the site is rebuilt, which is done by hand: after publishing,
-editing or deleting a release, open the Pages project in Cloudflare, then **Deployments**, and
-retry the latest production deployment (**⋯ › Retry deployment**). A push to `main` rebuilds it
-too.
+So a new release appears once the site is rebuilt. Publishing, editing or deleting a release runs
+the **Website** workflow (`.github/workflows/website.yml`), which asks Cloudflare Pages to build
+the site through its deploy hook: in Cloudflare, open the Pages project, then **Settings › Builds ›
+Deploy hooks**, add one for `main`, and save its URL as the repository secret
+`CLOUDFLARE_PAGES_DEPLOY_HOOK`. Without the secret the workflow only warns; rebuild by hand then
+(**Deployments**, **⋯ › Retry deployment** on the latest production one). A push to `main`
+rebuilds it too.
 
 ## Hosting on Cloudflare Pages
 

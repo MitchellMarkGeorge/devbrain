@@ -110,26 +110,85 @@ const LINEAR_API_KEY = process.env.DEV_LINEAR_API_KEY?.trim() || null;
 // tasks, 200 projects, 3,000 notes (a few of them long, one very long), 5,000 events with 30
 // recurring series, and favorites, recents and a filled Trash.
 const SIZE = getOpt('size', 'default');
-if (SIZE !== 'default' && SIZE !== 'large') {
-  console.error(`Unknown --size ${SIZE}: use default or large`);
+if (SIZE !== 'default' && SIZE !== 'large' && SIZE !== 'realistic' && SIZE !== 'heavy') {
+  console.error(`Unknown --size ${SIZE}: use default, realistic, heavy or large`);
   process.exit(1);
 }
 const LARGE = SIZE === 'large';
 
-const REGULAR_TASK_COUNT = LARGE ? 5100 : 150;
-const ONE_OFF_EVENT_COUNT = LARGE ? 4970 : 110;
-const PROJECT_COUNT = LARGE ? 200 : null; // null: one per PROJECT_DEFS entry
-const SERIES_VARIANTS = LARGE ? 5 : 1; // copies of each RECURRING_SERIES, for other teams
-const EVENT_DAYS: [number, number] = LARGE ? [-180, 180] : [-60, 90];
-const TASK_DUE_DAYS: [number, number] = LARGE ? [-180, 180] : [-45, 60];
-const UNDATED_TASK_RATE = LARGE ? 0.15 : 0; // regular tasks with no due date
+// `--size=realistic` and `--size=heavy` are the two workspaces docs/performance.md judges a change
+// by, where `large` is its stress case:
+// - realistic: one developer after about a year. About 700 tasks, most of them done, 15 projects,
+//   about 250 notes of ordinary length, and a year of calendar: six repeating meetings and a
+//   one-off or so a day.
+// - heavy: the most a person plausibly has, after three or four years or with a busy synced
+//   tracker and calendar. About 2,500 tasks, 45 projects, about 900 notes with a few of tens of
+//   kilobytes, twelve repeating meetings and three one-offs a day over two years.
+const BY_SIZE = {
+  default: {
+    tasks: 150,
+    events: 110,
+    projects: null,
+    series: 1,
+    eventDays: [-60, 90],
+    dueDays: [-45, 60],
+    undated: 0,
+    notes: 30,
+    seriesBack: 0,
+  },
+  realistic: {
+    tasks: 500,
+    events: 450,
+    projects: null,
+    series: 1,
+    eventDays: [-300, 60],
+    dueDays: [-330, 45],
+    undated: 0.15,
+    notes: 120,
+    seriesBack: 300,
+  },
+  heavy: {
+    tasks: 1800,
+    events: 2200,
+    projects: 45,
+    series: 2,
+    eventDays: [-700, 90],
+    dueDays: [-900, 60],
+    undated: 0.15,
+    notes: 500,
+    seriesBack: 700,
+  },
+  large: {
+    tasks: 5100,
+    events: 4970,
+    projects: 200,
+    series: 5,
+    eventDays: [-180, 180],
+    dueDays: [-180, 180],
+    undated: 0.15,
+    notes: 1200,
+    seriesBack: 180,
+  },
+} as const;
+const SCALE = BY_SIZE[SIZE];
+// more rows than the default's: sparser links between them, as in the large workspace
+const BIG = SIZE !== 'default';
+
+const REGULAR_TASK_COUNT = SCALE.tasks;
+const ONE_OFF_EVENT_COUNT = SCALE.events;
+const PROJECT_COUNT: number | null = SCALE.projects; // null: one per PROJECT_DEFS entry
+const SERIES_VARIANTS = SCALE.series; // copies of each RECURRING_SERIES, for other teams
+const SERIES_START_DAYS_BACK = SCALE.seriesBack; // how long ago the repeating meetings began
+const EVENT_DAYS = SCALE.eventDays as unknown as [number, number];
+const TASK_DUE_DAYS = SCALE.dueDays as unknown as [number, number];
+const UNDATED_TASK_RATE = SCALE.undated; // regular tasks with no due date
 const PROJECT_NOTES_PER_PROJECT: [number, number] = LARGE ? [1, 3] : [2, 4];
-const FREESTANDING_NOTE_COUNT = LARGE ? 1200 : 30;
-const MEETING_NOTE_RATE = LARGE ? 0.1 : 0.25; // fraction of event instances (one-offs, and the last three weeks' meetings) with a note
-const FOLLOWUP_TASK_EVENT_RATE = LARGE ? 0.05 : 0.2; // fraction of event instances that spawn tasks
+const FREESTANDING_NOTE_COUNT = SCALE.notes;
+const MEETING_NOTE_RATE = BIG ? 0.1 : 0.25; // fraction of event instances (one-offs, and the last three weeks' meetings) with a note
+const FOLLOWUP_TASK_EVENT_RATE = BIG ? 0.05 : 0.2; // fraction of event instances that spawn tasks
 const NOTE_DERIVED_TASK_RATE = 0.25; // fraction of project/freestanding notes that spawn tasks
-const TASK_NOTE_RATE = LARGE ? 0.15 : 0.2; // fraction of top-level tasks that get a "task note"
-const SUBTASK_RATE = LARGE ? 0.3 : 0.35; // fraction of top-level tasks that get subtasks
+const TASK_NOTE_RATE = BIG ? 0.15 : 0.2; // fraction of top-level tasks that get a "task note"
+const SUBTASK_RATE = BIG ? 0.3 : 0.35; // fraction of top-level tasks that get subtasks
 const SCHEDULED_TASK_COUNT = LARGE ? 40 : 14; // open tasks given time on the calendar, this week and next
 const PAST_SCHEDULED_TASK_COUNT = LARGE ? 12 : 4; // completed tasks whose time was last week
 
@@ -764,13 +823,21 @@ function lengthen(content: string, bytes: number): string {
 // In the large workspace, most notes stay short, about one in four runs to a few kilobytes and one
 // in twenty-five to tens of kilobytes. The default workspace keeps its notes as written.
 function sized(content: string): string {
-  if (!LARGE) return content;
-  const bytes = weightedPick<number>([
-    [0, 0.6],
-    [randomInt(1_000, 4_000), 0.25],
-    [randomInt(4_000, 20_000), 0.11],
-    [randomInt(20_000, 60_000), 0.04],
-  ]);
+  if (SIZE === 'default') return content;
+  // the realistic workspace's notes are shorter: one in six a few kilobytes, a few up to 15 KB
+  const bytes =
+    SIZE === 'realistic'
+      ? weightedPick<number>([
+          [0, 0.8],
+          [randomInt(1_000, 4_000), 0.16],
+          [randomInt(4_000, 15_000), 0.04],
+        ])
+      : weightedPick<number>([
+          [0, 0.6],
+          [randomInt(1_000, 4_000), 0.25],
+          [randomInt(4_000, 20_000), 0.11],
+          [randomInt(20_000, 60_000), 0.04],
+        ]);
   return bytes === 0 ? content : lengthen(content, bytes);
 }
 
@@ -861,7 +928,7 @@ async function seedEvents(workspace: Workspace): Promise<Event[]> {
   // each series for several teams, an hour apart, and starts them months back
   for (let variant = 0; variant < SERIES_VARIANTS; variant++)
     for (const series of RECURRING_SERIES) {
-      const anchor = addDays(startOfDay(now), -randomInt(0, 14) - (LARGE ? 180 : 0));
+      const anchor = addDays(startOfDay(now), -randomInt(0, 14) - SERIES_START_DAYS_BACK);
       const startAt = new Date(anchor);
       startAt.setHours(series.hour + (variant % 3), series.minute, 0, 0);
       const endAt = addMinutes(startAt, series.durationMinutes);

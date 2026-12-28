@@ -17,6 +17,7 @@ export function getDefaults(rootPath?: string): SettingsFile {
         timeFormat: '12',
         confirmBeforeArchiving: true,
         confirmBeforeDeleting: true,
+        automaticUpdates: true,
       },
       tasks: {
         defaultSort: 'priority',
