@@ -81,7 +81,7 @@ _Found in feature 16b._
 
 _Found in PR #35._
 
-After a 410, a calendar's full pass removes the synced events it did not list: those whose link's `lastSyncedAt` is older than the pass's start (`PageWrite.sweepCalendar` in `src/main/core/sync/writer.ts`). Cancelled occurrences have no such time, so they are left as recorded, in `event_exceptions` and, for a series not mirrored yet, `external_event_exceptions`. An occurrence cancelled and then restored unchanged while the token was stale stays hidden. One restored with changes comes back as an occurrence row and shows; a parked one for a series that never arrives is invisible. How often Google restores an occurrence unchanged (an undo, the bin, an edit of the whole series) is not confirmed.
+After a 410, a calendar's full pass removes the synced events it did not list: those whose link's `lastSyncedAt` is older than the pass's start (`PageWrite.sweepCalendar` in `src/main/core/sync/writer.ts`). Canceled occurrences have no such time, so they are left as recorded, in `event_exceptions` and, for a series not mirrored yet, `external_event_exceptions`. An occurrence cancelled and then restored unchanged while the token was stale stays hidden. One restored with changes comes back as an occurrence row and shows; a parked one for a series that never arrives is invisible. How often Google restores an occurrence unchanged (an undo, the bin, an edit of the whole series) is not confirmed.
 
 Options:
 
@@ -169,7 +169,7 @@ had deleted on its own.
 
 _Found in the rich text editor (PR #101)._
 
-The editor knows an entity only by its type, id and title, so the pills in a note didn’t show its real state. (The "@" menu does now: each search result carries the entity it found, and `toEditorEntity` in `src/renderer/shared/hooks/use-workspace-editor-host.ts` reads its status and colour from it.)
+The editor knows an entity only by its type, id and title, so the pills in a note didn't show its real state. (The "@" menu does now: each search result carries the entity it found, and `toEditorEntity` in `src/renderer/shared/hooks/use-workspace-editor-host.ts` reads its status and colour from it.)
 
 **Done (milestone 5): `useEditorEntity`** (`src/renderer/shared/hooks/use-editor-entity.ts`), which each page editor's pill calls (`WorkspaceEntityPill`, the `entityPill` that `WorkspaceEditorHostProvider` gives every `RichTextEditor`): a `useQuery` on `tasks.get`, `projects.get`, `notes.get` or `events.get`, one query per pill, which the query invalidator refetches when core reports a change, so the pill draws again when its query settles; an entity known to be gone (it returns null) gets the "missing" style. A batch route (`entities.summaries(ids)`, or a document's `mentions`) can come later if notes with many pills make the per-pill queries noticeable; it would fill those same queries' cache, so the pills would not change.
 

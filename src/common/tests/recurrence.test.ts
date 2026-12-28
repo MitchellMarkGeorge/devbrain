@@ -170,7 +170,7 @@ for (const zone of ZONES) {
       expect(isOccurrenceStart(rule, new Date('2026-11-02T14:00:00.500Z'))).toBe(false);
     });
 
-    it('knows the first occurrence when the rule skips the start’s day', () => {
+    it("knows the first occurrence when the rule skips the start's day", () => {
       process.env.TZ = zone;
       // created on Monday 26 October, repeating on Wednesdays: the first is the 28th
       const rule = seriesRule(toronto, 'RRULE:FREQ=WEEKLY;BYDAY=WE');

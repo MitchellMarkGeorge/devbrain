@@ -80,8 +80,8 @@ async function pressAndMove(
 }
 
 // the question a drag of a repeating event's occurrence asks, by its role and name ("Change
-// “Standup”?")
-const scopeDialog = (window: Page) => window.getByRole('alertdialog', { name: /^Change “.+”\?$/ });
+// "Standup"?")
+const scopeDialog = (window: Page) => window.getByRole('alertdialog', { name: /^Change ".+"\?$/ });
 
 // the first day of the range shown, as the page draws it
 const firstDay = (window: Page) =>
@@ -144,7 +144,7 @@ test('calendar: drag one day of an all-day repeating event, for this event and f
   await expect
     .poll(async () => Math.abs((await chips(window))[0]?.x - (start.x + dx)))
     .toBeLessThan(4);
-  await expect(window.getByText(/Couldn’t/)).toHaveCount(0);
+  await expect(window.getByText(/Couldn't/)).toHaveCount(0);
   // the week after is untouched
   await stepWeek(window, 'Next week');
   await expect.poll(async () => Math.abs((await chips(window))[0]?.x - start.x)).toBeLessThan(4);
@@ -171,7 +171,7 @@ test('calendar: drag one day of an all-day repeating event, for this event and f
   await expect
     .poll(async () => Math.abs((await chips(window))[0]?.x - (start.x + dx)))
     .toBeLessThan(4);
-  await expect(window.getByText(/Couldn’t/)).toHaveCount(0);
+  await expect(window.getByText(/Couldn't/)).toHaveCount(0);
 
   // undo moves the whole series back
   await window.keyboard.press('ControlOrMeta+z');
@@ -288,7 +288,7 @@ async function createWeekly(window: Page, title: string): Promise<void> {
   await expect(dialog).toBeHidden();
 }
 
-const noErrors = (window: Page) => expect(window.getByText(/Couldn’t/)).toHaveCount(0);
+const noErrors = (window: Page) => expect(window.getByText(/Couldn't/)).toHaveCount(0);
 
 test('calendar: resize one day of an all-day repeating event by its end', async ({ devbrain }) => {
   const { app, window } = await devbrain.launch();

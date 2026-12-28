@@ -436,7 +436,7 @@ describe('writing what reads back the same', () => {
     expect(types(parseMarkdown('a\n\\--'))).toEqual(['paragraph']);
   });
 
-  it('escapes an item’s `|` that its bullet would make a table of', () => {
+  it("escapes an item's `|` that its bullet would make a table of", () => {
     // (`- |` is a table's line under its header, the line above)
     expectRoundTrip('- a\n  - \\|\n  - b\n- c');
     expectRoundTrip('- a | b\n  - \\| -');
@@ -525,7 +525,7 @@ describe('writing what reads back the same', () => {
     );
   });
 
-  it('writes a table cell’s line breaks once each, however many saves', () => {
+  it("writes a table cell's line breaks once each, however many saves", () => {
     for (const cell of ['a<br>b', 'a<br><br>b', '<br>a', 'a<br><br><br>b']) {
       const breaks = cell.split('<br>').length - 1;
       const once = normalizeMarkdown(`| h |\n| --- |\n| ${cell} |`);
@@ -560,7 +560,7 @@ describe('writing what reads back the same', () => {
     }
   });
 
-  it('writes a link’s title with quotes in it, and an image’s address with a space', () => {
+  it("writes a link's title with quotes in it, and an image's address with a space", () => {
     for (const text of [
       `[x](https://x.com/a 'say "hi"')`,
       '[x](https://x.com/a "back\\\\slash")',
@@ -697,7 +697,7 @@ describe('keeping markers in an edited block', () => {
     ['a `*` bullet', '* one\n* two\n\nEnd', ['bulletList:*'], '* one\n* twozq\n\nEnd'],
     ['a `+` bullet', '+ one\n+ two\n\nEnd', ['bulletList:+'], '+ one\n+ twozq\n\nEnd'],
     [
-      'a to-do list’s bullet and `[X]`',
+      "a to-do list's bullet and `[X]`",
       '+ [ ] one\n+ [X] two\n\nEnd',
       ['taskList:+', 'taskItem:X'],
       '+ [ ] one\n+ [X] twozq\n\nEnd',
@@ -716,7 +716,7 @@ describe('keeping markers in an edited block', () => {
       'Titlezq\n=====\n\nEnd',
     ],
     ['an underlined section', 'Part\n---\n\nEnd', ['heading:setext:---'], 'Partzq\n---\n\nEnd'],
-    ['a heading’s closing `#`s', '## Part ##\n\nEnd', ['heading:##'], '## Partzq ##\n\nEnd'],
+    ["a heading's closing `#`s", '## Part ##\n\nEnd', ['heading:##'], '## Partzq ##\n\nEnd'],
     [
       'a `~~~` fence',
       '~~~ts\nconst a = 1;\n~~~\n\nEnd',
@@ -785,7 +785,7 @@ describe('keeping markers in an edited block', () => {
     );
   });
 
-  it('gives no marker to what is written the editor’s way', () => {
+  it("gives no marker to what is written the editor's way", () => {
     const own = [
       '- one\n- [x] two',
       '1. one',
@@ -799,7 +799,7 @@ describe('keeping markers in an edited block', () => {
     for (const text of own) expect(markupsOf(text)).toEqual([]);
   });
 
-  it('writes new content, and a document written whole, in the editor’s own spelling', () => {
+  it("writes new content, and a document written whole, in the editor's own spelling", () => {
     // made in the editor, not read: no markers
     const text = '* one\n\nEnd';
     const doc = parseMarkdown(text);
@@ -819,7 +819,7 @@ describe('keeping markers in an edited block', () => {
     expect(hasMarkup(parseMarkdown(editors))).toBe(false);
   });
 
-  it('writes a block in the editor’s spelling where its markers would read differently', () => {
+  it("writes a block in the editor's spelling where its markers would read differently", () => {
     // `_it_s` is no emphasis: the closing `_` is inside a word
     const text = '_it_ s\n\nEnd';
     const doc = parseMarkdown(text);
@@ -1266,7 +1266,7 @@ describe('saving what was read', () => {
     expect(saved).toBe(OTHERS.replace('Setext title\n============', '# New title'));
   });
 
-  it('writes a new block in the editor’s spelling, a blank line either side', () => {
+  it("writes a new block in the editor's spelling, a blank line either side", () => {
     const index = blockTypes(OTHERS).indexOf('heading');
     const doc = parseMarkdown(OTHERS);
     const content = [...(doc.content ?? [])];
@@ -1362,7 +1362,7 @@ describe('saving what was read', () => {
     );
   });
 
-  it('keeps the file’s final newline when its last block changes', () => {
+  it("keeps the file's final newline when its last block changes", () => {
     const text = '__Kept__\n\nLast\n';
     expect(serializeKeepingSource(text, edit(text, 1, paragraph('Changed')))).toBe(
       '__Kept__\n\nChanged\n',
@@ -1575,7 +1575,7 @@ describe('saving what was read', () => {
     );
   });
 
-  it('writes the whole document in its own spelling when it can’t line the text up with it', () => {
+  it("writes the whole document in its own spelling when it can't line the text up with it", () => {
     // a definition inside a quote would go with the quote when it is rewritten
     const quoted = '> [docs]: https://example.com\n\n* A [link][docs]\n\nEnd';
     const doc = edit(quoted, 2, paragraph('Changed'));
@@ -1587,7 +1587,7 @@ describe('saving what was read', () => {
     );
   });
 
-  it('changes nothing else in a text written in the editor’s spelling', () => {
+  it("changes nothing else in a text written in the editor's spelling", () => {
     // as the editor writes it: the same markdown the second time round
     const text = [
       '- Star bullet',
@@ -2039,7 +2039,7 @@ describe('untrusted content', () => {
     'Inline <span class="x">html</span> and <img src=x onerror=alert(1)> stay as text.',
     '',
     '<div align="center">',
-    'Centred',
+    'Centerd',
     '</div>',
     '',
     '![diagram](https://tracker.example/pixel.png "Diagram")',

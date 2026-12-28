@@ -72,7 +72,7 @@ export const Examples: Story = {
         placement="inline"
         icon={Filter}
         title="No tasks match these filters"
-        description="Nothing is cancelled. Clear the filters to see all 7 tasks."
+        description="Nothing is canceled. Clear the filters to see all 7 tasks."
         action={
           <Button size="sm" icon={Close}>
             Clear Filters
@@ -143,7 +143,7 @@ const ILLUSTRATED: {
   {
     name: 'filter',
     title: 'No tasks match these filters',
-    description: 'Nothing is cancelled. Clear the filters to see all 7 tasks.',
+    description: 'Nothing is canceled. Clear the filters to see all 7 tasks.',
     action: 'Clear Filters',
   },
   {
@@ -153,8 +153,8 @@ const ILLUSTRATED: {
   },
   {
     name: 'warning',
-    title: 'Tasks couldn’t be loaded',
-    description: 'Something went wrong reading this workspace’s tasks.',
+    title: "Tasks couldn't be loaded",
+    description: "Something went wrong reading this workspace's tasks.",
     action: 'Retry',
   },
 ];
@@ -216,7 +216,7 @@ export const Kinds: Story = {
       <EmptyState
         placement="inline"
         icon={Failed}
-        title="Tasks couldn’t be loaded"
+        title="Tasks couldn't be loaded"
         description="Something went wrong reading them. Try again."
         action={<Button>Retry</Button>}
       />

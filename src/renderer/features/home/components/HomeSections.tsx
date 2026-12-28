@@ -75,13 +75,13 @@ function MeetingsSection({ section }: { section: Section<'meetings'> }) {
   // nothing
   const { mutate: openUrl } = useMutation({
     ...trpc.workspace.openUrl.mutationOptions(),
-    onError: useMutationErrorToast('Couldn’t open the meeting link'),
+    onError: useMutationErrorToast("Couldn't open the meeting link"),
   });
   // time scheduled for tasks is on the day beside the meetings: the section is then the schedule
   const mixed = section.rows.some(({ meeting }) => 'block' in meeting);
   return (
     <HomeSection
-      title={mixed ? 'Schedule' : 'Meetings'}
+      title={mixed ? 'Schedule' : 'Events'}
       count={section.rows.filter((row) => !row.muted).length + section.more}
       link="Calendar"
       onLinkClick={() => goTo('calendar')}
@@ -89,7 +89,7 @@ function MeetingsSection({ section }: { section: Section<'meetings'> }) {
         section.more > 0
           ? mixed
             ? `${section.more} more today`
-            : `${plural(section.more, 'more meeting')} today`
+            : `${plural(section.more, 'more event')} today`
           : undefined
       }
     >
@@ -243,7 +243,7 @@ const SETUP: Record<SetupStep, { title: string; description: string; action: str
   calendar: {
     title: 'Connect Google Calendar',
     action: 'Connect Google Calendar',
-    description: 'Your meetings show up here, and move to the top just before they start.',
+    description: 'Your events show up here, and move to the top just before they start.',
   },
   linear: {
     title: 'Connect Linear',

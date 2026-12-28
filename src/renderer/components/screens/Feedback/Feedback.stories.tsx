@@ -49,7 +49,9 @@ export const TrashDeleteConfirm: Story = {
       <ConfirmDialog
         defaultOpen
         title="Delete note forever?"
-        description="“Sprint 14 retro” will be removed from the trash for good, along with its links to tasks and events."
+        description={
+          '"Sprint 14 retro" will be removed from the trash for good, along with its links to tasks and events.'
+        }
         irreversible
         actionLabel="Delete note"
       />
@@ -127,8 +129,8 @@ const STACK: ToastOptions[] = [
   },
   {
     tone: 'error',
-    title: 'Couldn’t sync Google Calendar',
-    description: 'Google didn’t respond. Events are as of 8:30 AM.',
+    title: "Couldn't sync Google Calendar",
+    description: "Google didn't respond. Events are as of 8:30 AM.",
     action: { label: 'Retry', onClick: () => undefined },
   },
   {

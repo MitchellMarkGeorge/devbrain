@@ -36,8 +36,8 @@ export function NoteEditor({
     return content.isError ? (
       <LoadError
         placement="inline"
-        title="This note’s text couldn’t be loaded"
-        description="Its file couldn’t be read. The note’s other details are as they were."
+        title="This note's text couldn't be loaded"
+        description="Its file couldn't be read. The note's other details are as they were."
         onRetry={() => void content.refetch()}
         retrying={content.isFetching}
       />
@@ -73,7 +73,7 @@ function NoteEditorLoaded({
     writeSaveToCache(queryClient, noteContentQuery(noteId).queryKey, () => markdown);
     ipc.notes.updateContent
       .mutate({ id: noteId, content: markdown })
-      .catch((error: unknown) => showError(error, 'Couldn’t save the note'));
+      .catch((error: unknown) => showError(error, "Couldn't save the note"));
   });
   return (
     <RichTextEditor

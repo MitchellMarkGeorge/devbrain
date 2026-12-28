@@ -64,7 +64,7 @@ function typeInto(input: HTMLInputElement, value: string) {
 }
 
 describe('the projects page', () => {
-  it('lists the active projects with their progress from the list’s stats', async () => {
+  it("lists the active projects with their progress from the list's stats", async () => {
     const { app, main } = open('/projects');
     await eventually(() => expect(app.text()).toContain('Auth Overhaul'));
     expect(app.text()).not.toContain('Billing Revamp');
@@ -114,7 +114,7 @@ describe('the projects page', () => {
     expect(row.textContent).toContain('Active');
   });
 
-  it('offers Group by only in All’s list', async () => {
+  it("offers Group by only in All's list", async () => {
     const { app } = open('/projects');
     await eventually(() => expect(app.text()).toContain('Auth Overhaul'));
     click(byText(app.container, 'button', 'Display'));
@@ -233,7 +233,7 @@ describe('the projects page', () => {
   });
 });
 
-describe('a project row’s menu', () => {
+describe("a project row's menu", () => {
   it('changes the status and the due date from Status › and Due date ›', async () => {
     const { app, main } = open('/projects');
     await eventually(() => expect(app.text()).toContain('Auth Overhaul'));
@@ -279,7 +279,7 @@ describe('a project row’s menu', () => {
       ]),
     );
     await eventually(() =>
-      expect(document.body.textContent).toContain('Undid: Project status changed'),
+      expect(document.body.textContent).toContain('UndoneProject status changed'),
     );
     undo();
     await eventually(() =>
@@ -289,14 +289,14 @@ describe('a project row’s menu', () => {
       ]),
     );
     await eventually(() =>
-      expect(document.body.textContent).toContain('Undid: Project due date changed'),
+      expect(document.body.textContent).toContain('UndoneProject due date changed'),
     );
   });
 });
 
-describe('a project’s page', () => {
+describe("a project's page", () => {
   it.each([undefined, 'tasks'] as const)(
-    'shows the project’s own skeleton while it is slow to load, for the tab in the URL (%s)',
+    "shows the project's own skeleton while it is slow to load, for the tab in the URL (%s)",
     async (tab) => {
       const { main, app } = open('/projects');
       await eventually(() => expect(app.text()).toContain('Auth Overhaul'));
@@ -339,7 +339,7 @@ describe('a project’s page', () => {
     }
     // no overdue tasks: no Overdue row
     expect(rail().textContent).not.toContain('Overdue');
-    expect(rail().textContent).not.toContain('Colour');
+    expect(rail().textContent).not.toContain('Color');
     expect(rail().textContent).not.toContain('PKCE design notes');
   });
 
@@ -363,7 +363,7 @@ describe('a project’s page', () => {
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects/${auth.id}?tab=tasks`));
   });
 
-  it('puts a subtask in progress in Up next, with its parent’s pill', async () => {
+  it("puts a subtask in progress in Up next, with its parent's pill", async () => {
     const tasks = store();
     tasks.tasks.push(
       fakeTask('tsk_rotate', 'Rotate the signing keys', {
@@ -387,7 +387,7 @@ describe('a project’s page', () => {
     expect(row()!.textContent).toContain('Audit token storage');
   });
 
-  it('counts every open task in Up next’s heading, past the page it reads', async () => {
+  it("counts every open task in Up next's heading, past the page it reads", async () => {
     const tasks = store();
     for (let i = 0; i < 25; i++) {
       tasks.tasks.push(fakeTask(`tsk_more${i}`, `More work ${i}`, { projectId: auth.id }));
@@ -433,7 +433,7 @@ describe('a project’s page', () => {
     expect(titles).not.toContain('Notes');
   });
 
-  it('adds its dates from the rail’s offer, in one range picker saved on Apply', async () => {
+  it("adds its dates from the rail's offer, in one range picker saved on Apply", async () => {
     const { app, main } = open(`/projects/${auth.id}`);
     const rail = () => app.container.querySelector('[aria-label="Project details"]')!;
     await eventually(() => expect(rail().textContent).toContain('33%'));
@@ -478,12 +478,12 @@ describe('a project’s page', () => {
     });
   });
 
-  it('shows not-found for a project that doesn’t exist', async () => {
+  it("shows not-found for a project that doesn't exist", async () => {
     const { app } = open('/projects/prj_gone');
-    await eventually(() => expect(app.text()).toContain('There’s nothing here'));
+    await eventually(() => expect(app.text()).toContain("There's nothing here"));
   });
 
-  it('says where a synced project comes from, in the rail’s second card', async () => {
+  it("says where a synced project comes from, in the rail's second card", async () => {
     const tasks = store();
     tasks.projects.push(
       fakeProject('prj_linear', 'API Gateway v2', {
@@ -511,7 +511,7 @@ describe('a project’s page', () => {
     );
   });
 
-  it('draws a synced project’s status and dates in its pill rows as pills that do nothing', async () => {
+  it("draws a synced project's status and dates in its pill rows as pills that do nothing", async () => {
     const tasks = store();
     tasks.projects.push(
       fakeProject('prj_rows', 'API Gateway v2', {
@@ -542,7 +542,7 @@ describe('a project’s page', () => {
     }
   });
 
-  it('draws the rail as the task page’s: a Properties card of unnamed values, and a card for its source', async () => {
+  it("draws the rail as the task page's: a Properties card of unnamed values, and a card for its source", async () => {
     const tasks = store();
     tasks.projects.push(
       fakeProject('prj_card', 'API Gateway v2', {
@@ -601,7 +601,7 @@ describe('a project’s page', () => {
     });
   });
 
-  it('opens a status’s tasks from its row in the rail’s progress, completed ones too', async () => {
+  it("opens a status's tasks from its row in the rail's progress, completed ones too", async () => {
     const { app } = open(`/projects/${auth.id}`);
     const rail = () => app.container.querySelector('[aria-label="Project details"]')!;
     await eventually(() => expect(byText(rail(), 'button', '1 completed')).not.toBeNull());
@@ -627,7 +627,7 @@ describe('a project’s page', () => {
     expect(rail().textContent).not.toContain('in progress');
   });
 
-  it('opens the overdue tasks from the rail’s Overdue row, in the list view', async () => {
+  it("opens the overdue tasks from the rail's Overdue row, in the list view", async () => {
     const today = todayString();
     const tasks = store();
     tasks.tasks.push(
@@ -695,7 +695,7 @@ describe('a project’s page', () => {
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/projects`));
   });
 
-  it('lists only the project’s tasks on its Tasks tab, with no project filter', async () => {
+  it("lists only the project's tasks on its Tasks tab, with no project filter", async () => {
     const { app } = open(`/projects/${auth.id}?tab=tasks&status=all`);
     await eventually(() => expect(app.text()).toContain('Audit token storage'));
     expect(app.text()).toContain('Draft ADR');
@@ -769,7 +769,7 @@ describe('the project pill on a task row', () => {
     expect(row()!.textContent).toContain('Auth Overhaul');
   });
 
-  it('is left off on the project’s own Tasks tab', async () => {
+  it("is left off on the project's own Tasks tab", async () => {
     open(`/projects/${auth.id}?tab=tasks`, withPill());
     await eventually(() => expect(row()).not.toBeNull());
     expect(row()!.textContent).not.toContain('Auth Overhaul');

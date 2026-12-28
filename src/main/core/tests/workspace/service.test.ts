@@ -175,7 +175,7 @@ describe('WorkspaceService — create', () => {
     vi.mocked(Workspace.create).mockResolvedValue(fakeWorkspace as never);
 
     const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await service.create({ name: 'Coloured', color: '#aabbcc' });
+    await service.create({ name: 'Colored', color: '#aabbcc' });
 
     expect(service.listAll().items[0].color).toBe('#aabbcc');
   });
@@ -396,7 +396,7 @@ describe('WorkspaceService — update', () => {
     expect(registeredWhenSent).toEqual(updated);
   });
 
-  it('updates the open workspace’s info when it is the one changed', async () => {
+  it("updates the open workspace's info when it is the one changed", async () => {
     const { service, infos } = setup();
     const open = { info: { ...infos[0] }, sync: { start: vi.fn() }, startIndexes: vi.fn() };
     await setOpenWorkspace(service, open);
@@ -407,7 +407,7 @@ describe('WorkspaceService — update', () => {
     expect(open.info).toMatchObject({ id: infos[0].id, name: 'Renamed', color: '#fe9a00' });
   });
 
-  it('leaves the open workspace’s info alone when another one is changed', async () => {
+  it("leaves the open workspace's info alone when another one is changed", async () => {
     const { service, infos } = setup();
     const open = { info: { ...infos[0] }, sync: { start: vi.fn() }, startIndexes: vi.fn() };
     await setOpenWorkspace(service, open);
@@ -435,7 +435,7 @@ describe('WorkspaceService — update', () => {
   it.each([
     ['an empty name', { name: '' }],
     ['a blank name', { name: '   ' }],
-    ['a colour that is not #rrggbb', { color: 'red' }],
+    ['a color that is not #rrggbb', { color: 'red' }],
     ['a short hex colour', { color: '#fff' }],
     ['a colour with alpha', { color: '#fb2c36ff' }],
   ])('refuses %s, changing nothing', async (_label, options) => {

@@ -4,7 +4,7 @@ import { createWorkspace, goTo } from '../support/ui';
 // An event's changes in its sheet are saved by Save alone (docs/renderer/routing.md, "Sheets").
 // Back is checked here, in the real app: memory history, which the routing tests run over, asks no
 // blocker about it.
-test('calendar: an event’s changes wait for Save, on the grid too, and Back asks before losing them', async ({
+test("calendar: an event's changes wait for Save, on the grid too, and Back asks before losing them", async ({
   devbrain,
 }) => {
   const { app, window } = await devbrain.launch();

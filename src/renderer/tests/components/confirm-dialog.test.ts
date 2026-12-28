@@ -52,11 +52,12 @@ const enter = (target: Element) =>
   });
 
 describe('ConfirmDialog', () => {
-  it('draws a primary action with ↵, focused, and Enter on the dialog confirms it', async () => {
+  it('focuses a primary action, with Enter as its key and no hint drawn, and Enter on the dialog confirms it', async () => {
     const onConfirm = vi.fn();
     await open('primary', onConfirm);
     const action = button('Restore');
-    expect(action.textContent).toContain('↵');
+    expect(action.textContent).toBe('Restore');
+    expect(action.getAttribute('aria-keyshortcuts')).toBe('Enter');
     expect(document.activeElement).toBe(action);
     // on the focused action itself: pressed once, as the app's key handling may swallow the
     // button's own Enter

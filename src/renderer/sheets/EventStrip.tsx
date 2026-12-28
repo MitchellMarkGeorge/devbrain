@@ -40,7 +40,7 @@ export function EventStrip({ eventRef }: EventStripProps) {
         <span className={styles.title}>{event.title}</span>
         <span className={styles.meta}>
           {cancelled ? (
-            <span className={styles.lead}>{notInSeries ? 'Unscheduled' : 'Cancelled'}</span>
+            <span className={styles.lead}>{notInSeries ? 'Unscheduled' : 'Canceled'}</span>
           ) : (
             <span className={cn(styles.lead, countdown.tone === 'soon' && styles.soon)}>
               {countdown.text}

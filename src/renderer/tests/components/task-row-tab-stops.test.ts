@@ -74,7 +74,7 @@ describe('TaskRow Tab stops', () => {
     expect(tabStops()).toEqual([container.querySelector('[role="row"]')]);
   });
 
-  it('are the row alone with the pills’ hover cards around them', () => {
+  it("are the row alone with the pills' hover cards around them", () => {
     act(() =>
       root.render(
         createElement(

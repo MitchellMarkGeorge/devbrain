@@ -93,7 +93,7 @@ export function exportToastText(
     title: `Exported ${plural(result.result.count, 'note')}`,
     description:
       left > 0
-        ? `Saved to ${name}. ${plural(left, 'note')} couldn’t be read and ${left === 1 ? 'was' : 'were'} left out.`
+        ? `Saved to ${name}. ${plural(left, 'note')} couldn't be read and ${left === 1 ? 'was' : 'were'} left out.`
         : `Saved to ${name}.`,
   };
 }
@@ -186,7 +186,7 @@ export function useTransfers(): Transfers {
     try {
       return (await mutateAsync(work)) as T;
     } catch (error) {
-      showError(error, `Couldn’t ${what}`);
+      showError(error, `Couldn't ${what}`);
       return null;
     }
   };
@@ -219,7 +219,7 @@ export function useTransfers(): Transfers {
         onClick: () =>
           ipc.app.showFile
             .mutate({ path })
-            .catch((error: unknown) => showError(error, 'Couldn’t show the export')),
+            .catch((error: unknown) => showError(error, "Couldn't show the export")),
       },
     });
 

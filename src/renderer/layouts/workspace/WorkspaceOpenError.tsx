@@ -68,7 +68,7 @@ export function WorkspaceOpenError({ error }: ErrorComponentProps) {
         ) : (
           code !== 'not_found' && (
             <Button icon={Reload} variant="ghost" onClick={() => router.invalidate()}>
-              Try again
+              Retry
             </Button>
           )
         )}

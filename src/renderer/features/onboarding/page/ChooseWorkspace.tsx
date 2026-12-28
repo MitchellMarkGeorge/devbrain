@@ -45,7 +45,7 @@ export function ChooseWorkspace() {
       <div className={styles.column} aria-busy={(data === undefined && !isError) || undefined}>
         {data === undefined && isError && (
           <LoadError
-            title="Your workspaces couldn’t be loaded"
+            title="Your workspaces couldn't be loaded"
             description="Something went wrong reading your DevBrain folder."
             onRetry={() => void refetch()}
             retrying={isFetching}

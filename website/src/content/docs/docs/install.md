@@ -52,7 +52,7 @@ DevBrain keeps itself up to date. It looks for a new version when it opens and e
 downloads it, and tells you when it's ready. **Restart** installs it; so does the next time you
 quit. Your workspaces are kept, and updated for the new version when they open.
 
-- To look now, choose **Check for updates** in [Settings › Preferences](/docs/settings/#preferences).
+- To look now, choose **Check for updates** in [Settings › General](/docs/settings/#general-1), under All workspaces.
 - To stop DevBrain looking by itself, turn off **Update automatically** there.
 
 You can always install a new version by hand, over the old one, from the

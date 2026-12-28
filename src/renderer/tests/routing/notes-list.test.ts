@@ -105,7 +105,7 @@ describe('the notes list', () => {
     expect(app.text()).toContain('Task notes');
   });
 
-  it('has no views: New note at the header’s start, Filter and Display at its end', async () => {
+  it("has no views: New note at the header's start, Filter and Display at its end", async () => {
     const { main, app } = notesPage();
     await eventually(() => expect(row('Launch plan')).toBeDefined());
     expect(app.container.querySelector('[aria-label="View"]')).toBeNull();
@@ -170,7 +170,7 @@ describe('the notes list', () => {
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes`));
   });
 
-  it('asks core for the notes edited in the URL’s days', async () => {
+  it("asks core for the notes edited in the URL's days", async () => {
     const { main } = notesPage('?edited=older');
     await eventually(() => expect(main.callsTo('notes.list').length).toBeGreaterThan(0));
     const { filter } = main.callsTo('notes.list').at(-1)!.input as {
@@ -228,7 +228,7 @@ describe('the notes list', () => {
     await eventually(() => expect(app.path()).toBe(`/app/${WORK}/notes/nte_pkce`));
   });
 
-  it('opens a card’s menu on a right-click', async () => {
+  it("opens a card's menu on a right-click", async () => {
     const { main } = notesPage('?view=card');
     const selector = '[role="grid"] [data-note-id="nte_plan"]';
     await eventually(() => expect(document.querySelector(selector)).not.toBeNull());
@@ -402,7 +402,7 @@ describe('selecting notes', () => {
     await eventually(() => expect(bar()).toBeNull());
   });
 
-  it('moves the selection to a project from the bar’s Move, which M opens', async () => {
+  it("moves the selection to a project from the bar's Move, which M opens", async () => {
     const { main } = notesPage();
     await eventually(() => expect(row('Launch plan')).toBeDefined());
     click(check('Launch plan'));
@@ -459,7 +459,7 @@ describe('selecting notes', () => {
 });
 
 describe('a new note', () => {
-  it('is created by the empty page’s New note, and opens with its title focused', async () => {
+  it("is created by the empty page's New note, and opens with its title focused", async () => {
     const { main, app } = notesPage('', []);
     await eventually(() => expect(app.text()).toContain('No notes yet'));
     const empty = app.container.querySelector('[data-testid="page"]')!;
@@ -480,7 +480,7 @@ describe('a new note', () => {
     expect(main.callsTo('notes.create')).toHaveLength(1);
   });
 
-  it('is created from the title bar’s New menu', async () => {
+  it("is created from the title bar's New menu", async () => {
     const main = new FakeMain([workspace(WORK, 'Work')], WORK);
     const app = startApp(main, { url: `/app/${WORK}/home` });
     await eventually(() => expect(app.text()).toContain('Work recents.list'));

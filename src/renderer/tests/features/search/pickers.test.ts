@@ -175,7 +175,7 @@ describe('Make subtask of ›', () => {
       taskRow(SELF, 'This parent'),
       taskRow('tsk_sub', 'Subtask parent', { parentTaskId: 'tsk_far' }),
       taskRow('tsk_done', 'Done parent', { status: TaskStatus.COMPLETED }),
-      taskRow('tsk_cancelled', 'Cancelled parent', { status: TaskStatus.CANCELLED }),
+      taskRow('tsk_cancelled', 'Canceled parent', { status: TaskStatus.CANCELLED }),
       taskRow('tsk_synced', 'Synced parent', { external: synced }),
     );
     open();
@@ -184,7 +184,7 @@ describe('Make subtask of ›', () => {
     await eventually(() => expect(items()).toEqual(['Far away parent']));
   });
 
-  it('draws markup in a title that is not search’s as text', async () => {
+  it("draws markup in a title that is not search's as text", async () => {
     main.searchResults = [
       found('task', taskRow('tsk_1', '<img src=x> bold'), '&lt;img src=x&gt; <b>bold</b>'),
       found('task', taskRow('tsk_2', 'raw'), '<img src=x onerror=alert(1)> <b>raw</b>'),
@@ -224,7 +224,7 @@ describe('Make subtask of ›', () => {
   });
 });
 
-describe('Link to › (a task’s)', () => {
+describe("Link to › (a task's)", () => {
   it('draws a searched event as a loaded one, with its date, at any date', async () => {
     answer('events.listMeetings', []);
     answer('notes.list', { items: [], nextCursor: null });
@@ -372,7 +372,7 @@ describe('Link to › meetings', () => {
     });
   });
 
-  it('lists the same meetings in a note’s Link', async () => {
+  it("lists the same meetings in a note's Link", async () => {
     answer('events.listMeetings', LISTED);
     answer('tasks.list', { items: [], nextCursor: null });
     const onPick = vi.fn();
@@ -433,7 +433,7 @@ describe('Link to › meetings', () => {
     await eventually(() => expect(items()).toEqual([`Weekly standup${day(at(-63))}`]));
   });
 
-  it('leaves the meetings and tasks that have a note out of a note’s Link', async () => {
+  it("leaves the meetings and tasks that have a note out of a note's Link", async () => {
     // core leaves out the meetings with a note: today's, the moved one, and the one-off
     const free = [meeting(-7), meeting(21)];
     answer('events.listMeetings', [{ event: series, meetings: free }]);
@@ -512,7 +512,7 @@ describe('Link to › meetings', () => {
     await eventually(() => expect(items()).toEqual([`Weekly standup${day(at(-63))}`]));
   });
 
-  it('hides no meeting with a note from a task’s Link to', async () => {
+  it("hides no meeting with a note from a task's Link to", async () => {
     renderPicker();
     main.searchResults = [foundSeries()];
     await type('Search events and notes', 'weekly');
@@ -526,7 +526,7 @@ describe('Link to › meetings', () => {
   });
 });
 
-describe('Link existing task › (a note’s)', () => {
+describe("Link existing task › (a note's)", () => {
   it('asks for tasks linked to nothing, and leaves out closed ones and local subtasks, and keeps a synced subtask', async () => {
     answer('tasks.list', {
       items: [

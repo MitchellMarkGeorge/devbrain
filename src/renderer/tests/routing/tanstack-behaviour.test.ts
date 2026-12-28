@@ -70,7 +70,7 @@ function mount(routeTree: AnyRoute, url = '/') {
 }
 
 describe('@tanstack/react-router, as the app relies on it', () => {
-  it('navigate() resolves once the target’s loaders are done and its page is rendered', async () => {
+  it("navigate() resolves once the target's loaders are done and its page is rendered", async () => {
     const slow = deferred();
     const rootRoute = createRootRoute({ component: Outlet });
     const tree = rootRoute.addChildren([
@@ -313,7 +313,7 @@ describe('@tanstack/react-router, as the app relies on it', () => {
     await vi.waitFor(() => expect(b.container.textContent).toBe('page'));
   });
 
-  it('with pendingMs 0, shows a new match’s pendingComponent even when its load is instant; with more, not', async () => {
+  it("with pendingMs 0, shows a new match's pendingComponent even when its load is instant; with more, not", async () => {
     const tree = (pendingMs: number, seen: string[]) => {
       const rootRoute = createRootRoute({ component: Outlet });
       const Pending = () => {

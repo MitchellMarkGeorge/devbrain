@@ -8,7 +8,7 @@ import { queryClient } from '@renderer/ipc';
 
 afterEach(() => queryClient.clear());
 
-describe('the app’s query client', () => {
+describe("the app's query client", () => {
   it('does not retry a read that failed', async () => {
     let reads = 0;
     const observer = new QueryObserver(queryClient, {

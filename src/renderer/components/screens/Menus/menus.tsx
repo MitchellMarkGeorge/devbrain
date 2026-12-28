@@ -301,7 +301,7 @@ export function DetailMenu({ page, ...props }: ContentProps & { page: DetailPage
         <>
           <DropdownMenuItem icon={Add}>New task</DropdownMenuItem>
           <DropdownMenuItem icon={NewNote}>New note</DropdownMenuItem>
-          <Submenu icon={Circle} label="Change colour">
+          <Submenu icon={Circle} label="Change color">
             {PROJECTS.map((project) => (
               <DropdownMenuItem key={project.id} icon={<ProjectGlyph color={project.color} />}>
                 {project.color[0].toUpperCase() + project.color.slice(1)}

@@ -139,7 +139,7 @@ export const AllDay: Story = {
   render: () => (
     <div style={{ display: 'grid', gap: 8, width: 360 }}>
       <AllDayEvent title="AWS Incubator Course" color="amber" />
-      <AllDayEvent title="Holiday (Google calendar colour)" color="#039be5" />
+      <AllDayEvent title="Holiday (Google calendar color)" color="#039be5" />
       <AllDayEvent title="Out of office" kind="out-of-office" style={{ width: 116 }} />
     </div>
   ),
@@ -170,7 +170,7 @@ export const AllDayLight: Story = {
   render: () => (
     <div style={{ display: 'grid', gap: 8, width: 360 }}>
       <AllDayEvent title="AWS Incubator Course" color="amber" />
-      <AllDayEvent title="Holiday (Google calendar colour)" color="#039be5" />
+      <AllDayEvent title="Holiday (Google calendar color)" color="#039be5" />
       <AllDayEvent title="Write PKCE migration guide" kind="task" />
       <AllDayEvent title="Review token rotation RFC" kind="task" status={TaskStatus.COMPLETED} />
     </div>

@@ -281,7 +281,7 @@ export function summarizeHome(
     isNew,
     summary: isNew
       ? [
-          'This is your Home. As you add tasks, notes and meetings, the ones that matter most right now show up here.',
+          'This is your Home. As you add tasks, notes and events, the ones that matter most right now show up here.',
         ]
       : summarize({ data, format, todays, upcoming, tomorrows, due, overdue, section }),
     section,
@@ -402,13 +402,13 @@ function summarize({
           : ` starts at ${format.formatTime(next.start)}.`,
   ];
   const nextTomorrow = tomorrows[0]
-    ? ` Your next meeting is tomorrow at ${format.formatTime(tomorrows[0].start)}.`
+    ? ` Your next event is tomorrow at ${format.formatTime(tomorrows[0].start)}.`
     : '';
 
   if (!data.hasTasks) {
     if (meeting) {
       sentences.push(meeting);
-      sentences.push(['You don’t have any tasks yet; add one in the box above.']);
+      sentences.push(["You don't have any tasks yet; add one in the box above."]);
     } else {
       const connected = (provider: Provider) =>
         data.integrations.some((i) => i.provider === provider);
@@ -424,19 +424,19 @@ function summarize({
     }
   } else if (due + overdue === 0) {
     if (meeting) {
-      sentences.push([{ text: 'Nothing’s due today', tone: 'onTrack' }, '.']);
+      sentences.push([{ text: "Nothing's due today", tone: 'onTrack' }, '.']);
       sentences.push(meeting);
     } else {
       sentences.push([
         { text: 'Your day is clear', tone: 'onTrack' },
-        `: nothing due and ${todays.length > 0 ? 'no more meetings' : 'no meetings'}.${nextTomorrow}`,
+        `: nothing due and ${todays.length > 0 ? 'no more events' : 'no events'}.${nextTomorrow}`,
       ]);
     }
   } else {
     if (meeting) sentences.push(meeting);
     // what is due today, then every overdue task, counted apart
     const count: SummaryPart[] =
-      due > 0 ? ['You have ', strong(plural(due, 'task')), ' due today'] : ['Nothing’s due today'];
+      due > 0 ? ['You have ', strong(plural(due, 'task')), ' due today'] : ["Nothing's due today"];
     if (overdue > 0) {
       count.push(due > 0 ? ', and ' : ', but ', {
         text: `${plural(overdue, 'task')} ${overdue === 1 ? 'is' : 'are'} overdue`,
@@ -445,8 +445,8 @@ function summarize({
     }
     count.push('.');
     sentences.push(count);
-    if (todays.length === 0) sentences.push(['There are no meetings today.']);
-    else if (!meeting) sentences.push(['No more meetings today.']);
+    if (todays.length === 0) sentences.push(['There are no events today.']);
+    else if (!meeting) sentences.push(['No more events today.']);
   }
 
   // the sentences, one space apart, with neighbouring strings merged

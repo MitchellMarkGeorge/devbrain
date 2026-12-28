@@ -138,7 +138,7 @@ export class ConnectInProgressError extends CoreError {
 export class ConnectCancelledError extends CoreError {
   readonly code = 'cancelled';
   constructor() {
-    super('The sign-in was cancelled');
+    super('The sign-in was canceled');
     this.name = 'ConnectCancelledError';
   }
 }

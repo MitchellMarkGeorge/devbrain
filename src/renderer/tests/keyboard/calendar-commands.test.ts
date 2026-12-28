@@ -100,7 +100,7 @@ describe('the calendar keys', () => {
     expect(app.step).not.toHaveBeenCalled();
   });
 
-  it('don’t fire while typing in a field or the editor', () => {
+  it("don't fire while typing in a field or the editor", () => {
     const app = mount([
       createElement('input', { key: 'input', 'aria-label': 'Title' }),
       createElement('div', { key: 'editor', contentEditable: true, 'aria-label': 'Notes' }),
@@ -164,7 +164,7 @@ describe('calendarCommands', () => {
   });
 });
 
-describe('the default keymap’s calendar entries', () => {
+describe("the default keymap's calendar entries", () => {
   it('bind no key a global single key already has', () => {
     const strokes = (scope: string) =>
       defaultKeymap.entries
@@ -178,7 +178,7 @@ describe('the default keymap’s calendar entries', () => {
     }
   });
 
-  it('are listed in the shortcuts dialog’s Calendar section from any page', () => {
+  it("are listed in the shortcuts dialog's Calendar section from any page", () => {
     const sections = shortcutSections(defaultKeymap, [], 'default', 'macos');
     const calendar = sections.find((section) => section.title === 'Calendar');
     expect(calendar?.rows).toEqual([
@@ -186,7 +186,7 @@ describe('the default keymap’s calendar entries', () => {
       { label: 'Previous / next', bindings: [['←'], ['→'], ['k'], ['j']] },
       { label: 'Day / week / month', bindings: [['d'], ['w'], ['m']] },
       { label: 'New event', bindings: [['e']] },
-      { label: 'Open the focused event’s card, then its sheet', bindings: [['↵']] },
+      { label: "Open the focused event's card, then its sheet", bindings: [['↵']] },
     ]);
   });
 });

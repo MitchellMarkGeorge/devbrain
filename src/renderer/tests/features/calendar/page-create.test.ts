@@ -13,7 +13,7 @@ import { WORK } from '../../fixtures/calendar';
 
 const at = (hour: number, minute = 0, day = 24) => new Date(2026, 5, day, hour, minute);
 
-describe('a new event’s range', () => {
+describe("a new event's range", () => {
   it('keeps a dragged range, and gives a click the default length', () => {
     const drag = { start: at(13), end: at(14, 30), allDay: false };
     expect(draftFromSelection(drag, 30)).toEqual(drag);
@@ -41,7 +41,7 @@ describe('a new event’s range', () => {
     });
   });
 
-  it('lasts the setting’s default', () => {
+  it("lasts the setting's default", () => {
     expect(defaultDurationMinutes({ calendar: { defaultEventDuration: '15m' } as never })).toBe(15);
     expect(defaultDurationMinutes(undefined)).toBe(60);
   });
@@ -52,7 +52,7 @@ describe('a new event’s range', () => {
     expect(defaultCalendar([google])).toBeUndefined();
   });
 
-  it('takes a meeting link without its scheme, and refuses one it can’t open', () => {
+  it("takes a meeting link without its scheme, and refuses one it can't open", () => {
     expect(meetingUrlOf('')).toBeUndefined();
     expect(meetingUrlOf('meet.example.com/pkce-sync')).toBe('https://meet.example.com/pkce-sync');
     expect(meetingUrlOf('javascript:alert(1)')).toBeNull();

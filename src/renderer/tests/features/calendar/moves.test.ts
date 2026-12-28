@@ -73,7 +73,7 @@ describe('taskMoveOf', () => {
     });
   });
 
-  it('moves a task’s due date to the day it was let go on', () => {
+  it("moves a task's due date to the day it was let go on", () => {
     const moved = item({ id: 'tsk_1', start: midnight(26), end: null, allDay: true });
     expect(taskMoveOf({ event: moved })).toEqual({
       kind: 'due',
@@ -99,7 +99,7 @@ describe('undoTaskMove', () => {
       endAt: at(11),
     });
     expect(taskMoveLabel(move, 'Refresh token rotation')).toBe(
-      'Changed the time for “Refresh token rotation”',
+      'Changed the time for "Refresh token rotation"',
     );
   });
 
@@ -113,7 +113,7 @@ describe('undoTaskMove', () => {
     expect(() => undoTaskMove(move, before)).toThrow();
   });
 
-  it('moves a task’s due date back to the day it was on', () => {
+  it("moves a task's due date back to the day it was on", () => {
     const before = item({ id: 'tsk_1', start: midnight(24), end: null, allDay: true });
     const move = taskMoveOf({ event: { ...before, start: midnight(26) } })!;
     expect(undoTaskMove(move, before)).toEqual({
@@ -121,12 +121,12 @@ describe('undoTaskMove', () => {
       taskId: 'tsk_1',
       dueDate: parseDateString('2026-06-24'),
     });
-    expect(taskMoveLabel(move, 'Ship it')).toBe('Changed the due date of “Ship it”');
+    expect(taskMoveLabel(move, 'Ship it')).toBe('Changed the due date of "Ship it"');
   });
 });
 
 describe('an event moved on the grid', () => {
-  it('is saved as the timing it is drawn with: instants, or an all-day one’s dates', () => {
+  it("is saved as the timing it is drawn with: instants, or an all-day one's dates", () => {
     expect(eventTiming(item({ id: 'evt_1', start: at(14), end: at(15, 30) }))).toEqual({
       startAt: at(14),
       endAt: at(15, 30),
@@ -145,7 +145,7 @@ describe('an event moved on the grid', () => {
     });
   });
 
-  it('is undone for "This event" by moving the occurrence’s own row back', () => {
+  it('is undone for "This event" by moving the occurrence\'s own row back', () => {
     const series = id('evt_standup');
     const row = event({
       id: id('evt_standup_tue'),
@@ -231,7 +231,7 @@ describe('a move whose save is pending', () => {
     expect(drawn[2]).toBe(items[2]);
   });
 
-  it('names an all-day item’s days as text, as its input does', () => {
+  it("names an all-day item's days as text, as its input does", () => {
     const items = [{ id: 'evt_offsite', allDay: true, start: '2026-06-24', end: '2026-06-25' }];
     const change = pendingMoveOf({
       event: dragged({ id: 'evt_offsite', allDay: true, start: midnight(26), end: midnight(27) }),
@@ -258,7 +258,7 @@ describe('a move whose save is pending', () => {
     expect(withPendingMoves(items, [change])).toBe(items);
   });
 
-  it('draws a task’s chip let go on the hours as the hour it becomes', () => {
+  it("draws a task's chip let go on the hours as the hour it becomes", () => {
     const chip = {
       id: 'tsk_1',
       allDay: true,

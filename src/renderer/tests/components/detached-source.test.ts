@@ -29,7 +29,7 @@ const synced = sampleLinear('ENG-1');
 const detached = { ...sampleLinear('ENG-2'), state: LinkState.DETACHED };
 const pill = () => container.querySelector<HTMLElement>('[data-slot="badge"]');
 
-describe('a task row’s source pill', () => {
+describe("a task row's source pill", () => {
   const render = (external: typeof synced) =>
     act(() =>
       root.render(createElement(TaskRow, { task: sampleTask({ title: 'A task', external }) })),
@@ -50,7 +50,7 @@ describe('a task row’s source pill', () => {
   });
 });
 
-describe('a source’s hover card', () => {
+describe("a source's hover card", () => {
   const render = (external: typeof synced) =>
     act(() =>
       root.render(

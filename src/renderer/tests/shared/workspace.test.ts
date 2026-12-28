@@ -24,7 +24,7 @@ describe('landingHref', () => {
     );
   });
 
-  it('is the landing page with the setting off, no page, or a page that is not this workspace’s', () => {
+  it("is the landing page with the setting off, no page, or a page that is not this workspace's", () => {
     const landing = `/app/${W}/tasks`;
     expect(landingHref(general(false), { id: W, lastPage: `/app/${W}/notes` }, W)).toBe(landing);
     expect(landingHref(general(true), { id: W, lastPage: null }, W)).toBe(landing);
@@ -64,16 +64,16 @@ const ipcError = (code: string, message = 'm', data: Record<string, unknown> = {
 describe('openFailure', () => {
   it('says why by code', () => {
     expect(openFailure(ipcError('workspace_data_missing'), 'Work').title).toBe(
-      'Can’t find Work’s folder',
+      "Can't find Work's folder",
     );
     expect(openFailure(ipcError('workspace_too_new'), 'Work').title).toBe(
       'Work needs a newer DevBrain',
     );
     expect(openFailure(ipcError('not_found'), null).title).toBe(
-      'This workspace isn’t in your list',
+      "This workspace isn't in your list",
     );
     expect(openFailure(new Error('boom'), null)).toEqual({
-      title: 'This workspace couldn’t be opened',
+      title: "This workspace couldn't be opened",
       description: 'Something went wrong.',
     });
   });
@@ -84,7 +84,7 @@ describe('importFailure', () => {
     expect(
       importFailure(ipcError('workspace_import', 'x', { reason: 'not_a_workspace' })),
     ).toMatchObject({
-      title: 'This folder isn’t a DevBrain workspace',
+      title: "This folder isn't a DevBrain workspace",
       chooseAnother: true,
       alreadyAdded: null,
     });
@@ -104,7 +104,7 @@ describe('importFailure', () => {
       title: 'This workspace needs a newer DevBrain',
     });
     expect(importFailure(ipcError('internal', 'Something went wrong'))).toMatchObject({
-      title: 'This folder couldn’t be added',
+      title: "This folder couldn't be added",
     });
   });
 });

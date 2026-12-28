@@ -24,7 +24,7 @@ const PLACE = { tasks: 'Tasks', projects: 'Projects', notes: 'Notes' } as const;
 
 /** What deleting an item does to what links to it, as the confirmation says it. */
 export function deleteConsequence(item: TrashEntry): string {
-  const title = `“${item.title}”`;
+  const title = `"${item.title}"`;
   switch (item.entityType) {
     case 'tasks':
       // a trashed row doesn't carry its subtasks' count: said as it applies, not as if it had some
@@ -125,12 +125,16 @@ export function emptyTrashSummary(result: EmptyTrashResult): {
   }
   if (result.filesNotRemoved.length > 0) {
     notes.push(
-      `${plural(result.filesNotRemoved.length, 'note file')} couldn’t be removed from the notes folder.`,
+      `${plural(result.filesNotRemoved.length, 'note file')} couldn't be removed from the notes folder.`,
     );
   }
   return {
-    title: deleted === 0 ? 'Nothing was deleted' : `Deleted ${plural(deleted, 'item')}`,
-    description: notes.length > 0 ? notes.join(' ') : undefined,
+    title: deleted === 0 ? 'Nothing was deleted' : 'Deleted forever',
+    description:
+      [
+        ...(deleted === 0 ? [] : [`${plural(deleted, 'item')}${notes.length > 0 ? '.' : ''}`]),
+        ...notes,
+      ].join(' ') || undefined,
   };
 }
 
@@ -183,14 +187,14 @@ export function useTrashActions(): TrashActions {
         try {
           await restore(item);
         } catch (error) {
-          showError(error, `Couldn’t restore “${item.title}”`);
+          showError(error, `Couldn't restore the ${NOUN[item.entityType]}`);
           return false;
         }
         // one line of title; the name in the description (Toast.md)
         toast({
           tone: 'success',
           title: 'Restored',
-          description: `“${item.title}” is back in ${PLACE[item.entityType]}.`,
+          description: `"${item.title}" is back in ${PLACE[item.entityType]}.`,
           action: { label: 'Open', onClick: () => open(item) },
         });
         return true;
@@ -211,7 +215,7 @@ export function useTrashActions(): TrashActions {
         try {
           await runDelete({ item, leave: options.leave });
         } catch (error) {
-          showError(error, `Couldn’t delete “${item.title}”`);
+          showError(error, `Couldn't delete the ${noun}`);
           return false;
         }
         toast({ tone: 'success', title: 'Deleted forever', description: item.title });
@@ -223,13 +227,13 @@ export function useTrashActions(): TrashActions {
         try {
           await ipc.archive.restoreMany.mutate(selectionOf(items));
         } catch (error) {
-          showError(error, `Couldn’t restore the ${plural(items.length, 'item')}`);
+          showError(error, `Couldn't restore the ${plural(items.length, 'item')}`);
           return false;
         }
         toast({
           tone: 'success',
-          title: `Restored ${plural(items.length, 'item')}`,
-          description: 'They’re back where they were.',
+          title: 'Restored',
+          description: `${capitalize(plural(items.length, 'item'))} are back where they were.`,
         });
         return true;
       },
@@ -247,7 +251,7 @@ export function useTrashActions(): TrashActions {
         try {
           result = await ipc.archive.deleteMany.mutate(selectionOf(items));
         } catch (error) {
-          showError(error, `Couldn’t delete the ${plural(items.length, 'item')}`);
+          showError(error, `Couldn't delete the ${plural(items.length, 'item')}`);
           return false;
         }
         // what went, and what stayed and why (a task with live subtasks, a file left behind)
@@ -272,7 +276,7 @@ export function useTrashActions(): TrashActions {
         try {
           result = await ipc.archive.emptyTrash.mutate();
         } catch (error) {
-          showError(error, 'Couldn’t empty the trash');
+          showError(error, "Couldn't empty the trash");
           return;
         }
         const summary = emptyTrashSummary(result);

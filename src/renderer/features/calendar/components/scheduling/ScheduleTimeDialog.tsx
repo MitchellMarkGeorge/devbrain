@@ -141,7 +141,7 @@ function ScheduleTime({
   const add = (start: Date, end: Date) => {
     ipc.timeBlocks.create
       .mutate({ taskId, startAt: start, endAt: end })
-      .catch((error: unknown) => showError(error, 'Couldn’t schedule the time'));
+      .catch((error: unknown) => showError(error, "Couldn't schedule the time"));
   };
   const schedule = (selection: CalendarViewSelection) => {
     // the all-day row is for what is due, not for time to work
@@ -156,7 +156,7 @@ function ScheduleTime({
   const unschedule = (id: string) => {
     ipc.timeBlocks.delete
       .mutate({ id: id as TimeBlockId })
-      .catch((error: unknown) => showError(error, 'Couldn’t unschedule the time'));
+      .catch((error: unknown) => showError(error, "Couldn't unschedule the time"));
   };
   const move = (change: CalendarViewChange) => {
     // the grid lets only the task's times move; anything else goes back where it was
@@ -242,7 +242,7 @@ function TaskHead({
 }) {
   const { formatDue } = useFormat();
   if (failed && !task) {
-    return <LoadError title="Couldn’t load the task" onRetry={onRetry} placement="inline" />;
+    return <LoadError title="This task couldn't be loaded" onRetry={onRetry} placement="inline" />;
   }
   const provider = task?.external && providerOf(task.external);
   return (
@@ -309,7 +309,7 @@ function ScheduledTimes({
       </h3>
       {failed && blocks === undefined && (
         <LoadError
-          title="Couldn’t load the times"
+          title="Times couldn't be loaded"
           onRetry={onRetry}
           retrying={retrying}
           placement="inline"

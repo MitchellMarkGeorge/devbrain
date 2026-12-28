@@ -300,7 +300,7 @@ function TaskCardContent({
   const blocks = useQuery(trpc.timeBlocks.listForTask.queryOptions({ taskId: id })).data ?? [];
   const actions = useTaskActions();
   const scheduleTime = useScheduleTime();
-  const showUnscheduleError = useMutationErrorToast('Couldn’t unschedule the time');
+  const showUnscheduleError = useMutationErrorToast("Couldn't unschedule the time");
   if (!task) return null;
 
   const closed = task.status === TaskStatus.COMPLETED || task.status === TaskStatus.CANCELLED;

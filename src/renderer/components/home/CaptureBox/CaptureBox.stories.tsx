@@ -8,7 +8,7 @@ const meta = {
   title: 'Home/CaptureBox',
   component: CaptureBox,
   args: {
-    tip: 'Type a day, like “tomorrow”, and the date fills in. Press Enter to add.',
+    tip: 'Type a day, like "tomorrow", and the date fills in. Press Enter to add.',
   },
   decorators: [
     // over Home's light, as the page draws it: the composer is glass
@@ -67,5 +67,5 @@ export const Note: Story = { args: { defaultKind: 'note' } };
 
 /** A new workspace's tip. */
 export const FirstRun: Story = {
-  args: { tip: 'Try “Draft Q3 roadmap tomorrow”. Press Enter to add it.' },
+  args: { tip: 'Try "Draft Q3 roadmap tomorrow". Press Enter to add it.' },
 };

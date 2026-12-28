@@ -262,7 +262,7 @@ describe('typing a to-do in a bullet', () => {
   });
 });
 
-describe('naming a new code block’s language', () => {
+describe("naming a new code block's language", () => {
   it('takes a language typed first in a block just opened, on Enter', () => {
     load('');
     type('```ts');
@@ -369,7 +369,7 @@ describe('ArrowUp at the top of the document', () => {
     expect(markdown()).toBe(`Above\n\n${text}`);
   });
 
-  it('is the caret’s own below the first line, in a later block, and over a paragraph or a list', () => {
+  it("is the caret's own below the first line, in a later block, and over a paragraph or a list", () => {
     load('```\nfirst\nsecond\n```', 'second');
     expect(press('ArrowUp')).toBe(false);
     load('> [!NOTE]\n> first\n>\n> second', 'second');
@@ -412,7 +412,7 @@ describe('⌘Enter in a to-do', () => {
 });
 
 describe('moving blocks with ⌥↑ and ⌥↓', () => {
-  it('moves the caret’s block among the document’s, the caret with it', () => {
+  it("moves the caret's block among the document's, the caret with it", () => {
     load('one\n\n## two\n\nthree', 'two', 1);
     expect(press('ArrowUp', ALT)).toBe(true);
     expect(markdown()).toBe('## two\n\none\n\nthree');
@@ -483,7 +483,7 @@ describe('moving blocks with ⌥↑ and ⌥↓', () => {
     expect(markdown()).toBe('top\n\n- a\n  - only');
   });
 
-  it('leaves a table’s ⌥⇧ arrows to the table, and moves nothing from a cell', () => {
+  it("leaves a table's ⌥⇧ arrows to the table, and moves nothing from a cell", () => {
     const table = '| a   | b   |\n| --- | --- |\n| c   | d   |\n| e   | f   |';
     load(`top\n\n${table}`, 'c');
     press('ArrowUp', ALT);

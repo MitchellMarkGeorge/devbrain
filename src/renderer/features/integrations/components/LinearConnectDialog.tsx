@@ -42,13 +42,13 @@ function keyError(error: unknown, reconnect: LinearConnectDialogProps['reconnect
   switch (serialized?.code) {
     case 'integration_auth':
     case 'invalid_input':
-      return 'Linear didn’t accept this key. Check it was copied whole, and try again.';
+      return "Linear didn't accept this key. Check it was copied whole, and try again.";
     case 'integration_already_connected':
       return 'This Linear account is already connected to the workspace.';
     case 'integration_account_mismatch':
       return `This key is for another Linear account. Use a key for ${reconnect?.accountLabel ?? 'the same account'}.`;
     default: {
-      const copy = mutationErrorCopy(error, 'Couldn’t connect Linear');
+      const copy = mutationErrorCopy(error, "Couldn't connect Linear");
       return copy.description ?? copy.title;
     }
   }
@@ -136,7 +136,7 @@ export function LinearConnectDialog({
           </DialogHeader>
           {method === 'sign-in' ? (
             <p className={styles.dialogText}>
-              Issues assigned to you come in as read-only tasks, with their projects. Linear’s
+              Issues assigned to you come in as read-only tasks, with their projects. Linear's
               sign-in page opens in your browser: choose the workspace to connect and allow read
               access. DevBrain stores the sign-in encrypted on {computer}.
             </p>

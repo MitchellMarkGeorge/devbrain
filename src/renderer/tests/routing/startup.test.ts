@@ -131,7 +131,7 @@ describe('startup', () => {
       url: '/onboarding',
       initialLoadContext: { ...main.initialLoadContext(), devBrainAvailable: false },
     });
-    await eventually(() => expect(app.text()).toContain('DevBrain couldn’t open its data folder'));
+    await eventually(() => expect(app.text()).toContain("DevBrain couldn't open its data folder"));
     click(byText(app.container, 'button', 'Show log file'));
     await eventually(() => expect(main.callsTo('app.showLogFile')).toHaveLength(1));
     // nothing that needs DevBrain ran
@@ -141,11 +141,11 @@ describe('startup', () => {
   it('shows not found for a URL that names no workspace, or no page in one', async () => {
     const main = twoWorkspaces(WORK);
     const app = startApp(main, { url: '/app/not-a-workspace/home' });
-    await eventually(() => expect(app.text()).toContain('There’s no'));
+    await eventually(() => expect(app.text()).toContain("There's no"));
     expect(main.callsTo('workspaces.open')).toEqual([]);
 
     await app.router.navigate({ href: `/app/${WORK}/nowhere` });
-    await eventually(() => expect(app.text()).toContain('There’s nothing here'));
+    await eventually(() => expect(app.text()).toContain("There's nothing here"));
     // inside the shell, with its sidebar
     expect(app.text()).toContain('Projects');
   });

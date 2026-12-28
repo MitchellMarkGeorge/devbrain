@@ -506,7 +506,7 @@ interface OAuthClient {
 - [ ] Mapper: each fixture maps to the expected row, including `allDay` and `meetingUrl`.
 - [ ] Initial sync stores a sync token; the next run sends only the token.
 - [ ] 410 triggers a full resync of one calendar with no duplicate rows and linked notes intact.
-- [ ] Cancelled instance adds an `EXDATE`; modified instance creates a second row and an `EXDATE`.
+- [ ] Canceled instance adds an `EXDATE`; modified instance creates a second row and an `EXDATE`.
 - [ ] A cancelled event with a linked note is hidden from `listEventsInRange` but still resolvable by id.
 - [ ] Deselecting a calendar removes its unlinked events only.
 - [ ] `updateEvent` on a synced event throws.
@@ -562,7 +562,7 @@ Not part of this build. Kept as a record of what the integration feature will ne
 - [ ] "Detached from ENG-123" badge on detached tasks, and "Detached from Linear" on detached projects.
 - [ ] Parent hint on a top-level sub-issue whose parent is not mirrored.
 - [ ] Show a task's settled state: a closed issue past the 30-day window that reconcile no longer checks, so it may already be reassigned or deleted in Linear. `ExternalRef` does not carry it yet; it needs a `settled` flag (from `external_links.settledAt`) first.
-- [ ] Cancelled status in status pickers, filters, board columns and grouping, for local and external tasks.
+- [ ] Canceled status in status pickers, filters, board columns and grouping, for local and external tasks.
 - [ ] Undated tasks: a "No due date" group or sort position, and no date formatting crash.
 - [ ] Project view: mark local tasks inside a mirrored project as local; allow creating one there.
 - [ ] Handle `external_read_only` errors from IPC with a toast that offers detach.

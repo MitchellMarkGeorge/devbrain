@@ -24,7 +24,7 @@ export const Variants: Story = {
   render: () => (
     <Stack gap="4">
       <Heading level={1} variant="greeting">
-        Home’s greeting · 36px
+        Home's greeting · 36px
       </Heading>
       <Heading level={1}>Page title · 30px</Heading>
       <Heading level={2}>Document title · 24px</Heading>

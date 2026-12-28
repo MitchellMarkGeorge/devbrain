@@ -201,6 +201,7 @@ export function CreateTaskDialog({
       for (const subtask of subtasks) {
         await ipc.tasks.createSubtask.mutate({ parentTaskId: task.id, ...subtask });
       }
+      let unscheduled = false;
       if (scheduled) {
         try {
           await ipc.timeBlocks.create.mutate({
@@ -210,13 +211,14 @@ export function CreateTaskDialog({
           });
         } catch (error) {
           // the task is there all the same: it is said, so it is not made a second time
-          showError(error, `The ${kind} was created, but its time couldn’t be scheduled`);
+          console.error('Scheduling the new task failed:', error);
+          unscheduled = true;
         }
       }
       toast({
-        tone: 'success',
+        tone: unscheduled ? 'warning' : 'success',
         title: parent ? 'Subtask created' : 'Task created',
-        description: task.title,
+        description: unscheduled ? `${task.title}. Its time couldn't be scheduled.` : task.title,
         action: onOpenTask && { label: 'Open', onClick: () => onOpenTask(task.id) },
       });
       if (createMore) {
@@ -236,7 +238,7 @@ export function CreateTaskDialog({
         modal.onOpenChange(false);
       }
     } catch (error) {
-      showError(error, `Couldn’t create the ${kind}`);
+      showError(error, `Couldn't create the ${kind}`);
     } finally {
       setSaving(false);
     }
@@ -363,7 +365,7 @@ export function CreateTaskDialog({
                       size="sm"
                       tone="muted"
                       icon={Close}
-                      label="Don’t schedule time"
+                      label="Don't schedule time"
                       onClick={() => setScheduled(null)}
                     />
                   </span>

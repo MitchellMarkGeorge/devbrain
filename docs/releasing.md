@@ -52,13 +52,13 @@ page.
 - [ ] The notes are rewritten for users, and say so if the release updates workspaces.
 - [ ] One installer was downloaded from the draft and opened on its platform.
 - [ ] Published. The website shows it a few minutes later (**Website** workflow).
-- [ ] An installed copy of the previous version offers the update (Settings › Preferences ›
+- [ ] An installed copy of the previous version offers the update (Settings › General ›
       Check for updates).
 
 ## Versions
 
 The version is `version` in `package.json`, in [semantic versioning](https://semver.org). It names
-the installers, is what the app reports (`app.getVersion()`), and shows in Settings › Preferences
+the installers, is what the app reports (`app.getVersion()`), and shows in Settings › General
 (**Version**), on the splash, in the macOS About panel and as the first line the app logs.
 
 | Change    | When                                                                           | Example |
@@ -252,13 +252,13 @@ works the same way but costs hosting, and is worth it only if the releases ever 
 | development build | never looks                           |                                                      |
 
 **When it checks.** Ten seconds after startup, then every four hours while the app stays open
-(`UpdateService`), as long as **Update automatically** is on (Settings › Preferences, under All
+(`UpdateService`), as long as **Update automatically** is on (Settings › General, under All
 workspaces; `general.automaticUpdates`, on by default). Off, nothing is checked until the user
 chooses **Check for updates** there, which always works.
 Without a network connection a scheduled check is skipped.
 
 **What the user sees.** Nothing while it checks and downloads. When the update is ready, a toast
-says so once, with **Restart**; Settings › Preferences shows the same on its Version row, with
+says so once, with **Restart**; Settings › General shows the same on its Version row, with
 progress while downloading. If they do nothing, it installs the next time they quit. A failed
 background check says nothing and is tried again at the next one; a failed check the user asked for
 says why. An update that can't be installed (an unsigned macOS build, a file that fails its

@@ -37,7 +37,7 @@ describe('toTimeBlockInput', () => {
     });
   });
 
-  it('keeps its own id, so a task’s blocks and its due item are separate items', () => {
+  it("keeps its own id, so a task's blocks and its due item are separate items", () => {
     const second = toTimeBlockInput({ ...block, id: 'tbk_2' as TimeBlockId });
     expect(second.id).not.toBe(toTimeBlockInput(block).id);
     expect(second.id).not.toBe(block.taskId);

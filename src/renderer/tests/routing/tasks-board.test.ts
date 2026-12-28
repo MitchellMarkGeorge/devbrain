@@ -93,7 +93,7 @@ async function pickedUp(title: string) {
 }
 
 describe('the board', () => {
-  it('opens a card’s menu on a right-click, the card itself being the right-click area', async () => {
+  it("opens a card's menu on a right-click, the card itself being the right-click area", async () => {
     const { main } = board();
     await eventually(() => expect(card('Build the page')).toBeDefined());
     rightClick(card('Build the page')!);
@@ -130,7 +130,7 @@ describe('the board', () => {
     expect(columns(app.container)).toEqual(['Completed']);
   });
 
-  it('shows a subtask as a card of its own, in its status’s column, with its parent’s pill', async () => {
+  it("shows a subtask as a card of its own, in its status's column, with its parent's pill", async () => {
     const main = new FakeMain([workspace(WORK, 'Work')], WORK);
     main.taskStores.set(
       WORK,
@@ -170,7 +170,7 @@ describe('the board', () => {
     await eventually(() => expect(sheet()).toBeNull());
   });
 
-  it('reads what a card’s sheet draws from before the sheet opens', async () => {
+  it("reads what a card's sheet draws from before the sheet opens", async () => {
     const { app, main } = board();
     await eventually(() => expect(card('Plan the launch')).toBeDefined());
     const sheet = () => document.querySelector('[data-testid="task-sheet"]');
@@ -210,7 +210,7 @@ describe('the board', () => {
     expect(sheet()!.querySelector('[data-testid="mentions-section"]')).toBeNull();
   });
 
-  it('shows one month in the sheet’s dates picker, which two are wider than', async () => {
+  it("shows one month in the sheet's dates picker, which two are wider than", async () => {
     const main = new FakeMain([workspace(WORK, 'Work')], WORK);
     main.taskStores.set(
       WORK,
@@ -374,7 +374,7 @@ describe('the board', () => {
   });
 });
 
-describe('the board’s keys', () => {
+describe("the board's keys", () => {
   // four cards in Not started (one with two subtasks, each a card of its own), one in In progress
   function keysBoard(url = `/app/${WORK}/tasks?view=board`) {
     const main = new FakeMain([workspace(WORK, 'Work')], WORK);
@@ -508,7 +508,7 @@ describe('the board’s keys', () => {
     await eventually(() => expect(selected()).toEqual([true, true, true, true]));
   });
 
-  it('take ↑ from nothing to the first column’s last card', async () => {
+  it("take ↑ from nothing to the first column's last card", async () => {
     keysBoard();
     await eventually(() => expect(cardIn('In progress', 'Build the page')).toBeDefined());
     key('ArrowUp', document.body);
@@ -539,7 +539,7 @@ describe('the board’s keys', () => {
     );
   });
 
-  it('keep the board’s keys with its sheet open, and leave the sheet’s subtasks theirs', async () => {
+  it("keep the board's keys with its sheet open, and leave the sheet's subtasks theirs", async () => {
     keysBoard(`/app/${WORK}/tasks?view=board&sheet=tsk_plan`);
     await eventually(() => expect(subtask('Review the post')).toBeDefined());
     await eventually(() => expect(cardIn('Not started', 'Plan the launch')).toBeDefined());
@@ -557,7 +557,7 @@ describe('the board’s keys', () => {
     expect(focusedCard()).toBeFalsy();
   });
 
-  it('take no keys while typing in the sheet’s title', async () => {
+  it("take no keys while typing in the sheet's title", async () => {
     const { main } = keysBoard(`/app/${WORK}/tasks?view=board&sheet=tsk_build`);
     await eventually(() =>
       expect(sheet()?.querySelector('textarea[aria-label="Title"]')).toBeTruthy(),
@@ -595,8 +595,8 @@ describe('the board’s keys', () => {
   });
 });
 
-describe('the board’s columns', () => {
-  it('counts each column’s cards once they are all loaded', async () => {
+describe("the board's columns", () => {
+  it("counts each column's cards once they are all loaded", async () => {
     const { app } = board();
     await eventually(() => expect(cardIn('Not started', 'Plan the launch')).toBeDefined());
     const header = (column: string) =>
@@ -627,7 +627,7 @@ describe('the board’s columns', () => {
     expect(main.callsTo('tasks.count').length).toBeGreaterThan(0);
   });
 
-  it('folds Completed from its “…”, kept in the settings file, and unfolds it from the strip', async () => {
+  it('folds Completed from its "…", kept in the settings file, and unfolds it from the strip', async () => {
     const { app, main } = board(`/app/${WORK}/tasks?view=board&status=all`);
     main.routes.set('settings.set', (args) => {
       (main.taskSettings as Record<string, unknown>).boardCompletedFolded = args.value;
@@ -666,7 +666,7 @@ describe('the board’s columns', () => {
     await eventually(() => expect(cardIn('Not started', 'Plan the launch')).toBeDefined());
     click(app.container.querySelector('[aria-label="Select Plan the launch"]'));
     await eventually(() => expect(app.text()).toContain('1 selected'));
-    expect(document.body.textContent).toContain('StatusS');
+    expect(document.querySelector('button[aria-keyshortcuts="S"]')?.textContent).toBe('Status');
     const card = cardIn('Not started', 'Plan the launch')!;
     // a card is a row of its column's grid, named by its title, with its selection as aria-selected
     expect(card.getAttribute('role')).toBe('row');
@@ -685,7 +685,7 @@ describe('the board’s columns', () => {
   });
 });
 
-describe('the board’s task sheet', () => {
+describe("the board's task sheet", () => {
   const sheet = () => document.querySelector<HTMLElement>('[data-testid="task-sheet"]');
   const title = () =>
     sheet()?.querySelector<HTMLTextAreaElement>('textarea[aria-label="Title"]')?.value;
@@ -719,11 +719,11 @@ describe('the board’s task sheet', () => {
     await eventually(() => expect(card('Build the page')!.hasAttribute('data-open')).toBe(false));
   });
 
-  it('stars the task from its “…” menu, where the page has its star', async () => {
+  it('stars the task from its "…" menu, where the page has its star', async () => {
     const { main } = board(`/app/${WORK}/tasks?view=board&sheet=tsk_plan`);
     await eventually(() => expect(title()).toBe('Plan the launch'));
     more();
-    click(await menuItem('Add to favorites'));
+    click(await menuItem('Favorite'));
     await eventually(() =>
       expect(main.callsTo('tasks.setFavorite').map((call) => call.input)).toEqual([
         { id: 'tsk_plan', favorite: true },
@@ -731,7 +731,7 @@ describe('the board’s task sheet', () => {
     );
   });
 
-  it('moves the task to the trash from “…”, closing; Back shows it in the trash', async () => {
+  it('moves the task to the trash from "…", closing; Back shows it in the trash', async () => {
     const { app, main } = board(`/app/${WORK}/tasks?view=board&sheet=tsk_plan`);
     await eventually(() => expect(title()).toBe('Plan the launch'));
     more();

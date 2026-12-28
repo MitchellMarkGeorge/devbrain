@@ -54,9 +54,9 @@ const PAGES: [path: string, title: string, reads?: false][] = [
   ['/notes/nte_pkce', 'Notes'],
   ['/calendar?date=2026-06-24', 'Calendar'],
   ['/trash', 'Trash'],
-  ['/settings/general', 'Settings · General', false],
-  ['/settings/integrations', 'Settings · Integrations'],
-  ['/settings/integrations/linear', 'Settings · Linear'],
+  ['/settings/general', 'Settings › General', false],
+  ['/settings/integrations', 'Settings › Integrations'],
+  ['/settings/integrations/linear', 'Settings › Linear'],
 ];
 
 describe('loading', () => {
@@ -67,14 +67,14 @@ describe('loading', () => {
       // from another page, all of its reads done
       const from = path === '/home' ? ['/trash', 'Trash'] : ['/home', 'Home'];
       const app = startApp(main, { url: `/app/${WORK}${from[0]}` });
-      await eventually(() => expect(document.title).toBe(from[1]));
+      await eventually(() => expect(document.title).toBe(`Work › ${from[1]}`));
       await eventually(() => expect(app.container.querySelector('[aria-busy="true"]')).toBeNull());
       const release = main.holdAll(APP_WIDE);
       const started = Date.now();
       await app.router.navigate({ href: `/app/${WORK}${path}` });
       // the loader gave up waiting after PAGE_LOAD_WAIT_MS, and the page drew itself
       expect(Date.now() - started).toBeLessThan(400);
-      await eventually(() => expect(document.title).toBe(title));
+      await eventually(() => expect(document.title).toBe(`Work › ${title}`));
       expect(splashOf(app.container)).toBeNull();
       // whatever hasn't arrived is in its loading state, not missing
       if (reads !== false) {
@@ -99,7 +99,7 @@ describe('loading', () => {
     expect(app.container.querySelector('[data-testid="calendar-loading"]')).toBeNull();
   });
 
-  it('draws Choose workspace’s shell over a busy column while its workspaces are read', async () => {
+  it("draws Choose workspace's shell over a busy column while its workspaces are read", async () => {
     const main = new FakeMain([workspace(WORK, 'Work')]);
     const app = startApp(main, { url: '/onboarding' });
     await eventually(() => expect(app.text()).toContain('Welcome back'));
@@ -117,9 +117,9 @@ describe('loading', () => {
   it('records a visit to a detail page only once its item has loaded, and none to one that is gone', async () => {
     const main = mainWithData();
     const app = startApp(main, { url: `/app/${WORK}/home` });
-    await eventually(() => expect(document.title).toBe('Home'));
+    await eventually(() => expect(document.title).toBe('Work › Home'));
     await app.router.navigate({ href: `/app/${WORK}/tasks/tsk_gone` });
-    await eventually(() => expect(app.text()).toContain('There’s nothing here'));
+    await eventually(() => expect(app.text()).toContain("There's nothing here"));
     expect(main.callsTo('recents.recordView')).toEqual([]);
     await app.router.navigate({ href: `/app/${WORK}/tasks/tsk_pkce` });
     await eventually(() => expect(main.callsTo('recents.recordView')).toHaveLength(1));

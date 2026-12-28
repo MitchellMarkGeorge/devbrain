@@ -28,7 +28,7 @@ export function useSetTaskLink(task: Pick<Task, 'id'>) {
         await ipc.tasks.updateLinks.mutate({ id: task.id, ...links });
       } catch (error) {
         rollback();
-        showError(error, 'Couldn’t change the link');
+        showError(error, "Couldn't change the link");
       }
     })();
   };
@@ -40,5 +40,5 @@ export function useMakeSubtask(task: Pick<Task, 'id'>) {
   return (parentTaskId: Task['id']) =>
     ipc.tasks.demote
       .mutate({ id: task.id, parentTaskId })
-      .catch((error: unknown) => showError(error, 'Couldn’t make it a subtask'));
+      .catch((error: unknown) => showError(error, "Couldn't make it a subtask"));
 }

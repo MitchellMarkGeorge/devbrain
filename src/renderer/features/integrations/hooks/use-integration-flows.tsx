@@ -56,7 +56,7 @@ export interface IntegrationFlows {
 
 /** Google's sign-in came back without a calendar permission the user unticked */
 export const SCOPE_MISSING_TEXT =
-  'DevBrain needs to see your calendars and their events. Try again and leave both permissions ticked on Google’s page.';
+  "DevBrain needs to see your calendars and their events. Try again and leave both permissions ticked on Google's page.";
 
 const tasksText = (count: number) => `${count} task${count === 1 ? '' : 's'}`;
 
@@ -73,7 +73,7 @@ export function useIntegrationFlows(): IntegrationFlows {
   const reattachKeptMutation = useMutation(trpc.integrations.reattachKept.mutationOptions());
   const keepKeptLocalMutation = useMutation(
     trpc.integrations.keepKeptLocal.mutationOptions({
-      onError: (error) => showError(error, 'Couldn’t keep the tasks local'),
+      onError: (error) => showError(error, "Couldn't keep the tasks local"),
     }),
   );
 
@@ -121,7 +121,7 @@ export function useIntegrationFlows(): IntegrationFlows {
               : `${name} connected`,
           // DevBrain can't revoke a key, so the user is told where to
           description: switching
-            ? `You can delete the API key in ${vendor}’s settings.`
+            ? `You can delete the API key in ${vendor}'s settings.`
             : connected.accountLabel,
         });
       } catch (error) {
@@ -129,11 +129,11 @@ export function useIntegrationFlows(): IntegrationFlows {
         const code = ipcErrorCode(error);
         if (code === 'cancelled') return;
         const action = switching
-          ? `Couldn’t sign in with ${vendor}`
+          ? `Couldn't sign in with ${vendor}`
           : integration
-            ? `Couldn’t reconnect ${name}`
-            : `Couldn’t connect ${name}`;
-        const tryAgain = { label: 'Try again', onClick: () => void signInTo(provider, options) };
+            ? `Couldn't reconnect ${name}`
+            : `Couldn't connect ${name}`;
+        const tryAgain = { label: 'Retry', onClick: () => void signInTo(provider, options) };
         if (code === 'integration_scope_missing') {
           // a permission was unticked on Google's page; core stored nothing
           toast({
@@ -195,7 +195,7 @@ export function useIntegrationFlows(): IntegrationFlows {
             staleTime: 0,
           });
         } catch (error) {
-          showError(error, `Couldn’t disconnect ${name}`);
+          showError(error, `Couldn't disconnect ${name}`);
           return;
         }
         modals.open((props) => (
@@ -208,16 +208,17 @@ export function useIntegrationFlows(): IntegrationFlows {
                 .mutateAsync({ id: integration.id, keepLocalCopies })
                 .then((result) => {
                   const kept = keepLocalCopies ? countsText(result.kept) : null;
-                  toast({
-                    tone: 'success',
-                    title: `${name} disconnected`,
-                    // connecting the account again offers to reattach the kept tasks
-                    description: kept
-                      ? `${kept} kept as local copies. Connect the account again to sync them.`
-                      : integration.accountLabel,
-                  });
+                  // the account's row goes from the page; only what was kept needs saying, and
+                  // that connecting the account again offers to reattach the kept tasks
+                  if (kept) {
+                    toast({
+                      tone: 'success',
+                      title: `${name} disconnected`,
+                      description: `${kept} kept as local copies. Connect the account again to sync them.`,
+                    });
+                  }
                 })
-                .catch((error: unknown) => showError(error, `Couldn’t disconnect ${name}`));
+                .catch((error: unknown) => showError(error, `Couldn't disconnect ${name}`));
             }}
           />
         ));
@@ -237,21 +238,24 @@ export function useIntegrationFlows(): IntegrationFlows {
               toast(
                 reattached > 0
                   ? {
-                      tone: 'success',
-                      title: `${tasksText(reattached)} reattached`,
-                      description: failed.length > 0 ? `${left}${why}` : integration.accountLabel,
+                      tone: failed.length > 0 ? 'warning' : 'success',
+                      title: 'Reattached',
+                      description:
+                        failed.length > 0
+                          ? `${tasksText(reattached)}. ${left}${why}`
+                          : tasksText(reattached),
                     }
-                  : { tone: 'error', title: 'Couldn’t reattach the tasks', description: why },
+                  : { tone: 'error', title: "Couldn't reattach the tasks", description: why },
               );
             })
-            .catch((error: unknown) => showError(error, 'Couldn’t reattach the tasks'));
+            .catch((error: unknown) => showError(error, "Couldn't reattach the tasks"));
         };
         modals.open((props) => (
           <ConfirmDialog
             {...props}
             title={`Reattach ${tasksText(count)}?`}
-            description={`They sync from ${vendor} again. Anything changed in them in DevBrain since the disconnect is replaced with ${vendor}’s copy.`}
-            actionLabel="Reattach tasks"
+            description={`They sync from ${vendor} again. Anything changed in them in DevBrain since the disconnect is replaced with ${vendor}'s copy.`}
+            actionLabel="Reattach"
             onConfirm={reattach}
           >
             <KeyScope name="dialog" />

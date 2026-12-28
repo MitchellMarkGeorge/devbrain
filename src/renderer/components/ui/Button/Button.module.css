@@ -69,12 +69,6 @@
   }
 
   /* a shortcut after the label, in the secondary grey: "New task C", "Create task ⌘↵" */
-  .keys {
-    margin-left: var(--space-0-5);
-    color: var(--muted-foreground);
-    font-weight: var(--font-weight-normal);
-  }
-
   /* ---------- variants ---------- */
   /* default: the control surface, its label in the body colour */
   .default {
@@ -101,10 +95,6 @@
   .primary:active:not([aria-haspopup]) {
     --button-fill: var(--primary-hover);
   }
-  .primary .keys {
-    color: color-mix(in oklab, var(--on-primary) 70%, transparent);
-  }
-
   /*
    * ghost: no surface and the label in the secondary grey until pointed at, then the hover fill
    * and the title colour: toolbars, headers, dense rows of actions, "Clear"

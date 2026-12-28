@@ -28,7 +28,7 @@ most spreadsheets import as they are.
 | `pull_request_url` | A link to the task's pull request                      |
 | `id`, `parent_id`  | Make a row a subtask of the row whose `id` it names    |
 
-The status column also accepts `todo`, `done` and `canceled`.
+The status column also accepts `todo`, `done` and `cancelled`.
 
 ### JSON
 
@@ -57,8 +57,8 @@ is optional, and `subtasks` can nest.
 - **Projects are matched by title**, ignoring case. A project is never created: create it first. A
   task whose project isn't found (or matches more than one) is imported without one, and the
   summary says so.
-- **Empty fields get your defaults**: no due date takes the **Default due date** (a subtask takes
-  its parent's, as a new subtask does), no priority the **Default priority**, and no status is Not started.
+- **Empty fields get your defaults**: no due date takes the **Due date** for new tasks (a subtask takes
+  its parent's, as a new subtask does), no priority their **Priority**, and no status is Not started.
 - **Rows with an error are skipped**, and the rest are imported: an unknown status or priority, a
   date that isn't `YYYY-MM-DD`, a pull request link that isn't a web address, a missing title, or a
   `parent_id` that loops. The summary lists every skipped row by number, so you can fix them and
