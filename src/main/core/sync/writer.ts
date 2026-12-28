@@ -78,7 +78,6 @@ import {
 import { keepsTask } from './presence';
 import {
   addLinkChanges,
-  clearRefs,
   firstOccurrenceStart,
   isLinked,
   linkedStarts,
@@ -875,10 +874,7 @@ class PageWrite {
    *    two moves its later links to the new one (followSplits).
    * 6. Index everything inserted or updated in one batch.
    */
-  upsertEvents(calendarId: CalendarId, listed: ExternalEvent[]): void {
-    // an event the page lists twice is written once, as its last copy: the second copy would find
-    // the first one's new link and no stored row to compare with
-    const items = [...new Map(listed.map((item) => [item.externalId, item])).values()];
+  upsertEvents(calendarId: CalendarId, items: ExternalEvent[]): void {
     // 1.
     const links = this.findLinks([
       ...items.map((item) => item.externalId),
@@ -1276,9 +1272,6 @@ class PageWrite {
     if (discarded.size === 0) return externalIds;
     const eventIds = [...discarded.values()];
     for (const batch of chunks(eventIds)) {
-      // A link that names the row itself, not its series and start, is cleared first: the delete
-      // would null its event alone, which the link's CHECK refuses, failing the page for good
-      this.linksMoved(clearRefs(this.tx, batch));
       // the link cascades with the row
       this.tx.delete(events).where(inArray(events.id, batch)).run();
     }
