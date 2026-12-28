@@ -47,8 +47,6 @@ export interface MenuActions {
   showWorkspaceFolder(): Promise<void>;
   showDevBrainFolder(): Promise<void>;
   showLogFile(): void;
-  // loads the focused window's page again, once it has saved what is typed
-  reload(): void;
 }
 
 export interface MenuTemplateOptions {
@@ -229,8 +227,7 @@ export function buildMenuTemplate({
         submenu: GO_TO.map(({ page, label }) => command(`go-to-${page}`, label, `nav.${page}`)),
       },
       { type: 'separator' },
-      // not the `reload` role, which loads the page again under a save still waiting on its timer
-      { id: 'reload', label: 'Reload', accelerator: 'CmdOrCtrl+R', click: () => actions.reload() },
+      { role: 'reload' },
       ...(isPackaged ? [] : ([{ role: 'forceReload' }, { role: 'toggleDevTools' }] as const)),
       { type: 'separator' },
       { role: 'resetZoom' },
@@ -307,8 +304,6 @@ export interface MenuActionDeps {
   // shows the log file in the file manager
   showItemInFolder: (fullPath: string) => void;
   logFilePath: () => string;
-  // loads a window's page again, once it has saved what is typed (runtime/flush.ts)
-  reload: (window: BrowserWindow) => Promise<void>;
   logger: { warn(...params: unknown[]): void };
 }
 
@@ -389,11 +384,6 @@ export function createMenuActions(deps: MenuActionDeps): MenuActions {
     }),
 
     showLogFile: () => deps.showItemInFolder(deps.logFilePath()),
-
-    reload: () => {
-      const window = deps.window();
-      if (window) void guard('reload', () => deps.reload(window))();
-    },
   };
 }
 
