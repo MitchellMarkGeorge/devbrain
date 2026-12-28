@@ -20,11 +20,13 @@ import { SyncMode, SyncProgress, SyncRunOutcome, SyncSkipReason } from '../../sy
 import { CLOSED_ISSUE_WINDOW_MS, CURSOR_OVERLAP_MS } from '../../sync/constants';
 import { SearchService } from '../../search/service';
 import { CredentialStore } from '../../integrations/credential-store';
+import type { TokenRefresher } from '../../integrations/credentials';
 import { IntegrationChange, IntegrationService } from '../../integrations/service';
 import { SyncStateManager, SyncStatusChange } from '../../sync/sync-state';
 import { Provider } from '../../integrations/providers/provider';
 import { createLinearProvider } from '../../integrations/providers/linear';
 import {
+  AuthType,
   IntegrationStatus,
   LinkState,
   ProjectStatus,
@@ -112,10 +114,17 @@ function project(overrides: Partial<ExternalProject> = {}): ExternalProject {
   };
 }
 
+// what the provider answers a token refresh with; a test that stores OAuth tokens sets it
+let refreshTokens: Mock<TokenRefresher>;
+
 // builds the services around `registryProvider` and connects through connectWithApiKey
 async function setup(registryProvider: Provider, apiKey = FAKE_API_KEY, maxPagesPerRun?: number) {
   db = createDb();
-  credentials = new CredentialStore(db, { cipher: new FakeCipher() });
+  credentials = new CredentialStore(db, {
+    cipher: new FakeCipher(),
+    refreshers: { [ProviderId.LINEAR]: (refreshToken) => refreshTokens(refreshToken) },
+    now: () => clock.getTime(),
+  });
   // the engine and the gate share the test's clock
   service = new IntegrationService(db, {
     credentials,
@@ -182,6 +191,7 @@ function logLines(): string[] {
 
 beforeEach(async () => {
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-sync-engine-'));
+  refreshTokens = vi.fn<TokenRefresher>().mockRejectedValue(new Error('no refresh expected'));
   provider = createFakeProvider();
   await setup(provider);
 });
@@ -540,6 +550,42 @@ describe('SyncEngine — failures', () => {
       skipReason: SyncSkipReason.NEEDS_REAUTH,
     });
     expect(provider.tasks.pulls).toHaveLength(1);
+  });
+
+  // the run started with a token that had two minutes left, and its first page took three
+  it('reads auth for each page, so a run that outlasts its access token goes on', async () => {
+    const MINUTE = 60_000;
+    credentials.save(
+      integrationId,
+      await credentials.seal({
+        type: AuthType.OAUTH,
+        accessToken: 'access-1',
+        refreshToken: 'refresh-1',
+        expiresAt: new Date(NOW.getTime() + 2 * MINUTE),
+      }),
+    );
+    refreshTokens.mockResolvedValue({
+      accessToken: 'access-2',
+      refreshToken: 'refresh-2',
+      expiresAt: new Date(NOW.getTime() + 62 * MINUTE),
+    });
+    provider.tasks.script(
+      { tasks: [issue({ title: 'One' })], done: false },
+      { tasks: [issue({ title: 'Two' })] },
+    );
+    engine.onProgress(() => {
+      clock = new Date(NOW.getTime() + 3 * MINUTE);
+    });
+
+    const result = await engine.runSource(sourceId);
+
+    expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, pages: 2 });
+    expect(refreshTokens).toHaveBeenCalledExactlyOnceWith('refresh-1');
+    expect(provider.tasks.pulls.map((pull) => pull.auth.authorization)).toEqual([
+      'Bearer access-1',
+      'Bearer access-2',
+    ]);
+    expect(integrationStatus()).toBe(IntegrationStatus.CONNECTED);
   });
 
   it('treats unreadable stored credentials as rejected', async () => {

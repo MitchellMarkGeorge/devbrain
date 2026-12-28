@@ -436,6 +436,44 @@ describe('"This and following"', () => {
     });
   });
 
+  // every old start is still a start of the series, but of the meeting before: a change kept there
+  // would sit on the wrong meeting, and the notes, which move with theirs, on another
+  it('drops the later changes when it moves the meetings by a whole repeat, a week later', async () => {
+    const series = oneOnOne();
+    const later = edit(series.id, week(5), { title: 'With a demo' });
+    service.deleteOccurrence({ seriesId: series.id, originalStartAt: week(6) }, 'this');
+    const onChanged = await notes.createNote({ title: 'Demo notes', linkedEventId: later.id });
+    const onPlain = await notes.createNote({
+      title: 'Plain notes',
+      linkedEventId: series.id,
+      linkedEventOriginalStart: week(4),
+    });
+
+    // from week 3, each a week later
+    const starting = service.updateOccurrence(
+      { seriesId: series.id, originalStartAt: week(3) },
+      'following',
+      { startAt: week(4), endAt: after(week(4), HOUR / 2) },
+    );
+
+    expect(() => service.getById(later.id)).toThrow();
+    expect(exdates(starting.id)).toEqual([]);
+    // each note is on the meeting it was written for, a week later, and none on a cancelled one
+    for (const [note, at] of [
+      [onChanged, week(6)],
+      [onPlain, week(5)],
+    ] as const) {
+      const link = notes.getById(note.id);
+      expect(link).toMatchObject({ linkedEventId: starting.id, linkedEventOriginalStart: at });
+      expect(
+        instanceOf(db, {
+          eventId: link.linkedEventId!,
+          originalStart: link.linkedEventOriginalStart!,
+        }),
+      ).toMatchObject({ cancelled: false, event: { id: starting.id } });
+    }
+  });
+
   it('at the first meeting, edits the series as "All events" does', async () => {
     const series = oneOnOne();
     const review = edit(series.id, week(1), { title: 'Review' });
