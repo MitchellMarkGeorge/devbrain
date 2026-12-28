@@ -1,6 +1,6 @@
 import { CalendarId, ExternalSourceId } from '@common/ids';
 import { calendars } from '@main/db/schema/calendars';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { Auth } from '../integrations/auth';
 import {
@@ -306,8 +306,11 @@ export class EventSyncer implements Syncer {
    * The calendars a run syncs, as the provider listed them, in the order it visits them: primary
    * first, then by name. A listed calendar with a row syncs when the row is selected; one without
    * a row syncs when the source has no rows yet and its first listing, stored with the run's first
-   * page, will select it (its primary calendar). A selected calendar the account no longer lists
-   * keeps its row but is left out, so it cannot fail the run.
+   * page, will select it (its primary calendar). A calendar a disconnect left without a source is
+   * this source's again from that first page (SyncWriter.applyCalendarList), selected or not as it
+   * was, so it syncs by that: connecting an account again syncs every calendar it had selected,
+   * in its first run. A selected calendar the account no longer lists keeps its row but is left
+   * out, so it cannot fail the run.
    */
   private calendarsToSync(
     sourceId: ExternalSourceId,
@@ -322,9 +325,23 @@ export class EventSyncer implements Syncer {
         .map((row) => [row.externalId, row.selected]),
     );
     const firstListing = rows.size === 0;
+    const unlisted = listed.filter((calendar) => !rows.has(calendar.id)).map(({ id }) => id);
+    const kept = new Map(
+      unlisted.length === 0
+        ? []
+        : this.db
+            .select({ externalId: calendars.externalId, selected: calendars.selected })
+            .from(calendars)
+            .where(and(isNull(calendars.sourceId), inArray(calendars.externalId, unlisted)))
+            .all()
+            .map((row) => [row.externalId, row.selected]),
+    );
     return listed
       .filter(
-        (calendar) => rows.get(calendar.id) ?? (firstListing && selectedOnFirstListing(calendar)),
+        (calendar) =>
+          rows.get(calendar.id) ??
+          kept.get(calendar.id) ??
+          (firstListing && selectedOnFirstListing(calendar)),
       )
       .sort(
         (a, b) =>

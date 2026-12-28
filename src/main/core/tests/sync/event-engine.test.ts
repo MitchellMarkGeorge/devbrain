@@ -1568,16 +1568,12 @@ describe('Google Calendar sync — copies a disconnect kept, connected again', (
         ],
       },
     };
-    // A source's first run syncs the calendars its first listing selects (the primary one); the
-    // shared calendar is this source's from that run on, and the next one syncs it.
-    script(listing, page);
-    expect(await engine.runSource(sourceId)).toMatchObject({ outcome: SyncRunOutcome.COMPLETED });
-    expect(eventRequests().map((request) => request.calendarId)).toEqual([GRACE]);
+    // the first run syncs her primary calendar and the shared one, selected as it was kept
     script(listing, page, page);
     const result = await engine.runSource(sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, inserted: 0 });
-    expect(eventRequests().map((request) => request.calendarId)).toContain(TEAM);
+    expect(eventRequests().map((request) => request.calendarId)).toEqual([GRACE, TEAM]);
     expect(eventCount()).toBe(1);
     // the shared calendar and its event are this account's now, as Google has the event
     expect(calendarIdOf(TEAM)).toBe(teamCalendar);
