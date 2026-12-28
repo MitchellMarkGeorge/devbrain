@@ -13,12 +13,12 @@ The workspace menu, at the top of the sidebar, lists your workspaces. Click one 
 DevBrain opens it on the page you last had open there. **Back** and **Forward** stay within the
 workspace you switched to: they never take you back to the one before. The menu also has:
 
-- **New workspace…**: a name and a colour, then **Create workspace**.
+- **New workspace…**: a name and a color, then **Create workspace**.
 - **Open folder…**: add a workspace from a folder, such as one copied from another computer (also
   **File › Open Workspace Folder…**, <kbd>⌘O</kbd>).
 - **Show in Finder** (Explorer on Windows, File Manager on Linux): show the workspace's folder in your file manager.
 
-Rename a workspace or change its colour in [Settings › General](/docs/settings/#general), where you
+Rename a workspace or change its color in [Settings › General](/docs/settings/#general), where you
 can also delete it.
 
 ## A workspace is a folder
@@ -31,7 +31,7 @@ folder):
 | `db.sqlite`        | The workspace's database: tasks, projects, events, links, accounts, … |
 | `db.sqlite-wal`    | Recent changes not yet folded into `db.sqlite`, while it's open       |
 | `notes/`           | Your [notes](/docs/notes/#how-notes-are-stored), as Markdown files    |
-| `workspace.json`   | Its name and colour, and the page you last had open                   |
+| `workspace.json`   | Its name and color, and the page you last had open                    |
 | `db.sqlite.backup` | A copy of the database, made each time the workspace opens            |
 
 [Data and privacy](/docs/data-and-privacy/) explains what's stored where, and how to back it up.

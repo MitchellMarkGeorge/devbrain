@@ -70,8 +70,8 @@ export function ProjectsEmptyState({
 export function ProjectsErrorState({ onRetry }: { onRetry: () => void }) {
   return (
     <LoadError
-      title="Projects couldn’t be loaded"
-      description="Something went wrong reading this workspace’s projects."
+      title="Projects couldn't be loaded"
+      description="Something went wrong reading this workspace's projects."
       onRetry={onRetry}
     />
   );

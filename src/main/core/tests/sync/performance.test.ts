@@ -398,7 +398,7 @@ describe.skipIf(!RUN)('sync performance — 5,000 items', () => {
       }),
     ).ms;
     console.table({ [`event import (${EVENTS_PAGE_SIZE} a page)`]: stats });
-    console.table({ [`${cancelled.length} series cancelled`]: { 'page (ms)': round(removal) } });
+    console.table({ [`${cancelled.length} series canceled`]: { 'page (ms)': round(removal) } });
     expect(stats['last 10 (mean ms)']).toBeLessThan(stats['first 10 (mean ms)'] * 3 + 10);
     expect(stats['p95 (ms)']).toBeLessThan(500);
     expect(removal).toBeLessThan(500);

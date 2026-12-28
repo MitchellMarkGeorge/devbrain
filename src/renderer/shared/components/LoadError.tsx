@@ -1,7 +1,7 @@
 import { Button, EmptyIllustration, EmptyState, type EmptyStateProps } from '@renderer/components';
 
 export interface LoadErrorProps {
-  /** what couldn't be read, naming it: "This task couldn’t be loaded", "Notes couldn’t be loaded" */
+  /** what couldn't be read, naming it: "This task couldn't be loaded", "Notes couldn't be loaded" */
   title: string;
   /** why, in the user's words (default: something went wrong reading the workspace) */
   description?: string;

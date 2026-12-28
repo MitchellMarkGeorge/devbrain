@@ -92,7 +92,7 @@ function restoreOf<Field extends 'status' | 'priority' | 'dueDate' | 'startDate'
 
 const STATUS_DONE: Partial<Record<TaskStatus, string>> = {
   [TaskStatus.COMPLETED]: 'Completed',
-  [TaskStatus.CANCELLED]: 'Cancelled',
+  [TaskStatus.CANCELLED]: 'Canceled',
 };
 
 export function useTaskActions(): TaskActions {
@@ -148,7 +148,7 @@ export function useTaskActions(): TaskActions {
           title: undo.label,
           description: tasks.length === 1 ? tasks[0].title : `${tasks.length} tasks`,
           keys: undoKeys,
-          onError: (error) => showError(error, 'Couldn’t undo the change'),
+          onError: (error) => showError(error, "Couldn't undo the change"),
         });
       }
     }
@@ -162,7 +162,7 @@ export function useTaskActions(): TaskActions {
       write(
         tasks,
         { favoritedAt: favorite ? new Date() : null },
-        `Couldn’t ${favorite ? 'favorite' : 'unfavorite'} ${noun(tasks)}`,
+        `Couldn't ${favorite ? 'favorite' : 'unfavorite'} ${noun(tasks)}`,
         () => Promise.all(tasks.map(({ id }) => ipc.tasks.setFavorite.mutate({ id, favorite }))),
       );
 
@@ -172,7 +172,7 @@ export function useTaskActions(): TaskActions {
         write(
           tasks,
           { status },
-          `Couldn’t change the status of ${noun(tasks)}`,
+          `Couldn't change the status of ${noun(tasks)}`,
           () =>
             tasks.length === 1
               ? ipc.tasks.updateStatus.mutate({ id: tasks[0].id, status })
@@ -200,7 +200,7 @@ export function useTaskActions(): TaskActions {
         write(
           tasks,
           { priority },
-          `Couldn’t change the priority of ${noun(tasks)}`,
+          `Couldn't change the priority of ${noun(tasks)}`,
           () =>
             tasks.length === 1
               ? ipc.tasks.update.mutate({ id: tasks[0].id, priority })
@@ -220,7 +220,7 @@ export function useTaskActions(): TaskActions {
         write(
           tasks,
           { dueDate },
-          `Couldn’t change the due date of ${noun(tasks)}`,
+          `Couldn't change the due date of ${noun(tasks)}`,
           () =>
             tasks.length === 1
               ? ipc.tasks.update.mutate({ id: tasks[0].id, dueDate })
@@ -240,7 +240,7 @@ export function useTaskActions(): TaskActions {
         write(
           [task],
           { startDate },
-          'Couldn’t change the start date',
+          "Couldn't change the start date",
           () => ipc.tasks.update.mutate({ id: task.id, startDate }),
           true,
           // undone as a due date is: both changed in the dates' picker, ⌘Z put back only the due
@@ -259,7 +259,7 @@ export function useTaskActions(): TaskActions {
         write(
           tasks,
           { projectId },
-          `Couldn’t move ${noun(tasks)}`,
+          `Couldn't move ${noun(tasks)}`,
           () =>
             tasks.length === 1
               ? ipc.tasks.updateProject.mutate({ id: tasks[0].id, projectId })
@@ -279,7 +279,7 @@ export function useTaskActions(): TaskActions {
         return write(
           tasks,
           {},
-          `Couldn’t move ${noun(tasks)}`,
+          `Couldn't move ${noun(tasks)}`,
           () =>
             Promise.all(
               tasks.map(({ id }) =>

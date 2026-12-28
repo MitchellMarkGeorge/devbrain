@@ -150,7 +150,7 @@ export function ColourMenu({
   return (
     <DropdownMenuContent
       width={width}
-      aria-label="Colour"
+      aria-label="Color"
       className={mergeClassName(styles.menu, className)}
       {...props}
     >

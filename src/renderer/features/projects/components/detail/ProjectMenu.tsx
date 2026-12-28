@@ -42,7 +42,7 @@ export function ProjectMenu({ project, actions, onTrash }: ProjectMenuProps) {
       .query({ id: project.id })
       .then((markdown) => navigator.clipboard.writeText(markdown))
       .then(() => toast({ tone: 'success', title: 'Copied as Markdown' }))
-      .catch((error: unknown) => showError(error, 'Couldn’t copy the project'));
+      .catch((error: unknown) => showError(error, "Couldn't copy the project"));
 
   return (
     <PageMenuButton>
@@ -57,7 +57,7 @@ export function ProjectMenu({ project, actions, onTrash }: ProjectMenuProps) {
       </DropdownMenuItem>
       <DropdownMenuSub>
         <DropdownMenuSubTrigger icon={Circle} disabled={synced}>
-          Change colour
+          Change color
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent width="sm">
           <ColourItems

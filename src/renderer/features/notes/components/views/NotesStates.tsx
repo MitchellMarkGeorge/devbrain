@@ -54,8 +54,8 @@ export function NotesEmptyState({
 export function NotesErrorState({ onRetry }: { onRetry: () => void }) {
   return (
     <LoadError
-      title="Notes couldn’t be loaded"
-      description="Something went wrong reading this workspace’s notes."
+      title="Notes couldn't be loaded"
+      description="Something went wrong reading this workspace's notes."
       onRetry={onRetry}
     />
   );

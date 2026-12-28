@@ -75,7 +75,7 @@ function MeetingsSection({ section }: { section: Section<'meetings'> }) {
   // nothing
   const { mutate: openUrl } = useMutation({
     ...trpc.workspace.openUrl.mutationOptions(),
-    onError: useMutationErrorToast('Couldn’t open the meeting link'),
+    onError: useMutationErrorToast("Couldn't open the meeting link"),
   });
   // time scheduled for tasks is on the day beside the meetings: the section is then the schedule
   const mixed = section.rows.some(({ meeting }) => 'block' in meeting);

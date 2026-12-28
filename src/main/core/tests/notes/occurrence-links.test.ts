@@ -75,7 +75,7 @@ describe('NoteService — meeting links', () => {
     });
   });
 
-  it('takes the place of the instance’s note in the trash, created or linked', async () => {
+  it("takes the place of the instance's note in the trash, created or linked", async () => {
     const series = weekly();
     const link = { linkedEventId: series.id, linkedEventOriginalStart: week(1) };
     const archive = new ArchiveService(db);

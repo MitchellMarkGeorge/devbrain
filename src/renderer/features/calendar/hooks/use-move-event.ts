@@ -68,7 +68,7 @@ export function useMoveEvent(track: TrackMove, onMoved?: (moved: EventMoved) => 
           (await queryClient.query(trpc.events.get.queryOptions({ id })));
       } catch (error) {
         notSaved();
-        showError(error, 'Couldn’t move the event');
+        showError(error, "Couldn't move the event");
         return;
       }
       // an occurrence drawn from the series' rule is named by its original start: the time it was
@@ -95,11 +95,11 @@ export function useMoveEvent(track: TrackMove, onMoved?: (moved: EventMoved) => 
           settle(trpc.events.listForCalendar.pathKey());
           const undo = undoEventMove(saved, scope, movedTo, before);
           undoStack.push({
-            label: `Moved “${event.title}”`,
+            label: `Moved "${event.title}"`,
             undo: () =>
               runEdit(undo).then(
                 () => undefined,
-                (error: unknown) => showError(error, 'Couldn’t undo the move'),
+                (error: unknown) => showError(error, "Couldn't undo the move"),
               ),
           });
           onMoved?.({

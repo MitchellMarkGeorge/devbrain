@@ -1247,7 +1247,7 @@ describe('ProjectService — createProject with tasks', () => {
     ]);
   });
 
-  it('keeps each first task’s description, priority and due date', () => {
+  it("keeps each first task's description, priority and due date", () => {
     const project = projects.createProject({
       title: 'Launch',
       tasks: [

@@ -302,7 +302,7 @@ async function main() {
     ],
     // what a task page loads for its pickers before one opens (usePickerCandidates)
     [
-      'tasks.list: a task’s Make subtask of (open local roots, last changed, 100)',
+      "tasks.list: a task's Make subtask of (open local roots, last changed, 100)",
       async () =>
         w.tasks.listTasks(
           { excludeSubtasks: true, excludeClosed: true, origin: 'local' },
@@ -311,7 +311,7 @@ async function main() {
         ),
     ],
     [
-      'notes.list: a task’s Link to (last edited, 50)',
+      "notes.list: a task's Link to (last edited, 50)",
       async () => w.notes.listNotes({}, { sortBy: 'updatedAt', direction: 'desc' }, { limit: 50 }),
     ],
     // the calendar's tasks: every task due in the range, unpaged
@@ -374,7 +374,7 @@ async function main() {
         async () => w.search.search({ query, entityType: [], limit: 200, withMeetings: true }),
       ],
       [
-        `search.search: "${query}", a note’s Link to`,
+        `search.search: "${query}", a note's Link to`,
         async () =>
           w.search.search({
             query,
@@ -386,12 +386,12 @@ async function main() {
       ],
     ]),
     [
-      'events.listForCalendar: the pickers’ range',
+      "events.listForCalendar: the pickers' range",
       () => w.events.listForCalendar(offered.start, offered.end),
     ],
-    ['events.listMeetings: a task’s Link to', () => w.events.listMeetings()],
+    ["events.listMeetings: a task's Link to", () => w.events.listMeetings()],
     [
-      'events.listMeetings: a note’s Link to',
+      "events.listMeetings: a note's Link to",
       () => w.events.listMeetings({ linkedFrom: ['note'] }),
     ],
     ['search.counts: "design"', async () => w.search.counts('design')],

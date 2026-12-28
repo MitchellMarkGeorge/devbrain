@@ -95,7 +95,7 @@ describe("the menu's Import and Export", () => {
     main.push('app.command', { command: 'transfer.exportNotes', workspaceId: WORK });
     await eventually(() => expect(document.body.textContent).toContain('Exported 5 notes'));
     expect(document.body.textContent).toContain(
-      'Saved to DevBrain notes. 1 note couldn’t be read and was left out.',
+      "Saved to DevBrain notes. 1 note couldn't be read and was left out.",
     );
     click(byText(document.body, 'button', 'Show in Finder'));
     await eventually(() => expect(main.callsTo('app.showFile')).toHaveLength(1));
@@ -121,7 +121,7 @@ describe("the menu's Import and Export", () => {
       throw FakeMain.error('import_file', 'That file is too large to import');
     });
     main.push('app.command', { command: 'transfer.importNotes', workspaceId: WORK });
-    await eventually(() => expect(document.body.textContent).toContain('Couldn’t import notes'));
+    await eventually(() => expect(document.body.textContent).toContain("Couldn't import notes"));
   });
 
   it('runs one transfer at a time, whichever entry point started it', async () => {

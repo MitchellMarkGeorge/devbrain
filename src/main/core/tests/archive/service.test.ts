@@ -113,7 +113,7 @@ describe('ArchiveService — onChange', () => {
   });
 
   // a subtask's project is its own: it may be in none, or another
-  it('takes the subtasks of a project’s tasks to the trash and back, whatever their project', () => {
+  it("takes the subtasks of a project's tasks to the trash and back, whatever their project", () => {
     const project = projects.createProject({ title: 'P' });
     const parent = tasks.createTask({ title: 'Parent', projectId: project.id });
     const child = tasks.createSubtask(parent.id, { title: 'Child', projectId: null });

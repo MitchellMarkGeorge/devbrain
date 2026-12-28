@@ -96,17 +96,17 @@ export interface RichTextEditorHandle {
 // what the user is told when the markdown layer fails; the note's file is safe either way
 const PROBLEM_TOASTS: Record<MarkdownProblem, { title: string; description: string }> = {
   unreadable: {
-    title: 'This text can’t be shown as rich text',
-    description: 'It’s shown as plain text and can’t be edited here. Nothing was changed.',
+    title: "This text can't be shown as rich text",
+    description: "It's shown as plain text and can't be edited here. Nothing was changed.",
   },
   unsaveable: {
-    title: 'Your last change couldn’t be saved',
+    title: "Your last change couldn't be saved",
     description: 'What was saved before is kept. Copy your changes before you leave.',
   },
 };
 
 // a pasted or dropped image, which the format can't hold yet (extensions/clipboard.ts)
-const IMAGE_REFUSED_TOAST = { title: 'Images can’t be added yet' };
+const IMAGE_REFUSED_TOAST = { title: "Images can't be added yet" };
 
 // the room kept around the caret when the view scrolls to it: about three lines under it, so
 // the text being typed has the page's foot in view, and one above

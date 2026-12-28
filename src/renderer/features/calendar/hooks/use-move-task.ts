@@ -29,10 +29,10 @@ export type TaskMove =
   | { kind: 'unschedule'; id: TimeBlockId };
 
 const FAILED: Record<TaskMove['kind'], string> = {
-  retime: 'Couldn’t move the time',
-  schedule: 'Couldn’t schedule the time',
-  due: 'Couldn’t change the due date',
-  unschedule: 'Couldn’t unschedule the time',
+  retime: "Couldn't move the time",
+  schedule: "Couldn't schedule the time",
+  due: "Couldn't change the due date",
+  unschedule: "Couldn't unschedule the time",
 };
 
 /**
@@ -86,7 +86,7 @@ export function useMoveTask(track: TrackMove) {
           try {
             await saveTaskMove(queryClient, undo);
           } catch (error) {
-            showError(error, 'Couldn’t undo the change');
+            showError(error, "Couldn't undo the change");
           }
         },
       });
@@ -155,17 +155,17 @@ export function undoTaskMove(
   }
 }
 
-/** What the undo stack calls a task's move: “Changed the time for “Fix login”” */
+/** What the undo stack calls a task's move: "Changed the time for "Fix login"" */
 export function taskMoveLabel(move: TaskMove, title: string): string {
   switch (move.kind) {
     case 'retime':
-      return `Changed the time for “${title}”`;
+      return `Changed the time for "${title}"`;
     case 'schedule':
-      return `Scheduled time for “${title}”`;
+      return `Scheduled time for "${title}"`;
     case 'due':
-      return `Changed the due date of “${title}”`;
+      return `Changed the due date of "${title}"`;
     case 'unschedule':
-      return `Unscheduled time for “${title}”`;
+      return `Unscheduled time for "${title}"`;
   }
 }
 

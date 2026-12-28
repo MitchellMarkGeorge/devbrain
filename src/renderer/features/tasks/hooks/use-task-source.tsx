@@ -23,13 +23,13 @@ export function useTaskSource(task: Task) {
       <ConfirmDialog
         {...props}
         title={`Detach from ${provider}?`}
-        description={`The task becomes a local copy you can edit here. ${provider} stops updating it, and your edits don’t go back to ${provider}. You can reattach it later, which replaces your edits with ${provider}’s.`}
+        description={`The task becomes a local copy you can edit here. ${provider} stops updating it, and your edits don't go back to ${provider}. You can reattach it later, which replaces your edits with ${provider}'s.`}
         actionLabel="Detach"
         onConfirm={() => {
           ipc.tasks.detach
             .mutate({ id: task.id })
             .then(() => toast({ tone: 'success', title: `Detached from ${provider}` }))
-            .catch((error: unknown) => showError(error, 'Couldn’t detach the task'));
+            .catch((error: unknown) => showError(error, "Couldn't detach the task"));
         }}
       >
         <KeyScope name="dialog" />
@@ -40,7 +40,7 @@ export function useTaskSource(task: Task) {
     ipc.tasks.reattach
       .mutate({ id: task.id })
       .then(() => toast({ tone: 'success', title: `Reattached to ${provider}` }))
-      .catch((error: unknown) => showError(error, 'Couldn’t reattach the task'));
+      .catch((error: unknown) => showError(error, "Couldn't reattach the task"));
 
   return { provider, synced, detached, detach, reattach };
 }

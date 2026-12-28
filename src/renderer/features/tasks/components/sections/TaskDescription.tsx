@@ -34,7 +34,7 @@ export function TaskDescription({ task, className }: { task: Task; className?: s
       }));
       ipc.tasks.update
         .mutate({ id: task.id, description })
-        .catch((error: unknown) => showError(error, 'Couldn’t save the description'));
+        .catch((error: unknown) => showError(error, "Couldn't save the description"));
     },
   );
   if (readOnly && !task.description) {

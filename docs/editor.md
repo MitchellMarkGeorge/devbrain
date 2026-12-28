@@ -109,7 +109,7 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   paragraph per line unless pasted into a code block. From VS Code, a markdown file's text reads
   as markdown and several lines of other code become a code block in its language. Web pages and
   documents paste as TipTap reads their HTML. An image pasted or dropped with no text beside it
-  is left out, with a toast ("Images can’t be added yet"): the format has none yet. One that
+  is left out, with a toast ("Images can't be added yet"): the format has none yet. One that
   comes with text or HTML pastes the text. A URL pasted over selected text links the text
   (TipTap's Link).
 - Selecting text shows the `FormatToolbar` above it (`FormatBubble.tsx`), centred over what is
@@ -165,7 +165,7 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   match"). It closes, leaving the text as prose, on a space straight after the `@` ("@ noon") and on
   a space after a query that found nothing ("@zzz "), and stays closed while that text is typed on.
   Where the host can make a note (`EditorHost.createNote`) and notes are searched, a last row,
-  Create note “<query>”, is offered once the search has answered, under the matches or alone; the
+  Create note "<query>", is offered once the search has answered, under the matches or alone; the
   first match is highlighted, so Enter makes a note only when nothing matches or the row was
   chosen. Picking it closes the menu, makes the note through the host (the app: `notes.create`, in
   the project the editor's `newTaskOptions` names) and puts its pill where the `@query` was

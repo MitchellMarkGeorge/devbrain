@@ -65,7 +65,7 @@ export const DetailPage: Story = {
       }
     >
       <PageContent layout="document">
-        <Text tone="muted">A task: the star and “…” are its actions.</Text>
+        <Text tone="muted">A task: the star and "…" are its actions.</Text>
       </PageContent>
     </Page>
   ),
@@ -88,7 +88,7 @@ export const DocumentContent: Story = {
   render: () => (
     <Page style={outline}>
       <PageContent layout="document" style={{ outline: '1px dashed var(--border)' }}>
-        <Text tone="muted">A note or a task: 720px, centred.</Text>
+        <Text tone="muted">A note or a task: 720px, centerd.</Text>
       </PageContent>
     </Page>
   ),
@@ -99,7 +99,7 @@ export const SettingsContent: Story = {
   render: () => (
     <Page style={outline}>
       <PageContent layout="settings" style={{ outline: '1px dashed var(--border)' }}>
-        <Text tone="muted">A Settings section: 640px, centred.</Text>
+        <Text tone="muted">A Settings section: 640px, centerd.</Text>
       </PageContent>
     </Page>
   ),
@@ -113,7 +113,7 @@ export const FillDocument: Story = {
   render: () => (
     <Page style={outline}>
       <PageContent layout="document" fill>
-        <Text tone="muted">A note’s title and pills.</Text>
+        <Text tone="muted">A note's title and pills.</Text>
         <div style={{ flex: 1, marginTop: 32, outline: '1px dashed var(--border)' }}>
           <Text tone="muted">Its text, to the foot of the page.</Text>
         </div>
@@ -149,7 +149,7 @@ export const HomeContent: Story = {
     <Page style={outline}>
       <PageContent layout="home">
         <Text tone="muted" align="center">
-          Home’s column, centred across the page and down it.
+          Home's column, centerd across the page and down it.
         </Text>
       </PageContent>
     </Page>

@@ -83,7 +83,7 @@ export function useNoteActions(): NoteActions {
         return true;
       })();
     const setFavorite = (notes: readonly NoteRef[], favorite: boolean) =>
-      each(notes, `Couldn’t ${favorite ? 'favorite' : 'unfavorite'} ${noun(notes)}`, (note) =>
+      each(notes, `Couldn't ${favorite ? 'favorite' : 'unfavorite'} ${noun(notes)}`, (note) =>
         ipc.notes.setFavorite.mutate({ id: note.id, favorite }),
       );
     return {
@@ -95,14 +95,14 @@ export function useNoteActions(): NoteActions {
               label: 'Note renamed',
               undo: () => ipc.notes.update.mutate({ id: note.id, title: before }).then(() => {}),
             }),
-          (error: unknown) => showError(error, 'Couldn’t rename the note'),
+          (error: unknown) => showError(error, "Couldn't rename the note"),
         );
       },
       setFavorite,
       toggleFavorite: (notes) => setFavorite(notes, !notes.every((note) => note.favoritedAt)),
       setProject: (notes, projectId) => {
         const before = notes.map((note) => ({ id: note.id, projectId: note.projectId }));
-        void each(notes, `Couldn’t move ${noun(notes)}`, (note) =>
+        void each(notes, `Couldn't move ${noun(notes)}`, (note) =>
           ipc.notes.update.mutate({ id: note.id, projectId }),
         ).then((moved) => {
           // every note moved, and each from a project this knows: ⌘Z puts them back
@@ -130,11 +130,11 @@ export function useNoteActions(): NoteActions {
               : { linkedEventId: null }),
             linkedTaskId: link && 'linkedTaskId' in link ? link.linkedTaskId : null,
           }),
-          link ? 'Couldn’t link the note' : 'Couldn’t remove the link',
+          link ? "Couldn't link the note" : "Couldn't remove the link",
         ),
       duplicate: (note) =>
         ipc.notes.duplicate.mutate({ id: note.id }).catch((error: unknown) => {
-          showError(error, 'Couldn’t duplicate the note');
+          showError(error, "Couldn't duplicate the note");
           return null;
         }),
       copyAsMarkdown: (note) =>
@@ -143,10 +143,10 @@ export function useNoteActions(): NoteActions {
             .query({ id: note.id })
             .then((markdown) => navigator.clipboard.writeText(markdown))
             .then(() => toast({ tone: 'success', title: 'Copied as Markdown' })),
-          'Couldn’t copy the note',
+          "Couldn't copy the note",
         ),
       showInFolder: (note) =>
-        run(ipc.notes.showInFolder.mutate({ id: note.id }), 'Couldn’t show the note’s file'),
+        run(ipc.notes.showInFolder.mutate({ id: note.id }), "Couldn't show the note's file"),
       trash: (notes) =>
         moveToTrash(notes.map((note) => ({ id: note.id, title: note.title || 'Untitled' }))),
     };

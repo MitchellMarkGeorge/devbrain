@@ -98,7 +98,7 @@ describe('board keys', () => {
     expect(open).not.toHaveBeenCalled();
   });
 
-  it('move onto the board from outside it, but leave the card keys and a menu’s arrows', () => {
+  it("move onto the board from outside it, but leave the card keys and a menu's arrows", () => {
     const open = vi.fn();
     const setStatus = vi.fn();
     const { calls } = mount({ open, setStatus });

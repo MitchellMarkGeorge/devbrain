@@ -9,7 +9,7 @@ const TASK_STATUS_LABELS: Record<string, string> = {
   [STATUS_NAMES[TaskStatus.NOT_STARTED]]: 'Not started',
   [STATUS_NAMES[TaskStatus.IN_PROGRESS]]: 'In progress',
   [STATUS_NAMES[TaskStatus.COMPLETED]]: 'Completed',
-  [STATUS_NAMES[TaskStatus.CANCELLED]]: 'Cancelled',
+  [STATUS_NAMES[TaskStatus.CANCELLED]]: 'Canceled',
 };
 
 const PRIORITY_LABELS: Record<string, string> = {

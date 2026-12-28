@@ -104,11 +104,11 @@ function seedProjects(workspace: Workspace) {
       'Billing v2',
       // the Overview's body: what the project is for, when it is done and what was decided
       [
-        'Move subscriptions to usage-based billing, with invoices customers can read. Flat plans undercharge the heaviest accounts and overcharge the small ones, and half of support’s billing tickets are about an invoice nobody could follow.',
+        "Move subscriptions to usage-based billing, with invoices customers can read. Flat plans undercharge the heaviest accounts and overcharge the small ones, and half of support's billing tickets are about an invoice nobody could follow.",
         '### Done when',
         '- Every plan is metered: usage is recorded per workspace and priced at the end of the period.\n- An invoice lists what was used, at what rate, on one page.\n- Existing subscriptions have moved over with no change to their next charge.',
         '### Decisions',
-        '- Usage is counted once an hour, not live: an hour’s delay is fine and far cheaper to run.\n- Prices stay in whole cents per unit, so an invoice adds up by hand.',
+        "- Usage is counted once an hour, not live: an hour's delay is fine and far cheaper to run.\n- Prices stay in whole cents per unit, so an invoice adds up by hand.",
         '### Open questions',
         '- Do annual plans get a usage allowance, or a discount on the rate?',
       ].join('\n\n'),

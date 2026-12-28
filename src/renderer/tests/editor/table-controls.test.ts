@@ -61,7 +61,7 @@ describe('TableControls', () => {
     expect(handles()).toHaveLength(0);
   });
 
-  it('draws only the handles when compact, on the table’s edges, nothing outside it', async () => {
+  it("draws only the handles when compact, on the table's edges, nothing outside it", async () => {
     await moveOver(page.querySelector('td')!);
     // the full controls: the add bars and the table's bar too
     expect(page.querySelector('button[aria-label="Add row"]')).not.toBeNull();
@@ -82,7 +82,7 @@ describe('TableControls', () => {
     expect(row.style.left).toBe('-7px');
   });
 
-  it('puts the table’s bar under it, at its right end', async () => {
+  it("puts the table's bar under it, at its right end", async () => {
     await moveOver(page.querySelector('td')!);
     const bar = page.querySelector('[aria-label="Table"]')?.parentElement as HTMLElement;
     // 15px under the table's bottom edge (at 0 here): the add bar, 1px under it and 10px tall,
@@ -90,7 +90,7 @@ describe('TableControls', () => {
     expect(bar.style.top).toBe('15px');
   });
 
-  it('draws none of the controls in a read-only editor (a synced or trashed task’s description)', async () => {
+  it("draws none of the controls in a read-only editor (a synced or trashed task's description)", async () => {
     act(() =>
       root.render(
         createElement(RichTextEditor, { initialValue: TABLE, label: 'Note', editable: false }),

@@ -107,7 +107,7 @@ describe('a provider on the index', () => {
       text: 'Off',
     });
     const failed = account({ sources: [{ ...account().sources[0], lastError: 'boom' }] });
-    expect(health([failed])).toEqual({ tone: 'attention', text: 'Couldn’t sync' });
+    expect(health([failed])).toEqual({ tone: 'attention', text: "Couldn't sync" });
     const paused = account({
       sources: [{ ...account().sources[0], retryAt: new Date(NOW.getTime() + 60_000) }],
     });
@@ -155,7 +155,7 @@ describe('the disconnect choices', () => {
     expect(countsText({ tasks: 0, projects: 0, events: 0 })).toBeNull();
   });
 
-  it('says what each choice does with the preview’s counts', () => {
+  it("says what each choice does with the preview's counts", () => {
     const choices = disconnectChoices({
       deleted: { tasks: 6, projects: 1, events: 0 },
       kept: { tasks: 2, projects: 1, events: 0 },

@@ -13,7 +13,7 @@ describe('the sheet param', () => {
     expect(sheetKindOf(undefined)).toBeUndefined();
   });
 
-  it('reads an id of one of the page’s kinds, and drops any other', () => {
+  it("reads an id of one of the page's kinds, and drops any other", () => {
     const param = sheetParam(['task', 'event']);
     expect(param.parse('tsk_1')).toBe('tsk_1');
     expect(param.parse('evt_1')).toBe('evt_1');

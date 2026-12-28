@@ -21,7 +21,7 @@ changes Linear. See [how sync works](/docs/integrations/#how-sync-works).
 
 DevBrain asks Linear for read access only, and stores the sign-in encrypted with your computer's
 keychain. The first sync starts at once, and the account's row shows your name and Linear
-organisation. To connect another Linear workspace, connect again and choose that one.
+organization. To connect another Linear workspace, connect again and choose that one.
 
 ### With an API key instead
 
@@ -46,12 +46,12 @@ workspace, then delete the key in Linear's settings, as DevBrain can't revoke a 
 
 ## What comes in
 
-| From Linear                                                        | In DevBrain                  |
-| ------------------------------------------------------------------ | ---------------------------- |
-| Open issues assigned to you                                        | Tasks                        |
-| Issues assigned to you, completed or cancelled in the last 30 days | Completed or Cancelled tasks |
-| Their sub-issues (also assigned to you), at any depth              | Subtasks                     |
-| The projects of those issues                                       | Projects                     |
+| From Linear                                                       | In DevBrain                 |
+| ----------------------------------------------------------------- | --------------------------- |
+| Open issues assigned to you                                       | Tasks                       |
+| Issues assigned to you, completed or canceled in the last 30 days | Completed or Canceled tasks |
+| Their sub-issues (also assigned to you), at any depth             | Subtasks                    |
+| The projects of those issues                                      | Projects                    |
 
 A sub-issue whose parent isn't assigned to you comes in as a task of its own. That includes one
 whose parent leaves later (reassigned to someone else, or deleted) while the sub-issue stays yours:
@@ -69,7 +69,7 @@ key. Its page says when it last synced.
 | Triage, Backlog, Unstarted | Not started     |
 | Started                    | In progress     |
 | Completed                  | Completed       |
-| Canceled, Duplicate        | Cancelled       |
+| Canceled, Duplicate        | Canceled        |
 
 The status's own name in Linear (such as "In Review") is shown on the task.
 
@@ -82,7 +82,7 @@ The status's own name in Linear (such as "In Review") is shown on the task.
 
 ### Projects
 
-A Linear project comes in with its name, description, start and target dates, and colour. Its
+A Linear project comes in with its name, description, start and target dates, and color. Its
 description is the text written on the project's page in Linear, not the short summary under its
 name. Its status maps to **Not started** (Backlog, Planned), **Active** (Started), **On hold**
 (Paused) or **Completed** (Completed, Canceled).
@@ -105,7 +105,7 @@ empty in Linear says so on the task's page and in its sheet: **No priority**, **
 You can still:
 
 - link it to an event or a note, and give it a task note;
-- favourite it, search it, and duplicate it as a task of your own.
+- favorite it, search it, and duplicate it as a task of your own.
 
 ### Detaching a task
 
@@ -127,7 +127,7 @@ A project that stays yours after it leaves Linear is shown the same way.
 - To keep one that left, **Restore** it from the trash. It comes back as your own copy, as if you'd
   detached it, after DevBrain asks: editable, and no longer updated by Linear. If the issue comes
   back to you, **Reattach to Linear** puts Linear's version back.
-- A completed or cancelled issue stays as it was last seen for 30 days, then stops syncing. When
+- A completed or canceled issue stays as it was last seen for 30 days, then stops syncing. When
   Linear archives it later, as it does with finished issues, it stays in DevBrain as your record of
   the work.
 

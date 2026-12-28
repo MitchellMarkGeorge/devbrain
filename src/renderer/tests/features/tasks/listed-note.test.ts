@@ -8,7 +8,7 @@ import { fakeNote } from '../../routing/fake-tasks';
 // page, the Notes page's is an infinite list. Both sit under notes.list's key.
 
 describe('listedNote', () => {
-  it('finds a note in a picker’s page and in the Notes page’s pages alike', () => {
+  it("finds a note in a picker's page and in the Notes page's pages alike", () => {
     const queryClient = new QueryClient();
     queryClient.setQueryData(trpc.notes.list.queryKey({ limit: 50 }), {
       items: [fakeNote('nte_picker', 'From a picker')],

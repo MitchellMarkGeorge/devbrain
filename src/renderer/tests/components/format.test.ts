@@ -70,7 +70,7 @@ describe('formatRelative', () => {
     expect(format.formatRelative(new Date(NOW.getTime() - 20_000))).toBe('Now');
   });
 
-  it('says tomorrow and yesterday of the calendar’s days, not of 24 hours', () => {
+  it("says tomorrow and yesterday of the calendar's days, not of 24 hours", () => {
     const at = createFormat(day(0, 11));
     // 47 hours on is the day after tomorrow
     expect(at.formatRelative(day(2, 10))).toBe('In 2d');

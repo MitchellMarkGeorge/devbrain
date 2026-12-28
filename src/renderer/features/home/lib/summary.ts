@@ -408,7 +408,7 @@ function summarize({
   if (!data.hasTasks) {
     if (meeting) {
       sentences.push(meeting);
-      sentences.push(['You don’t have any tasks yet; add one in the box above.']);
+      sentences.push(["You don't have any tasks yet; add one in the box above."]);
     } else {
       const connected = (provider: Provider) =>
         data.integrations.some((i) => i.provider === provider);
@@ -424,7 +424,7 @@ function summarize({
     }
   } else if (due + overdue === 0) {
     if (meeting) {
-      sentences.push([{ text: 'Nothing’s due today', tone: 'onTrack' }, '.']);
+      sentences.push([{ text: "Nothing's due today", tone: 'onTrack' }, '.']);
       sentences.push(meeting);
     } else {
       sentences.push([
@@ -436,7 +436,7 @@ function summarize({
     if (meeting) sentences.push(meeting);
     // what is due today, then every overdue task, counted apart
     const count: SummaryPart[] =
-      due > 0 ? ['You have ', strong(plural(due, 'task')), ' due today'] : ['Nothing’s due today'];
+      due > 0 ? ['You have ', strong(plural(due, 'task')), ' due today'] : ["Nothing's due today"];
     if (overdue > 0) {
       count.push(due > 0 ? ', and ' : ', but ', {
         text: `${plural(overdue, 'task')} ${overdue === 1 ? 'is' : 'are'} overdue`,

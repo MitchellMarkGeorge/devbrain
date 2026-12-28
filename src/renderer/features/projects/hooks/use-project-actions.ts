@@ -69,7 +69,7 @@ const UNDOABLE_FIELDS = {
   title: 'Project renamed',
   startDate: 'Project start date changed',
   dueDate: 'Project due date changed',
-  color: 'Project colour changed',
+  color: 'Project color changed',
 } as const satisfies Partial<Record<keyof ProjectFields, string>>;
 
 export function useProjectActions(): ProjectActions {
@@ -110,7 +110,7 @@ export function useProjectActions(): ProjectActions {
         if (!editable(project)) return;
         write(
           ipc.projects.updateStatus.mutate({ id: project.id, status }),
-          'Couldn’t change the project’s status',
+          "Couldn't change the project's status",
           'Project status changed',
           restoreStatus([project]),
         );
@@ -128,7 +128,7 @@ export function useProjectActions(): ProjectActions {
         const only = changed.length === 1 ? changed[0] : undefined;
         write(
           ipc.projects.update.mutate({ id: project.id, ...fields }),
-          'Couldn’t save the project',
+          "Couldn't save the project",
           only && only !== 'description' ? UNDOABLE_FIELDS[only] : 'Project changed',
           undoable ? () => ipc.projects.update.mutate({ id: project.id, ...before }) : null,
         );
@@ -137,7 +137,7 @@ export function useProjectActions(): ProjectActions {
         ipc.projects.setFavorite
           .mutate({ id: project.id, favorite })
           .catch((error: unknown) =>
-            showError(error, `Couldn’t ${favorite ? 'favorite' : 'unfavorite'} the project`),
+            showError(error, `Couldn't ${favorite ? 'favorite' : 'unfavorite'} the project`),
           );
       },
       trash: (project) => moveToTrash([project]),
@@ -145,7 +145,7 @@ export function useProjectActions(): ProjectActions {
         if (!projects.every(editable)) return;
         write(
           Promise.all(projects.map(({ id }) => ipc.projects.updateStatus.mutate({ id, status }))),
-          'Couldn’t change the projects’ status',
+          "Couldn't change the projects' status",
           'Project status changed',
           restoreStatus(projects),
         );
@@ -156,7 +156,7 @@ export function useProjectActions(): ProjectActions {
         const before = projects.map((project) => ({ id: project.id, dueDate: project.dueDate }));
         write(
           Promise.all(projects.map(({ id }) => ipc.projects.update.mutate({ id, dueDate }))),
-          'Couldn’t change the projects’ due date',
+          "Couldn't change the projects' due date",
           UNDOABLE_FIELDS.dueDate,
           before.every((project) => project.dueDate !== undefined)
             ? () => Promise.all(before.map((project) => ipc.projects.update.mutate(project)))
@@ -168,7 +168,7 @@ export function useProjectActions(): ProjectActions {
         Promise.all(
           projects.map(({ id }) => ipc.projects.setFavorite.mutate({ id, favorite })),
         ).catch((error: unknown) =>
-          showError(error, `Couldn’t ${favorite ? 'favorite' : 'unfavorite'} the projects`),
+          showError(error, `Couldn't ${favorite ? 'favorite' : 'unfavorite'} the projects`),
         );
       },
       async trashAll(projects) {

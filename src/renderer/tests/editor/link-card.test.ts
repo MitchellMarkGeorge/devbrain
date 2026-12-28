@@ -242,7 +242,7 @@ describe('the card under a link', () => {
     expect(field?.value).toBe('https://example.com/docs');
   });
 
-  it('shows a read-only text’s links with Open and Copy only', () => {
+  it("shows a read-only text's links with Open and Copy only", () => {
     const onOpenUrl = vi.fn();
     render({ editable: false }, { onOpenUrl });
     point(links()[0]);
@@ -253,7 +253,7 @@ describe('the card under a link', () => {
     expect(button('Remove link')).toBeNull();
   });
 
-  it('leaves an entity link’s pill to its own card', () => {
+  it("leaves an entity link's pill to its own card", () => {
     render({ initialValue: 'See [Fix login](devbrain://task/tsk_1).' });
     const pill = container.querySelector('[data-type], .node-entityLink, [data-node-view-wrapper]');
     expect(pill).not.toBeNull();

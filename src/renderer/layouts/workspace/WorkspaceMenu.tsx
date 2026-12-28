@@ -28,7 +28,7 @@ export function WorkspaceMenu() {
   const workspaces = list.data?.pages.flatMap((page) => page.items) ?? [];
   const showInFolder = useMutation({
     ...trpc.workspace.showInFolder.mutationOptions(),
-    onError: useMutationErrorToast('Couldn’t show the workspace’s folder'),
+    onError: useMutationErrorToast("Couldn't show the workspace's folder"),
   });
   const openFolder = useOpenFolder();
   return (

@@ -58,7 +58,7 @@ export function PullRequestPill({
   const save = (url: string | null) =>
     ipc.tasks.update
       .mutate({ id: task.id, pullRequestUrl: url })
-      .catch((error: unknown) => showError(error, 'Couldn’t save the pull request'));
+      .catch((error: unknown) => showError(error, "Couldn't save the pull request"));
 
   const pill = (
     <EntityPill interactive glyph={PullRequest}>

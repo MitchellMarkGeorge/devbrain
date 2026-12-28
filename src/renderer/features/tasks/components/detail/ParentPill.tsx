@@ -90,7 +90,7 @@ export function ParentPill({
           onClick={() =>
             ipc.tasks.promote
               .mutate({ id: task.id })
-              .catch((error: unknown) => showError(error, 'Couldn’t make it a top-level task'))
+              .catch((error: unknown) => showError(error, "Couldn't make it a top-level task"))
           }
         >
           Make top-level task

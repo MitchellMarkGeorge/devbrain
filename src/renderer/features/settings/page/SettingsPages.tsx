@@ -15,7 +15,7 @@ import { UpdateSettings } from '../components/UpdateSettings';
 
 export function GeneralSettingsPage() {
   return (
-    <SettingsSectionPage title="General" description="This workspace’s name and colour.">
+    <SettingsSectionPage title="General" description="This workspace's name and color.">
       <WorkspaceSettings />
     </SettingsSectionPage>
   );

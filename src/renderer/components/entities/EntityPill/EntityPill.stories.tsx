@@ -31,8 +31,8 @@ export const Types: Story = {
   render: () => (
     <Flex gap="2" wrap="wrap">
       <EntityPill entity={{ type: 'project', title: 'Website redesign', color: 'blue' }} />
-      <EntityPill entity={{ type: 'project', title: 'No colour', color: null }} />
-      <EntityPill entity={{ type: 'project', title: 'Hex colour', color: '#d946ef' }} />
+      <EntityPill entity={{ type: 'project', title: 'No color', color: null }} />
+      <EntityPill entity={{ type: 'project', title: 'Hex color', color: '#d946ef' }} />
       <EntityPill entity={{ type: 'note', title: 'Q3 planning notes' }} />
       <EntityPill
         entity={{ type: 'task', title: 'Ship onboarding', status: TaskStatus.IN_PROGRESS }}
@@ -41,7 +41,7 @@ export const Types: Story = {
         entity={{ type: 'parent', title: 'Calendar sync', status: TaskStatus.NOT_STARTED }}
       />
       <EntityPill entity={{ type: 'event', title: 'Mitchell / Jesse 1:1', color: 'green' }} />
-      <EntityPill entity={{ type: 'event', title: 'Not a colour', color: 'url(evil)' }} />
+      <EntityPill entity={{ type: 'event', title: 'Not a color', color: 'url(evil)' }} />
     </Flex>
   ),
 };

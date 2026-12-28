@@ -224,13 +224,13 @@ function ToSchedule({ hover = true }: { hover?: boolean }) {
  * it apart; a grip on hover (the first).
  */
 export const ToSchedulePopover: Story = {
-  name: '“To schedule”',
+  name: '"To schedule"',
   render: () => <ToSchedule />,
   globals: { theme: 'dark' },
 };
 
 export const ToSchedulePopoverLight: Story = {
-  name: '“To schedule” (light)',
+  name: '"To schedule" (light)',
   render: () => <ToSchedule />,
   globals: { theme: 'light' },
 };

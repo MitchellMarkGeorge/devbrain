@@ -174,7 +174,7 @@ export function EventSheet({ eventId, originalStart, sheet, eventDraft }: EventS
           // as a page's failed read: why, and Retry, which reads the event again
           <LoadError
             placement="inline"
-            title="This event couldn’t be loaded"
+            title="This event couldn't be loaded"
             onRetry={() => void query.refetch()}
             retrying={query.isFetching}
           />
@@ -229,7 +229,7 @@ function EventSheetTarget({
   useRecordView(instance.data?.event.id ?? event.id, loaded && (!asked || instance.isSuccess));
   if (asked && !instance.data) {
     return instance.isError ? (
-      <Text tone="muted">This event couldn’t be loaded.</Text>
+      <Text tone="muted">This event couldn't be loaded.</Text>
     ) : (
       <SheetBodySkeleton />
     );
@@ -566,8 +566,8 @@ function EventSheetBody({
           {notInSeries
             ? "This meeting is unscheduled: the event's time or repeat changed."
             : occurrence
-              ? 'This meeting was cancelled.'
-              : 'This event was cancelled.'}
+              ? 'This meeting was canceled.'
+              : 'This event was canceled.'}
         </Text>
       )}
       <EventNoteSection event={event} eventRef={eventRef} readOnly={cancelled} sheet={sheet} />

@@ -75,7 +75,7 @@ export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialog
       modal.onOpenChange(false);
       onCreated?.(project.id);
     } catch (error) {
-      showError(error, 'Couldn’t create the project');
+      showError(error, "Couldn't create the project");
     } finally {
       setSaving(false);
     }

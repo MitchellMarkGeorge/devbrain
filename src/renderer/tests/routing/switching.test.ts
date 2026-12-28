@@ -86,7 +86,7 @@ describe('a switch', () => {
     expect(app.path()).toBe(`/app/${HOME}/notes`);
   });
 
-  it('mounts the new workspace’s page fresh, even on the same page', async () => {
+  it("mounts the new workspace's page fresh, even on the same page", async () => {
     const main = main3();
     const app = await onWorkTasks(main);
     const workPage = byText(app.container, 'p, div, span, li', 'Work tasks.list')!;
@@ -230,7 +230,7 @@ describe('a switch', () => {
     expect(arrows(app)).toEqual({ back: false, forward: false });
   });
 
-  it('rapid Back and Forward ends with the last navigation’s workspace open, on its page', async () => {
+  it("rapid Back and Forward ends with the last navigation's workspace open, on its page", async () => {
     const main = main3();
     const app = await onWorkTasks(main);
     await app.router.navigate({ to: '/app/$workspaceId/notes', params: { workspaceId: HOME } });

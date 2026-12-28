@@ -61,7 +61,7 @@ describe('UndoStack', () => {
     expect(listener).toHaveBeenCalledTimes(2);
   });
 
-  it('takes back one entry wherever it is (a toast’s Undo), once', async () => {
+  it("takes back one entry wherever it is (a toast's Undo), once", async () => {
     const stack = new UndoStack();
     const undone: string[] = [];
     const a = {
