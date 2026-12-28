@@ -605,6 +605,7 @@ export class EventService {
         cancelled: cancelledStarts(tx, series.id).filter(fromAt),
         fields: followedFields(rest),
         retimed: newTiming !== undefined,
+        stays: (start) => compareOriginalStarts(shift(start), start) === 0,
       });
       // the links to the occurrences from `at` on go with them: in place at the first occurrence,
       // as for "All events", else to the new series, shifted as the occurrence moved

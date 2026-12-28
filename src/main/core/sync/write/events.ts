@@ -29,6 +29,7 @@ import {
   linksMoved,
   instanceStart,
 } from './event-links';
+import { jsonList } from '../../shared/db';
 
 // What SyncWriter writes for a calendar's events: upserts of events, series and overrides,
 // cancelled occurrences, removals, and the sweep that ends a full pass.
@@ -42,8 +43,8 @@ export type EventFields = ReturnType<typeof eventFields>;
  *
  * 1. Look up the links of the events, and of the series of their overrides, in one query.
  * 2. Walk the series first, so an override finds a series that is new in this page. Per event:
- *    no link → insert; detached → skip; synced and unchanged → touch only; otherwise (changed,
- *    or removed) → update and restore. Unchanged is the provider's updatedAt not being newer and
+ *    no link → insert; synced and unchanged → touch only; otherwise (changed, removed, or
+ *    detached: a copy a disconnect kept) → update and mark synced again. Unchanged is the provider's updatedAt not being newer and
  *    the calendar's own answer to the invitation (`response`) being the one stored: Google's
  *    `updated` covers "the main event data", which may leave out an attendee's answer. An
  *    override points at its series' row, if mirrored. A new event's id is made here, so an
@@ -79,6 +80,8 @@ export function upsertEvents(
     linkId: ExternalLinkId;
     fields: EventFields;
     link: LinkSet;
+    // a copy a disconnect kept, synced again by write write
+    reattached: boolean;
   }[] = [];
 
   // 2.
@@ -118,8 +121,9 @@ export function upsertEvents(
     }
 
     const eventId = entityId(link, 'eventId');
-    // 2b. detached: the user's own now, so sync leaves it alone
-    if (link.state === LinkState.DETACHED) continue;
+    // 2b. detached: a copy a disconnect kept, listed again now its account is connected again
+    // (findLinks). It goes back to syncing, written in 4 as the provider has it: events are
+    // only ever detached by a disconnect, and the provider's are read-only
     // 2c. unchanged: the row is not written, so updatedAt stays put; lastSyncedAt moves in finish
     if (
       link.state === LinkState.SYNCED &&
@@ -132,9 +136,15 @@ export function upsertEvents(
 
     // 2d. remote changed, or a cancelled event came back: written in 4
     const linkSet = { ...linkFields, ...resynced() };
-    changes.push({ eventId, linkId: link.id, fields, link: linkSet });
+    changes.push({
+      eventId,
+      linkId: link.id,
+      fields,
+      link: linkSet,
+      reattached: link.state === LinkState.DETACHED,
+    });
     links.set(item.externalId, { ...link, ...linkSet });
-    if (link.state === LinkState.REMOVED && item.recurrenceRule !== null) {
+    if (link.state !== LinkState.SYNCED && item.recurrenceRule !== null) {
       arrived.set(item.externalId, eventId);
     }
   }
@@ -154,8 +164,11 @@ export function upsertEvents(
   const updated: EventRow[] = [];
   const cut: EventRow[] = [];
   const moved: [EventId, EventId][] = [];
-  for (const { eventId, linkId, fields, link } of changes) {
+  // the rows write page writes: a kept series leaves its occurrences among them alone
+  const inPage = new Set(changes.map((change) => change.eventId));
+  for (const { eventId, linkId, fields, link, reattached } of changes) {
     const was = stored.get(eventId)!;
+    if (reattached) dropOwnOccurrences(write, eventId, inPage);
     // a series that no longer repeats keeps its occurrences, from the row as it was
     const former =
       was.recurrenceRule !== null && fields.recurrenceRule === null
@@ -248,6 +261,39 @@ export function discardOverrides(write: PageWrite, externalIds: string[]): strin
   write.removed += eventIds.length;
   write.changed.add(SyncEntityType.EVENT);
   return externalIds.filter((id) => !discarded.has(id));
+}
+
+/**
+ * A kept copy that syncs again is the provider's event again, so what the user did to its
+ * occurrences while it was theirs goes: the ones they cancelled, and the rows of the ones they
+ * changed. A changed occurrence write source has already synced (its page came before its
+ * series') stays, as does one write page writes (`written`); one the provider still has and lists
+ * later comes in as a new row. The note and
+ * task links name the series and a start, not these rows, so they are kept.
+ */
+function dropOwnOccurrences(write: PageWrite, eventId: EventId, written: Set<EventId>): void {
+  write.tx.delete(eventExceptions).where(eq(eventExceptions.seriesId, eventId)).run();
+  const own = write.tx
+    .select({ id: events.id })
+    .from(events)
+    .leftJoin(
+      externalLinks,
+      and(
+        eq(externalLinks.eventId, events.id),
+        eq(externalLinks.sourceId, write.sourceId),
+        eq(externalLinks.state, LinkState.SYNCED),
+      ),
+    )
+    .where(and(eq(events.seriesId, eventId), isNull(externalLinks.id)))
+    .all()
+    .map((row) => row.id)
+    .filter((id) => !written.has(id));
+  if (own.length === 0) return;
+  // a link a disconnect left on the row cascades with it
+  for (const batch of chunks(own, CHUNK_SIZE))
+    write.tx.delete(events).where(inArray(events.id, batch)).run();
+  write.search.removeFromIndex(own);
+  write.removed += own.length;
 }
 
 // the stored state of each of these events, read once before upsertEvents updates them
@@ -385,7 +431,7 @@ export function adoptSeries(write: PageWrite, arrived: Map<string, EventId>): vo
 
 /**
  * Records cancelled occurrences against their series: an event_exceptions row when the series
- * is mirrored, else a parked row its arrival will take in. Ones already recorded are left as
+ * is mirrored, else a parked row its arrival (or its syncing again) will take in. Ones already recorded are left as
  * they are, so a page read twice records nothing new.
  */
 export function excludeOccurrences(write: PageWrite, items: ExternalEvent[]): void {
@@ -393,7 +439,9 @@ export function excludeOccurrences(write: PageWrite, items: ExternalEvent[]): vo
   const seriesLinks = write.findLinks(items.map((item) => item.recurringEventExternalId!));
   for (const item of items) {
     const series = seriesLinks.get(item.recurringEventExternalId!);
-    if (series?.eventId) {
+    // a kept copy not listed yet since its account was connected again is still the user's own:
+    // the occurrence is parked, and taken in when the series syncs again (adoptSeries)
+    if (series?.eventId && series.state !== LinkState.DETACHED) {
       const recorded = write.tx
         .insert(eventExceptions)
         .values({ seriesId: series.eventId, originalStartAt: item.originalStartAt! })
@@ -526,7 +574,7 @@ export function sweepCalendar(write: PageWrite, calendarId: CalendarId, pass: Fu
             unlisted,
             inArray(
               sql`json_extract(${externalLinks.metadata}, '$.recurringEventExternalId')`,
-              gone.map((link) => link.externalId),
+              jsonList(gone.map((link) => link.externalId)),
             ),
           ),
         )
@@ -571,18 +619,16 @@ export function removeEventLinks(
     write.tx
       .update(externalLinks)
       .set({ state: LinkState.REMOVED, removedAt: write.now })
-      .where(
-        inArray(
-          externalLinks.id,
-          kept.map((link) => link.id),
-        ),
-      )
+      .where(inArray(externalLinks.id, jsonList(kept.map((link) => link.id))))
       .run();
   }
   // 3. nothing links to the rest; the link cascades with the row
   const deleted = eventIds.filter((id) => !linked.has(id));
   if (deleted.length > 0) {
-    write.tx.delete(events).where(inArray(events.id, deleted)).run();
+    write.tx
+      .delete(events)
+      .where(inArray(events.id, jsonList(deleted)))
+      .run();
   }
 
   // 4. neither kind is searchable any more; a restore re-indexes a kept one

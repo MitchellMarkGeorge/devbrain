@@ -17,6 +17,7 @@ import { calendars } from '@main/db/schema/calendars';
 import { createDb } from '../utils';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import { eventsPage, scriptedFetch } from '../integrations/google-calendar/fake-fetch';
+import { jsonResponse } from '../integrations/linear/fake-fetch';
 import calendarListFixture from '../integrations/fixtures/google-calendar/calendar-list.json';
 import primaryFixture from '../integrations/fixtures/google-calendar/primary-calendar.json';
 import userInfoFixture from '../integrations/fixtures/google-calendar/userinfo.json';
@@ -1094,6 +1095,47 @@ describe('Google Calendar sync — removal and read-only', () => {
 });
 
 describe('Google Calendar sync — calendar selection', () => {
+  it('asks the other calendars before one an earlier run failed on', async () => {
+    await choose(PRIMARY, TEAM);
+    script(
+      CALENDARS,
+      { body: eventsPage([timedFixture], { nextSyncToken: 'primary-1' }) },
+      { status: 403, body: forbiddenFixture },
+    );
+    expect(await engine.runSource(sourceId)).toMatchObject({ outcome: SyncRunOutcome.FAILED });
+
+    // the team calendar is still refused, and the primary one has a change waiting
+    script(
+      CALENDARS,
+      { body: eventsPage([meetFixture], { nextSyncToken: 'primary-2' }) },
+      { status: 403, body: forbiddenFixture },
+    );
+    const again = await engine.runSource(sourceId);
+
+    expect(eventRequests().map((request) => request.calendarId)).toEqual([PRIMARY, TEAM]);
+    expect(again).toMatchObject({ outcome: SyncRunOutcome.FAILED, inserted: 1 });
+  });
+
+  it('syncs a calendar selected since a run was cut short, in the run that finishes it', async () => {
+    script(
+      CALENDARS,
+      { body: eventsPage([timedFixture], { nextPageToken: 'page-2' }) },
+      { error: new TypeError('fetch failed') },
+    );
+    await engine.runSource(sourceId);
+    await choose(PRIMARY, TEAM);
+
+    script(
+      CALENDARS,
+      { body: eventsPage([meetFixture], { nextSyncToken: 'team-1' }) },
+      { body: eventsPage([allDayFixture], { nextSyncToken: 'primary-1' }) },
+    );
+    const result = await engine.runSource(sourceId);
+
+    expect(result.outcome).toBe(SyncRunOutcome.COMPLETED);
+    expect(eventRequests().map((request) => request.calendarId)).toEqual([TEAM, PRIMARY]);
+  });
+
   it('refreshes the calendar rows at the start of each run, saying so only when one changed', async () => {
     script(CALENDARS, { body: eventsPage([], { nextSyncToken: 'sync-1' }) });
     const unchanged = await engine.runSource(sourceId);
@@ -1360,5 +1402,214 @@ describe('Google Calendar sync — abort', () => {
     expect(fetch.requests[1].signal?.aborted).toBe(true);
     expect(sourceRow()).toEqual(before);
     expect(db.select().from(eventsTable).all()).toEqual([]);
+  });
+});
+
+// The whole path, through IntegrationService and the engine: a disconnect that keeps copies, then
+// the same account connected again and its first run. The kept events are Google's again.
+describe('Google Calendar sync — copies a disconnect kept, connected again', () => {
+  const LISTED = [timedFixture, seriesFixture, modifiedInstanceFixture, cancelledInstanceFixture];
+  const LOCALLY_CANCELLED = new Date('2026-10-12T14:00:00Z');
+
+  it('syncs the kept events again, as Google has them, with their links', async () => {
+    script(CALENDARS, { body: eventsPage(LISTED, { nextSyncToken: 'sync-1' }) });
+    await engine.runSource(sourceId);
+    const timedId = linkOf(PRIMARY, timedFixture.id)!.eventId!;
+    const seriesId = linkOf(PRIMARY, seriesFixture.id)!.eventId!;
+    const calendarId = calendarIdOf(PRIMARY);
+    const onTimed = await notes.createNote({ title: 'Review notes', linkedEventId: timedId });
+    const onMoved = await notes.createNote({
+      title: 'Sync notes',
+      linkedEventId: seriesId,
+      linkedEventOriginalStart: MOVED_OCCURRENCE,
+    });
+    const synced = await visible();
+    const rows = eventCount();
+
+    await service.disconnect(integrationId, { keepLocalCopies: true });
+
+    // what the disconnect leaves: the events, theirs now, with links that name no source
+    expect(eventCount()).toBe(rows);
+    expect(
+      db
+        .select({ state: externalLinks.state, sourceId: externalLinks.sourceId })
+        .from(externalLinks)
+        .all(),
+    ).toEqual(Array.from({ length: rows }, () => ({ state: LinkState.DETACHED, sourceId: null })));
+    // and changed while they are: one renamed, one meeting of the series cancelled
+    events.updateEvent(timedId, { title: 'Mine now' });
+    events.deleteOccurrence({ seriesId, originalStartAt: LOCALLY_CANCELLED }, 'this');
+    expect(await visible()).not.toEqual(synced);
+
+    // the same account again: a new integration and source
+    script({ body: userInfoFixture }, { body: primaryFixture });
+    const again = await service.connectWithOAuth(ProviderId.GOOGLE_CALENDAR);
+    expect(again.id).not.toBe(integrationId);
+    integrationId = again.id;
+    sourceId = again.sources[0].id;
+    script(CALENDARS, { body: eventsPage(LISTED, { nextSyncToken: 'sync-2' }) });
+    const result = await engine.runSource(sourceId);
+
+    expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, inserted: 0 });
+    // the same rows, in the same calendar, synced again
+    expect(eventCount()).toBe(rows);
+    expect(calendarIdOf(PRIMARY)).toBe(calendarId);
+    expect(linkOf(PRIMARY, timedFixture.id)).toMatchObject({
+      state: LinkState.SYNCED,
+      eventId: timedId,
+    });
+    expect(linkOf(PRIMARY, seriesFixture.id)).toMatchObject({
+      state: LinkState.SYNCED,
+      eventId: seriesId,
+    });
+    expect(linkOf(PRIMARY, modifiedInstanceFixture.id)).toMatchObject({ state: LinkState.SYNCED });
+    // as Google has them: the rename and the cancelled meeting are gone, Google's own are back
+    expect(await visible()).toEqual(synced);
+    expect(
+      db
+        .select({ at: eventExceptions.originalStartAt })
+        .from(eventExceptions)
+        .where(eq(eventExceptions.seriesId, seriesId))
+        .all()
+        .map((row) => row.at),
+    ).toEqual([CANCELLED_OCCURRENCE]);
+    // read-only again
+    expect(() => events.updateEvent(timedId, { title: 'Mine again' })).toThrow(
+      ExternalReadOnlyError,
+    );
+    // the notes are where they were
+    expect(notes.getById(onTimed.id).linkedEventId).toBe(timedId);
+    expect(notes.getById(onMoved.id)).toMatchObject({
+      linkedEventId: seriesId,
+      linkedEventOriginalStart: MOVED_OCCURRENCE,
+    });
+  });
+
+  // connects an account again, as the one setup connected unless another is given
+  async function connectAgain(account: { sub: string; primary: string } | null = null) {
+    script(
+      { body: account ? { sub: account.sub } : userInfoFixture },
+      {
+        body: account
+          ? { ...primaryFixture, id: account.primary, summary: account.primary }
+          : primaryFixture,
+      },
+    );
+    const again = await service.connectWithOAuth(ProviderId.GOOGLE_CALENDAR);
+    integrationId = again.id;
+    sourceId = again.sources[0].id;
+  }
+
+  it('syncs a kept all-day event again, on the days Google has it', async () => {
+    script(CALENDARS, { body: eventsPage([allDayFixture], { nextSyncToken: 'sync-1' }) });
+    await engine.runSource(sourceId);
+    const id = linkOf(PRIMARY, allDayFixture.id)!.eventId!;
+    const note = await notes.createNote({ title: 'Offsite plan', linkedEventId: id });
+    const synced = events.getById(id);
+    expect(synced).toMatchObject({ allDay: true, startDate: '2026-10-14' });
+
+    await service.disconnect(integrationId, { keepLocalCopies: true });
+    // moved a week and renamed while it was the user's own
+    events.updateEvent(id, {
+      title: 'Mine now',
+      startDate: toDateString(new Date(2026, 9, 21)),
+      endDate: toDateString(new Date(2026, 9, 22)),
+    });
+    expect(events.getById(id).startDate).toBe('2026-10-21');
+
+    await connectAgain();
+    script(CALENDARS, { body: eventsPage([allDayFixture], { nextSyncToken: 'sync-2' }) });
+    const result = await engine.runSource(sourceId);
+
+    expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, inserted: 0 });
+    expect(eventCount()).toBe(1);
+    expect(linkOf(PRIMARY, allDayFixture.id)).toMatchObject({
+      state: LinkState.SYNCED,
+      eventId: id,
+    });
+    expect(events.getById(id)).toMatchObject({
+      title: synced.title,
+      allDay: true,
+      startDate: synced.startDate,
+      endDate: synced.endDate,
+    });
+    expect(notes.getById(note.id).linkedEventId).toBe(id);
+  });
+
+  // A kept copy is matched by its calendar and event ids in Google, whichever account lists them:
+  // another account that has the same shared calendar takes its kept events over.
+  it('gives a kept event of a shared calendar to another account that has the calendar', async () => {
+    const GRACE = 'grace@example.com';
+    await choose(TEAM);
+    script(CALENDARS, { body: eventsPage([timedFixture], { nextSyncToken: 'team-1' }) });
+    await engine.runSource(sourceId);
+    const id = linkOf(TEAM, timedFixture.id)!.eventId!;
+    const teamCalendar = calendarIdOf(TEAM);
+    const note = await notes.createNote({ title: 'Review notes', linkedEventId: id });
+
+    await service.disconnect(integrationId, { keepLocalCopies: true });
+    events.updateEvent(id, { title: 'Mine now' });
+
+    await connectAgain({ sub: '220000000000000000001', primary: GRACE });
+    expect(service.getById(integrationId).accountLabel).toBe(GRACE);
+    // her own calendar, empty, and the shared one
+    const pages: Record<string, unknown> = {
+      [GRACE]: eventsPage([], { nextSyncToken: 'grace-1' }),
+      [TEAM]: eventsPage([timedFixture], { nextSyncToken: 'team-2' }),
+    };
+    const page = (request: { url: URL }) =>
+      jsonResponse(pages[decodeURIComponent(request.url.pathname.split('/').at(-2)!)]);
+    const listing = {
+      body: {
+        ...calendarListFixture,
+        items: [
+          { ...primaryFixture, id: GRACE, summary: GRACE },
+          calendarListFixture.items.find((item) => item.id === TEAM),
+        ],
+      },
+    };
+    // the first run syncs her primary calendar and the shared one, selected as it was kept
+    script(listing, page, page);
+    const result = await engine.runSource(sourceId);
+
+    expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, inserted: 0 });
+    expect(eventRequests().map((request) => request.calendarId)).toEqual([GRACE, TEAM]);
+    expect(eventCount()).toBe(1);
+    // the shared calendar and its event are this account's now, as Google has the event
+    expect(calendarIdOf(TEAM)).toBe(teamCalendar);
+    expect(linkOf(TEAM, timedFixture.id)).toMatchObject({ state: LinkState.SYNCED, eventId: id });
+    expect(events.getById(id).title).toBe(timedFixture.summary);
+    expect(notes.getById(note.id).linkedEventId).toBe(id);
+  });
+
+  // A first run asks for events from EVENT_HISTORY_WINDOW_MS back. A kept event before that is
+  // not listed, so nothing matches it: it stays the user's own.
+  it('leaves a kept event older than the first run asks for as a local copy', async () => {
+    script(CALENDARS, { body: eventsPage([timedFixture], { nextSyncToken: 'sync-1' }) });
+    await engine.runSource(sourceId);
+    const id = linkOf(PRIMARY, timedFixture.id)!.eventId!;
+    const note = await notes.createNote({ title: 'Review notes', linkedEventId: id });
+
+    await service.disconnect(integrationId, { keepLocalCopies: true });
+    events.updateEvent(id, { title: 'Mine now' });
+
+    // connected again two months later: the meeting is before what the run asks for
+    clock = new Date(NOW.getTime() + 60 * 24 * 60 * 60 * 1000);
+    await connectAgain();
+    script(CALENDARS, { body: eventsPage([], { nextSyncToken: 'sync-2' }) });
+    const result = await engine.runSource(sourceId);
+
+    expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED });
+    const asked = new Date(eventRequests()[0].params.timeMin);
+    expect(asked.getTime()).toBeGreaterThan(new Date(timedFixture.start.dateTime).getTime());
+    // still there, the user's own, with its note; no link of this source names it
+    expect(eventCount()).toBe(1);
+    expect(linkOf(PRIMARY, timedFixture.id)).toBeUndefined();
+    expect(db.select().from(externalLinks).all()).toMatchObject([
+      { state: LinkState.DETACHED, sourceId: null, eventId: id },
+    ]);
+    expect(events.getById(id).title).toBe('Mine now');
+    expect(() => events.updateEvent(id, { title: 'Still mine' })).not.toThrow();
+    expect(notes.getById(note.id).linkedEventId).toBe(id);
   });
 });

@@ -144,14 +144,22 @@ export function followSeries(
     cancelled: OriginalStart[];
     fields: Partial<EventRow>;
     retimed: boolean;
+    // Whether the occurrence at a start is still at that start after the edit. A move by a whole
+    // repeat (a daily series a day later, a weekly one a week) leaves every old start a start of
+    // the series, but of the next meeting: an exception kept there would sit on the wrong one,
+    // while the links, which move with their meeting, would land on another. Absent, every start
+    // the series has is the same meeting's.
+    stays?: (start: OriginalStart) => boolean;
   },
 ): { keptIds: EventId[]; removed: RemovedOccurrences } {
   const { overrides, cancelled, fields, retimed } = exceptions;
   const keptIds: EventId[] = [];
   const removed = noOccurrencesRemoved();
+  const keeps = (start: OriginalStart) =>
+    seriesHasStart(series, start) && (exceptions.stays?.(start) ?? true);
   for (const row of overrides) {
     const start = row.originalStartAt!;
-    if (seriesHasStart(series, start)) {
+    if (keeps(start)) {
       const set: Partial<Event> = { ...fields, seriesId: series.id };
       if (retimed) Object.assign(set, lengthFrom(row, series));
       tx.update(events).set(set).where(eq(events.id, row.id)).run();
@@ -180,7 +188,7 @@ export function followSeries(
         ),
       )
       .run();
-    const kept = cancelled.filter((start) => seriesHasStart(series, start));
+    const kept = cancelled.filter(keeps);
     if (kept.length > 0) {
       tx.insert(eventExceptions)
         .values(kept.map((start) => ({ seriesId: series.id, originalStartAt: start })))

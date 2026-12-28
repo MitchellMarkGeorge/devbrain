@@ -1,6 +1,6 @@
 import { CalendarId, ExternalSourceId } from '@common/ids';
 import { calendars } from '@main/db/schema/calendars';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { Auth } from '../integrations/auth';
 import {
@@ -163,8 +163,8 @@ export class EventSyncer implements Syncer {
     let calendarWorkDone = false;
 
     return {
-      cursor,
-      pull: (current) => this.pull(auth, current, calendarsToSync, signal),
+      cursor: resumeAfterOthers(cursor, calendarsToSync),
+      pull: (current, pageAuth = auth) => this.pull(pageAuth, current, calendarsToSync, signal),
       apply: (page) => {
         let summary = NOTHING_APPLIED;
         if (!calendarWorkDone) {
@@ -307,8 +307,11 @@ export class EventSyncer implements Syncer {
    * The calendars a run syncs, as the provider listed them, in the order it visits them: primary
    * first, then by name. A listed calendar with a row syncs when the row is selected; one without
    * a row syncs when the source has no rows yet and its first listing, stored with the run's first
-   * page, will select it (its primary calendar). A selected calendar the account no longer lists
-   * keeps its row but is left out, so it cannot fail the run.
+   * page, will select it (its primary calendar). A calendar a disconnect left without a source is
+   * this source's again from that first page (SyncWriter.applyCalendarList), selected or not as it
+   * was, so it syncs by that: connecting an account again syncs every calendar it had selected,
+   * in its first run. A selected calendar the account no longer lists keeps its row but is left
+   * out, so it cannot fail the run.
    */
   private calendarsToSync(
     sourceId: ExternalSourceId,
@@ -323,9 +326,23 @@ export class EventSyncer implements Syncer {
         .map((row) => [row.externalId, row.selected]),
     );
     const firstListing = rows.size === 0;
+    const unlisted = listed.filter((calendar) => !rows.has(calendar.id)).map(({ id }) => id);
+    const kept = new Map(
+      unlisted.length === 0
+        ? []
+        : this.db
+            .select({ externalId: calendars.externalId, selected: calendars.selected })
+            .from(calendars)
+            .where(and(isNull(calendars.sourceId), inArray(calendars.externalId, unlisted)))
+            .all()
+            .map((row) => [row.externalId, row.selected]),
+    );
     return listed
       .filter(
-        (calendar) => rows.get(calendar.id) ?? (firstListing && selectedOnFirstListing(calendar)),
+        (calendar) =>
+          rows.get(calendar.id) ??
+          kept.get(calendar.id) ??
+          (firstListing && selectedOnFirstListing(calendar)),
       )
       .sort(
         (a, b) =>
@@ -357,6 +374,23 @@ function query(state: CalendarSyncState): EventsQuery {
 function fullPassOf(state: CalendarSyncState, last: boolean): FullPass | null {
   if (state.syncToken !== null || state.startedAt === undefined) return null;
   return { startedAt: new Date(state.startedAt), from: new Date(state.timeMin!), last };
+}
+
+/**
+ * The cursor a run starts from. One left by a run that stopped part-way lists the calendars it had
+ * still to visit (`pending`), and this run goes on with them, but after the run's other calendars:
+ * a calendar that keeps failing would otherwise be the first asked every time, and the ones the
+ * earlier run finished, or the user has selected since, would never be asked again.
+ */
+function resumeAfterOthers(
+  cursor: SyncCursor | null,
+  calendars: ExternalCalendar[],
+): SyncCursor | null {
+  const current = readCursor(cursor);
+  if (current.pending === undefined) return cursor;
+  const waiting = new Set(current.pending);
+  const others = calendars.map((calendar) => calendar.id).filter((id) => !waiting.has(id));
+  return { ...current, pending: [...others, ...current.pending] };
 }
 
 function readCursor(cursor: SyncCursor | null): EventCursor {

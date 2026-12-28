@@ -76,8 +76,8 @@ export class PageWrite {
    * link a disconnect left without a source: same provider and external id, `sourceId` null. That
    * link is moved to this source and returned, so reconnecting the same account matches the copies
    * it left instead of duplicating them; its state rules as for any link (a detached task stays
-   * detached until the user reattaches it, a removed item is restored, a detached project is
-   * reattached).
+   * detached until the user reattaches it, a removed item is restored, a detached project or
+   * event is reattached).
    */
   findLinks(externalIds: string[]): Map<string, Link> {
     if (externalIds.length === 0) return new Map();

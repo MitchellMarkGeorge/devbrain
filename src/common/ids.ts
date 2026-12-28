@@ -38,13 +38,18 @@ export type IntegrationId = Id<'integration'>;
 export type ExternalSourceId = Id<'externalSource'>;
 export type ExternalLinkId = Id<'externalLink'>;
 
-// whether `value` has the shape of an id of this type: its prefix, then anything. Checks the shape
-// only, never that the row exists
+// what follows the prefix: a UUID as generateId makes, or any run of letters, digits, `-` and `_`.
+// Never a path separator or a dot: a workspace's folder and a note's file are named by their id,
+// and an id can come from outside (an imported workspace's manifest and database)
+const ID_BODY = /^[A-Za-z0-9_-]+$/;
+
+// whether `value` has the shape of an id of this type: its prefix, then letters, digits, `-` and
+// `_`. Checks the shape only, never that the row exists
 export function isId<T extends EntityType>(type: T, value: unknown): value is Id<T> {
   return (
     typeof value === 'string' &&
     value.startsWith(`${PREFIX[type]}_`) &&
-    value.length > PREFIX[type].length + 1
+    ID_BODY.test(value.slice(PREFIX[type].length + 1))
   );
 }
 
