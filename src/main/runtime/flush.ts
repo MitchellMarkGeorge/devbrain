@@ -1,5 +1,7 @@
-// Asking the windows to save what is typed but not yet saved, before something takes their page or
-// the workspace away: a quit, a window closing, a reload.
+import { IPC_EVENT_PREFIX } from '@common/ipc/constants';
+
+// Asking the window to save what is typed but not yet saved, before something takes its page or
+// the workspace away: a quit, the window closing, a reload.
 //
 // The page saves an editor's text a moment after the last key (the renderer's useAutosave). A quit
 // closed the workspace under that timer, so the save that followed found none open, and a reload or
@@ -11,64 +13,64 @@
 // long enough for a page to send its saves and hear back, short enough not to be felt on a quit
 export const FLUSH_TIMEOUT_MS = 1500;
 
-// a window that can be asked: Electron's BrowserWindow, as far as this needs it
+// the window, as far as this needs it: Electron's BrowserWindow
 export interface FlushableWindow {
   isDestroyed(): boolean;
-  webContents: { isLoading(): boolean; isCrashed(): boolean };
+  webContents: {
+    isLoading(): boolean;
+    isCrashed(): boolean;
+    send(channel: string, payload: null): void;
+  };
 }
 
-export interface WindowFlusherOptions<W extends FlushableWindow> {
-  // every window there is
-  windows: () => W[];
-  // sends the window the `app.flush` event with this request's id
-  send: (window: W, id: number) => void;
+export interface WindowFlusher {
+  // Resolves once the window has saved what it held, or the time is up. Never rejects.
+  flush(): Promise<void>;
+  // the page's answer (the `app.flushed` route); ignored when nothing waits for one
+  flushed(): void;
+}
+
+// DevBrain has one window: `window` gives it, or null when there is none
+export function createWindowFlusher(options: {
+  window: () => FlushableWindow | null;
   timeoutMs?: number;
-}
-
-export interface WindowFlusher<W extends FlushableWindow> {
-  // Resolves once every window (or the one given) has saved what it held, or the time is up.
-  // Never rejects.
-  flush(only?: W): Promise<void>;
-  // the page's answer to the request with this id (the `app.flushed` route); an unknown id, such
-  // as one already timed out, is ignored
-  flushed(id: number): void;
-}
-
-export function createWindowFlusher<W extends FlushableWindow>(
-  options: WindowFlusherOptions<W>,
-): WindowFlusher<W> {
+}): WindowFlusher {
   const timeoutMs = options.timeoutMs ?? FLUSH_TIMEOUT_MS;
-  const waiting = new Map<number, () => void>();
-  let nextId = 1;
+  // the request being waited for; asking again meanwhile joins it
+  let waiting: { promise: Promise<void>; done: () => void } | null = null;
 
-  const ask = (window: W): Promise<void> => {
-    // a page still loading has no editor to save, and one that crashed can't answer
-    if (window.isDestroyed() || window.webContents.isLoading() || window.webContents.isCrashed()) {
-      return Promise.resolve();
-    }
-    const id = nextId++;
-    return new Promise<void>((resolve) => {
-      const done = () => {
-        clearTimeout(timer);
-        waiting.delete(id);
-        resolve();
-      };
-      const timer = setTimeout(done, timeoutMs);
-      waiting.set(id, done);
+  return {
+    flush() {
+      if (waiting) return waiting.promise;
+      const window = options.window();
+      // a page still loading has no editor to save, and one that crashed can't answer
+      if (
+        window === null ||
+        window.isDestroyed() ||
+        window.webContents.isLoading() ||
+        window.webContents.isCrashed()
+      ) {
+        return Promise.resolve();
+      }
+      let done = () => {};
+      const promise = new Promise<void>((resolve) => {
+        const timer = setTimeout(() => done(), timeoutMs);
+        done = () => {
+          clearTimeout(timer);
+          waiting = null;
+          resolve();
+        };
+      });
+      waiting = { promise, done };
       try {
-        options.send(window, id);
+        window.webContents.send(`${IPC_EVENT_PREFIX}app.flush`, null);
       } catch {
         done();
       }
-    });
-  };
-
-  return {
-    async flush(only) {
-      await Promise.all((only ? [only] : options.windows()).map(ask));
+      return promise;
     },
-    flushed(id) {
-      waiting.get(id)?.();
+    flushed() {
+      waiting?.done();
     },
   };
 }

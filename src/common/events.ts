@@ -26,9 +26,9 @@ export interface AppEvents {
   // workspace open in main when it was picked, and a window showing another drops it.
   'app.command': { command: MenuCommandId; workspaceId: WorkspaceId };
   // Main is about to take the page or the workspace away (a quit, the window closing, a reload):
-  // the window saves what is typed but not yet saved, and answers with `app.flushed({ id })` once
+  // the window saves what is typed but not yet saved, and answers with `app.flushed` once
   // those saves have been answered. Main waits for the answer, for a moment at most.
-  'app.flush': { id: number };
+  'app.flush': null;
 }
 
 export type AppEventName = keyof AppEvents;

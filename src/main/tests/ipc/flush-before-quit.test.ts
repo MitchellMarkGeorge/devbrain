@@ -31,20 +31,21 @@ it('saves what a window holds unsaved before the workspace closes for a quit', a
   // the window, as far as main sees it: asked to flush, it sends its save, then its answer
   const win = {
     isDestroyed: () => false,
-    webContents: { isLoading: () => false, isCrashed: () => false },
+    webContents: {
+      isLoading: () => false,
+      isCrashed: () => false,
+      send: () => {
+        void (async () => {
+          if (unsaved) await call('notes.updateContent', unsaved, 'mutation');
+          await call('app.flushed', undefined, 'mutation');
+        })();
+      },
+    },
   };
   let unsaved: { id: NoteId; content: string } | null = null;
-  const flusher = createWindowFlusher({
-    windows: () => [win],
-    send: (_window, id) => {
-      void (async () => {
-        if (unsaved) await call('notes.updateContent', unsaved, 'mutation');
-        await call('app.flushed', { id }, 'mutation');
-      })();
-    },
-  });
+  const flusher = createWindowFlusher({ window: () => win });
   attachRouter(appRouter, {
-    createContext: testContext(devBrain, { ...noDesktop, flushed: (id) => flusher.flushed(id) }),
+    createContext: testContext(devBrain, { ...noDesktop, flushed: () => flusher.flushed() }),
   });
   const created = await call<{ id: NoteId }>(
     'notes.create',

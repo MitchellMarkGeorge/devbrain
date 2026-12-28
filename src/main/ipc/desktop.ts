@@ -37,9 +37,9 @@ export interface Desktop {
   // shows the app's log file selected in the file manager, as the menu's Show Log File does: the
   // way to find out why DevBrain could not load its data folder
   showLogFile(): Promise<void>;
-  // the window's answer to main's `app.flush` request with this id: it has saved what was typed
+  // the window's answer to main's `app.flush` request: it has saved what was typed
   // (runtime/flush.ts)
-  flushed(id: number): void;
+  flushed(): void;
 }
 
 // the desktop when none is configured: every call fails
