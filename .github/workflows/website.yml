@@ -1,0 +1,28 @@
+name: Website
+
+# Rebuilds the website when a release is published, edited or removed, so its download page and
+# changelog show it: the site reads the releases when it is built (website/README.md). The site is
+# built by Cloudflare Pages; this only asks it to, through the project's deploy hook.
+
+on:
+  release:
+    types: [published, edited, deleted, unpublished]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask Cloudflare Pages to build the site
+        env:
+          DEPLOY_HOOK: ${{ secrets.CLOUDFLARE_PAGES_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "::warning::No CLOUDFLARE_PAGES_DEPLOY_HOOK secret: rebuild the site by hand (website/README.md)."
+            exit 0
+          fi
+          curl --fail --silent --show-error --request POST "$DEPLOY_HOOK" > /dev/null
+          echo "Asked Cloudflare Pages to rebuild the site." >> "$GITHUB_STEP_SUMMARY"
