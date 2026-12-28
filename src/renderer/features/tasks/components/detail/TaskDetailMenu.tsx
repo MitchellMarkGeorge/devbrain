@@ -1,5 +1,5 @@
 import type { NoteId } from '@common/ids';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import {
   Favorite,
   Scheduled,
@@ -25,7 +25,7 @@ import {
   PageMenuButton,
   toast,
 } from '@renderer/components';
-import { ipc, trpc } from '@renderer/ipc';
+import { ipc } from '@renderer/ipc';
 import { KeyScope, useCommandShortcut, useCommands } from '@renderer/keyboard';
 import { useModals } from '@renderer/app/modals';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
@@ -36,6 +36,7 @@ import { useSetTaskLink } from '../../hooks/use-task-link';
 import { useAddTaskNote } from '../../hooks/use-add-task-note';
 import { taskNoteQuery } from '../../api/queries';
 import { useTaskSource } from '../../hooks/use-task-source';
+import { useOpenUrl } from '@renderer/shared/hooks/use-open-url';
 
 export interface TaskDetailMenuProps {
   task: Task;
@@ -96,7 +97,7 @@ export function TaskDetailMenu({
   const showError = useMutationErrorToast();
   const openEntity = useOpenEntity();
   const scheduleTime = useScheduleTime();
-  const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
+  const openUrl = useOpenUrl();
   const external = task.external ?? null;
   const { provider, synced, detached, detach, reattach } = useTaskSource(task);
   const setLink = useSetTaskLink(task);
@@ -242,7 +243,7 @@ export function TaskDetailMenu({
       {external && (
         <>
           <DropdownMenuSeparator />
-          <DropdownMenuItem icon={Open} onClick={() => openUrl({ url: external.url })}>
+          <DropdownMenuItem icon={Open} onClick={() => openUrl(external.url)}>
             Open in {provider}
           </DropdownMenuItem>
           <DropdownMenuItem

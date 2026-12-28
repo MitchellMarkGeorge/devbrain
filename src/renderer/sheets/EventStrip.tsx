@@ -1,10 +1,10 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Meeting } from '@renderer/components/ui/icons';
 import { Button, cn, ColourBar, resolveColor, SheetCard, useFormat } from '@renderer/components';
 import { eventCountdown } from '@renderer/components/event-text';
-import { trpc } from '@renderer/ipc';
 import { eventInstanceQuery, type EventLinkRef } from '@renderer/shared/api/events';
 import styles from './EventStrip.module.css';
+import { useOpenUrl } from '@renderer/shared/hooks/use-open-url';
 
 export interface EventStripProps {
   /** the note's event link: its event and, for an occurrence of a series, the occurrence's start */
@@ -22,7 +22,7 @@ export interface EventStripProps {
  */
 export function EventStrip({ eventRef }: EventStripProps) {
   const format = useFormat('minute');
-  const openUrl = useMutation(trpc.workspace.openUrl.mutationOptions());
+  const openUrl = useOpenUrl('meeting');
   const instance = useQuery(eventInstanceQuery(eventRef)).data;
   if (!instance) return null;
 
@@ -51,7 +51,7 @@ export function EventStrip({ eventRef }: EventStripProps) {
         </span>
       </div>
       {event.meetingUrl && !cancelled && (
-        <Button size="sm" icon={Meeting} onClick={() => openUrl.mutate({ url: event.meetingUrl! })}>
+        <Button size="sm" icon={Meeting} onClick={() => openUrl(event.meetingUrl!)}>
           Join
         </Button>
       )}

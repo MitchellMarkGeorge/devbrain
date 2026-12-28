@@ -1,5 +1,4 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
-import { useMutation } from '@tanstack/react-query';
 import { PullRequest, Edit, Close, Open } from '@renderer/components/ui/icons';
 import { safeUrlSchema } from '@common/safe-url';
 import { type Task } from '@common/types';
@@ -15,8 +14,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@renderer/components';
-import { ipc, trpc } from '@renderer/ipc';
+import { ipc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
+import { useOpenUrl } from '@renderer/shared/hooks/use-open-url';
 
 /** A short name for a pull request's URL: "#123" for GitHub's `/pull/123`, else its host and path. */
 export function pullRequestLabel(url: string): string {
@@ -52,7 +52,7 @@ export function PullRequestPill({
   readOnly: boolean;
 }) {
   const showError = useMutationErrorToast();
-  const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
+  const openUrl = useOpenUrl();
   const [text, setText] = useState(task.pullRequestUrl ?? '');
   const [invalid, setInvalid] = useState(false);
   const save = (url: string | null) =>
@@ -109,7 +109,7 @@ export function PullRequestPill({
   if (!task.pullRequestUrl) return null;
   const url = task.pullRequestUrl;
   const open = (
-    <EntityPill interactive prefix={prefix} glyph={PullRequest} onClick={() => openUrl({ url })}>
+    <EntityPill interactive prefix={prefix} glyph={PullRequest} onClick={() => openUrl(url)}>
       {pullRequestLabel(url)}
     </EntityPill>
   );
@@ -118,7 +118,7 @@ export function PullRequestPill({
     <DropdownMenu>
       <DropdownMenuTrigger render={pill} />
       <DropdownMenuContent align="start">
-        <DropdownMenuItem icon={Open} onClick={() => openUrl({ url })}>
+        <DropdownMenuItem icon={Open} onClick={() => openUrl(url)}>
           Open pull request
         </DropdownMenuItem>
         <DropdownMenuItem icon={Edit} onClick={() => onEditingChange(true)}>

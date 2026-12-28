@@ -1,5 +1,5 @@
 import { useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { ArrowRight, Calendar, Flag, Open, Tasks } from '@renderer/components/ui/icons';
 import { fromDateString, toDateString } from '@common/dates';
@@ -56,6 +56,7 @@ import { ProjectStatusPill } from '../ProjectStatusPill';
 import { useProjectActions } from '../../hooks/use-project-actions';
 import { ProjectDescription } from './ProjectDescription';
 import styles from './ProjectPage.module.css';
+import { useOpenUrl } from '@renderer/shared/hooks/use-open-url';
 
 /**
  * The Overview tab, laid out as a task's page: the project as a document in a centred column (its
@@ -439,7 +440,7 @@ function dueToneOf(project: Project, now: Date): 'today' | 'overdue' | undefined
 function ProjectRail({ pills }: { pills: ProjectPills }) {
   const { external } = pills;
   const provider = external ? PROVIDER_LABELS[providerOf(external) ?? 'linear'] : '';
-  const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
+  const openUrl = useOpenUrl();
   const moveTasks = pills.addItems.some((item) => item.key === 'tasks');
   return (
     <div className={styles.railCards}>
@@ -482,7 +483,7 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
               <SourcePill
                 provider={providerOf(external)}
                 detached={pills.detached}
-                onClick={() => openUrl({ url: external.url })}
+                onClick={() => openUrl(external.url)}
               >
                 {provider}
               </SourcePill>
@@ -491,12 +492,7 @@ function ProjectRail({ pills }: { pills: ProjectPills }) {
               </span>
             </div>
             <div className={styles.railSourceActions}>
-              <Button
-                variant="ghost"
-                size="sm"
-                icon={Open}
-                onClick={() => openUrl({ url: external.url })}
-              >
+              <Button variant="ghost" size="sm" icon={Open} onClick={() => openUrl(external.url)}>
                 Open in {provider}
               </Button>
             </div>

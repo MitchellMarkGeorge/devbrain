@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Edit, Open, Restore, Unlink } from '@renderer/components/ui/icons';
 import {
   Button,
@@ -10,13 +10,13 @@ import {
   providerOf,
   SourcePill,
 } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
 import { mentionsQuery } from '@renderer/shared/api/mentions';
 import { ItemMentionsPill } from '@renderer/shared/components/ItemMentions';
 import { useTaskSource } from '../../hooks/use-task-source';
 import { TaskNotePill } from './TaskNotePill';
 import { PropertyChange, useTaskPills, type TaskPropertiesProps } from './TaskProperties';
 import styles from './TaskRail.module.css';
+import { useOpenUrl } from '@renderer/shared/hooks/use-open-url';
 
 /**
  * The rail beside a task page's content, where the page is wide enough for it: a plain
@@ -49,7 +49,7 @@ import styles from './TaskRail.module.css';
 export function TaskRail({ className, ...props }: TaskPropertiesProps & { className?: string }) {
   const pills = useTaskPills({ ...props, inline: true });
   const external = pills.external;
-  const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
+  const openUrl = useOpenUrl();
   const { provider, synced, detached, detach, reattach } = useTaskSource(props.task);
   // in the trash nothing changes until it is restored
   const trashed = props.task.archivedAt !== null;
@@ -134,7 +134,7 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
               <SourcePill
                 provider={providerOf(external)}
                 detached={pills.detached}
-                onClick={() => openUrl({ url: external.url })}
+                onClick={() => openUrl(external.url)}
               >
                 {external.key || provider}
               </SourcePill>
@@ -145,12 +145,7 @@ export function TaskRail({ className, ...props }: TaskPropertiesProps & { classN
               </span>
             </div>
             <div className={styles.sourceActions}>
-              <Button
-                variant="ghost"
-                size="sm"
-                icon={Open}
-                onClick={() => openUrl({ url: external.url })}
-              >
+              <Button variant="ghost" size="sm" icon={Open} onClick={() => openUrl(external.url)}>
                 Open in {provider}
               </Button>
               {synced && !trashed && (

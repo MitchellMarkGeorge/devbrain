@@ -484,6 +484,14 @@ describe('the calendar page', () => {
     );
     // a look: the URL is as it was
     expect(app.router.state.location.href).toBe(href);
+    // a link main won't open is said, rather than Join doing nothing
+    main.routes.set('workspace.openUrl', () => {
+      throw FakeMain.error('invalid_input', 'Not a web address');
+    });
+    click(byText(card()!, 'button', 'Join'));
+    await eventually(() =>
+      expect(document.body.textContent).toContain("Couldn't open the meeting link"),
+    );
 
     // Esc closes it
     pressEscape(document.activeElement ?? document.body);
