@@ -120,6 +120,8 @@ which selects one 15-minute slot or one day; selecting is off without it), `onDa
 `onDrop({ id, start, allDay })` (a row dragged in from outside and let go on the view),
 `onEventChange({ kind, event, oldEvent, revert })` (an item on the grid moved or resized).
 
+**A drop FullCalendar misroutes.** FullCalendar takes a drop within the view for one made from another calendar when its options change between the pointer's last move and the release (the clock's minute, events read again: every draw of the view changes them). It then reports the item leaving and one received (`eventLeave`, `eventReceive`) and no drop, which left the item drawn where it was let go with nothing saved. The view takes that pair for the drop it is and calls `onEventChange` as for any move, with a `revert` that undoes both.
+
 **Dragging rows in.** `useCalendarDragSource(ref)` makes every `[data-calendar-drag]` row inside
 `ref`'s element draggable onto the view (a `CalendarAgendaItem` with a `dragId` is one). Over the
 grid the row is previewed as a task's hour (`CALENDAR_DRAG_MINUTES`), snapped to 15 minutes;
