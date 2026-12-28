@@ -48,6 +48,7 @@ import {
   dueTone,
 } from '../../types';
 import styles from './EntityHoverCard.module.css';
+import { lowerFirst } from '../../lib/text';
 
 export type EntityHoverCardType =
   | 'project'
@@ -108,10 +109,6 @@ export interface EntityHoverCardContentProps extends Omit<
   entity: HoverCardEntity;
   /** one or two xs buttons: Join, Open in Linear, Copy URL */
   actions?: ReactNode;
-}
-
-function lowerFirst(text: string): string {
-  return text.charAt(0).toLowerCase() + text.slice(1);
 }
 
 function HeaderGlyph({ entity }: { entity: HoverCardEntity }) {

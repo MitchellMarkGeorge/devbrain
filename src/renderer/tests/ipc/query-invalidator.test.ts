@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryObserver, type QueryKey } from '@tanstack/react-query';
-import type { ChangedEntity } from '@common/changes';
-import type { AppEvents } from '@common/events';
+import type { ChangedEntity } from '@common/ipc/changes';
+import type { AppEvents } from '@common/ipc/app-events';
 import type { WorkspaceId } from '@common/ids';
 import type { EventClient } from '@renderer/ipc/events';
 import {

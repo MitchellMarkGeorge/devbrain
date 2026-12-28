@@ -23,7 +23,7 @@ import { trpc } from '@renderer/ipc';
 import { keyLabels } from '@renderer/keyboard/keys';
 import { HomeCapture } from '../components/HomeCapture';
 import { HomeSectionView } from '../components/HomeSections';
-import { useHomeData } from '../api/queries';
+import { useHomeData } from '../hooks/use-home-data';
 import { pausedProviders, summarizeHome, type SummaryPart } from '../lib/summary';
 import styles from './Home.module.css';
 
