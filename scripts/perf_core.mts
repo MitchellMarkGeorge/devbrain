@@ -302,7 +302,7 @@ async function main() {
     ],
     // what a task page loads for its pickers before one opens (usePickerCandidates)
     [
-      'tasks.list: a task’s Make subtask of (open local roots, last changed, 100)',
+      "tasks.list: a task's Make subtask of (open local roots, last changed, 100)",
       async () =>
         w.tasks.listTasks(
           { excludeSubtasks: true, excludeClosed: true, origin: 'local' },
@@ -311,7 +311,7 @@ async function main() {
         ),
     ],
     [
-      'notes.list: a task’s Link to (last edited, 50)',
+      "notes.list: a task's Link to (last edited, 50)",
       async () => w.notes.listNotes({}, { sortBy: 'updatedAt', direction: 'desc' }, { limit: 50 }),
     ],
     // the calendar's tasks: every task due in the range, unpaged
