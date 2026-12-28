@@ -60,3 +60,12 @@ You can always install a new version by hand, over the old one, from the
 
 A workspace opened by a newer DevBrain can't be opened by an older one, so you can't go back a
 version once a workspace has been updated. A release's notes say when it updates your workspaces.
+
+## Checking a download
+
+Every release lists the SHA-256 of each file in `SHA256SUMS.txt`, on its GitHub release. To check
+a download against it:
+
+```bash
+sha256sum --check --ignore-missing SHA256SUMS.txt   # macOS: shasum -a 256 --check --ignore-missing
+```
