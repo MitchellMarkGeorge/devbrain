@@ -27,6 +27,11 @@ const opt = (name: string, fallback: string) =>
   argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback;
 const ROOT_PATH = path.resolve(REPO_ROOT, opt('path', '.perf'));
 const JSON_OUT = opt('json', '');
+// where to save a screenshot of a step whose content never showed (--shots=dir)
+const SHOTS = opt('shots', '');
+const STEP_TIMEOUT_MS = 20_000;
+// how many tasks the bulk status change selects (--bulk=20)
+const BULK_SIZE = Number(opt('bulk', '200'));
 const SWITCH_NAME = 'Perf switch';
 // seed:large's parent with more subtasks than a page of the task tree brings inline
 const BIG_PARENT_TITLE = 'Migrate every endpoint to v2 (1,000 subtasks)';
@@ -185,7 +190,12 @@ interface Ready {
 }
 
 // navigates to `url` and times it until `ready` holds in a frame, with the splash gone
-async function timeNavigation(page: Page, url: string, ready: Ready): Promise<number> {
+async function timeNavigation(
+  page: Page,
+  url: string,
+  ready: Ready,
+  timeout = 60_000,
+): Promise<number> {
   const start: number = await page.evaluate((to: string) => {
     const now = performance.now();
     location.hash = `#${to}`;
@@ -200,7 +210,7 @@ async function timeNavigation(page: Page, url: string, ready: Ready): Promise<nu
       return performance.now();
     },
     ready,
-    { polling: 'raf', timeout: 60_000 },
+    { polling: 'raf', timeout },
   );
   return (await handle.jsonValue()) - start;
 }
@@ -209,7 +219,16 @@ async function step(app: App, page: Page, name: string, url: string, ready: Read
   await settle(app);
   await takeCalls(app);
   await takeLongTasks(page);
-  const ms = await timeNavigation(page, url, ready);
+  let ms: number;
+  try {
+    ms = await timeNavigation(page, url, ready, STEP_TIMEOUT_MS);
+  } catch (error) {
+    // the step's content never showed (its selector no longer matches the page?): say so and go on
+    record({ name, failed: error instanceof Error ? error.message.split('\n')[0] : String(error) });
+    if (SHOTS)
+      await page.screenshot({ path: path.join(SHOTS, `${name.replace(/\W+/g, '-')}.png`) });
+    return;
+  }
   await settle(app, quietMs);
   record({
     name,
@@ -325,7 +344,8 @@ async function main() {
   await step(app, page, 'Tasks list, first paint', `${W}/tasks`, ROWS);
 
   // the parent with 1,000 subtasks: the list sends it alone, and clicking its count loads them
-  {
+  // (only seed:large has it: another workspace skips the step)
+  if (await page.locator('[role=row]', { hasText: BIG_PARENT_TITLE }).count()) {
     const parent = page.locator('[role=row]', { hasText: BIG_PARENT_TITLE });
     await parent.waitFor();
     await settle(app);
@@ -380,8 +400,8 @@ async function main() {
     sel: '[role=grid] [role=heading]',
   });
   await step(app, page, 'Tasks board', `${W}/tasks?view=board`, {
-    sel: '[role=list] [role=listitem]',
-    n: 3,
+    sel: '[role=grid] [role=row]',
+    n: 10,
   });
   await step(app, page, 'Open a task', `${W}/tasks/${task}`, {
     sel: '[data-testid=task-page] .tiptap',
@@ -431,7 +451,7 @@ async function main() {
     });
   }
   await step(app, page, 'Projects list (leaving the note)', `${W}/projects`, {
-    sel: '[role=progressbar]',
+    sel: '[role=grid] [role=row] [role=img]',
   });
   const EVENTS: Ready = { sel: '[role=listitem] [role=button]', n: 10 };
   await step(app, page, 'Calendar month', `${W}/calendar?view=month`, EVENTS);
@@ -462,8 +482,9 @@ async function main() {
   {
     const first = page.locator(`${ROWS.sel}`).first();
     await first.hover();
-    await page.locator(`${ROWS.sel} [role=checkbox]`).first().click();
-    for (let i = 0; i < 199; i++) {
+    // the row's checkbox shows on hover, which a headless pointer doesn't always give it
+    await page.locator(`${ROWS.sel} [role=checkbox]`).first().dispatchEvent('click');
+    for (let i = 0; i < BULK_SIZE - 1; i++) {
       await page.keyboard.press('ArrowDown');
       await page.keyboard.press('x');
     }
@@ -475,7 +496,7 @@ async function main() {
     const calls = await takeCalls(app);
     const write = calls.find((call) => call.type === 'mutation');
     record({
-      name: 'Status of 200 tasks, and the refetch after it',
+      name: `Status of ${BULK_SIZE} tasks, and the refetch after it`,
       writeMs: write && round(write.ms),
       ...callStats(calls),
       ...longTaskStats(await takeLongTasks(page)),
