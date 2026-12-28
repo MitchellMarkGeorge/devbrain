@@ -974,9 +974,11 @@ class PageWrite {
     const updated: EventRow[] = [];
     const cut: EventRow[] = [];
     const moved: [EventId, EventId][] = [];
+    // the rows this page writes: a kept series leaves its occurrences among them alone
+    const inPage = new Set(changes.map((change) => change.eventId));
     for (const { eventId, linkId, fields, link, reattached } of changes) {
       const was = stored.get(eventId)!;
-      if (reattached) this.dropOwnOccurrences(eventId);
+      if (reattached) this.dropOwnOccurrences(eventId, inPage);
       // a series that no longer repeats keeps its occurrences, from the row as it was
       const former =
         was.recurrenceRule !== null && fields.recurrenceRule === null
@@ -1290,10 +1292,11 @@ class PageWrite {
    * A kept copy that syncs again is the provider's event again, so what the user did to its
    * occurrences while it was theirs goes: the ones they cancelled, and the rows of the ones they
    * changed. A changed occurrence this source has already synced (its page came before its
-   * series') stays; one the provider still has and lists later comes in as a new row. The note and
+   * series') stays, as does one this page writes (`written`); one the provider still has and lists
+   * later comes in as a new row. The note and
    * task links name the series and a start, not these rows, so they are kept.
    */
-  private dropOwnOccurrences(eventId: EventId): void {
+  private dropOwnOccurrences(eventId: EventId, written: Set<EventId>): void {
     this.tx.delete(eventExceptions).where(eq(eventExceptions.seriesId, eventId)).run();
     const own = this.tx
       .select({ id: events.id })
@@ -1308,7 +1311,8 @@ class PageWrite {
       )
       .where(and(eq(events.seriesId, eventId), isNull(externalLinks.id)))
       .all()
-      .map((row) => row.id);
+      .map((row) => row.id)
+      .filter((id) => !written.has(id));
     if (own.length === 0) return;
     // a link a disconnect left on the row cascades with it
     for (const batch of chunks(own)) this.tx.delete(events).where(inArray(events.id, batch)).run();
