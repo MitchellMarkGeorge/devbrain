@@ -1,10 +1,14 @@
 import { z } from 'zod';
+import { isId } from '@common/ids';
+
+// a workspace's id names its folder, so it is checked as one (isId), not only by its prefix
+const workspaceId = z.string().refine((value) => isId('workspace', value));
 
 // What workspaces.json keeps about a workspace: only what belongs to this computer. Its name,
 // colour and creation time belong to the workspace and live in its folder's manifest
 // (manifest.ts), so they move with it.
 export const registryEntrySchema = z.object({
-  id: z.string().startsWith('wsp_'),
+  id: workspaceId,
   path: z.string(),
   lastOpenedAt: z.number().nullable(),
   // Written by DevBrain before manifests. DevBrain.open moves them into the manifest and drops them
@@ -15,4 +19,4 @@ export const registryEntrySchema = z.object({
   createdAt: z.number().optional(),
 });
 
-export const workspaceRegistrySchema = z.record(z.string().startsWith('wsp_'), registryEntrySchema);
+export const workspaceRegistrySchema = z.record(workspaceId, registryEntrySchema);

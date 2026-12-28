@@ -1,0 +1,5 @@
+# A migration is recognised by a hash of its file's bytes (drizzle; isDevBrainDatabase compares the
+# first one's): a checkout that turned its line endings into CRLF, as Git does by default on
+# Windows, would make a build that refuses every workspace made by a macOS or Linux build as
+# "not a workspace", and the other way round.
+src/main/db/migrations/*.sql text eol=lf
