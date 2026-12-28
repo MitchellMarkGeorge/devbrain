@@ -1,4 +1,4 @@
-import type { ChangedEntity } from '../changes';
+import type { ChangedEntity } from './changes';
 import type { CoreErrorCode } from '../errors';
 import type { AppSettings, Page, WorkspaceInfo } from '../types';
 
