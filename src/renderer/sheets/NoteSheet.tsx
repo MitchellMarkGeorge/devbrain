@@ -37,6 +37,7 @@ import { TrashedActions, TrashedStatus } from '@renderer/shared/components/Trash
 import { NotePills } from '@renderer/features/notes/components/detail/NotePills';
 import { useNoteActions } from '@renderer/features/notes/hooks/use-note-actions';
 import styles from './NoteSheet.module.css';
+import { lowerFirst } from '@renderer/components/lib/text';
 
 export interface NoteSheetProps {
   noteId: NoteId;
@@ -184,10 +185,6 @@ function SheetTitle({ note }: { note: Note }) {
       />
     </SheetItemTitle>
   );
-}
-
-function lowerFirst(text: string): string {
-  return text.charAt(0).toLowerCase() + text.slice(1);
 }
 
 /**
