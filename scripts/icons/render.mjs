@@ -5,6 +5,7 @@
 import { app, BrowserWindow } from 'electron';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { capture } from './capture.mjs';
 
 const [svgPath, outDir, ...images] = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
 // the logomark's paths, to be filled with the icon's own neutral instead of white
@@ -24,7 +25,7 @@ const tile = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width=
 
 function page(size, tileShare) {
   const square = Math.round(size * tileShare);
-  return `<!doctype html><html><body style="margin:0;background:transparent">
+  return `<!doctype html><html style="overflow:hidden"><body style="margin:0;overflow:hidden;background:transparent">
     <div style="width:${size}px;height:${size}px;display:grid;place-items:center">
       <div style="width:${square}px;height:${square}px">${tile}</div>
     </div></body></html>`;
@@ -52,12 +53,8 @@ app
       await win.loadURL(
         `data:text/html;base64,${Buffer.from(page(size, Number(tileText))).toString('base64')}`,
       );
-      const captured = await win.webContents.capturePage();
-      const png =
-        captured.getSize().width === size
-          ? captured
-          : captured.resize({ width: size, height: size, quality: 'best' });
-      writeFileSync(path.join(outDir, `${name}.png`), png.toPNG());
+      const png = await capture(win, { width: size, height: size }, { transparent: true });
+      writeFileSync(path.join(outDir, `${name}.png`), png);
       win.destroy();
     }
     app.quit();

@@ -16,6 +16,7 @@ import { syncRouter as sync } from './routers/sync';
 import { tasksRouter as tasks } from './routers/tasks';
 import { timeBlocksRouter as timeBlocks } from './routers/time-blocks';
 import { transferRouter as transfer } from './routers/transfer';
+import { updatesRouter as updates } from './routers/updates';
 import { workspaceRouter as workspace } from './routers/workspace';
 import { workspacesRouter as workspaces } from './routers/workspaces';
 
@@ -26,6 +27,7 @@ export const appRouter = t.router({
   workspaces,
   workspace,
   settings,
+  updates,
   tasks,
   timeBlocks,
   archive,
