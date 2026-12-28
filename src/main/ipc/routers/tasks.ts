@@ -198,9 +198,15 @@ export const tasksRouter = t.router({
     )
     .mutation(({ ctx, input }) => ctx.workspace.tasks.updateTasks(input.ids, input.patch)),
 
+  // `completedAt` puts a completed task back as it was (an Undo of reopening it): core refuses one
+  // with another status, or in the future
   updateStatus: wsProcedure
-    .input(z.object({ id: zId('task'), status }))
-    .mutation(({ ctx, input }) => ctx.workspace.tasks.updateStatus(input.id, input.status)),
+    .input(z.object({ id: zId('task'), status, completedAt: z.date().optional() }))
+    .mutation(({ ctx, input }) =>
+      ctx.workspace.tasks.updateStatus(input.id, input.status, {
+        completedAt: input.completedAt,
+      }),
+    ),
 
   // null takes the task out of its project
   updateProject: wsProcedure

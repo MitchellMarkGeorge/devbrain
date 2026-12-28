@@ -12,6 +12,7 @@ import {
 import type { BaseSyncEngine } from './engine';
 import { SyncStateManager, SyncStatusListener, SyncTarget } from './sync-state';
 import { SyncProgressListener, SyncRunOutcome } from './types';
+import { ChangeListeners, type ChangeListener } from '../shared/changes';
 
 // The clock and timers the scheduler runs on. Defaults to the global ones, resolved at each call,
 // so Vitest's fake timers drive it.
@@ -43,6 +44,12 @@ export interface SyncSchedulerOptions {
  * and waits for the provider's retry time if one is ahead. No trigger gets past a rate limit:
  * SyncEngine skips every run before the provider's retry time.
  */
+// a source's run started (SyncScheduler.onRunStarted); how it ends is a SyncStatusChange
+export interface SyncRunStarted {
+  type: 'run_started';
+  sourceId: ExternalSourceId;
+}
+
 export type SyncTrigger = 'focus' | 'resume' | 'manual' | 'connected' | 'reconnected';
 
 const globalTimers: SchedulerTimers = {
@@ -121,6 +128,7 @@ export class SyncScheduler {
   private readonly failureCountAtBackoffRestart = new Map<ExternalSourceId, number>();
   // the pass at start, until it begins
   private pendingOpenPass: NodeJS.Immediate | null = null;
+  private readonly runStarts: ChangeListeners<SyncRunStarted>;
   private tickInterval: NodeJS.Timeout | null = null;
   // when the last reconcile tick, or the pass at start, ran
   private lastReconcileTickAt = 0;
@@ -135,6 +143,7 @@ export class SyncScheduler {
     this.syncState = options.syncState;
     this.timers = options.timers ?? globalTimers;
     this.logger = options.logger ?? consoleLogger;
+    this.runStarts = new ChangeListeners<SyncRunStarted>('Sync run', { logger: this.logger });
   }
 
   /**
@@ -171,7 +180,9 @@ export class SyncScheduler {
     this.lastReconcileTickAt = this.timers.now();
     this.tickInterval = this.timers.setInterval(() => {
       const now = this.timers.now();
-      const reconcile = now - this.lastReconcileTickAt >= RECONCILE_INTERVAL_MS;
+      // a clock set back since the last one counts as the interval over, as in isDueForAutomaticRun
+      const sinceReconcile = now - this.lastReconcileTickAt;
+      const reconcile = sinceReconcile < 0 || sinceReconcile >= RECONCILE_INTERVAL_MS;
       if (reconcile) this.lastReconcileTickAt = now;
       this.runIntervalTick(reconcile);
     }, INCREMENTAL_INTERVAL_MS);
@@ -242,6 +253,13 @@ export class SyncScheduler {
     return this.syncState.onChange(listener);
   }
 
+  // A source's run started: getStatus now says it is `running`. Without it nothing said so until
+  // the run's first page or its end, and a status UI never showed a run in progress. Returns a
+  // function that unsubscribes the listener.
+  onRunStarted(listener: ChangeListener<SyncRunStarted>): () => void {
+    return this.runStarts.add(listener);
+  }
+
   private applyTrigger(reason: SyncTrigger, sourceId: ExternalSourceId): Promise<void> {
     switch (reason) {
       case 'manual': {
@@ -263,7 +281,9 @@ export class SyncScheduler {
       case 'focus':
       case 'resume': {
         const last = this.lastRunFinishedAt.get(sourceId);
-        if (last !== undefined && this.timers.now() - last < MIN_TRIGGER_GAP_MS) {
+        // a clock set back since the run reads as a negative wait: nothing to wait out
+        const sinceLast = last === undefined ? undefined : this.timers.now() - last;
+        if (sinceLast !== undefined && sinceLast >= 0 && sinceLast < MIN_TRIGGER_GAP_MS) {
           return Promise.resolve();
         }
         if (!this.isDueForAutomaticRun(sourceId)) return Promise.resolve();
@@ -323,6 +343,7 @@ export class SyncScheduler {
     run.settled = settled;
     this.currentRuns.set(sourceId, run);
     this.unsettledRuns.add(settled);
+    this.runStarts.emit({ type: 'run_started', sourceId });
     return settled;
   }
 
@@ -368,6 +389,10 @@ export class SyncScheduler {
     // nothing has run in this session, so nothing to wait from; the workspace-open pass runs
     if (lastFinishedAt === undefined) return true;
     const failures = target.consecutiveFailures - failuresBeforeRestart;
+    // The last run finished "after" now: the system clock was set back since (a correction, a
+    // manual change). Waiting from that time would pause every automatic sync for as long as the
+    // clock moved, so the wait counts as over.
+    if (now < lastFinishedAt) return true;
     return now >= lastFinishedAt + backoffDelay(failures);
   }
 

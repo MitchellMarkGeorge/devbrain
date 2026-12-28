@@ -575,6 +575,44 @@ describe('IntegrationService — disconnect, removing synced items', () => {
   });
 });
 
+describe('IntegrationService — disconnect, removing synced items, a kept series', () => {
+  it('keeps the changed occurrences of a series it keeps', async () => {
+    const { id, sourceId } = await connectCalendar();
+    const series = event({
+      recurrenceRule: 'RRULE:FREQ=WEEKLY;COUNT=5',
+      startAt: new Date('2026-10-20T10:00:00Z'),
+      endAt: new Date('2026-10-20T11:00:00Z'),
+    });
+    // the 27 October meeting, moved to the 28th in Google
+    const moved = event({
+      recurringEventExternalId: series.externalId,
+      originalStartAt: new Date('2026-10-27T10:00:00Z'),
+      startAt: new Date('2026-10-28T15:00:00Z'),
+      endAt: new Date('2026-10-28T16:00:00Z'),
+    });
+    await syncEvents(sourceId, [series, moved]);
+    const seriesId = eventIdOf(series);
+    const movedId = eventIdOf(moved);
+    // notes on another of its meetings keep the series
+    await notes.createNote({
+      title: 'Meeting notes',
+      linkedEventId: seriesId,
+      linkedEventOriginalStart: new Date('2026-11-03T10:00:00Z'),
+    });
+    const before = events.getById(seriesId).exdates;
+
+    expect(service.previewDisconnect(id)).toMatchObject({
+      deleted: { events: 0 },
+      kept: { events: 2 },
+    });
+    await service.disconnect(id, { keepLocalCopies: false });
+
+    // without the row, the meeting would be back on the 27th at its original time
+    expect(eventRow(movedId)).toMatchObject({ seriesId });
+    expect(events.getById(seriesId).exdates).toEqual(before);
+  });
+});
+
 describe('IntegrationService — disconnect, keeping local copies', () => {
   it('keeps every task and project, all detached, with their badge data', async () => {
     const { id, sourceId } = await connectLinear();

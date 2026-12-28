@@ -394,6 +394,27 @@ describe('the list view', () => {
     });
   });
 
+  it('puts a reopened task back as completed when it was, not at the time of the Undo', async () => {
+    const completedAt = new Date('2026-01-05T10:00:00.000Z');
+    const { main } = tasksPage('?status=completed', [
+      fakeTask('tsk_ship', 'Ship it', { status: TaskStatus.COMPLETED, completedAt }),
+    ]);
+    await eventually(() => expect(row('Ship it')).toBeDefined());
+    row('Ship it')!.focus();
+    // not started: the row leaves the Completed view, with Undo
+    key(row('Ship it')!, '1');
+    await eventually(() => expect(main.callsTo('tasks.updateStatus')).toHaveLength(1));
+    await eventually(() => expect(byText(document.body, 'button', 'Undo')).not.toBeNull());
+    click(byText(document.body, 'button', 'Undo'));
+
+    await eventually(() => expect(main.callsTo('tasks.updateStatus')).toHaveLength(2));
+    expect(main.callsTo('tasks.updateStatus')[1].input).toEqual({
+      id: 'tsk_ship',
+      status: TaskStatus.COMPLETED,
+      completedAt,
+    });
+  });
+
   it('closes the toast once ⌘Z has taken the change back, and says what was undone', async () => {
     const { main, app } = tasksPage();
     await eventually(() => expect(row('Plan the launch')).toBeDefined());
