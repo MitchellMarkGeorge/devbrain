@@ -40,7 +40,8 @@ Other points:
 `src/main` is four layers: `runtime` (Electron: the window, menus, the keychain, logging;
 `index.ts` starts them in order) → `ipc` (the typed router) → `core` (the app's logic, plain Node)
 → `db` (the schema and its migrations). Core never imports `ipc`, `runtime` or Electron, and `ipc`
-never imports `db` or `runtime` (ESLint enforces both).
+never imports `db`, or `runtime` but for the update service its routes call
+(`runtime/updates/service.ts`, which has no Electron in it). ESLint enforces both.
 
 `core` has one folder per area (`tasks`, `notes`, `events`, `sync`, …). What its files hold:
 
