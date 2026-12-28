@@ -167,4 +167,18 @@ describe('the disconnect choices', () => {
       'Deletes 6 tasks and 1 project. 2 tasks and 1 project stay as local copies because a note or task links to them.',
     );
   });
+
+  it('says of a Google account that its kept events sync again when it is connected again', () => {
+    const preview = {
+      deleted: { tasks: 0, projects: 0, events: 12 },
+      kept: { tasks: 0, projects: 0, events: 3 },
+    };
+    expect(disconnectChoices(preview, Provider.GOOGLE_CALENDAR).keep).toBe(
+      '15 events stay in DevBrain as your own. They stop syncing and become editable. Connect this account again and they sync again, as Google has them.',
+    );
+    // a Linear account's tasks ask first
+    expect(disconnectChoices(preview, Provider.LINEAR).keep).toBe(
+      '15 events stay in DevBrain as your own. They stop syncing and become editable.',
+    );
+  });
 });

@@ -39,6 +39,14 @@ returned. `importFolder` returns null when the dialog is cancelled.
   recolouring writes `workspace.json`, so the name is never stored twice. An imported folder without
   one is named after the folder and shown in grey (and gets one). A `workspaces.json` written before
   this keeps its names and colours until the next start, which moves them into each folder.
+- **A workspace is found in the DevBrain folder, wherever that is.** `workspaces.json` stores each
+  folder's full path, but a workspace always lives in `workspaces/<wsp_id>/`, so when that folder
+  exists it is the one used (`locateWorkspaces`). A DevBrain folder moved or renamed as a whole
+  still opens its workspaces, and a copy of one opens, changes and deletes its own copies, never
+  the folders of the one it was copied from.
+- **An id is letters, digits, `-` and `_` after `wsp_`.** A `workspace.json` naming any other id
+  (one with a path in it) is not read, and the folder is imported under a new id, named after the
+  folder.
 - **Only a DevBrain database is accepted.** The folder must hold a `db.sqlite` whose first recorded
   migration is DevBrain's own first migration: the same SQL (drizzle keeps a hash of each one it
   applies) at the same time. Every workspace from any version of DevBrain starts with it, and a
