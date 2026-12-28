@@ -53,7 +53,6 @@ import {
   isOccurrence,
   ruleContinuingFrom,
   ruleEndingBefore,
-  ruleForKind,
   seriesHasStart,
   shiftByLocalTime,
 } from './recurrence';
@@ -244,14 +243,6 @@ export class EventService {
     };
     // a series that goes on repeating takes its overrides along
     const follows = existing.recurrenceRule !== null && !losesRule;
-    // made all-day, or timed, with the rule it has: its UNTIL is written for the new kind
-    if (follows && newTiming && updates.recurrenceRule === undefined) {
-      const rule = ruleForKind(existing.recurrenceRule!, existing, {
-        ...newTiming,
-        timeZone: updates.timeZone ?? existing.timeZone,
-      });
-      if (rule !== existing.recurrenceRule) Object.assign(changed, { recurrenceRule: rule });
-    }
 
     const { updatedEvent, removed, followedIds } = this.db.transaction((tx) => {
       const updated = tx.update(events).set(changed).where(eq(events.id, id)).returning().get();
