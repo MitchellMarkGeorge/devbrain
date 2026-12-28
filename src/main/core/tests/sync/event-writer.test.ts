@@ -1510,16 +1510,62 @@ describe('SyncWriter events — search of a repeating event', () => {
   });
 });
 
-// A disconnect that keeps local copies detaches every event link, and connecting the account again
-// matches them, still detached: the events are the user's own, and sync leaves them alone
-describe('SyncWriter events — a detached series', () => {
-  it("takes no cancelled or changed occurrence from the provider, and keeps the user's own", () => {
-    const OCCURRENCE_4 = new Date(OCCURRENCE_3.getTime() + 7 * 86_400_000);
+// A disconnect keeps some events as the user's own copies: their links are detached and, with the
+// source gone, name no source. Connecting the account again lists them, and they go back to
+// syncing, as the provider has them.
+describe('SyncWriter events — copies a disconnect kept, connected again', () => {
+  // what a disconnect that keeps copies leaves, then a new source for the same account
+  function disconnectAndConnectAgain() {
+    db.update(externalLinks).set({ state: LinkState.DETACHED }).run();
+    const { integrationId } = db
+      .delete(externalSources)
+      .where(eq(externalSources.id, sourceId))
+      .returning()
+      .get()!;
+    sourceId = db
+      .insert(externalSources)
+      .values({ integrationId, sourceType: SourceType.EVENTS })
+      .returning()
+      .get().id;
+    writer.applyCalendarList(sourceId, [CALENDAR]);
+  }
+
+  it('takes a kept event back as synced, as the provider has it, without a second copy', () => {
+    const meeting = event({ title: 'Planning' });
+    writer.applyEventPage(sourceId, calendarId, page({ events: [meeting] }));
+    const id = eventIdOf(meeting.externalId);
+    disconnectAndConnectAgain();
+    // changed while it was the user's own
+    db.update(eventsTable).set({ title: 'Mine now' }).where(eq(eventsTable.id, id)).run();
+
+    writer.applyEventPage(sourceId, calendarId, page({ events: [meeting] }));
+
+    expect(count(eventsTable)).toBe(1);
+    expect(linkOf(meeting.externalId)).toMatchObject({ state: LinkState.SYNCED, eventId: id });
+    expect(eventRow(meeting.externalId).title).toBe('Planning');
+    // and it follows the provider from then on
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({ events: [{ ...meeting, title: 'Planning, moved', updatedAt: V2 }] }),
+    );
+    expect(eventRow(meeting.externalId).title).toBe('Planning, moved');
+  });
+
+  it('takes a kept series back with its occurrences, whichever is listed first', async () => {
     const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2);
     writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved] }));
-    db.update(externalLinks).set({ state: LinkState.DETACHED }).run();
+    const seriesId = eventIdOf(series.externalId);
+    const note = await notes.createNote({
+      title: 'On the moved meeting',
+      linkedEventId: seriesId,
+      linkedEventOriginalStart: OCCURRENCE_2,
+    });
+    disconnectAndConnectAgain();
 
+    // the changed occurrence on a page before its series, then the series with one cancelled
+    writer.applyEventPage(sourceId, calendarId, page({ events: [moved] }));
     writer.applyEventPage(
       sourceId,
       calendarId,
@@ -1527,25 +1573,20 @@ describe('SyncWriter events — a detached series', () => {
         events: [
           { ...series, title: 'Renamed in Google', updatedAt: V2 },
           occurrenceOf(series, OCCURRENCE_3, { cancelled: true }),
-          occurrenceOf(series, OCCURRENCE_4, { title: 'Moved in Google' }),
         ],
-        // Google dropped the override
-        cancelledIds: [moved.externalId],
       }),
     );
 
-    expect(eventRow(series.externalId).title).toBe('Weekly sync');
-    expect(count(eventExceptions)).toBe(0);
-    expect(count(externalEventExceptions)).toBe(0);
-    // the series and its own override, and nothing new under it
-    expect(
-      db
-        .select({ title: eventsTable.title })
-        .from(eventsTable)
-        .all()
-        .map((row) => row.title)
-        .sort(),
-    ).toEqual(['Weekly sync', 'Weekly sync (moved)']);
+    expect(count(eventsTable)).toBe(2);
+    expect(linkOf(series.externalId)).toMatchObject({ state: LinkState.SYNCED, eventId: seriesId });
+    expect(linkOf(moved.externalId)).toMatchObject({ state: LinkState.SYNCED });
+    expect(eventRow(series.externalId).title).toBe('Renamed in Google');
+    expect(eventRow(moved.externalId).seriesId).toBe(seriesId);
+    expect(count(eventExceptions)).toBe(1);
+    expect(notes.getById(note.id)).toMatchObject({
+      linkedEventId: seriesId,
+      linkedEventOriginalStart: OCCURRENCE_2,
+    });
   });
 });
 
