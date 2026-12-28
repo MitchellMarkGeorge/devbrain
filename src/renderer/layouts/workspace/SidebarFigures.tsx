@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useParams, useRouterState } from '@tanstack/react-router';
 import { DateTime } from 'luxon';
@@ -78,10 +79,14 @@ const CARD_BEFORE = 15 * 60_000;
 function useMeetingsAhead(now: Date): Meeting[] {
   const today = startOfToday(now);
   const events = useQuery(meetingsQuery(today)).data;
-  const tomorrow = DateTime.fromJSDate(today).plus({ days: 1 }).toJSDate();
-  return meetingsOf(events ?? [], now).filter(
-    (meeting) => meeting.start > now && meeting.start < tomorrow,
-  );
+  // Worked out when the events or the minute change, not on every render: expanding each series
+  // (meetingsOf) walks its rule from its first meeting, and the items render on every navigation
+  return useMemo(() => {
+    const tomorrow = DateTime.fromJSDate(startOfToday(now)).plus({ days: 1 }).toJSDate();
+    return meetingsOf(events ?? [], now).filter(
+      (meeting) => meeting.start > now && meeting.start < tomorrow,
+    );
+  }, [events, now]);
 }
 
 /**

@@ -304,7 +304,7 @@ export const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
              * `Page`'s, portalled in) and New; at its end the page's actions (its header,
              * portalled in)
              */}
-            <div className={styles.titleBar}>
+            <div className={styles.titleBar} data-drag-region>
               <WindowBar className={styles.bar} />
               <div className={styles.center}>
                 <HistoryControls />
