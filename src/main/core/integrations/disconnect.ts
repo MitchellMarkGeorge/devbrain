@@ -82,6 +82,7 @@ export function planDisconnect(
   const eventRows = tx
     .select({
       id: events.id,
+      seriesId: events.seriesId,
       keep: sql<boolean>`${isLinked(tx)}`.mapWith(Boolean),
     })
     .from(externalLinks)
@@ -104,8 +105,13 @@ export function planDisconnect(
   for (const row of taskRows) {
     (keepLocalCopies || row.keep ? plan.kept : plan.deleted).taskIds.push(row.id);
   }
+  // A kept series keeps its changed occurrences: they are how it looks on those days, and without
+  // the row a moved meeting is back at its original time. (A linked override keeps its series
+  // through isLinked.)
+  const keptSeries = new Set(eventRows.filter((row) => row.keep).map((row) => row.id));
   for (const row of eventRows) {
-    (keepLocalCopies || row.keep ? plan.kept : plan.deleted).eventIds.push(row.id);
+    const keep = row.keep || (row.seriesId !== null && keptSeries.has(row.seriesId));
+    (keepLocalCopies || keep ? plan.kept : plan.deleted).eventIds.push(row.id);
   }
 
   // projects: decided after tasks, as a kept task keeps its project
