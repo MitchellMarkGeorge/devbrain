@@ -8,7 +8,8 @@ import {
   type SourceSyncStatus,
 } from '@common/types';
 import { entityLink, eventEntityRef, instanceSummary } from '@renderer/shared/lib/entities';
-import { mutationErrorCopy } from '@renderer/shared/lib/mutation-errors';
+import { errorCause, mutationErrorCopy } from '@renderer/shared/lib/mutation-errors';
+import { importFailure, openFailure } from '@renderer/shared/lib/workspace/errors';
 import { hasIntegration, summarizeSync } from '@renderer/shared/lib/sync-state';
 
 // The workspace layout's pure helpers: where an entity opens, a failed write's words, and the
@@ -229,8 +230,57 @@ describe('mutationErrorCopy', () => {
       });
     }
     expect(
-      mutationErrorCopy(failure('task_hierarchy', "A task can't be its own parent"), 'x'),
-    ).toEqual({ title: 'x', description: "A task can't be its own parent" });
+      mutationErrorCopy(failure('task_hierarchy', 'Tasks cannot be their own parent'), 'x'),
+    ).toEqual({
+      title: 'x',
+      description: "A task can't be a subtask of itself or of one of its own subtasks.",
+    });
+    expect(
+      mutationErrorCopy(
+        failure('task_hierarchy', 'Task is not a subtask', { reason: 'not_subtask' }),
+        'x',
+      ).description,
+    ).toBe("It isn't a subtask.");
+  });
+
+  it("shows core's own sentence only where it was written for the user", () => {
+    expect(
+      errorCause(failure('detach_failed', "Task ENG-1 can't be reattached because it was deleted")),
+    ).toBe("Task ENG-1 can't be reattached because it was deleted.");
+    expect(errorCause(failure('import_file', 'tasks.csv has no "title" column'))).toBe(
+      'tasks.csv has no "title" column.',
+    );
+  });
+
+  it('never shows a message no one wrote for the user', () => {
+    const raw = 'SqliteError: no such column tasks.x at /app/src/main/core/tasks/service.ts';
+    // a validation's message, an internal error's, a code this build doesn't know, an error that
+    // isn't main's, and one with a property's name for its code
+    const failures = [
+      failure('invalid_input', raw),
+      failure('invalid_cursor', raw),
+      failure('internal', raw),
+      failure('some_new_code', raw),
+      failure('toString', raw),
+      new Error(raw),
+      raw,
+    ];
+    for (const error of failures) {
+      expect(errorCause(error)).toBe('Something went wrong. Try again.');
+      const copy = mutationErrorCopy(error, "Couldn't save the task");
+      expect(copy).toEqual({
+        title: "Couldn't save the task",
+        description: 'Something went wrong. Try again.',
+      });
+      expect(openFailure(error, 'Acme').description).toBe('Something went wrong. Try again.');
+      expect(importFailure(error).description).toBe('Something went wrong. Try again.');
+    }
+    // nor a code, a path or a class name, for any code but those whose sentence core writes
+    for (const code of ['not_found', 'unsafe_url', 'workspace_data_missing', 'oauth_error']) {
+      const cause = errorCause(failure(code, raw));
+      expect(cause).not.toContain('Sqlite');
+      expect(cause).not.toContain(code);
+    }
   });
 });
 

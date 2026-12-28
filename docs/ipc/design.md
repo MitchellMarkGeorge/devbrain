@@ -107,6 +107,11 @@ A failure reaches the renderer as a `TRPCClientError` whose `data` is a `Seriali
 - **`internal`** for anything else, including an unknown path or a malformed request. Its message
   is always "Something went wrong": the original may name files or SQL. Main logs the original.
 
+The renderer shows a failure in words chosen by its code, never by reading `message`:
+`errorCause` (`src/renderer/shared/lib/mutation-errors.ts`) has a sentence for every code, and
+passes core's message on only for the few codes whose message is written for the user. A new
+code doesn't compile until it has its line there.
+
 [`serializeError`](../../src/main/ipc/errors.ts) makes this choice, and the router's
 `errorFormatter` ([`trpc.ts`](../../src/main/ipc/trpc.ts)) puts the result in tRPC's error shape.
 Each failure is logged once, by the `onError` that `src/main/index.ts` passes to `attachRouter`:

@@ -5,7 +5,7 @@ import type {
   MessageBoxOptions,
 } from 'electron';
 import type { DevBrain, Workspace } from '@main/core';
-import { CoreError } from '@main/core/shared/errors';
+import { WorkspaceImportError, WorkspaceTooNewError } from '@main/core/shared/errors';
 import type { AppEventName, AppEvents, MenuCommandId, MenuPage } from '@common/ipc/app-events';
 import type { Desktop } from '../ipc/desktop';
 
@@ -331,6 +331,11 @@ class WorkspaceSwitchedError extends Error {
   }
 }
 
+// a message ended as a sentence, as core's are written without their full stop
+function sentence(message: string): string {
+  return /[.!?]$/.test(message) ? message : `${message}.`;
+}
+
 export function createMenuActions(deps: MenuActionDeps): MenuActions {
   const { devBrain, logger } = deps;
 
@@ -341,8 +346,9 @@ export function createMenuActions(deps: MenuActionDeps): MenuActions {
       : deps.dialog.showMessageBox(options));
   };
 
-  // Runs a command, showing its failure: core's message for a core error, else a generic one,
-  // with only the error's class logged, as listeners do.
+  // Runs a command, showing its failure: the error's own words when they were written for the
+  // user (a folder that can't be added, a workspace from a newer DevBrain, a workspace switched
+  // meanwhile), else a generic line. Only the error's class is logged, as listeners do.
   const guard = (name: string, command: () => Promise<void>) => async (): Promise<void> => {
     try {
       await command();
@@ -350,9 +356,11 @@ export function createMenuActions(deps: MenuActionDeps): MenuActions {
       const errorName = error instanceof Error ? error.name : typeof error;
       logger.warn(`Menu command ${name} failed error=${errorName}`);
       const detail =
-        error instanceof CoreError || error instanceof WorkspaceSwitchedError
-          ? error.message
-          : 'Something went wrong. The log file has the details.';
+        error instanceof WorkspaceImportError ||
+        error instanceof WorkspaceTooNewError ||
+        error instanceof WorkspaceSwitchedError
+          ? sentence(error.message)
+          : 'Something went wrong. Try again.';
       await showMessage({ type: 'error', message: 'The command failed', detail }).catch(
         () => undefined,
       );

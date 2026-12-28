@@ -1,6 +1,7 @@
 import type { WorkspaceId } from '@common/ids';
 import type { IpcErrorCode, SerializedError } from '@common/ipc/types';
 import { isId } from '@common/ids';
+import { errorCause } from '../mutation-errors';
 
 // What went wrong opening or adding a workspace, in words, chosen by core's error code
 // (docs/ipc/design.md, "The envelope and errors"). Figma 7423:37060–7423:37281.
@@ -54,7 +55,7 @@ export function openFailure(error: unknown, name: string | null): WorkspaceError
     default:
       return {
         title: `${it} couldn't be opened`,
-        description: ipcErrorOf(error)?.message ?? 'Something went wrong.',
+        description: errorCause(error),
       };
   }
 }
@@ -69,8 +70,9 @@ export interface ImportFailure extends WorkspaceErrorCopy {
 
 export function importFailure(error: unknown): ImportFailure {
   const serialized = ipcErrorOf(error);
-  const message = serialized?.message ?? 'Something went wrong.';
   if (serialized?.code === 'workspace_import') {
+    // core's sentence names the folder or the workspace, and is written to be shown
+    const message = serialized.message;
     const workspaceId = serialized.data.workspaceId;
     switch (serialized.data.reason) {
       case 'not_a_workspace':
@@ -107,7 +109,7 @@ export function importFailure(error: unknown): ImportFailure {
   }
   return {
     title: "This folder couldn't be added",
-    description: message,
+    description: errorCause(error),
     alreadyAdded: null,
     chooseAnother: true,
   };

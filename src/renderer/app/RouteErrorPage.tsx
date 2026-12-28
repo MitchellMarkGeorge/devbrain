@@ -1,7 +1,7 @@
 import { useRouter, type ErrorComponentProps } from '@tanstack/react-router';
 import { Warning } from '@renderer/components/ui/icons';
 import { Button, EmptyState, PageContent, Page } from '@renderer/components';
-import { ipcErrorOf } from '@renderer/shared/lib/workspace/errors';
+import { errorCause } from '@renderer/shared/lib/mutation-errors';
 
 /**
  * The safety net for a bug: a page whose render threw, in the shell, with what went wrong and
@@ -10,7 +10,8 @@ import { ipcErrorOf } from '@renderer/shared/lib/workspace/errors';
  */
 export function RouteErrorPage({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
-  const message = ipcErrorOf(error)?.message ?? 'Something went wrong.';
+  // never the thrown error's own message: no one wrote it for the user
+  const message = errorCause(error);
   return (
     <Page>
       <PageContent>

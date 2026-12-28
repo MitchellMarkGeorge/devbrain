@@ -67,6 +67,11 @@ Cancel, then one action.
 - A read that failed: **"<Things> couldn't be loaded"** ("Tasks couldn't be loaded", "This note
   couldn't be loaded"), with Retry (`LoadError`).
 - Nothing known: "Something went wrong. Try again.", as the description.
+- Why a call failed is `errorCause`'s sentence for the error's code (`CAUSES` in
+  `shared/lib/mutation-errors.ts`, one line per code main can answer with). Core's own message
+  is shown only for the codes marked there as written for the user (a file that can't be
+  imported, a task that can't be reattached, an account already connected); any other is for the
+  log, and the user reads "Something went wrong. Try again." A new code gets its words there.
 - Never "Failed to", "Unable to", "Error:", an error code, or blame. Say what the user can do.
 
 ## Empty states
