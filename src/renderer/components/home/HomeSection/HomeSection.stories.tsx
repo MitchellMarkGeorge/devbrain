@@ -19,10 +19,10 @@ const meta = {
   title: 'Home/HomeSection',
   component: HomeSection,
   args: {
-    title: 'Meetings',
+    title: 'Events',
     count: 4,
     link: 'Calendar',
-    more: '1 more meeting today',
+    more: '1 more event today',
     children: null,
   },
   decorators: [

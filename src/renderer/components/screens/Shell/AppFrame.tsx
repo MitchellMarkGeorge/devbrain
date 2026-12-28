@@ -75,7 +75,7 @@ const NAV: { label: PageName; icon: typeof Home }[] = [
 /** The figures at the pages' end, as the app draws them on a working day. */
 const FIGURES: Partial<Record<PageName, { meta: string | number; metaLabel: string }>> = {
   Focus: { meta: 3, metaLabel: '3 tasks in focus' },
-  Calendar: { meta: '2:30 PM', metaLabel: 'Next meeting at 2:30 PM' },
+  Calendar: { meta: '2:30 PM', metaLabel: 'Next event at 2:30 PM' },
 };
 
 export const WORKSPACES: WorkspaceSummary[] = [

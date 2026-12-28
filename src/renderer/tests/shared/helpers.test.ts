@@ -179,10 +179,10 @@ const failure = (code: string, message = 'Nope', data: Record<string, unknown> =
 });
 
 describe('mutationErrorCopy', () => {
-  it('explains a synced task', () => {
-    expect(mutationErrorCopy(failure('external_read_only'), "Couldn't move the task")).toEqual({
-      title: 'This task is synced from Linear',
-      description: 'Change it there, or detach it to edit it here.',
+  it('explains a synced item, whatever it is and wherever it is synced from', () => {
+    expect(mutationErrorCopy(failure('external_read_only'), "Couldn't save the event")).toEqual({
+      title: "Couldn't save the event",
+      description: "It's synced from another app. Change it there.",
     });
   });
 

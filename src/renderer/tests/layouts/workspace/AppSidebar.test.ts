@@ -162,7 +162,7 @@ describe("the sidebar's next meeting", () => {
       meeting('evt_review', 'Design review', at(14, 30), 30),
     ]);
     await eventually(() => expect(figure('Calendar')?.textContent).toBe('10:00 AM'));
-    expect(page('Calendar')!.getAttribute('aria-description')).toBe('Next meeting at 10:00 AM');
+    expect(page('Calendar')!.getAttribute('aria-description')).toBe('Next event at 10:00 AM');
     // 20 minutes before: no card yet
     expect(join()).toBeNull();
     // 15 minutes before, the card rises: its title, when (amber), and Join

@@ -1829,7 +1829,7 @@ describe('the calendar page', () => {
       startApp(mainWith(calendar, tasks()), { url: meeting(wednesday) });
       await eventually(() =>
         expect(document.querySelector('[data-testid="event-cancelled"]')?.textContent).toBe(
-          'This meeting was canceled.',
+          'This occurrence was canceled.',
         ),
       );
       // what was linked to it is still listed, but nothing more can be added
@@ -1845,7 +1845,7 @@ describe('the calendar page', () => {
       });
       await eventually(() =>
         expect(document.querySelector('[data-testid="event-cancelled"]')?.textContent).toBe(
-          "This meeting is unscheduled: the event's time or repeat changed.",
+          "This occurrence is unscheduled: the event's time or repeat changed.",
         ),
       );
       // read-only: no Add a note, no Add a task
@@ -1863,7 +1863,7 @@ describe('the calendar page', () => {
       startApp(mainWith(calendar, tasks()), { url: meeting(wednesday) });
       await eventually(() =>
         expect(document.querySelector('[data-testid="event-cancelled"]')?.textContent).toBe(
-          "This meeting is unscheduled: the event's time or repeat changed.",
+          "This occurrence is unscheduled: the event's time or repeat changed.",
         ),
       );
       expect(byText(sheet()!, 'button', 'Add')).toBeNull();
