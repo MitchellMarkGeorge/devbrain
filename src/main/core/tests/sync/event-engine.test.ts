@@ -1403,3 +1403,84 @@ describe('Google Calendar sync — abort', () => {
     expect(db.select().from(eventsTable).all()).toEqual([]);
   });
 });
+
+// The whole path, through IntegrationService and the engine: a disconnect that keeps copies, then
+// the same account connected again and its first run. The kept events are Google's again.
+describe('Google Calendar sync — copies a disconnect kept, connected again', () => {
+  const LISTED = [timedFixture, seriesFixture, modifiedInstanceFixture, cancelledInstanceFixture];
+  const LOCALLY_CANCELLED = new Date('2026-10-12T14:00:00Z');
+
+  it('syncs the kept events again, as Google has them, with their links', async () => {
+    script(CALENDARS, { body: eventsPage(LISTED, { nextSyncToken: 'sync-1' }) });
+    await engine.runSource(sourceId);
+    const timedId = linkOf(PRIMARY, timedFixture.id)!.eventId!;
+    const seriesId = linkOf(PRIMARY, seriesFixture.id)!.eventId!;
+    const calendarId = calendarIdOf(PRIMARY);
+    const onTimed = await notes.createNote({ title: 'Review notes', linkedEventId: timedId });
+    const onMoved = await notes.createNote({
+      title: 'Sync notes',
+      linkedEventId: seriesId,
+      linkedEventOriginalStart: MOVED_OCCURRENCE,
+    });
+    const synced = await visible();
+    const rows = eventCount();
+
+    await service.disconnect(integrationId, { keepLocalCopies: true });
+
+    // what the disconnect leaves: the events, theirs now, with links that name no source
+    expect(eventCount()).toBe(rows);
+    expect(
+      db
+        .select({ state: externalLinks.state, sourceId: externalLinks.sourceId })
+        .from(externalLinks)
+        .all(),
+    ).toEqual(Array.from({ length: rows }, () => ({ state: LinkState.DETACHED, sourceId: null })));
+    // and changed while they are: one renamed, one meeting of the series cancelled
+    events.updateEvent(timedId, { title: 'Mine now' });
+    events.deleteOccurrence({ seriesId, originalStartAt: LOCALLY_CANCELLED }, 'this');
+    expect(await visible()).not.toEqual(synced);
+
+    // the same account again: a new integration and source
+    script({ body: userInfoFixture }, { body: primaryFixture });
+    const again = await service.connectWithOAuth(ProviderId.GOOGLE_CALENDAR);
+    expect(again.id).not.toBe(integrationId);
+    integrationId = again.id;
+    sourceId = again.sources[0].id;
+    script(CALENDARS, { body: eventsPage(LISTED, { nextSyncToken: 'sync-2' }) });
+    const result = await engine.runSource(sourceId);
+
+    expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, inserted: 0 });
+    // the same rows, in the same calendar, synced again
+    expect(eventCount()).toBe(rows);
+    expect(calendarIdOf(PRIMARY)).toBe(calendarId);
+    expect(linkOf(PRIMARY, timedFixture.id)).toMatchObject({
+      state: LinkState.SYNCED,
+      eventId: timedId,
+    });
+    expect(linkOf(PRIMARY, seriesFixture.id)).toMatchObject({
+      state: LinkState.SYNCED,
+      eventId: seriesId,
+    });
+    expect(linkOf(PRIMARY, modifiedInstanceFixture.id)).toMatchObject({ state: LinkState.SYNCED });
+    // as Google has them: the rename and the cancelled meeting are gone, Google's own are back
+    expect(await visible()).toEqual(synced);
+    expect(
+      db
+        .select({ at: eventExceptions.originalStartAt })
+        .from(eventExceptions)
+        .where(eq(eventExceptions.seriesId, seriesId))
+        .all()
+        .map((row) => row.at),
+    ).toEqual([CANCELLED_OCCURRENCE]);
+    // read-only again
+    expect(() => events.updateEvent(timedId, { title: 'Mine again' })).toThrow(
+      ExternalReadOnlyError,
+    );
+    // the notes are where they were
+    expect(notes.getById(onTimed.id).linkedEventId).toBe(timedId);
+    expect(notes.getById(onMoved.id)).toMatchObject({
+      linkedEventId: seriesId,
+      linkedEventOriginalStart: MOVED_OCCURRENCE,
+    });
+  });
+});
