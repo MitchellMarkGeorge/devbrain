@@ -1,7 +1,7 @@
 import { builtinModules } from 'node:module';
 import { defineConfig, loadEnv } from 'vite';
 import { OAUTH_CLIENT_ENV_KEYS } from '../src/main/core/integrations/providers/oauth-env';
-import { recordBundledPackages } from './bundled-packages';
+import { bundledLicenses } from './notices';
 
 // What the main build leaves for Node to load from node_modules at runtime. Everything else is
 // bundled into dist/main/index.js, whatever package.json lists it under.
@@ -32,8 +32,8 @@ export default defineConfig(({ mode }) => {
 
   return {
     define,
-    // what the notices name (scripts/generate_notices.mts)
-    plugins: [recordBundledPackages('main')],
+    // the bundled packages' licenses, for the notices shipped with the app
+    plugins: [bundledLicenses('main')],
     build: {
       ssr: 'src/main/index.ts',
       outDir: 'dist/main',

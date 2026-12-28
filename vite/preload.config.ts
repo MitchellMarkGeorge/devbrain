@@ -1,6 +1,6 @@
 import { builtinModules } from 'node:module';
 import { defineConfig } from 'vite';
-import { recordBundledPackages } from './bundled-packages';
+import { bundledLicenses } from './notices';
 
 // Preload build. CommonJS output (.cjs) — required when sandbox: true, which
 // is the secure default (set in src/main/index.ts). Sandboxed preload scripts
@@ -10,7 +10,7 @@ import { recordBundledPackages } from './bundled-packages';
 // A sandboxed preload can require only electron and a few Node built-ins, never a package from
 // node_modules, so everything else it imports is bundled in.
 export default defineConfig({
-  plugins: [recordBundledPackages('preload')],
+  plugins: [bundledLicenses('preload')],
   build: {
     outDir: 'dist/preload',
     lib: {
