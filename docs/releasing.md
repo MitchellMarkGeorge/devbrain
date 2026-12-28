@@ -158,8 +158,8 @@ What the package holds, and why (the comments in `electron-builder.yml` say more
   test catches it;
 - the **migrations** (the SQL and its journal, not drizzle-kit's snapshots), as a resource;
 - **THIRD-PARTY-NOTICES.txt**: the licence of every package bundled into the app, written by
-  `npm run notices` from what each build actually bundled (`vite/bundled-packages.ts`). Help ›
-  Open Source Licenses opens it. Electron's and Chromium's own licences ship beside the app;
+  `npm run notices` from what each build actually bundled (rollup-plugin-license, in
+  `vite/notices.ts`), and of the typefaces. Help › Open Source Licenses opens it. Electron's and Chromium's own licences ship beside the app;
 - the **icons and artwork** from `build/`, drawn by `npm run icons`;
 - never `.env`: the packaged app has its OAuth client ids inlined at build time
   (`vite/main.config.ts`), from the build's environment. A release needs `GOOGLE_CLIENT_ID`,
