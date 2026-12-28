@@ -136,6 +136,9 @@ A timed item's resize handles are 6px strips along its top and bottom edges, dra
 (FullCalendar's `columnEventBeforeClass`/`AfterClass`, given only where it resizes) with the
 resize cursor; an all-day item's are 6px strips at its left and right ends
 (`rowEventBeforeClass`/`AfterClass`). An all-day item let go on the hours is drawn an hour long (`CALENDAR_DRAG_MINUTES`).
+While an item is dragged to move it, FullCalendar is given nothing new: a render meanwhile (the minute's
+tick, events read again) is drawn once it is let go, as FullCalendar otherwise moves the item without
+reporting the drop.
 A drag is not a click: `onEventClick` is not called for it. The `Moving` story moves a task's time,
 a task due on a day and an all-day event, beside an event that stays.
 

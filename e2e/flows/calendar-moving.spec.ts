@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { ElectronApplication, Page } from '@playwright/test';
 import { test, expect } from '../support/fixtures';
 import { createWorkspace, goTo } from '../support/ui';
 
@@ -58,12 +58,14 @@ async function steadyAt(window: Page, point: { x: number; y: number }): Promise<
 }
 
 // A press on `from`, moved by `dx`, `dy` and let go: each step waits for the grid to have drawn
-// it, so the drop is where the pointer ends, not a frame behind.
+// it, so the drop is where the pointer ends, not a frame behind. `beforeDrop` runs with the item held
+// over where it will be let go.
 async function pressAndMove(
   window: Page,
   from: { x: number; y: number },
   dx: number,
   dy: number,
+  beforeDrop?: () => Promise<void>,
 ): Promise<void> {
   await steadyAt(window, from);
   await window.mouse.move(from.x, from.y);
@@ -73,6 +75,7 @@ async function pressAndMove(
   await frames(window);
   await window.mouse.move(from.x + dx, from.y + dy, { steps: 6 });
   await frames(window);
+  await beforeDrop?.();
   await window.mouse.up();
 }
 
@@ -399,4 +402,50 @@ test('calendar: move and resize one meeting of a timed repeating event', async (
   await noErrors(window);
   await window.keyboard.press('ControlOrMeta+z');
   await settled(window, 'Standup', same(start));
+});
+
+// The rows are read again, as after a sync, and the page has drawn the read's start and end
+async function readAgain(app: ElectronApplication, window: Page): Promise<void> {
+  const read = await window.getByTestId('calendar-page').evaluateHandle((page) => {
+    const done = new Promise<void>((resolve) => {
+      let started = false;
+      const observer = new MutationObserver(() => {
+        if (page.getAttribute('aria-busy') === 'true') started = true;
+        else if (started) {
+          observer.disconnect();
+          resolve();
+        }
+      });
+      observer.observe(page, { attributeFilter: ['aria-busy'] });
+    });
+    return { done };
+  });
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0].webContents.send('ipc-event:db.changes', {
+      entities: ['event'],
+    });
+  });
+  await read.evaluate(({ done }) => done);
+  await frames(window);
+}
+
+// The page draws again on its own (each minute, after a sync): a drag under way then must still be
+// saved. FullCalendar took such a drop as one on another calendar, and told the page nothing.
+test('calendar: a page drawn again during a drag keeps the drop', async ({ devbrain }) => {
+  const { app, window } = await devbrain.launch();
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0].setContentSize(1440, 900);
+  });
+  const { week, mon, column } = await openCalendar(window);
+  const ten = (await week.getByText('10 AM', { exact: true }).boundingBox())!;
+  await drag(window, { x: mon.x + column * 2 + 40, y: ten.y + 30 }, 0, 45);
+  await createWeekly(window, 'Standup');
+  const start = await settled(window, 'Standup', () => true);
+  const middle = { x: start.x + start.width / 2, y: start.y + start.height / 2 };
+
+  await pressAndMove(window, middle, column, 0, () => readAgain(app, window));
+  const dropped = await choose(window, 'This event', 'Standup');
+  expect(near(dropped.x, start.x + column)).toBe(true);
+  await settled(window, 'Standup', same(dropped));
+  await noErrors(window);
 });

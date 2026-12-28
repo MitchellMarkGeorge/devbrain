@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactElement,
   type RefObject,
 } from 'react';
 import FullCalendar, {
@@ -247,15 +248,31 @@ export function CalendarView({
     [onDrop],
   );
 
+  // FullCalendar is given nothing new while an item is dragged: it keeps the element it had when
+  // the drag began (`held`). New options or events make its context again, and it tells a drop on
+  // this calendar from one on another by that context being the same object: a render after the
+  // pointer reached the day (the minute's tick, a sync) had it move the item and never call
+  // `eventDrop`, so the move was drawn but not saved. What changed meanwhile is drawn after the drop.
+  const [held, setHeld] = useState<ReactElement | null>(null);
+  const latest = useRef<{ calendar: ReactElement | null; onEventChange: typeof onEventChange }>({
+    calendar: null,
+    onEventChange,
+  });
+  const holdCalendar = useCallback(() => setHeld(latest.current.calendar), []);
+  // `eventDragStop` comes before the drop is made: let go once it has been
+  const releaseCalendar = useCallback(() => {
+    setTimeout(() => setHeld(null));
+  }, []);
+  // the page's listener as it is at the drop, not as it was when the drag began
   const handleEventDrop = useCallback(
     (info: EventDropInfo) =>
-      onEventChange?.({
+      latest.current.onEventChange?.({
         kind: 'move',
         event: viewEventOf(info.event),
         oldEvent: viewEventOf(info.oldEvent),
         revert: info.revert,
       }),
-    [onEventChange],
+    [],
   );
   const handleEventResize = useCallback(
     (info: EventResizeDoneInfo) =>
@@ -284,6 +301,84 @@ export function CalendarView({
     [onDayClick],
   );
 
+  const calendar = (
+    <FullCalendar
+      ref={calendarRef}
+      plugins={PLUGINS}
+      initialView={FULLCALENDAR_VIEW[view]}
+      initialDate={date}
+      timeZone="local"
+      headerToolbar={false}
+      height="100%"
+      borderless
+      firstDay={firstDay}
+      weekends={!hideWeekends}
+      now={now}
+      nowIndicator
+      // one array, and always one: FullCalendar then changes it in place, keeping each event's
+      // element by its id (given `eventSources` as well, a change here would drop those)
+      events={drawnEvents}
+      // with `onEventChange`, every item moves and resizes but those whose input says not
+      // (`editable`, `startEditable`, `durationEditable` false); without it, none
+      editable={onEventChange != null}
+      eventResizableFromStart
+      eventAllow={onEventChange ? eventAllow : undefined}
+      eventDragStart={holdCalendar}
+      eventDragStop={releaseCalendar}
+      eventDrop={onEventChange ? handleEventDrop : undefined}
+      eventResize={onEventChange ? handleEventResize : undefined}
+      // a task's all-day chip dragged onto the hours is drawn as an hour there
+      defaultTimedEventDuration={{ minutes: CALENDAR_DRAG_MINUTES }}
+      selectable={onSelect != null}
+      selectMirror={false}
+      select={handleSelect}
+      // rows dragged in from outside (`useCalendarDragSource`)
+      dropAccept="[data-calendar-drag]"
+      drop={onDrop ? handleDrop : undefined}
+      eventClick={onEventClick || onEventRemove || onSuggestionTake ? handleEventClick : undefined}
+      eventInteractive={onEventClick != null}
+      navLinks={onDayClick != null}
+      navLinkDayClick={onDayClick ? (day: Date) => onDayClick(day) : undefined}
+      moreLinkClick={onDayClick ? handleMoreLinkClick : 'popover'}
+      // the week and day views: one 48px row per hour
+      slotDuration="01:00:00"
+      snapDuration="00:15:00"
+      slotMinHeight={HOUR_HEIGHT}
+      slotMinTime={`${String(startHour).padStart(2, '0')}:00:00`}
+      slotMaxTime={`${String(endHour).padStart(2, '0')}:00:00`}
+      scrollTime={scrollTimeBefore(scrollToHour)}
+      scrollTimeReset={false}
+      // an event that starts inside another is drawn over its right part, inset, rather than both
+      // squeezed side by side, so short overlapping meetings keep a readable title
+      slotEventOverlap
+      // 16px drawn, inside its 1px margins
+      eventMinHeight={18}
+      eventShortHeight={COMPACT_BELOW}
+      allDayText={typeof allDayLabel === 'string' ? allDayLabel : undefined}
+      allDayHeaderContent={allDayLabel}
+      slotHeaderContent={(arg: { date: Date }) => formatHour(arg.date.getHours(), timeFormat)}
+      eventTimeFormat={{ hour: 'numeric', minute: '2-digit', hour12: timeFormat === '12' }}
+      dayHeaderContent={(arg: DayHeaderInfo) => <DayHeader arg={arg} />}
+      nowIndicatorLineContent={() => <NowIndicator className={styles.now} />}
+      // the month view: five or six weeks that fill the height
+      fixedWeekCount={false}
+      // `maxEvents` lines a cell where six weeks of them fit; in a shorter view, as many as fit
+      dayMaxEvents={monthFits ? maxEvents : true}
+      dayCellTopContent={(arg: DayCellInfo) => <DayNumber arg={arg} />}
+      moreLinkContent={(arg: { num: number }) => `+${arg.num} more`}
+      views={{ dayGridMonth: { expandRows: true } }}
+      eventDisplay="block"
+      eventOrder={calendarEventOrder}
+      eventContent={eventContent}
+      eventClass={eventClass}
+      {...THEME}
+      slotHeaderInnerClass={slotHeaderInnerClass}
+    />
+  );
+  useLayoutEffect(() => {
+    latest.current = { calendar, onEventChange };
+  });
+
   return (
     <div
       ref={viewRef}
@@ -294,78 +389,7 @@ export function CalendarView({
       data-moving={phase.kind === 'idle' ? undefined : ''}
     >
       <div ref={stage} className={styles.stage}>
-        <FullCalendar
-          ref={calendarRef}
-          plugins={PLUGINS}
-          initialView={FULLCALENDAR_VIEW[view]}
-          initialDate={date}
-          timeZone="local"
-          headerToolbar={false}
-          height="100%"
-          borderless
-          firstDay={firstDay}
-          weekends={!hideWeekends}
-          now={now}
-          nowIndicator
-          // one array, and always one: FullCalendar then changes it in place, keeping each event's
-          // element by its id (given `eventSources` as well, a change here would drop those)
-          events={drawnEvents}
-          // with `onEventChange`, every item moves and resizes but those whose input says not
-          // (`editable`, `startEditable`, `durationEditable` false); without it, none
-          editable={onEventChange != null}
-          eventResizableFromStart
-          eventAllow={onEventChange ? eventAllow : undefined}
-          eventDrop={onEventChange ? handleEventDrop : undefined}
-          eventResize={onEventChange ? handleEventResize : undefined}
-          // a task's all-day chip dragged onto the hours is drawn as an hour there
-          defaultTimedEventDuration={{ minutes: CALENDAR_DRAG_MINUTES }}
-          selectable={onSelect != null}
-          selectMirror={false}
-          select={handleSelect}
-          // rows dragged in from outside (`useCalendarDragSource`)
-          dropAccept="[data-calendar-drag]"
-          drop={onDrop ? handleDrop : undefined}
-          eventClick={
-            onEventClick || onEventRemove || onSuggestionTake ? handleEventClick : undefined
-          }
-          eventInteractive={onEventClick != null}
-          navLinks={onDayClick != null}
-          navLinkDayClick={onDayClick ? (day: Date) => onDayClick(day) : undefined}
-          moreLinkClick={onDayClick ? handleMoreLinkClick : 'popover'}
-          // the week and day views: one 48px row per hour
-          slotDuration="01:00:00"
-          snapDuration="00:15:00"
-          slotMinHeight={HOUR_HEIGHT}
-          slotMinTime={`${String(startHour).padStart(2, '0')}:00:00`}
-          slotMaxTime={`${String(endHour).padStart(2, '0')}:00:00`}
-          scrollTime={scrollTimeBefore(scrollToHour)}
-          scrollTimeReset={false}
-          // an event that starts inside another is drawn over its right part, inset, rather than both
-          // squeezed side by side, so short overlapping meetings keep a readable title
-          slotEventOverlap
-          // 16px drawn, inside its 1px margins
-          eventMinHeight={18}
-          eventShortHeight={COMPACT_BELOW}
-          allDayText={typeof allDayLabel === 'string' ? allDayLabel : undefined}
-          allDayHeaderContent={allDayLabel}
-          slotHeaderContent={(arg: { date: Date }) => formatHour(arg.date.getHours(), timeFormat)}
-          eventTimeFormat={{ hour: 'numeric', minute: '2-digit', hour12: timeFormat === '12' }}
-          dayHeaderContent={(arg: DayHeaderInfo) => <DayHeader arg={arg} />}
-          nowIndicatorLineContent={() => <NowIndicator className={styles.now} />}
-          // the month view: five or six weeks that fill the height
-          fixedWeekCount={false}
-          // `maxEvents` lines a cell where six weeks of them fit; in a shorter view, as many as fit
-          dayMaxEvents={monthFits ? maxEvents : true}
-          dayCellTopContent={(arg: DayCellInfo) => <DayNumber arg={arg} />}
-          moreLinkContent={(arg: { num: number }) => `+${arg.num} more`}
-          views={{ dayGridMonth: { expandRows: true } }}
-          eventDisplay="block"
-          eventOrder={calendarEventOrder}
-          eventContent={eventContent}
-          eventClass={eventClass}
-          {...THEME}
-          slotHeaderInnerClass={slotHeaderInnerClass}
-        />
+        {held ?? calendar}
       </div>
     </div>
   );
