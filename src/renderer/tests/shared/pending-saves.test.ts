@@ -21,7 +21,7 @@ function fakeEvents() {
       return () => listeners.delete(flush);
     },
   };
-  return { events, ask: (id: number) => listeners.forEach((listener) => listener({ id })) };
+  return { events, ask: () => listeners.forEach((listener) => listener(null)) };
 }
 
 function deferred() {
@@ -59,12 +59,12 @@ describe('answerFlushRequests', () => {
     const flushed = vi.fn(async () => undefined);
     const stop = answerFlushRequests({ events, queryClient, flushed });
 
-    ask(7);
+    ask();
     await vi.waitFor(() => expect(queryClient.isMutating()).toBe(1));
     expect(flushed).not.toHaveBeenCalled();
 
     saving.resolve();
-    await vi.waitFor(() => expect(flushed).toHaveBeenCalledExactlyOnceWith(7));
+    await vi.waitFor(() => expect(flushed).toHaveBeenCalledOnce());
 
     stop();
     takeBack();
@@ -80,10 +80,10 @@ describe('answerFlushRequests', () => {
     const flushed = vi.fn(async () => undefined);
     const stop = answerFlushRequests({ events, queryClient: new QueryClient(), flushed });
 
-    ask(3);
+    ask();
 
     expect(saved).toHaveBeenCalledOnce();
-    await vi.waitFor(() => expect(flushed).toHaveBeenCalledExactlyOnceWith(3));
+    await vi.waitFor(() => expect(flushed).toHaveBeenCalledOnce());
     stop();
     title.remove();
   });
@@ -93,11 +93,11 @@ describe('answerFlushRequests', () => {
     const flushed = vi.fn(async () => undefined);
     const stop = answerFlushRequests({ events, queryClient: new QueryClient(), flushed });
 
-    ask(1);
-    await vi.waitFor(() => expect(flushed).toHaveBeenCalledExactlyOnceWith(1));
+    ask();
+    await vi.waitFor(() => expect(flushed).toHaveBeenCalledOnce());
 
     stop();
-    ask(2);
+    ask();
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(flushed).toHaveBeenCalledTimes(1);
   });

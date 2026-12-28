@@ -29,7 +29,7 @@ log.errorHandler.startCatching();
 queryInvalidator.listen(events);
 
 // save what is typed, and say so, when main asks before a quit, a close or a reload
-answerFlushRequests({ events, queryClient, flushed: (id) => ipc.app.flushed.mutate({ id }) });
+answerFlushRequests({ events, queryClient, flushed: () => ipc.app.flushed.mutate() });
 
 // what main holds now, so the first render shows the right screen with its data, in its theme
 const initialLoadContext = readInitialLoadContext();

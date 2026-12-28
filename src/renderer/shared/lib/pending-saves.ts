@@ -58,16 +58,16 @@ async function mutationsSettled(queryClient: QueryClient): Promise<void> {
 export function answerFlushRequests(options: {
   events: EventClient<AppEvents>;
   queryClient: QueryClient;
-  flushed: (id: number) => Promise<unknown>;
+  flushed: () => Promise<unknown>;
 }): () => void {
   const { events, queryClient, flushed } = options;
-  return events.on('app.flush', ({ id }) => {
+  return events.on('app.flush', () => {
     // a field that saves when it is left (a title) is left now: what is typed in it is saved
     const focused = document.activeElement;
     if (focused instanceof HTMLElement && focused !== document.body) focused.blur();
     flushPendingSaves();
     void mutationsSettled(queryClient)
-      .then(() => flushed(id))
+      .then(() => flushed())
       .catch(() => undefined);
   });
 }

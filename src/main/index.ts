@@ -87,19 +87,16 @@ function loadDevelopmentEnv() {
 // where electron-log writes: the menu's Show Log File, and app.showLogFile
 const logFilePath = () => log.transports.file.getFile().path;
 
-// Asks the windows to save what is typed but not yet saved, before a quit, a window closing or a
-// reload takes the page or the workspace away (runtime/flush.ts)
-const windowFlusher = createWindowFlusher<BrowserWindow>({
-  windows: () => BrowserWindow.getAllWindows(),
-  send: (win, id) => win.webContents.send(`${IPC_EVENT_PREFIX}app.flush`, { id }),
-});
+// Asks the window to save what is typed but not yet saved, before a quit, its closing or a reload
+// takes the page or the workspace away (runtime/flush.ts)
+const windowFlusher = createWindowFlusher({ window: () => mainWindow });
 
 const desktopDeps = {
   dialog,
   shell,
   menu: Menu,
   logFilePath,
-  flushed: (id: number) => windowFlusher.flushed(id),
+  flushed: () => windowFlusher.flushed(),
 };
 
 // --- DevBrain -------------------------------------------------------------
@@ -261,7 +258,7 @@ function createWindow() {
   // set once the window has saved what it held, when its close goes through
   let flushedForClose = false;
   win.on('close', (event) => {
-    // a quit has asked every window already (closeBeforeQuit)
+    // a quit has asked the window already (closeBeforeQuit)
     if (quitting || flushedForClose) return;
     event.preventDefault();
     if (process.platform === 'darwin') {
@@ -271,7 +268,7 @@ function createWindow() {
     }
     // Elsewhere the window closes, and the app quits with it: the page saves what is typed first.
     // The quit that follows finds no window to ask.
-    void windowFlusher.flush(win).then(() => {
+    void windowFlusher.flush().then(() => {
       flushedForClose = true;
       if (!win.isDestroyed()) win.close();
     });
@@ -362,7 +359,7 @@ function attachMenu(devBrain: DevBrain | null) {
       logFilePath,
       // the page saves what is typed before it is loaded again
       reload: async (win) => {
-        await windowFlusher.flush(win);
+        await windowFlusher.flush();
         if (!win.isDestroyed()) win.webContents.reload();
       },
       logger: log.scope('menu'),
@@ -398,7 +395,7 @@ app.whenReady().then(async () => {
     lastPages = saveLastPageOnClose(app, devBrain);
     // Holds the quit until DevBrain has closed. A close waits for a workspace still opening, as
     // WorkspaceService queues its transitions
-    // the windows save what is typed first: a save sent once the workspace has closed finds none
+    // the window saves what is typed first: a save sent once the workspace has closed finds none
     closeBeforeQuit(
       app,
       async () => {
