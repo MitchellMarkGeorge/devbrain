@@ -859,8 +859,8 @@ class PageWrite {
    *
    * 1. Look up the links of the events, and of the series of their overrides, in one query.
    * 2. Walk the series first, so an override finds a series that is new in this page. Per event:
-   *    no link → insert; detached → skip; synced and unchanged → touch only; otherwise (changed,
-   *    or removed) → update and restore. Unchanged is the provider's updatedAt not being newer and
+   *    no link → insert; synced and unchanged → touch only; otherwise (changed, removed, or
+   *    detached: a copy a disconnect kept) → update and mark synced again. Unchanged is the provider's updatedAt not being newer and
    *    the calendar's own answer to the invitation (`response`) being the one stored: Google's
    *    `updated` covers "the main event data", which may leave out an attendee's answer. An
    *    override points at its series' row, if mirrored. A new event's id is made here, so an
@@ -899,9 +899,6 @@ class PageWrite {
       const series = item.recurringEventExternalId
         ? links.get(item.recurringEventExternalId)
         : undefined;
-      // an occurrence of a detached series: the series is the user's own now, and so is what it
-      // shows on each day, so nothing of the provider's is written under it
-      if (series?.state === LinkState.DETACHED) continue;
       const fields = eventFields(item, calendarId, series?.eventId ?? null);
       const linkFields = {
         ...this.linkFields(item, null),
@@ -933,8 +930,9 @@ class PageWrite {
       }
 
       const eventId = entityId(link, 'eventId');
-      // 2b. detached: the user's own now, so sync leaves it alone
-      if (link.state === LinkState.DETACHED) continue;
+      // 2b. detached: a copy a disconnect kept, listed again now its account is connected again
+      // (findLinks). It goes back to syncing, written in 4 as the provider has it: events are
+      // only ever detached by a disconnect, and the provider's are read-only
       // 2c. unchanged: the row is not written, so updatedAt stays put; lastSyncedAt moves in finish
       if (
         link.state === LinkState.SYNCED &&
@@ -949,7 +947,7 @@ class PageWrite {
       const linkSet = { ...linkFields, ...resynced() };
       changes.push({ eventId, linkId: link.id, fields, link: linkSet });
       links.set(item.externalId, { ...link, ...linkSet });
-      if (link.state === LinkState.REMOVED && item.recurrenceRule !== null) {
+      if (link.state !== LinkState.SYNCED && item.recurrenceRule !== null) {
         arrived.set(item.externalId, eventId);
       }
     }
@@ -1262,8 +1260,6 @@ class PageWrite {
             eq(externalLinks.sourceId, this.sourceId),
             inArray(externalLinks.externalId, batch),
             isNotNull(events.seriesId),
-            // a detached override is the user's own: it stays, as a detached event does
-            ne(externalLinks.state, LinkState.DETACHED),
           ),
         )
         .all()
@@ -1430,8 +1426,6 @@ class PageWrite {
     const seriesLinks = this.findLinks(items.map((item) => item.recurringEventExternalId!));
     for (const item of items) {
       const series = seriesLinks.get(item.recurringEventExternalId!);
-      // a detached series is the user's own: it keeps the occurrences it has
-      if (series?.state === LinkState.DETACHED) continue;
       if (series?.eventId) {
         const recorded = this.tx
           .insert(eventExceptions)
@@ -1803,8 +1797,8 @@ class PageWrite {
    * link a disconnect left without a source: same provider and external id, `sourceId` null. That
    * link is moved to this source and returned, so reconnecting the same account matches the copies
    * it left instead of duplicating them; its state rules as for any link (a detached task stays
-   * detached until the user reattaches it, a removed item is restored, a detached project is
-   * reattached).
+   * detached until the user reattaches it, a removed item is restored, a detached project or
+   * event is reattached).
    */
   private findLinks(externalIds: string[]): Map<string, Link> {
     if (externalIds.length === 0) return new Map();
