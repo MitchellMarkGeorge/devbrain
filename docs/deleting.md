@@ -180,7 +180,9 @@ move to the trash. Each runs in one transaction and sends one `restored` change 
 
 - **What comes back is what went.** Moving an item to the trash stamps it, and everything it takes
   along, with one `archivedAt` (`planArchive` and `applyArchivePlan`): a task takes its subtree and
-  their task notes, a project its tasks, their task notes and its own notes. Restoring brings back
+  their task notes, a project its tasks with their subtrees (a subtask's project is its own, so one
+  may be in another project or none; it goes with its parent all the same), their task notes and
+  its own notes. Restoring brings back
   only the rows stamped with the chosen item's own `archivedAt`: a task, the part of its subtree
   and the task notes with that time (`restoreTaskTrashedWith`); a project, its tasks and notes and
   their task notes with it (`restoreProjectTrashedWith`). A subtask, task or note that went to the

@@ -1510,6 +1510,138 @@ describe('SyncWriter events — search of a repeating event', () => {
   });
 });
 
+// A disconnect keeps some events as the user's own copies: their links are detached and, with the
+// source gone, name no source. Connecting the account again lists them, and they go back to
+// syncing, as the provider has them.
+describe('SyncWriter events — copies a disconnect kept, connected again', () => {
+  // what a disconnect that keeps copies leaves, then a new source for the same account
+  function disconnectAndConnectAgain() {
+    db.update(externalLinks).set({ state: LinkState.DETACHED }).run();
+    const { integrationId } = db
+      .delete(externalSources)
+      .where(eq(externalSources.id, sourceId))
+      .returning()
+      .get()!;
+    sourceId = db
+      .insert(externalSources)
+      .values({ integrationId, sourceType: SourceType.EVENTS })
+      .returning()
+      .get().id;
+    writer.applyCalendarList(sourceId, [CALENDAR]);
+  }
+
+  it('takes a kept event back as synced, as the provider has it, without a second copy', () => {
+    const meeting = event({ title: 'Planning' });
+    writer.applyEventPage(sourceId, calendarId, page({ events: [meeting] }));
+    const id = eventIdOf(meeting.externalId);
+    disconnectAndConnectAgain();
+    // changed while it was the user's own
+    db.update(eventsTable).set({ title: 'Mine now' }).where(eq(eventsTable.id, id)).run();
+
+    writer.applyEventPage(sourceId, calendarId, page({ events: [meeting] }));
+
+    expect(count(eventsTable)).toBe(1);
+    expect(linkOf(meeting.externalId)).toMatchObject({ state: LinkState.SYNCED, eventId: id });
+    expect(eventRow(meeting.externalId).title).toBe('Planning');
+    // and it follows the provider from then on
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({ events: [{ ...meeting, title: 'Planning, moved', updatedAt: V2 }] }),
+    );
+    expect(eventRow(meeting.externalId).title).toBe('Planning, moved');
+  });
+
+  it('takes a kept series back with its occurrences, whichever is listed first', async () => {
+    const series = seriesItem();
+    const moved = occurrenceOf(series, OCCURRENCE_2);
+    writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved] }));
+    const seriesId = eventIdOf(series.externalId);
+    const note = await notes.createNote({
+      title: 'On the moved meeting',
+      linkedEventId: seriesId,
+      linkedEventOriginalStart: OCCURRENCE_2,
+    });
+    disconnectAndConnectAgain();
+
+    // the changed occurrence on a page before its series, then the series with one cancelled
+    writer.applyEventPage(sourceId, calendarId, page({ events: [moved] }));
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({
+        events: [
+          { ...series, title: 'Renamed in Google', updatedAt: V2 },
+          occurrenceOf(series, OCCURRENCE_3, { cancelled: true }),
+        ],
+      }),
+    );
+
+    expect(count(eventsTable)).toBe(2);
+    expect(linkOf(series.externalId)).toMatchObject({ state: LinkState.SYNCED, eventId: seriesId });
+    expect(linkOf(moved.externalId)).toMatchObject({ state: LinkState.SYNCED });
+    expect(eventRow(series.externalId).title).toBe('Renamed in Google');
+    expect(eventRow(moved.externalId).seriesId).toBe(seriesId);
+    expect(count(eventExceptions)).toBe(1);
+    expect(notes.getById(note.id)).toMatchObject({
+      linkedEventId: seriesId,
+      linkedEventOriginalStart: OCCURRENCE_2,
+    });
+  });
+
+  it("drops what was done to a kept copy's occurrences while it was the user's own", async () => {
+    const meeting = event({
+      title: 'Planning',
+      startAt: SERIES_START,
+      endAt: new Date(SERIES_START.getTime() + 3_600_000),
+    });
+    writer.applyEventPage(sourceId, calendarId, page({ events: [meeting] }));
+    const id = eventIdOf(meeting.externalId);
+    disconnectAndConnectAgain();
+    // made weekly, with one meeting changed and one cancelled
+    db.update(calendars).set({ sourceId: null }).where(eq(calendars.id, calendarId)).run();
+    events.updateEvent(id, { recurrenceRule: WEEKLY });
+    events.updateOccurrence({ seriesId: id, originalStartAt: OCCURRENCE_2 }, 'this', {
+      title: 'Changed by me',
+    });
+    events.deleteOccurrence({ seriesId: id, originalStartAt: OCCURRENCE_3 }, 'this');
+    writer.applyCalendarList(sourceId, [CALENDAR]);
+
+    // Google still has the one meeting
+    writer.applyEventPage(sourceId, calendarId, page({ events: [meeting] }));
+
+    expect(await visibleTitles()).toEqual(['Planning']);
+    expect(count(eventsTable)).toBe(1);
+    expect(count(eventExceptions)).toBe(0);
+    expect(eventRow(meeting.externalId)).toMatchObject({ recurrenceRule: null, seriesId: null });
+    expect(searchIds('Changed')).toEqual([]);
+  });
+
+  it("keeps the provider's cancelled occurrence listed before its kept series", () => {
+    const series = seriesItem();
+    writer.applyEventPage(sourceId, calendarId, page({ events: [series] }));
+    const seriesId = eventIdOf(series.externalId);
+    disconnectAndConnectAgain();
+    // cancelled by the user while it was theirs
+    db.insert(eventExceptions).values({ seriesId, originalStartAt: OCCURRENCE_2 }).run();
+
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({ events: [occurrenceOf(series, OCCURRENCE_3, { cancelled: true })] }),
+    );
+    writer.applyEventPage(sourceId, calendarId, page({ events: [series] }));
+
+    expect(
+      db
+        .select({ at: eventExceptions.originalStartAt })
+        .from(eventExceptions)
+        .all()
+        .map((row) => row.at),
+    ).toEqual([OCCURRENCE_3]);
+  });
+});
+
 describe('SyncWriter events — removal', () => {
   it('deletes a cancelled event nothing links to, and drops it from search', () => {
     const item = event({ title: 'Lunch' });
@@ -1589,6 +1721,36 @@ describe('SyncWriter events — removal', () => {
 
     expect(summary).toEqual({ inserted: 0, updated: 0, removed: 0, changed: [] });
   });
+});
+
+// SQLite refuses a statement with more than 32,766 bound parameters. A deselected calendar's
+// clean-up runs with the first page of every run, so failing on it stopped the account syncing.
+describe("SyncWriter events — past SQLite's parameter limit", () => {
+  const MANY = 33_000;
+  function seed() {
+    const items = Array.from({ length: MANY }, () => event());
+    for (let i = 0; i < MANY; i += 500) {
+      writer.applyEventPage(sourceId, calendarId, page({ events: items.slice(i, i + 500) }));
+    }
+    expect(count(eventsTable)).toBe(MANY);
+  }
+
+  it('removes the events of a deselected calendar', () => {
+    seed();
+    writer.removeCalendarEvents(sourceId, calendarId);
+    expect(count(eventsTable)).toBe(0);
+  }, 240_000);
+
+  it('sweeps the events a full pass no longer lists', () => {
+    seed();
+    const startedAt = new Date(Date.now() + 60_000);
+    writer.applyEventPage(
+      sourceId,
+      calendarId,
+      page({ fullPass: { startedAt, from: new Date('2026-09-01T00:00:00Z'), last: true } }),
+    );
+    expect(count(eventsTable)).toBe(0);
+  }, 240_000);
 });
 
 describe('SyncWriter events — removeCalendarEvents', () => {

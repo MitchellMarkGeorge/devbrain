@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -98,5 +98,29 @@ describe('updateNoteFile', () => {
     const result = await readNoteFile(filePath);
     expect(contents).toContain(result.content);
     expect(await fs.readdir(dir)).toEqual([`${id}.md`]);
+  });
+});
+
+describe('updateNoteFile — a write that fails', () => {
+  it('leaves no temp file behind, and the note file as it was', async () => {
+    const id = generateId('note');
+    const filePath = path.join(dir, `${id}.md`);
+    await writeNoteFile(filePath, { id, title: 'Note' }, 'before');
+    // a full disk: part of the temp file is written, then the write fails
+    const realWriteFile = fs.writeFile.bind(fs);
+    const writeFile = vi.spyOn(fs, 'writeFile').mockImplementationOnce(async (file, data) => {
+      await realWriteFile(file, String(data).slice(0, 5));
+      throw Object.assign(new Error('no space left on device'), { code: 'ENOSPC' });
+    });
+    try {
+      await expect(updateNoteFile(filePath, { id, title: 'Note' }, 'after')).rejects.toThrow(
+        'no space left',
+      );
+    } finally {
+      writeFile.mockRestore();
+    }
+
+    expect(await fs.readdir(dir)).toEqual([`${id}.md`]);
+    expect((await readNoteFile(filePath)).content).toBe('before');
   });
 });

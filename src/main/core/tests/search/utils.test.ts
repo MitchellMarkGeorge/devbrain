@@ -2,6 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { HIGHLIGHT_END, HIGHLIGHT_START, highlightToHtml, toFtsQuery } from '../../search/utils';
 
 describe('toFtsQuery', () => {
+  // SQLite reads a NUL as the end of the query's text
+  it('splits terms at control characters, which never reach the query', () => {
+    expect(toFtsQuery('a\u0000b')).toBe('"a"* "b"*');
+    expect(toFtsQuery('widget\u0000')).toBe('"widget"*');
+    expect(toFtsQuery('\u0000')).toBeNull();
+  });
+
   it('wraps a single alphanumeric term as a quoted prefix phrase', () => {
     expect(toFtsQuery('widget')).toBe('"widget"*');
   });

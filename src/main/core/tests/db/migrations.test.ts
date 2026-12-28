@@ -112,6 +112,39 @@ function columnNotNull(sqlite: Database.Database, table: string, column: string)
   return cols.find((c) => c.name === column)!.notnull === 1;
 }
 
+describe('the migrations journal', () => {
+  const journal = JSON.parse(
+    fs.readFileSync(path.join(MIGRATIONS_PATH, 'meta/_journal.json'), 'utf8'),
+  ) as { entries: { idx: number; when: number; tag: string }[] };
+
+  // drizzle applies a migration only when its time is after the last one applied: one generated
+  // on a branch before a migration that merged first would be skipped, silently and for good, by
+  // every database that had run the other. Generate it again after merging (CLAUDE.md).
+  it('lists the migrations in order, each later than the one before', () => {
+    journal.entries.forEach((entry, index) => {
+      expect(entry.idx).toBe(index);
+      if (index > 0) expect(entry.when, entry.tag).toBeGreaterThan(journal.entries[index - 1].when);
+    });
+  });
+
+  it('names every migration file, and no other', () => {
+    const files = fs
+      .readdirSync(MIGRATIONS_PATH)
+      .filter((name) => name.endsWith('.sql'))
+      .map((name) => name.slice(0, -'.sql'.length))
+      .sort();
+    expect(journal.entries.map((entry) => entry.tag).sort()).toEqual(files);
+  });
+
+  // a migration is recognised by a hash of its bytes (.gitattributes keeps them LF)
+  it('has no migration with CRLF line endings', () => {
+    for (const { tag } of journal.entries) {
+      const sql = fs.readFileSync(path.join(MIGRATIONS_PATH, `${tag}.sql`), 'utf8');
+      expect(sql.includes('\r'), tag).toBe(false);
+    }
+  });
+});
+
 describe('migration 0016 — nullable due dates', () => {
   it('rebuilds tasks and projects without losing rows, links, indexes or checks', () => {
     const { sqlite, db } = openDb();
