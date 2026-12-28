@@ -33,7 +33,7 @@ export interface ToastOptions {
   tone?: ToastTone;
   /**
    * a 24px default button: offer Undo for reversible actions, Retry for a failed sync. `keys` is
-   * its shortcut, after its label ("Undo ⌘Z"), written as on macOS.
+   * its shortcut, written as on macOS ("⌘Z"): its `aria-keyshortcuts`, not drawn.
    */
   action?: { label: ReactNode; onClick: () => void; keys?: string };
   /**

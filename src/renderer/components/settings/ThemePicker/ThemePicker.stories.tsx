@@ -29,7 +29,7 @@ export const Light: Story = {
 /** Following the system: the Light window on the left, the Dark one on the right. */
 export const System: Story = { args: { defaultValue: 'system' }, globals: { theme: 'dark' } };
 
-/** As it sits in Preferences: the Theme row, stacked, its control under its text. */
+/** As it sits in every workspace's General: the Theme row, stacked, its control under its text. */
 export const InSettings: Story = {
   name: 'In a settings row',
   render: (args) => (

@@ -41,7 +41,7 @@ keep itself up to date:
 - **Google**, to sign you in and read your calendars, with read-only access.
 - **GitHub**, to look for a new version of DevBrain and download it. The request says nothing
   about you or your work. Turn it off with **Update automatically** in
-  [Settings › Preferences](/docs/settings/#preferences).
+  [Settings › General](/docs/settings/#general-1), under All workspaces.
 - On Windows and Linux, **Google's servers** once per language, for the spell checker's
   dictionary. Nothing you type is sent: spelling is checked on your computer.
 

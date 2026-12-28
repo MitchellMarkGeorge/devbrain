@@ -11,6 +11,7 @@ import { useUpdateNotice } from '@renderer/features/settings/hooks/use-updates';
 import { useAppCommands } from './hooks/use-app-commands';
 import { useMenuCommands } from './hooks/use-menu-commands';
 import { useHistoryPosition } from '@renderer/shared/hooks/use-history-position';
+import { useOpenWorkspace } from '@renderer/shared/hooks/use-open-workspace';
 import { useModalShown } from '@renderer/app/modals';
 import { usePageSearches } from '@renderer/app/page-searches';
 import { PillCardsProvider } from '@renderer/shared/components/PillCards';
@@ -51,6 +52,8 @@ export function AppLayout() {
   const openSearch = useOpenSearch();
   // the app-wide keys; ⌘\ toggles the shell's sidebar
   const shell = useRef<WorkspaceShellControls>(null);
+  // leads the window's title
+  const workspace = useOpenWorkspace();
   // a section's sidebar link and its key go back to it as it was left (its view and filters)
   const searchOf = usePageSearches();
   const goBack = () => {
@@ -68,7 +71,7 @@ export function AppLayout() {
   // import and export, as commands, for the app menu; then the menu's commands, from main
   useTransferCommands();
   useMenuCommands();
-  // an update that is ready to install, or out, said once (Settings › Preferences has the rest)
+  // an update that is ready to install, or out, said once (Settings › General has the rest)
   useUpdateNotice();
   // a dialog (search, a create dialog, a confirmation) closes the sidebar's drawer, peeking or
   // pinned: the dialog is what the user turned to, and it shouldn't open over a sheet left open.
@@ -92,6 +95,7 @@ export function AppLayout() {
   return (
     <WorkspaceShell
       controlsRef={shell}
+      workspaceName={workspace?.name}
       sidebar={
         settingsSidebar ? (
           <SettingsSidebar onBack={backToApp} />

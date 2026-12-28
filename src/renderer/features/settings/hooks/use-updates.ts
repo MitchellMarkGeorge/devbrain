@@ -36,7 +36,7 @@ export function useUpdateActions(): (action: UpdateAction) => void {
 
 /**
  * Tells the user, once per version, that an update has downloaded and is ready to install, with
- * Restart. Called by the workspace layout; Settings › Preferences shows the same state at any
+ * Restart. Called by the workspace layout; Settings › General shows the same state at any
  * time, and the update installs on the next quit whether or not the toast was seen.
  */
 export function useUpdateNotice(): void {

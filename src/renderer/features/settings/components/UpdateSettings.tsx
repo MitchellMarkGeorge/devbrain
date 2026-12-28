@@ -10,7 +10,7 @@ import { useUpdateActions } from '../hooks/use-updates';
 import { updateStatusLine } from '../lib/update-status';
 
 /**
- * Settings › Preferences' Updates: whether DevBrain looks for new versions on its own, and the
+ * Settings › General's Updates: whether DevBrain looks for new versions on its own, and the
  * version running, with where the last check or download has got to and the button that acts on
  * it (Check for updates, Restart to update, or Download when an update couldn't be installed).
  */

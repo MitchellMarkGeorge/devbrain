@@ -11,7 +11,7 @@ is drawn `selected` meanwhile (an event ringed in its colour, a task in the acce
   `deleteLabel`) as a 24px `destructive-ghost` icon button, and × (`onClose`) as a 24px ghost icon
   button. The trash deletes an event ("Delete event", asked first, as the sheet's) or unschedules
   the time of a task that was clicked ("Unschedule"); it's left out where there's nothing to remove
-  (a synced event, a task on its due day). The sheet opens from "Open ↵" in the foot alone.
+  (a synced event, a task on its due day). The sheet opens from "Open" in the foot alone.
 - **`when`,** 4px under the title, 12px `muted-foreground`: its lines, a paragraph each, one under
   the other and 2px apart, never run together with dots. For an event, when, how soon and
   whether it repeats ("Today, 10:30 – 11:00 AM", "**In 1h 44m**", "Every Monday"); for a task, its
@@ -22,7 +22,7 @@ is drawn `selected` meanwhile (an event ringed in its colour, a task in the acce
   - An event: who, the calendar, its task and its last note.
   - A task: its key, project, priority and the times blocked for it.
 - **The foot,** over a `border` hairline: the `actions` at its start (Join; Mark done and
-  Schedule), then "Open ↵" (a ghost button with its key) at its end, when `onOpen` is given.
+  Schedule), then "Open" (a ghost button, on ↵) at its end, when `onOpen` is given.
 
 Esc and a click elsewhere close it, as any popover; ↵ opens the sheet (the page's key). A page
 may focus the card itself when it opens, for ↵: like a popover's popup, it draws no focus ring.
@@ -40,4 +40,4 @@ it appears and goes at once.
 
 **Base UI:** No Base UI part of its own: the page's `Popover` holds it.
 
-**Names.** "Open ↵" is named "Open", with Enter as its `aria-keyshortcuts` (the ↵ is drawn only). `titleId` sets the title's `id`, so the popover holding the card can be named by it (`aria-labelledby`): the calendar's card is announced as the event's or task's title.
+**Names.** "Open" has Enter as its `aria-keyshortcuts` (the ↵ is drawn only). `titleId` sets the title's `id`, so the popover holding the card can be named by it (`aria-labelledby`): the calendar's card is announced as the event's or task's title.

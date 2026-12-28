@@ -62,10 +62,6 @@
   .action > svg {
     color: var(--muted-foreground);
   }
-  .keys {
-    color: var(--muted-foreground);
-    font: var(--font-weight-normal) var(--text-xs) / 1 var(--font-sans);
-  }
   /* the more and clear icons stay quiet until pointed at */
   .iconAction {
     color: var(--muted-foreground);

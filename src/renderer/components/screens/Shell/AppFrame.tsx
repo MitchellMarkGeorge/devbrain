@@ -184,6 +184,8 @@ export function DemoSidebar({ active, empty, sync, workspaceMenuOpen }: DemoSide
   );
 }
 
+// "Preferences" names every workspace's General page, which the sidebar and the title bar call
+// "General" as they do the open workspace's
 export type SettingsSectionName =
   | 'General'
   | 'Integrations'
@@ -213,7 +215,7 @@ const ALL_WORKSPACES: { label: SettingsSectionName; icon: IconComponent }[] = [
 export function DemoSettingsSidebar({ active }: { active: SettingsSectionName }) {
   const item = ({ label, icon }: { label: SettingsSectionName; icon: IconComponent }) => (
     <SidebarItem key={label} icon={icon} active={label === active}>
-      {label}
+      {label === 'Preferences' ? 'General' : label}
     </SidebarItem>
   );
   return (

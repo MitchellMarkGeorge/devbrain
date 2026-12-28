@@ -666,7 +666,7 @@ describe("the board's columns", () => {
     await eventually(() => expect(cardIn('Not started', 'Plan the launch')).toBeDefined());
     click(app.container.querySelector('[aria-label="Select Plan the launch"]'));
     await eventually(() => expect(app.text()).toContain('1 selected'));
-    expect(document.body.textContent).toContain('StatusS');
+    expect(document.querySelector('button[aria-keyshortcuts="S"]')?.textContent).toBe('Status');
     const card = cardIn('Not started', 'Plan the launch')!;
     // a card is a row of its column's grid, named by its title, with its selection as aria-selected
     expect(card.getAttribute('role')).toBe('row');

@@ -48,7 +48,7 @@ computer (`github.com` and GitHub's download servers).
   We don't receive it. All we can see is GitHub's count of how many times each file was downloaded.
 - DevBrain checks the download against the release before installing it.
 
-To stop this, turn off **Update automatically** in Settings › Preferences. DevBrain then only looks
+To stop this, turn off **Update automatically** in Settings › General, under All workspaces. DevBrain then only looks
 when you choose **Check for updates**.
 
 ### Spell checking

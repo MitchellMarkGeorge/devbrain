@@ -14,7 +14,7 @@ const CHECK = { kind: 'check', label: 'Check for updates' } as const;
 const DOWNLOAD = { kind: 'download', label: 'Download' } as const;
 
 /**
- * The Version row of Settings › Preferences for an update state: what it says and what its button
+ * The Version row of Settings › General for an update state: what it says and what its button
  * does. `checkedAt` is the last check's time as the row shows it ("10:42"), or null.
  */
 export function updateStatusLine(state: UpdateState, checkedAt: string | null): UpdateStatusLine {

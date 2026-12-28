@@ -16,7 +16,7 @@ export const appSettingsSchema = z.object({
     confirmBeforeArchiving: z.boolean(),
     timeFormat: z.enum(['12', '24']),
     // looks for a newer DevBrain when it opens and every few hours, and downloads it; off, it
-    // only looks when asked to (Settings › Preferences' "Check for updates")
+    // only looks when asked to (Settings › General's "Check for updates")
     automaticUpdates: z.boolean(),
   }),
   tasks: z.object({

@@ -36,4 +36,4 @@ Floats over the bottom of a list while rows are selected: a capsule of glass (`o
   hover in `duration-fast` and press in `duration-instant`. Under reduced motion (Motion's
   `reducedMotion="user"`) it fades without moving and ends the same (story **Reduced motion**, on the Motion toolbar's `reduce`).
 
-**Names.** A `SelectionBarAction`'s `keys` is drawn for the eye only (`aria-hidden`) and given as the button's `aria-keyshortcuts`, so the button is named "Status", not "Status S".
+**Names.** A `SelectionBarAction`'s `keys` is the button's `aria-keyshortcuts` and is not drawn: the button reads "Status".

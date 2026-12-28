@@ -46,9 +46,9 @@ describe('the title bar', () => {
 
   it('names the window after the page, following it', async () => {
     const { app } = await onWorkHome();
-    await eventually(() => expect(document.title).toBe('Home'));
+    await eventually(() => expect(document.title).toBe('Work › Home'));
     click(byText(app.container, 'nav[aria-label="Main"] a', 'Tasks'));
-    await eventually(() => expect(document.title).toBe('Tasks'));
+    await eventually(() => expect(document.title).toBe('Work › Tasks'));
   });
 
   it("announces the field's shortcut for the platform, and doesn't draw it", async () => {
