@@ -78,6 +78,19 @@ export function writeManifest(folder: string, info: WorkspaceManifest): void {
 }
 
 /**
+ * Whether `folder` holds a manifest this app can't read: invalid JSON, or another version (a newer
+ * DevBrain's). The workspace then lists under a recovered name, and a close leaves the file as it is
+ * (WorkspaceService.setLastPage).
+ */
+export function hasUnreadableManifest(folder: string): boolean {
+  try {
+    return fsSync.existsSync(path.join(folder, MANIFEST_FILE)) && readManifest(folder) === null;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * The manifest in `folder`, or null when there is none or it is not one this app can read (invalid
  * JSON, another version). Throws other read errors, such as a folder that can't be read.
  */
