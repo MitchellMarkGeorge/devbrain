@@ -1725,7 +1725,7 @@ describe('SyncWriter events — removal', () => {
 
 // SQLite refuses a statement with more than 32,766 bound parameters. A deselected calendar's
 // clean-up runs with the first page of every run, so failing on it stopped the account syncing.
-describe('SyncWriter events — past SQLite’s parameter limit', () => {
+describe("SyncWriter events — past SQLite's parameter limit", () => {
   const MANY = 33_000;
   function seed() {
     const items = Array.from({ length: MANY }, () => event());
