@@ -15,7 +15,7 @@ import {
   Project,
   Task,
 } from '@common/types';
-import { withEventDetails } from '../events/service';
+import { withEventDetails } from '../events/details';
 import { withExternalRef } from '../integrations/refs';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { NotFoundError } from '../shared/errors';

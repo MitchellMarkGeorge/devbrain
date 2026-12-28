@@ -15,7 +15,7 @@ import {
   type TasksSearch,
 } from './search';
 import { primeSheet } from '@renderer/sheets/load-sheet';
-import { taskNoteQuery } from '../components/sections/TaskNoteSection';
+import { taskNoteQuery } from './queries';
 import type { SheetId } from '@renderer/shared/lib/sheet';
 
 // What the tasks routes load before their first frame (routes/app/$workspaceId/tasks/): they only

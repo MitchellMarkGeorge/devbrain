@@ -2,7 +2,7 @@ import { TRPCClientError } from '@trpc/client';
 import type { TRPCLink } from '@trpc/client';
 import type { AnyTRPCRouter } from '@trpc/server';
 import { observable } from '@trpc/server/observable';
-import type { ChangedEntity } from '@common/changes';
+import type { ChangedEntity } from '@common/ipc/changes';
 import type { IpcBridge } from '@common/ipc/types';
 import { defaultBridge } from './bridge';
 

@@ -1,4 +1,4 @@
-import { type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { LinkTo, None, Notes } from '@renderer/components/ui/icons';
 import type { NoteId, TaskId } from '@common/ids';
@@ -19,8 +19,7 @@ import {
   isClosed,
   StatusIcon,
 } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
-import { isSynced } from '../../api/queries';
+import { isSynced, linkNotesQuery, parentTasksQuery } from '../../api/queries';
 import {
   PickerEmpty,
   PickerTitle,
@@ -28,7 +27,6 @@ import {
   PickerSearchFilter,
   usePickerSearch,
 } from '@renderer/features/search/components/picker-search';
-import { linkMeetingsQuery } from '@renderer/shared/api/events';
 import { EventLinkGroup } from '@renderer/features/calendar/components/link/EventLinkGroup';
 import { useEventLinkRows } from '@renderer/features/calendar/hooks/use-event-link-rows';
 import type { EventLink } from '@renderer/shared/lib/calendar/link-occurrences';
@@ -42,30 +40,6 @@ import type { EventLink } from '@renderer/shared/lib/calendar/link-occurrences';
  * start) or a note, never both.
  */
 export type TaskLink = EventLink | { linkedNoteId: NoteId } | null;
-
-/** The notes Link to › offers: the 50 edited last. */
-const linkNotesQuery = () =>
-  trpc.notes.list.queryOptions({ sort: { sortBy: 'updatedAt', direction: 'desc' }, limit: 50 });
-/**
- * The tasks Make subtask of › offers while nothing is typed: open local top-level tasks, the 100
- * changed last. A search's matches are narrowed the same way (`canBeParent`).
- */
-const parentTasksQuery = () =>
-  trpc.tasks.list.queryOptions({
-    filter: { excludeSubtasks: true, excludeClosed: true, origin: 'local' },
-    sort: { sortBy: 'updatedAt', direction: 'desc' },
-    limit: 100,
-  });
-
-/**
- * Loads what the task pickers list while the task is shown, so a picker opens with its rows
- * rather than empty and then growing as they arrive. Call it where the pickers can open.
- */
-export function usePickerCandidates(enabled: boolean) {
-  useQuery({ ...linkMeetingsQuery(), enabled });
-  useQuery({ ...linkNotesQuery(), enabled });
-  useQuery({ ...parentTasksQuery(), enabled });
-}
 
 interface PickerShellProps {
   trigger: ReactElement;
