@@ -7,7 +7,8 @@ import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 
 /**
  * Where a synced (or detached) task comes from, and what changes that: Detach (after a
- * confirmation: it becomes a local copy) and Reattach (its provider's fields replace the edits).
+ * confirmation: it becomes a local copy) and Reattach (after one too: its provider's fields
+ * replace the edits made here).
  * The page's "…" menu and its rail's source card both offer them.
  */
 export function useTaskSource(task: Task) {
@@ -35,10 +36,25 @@ export function useTaskSource(task: Task) {
       </ConfirmDialog>
     ));
 
+  // Asked first, always: reattaching writes the provider's copy over the task (core's
+  // `taskFields`: all but its links, its note and whether it is a favorite), and nothing records
+  // whether it was edited while detached.
   const reattach = () =>
-    ipc.tasks.reattach
-      .mutate({ id: task.id })
-      .catch((error: unknown) => showError(error, "Couldn't reattach the task"));
+    modals.open((props) => (
+      <ConfirmDialog
+        {...props}
+        title={`Reattach to ${provider}?`}
+        description={`${provider} updates the task again. Its title, description, status, priority, dates and project are replaced with ${provider}'s, so edits you made to them here are lost. Its links and its note are kept.`}
+        actionLabel="Reattach"
+        onConfirm={() => {
+          ipc.tasks.reattach
+            .mutate({ id: task.id })
+            .catch((error: unknown) => showError(error, "Couldn't reattach the task"));
+        }}
+      >
+        <KeyScope name="dialog" />
+      </ConfirmDialog>
+    ));
 
   return { provider, synced, detached, detach, reattach };
 }
