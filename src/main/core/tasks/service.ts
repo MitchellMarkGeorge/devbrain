@@ -3,7 +3,20 @@ import { tasks } from '@main/db/schema/tasks';
 import { projects } from '@main/db/schema/projects';
 import { notes } from '@main/db/schema/notes';
 import { externalLinks } from '@main/db/schema/integrations';
-import { eq, inArray, and, isNull, SQL, desc, or, notExists, count, gte, lt } from 'drizzle-orm';
+import {
+  eq,
+  inArray,
+  and,
+  isNull,
+  SQL,
+  sql,
+  desc,
+  or,
+  notExists,
+  count,
+  gte,
+  lt,
+} from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import {
   DateString,
@@ -195,6 +208,10 @@ export type TaskChange =
   | { type: 'updated'; task: Task }
   | ({ type: 'converted' } & TaskConversion)
   | ({ type: 'deleted' } & TaskDeleteResult);
+
+// The completedAt of a task set to Completed: now, unless it is already completed, which keeps the
+// time it was (setting Completed on a selection must not re-stamp the ones done long ago)
+const completedNow = (): SQL => sql`coalesce(${tasks.completedAt}, ${Date.now()})`;
 
 export class TaskService {
   private readonly changes = new ChangeListeners<TaskChange>('Task');
@@ -490,16 +507,31 @@ export class TaskService {
     return this.updated(id, row);
   }
 
-  updateStatus(id: TaskId, newStatus: TaskStatus): Task {
+  /**
+   * Sets the task's status. `completedAt` is for putting a status back (an Undo of reopening a
+   * task): with Completed, the task is completed at that time again, not now. Throws
+   * InvalidInputError for one given with another status, or in the future.
+   */
+  updateStatus(id: TaskId, newStatus: TaskStatus, options: { completedAt?: Date } = {}): Task {
+    const { completedAt } = options;
+    if (completedAt !== undefined) {
+      if (newStatus !== TaskStatus.COMPLETED) {
+        throw new InvalidInputError('Only a completed task has a time it was completed');
+      }
+      if (Number.isNaN(completedAt.getTime()) || completedAt.getTime() > Date.now()) {
+        throw new InvalidInputError('A task cannot have been completed in the future');
+      }
+    }
     assertNotTrashed(this.db, id);
     assertEditable(this.db, id);
     const row = this.db
       .update(tasks)
       .set({
-        // if a task is now complete, set a new completedAt timestamp
+        // if a task is now complete, set a new completedAt timestamp (one already complete keeps
+        // the time it was completed)
         // if not, set it to null (this also applies to tasks that were once completed and have their status changed)
         // a cancelled task is closed but not completed, so it keeps completedAt null
-        completedAt: newStatus === TaskStatus.COMPLETED ? new Date() : null,
+        completedAt: newStatus === TaskStatus.COMPLETED ? (completedAt ?? completedNow()) : null,
         status: newStatus,
       })
       .where(eq(tasks.id, id))
@@ -547,11 +579,11 @@ export class TaskService {
     const uniqueIds = [...new Set(ids)];
     if (uniqueIds.length === 0) return [];
     const { status, priority, dueDate, projectId } = patch;
-    const values: Partial<NewTaskValues> = {};
+    const values: Partial<Omit<NewTaskValues, 'completedAt'>> & { completedAt?: SQL | null } = {};
     if (status !== undefined) {
       values.status = status;
       // a cancelled task is closed but not completed, so it keeps completedAt null
-      values.completedAt = status === TaskStatus.COMPLETED ? new Date() : null;
+      values.completedAt = status === TaskStatus.COMPLETED ? completedNow() : null;
     }
     if (priority !== undefined) values.priority = priority;
     if (dueDate !== undefined) values.dueDate = dueDate;

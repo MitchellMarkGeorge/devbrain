@@ -84,5 +84,6 @@ You also need to do this after [moving the workspace to another computer](/docs/
 
 **Disconnect…**, in the account's **…** menu, removes its sign-in from your computer, asks Google to revoke
 DevBrain's access, and asks what to do with its events: **Keep as local copies** or **Remove
-them**. Calendars whose events are kept become local calendars. See
+them**. Calendars whose events are kept become local calendars. Connect the same account again
+and those calendars and events sync again, as Google has them. See
 [Disconnecting](/docs/integrations/#disconnecting).

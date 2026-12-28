@@ -217,6 +217,27 @@ describe('Workspace.close', () => {
     // better-sqlite3 silently no-ops on double-close
     await expect(workspace.close()).resolves.toBeUndefined();
   });
+
+  // a save writes the note's file, then its row: closing between the two left the file ahead of
+  // the row and of search, for good
+  it('waits for a note content save in flight, so the row and search match the file', async () => {
+    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const note = await workspace.notes.createNote({ title: 'Plan', content: 'old' });
+
+    const saving = workspace.notes.updateNoteContent(note.id, 'written in flight');
+    const closing = workspace.close();
+    await expect(saving).resolves.toMatchObject({ id: note.id });
+    await closing;
+
+    const reopened = await Workspace.open(makeInfo(tmpDir), OPTIONS);
+    try {
+      expect(await reopened.notes.readContent(note.id)).toBe('written in flight');
+      expect(reopened.notes.getById(note.id).preview).toBe('written in flight');
+      expect(reopened.search.search({ query: 'flight', entityType: [] })).toHaveLength(1);
+    } finally {
+      await reopened.close();
+    }
+  });
 });
 
 describe('Workspace — WAL', () => {
@@ -456,6 +477,22 @@ describe('Workspace — detach', () => {
 });
 
 describe('Workspace — search', () => {
+  it('keeps a note trashed while its content was saving out of the index', async () => {
+    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    try {
+      const note = await workspace.notes.createNote({ title: 'Minutes', content: 'first' });
+      const save = workspace.notes.updateNoteContent(note.id, 'zebra crossing');
+      workspace.archive.archiveNote(note.id);
+      await save.catch(() => undefined);
+      await workspace.search.whenIdle();
+
+      expect(workspace.search.counts('zebra').note).toBe(0);
+      expect(workspace.search.counts('Minutes').note).toBe(0);
+    } finally {
+      await workspace.close();
+    }
+  });
+
   it("indexes the user's own tasks, projects and notes as they are written", async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
@@ -1339,6 +1376,36 @@ INSERT INTO no_such_table VALUES (1);`,
     } finally {
       copyFile.mockRestore();
     }
+  });
+
+  // the next open takes a new backup, of the migrated database this time
+  it('keeps the backup a failed restore left, through the opens that follow', async () => {
+    useExtraMigration(
+      '0099_dangling',
+      `INSERT INTO tasks (id, title, project_id) VALUES ('tsk_dangling', 'Dangling', 'prj_missing');`,
+    );
+    const copyFile = vi.spyOn(fs, 'copyFile').mockRejectedValueOnce(new Error('disk full'));
+    let first: WorkspaceMigrationError;
+    try {
+      first = await openFailure();
+    } finally {
+      copyFile.mockRestore();
+    }
+    const kept = first.backupPath!;
+    expect(path.basename(kept)).toMatch(/^db\.sqlite\.backup\.unrestored-\d+$/);
+    const holdsTheMigration = (file: string) => {
+      const sqlite = new Database(file, { readonly: true });
+      try {
+        return sqlite.prepare(`SELECT 1 FROM tasks WHERE id = 'tsk_dangling'`).get() !== undefined;
+      } finally {
+        sqlite.close();
+      }
+    };
+
+    // the user tries again
+    await openFailure();
+
+    expect(holdsTheMigration(kept)).toBe(false);
   });
 });
 
