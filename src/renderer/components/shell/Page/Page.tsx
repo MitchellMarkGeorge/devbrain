@@ -12,8 +12,8 @@ import styles from './Page.module.css';
 export interface PageProps extends Omit<ComponentPropsWithoutRef<'div'>, 'title'> {
   /**
    * Where you are, in a few words: "Tasks", a task's or note's title. Inside a `WorkspaceShell` it
-   * shows in the title bar's search field (which opens search) and names the window; elsewhere it
-   * isn't drawn. A page still loading leaves it out, and the field reads "Search or jump to…"
+   * shows in the title bar's search field (which opens search) and, after the workspace's name,
+   * names the window ("Acme › Tasks"); elsewhere it isn't drawn. A page still loading leaves it out, and the field reads "Search or jump to…"
    */
   title?: string;
   /**
@@ -40,12 +40,12 @@ export const Page = forwardRef<HTMLDivElement, PageProps>(function Page(
   const { titleBarContainer, locationContainer, workspaceName } = useWorkspaceShell();
   // in a shell, the page is the panel under the title bar, actions or not
   const inShell = titleBarContainer !== null;
-  // where you are, from the workspace down: "Acme › Tasks"
-  const location = title && workspaceName ? `${workspaceName} › ${title}` : title;
-  // the window's title (Electron's, for the Window menu and Mission Control) follows the page's
+  // the window's title (Electron's, for the Window menu and Mission Control) follows the page's,
+  // after the workspace's name, which the title bar leaves to the sidebar: "Acme › Tasks"
+  const windowTitle = title && workspaceName ? `${workspaceName} › ${title}` : title;
   useEffect(() => {
-    if (inShell && location) document.title = location;
-  }, [inShell, location]);
+    if (inShell && windowTitle) document.title = windowTitle;
+  }, [inShell, windowTitle]);
   const bar = actions && <div className={styles.actions}>{actions}</div>;
   return (
     <div
@@ -56,7 +56,7 @@ export const Page = forwardRef<HTMLDivElement, PageProps>(function Page(
       {...props}
     >
       {inShell && bar ? createPortal(bar, titleBarContainer) : bar}
-      {location && locationContainer && createPortal(<span>{location}</span>, locationContainer)}
+      {title && locationContainer && createPortal(<span>{title}</span>, locationContainer)}
       {children}
     </div>
   );

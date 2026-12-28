@@ -52,7 +52,7 @@ export function AppLayout() {
   const openSearch = useOpenSearch();
   // the app-wide keys; ⌘\ toggles the shell's sidebar
   const shell = useRef<WorkspaceShellControls>(null);
-  // leads every page's title, in the title bar and as the window's
+  // leads the window's title
   const workspace = useOpenWorkspace();
   // a section's sidebar link and its key go back to it as it was left (its view and filters)
   const searchOf = usePageSearches();

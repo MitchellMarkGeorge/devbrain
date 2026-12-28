@@ -66,7 +66,7 @@ export interface WorkspaceShellContextValue {
    * Null outside a shell
    */
   locationContainer: HTMLElement | null;
-  /** the open workspace's name, which leads every page's title: "Acme › Tasks" */
+  /** the open workspace's name, which leads the window's title: "Acme › Tasks" */
   workspaceName: string | null;
 }
 

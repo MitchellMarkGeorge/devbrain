@@ -66,8 +66,8 @@ export interface WorkspaceShellProps extends Omit<ComponentPropsWithoutRef<'div'
    */
   controlsRef?: Ref<WorkspaceShellControls>;
   /**
-   * The open workspace's name. A `Page` leads its title with it, in the title bar and as the
-   * window's title: "Acme › Tasks"
+   * The open workspace's name. A `Page` leads the window's title with it ("Acme › Tasks"); the
+   * title bar shows the page's title alone
    */
   workspaceName?: string;
 }

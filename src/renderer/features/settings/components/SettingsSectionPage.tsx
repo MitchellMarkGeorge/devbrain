@@ -4,7 +4,7 @@ import styles from './SettingsPage.module.css';
 
 /**
  * A settings section's page: its 640px column with the section's title (24px) and what it covers,
- * then its groups. The title bar reads "Settings › <title>", after the workspace's name. A page deeper than its section (an
+ * then its groups. The title bar reads "Settings › <title>". A page deeper than its section (an
  * integration's) passes a `header` of its own in place of the title and lead.
  */
 export function SettingsSectionPage({

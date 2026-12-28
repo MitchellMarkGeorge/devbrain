@@ -40,7 +40,7 @@ describe('the title bar', () => {
         .split(' ')
         .map((id) => document.getElementById(id)?.textContent ?? '')
         .join(' ');
-    await eventually(() => expect(name()).toBe('Work › Home Search or jump to…'));
+    await eventually(() => expect(name()).toBe('Home Search or jump to…'));
     expect(field()?.getAttribute('aria-label')).toBeNull();
   });
 
