@@ -29,6 +29,8 @@ const opt = (name: string, fallback: string) =>
 const ROOT_PATH = path.resolve(REPO_ROOT, opt('path', '.perf'));
 const RUNS = Number(opt('runs', '30'));
 const PLANS = argv.includes('--plans');
+// how many tasks each bulk status change takes (--bulk=5,20,50)
+const BULK_SIZES = opt('bulk', '200').split(',').map(Number);
 const JSON_OUT = opt('json', '');
 
 interface Statement {
@@ -298,6 +300,35 @@ async function main() {
       async () =>
         w.tasks.listSubtree(ids.bigParent as never, {}, { sortBy: 'priority', direction: 'desc' }),
     ],
+    // what a task page loads for its pickers before one opens (usePickerCandidates)
+    [
+      'tasks.list: a task’s Make subtask of (open local roots, last changed, 100)',
+      async () =>
+        w.tasks.listTasks(
+          { excludeSubtasks: true, excludeClosed: true, origin: 'local' },
+          { sortBy: 'updatedAt', direction: 'desc' },
+          { limit: 100 },
+        ),
+    ],
+    [
+      'notes.list: a task’s Link to (last edited, 50)',
+      async () => w.notes.listNotes({}, { sortBy: 'updatedAt', direction: 'desc' }, { limit: 50 }),
+    ],
+    // the calendar's tasks: every task due in the range, unpaged
+    [
+      'tasks.listDueBetween: a week',
+      async () => w.tasks.listDueBetween(toDateString(day(-7)), toDateString(day(0))),
+    ],
+    [
+      'tasks.listDueBetween: a month grid (6 weeks)',
+      async () => w.tasks.listDueBetween(toDateString(day(-21)), toDateString(day(21))),
+    ],
+    // the sidebar's and Home's figures
+    [
+      'tasks.count: due today, open',
+      async () => w.tasks.countTasks({ dueBefore: toDateString(day(1)), excludeClosed: true }),
+    ],
+    ['tasks.count: Focus, next 7 days', async () => w.tasks.countTasks({ focus: focusPeriod(6) })],
     ['tasks.get', async () => w.tasks.getById(ids.tasks[0] as never, { includeArchived: true })],
     ['tasks.subtasks', async () => w.tasks.listSubtasks(ids.tasks[0] as never, { limit: 100 })],
     [
@@ -408,15 +439,52 @@ async function main() {
       `SELECT id, status, completed_at FROM tasks WHERE id IN (${ids.tasks.map(() => '?').join(',')})`,
     )
     .all(...ids.tasks) as { id: string; status: number; completed_at: number | null }[];
-  const bulk = await time(3, async () => {
-    w.tasks.updateTasks(ids.tasks as never, { status: 2 });
+  for (const size of BULK_SIZES) {
+    const chosen = ids.tasks.slice(0, size);
+    const bulk = await time(Math.min(RUNS, 9), async () => {
+      w.tasks.updateTasks(chosen as never, { status: 2 });
+    });
+    report(`tasks.updateMany: status of ${chosen.length} tasks`, bulk);
+  }
+  // an edit of a task's title, which rewrites its search entry
+  const titled = sqlite.prepare(`SELECT title FROM tasks WHERE id = ?`).get(ids.tasks[0]) as {
+    title: string;
+  };
+  const rename = await time(RUNS, async () => {
+    w.tasks.updateTask(ids.tasks[0] as never, { title: `${titled.title} (renamed)` });
+    w.tasks.updateTask(ids.tasks[0] as never, { title: titled.title });
   });
-  report('tasks.updateMany: status of 200 tasks', bulk);
+  report('tasks.update: a title (x2)', rename);
   const single = await time(RUNS, async () => {
     w.tasks.updateStatus(ids.tasks[0] as never, 3);
     w.tasks.updateStatus(ids.tasks[0] as never, 2);
   });
   report('tasks.updateStatus (x2)', single);
+  // the trash: 200 tasks trashed and restored, then the project with the most tasks, with them
+  const trashTasks = await time(1, async () => {
+    w.archive.archiveTasks(ids.tasks as never);
+  }).catch((error) => ({ failed: (error as Error).message }));
+  report('archive.archiveTasks: 200 tasks', trashTasks as never);
+  const restoreTasks = await time(1, async () => {
+    w.archive.restoreMany({ taskIds: ids.tasks as never, projectIds: [], noteIds: [] });
+    await w.search.whenIdle();
+  }).catch((error) => ({ failed: (error as Error).message }));
+  report('archive.restoreMany: those 200 tasks', restoreTasks as never);
+  const projectTasks = (
+    sqlite
+      .prepare(`SELECT count(*) AS n FROM tasks WHERE project_id = ? AND archived_at IS NULL`)
+      .get(ids.project) as { n: number }
+  ).n;
+  const trashProject = await time(1, async () => {
+    w.archive.archiveProject(ids.project as never);
+  }).catch((error) => ({ failed: (error as Error).message }));
+  report(`archive.archiveProject: a project of ${projectTasks} tasks`, trashProject as never);
+  const restoreProject = await time(1, async () => {
+    w.archive.restoreProject(ids.project as never);
+    await w.search.whenIdle();
+  }).catch((error) => ({ failed: (error as Error).message }));
+  report('archive.restoreProject: it and its tasks', restoreProject as never);
+
   // put the rows back as they were (the search entries the writes replaced hold the same text)
   const restore = sqlite.prepare(`UPDATE tasks SET status = ?, completed_at = ? WHERE id = ?`);
   sqlite.transaction(() => {

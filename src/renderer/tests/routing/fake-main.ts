@@ -116,6 +116,7 @@ export class FakeMain {
     confirmBeforeDeleting: true,
     confirmBeforeArchiving: false,
     timeFormat: '12',
+    automaticUpdates: true,
   };
   readonly calls: Call[] = [];
   readonly events: AppEvents['workspace.changed'][] = [];
@@ -741,6 +742,12 @@ export class FakeMain {
     switch (path) {
       case 'app.version':
         return ['0.0.1', []];
+      // a copy that never looks for updates, as a development build
+      case 'updates.state':
+        return [
+          { currentVersion: '0.0.1', mode: 'none', progress: { status: 'idle' }, checkedAt: null },
+          [],
+        ];
       // a build with both OAuth clients: Linear signs in, or takes a key
       case 'integrations.providers':
         return [

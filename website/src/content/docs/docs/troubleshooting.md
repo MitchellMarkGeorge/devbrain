@@ -84,4 +84,6 @@ DevBrain running; quit it with <kbd>⌘Q</kbd>.
 
 ### How do I update DevBrain?
 
-Install the new version over the old one; see [Installing](/docs/install/#updating).
+DevBrain updates itself: it tells you when a new version is ready, and installs it when you
+restart or quit. To look now, use **Check for updates** in Settings › Preferences. See
+[Installing](/docs/install/#updating).
