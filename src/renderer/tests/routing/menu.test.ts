@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, expectTypeOf, it } from 'vitest';
-import type { MenuCommandId, MenuPage } from '@common/events';
+import type { MenuCommandId, MenuPage } from '@common/ipc/app-events';
 import type { WorkspaceId } from '@common/ids';
 import type { GoToPage } from '@renderer/keyboard';
 import { FakeMain, workspace } from './fake-main';

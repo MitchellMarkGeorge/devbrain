@@ -1,8 +1,8 @@
 import { addDaysToDateString } from '@common/dates';
 import { meetingRange } from '@common/occurrences';
 import { occurrencesBetween } from '@common/recurrence';
-import type { AppEvents } from '@common/events';
-import type { ChangedEntity } from '@common/changes';
+import type { AppEvents } from '@common/ipc/app-events';
+import type { ChangedEntity } from '@common/ipc/changes';
 import type { WorkspaceId } from '@common/ids';
 import type {
   InitialLoadContext,

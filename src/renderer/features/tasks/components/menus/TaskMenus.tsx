@@ -45,7 +45,7 @@ import {
 import { useCommandShortcut, type ListPicker } from '@renderer/keyboard';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { toPickerProject, useProjectChoices } from '../../hooks/use-project-options';
-import { useSetTaskLink } from '../detail/TaskProperties';
+import { useSetTaskLink } from '../../hooks/use-task-link';
 import { TaskLinkSubmenu } from '../detail/TaskLinkPicker';
 import { isSynced } from '../../api/queries';
 import type { TaskActions } from '../../hooks/use-task-actions';

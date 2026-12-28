@@ -1,5 +1,5 @@
 import { TaskStatus } from '@common/types';
-import type { CalendarViewEventProps } from './CalendarView';
+import type { CalendarViewEventProps } from './types';
 
 /**
  * What FullCalendar hands an `eventOrder` function for each item it places: the event's

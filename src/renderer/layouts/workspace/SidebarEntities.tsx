@@ -16,6 +16,7 @@ import { trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { entityLink, eventEntityRef } from '@renderer/shared/lib/entities';
 import { hasIntegration, summarizeSync } from '@renderer/shared/lib/sync-state';
+import { lowerFirst } from '@renderer/components/lib/text';
 
 // The sidebar's Recents, Favorites and sync line (docs/renderer/implementation-plan.md, "App
 // layout"), from core's lists; each item is a link to where its entity opens (entityLink).
@@ -129,11 +130,6 @@ function subscribeOnline(listener: () => void) {
     window.removeEventListener('online', listener);
     window.removeEventListener('offline', listener);
   };
-}
-
-// the formats lead with a capital ("Now", "Yesterday"); after "Synced" they don't
-function lowerFirst(text: string): string {
-  return text.charAt(0).toLowerCase() + text.slice(1);
 }
 
 /**
