@@ -24,7 +24,8 @@ export const requireWorkspace = t.middleware(({ ctx, next }) => {
   const { devBrain, workspace } = ctx;
   if (devBrain === null) throw devBrainUnavailable();
   if (workspace === null) throw new IpcError('no_workspace_open', 'Open a workspace first');
-  return next({ ctx: { devBrain, workspace } });
+  // `ws`: the workspace's scope, what core's functions take
+  return next({ ctx: { devBrain, workspace, ws: workspace.scope } });
 });
 
 function devBrainUnavailable(): IpcError {

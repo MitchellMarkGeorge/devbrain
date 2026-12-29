@@ -10,5 +10,6 @@ export const publicProcedure = t.procedure.use(logging);
 // ctx.devBrain is set
 export const devBrainProcedure = publicProcedure.use(requireDevBrain);
 
-// ctx.devBrain and ctx.workspace are set
+// ctx.devBrain and ctx.workspace are set, and ctx.ws: the workspace's scope, for the areas that
+// are functions (docs/core/redesign.md)
 export const wsProcedure = publicProcedure.use(requireWorkspace);

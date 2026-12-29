@@ -52,6 +52,18 @@ never imports `db`, or `runtime` but for the update service its routes call
 - `filter.ts`: a list's conditions and its pager.
 - Its tests are in `core/tests/<area>/`.
 
+Core is moving from service classes to functions over a scope, an area at a time
+(`docs/core/redesign.md`, "Order of work"). `calendars` is in the new shape; write a new area that
+way, and leave an area in the shape it has unless the change is its move:
+
+- `queries.ts`: reads, as functions taking a `Db` (`listCalendars(db)`).
+- `commands.ts`: writes, as functions taking the slice of the workspace's scope they use
+  (`Pick<WorkspaceScope, 'db' | 'changes'>`; `src/main/core/scope.ts`), which send what they changed
+  on `ws.changes` with their `area`.
+- `index.ts`: what other areas and `ipc` import from it.
+- `Workspace.scope` is the open workspace's scope and `ctx.ws` a route's; a test builds one with
+  `testScope(db)` (`core/tests/utils.ts`).
+
 `core/shared` holds what several areas use (`Db`, errors, change listeners, pagination, dates);
 `core/local` reads and writes files on disk.
 
@@ -263,8 +275,9 @@ The renderer reaches core through the typed tRPC router in `src/main/ipc`, run o
   reshaping or extra lookups.
 - A write the renderer must hear about is announced by its service through `onChange`, never by a
   route: the `ChangeTracker` (`src/main/ipc/changes.ts`) only hears core's events.
-- A new core change type must be mapped to its `ChangedEntity` list in the `ChangeTracker`, and a
-  new router added to `ENTITIES_READ_BY_ROUTE` (`src/renderer/ipc/query-invalidator.ts`).
+- A new core change type must be mapped to its `ChangedEntity` list in the `ChangeTracker` (an
+  area on the scope's changes: in `entitiesOfChange`), and a new router added to
+  `ENTITIES_READ_BY_ROUTE` (`src/renderer/ipc/query-invalidator.ts`).
 
 ## Renderer layout
 

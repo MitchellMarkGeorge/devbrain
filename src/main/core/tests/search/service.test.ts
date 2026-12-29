@@ -9,7 +9,7 @@ import { NoteService } from '../../notes/service';
 import { TaskService } from '../../tasks/service';
 import { ProjectService } from '../../projects/service';
 import { EventService } from '../../events/service';
-import { CalendarService } from '../../calendars/service';
+import { listCalendars, setCalendarVisible } from '../../calendars';
 import { type EventId, type ExternalSourceId, generateId } from '@common/ids';
 import {
   AuthType,
@@ -24,7 +24,7 @@ import {
 import { eq } from 'drizzle-orm';
 import { tasks } from '@main/db/schema/tasks';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 import { fromDateString, parseDateString, toDateString } from '@common/dates';
 
 const TOMORROW = new Date(Date.now() + 86_400_000);
@@ -939,9 +939,9 @@ describe('SearchService — the meetings of a series', () => {
   });
 
   it('expands a series on a hidden calendar too', () => {
-    const calendar = new CalendarService(db).list()[0];
+    const calendar = listCalendars(db)[0];
     weekly();
-    new CalendarService(db).setVisible(calendar.id, false);
+    setCalendarVisible(testScope(db), calendar.id, false);
     expect(find()[0].meetings).toHaveLength(5);
   });
 

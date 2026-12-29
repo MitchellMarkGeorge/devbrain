@@ -5,7 +5,6 @@ import { EventService } from '../events/service';
 import { EventFetcher } from '../events/fetcher';
 import { FavoritesService } from '../favorites/service';
 import { RecentsService } from '../recents/service';
-import { CalendarService } from '../calendars/service';
 import { NoteService } from '../notes/service';
 import { ProjectService } from '../projects/service';
 import { MentionService } from '../mentions/service';
@@ -34,7 +33,9 @@ import {
   WorkspaceDataMissingError,
   WorkspaceMigrationError,
 } from '../shared/errors';
-import { errorClass } from '../shared/logger';
+import { ChangeListeners } from '../shared/changes';
+import { consoleLogger, errorClass } from '../shared/logger';
+import type { Change, WorkspaceScope } from '../scope';
 import { inArray } from 'drizzle-orm';
 import { tasks } from '@main/db/schema/tasks';
 import { projects } from '@main/db/schema/projects';
@@ -61,7 +62,9 @@ export class Workspace {
   readonly tasks: TaskService;
   readonly projects: ProjectService;
   readonly events: EventService;
-  readonly calendars: CalendarService;
+  // What the areas written as functions work with (calendars so far): `listCalendars(scope.db)`,
+  // `setCalendarVisible(scope, …)`. Their changes come on `scope.changes`.
+  readonly scope: WorkspaceScope;
   // time scheduled for tasks on the calendar's grid; not searched, and a trashed task's are hidden
   readonly timeBlocks: TimeBlockService;
   readonly archive: ArchiveService;
@@ -104,7 +107,13 @@ export class Workspace {
     this.events = new EventService(db, (from, calendarIds) =>
       this.eventFetcher.fetchHistory(from, calendarIds),
     );
-    this.calendars = new CalendarService(db);
+    const scopeLogger = options.logger ?? consoleLogger;
+    this.scope = {
+      info,
+      db,
+      changes: new ChangeListeners<Change>('Workspace', { logger: scopeLogger }),
+      logger: scopeLogger,
+    };
     this.timeBlocks = new TimeBlockService(db);
     // emptying the trash removes the deleted notes' files through the note service
     this.archive = new ArchiveService(db, this.notes);
@@ -231,10 +240,10 @@ export class Workspace {
     });
     // A synced calendar chosen or dropped syncs its source at once, as a newly switched-on source
     // does: the run gives a selected calendar a full pass and removes a deselected one's events.
-    this.calendars.onChange((change) => {
+    this.scope.changes.add((change) => {
+      if (change.area !== 'calendar' || change.type !== 'selection_changed') return;
       const { sourceId } = change.calendar;
-      if (change.type !== 'selection_changed' || sourceId === null) return;
-      this.sync.trigger('connected', sourceId);
+      if (sourceId !== null) this.sync.trigger('connected', sourceId);
     });
     this.openUrl = guardOpenExternal(options.openExternal ?? noBrowser);
   }

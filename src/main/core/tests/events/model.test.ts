@@ -7,7 +7,12 @@ import { eventExceptions, events } from '@main/db/schema/events';
 import { externalSources, integrations } from '@main/db/schema/integrations';
 import { withAllDayDates } from '../../events/model';
 import { EventService } from '../../events/service';
-import { CalendarService } from '../../calendars/service';
+import {
+  getCalendar,
+  listCalendars,
+  setCalendarSelected,
+  setCalendarVisible,
+} from '../../calendars';
 import { DEFAULT_CALENDAR_ID } from '../../calendars/types';
 import {
   AuthType,
@@ -25,7 +30,7 @@ import {
   toDateString,
 } from '../../shared/dates';
 import { NotFoundError } from '../../shared/errors';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 import { parseDateString as day } from '@common/dates';
 
 // The parts of the event model the calendar view (FullCalendar) relies on: calendars, all-day
@@ -36,12 +41,12 @@ const WEEKLY = 'RRULE:FREQ=WEEKLY;BYDAY=MO';
 
 let db: BetterSQLite3Database;
 let eventsService: EventService;
-let calendarService: CalendarService;
+let scope: ReturnType<typeof testScope>;
 
 beforeEach(() => {
   db = createDb();
   eventsService = new EventService(db);
-  calendarService = new CalendarService(db);
+  scope = testScope(db);
 });
 
 function hoursAfter(date: Date, hours: number): Date {
@@ -479,7 +484,7 @@ describe('EventService — listForCalendar', () => {
     expect(await titles()).toEqual(['Local', 'Synced']);
     expect(await titles({ calendarIds: [synced] })).toEqual(['Synced']);
 
-    calendarService.setVisible(synced, false);
+    setCalendarVisible(scope, synced, false);
     expect(await titles()).toEqual(['Local']);
   });
 
@@ -499,7 +504,7 @@ describe('EventService — listForCalendar', () => {
       (await eventsService.listForCalendar(RANGE_START, RANGE_END, options)).map((e) => e.title);
     expect((await titles()).sort()).toEqual(['Holiday', 'Local']);
 
-    calendarService.setSelected(synced, false);
+    setCalendarSelected(scope, synced, false);
     expect(await titles()).toEqual(['Local']);
     expect(await titles({ calendarIds: [synced] })).toEqual([]);
 
@@ -566,14 +571,11 @@ describe('EventService — listForCalendar, older history', () => {
   });
 });
 
-describe('CalendarService', () => {
+describe('Calendars', () => {
   it('lists the default calendar, local calendars first', async () => {
     const synced = syncedCalendar({ name: 'Ada', isPrimary: true });
-    expect(calendarService.list().map((calendar) => calendar.id)).toEqual([
-      DEFAULT_CALENDAR_ID,
-      synced,
-    ]);
-    expect(calendarService.getById(DEFAULT_CALENDAR_ID)).toMatchObject({
+    expect(listCalendars(db).map((calendar) => calendar.id)).toEqual([DEFAULT_CALENDAR_ID, synced]);
+    expect(getCalendar(db, DEFAULT_CALENDAR_ID)).toMatchObject({
       name: 'DevBrain',
       sourceId: null,
       selected: true,
@@ -582,9 +584,9 @@ describe('CalendarService', () => {
   });
 
   it('shows and hides a calendar, and refuses one that does not exist', async () => {
-    expect(calendarService.setVisible(DEFAULT_CALENDAR_ID, false).visible).toBe(false);
-    expect(calendarService.getById(DEFAULT_CALENDAR_ID).visible).toBe(false);
-    expect(() => calendarService.setVisible('cal_missing' as CalendarId, true)).toThrow(
+    expect(setCalendarVisible(scope, DEFAULT_CALENDAR_ID, false).visible).toBe(false);
+    expect(getCalendar(db, DEFAULT_CALENDAR_ID).visible).toBe(false);
+    expect(() => setCalendarVisible(scope, 'cal_missing' as CalendarId, true)).toThrow(
       NotFoundError,
     );
   });
@@ -603,25 +605,25 @@ describe('CalendarService', () => {
       .returning()
       .get();
 
-    expect(calendarService.setSelected(synced, false)).toMatchObject({
+    expect(setCalendarSelected(scope, synced, false)).toMatchObject({
       id: synced,
       selected: false,
       visible: true,
     });
     // its events go at the source's next sync run, not here
     expect(eventsService.getById(event.id)).toMatchObject({ title: 'Standup' });
-    expect(calendarService.setSelected(synced, true).selected).toBe(true);
+    expect(setCalendarSelected(scope, synced, true).selected).toBe(true);
   });
 
   it('refuses to choose for a local calendar, which always syncs, or one that does not exist', async () => {
-    expect(() => calendarService.setSelected(DEFAULT_CALENDAR_ID, false)).toThrow(
+    expect(() => setCalendarSelected(scope, DEFAULT_CALENDAR_ID, false)).toThrow(
       expect.objectContaining({
         code: 'invalid_input',
         message: expect.stringContaining('always syncs'),
       }),
     );
-    expect(calendarService.getById(DEFAULT_CALENDAR_ID).selected).toBe(true);
-    expect(() => calendarService.setSelected('cal_missing' as CalendarId, true)).toThrow(
+    expect(getCalendar(db, DEFAULT_CALENDAR_ID).selected).toBe(true);
+    expect(() => setCalendarSelected(scope, 'cal_missing' as CalendarId, true)).toThrow(
       NotFoundError,
     );
   });
@@ -629,18 +631,20 @@ describe('CalendarService', () => {
   it('tells its listeners about each calendar it changed, and nothing about a refusal', () => {
     const synced = syncedCalendar({ selected: true });
     const changes: unknown[] = [];
-    calendarService.onChange((change) => changes.push(change));
+    scope.changes.add((change) => changes.push(change));
 
-    calendarService.setVisible(DEFAULT_CALENDAR_ID, false);
-    calendarService.setSelected(synced, false);
-    expect(() => calendarService.setSelected(DEFAULT_CALENDAR_ID, false)).toThrow();
+    setCalendarVisible(scope, DEFAULT_CALENDAR_ID, false);
+    setCalendarSelected(scope, synced, false);
+    expect(() => setCalendarSelected(scope, DEFAULT_CALENDAR_ID, false)).toThrow();
 
     expect(changes).toEqual([
       {
+        area: 'calendar',
         type: 'visibility_changed',
         calendar: expect.objectContaining({ id: DEFAULT_CALENDAR_ID, visible: false }),
       },
       {
+        area: 'calendar',
         type: 'selection_changed',
         calendar: expect.objectContaining({ id: synced, selected: false }),
       },
@@ -649,14 +653,14 @@ describe('CalendarService', () => {
 
   it('changes and announces nothing when a calendar already has the value', () => {
     const synced = syncedCalendar({ selected: true });
-    const before = calendarService.getById(synced);
+    const before = getCalendar(db, synced);
     const changes: unknown[] = [];
-    calendarService.onChange((change) => changes.push(change));
+    scope.changes.add((change) => changes.push(change));
 
-    expect(calendarService.setSelected(synced, true)).toEqual(before);
-    expect(calendarService.setVisible(synced, true)).toEqual(before);
+    expect(setCalendarSelected(scope, synced, true)).toEqual(before);
+    expect(setCalendarVisible(scope, synced, true)).toEqual(before);
 
     expect(changes).toEqual([]);
-    expect(calendarService.getById(synced).updatedAt).toEqual(before.updatedAt);
+    expect(getCalendar(db, synced).updatedAt).toEqual(before.updatedAt);
   });
 });

@@ -20,6 +20,7 @@ import {
   TaskStatus,
 } from '@common/types';
 import type { DevBrain, Workspace } from '@main/core';
+import { listCalendars } from '@main/core/calendars';
 import { calendars } from '@main/db/schema/calendars';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
 import { ChangeTracker } from '@main/ipc/changes';
@@ -360,7 +361,7 @@ describe('events', () => {
     const { id } = (created as { data: Event }).data;
 
     // an event comes with its calendar, its colour beside the event's own
-    const calendar = workspace().calendars.list()[0];
+    const calendar = listCalendars(workspace().scope.db)[0];
     expect(await data<Event>('events.get', { id })).toMatchObject({
       id,
       color: null,
@@ -644,7 +645,7 @@ describe('recents', () => {
   });
 
   it("refuses an id of another kind, and passes core's not_found", async () => {
-    const calendarId = workspace().calendars.list()[0].id;
+    const calendarId = listCalendars(workspace().scope.db)[0].id;
     expect(await mutate('recents.recordView', { id: calendarId })).toMatchObject({
       ok: false,
       error: { data: { code: 'invalid_input' } },

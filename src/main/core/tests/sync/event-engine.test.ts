@@ -14,7 +14,7 @@ import {
 } from '@main/db/schema/integrations';
 import { events as eventsTable } from '@main/db/schema/events';
 import { calendars } from '@main/db/schema/calendars';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import { eventsPage, scriptedFetch } from '../integrations/google-calendar/fake-fetch';
 import { jsonResponse } from '../integrations/linear/fake-fetch';
@@ -78,7 +78,7 @@ import {
 } from '@common/types';
 import { ExternalReadOnlyError, IntegrationAuthError } from '../../shared/errors';
 import { GoogleApiError } from '../../integrations/providers/google-calendar/client';
-import { CalendarService } from '../../calendars/service';
+import { listCalendars, setCalendarSelected } from '../../calendars';
 import { MIRRORED_EVENT_TYPES } from '../../integrations/providers/google-calendar/requests';
 import { toDateString } from '@common/dates';
 
@@ -104,7 +104,6 @@ let notes: NoteService;
 let integrationId: IntegrationId;
 let sourceId: ExternalSourceId;
 let writer: SyncWriter;
-let calendarService: CalendarService;
 // what connecting alone asked Google for and stored, before setup lists the calendars
 let connectRequests: string[];
 let calendarsAfterConnect: number;
@@ -144,7 +143,6 @@ async function setup() {
   const search = new SearchService(db, workspacePath);
   writer = new SyncWriter(db, search, now);
   service = new IntegrationService(db, { credentials, providers, oauth });
-  calendarService = new CalendarService(db);
   engineOptions = {
     integrations: service,
     syncState: new SyncStateManager(db),
@@ -258,7 +256,7 @@ function selected(): string[] {
 async function choose(...externalIds: string[]) {
   for (const row of db.select().from(calendars).where(eq(calendars.sourceId, sourceId)).all()) {
     const wanted = externalIds.includes(row.externalId!);
-    if (row.selected !== wanted) calendarService.setSelected(row.id, wanted);
+    if (row.selected !== wanted) setCalendarSelected(testScope(db), row.id, wanted);
   }
 }
 
@@ -1180,12 +1178,12 @@ describe('Google Calendar sync — calendar selection', () => {
     expect(selected()).toEqual([PRIMARY, TEAM]);
   });
 
-  it('refreshes the rows a run lists, which CalendarService returns with the selected ones marked', async () => {
+  it('refreshes the rows a run lists, which listCalendars returns with the selected ones marked', async () => {
     db.update(calendars).set({ name: 'Stale name' }).where(eq(calendars.externalId, TEAM)).run();
     script(CALENDARS, { body: eventsPage([], { nextSyncToken: 'sync-1' }) });
 
     await engine.runSource(sourceId);
-    const listed = calendarService.list().filter((calendar) => calendar.sourceId === sourceId);
+    const listed = listCalendars(db).filter((calendar) => calendar.sourceId === sourceId);
 
     expect(
       listed.map((calendar) => [

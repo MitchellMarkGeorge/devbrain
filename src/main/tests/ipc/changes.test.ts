@@ -5,7 +5,7 @@ import type { IpcMainInvokeEvent } from 'electron';
 import type { AppEventName, AppEvents } from '@common/ipc/app-events';
 import type { IpcResult } from '@common/ipc/types';
 import type { DevBrain, Workspace } from '@main/core';
-import { DEFAULT_CALENDAR_ID } from '@main/core/calendars/types';
+import { DEFAULT_CALENDAR_ID, setCalendarVisible } from '@main/core/calendars';
 import {
   ChangeTracker,
   entityOfFavoriteChange,
@@ -149,14 +149,14 @@ describe('a mutation', () => {
   });
 
   it('reports a calendar shown or hidden', async () => {
-    const result = await act((ws) => ws.calendars.setVisible(DEFAULT_CALENDAR_ID, false));
+    const result = await act((ws) => setCalendarVisible(ws.scope, DEFAULT_CALENDAR_ID, false));
 
     expect(result.changed).toEqual(['calendar']);
   });
 
   it('leaves a query untracked, so what one changed is sent in the background', async () => {
     const result = await act(
-      (ws) => ws.calendars.setVisible(DEFAULT_CALENDAR_ID, false),
+      (ws) => setCalendarVisible(ws.scope, DEFAULT_CALENDAR_ID, false),
       'w',
       'query',
     );
@@ -215,7 +215,7 @@ describe('changes outside any mutation', () => {
     await afterBackgroundBatchSent();
     expect(sentChanges()).toEqual([{ entities: ['task', 'event'], skipWindow: undefined }]);
 
-    ws.calendars.setVisible(DEFAULT_CALENDAR_ID, false);
+    setCalendarVisible(ws.scope, DEFAULT_CALENDAR_ID, false);
     await afterBackgroundBatchSent();
     expect(sentChanges()).toEqual([
       { entities: ['task', 'event'], skipWindow: undefined },

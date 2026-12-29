@@ -40,7 +40,7 @@ Syncers should not hold a database handle, but `EventSyncer` (`src/main/core/syn
 Options:
 
 1. **The reads on `SyncWriter`**, which already reads constantly (links, parents, what links to an event, the sweep's own candidates) and is in practice sync's database layer. `applyEventPage` would take the calendar's external id and resolve the row itself, removing `rowIdOf`; the selection rule becomes a pure function `calendarsToSync(listed, rows)` over rows the writer hands back. About 50 test call sites pass a `CalendarId` today. Recommended.
-2. **Through `CalendarService`.** Not recommended: services are the public interface for IPC, and the rule works on provider shapes (`ExternalCalendar`).
+2. **Through the calendars area** (`core/calendars`). Not recommended: an area's functions are the public interface for IPC, and the rule works on provider shapes (`ExternalCalendar`).
 
 ### A path for provider features that are not sync
 

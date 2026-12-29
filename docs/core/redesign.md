@@ -1,9 +1,9 @@
 # Core: a redesign
 
 A proposal for how `src/main/core` is built: what its code is made of, how it reaches what it
-needs, and how two parts of its data model change. **Nothing here is built.** The code as it is
-stays described by `CLAUDE.md` and the other notes in `docs/`; this note says where it would go and
-why, so the work can be picked up a piece at a time.
+needs, and how two parts of its data model change. The code as it is stays described by `CLAUDE.md`
+and the other notes in `docs/`; this note says where it is going and why, so the work can be picked
+up a piece at a time. [Order of work](#order-of-work) says how far it has got.
 
 Agreed in outline in December 2026. Two parts wait on something first: the items and links tables
 on a measurement ([The items and links spine](#the-items-and-links-spine)), and the notes
@@ -532,8 +532,11 @@ Considered in the same discussion, and left out as more abstract than what they 
 
 Each step leaves the app working and changes no behaviour, but the last two.
 
-1. **The scope and one small area.** `AppScope`, `WorkspaceScope`, `ctx.ws`, and `calendars` or
-   `favorites` as functions, with the classes still there for the rest. Settles the shapes.
+1. **The scope and one small area. Done:** `WorkspaceScope` (`core/scope.ts`) with `info`, `db`,
+   `changes` and `logger`, built by `Workspace` as `scope`; `ctx.ws`; and `calendars` as functions,
+   with the classes still there for the rest. The scope gains a field when the first area needs it
+   (`jobs` at step 3, `ports` at step 4), and `AppScope` comes with the first area that reads a
+   setting, so neither is there yet.
 2. **The other areas**, one a pull request: time blocks, recents, projects, tasks, events, search,
    mentions, transfer, archive. As each goes, its listeners in `Workspace` become index calls in
    its commands, and its `onChange` becomes `ws.changes`.
