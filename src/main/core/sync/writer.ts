@@ -249,7 +249,7 @@ export class SyncWriter {
   }
 
   /**
-   * Removes the events of the source's deselected calendars (CalendarService.setSelected) by the
+   * Removes the events of the source's deselected calendars (setCalendarSelected) by the
    * removal rule, with what is parked for them: every unselected calendar that still has synced
    * events or parked cancellations. Their cursor progress must go in the same transaction, so
    * selecting one again is a full pass that brings its events back (EventSyncer saves a cursor

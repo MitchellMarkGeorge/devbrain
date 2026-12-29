@@ -123,7 +123,7 @@ const FRESH: CalendarSyncState = { syncToken: null, pageToken: null };
  * Applying the run's first page also does the run's calendar work, in the same transaction as the
  * page and its cursor:
  *
- * 1. Remove the events of calendars the user deselected (CalendarService.setSelected) by the
+ * 1. Remove the events of calendars the user deselected (setCalendarSelected) by the
  *    removal rule. Their progress goes with them: the page's next cursor, saved in this
  *    transaction, keeps none for calendars outside the run, so selecting one again is a full pass
  *    that brings its events back.

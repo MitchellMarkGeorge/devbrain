@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import type { ChangedEntity } from '@common/ipc/changes';
 import type { WorkspaceId } from '@common/ids';
 import type { AppEventName, AppEvents } from '@common/ipc/app-events';
-import type { DevBrain, Workspace } from '@main/core';
+import type { Change, DevBrain, Workspace } from '@main/core';
 import type { ArchiveChange } from '@main/core/archive/service';
 import type { EventChange } from '@main/core/events/service';
 import type { FavoriteChange } from '@main/core/favorites/service';
@@ -181,7 +181,8 @@ export class ChangeTracker {
       ),
       workspace.notes.onChange((change) => this.recordChange(...entitiesOfNoteChange(change))),
       workspace.events.onChange((change) => this.recordChange(...entitiesOfEventChange(change))),
-      workspace.calendars.onChange(() => this.recordChange('calendar')),
+      // the areas that are functions send their changes on the scope
+      workspace.scope.changes.add((change) => this.recordChange(...entitiesOfChange(change))),
       workspace.timeBlocks.onChange(() => this.recordChange('timeBlock')),
       workspace.archive.onChange((change) => this.recordChange(...entitiesOfArchiveChange(change))),
       workspace.favorites.onChange((change) => this.recordChange(entityOfFavoriteChange(change))),
@@ -232,6 +233,14 @@ export function syncProgressEvent({
   itemsApplied,
 }: SyncProgress): AppEvents['sync.progress'] {
   return { sourceId, phase, itemsApplied };
+}
+
+// what a change on a workspace's scope changed, by the area it came from
+export function entitiesOfChange(change: Change): ChangedEntity[] {
+  switch (change.area) {
+    case 'calendar':
+      return ['calendar'];
+  }
 }
 
 // A delete also changes the rows that pointed at what it removed: a deleted task's notes lose their

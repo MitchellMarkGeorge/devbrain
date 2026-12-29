@@ -1,5 +1,6 @@
 export { DevBrain } from './devbrain';
 export type { Workspace } from './workspace/workspace';
+export type { Change, WorkspaceScope } from './scope';
 export type {
   CreateWorkspaceOptions,
   UpdateWorkspaceOptions,

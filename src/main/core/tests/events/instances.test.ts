@@ -7,9 +7,9 @@ import { EventService } from '../../events/service';
 import { NoteService } from '../../notes/service';
 import { TaskService } from '../../tasks/service';
 import { InvalidInputError } from '../../shared/errors';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 import { ArchiveService } from '../../archive/service';
-import { CalendarService } from '../../calendars/service';
+import { listCalendars, setCalendarVisible } from '../../calendars';
 import { parseDateString } from '@common/dates';
 
 // An event's instances and their original starts (events.originalStartAt): a one-off is named by
@@ -249,8 +249,7 @@ describe('listMeetings', () => {
 
   it('leaves out the events of a hidden calendar', async () => {
     setUp();
-    const calendars = new CalendarService(db);
-    calendars.setVisible(calendars.list()[0].id, false);
+    setCalendarVisible(testScope(db), listCalendars(db)[0].id, false);
     expect(await events.listMeetings()).toEqual([]);
   });
 });
