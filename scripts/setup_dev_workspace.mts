@@ -74,6 +74,7 @@ import {
   TaskPriority,
   TaskStatus,
 } from '@common/types';
+import { createTimeBlock } from '@main/core/time-blocks';
 import type { Workspace } from '@main/core/workspace/workspace';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -1297,12 +1298,12 @@ function seedScheduledTime(workspace: Workspace, tasks: Task[]): number {
   for (const task of open) {
     // a third of them are worked on twice
     for (let i = 0, times = chance(0.33) ? 2 : 1; i < times; i++) {
-      workspace.timeBlocks.create({ taskId: task.id, ...workStretch(randomInt(0, 9)) });
+      createTimeBlock(workspace.scope, { taskId: task.id, ...workStretch(randomInt(0, 9)) });
       count++;
     }
   }
   for (const task of done) {
-    workspace.timeBlocks.create({ taskId: task.id, ...workStretch(-randomInt(1, 7)) });
+    createTimeBlock(workspace.scope, { taskId: task.id, ...workStretch(-randomInt(1, 7)) });
     count++;
   }
   return count;
