@@ -18,6 +18,10 @@ export const notes = sqliteTable(
     title: text().notNull(), // should this be not null?
     filePath: text().notNull(), // adding this for flexibiliy
     preview: text(),
+    // a hash of the note's content as DevBrain last wrote it (hashNoteContent, core/local/notes.ts),
+    // set with every write of the content and by nothing else, so work that read the file can tell
+    // whether the content was saved meanwhile. Null for a note not written since the column was added
+    contentHash: text(),
     projectId: text()
       .$type<ProjectId>()
       .references(() => projects.id, { onDelete: 'set null' }),

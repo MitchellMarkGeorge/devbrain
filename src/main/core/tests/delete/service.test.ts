@@ -21,7 +21,6 @@ import {
 import { NoteChange, NoteService } from '../../notes/service';
 import { ProjectChange, ProjectService } from '../../projects/service';
 import { listRecents, recordView } from '../../recents';
-import { SearchService } from '../../search/service';
 import { SyncWriter } from '../../sync/writer';
 import { TaskPageItems } from '../../sync/types';
 import { TaskChange, TaskService } from '../../tasks/service';
@@ -67,7 +66,7 @@ beforeEach(async () => {
   notes = new NoteService(db, workspacePath);
   archive = new ArchiveService(db);
   scope = testScope(db);
-  writer = new SyncWriter(db, new SearchService(db, workspacePath));
+  writer = new SyncWriter(db);
   const integrationId = db
     .insert(integrations)
     .values({

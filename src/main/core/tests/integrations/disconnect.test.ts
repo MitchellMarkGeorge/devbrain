@@ -30,7 +30,7 @@ import { SyncWriter } from '../../sync/writer';
 import { TaskReconciler } from '../../sync/task-reconciler';
 import { SyncRunOutcome, SyncSkipReason } from '../../sync/types';
 import { CURSOR_OVERLAP_MS, REVOKE_TIMEOUT_MS } from '../../sync/constants';
-import { SearchService } from '../../search/service';
+import { removeFromIndex } from '../../search';
 import { CredentialStore } from '../../integrations/credential-store';
 import { IntegrationChange, IntegrationService } from '../../integrations/service';
 import { DetachService, TaskLinkChange } from '../../integrations/detach';
@@ -277,15 +277,14 @@ beforeEach(async () => {
   };
   const providers = fakeRegistry(linear, google);
   credentials = new CredentialStore(db, { cipher: new FakeCipher() });
-  const search = new SearchService(db, workspacePath);
   service = new IntegrationService(db, { credentials, providers, oauth });
   // as Workspace does: deleted items leave search in the disconnect's own transaction
   service.onChange((change) => {
     if (change.type !== 'disconnected') return;
     const { taskIds, projectIds, eventIds } = change.deleted;
-    search.removeFromIndex([...taskIds, ...projectIds, ...eventIds]);
+    removeFromIndex(db, [...taskIds, ...projectIds, ...eventIds]);
   });
-  const writer = new SyncWriter(db, search);
+  const writer = new SyncWriter(db);
   const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const syncState = new SyncStateManager(db);
   engine = new SyncEngine(db, { integrations: service, syncState, writer, logger });

@@ -12,7 +12,6 @@ import { externalLinks, externalSources, integrations } from '@main/db/schema/in
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { createDb } from '../utils';
 import { SyncWriter } from '../../sync/writer';
-import { SearchService } from '../../search/service';
 import {
   AuthType,
   EventKind,
@@ -157,7 +156,7 @@ beforeEach(async () => {
   db = createDb();
   client = (db as typeof db & { $client: Database.Database }).$client;
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-sync-adoption-'));
-  writer = new SyncWriter(db, new SearchService(db, workspacePath));
+  writer = new SyncWriter(db);
 });
 
 afterEach(async () => {

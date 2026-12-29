@@ -19,7 +19,6 @@ import {
 import { SyncEngine } from '../../sync/engine';
 import { SyncWriter } from '../../sync/writer';
 import { TaskReconciler } from '../../sync/task-reconciler';
-import { SearchService } from '../../search/service';
 import { CredentialStore } from '../../integrations/credential-store';
 import { IntegrationService } from '../../integrations/service';
 import { DetachService, TaskLinkChange, TaskLinkStateChange } from '../../integrations/detach';
@@ -178,7 +177,7 @@ beforeEach(async () => {
   const providers = fakeRegistry(provider);
   const credentials = new CredentialStore(db, { cipher: new FakeCipher() });
   service = new IntegrationService(db, { credentials, providers });
-  const writer = new SyncWriter(db, new SearchService(db, workspacePath));
+  const writer = new SyncWriter(db);
   const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const syncState = new SyncStateManager(db);
   engine = new SyncEngine(db, { integrations: service, syncState, writer, logger });

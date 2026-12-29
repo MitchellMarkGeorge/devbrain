@@ -3,7 +3,23 @@ import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { SearchService } from '../../search/service';
+import {
+  indexCreatedNote,
+  indexCreatedTask,
+  indexEvent,
+  indexEvents,
+  indexNoteContent,
+  indexNoteFiles,
+  indexProject,
+  indexProjects,
+  indexTask,
+  indexTasks,
+  rebuildSearch,
+  removeFromIndex,
+  search,
+  searchCounts,
+  updateIndexedTitle,
+} from '../../search';
 import { ArchiveService } from '../../archive/service';
 import { NoteService } from '../../notes/service';
 import { TaskService } from '../../tasks/service';
@@ -32,7 +48,7 @@ const TOMORROW_DAY = toDateString(TOMORROW);
 
 let db: BetterSQLite3Database;
 let workspacePath: string;
-let searchService: SearchService;
+let scope: ReturnType<typeof testScope>;
 let noteService: NoteService;
 let taskService: TaskService;
 let projectService: ProjectService;
@@ -41,7 +57,7 @@ let eventService: EventService;
 beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-search-service-'));
-  searchService = new SearchService(db, workspacePath);
+  scope = testScope(db, path.join(workspacePath, 'notes'));
   noteService = new NoteService(db, workspacePath);
   taskService = new TaskService(db);
   projectService = new ProjectService(db, new TaskService(db));
@@ -52,16 +68,16 @@ afterEach(async () => {
   await fs.rm(workspacePath, { recursive: true, force: true });
 });
 
-describe('SearchService — untrusted text', () => {
+describe('search — untrusted text', () => {
   it('returns titles and bodies escaped, with only its own <b> tags', async () => {
     const task = taskService.createTask({
       title: '<img src=x onerror=alert(1)> widget & "co"',
       description: 'Body with <script>alert(1)</script> and a widget',
       dueDate: TOMORROW_DAY,
     });
-    searchService.indexTask(task);
+    indexTask(db, task);
 
-    const [result] = searchService.search({ query: 'widget', entityType: [] });
+    const [result] = search(db, { query: 'widget', entityType: [] });
     expect(result.title).toBe(
       '&lt;img src=x onerror=alert(1)&gt; <b>widget</b> &amp; &quot;co&quot;',
     );
@@ -73,22 +89,22 @@ describe('SearchService — untrusted text', () => {
       title: '\u0002<i>odd</i>\u0003 widget',
       dueDate: TOMORROW_DAY,
     });
-    searchService.indexTask(task);
+    indexTask(db, task);
 
-    const [result] = searchService.search({ query: 'widget', entityType: [] });
+    const [result] = search(db, { query: 'widget', entityType: [] });
     expect(result.title).toBe('<b>&lt;i&gt;odd&lt;/i&gt;</b> <b>widget</b>');
   });
 });
 
-describe('SearchService — indexTask', () => {
+describe('search — indexTask', () => {
   it('indexes a task so it is findable by title', async () => {
     const task = taskService.createTask({
       title: 'Refactor payment pipeline',
       dueDate: TOMORROW_DAY,
     });
-    searchService.indexTask(task);
+    indexTask(db, task);
 
-    const results = searchService.search({ query: 'pipeline', entityType: [] });
+    const results = search(db, { query: 'pipeline', entityType: [] });
     expect(results).toHaveLength(1);
     // the matched term is highlighted in place, so the title comes back
     // wrapped rather than as the raw stored string
@@ -105,36 +121,36 @@ describe('SearchService — indexTask', () => {
       description: 'Coordinate with the infrastructure team on rollout',
       dueDate: TOMORROW_DAY,
     });
-    searchService.indexTask(task);
+    indexTask(db, task);
 
-    const results = searchService.search({ query: 'infrastructure', entityType: [] });
+    const results = search(db, { query: 'infrastructure', entityType: [] });
     expect(results).toHaveLength(1);
     expect(results[0].entity.id).toBe(task.id);
   });
 
   it('indexes with an empty body when description is null', async () => {
     const task = taskService.createTask({ title: 'Untitled work item', dueDate: TOMORROW_DAY });
-    searchService.indexTask(task);
+    indexTask(db, task);
 
-    const results = searchService.search({ query: 'Untitled', entityType: [] });
+    const results = search(db, { query: 'Untitled', entityType: [] });
     expect(results).toHaveLength(1);
     expect(results[0].body).toBe('');
   });
 
   it('re-indexing replaces the previous entry instead of duplicating it', async () => {
     const task = taskService.createTask({ title: 'Original title', dueDate: TOMORROW_DAY });
-    searchService.indexTask(task);
-    searchService.indexTask({ ...task, title: 'Updated title' });
+    indexTask(db, task);
+    indexTask(db, { ...task, title: 'Updated title' });
 
-    expect(searchService.search({ query: 'Original', entityType: [] })).toHaveLength(0);
+    expect(search(db, { query: 'Original', entityType: [] })).toHaveLength(0);
 
-    const updated = searchService.search({ query: 'Updated', entityType: [] });
+    const updated = search(db, { query: 'Updated', entityType: [] });
     expect(updated).toHaveLength(1);
     expect(updated[0].entity.id).toBe(task.id);
   });
 });
 
-describe('SearchService — task keys', () => {
+describe('search — task keys', () => {
   let sourceId: ExternalSourceId;
   beforeEach(() => {
     const integrationId = db
@@ -175,12 +191,12 @@ describe('SearchService — task keys', () => {
   }
 
   const ids = (query: string) =>
-    searchService.search({ query, entityType: [] }).map(({ entity }) => entity.id);
+    search(db, { query, entityType: [] }).map(({ entity }) => entity.id);
 
   it('finds a synced task by its key, a prefix of it, or its number, in any case', () => {
     const task = linkedTask('Fix the login flow', 'ENG-123');
     const other = linkedTask('Tidy the docs', 'OPS-45');
-    searchService.indexTasks([task, other]);
+    indexTasks(db, [task, other]);
 
     expect(ids('ENG-123')).toEqual([task.id]);
     expect(ids('ENG-12')).toEqual([task.id]);
@@ -188,18 +204,18 @@ describe('SearchService — task keys', () => {
     expect(ids('123')).toEqual([task.id]);
     expect(ids('ENG-124')).toEqual([]);
     expect(ids('ENG-123 login')).toEqual([task.id]);
-    expect(searchService.counts('ENG-12').task).toBe(1);
+    expect(searchCounts(db, 'ENG-12').task).toBe(1);
   });
 
   it('highlights what matched in the key, and leaves the title alone when only the key did', () => {
-    searchService.indexTask(linkedTask('Fix the login flow', 'ENG-123'));
+    indexTask(db, linkedTask('Fix the login flow', 'ENG-123'));
 
-    expect(searchService.search({ query: 'ENG-12', entityType: [] })[0]).toMatchObject({
+    expect(search(db, { query: 'ENG-12', entityType: [] })[0]).toMatchObject({
       title: 'Fix the login flow',
       key: '<b>ENG-123</b>',
       entity: { external: { key: 'ENG-123' } },
     });
-    expect(searchService.search({ query: 'login', entityType: [] })[0]).toMatchObject({
+    expect(search(db, { query: 'login', entityType: [] })[0]).toMatchObject({
       title: 'Fix the <b>login</b> flow',
       key: 'ENG-123',
     });
@@ -207,10 +223,10 @@ describe('SearchService — task keys', () => {
 
   it('gives a null key for an entry with none', () => {
     const task = taskService.createTask({ title: 'Local work', dueDate: TOMORROW_DAY });
-    searchService.indexTask(task);
-    searchService.indexProject(projectService.createProject({ title: 'Local plan' }));
+    indexTask(db, task);
+    indexProject(db, projectService.createProject({ title: 'Local plan' }));
 
-    expect(searchService.search({ query: 'local', entityType: [] }).map(({ key }) => key)).toEqual([
+    expect(search(db, { query: 'local', entityType: [] }).map(({ key }) => key)).toEqual([
       null,
       null,
     ]);
@@ -219,19 +235,19 @@ describe('SearchService — task keys', () => {
   it('finds a detached task by the key it still shows, and no local task by one', () => {
     const detached = linkedTask('Detached work', 'ENG-7', LinkState.DETACHED);
     const local = taskService.createTask({ title: 'ENG work', dueDate: TOMORROW_DAY });
-    searchService.indexTasks([detached, local]);
+    indexTasks(db, [detached, local]);
 
     expect(ids('ENG-7')).toEqual([detached.id]);
   });
 
   it('follows a key that changed when the task is indexed again', () => {
     const task = linkedTask('Moved issue', 'ENG-123');
-    searchService.indexTask(task);
+    indexTask(db, task);
     db.update(externalLinks)
       .set({ externalKey: 'OPS-9' })
       .where(eq(externalLinks.taskId, task.id))
       .run();
-    searchService.indexTask(task);
+    indexTask(db, task);
 
     expect(ids('ENG-123')).toEqual([]);
     expect(ids('OPS-9')).toEqual([task.id]);
@@ -239,27 +255,27 @@ describe('SearchService — task keys', () => {
 
   it('indexes the key of a created task and of every task in a rebuild', async () => {
     const created = linkedTask('Created', 'ENG-1');
-    searchService.indexCreatedTask(created);
+    indexCreatedTask(db, created);
     expect(ids('ENG-1')).toEqual([created.id]);
 
     const rebuilt = linkedTask('Rebuilt', 'OPS-2');
-    await searchService.rebuild();
+    await rebuildSearch(scope);
     expect(ids('OPS-2')).toEqual([rebuilt.id]);
     expect(ids('ENG-1')).toEqual([created.id]);
   });
 });
 
-describe('SearchService — indexProject', () => {
+describe('search — indexProject', () => {
   it('indexes a project so it is findable by title and description', async () => {
     const project = projectService.createProject({
       title: 'Q3 Roadmap',
       description: 'Plan the migration to the new billing provider',
       dueDate: TOMORROW_DAY,
     });
-    searchService.indexProject(project);
+    indexProject(db, project);
 
-    expect(searchService.search({ query: 'Roadmap', entityType: [] })).toHaveLength(1);
-    const byDescription = searchService.search({ query: 'billing', entityType: [] });
+    expect(search(db, { query: 'Roadmap', entityType: [] })).toHaveLength(1);
+    const byDescription = search(db, { query: 'billing', entityType: [] });
     expect(byDescription).toHaveLength(1);
     expect(byDescription[0].entityType).toBe('project');
   });
@@ -269,23 +285,23 @@ describe('SearchService — indexProject', () => {
       title: 'Untitled project',
       dueDate: TOMORROW_DAY,
     });
-    searchService.indexProject(project);
+    indexProject(db, project);
 
-    const results = searchService.search({ query: 'Untitled', entityType: [] });
+    const results = search(db, { query: 'Untitled', entityType: [] });
     expect(results[0].body).toBe('');
   });
 
   it('re-indexing replaces the previous entry instead of duplicating it', async () => {
     const project = projectService.createProject({ title: 'Alpha', dueDate: TOMORROW_DAY });
-    searchService.indexProject(project);
-    searchService.indexProject({ ...project, title: 'Beta' });
+    indexProject(db, project);
+    indexProject(db, { ...project, title: 'Beta' });
 
-    expect(searchService.search({ query: 'Alpha', entityType: [] })).toHaveLength(0);
-    expect(searchService.search({ query: 'Beta', entityType: [] })).toHaveLength(1);
+    expect(search(db, { query: 'Alpha', entityType: [] })).toHaveLength(0);
+    expect(search(db, { query: 'Beta', entityType: [] })).toHaveLength(1);
   });
 });
 
-describe('SearchService — removeFromIndex', () => {
+describe('search — removeFromIndex', () => {
   it('removes only the given entities, across entity types', async () => {
     const kept = taskService.createTask({ title: 'Deploy kept', dueDate: TOMORROW_DAY });
     const task = taskService.createTask({ title: 'Deploy removed', dueDate: TOMORROW_DAY });
@@ -293,38 +309,38 @@ describe('SearchService — removeFromIndex', () => {
       title: 'Deploy project',
       dueDate: TOMORROW_DAY,
     });
-    searchService.indexTasks([kept, task]);
-    searchService.indexProject(project);
+    indexTasks(db, [kept, task]);
+    indexProject(db, project);
 
-    searchService.removeFromIndex([task.id, project.id]);
+    removeFromIndex(db, [task.id, project.id]);
 
-    const results = searchService.search({ query: 'Deploy', entityType: [] });
+    const results = search(db, { query: 'Deploy', entityType: [] });
     expect(results.map((r) => r.entity.id)).toEqual([kept.id]);
   });
 
   it('ignores ids with no entry and an empty list', async () => {
     const task = taskService.createTask({ title: 'Still here', dueDate: TOMORROW_DAY });
-    searchService.indexTask(task);
+    indexTask(db, task);
 
-    searchService.removeFromIndex([]);
-    searchService.removeFromIndex([generateId('task')]);
+    removeFromIndex(db, []);
+    removeFromIndex(db, [generateId('task')]);
 
-    expect(searchService.search({ query: 'Still', entityType: [] })).toHaveLength(1);
+    expect(search(db, { query: 'Still', entityType: [] })).toHaveLength(1);
   });
 
   it('an entity removed and indexed again is findable again', async () => {
     const task = taskService.createTask({ title: 'Boomerang', dueDate: TOMORROW_DAY });
-    searchService.indexTask(task);
-    searchService.removeFromIndex([task.id]);
-    expect(searchService.search({ query: 'Boomerang', entityType: [] })).toHaveLength(0);
+    indexTask(db, task);
+    removeFromIndex(db, [task.id]);
+    expect(search(db, { query: 'Boomerang', entityType: [] })).toHaveLength(0);
 
-    searchService.indexTask(task);
+    indexTask(db, task);
 
-    expect(searchService.search({ query: 'Boomerang', entityType: [] })).toHaveLength(1);
+    expect(search(db, { query: 'Boomerang', entityType: [] })).toHaveLength(1);
   });
 });
 
-describe('SearchService — indexEvent', () => {
+describe('search — indexEvent', () => {
   it('indexes an event so it is findable by title and description', async () => {
     const event = eventService.createEvent({
       title: 'Design review',
@@ -332,10 +348,10 @@ describe('SearchService — indexEvent', () => {
       startAt: TOMORROW,
       endAt: TOMORROW,
     });
-    searchService.indexEvent(event);
+    indexEvent(db, event);
 
-    expect(searchService.search({ query: 'review', entityType: [] })).toHaveLength(1);
-    const byDescription = searchService.search({ query: 'onboarding', entityType: [] });
+    expect(search(db, { query: 'review', entityType: [] })).toHaveLength(1);
+    const byDescription = search(db, { query: 'onboarding', entityType: [] });
     expect(byDescription).toHaveLength(1);
     expect(byDescription[0].entityType).toBe('event');
   });
@@ -346,9 +362,9 @@ describe('SearchService — indexEvent', () => {
       startAt: TOMORROW,
       endAt: TOMORROW,
     });
-    searchService.indexEvent(event);
+    indexEvent(db, event);
 
-    const results = searchService.search({ query: 'sync', entityType: [] });
+    const results = search(db, { query: 'sync', entityType: [] });
     expect(results[0].body).toBe('');
   });
 
@@ -358,11 +374,11 @@ describe('SearchService — indexEvent', () => {
       startAt: TOMORROW,
       endAt: TOMORROW,
     });
-    searchService.indexEvent(event);
-    searchService.indexEvent({ ...event, title: 'New title' });
+    indexEvent(db, event);
+    indexEvent(db, { ...event, title: 'New title' });
 
-    expect(searchService.search({ query: 'Old', entityType: [] })).toHaveLength(0);
-    expect(searchService.search({ query: 'New', entityType: [] })).toHaveLength(1);
+    expect(search(db, { query: 'Old', entityType: [] })).toHaveLength(0);
+    expect(search(db, { query: 'New', entityType: [] })).toHaveLength(1);
   });
 
   it("indexes a meeting's row only while its title or description differs from its series'", () => {
@@ -378,25 +394,25 @@ describe('SearchService — indexEvent', () => {
       'this',
       { location: 'Room 2' },
     );
-    searchService.indexEvents([eventService.getById(series.id), row]);
+    indexEvents(db, [eventService.getById(series.id), row]);
     const ids = (query: string) =>
-      searchService.search({ query, entityType: ['event'] }).map(({ entity }) => entity.id);
+      search(db, { query, entityType: ['event'] }).map(({ entity }) => entity.id);
     // the same text: the series stands for it
     expect(ids('Standup')).toEqual([series.id]);
 
     // a description of its own: a result of its own
-    searchService.indexEvent(eventService.updateEvent(row.id, { description: 'Demo day' }));
+    indexEvent(db, eventService.updateEvent(row.id, { description: 'Demo day' }));
     expect(ids('Demo')).toEqual([row.id]);
     expect(ids('Standup').sort()).toEqual([series.id, row.id].sort());
   });
 });
 
-describe('SearchService — indexNote', () => {
+describe('search — indexNoteFiles', () => {
   it('indexes the note title even when the file body is empty', async () => {
     const note = await noteService.createNote({ title: 'Untitled Note Alpha' });
-    await searchService.indexNote(note);
+    await indexNoteFiles(scope, [note.id]);
 
-    const results = searchService.search({ query: 'Alpha', entityType: [] });
+    const results = search(db, { query: 'Alpha', entityType: [] });
     expect(results).toHaveLength(1);
     expect(results[0]).toMatchObject({ entity: { id: note.id }, entityType: 'note', body: '' });
   });
@@ -408,9 +424,9 @@ describe('SearchService — indexNote', () => {
       '# Heading\n\nSome **bold** casserole instructions.',
     );
 
-    await searchService.indexNote(updated);
+    await indexNoteFiles(scope, [updated.id]);
 
-    const results = searchService.search({ query: 'casserole', entityType: [] });
+    const results = search(db, { query: 'casserole', entityType: [] });
     expect(results).toHaveLength(1);
     expect(results[0].entity.id).toBe(note.id);
     expect(results[0].body).not.toContain('**');
@@ -419,24 +435,24 @@ describe('SearchService — indexNote', () => {
 
   it('re-indexing replaces the previous entry instead of duplicating it', async () => {
     const note = await noteService.createNote({ title: 'Draft' });
-    await searchService.indexNote(note);
+    await indexNoteFiles(scope, [note.id]);
     await noteService.updateNoteContent(note.id, 'finalized content');
     const updated = noteService.getById(note.id);
-    await searchService.indexNote(updated);
+    await indexNoteFiles(scope, [updated.id]);
 
-    const results = searchService.search({ query: 'Draft', entityType: [] });
+    const results = search(db, { query: 'Draft', entityType: [] });
     expect(results).toHaveLength(1);
     expect(results[0].body).toContain('finalized content');
   });
 });
 
-describe('SearchService — indexNoteContent', () => {
+describe('search — indexNoteContent', () => {
   it('indexes the given markdown with its formatting stripped, without reading the file', async () => {
     const note = await noteService.createNote({ title: 'Recipe' });
     // the file is still empty: the body comes from the content passed in
-    searchService.indexNoteContent(note, '# Heading\n\nSome **bold** casserole instructions.');
+    indexNoteContent(db, note, '# Heading\n\nSome **bold** casserole instructions.');
 
-    const results = searchService.search({ query: 'casserole', entityType: ['note'] });
+    const results = search(db, { query: 'casserole', entityType: ['note'] });
     expect(results).toHaveLength(1);
     expect(results[0]).toMatchObject({
       entity: { id: note.id },
@@ -449,21 +465,21 @@ describe('SearchService — indexNoteContent', () => {
 
   it('replaces the previous entry instead of duplicating it', async () => {
     const note = await noteService.createNote({ title: 'Draft' });
-    searchService.indexNoteContent(note, 'first');
-    searchService.indexNoteContent(note, 'second');
+    indexNoteContent(db, note, 'first');
+    indexNoteContent(db, note, 'second');
 
-    const results = searchService.search({ query: 'Draft', entityType: [] });
+    const results = search(db, { query: 'Draft', entityType: [] });
     expect(results).toHaveLength(1);
     expect(results[0].body).toBe('second');
   });
 });
 
-describe('SearchService — indexCreatedTask and indexCreatedNote', () => {
+describe('search — indexCreatedTask and indexCreatedNote', () => {
   it('index a new row, and a later edit replaces that entry rather than adding one', async () => {
     const task = taskService.createTask({ title: 'Quarterly report', dueDate: TOMORROW_DAY });
-    searchService.indexCreatedTask(task);
-    searchService.indexTask({ ...task, description: 'revenue figures' });
-    expect(searchService.search({ query: 'Quarterly', entityType: ['task'] })).toEqual([
+    indexCreatedTask(db, task);
+    indexTask(db, { ...task, description: 'revenue figures' });
+    expect(search(db, { query: 'Quarterly', entityType: ['task'] })).toEqual([
       expect.objectContaining({
         entity: expect.objectContaining({ id: task.id }),
         body: 'revenue figures',
@@ -471,96 +487,96 @@ describe('SearchService — indexCreatedTask and indexCreatedNote', () => {
     ]);
 
     const note = await noteService.createNote({ title: 'Retro' });
-    searchService.indexCreatedNote(note, '# What went **well**');
-    expect(searchService.search({ query: 'well', entityType: ['note'] })).toEqual([
+    indexCreatedNote(db, note, '# What went **well**');
+    expect(search(db, { query: 'well', entityType: ['note'] })).toEqual([
       expect.objectContaining({ entity: expect.objectContaining({ id: note.id }), title: 'Retro' }),
     ]);
-    searchService.indexNoteContent(note, 'replaced');
-    expect(searchService.search({ query: 'Retro', entityType: ['note'] })).toEqual([
+    indexNoteContent(db, note, 'replaced');
+    expect(search(db, { query: 'Retro', entityType: ['note'] })).toEqual([
       expect.objectContaining({ body: 'replaced' }),
     ]);
   });
 });
 
-describe('SearchService — updateIndexedTitle', () => {
+describe('search — updateIndexedTitle', () => {
   it('changes the title and keeps the body', async () => {
     const note = await noteService.createNote({ title: 'Old' });
-    searchService.indexNoteContent(note, 'kept body');
+    indexNoteContent(db, note, 'kept body');
 
-    searchService.updateIndexedTitle(note.id, 'New');
+    updateIndexedTitle(db, note.id, 'New');
 
-    expect(searchService.search({ query: 'Old', entityType: [] })).toEqual([]);
-    expect(searchService.search({ query: 'New', entityType: [] })).toMatchObject([
+    expect(search(db, { query: 'Old', entityType: [] })).toEqual([]);
+    expect(search(db, { query: 'New', entityType: [] })).toMatchObject([
       { entity: { id: note.id }, body: 'kept body' },
     ]);
   });
 
   it('ignores an entity with no entry', () => {
-    searchService.updateIndexedTitle(generateId('note'), 'Nothing');
+    updateIndexedTitle(db, generateId('note'), 'Nothing');
 
-    expect(searchService.search({ query: 'Nothing', entityType: [] })).toEqual([]);
+    expect(search(db, { query: 'Nothing', entityType: [] })).toEqual([]);
   });
 });
 
-describe('SearchService — search', () => {
+describe('search — search', () => {
   beforeEach(async () => {
     const task = taskService.createTask({
       title: 'Widget sprint planning',
       dueDate: TOMORROW_DAY,
     });
-    searchService.indexTask(task);
+    indexTask(db, task);
 
     const project = projectService.createProject({
       title: 'Widget launch',
       dueDate: TOMORROW_DAY,
     });
-    searchService.indexProject(project);
+    indexProject(db, project);
 
     const event = eventService.createEvent({
       title: 'Widget kickoff meeting',
       startAt: TOMORROW,
       endAt: TOMORROW,
     });
-    searchService.indexEvent(event);
+    indexEvent(db, event);
   });
 
   it('returns matches across all entity types when no filter is given', () => {
-    const results = searchService.search({ query: 'Widget', entityType: [] });
+    const results = search(db, { query: 'Widget', entityType: [] });
     expect(results).toHaveLength(3);
   });
 
   it('filters results down to the requested entity types', () => {
-    const results = searchService.search({ query: 'Widget', entityType: ['task'] });
+    const results = search(db, { query: 'Widget', entityType: ['task'] });
     expect(results).toHaveLength(1);
     expect(results[0].entityType).toBe('task');
   });
 
   it('respects the limit option', () => {
-    const results = searchService.search({ query: 'Widget', entityType: [], limit: 1 });
+    const results = search(db, { query: 'Widget', entityType: [], limit: 1 });
     expect(results).toHaveLength(1);
   });
 
   it('returns an empty array for a blank query', () => {
-    expect(searchService.search({ query: '   ', entityType: [] })).toEqual([]);
+    expect(search(db, { query: '   ', entityType: [] })).toEqual([]);
   });
 
   it('returns an empty array when nothing matches', () => {
-    expect(searchService.search({ query: 'nonexistentterm', entityType: [] })).toEqual([]);
+    expect(search(db, { query: 'nonexistentterm', entityType: [] })).toEqual([]);
   });
 
   it('matches on a prefix of an indexed term', () => {
-    const results = searchService.search({ query: 'Widg', entityType: [] });
+    const results = search(db, { query: 'Widg', entityType: [] });
     expect(results).toHaveLength(3);
   });
 
   it('returns an empty body snippet when there is no content', () => {
     // the 'Widget sprint planning' task from the outer beforeEach has no description
-    const results = searchService.search({ query: 'Widget', entityType: ['task'] });
+    const results = search(db, { query: 'Widget', entityType: ['task'] });
     expect(results[0].body).toBe('');
   });
 });
 
-describe('SearchService — the entities found', () => {
+describe('search — the entities found', () => {
   it('gives a task as the task list returns it, as it is now', () => {
     const project = projectService.createProject({ title: 'Launch', dueDate: TOMORROW_DAY });
     // a subtask takes its parent's project
@@ -570,10 +586,10 @@ describe('SearchService — the entities found', () => {
       projectId: project.id,
     });
     const task = taskService.createSubtask(parent.id, { title: 'Widget task' });
-    searchService.indexTask(task);
+    indexTask(db, task);
     taskService.updateStatus(task.id, TaskStatus.IN_PROGRESS);
 
-    expect(searchService.search({ query: 'widget', entityType: [] })).toMatchObject([
+    expect(search(db, { query: 'widget', entityType: [] })).toMatchObject([
       {
         entityType: 'task',
         entity: {
@@ -595,9 +611,9 @@ describe('SearchService — the entities found', () => {
       color: '#ff0000',
     });
     taskService.createTask({ title: 'Its task', dueDate: TOMORROW_DAY, projectId: coloured.id });
-    searchService.indexProjects([coloured]);
+    indexProjects(db, [coloured]);
 
-    expect(searchService.search({ query: 'widget', entityType: ['project'] })).toMatchObject([
+    expect(search(db, { query: 'widget', entityType: ['project'] })).toMatchObject([
       {
         entityType: 'project',
         entity: { id: coloured.id, color: '#ff0000', stats: { totalTasks: 1 } },
@@ -607,16 +623,16 @@ describe('SearchService — the entities found', () => {
 
   it('gives a note and an event as their lists do', async () => {
     const note = await noteService.createNote({ title: 'Widget note' });
-    searchService.indexNoteContent(note, '');
+    indexNoteContent(db, note, '');
     const event = eventService.createEvent({
       title: 'Widget review',
       startAt: TOMORROW,
       endAt: TOMORROW,
       color: '#0000ff',
     });
-    searchService.indexEvent(event);
+    indexEvent(db, event);
 
-    const results = searchService.search({ query: 'widget', entityType: [] });
+    const results = search(db, { query: 'widget', entityType: [] });
     expect(results.find(({ entityType }) => entityType === 'note')).toMatchObject({
       entity: { id: note.id, title: 'Widget note', project: null, link: null },
     });
@@ -630,19 +646,19 @@ describe('SearchService — the entities found', () => {
     const gone = taskService.createTask({ title: 'Widget gone', dueDate: TOMORROW_DAY });
     const archived = taskService.createTask({ title: 'Widget archived', dueDate: TOMORROW_DAY });
     const kept = taskService.createTask({ title: 'Widget kept', dueDate: TOMORROW_DAY });
-    searchService.indexTasks([gone, archived, kept]);
+    indexTasks(db, [gone, archived, kept]);
     db.delete(tasks).where(eq(tasks.id, gone.id)).run();
     db.update(tasks).set({ archivedAt: new Date() }).where(eq(tasks.id, archived.id)).run();
 
-    expect(
-      searchService.search({ query: 'widget', entityType: [] }).map(({ entity }) => entity.id),
-    ).toEqual([kept.id]);
+    expect(search(db, { query: 'widget', entityType: [] }).map(({ entity }) => entity.id)).toEqual([
+      kept.id,
+    ]);
   });
 
   it("gives a synced task's provider link, and null for a local one", () => {
     const synced = taskService.createTask({ title: 'Widget synced', dueDate: TOMORROW_DAY });
     const local = taskService.createTask({ title: 'Widget local', dueDate: TOMORROW_DAY });
-    searchService.indexTasks([synced, local]);
+    indexTasks(db, [synced, local]);
     const integrationId = db
       .insert(integrations)
       .values({
@@ -672,7 +688,7 @@ describe('SearchService — the entities found', () => {
       })
       .run();
 
-    const results = searchService.search({ query: 'widget', entityType: ['task'] });
+    const results = search(db, { query: 'widget', entityType: ['task'] });
     expect(results.find(({ entity }) => entity.id === synced.id)).toMatchObject({
       entity: { external: { provider: Provider.LINEAR, state: LinkState.SYNCED, key: 'ENG-124' } },
     });
@@ -688,14 +704,15 @@ describe('SearchService — the entities found', () => {
       dueDate: TOMORROW_DAY,
     });
     const inTitle = projectService.createProject({ title: 'Widget', dueDate: TOMORROW_DAY });
-    searchService.indexTask(inBody);
-    searchService.indexProject(inTitle);
+    indexTask(db, inBody);
+    indexProject(db, inTitle);
 
     // the title weighs ten times the body (bm25 in search)
-    expect(
-      searchService.search({ query: 'widget', entityType: [] }).map(({ entity }) => entity.id),
-    ).toEqual([inTitle.id, inBody.id]);
-    expect(searchService.search({ query: 'widget', entityType: [], limit: 1 })).toMatchObject([
+    expect(search(db, { query: 'widget', entityType: [] }).map(({ entity }) => entity.id)).toEqual([
+      inTitle.id,
+      inBody.id,
+    ]);
+    expect(search(db, { query: 'widget', entityType: [], limit: 1 })).toMatchObject([
       { entityType: 'project', entity: { id: inTitle.id } },
     ]);
   });
@@ -704,10 +721,10 @@ describe('SearchService — the entities found', () => {
     const created = Array.from({ length: 600 }, (_, i) =>
       taskService.createTask({ title: `Widget ${i}`, dueDate: TOMORROW_DAY }),
     );
-    searchService.indexTasks(created);
+    indexTasks(db, created);
     taskService.updateStatus(created[599].id, TaskStatus.COMPLETED);
 
-    const results = searchService.search({ query: 'widget', entityType: ['task'] });
+    const results = search(db, { query: 'widget', entityType: ['task'] });
     expect(results).toHaveLength(600);
     expect(results.find(({ entity }) => entity.id === created[599].id)).toMatchObject({
       entity: { status: TaskStatus.COMPLETED },
@@ -715,12 +732,11 @@ describe('SearchService — the entities found', () => {
   });
 });
 
-describe('SearchService — what a picker leaves out', () => {
+describe('search — what a picker leaves out', () => {
   const START = new Date('2026-06-02T14:00:00.000Z');
   const week = (n: number) => new Date(START.getTime() + n * 7 * 86_400_000);
   const find = (options: { exclude?: SearchExclude; limit?: number } = {}) =>
-    searchService
-      .search({ query: 'sync', entityType: [], ...options })
+    search(db, { query: 'sync', entityType: [], ...options })
       .map(({ entity }) => entity.id)
       .sort();
 
@@ -732,12 +748,12 @@ describe('SearchService — what a picker leaves out', () => {
       timeZone: 'UTC',
       recurrenceRule,
     });
-    searchService.indexEvent(made);
+    indexEvent(db, made);
     return made;
   };
   const task = (options: Parameters<TaskService['createTask']>[0]) => {
     const made = taskService.createTask(options);
-    searchService.indexTask(made);
+    indexTask(db, made);
     return made;
   };
 
@@ -750,7 +766,7 @@ describe('SearchService — what a picker leaves out', () => {
     const [taken, open] = [1, 2].map((n) => {
       const ref = { seriesId: series.id, originalStartAt: week(n) };
       const row = eventService.updateOccurrence(ref, 'this', { title: `sync renamed ${n}` });
-      searchService.indexEvent(row);
+      indexEvent(db, row);
       return row;
     });
     await noteService.createNote({ linkedTaskId: noted.id });
@@ -778,7 +794,7 @@ describe('SearchService — what a picker leaves out', () => {
     });
     const plain = task({ title: 'sync plain task' });
     const taskNote = await noteService.createNote({ title: 'sync task', linkedTaskId: plain.id });
-    for (const note of [plainNote, eventNote, taskNote]) await searchService.indexNote(note);
+    for (const note of [plainNote, eventNote, taskNote]) await indexNoteFiles(scope, [note.id]);
     const fromNote = task({ title: 'sync from note', linkedNoteId: plainNote.id });
     const fromEvent = task({ title: 'sync from event', linkedEventId: oneOff.id });
 
@@ -807,7 +823,7 @@ describe('SearchService — what a picker leaves out', () => {
   });
 });
 
-describe('SearchService — the meetings of a series', () => {
+describe('search — the meetings of a series', () => {
   // Tuesdays at 14:00 UTC, from 2 June 2026
   const START = new Date('2026-06-02T14:00:00.000Z');
   const HOUR = 3_600_000;
@@ -816,9 +832,6 @@ describe('SearchService — the meetings of a series', () => {
   // searched on the 23rd: from the week before it to four weeks after, weeks 2 (the 16th) to 6
   // (14 July)
   const NOW = new Date('2026-06-23T12:00:00.000Z');
-  beforeEach(() => {
-    searchService = new SearchService(db, workspacePath, () => NOW);
-  });
   const meeting = (n: number, startAt = week(n)) => ({ originalStart: week(n), startAt });
 
   const weekly = (
@@ -832,7 +845,7 @@ describe('SearchService — the meetings of a series', () => {
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
       ...fields,
     });
-    searchService.indexEvent(made);
+    indexEvent(db, made);
     return made;
   };
   const edit = (seriesId: EventId, n: number, updates: { title?: string; startAt?: Date }) => {
@@ -841,7 +854,7 @@ describe('SearchService — the meetings of a series', () => {
       'this',
       updates.startAt ? { ...updates, endAt: new Date(updates.startAt.getTime() + HOUR) } : updates,
     );
-    searchService.indexEvent(row);
+    indexEvent(db, row);
     return row;
   };
   const noteOn = (linkedEventId: EventId, n: number) =>
@@ -878,7 +891,8 @@ describe('SearchService — the meetings of a series', () => {
       .run();
   };
   const find = (options: { exclude?: SearchExclude; limit?: number } = {}) =>
-    searchService.search({
+    search(db, {
+      now: NOW,
       query: 'sync',
       entityType: ['event'],
       withMeetings: true,
@@ -892,7 +906,11 @@ describe('SearchService — the meetings of a series', () => {
     expect(found.meetings).toEqual([2, 3, 4, 5, 6].map((n) => meeting(n)));
     expect(found.excludedMeetings).toBeUndefined();
 
-    const [plain] = searchService.search({ query: 'sync', entityType: [] });
+    const [plain] = search(db, {
+      now: NOW,
+      query: 'sync',
+      entityType: [],
+    });
     expect(plain).not.toHaveProperty('meetings');
   });
 
@@ -950,7 +968,7 @@ describe('SearchService — the meetings of a series', () => {
     weekly({ recurrenceRule: 'RRULE:FREQ=DAILY' });
     eventService.createEvent({ title: 'other', startAt: START, endAt: START });
     expect(find({ limit: 2 })).toHaveLength(2);
-    expect(searchService.counts('sync').event).toBe(2);
+    expect(searchCounts(db, 'sync').event).toBe(2);
   });
 
   it('drops the meetings with a note, not counting one in the trash', async () => {
@@ -989,51 +1007,50 @@ describe('SearchService — the meetings of a series', () => {
   });
 });
 
-describe('SearchService — counts', () => {
+describe('search — counts', () => {
   it('counts every match of each type, past any limit search would apply', async () => {
     const created = Array.from({ length: 250 }, (_, i) =>
       taskService.createTask({ title: `Widget ${i}`, dueDate: TOMORROW_DAY }),
     );
-    searchService.indexTasks(created);
-    searchService.indexProject(
-      projectService.createProject({ title: 'Widget', dueDate: TOMORROW_DAY }),
-    );
+    indexTasks(db, created);
+    indexProject(db, projectService.createProject({ title: 'Widget', dueDate: TOMORROW_DAY }));
     const note = await noteService.createNote({ title: 'Widget notes' });
-    searchService.indexNoteContent(note, 'about the widget');
-    searchService.indexTask(taskService.createTask({ title: 'Other', dueDate: TOMORROW_DAY }));
+    indexNoteContent(db, note, 'about the widget');
+    indexTask(db, taskService.createTask({ title: 'Other', dueDate: TOMORROW_DAY }));
 
-    expect(searchService.counts('widget')).toEqual({ task: 250, note: 1, project: 1, event: 0 });
+    expect(searchCounts(db, 'widget')).toEqual({ task: 250, note: 1, project: 1, event: 0 });
   });
 
   it('agrees with what search returns with no limit', () => {
-    searchService.indexTask(taskService.createTask({ title: 'Widget a', dueDate: TOMORROW_DAY }));
-    searchService.indexEvent(
+    indexTask(db, taskService.createTask({ title: 'Widget a', dueDate: TOMORROW_DAY }));
+    indexEvent(
+      db,
       eventService.createEvent({ title: 'Widget b', startAt: TOMORROW, endAt: TOMORROW }),
     );
-    const results = searchService.search({ query: 'wid', entityType: [] });
-    const counts = searchService.counts('wid');
+    const results = search(db, { query: 'wid', entityType: [] });
+    const counts = searchCounts(db, 'wid');
     expect(counts.task + counts.event).toBe(results.length);
     expect(counts).toMatchObject({ task: 1, event: 1 });
   });
 
   it('counts nothing for a blank query or one with no matches', () => {
-    searchService.indexTask(taskService.createTask({ title: 'Widget', dueDate: TOMORROW_DAY }));
+    indexTask(db, taskService.createTask({ title: 'Widget', dueDate: TOMORROW_DAY }));
     const none = { task: 0, note: 0, project: 0, event: 0 };
-    expect(searchService.counts('   ')).toEqual(none);
-    expect(searchService.counts('nonexistentterm')).toEqual(none);
+    expect(searchCounts(db, '   ')).toEqual(none);
+    expect(searchCounts(db, 'nonexistentterm')).toEqual(none);
   });
 });
 
-describe('SearchService — search highlighting', () => {
+describe('search — search highlighting', () => {
   it('highlights the matched term found in the body', async () => {
     const task = taskService.createTask({
       title: 'Task with a description',
       description: 'This paragraph mentions gadget somewhere in the middle of it.',
       dueDate: TOMORROW_DAY,
     });
-    searchService.indexTask(task);
+    indexTask(db, task);
 
-    const results = searchService.search({ query: 'gadget', entityType: ['task'] });
+    const results = search(db, { query: 'gadget', entityType: ['task'] });
     expect(results).toHaveLength(1);
     expect(results[0].body).toContain('<b>gadget</b>');
   });
@@ -1043,9 +1060,9 @@ describe('SearchService — search highlighting', () => {
       title: 'Investigate the gadget recall',
       dueDate: TOMORROW_DAY,
     });
-    searchService.indexTask(task);
+    indexTask(db, task);
 
-    const results = searchService.search({ query: 'gadget', entityType: ['task'] });
+    const results = search(db, { query: 'gadget', entityType: ['task'] });
     expect(results).toHaveLength(1);
     expect(results[0].title).toBe('Investigate the <b>gadget</b> recall');
   });
@@ -1055,9 +1072,9 @@ describe('SearchService — search highlighting', () => {
       title: 'Widget planning for the widget launch',
       dueDate: TOMORROW_DAY,
     });
-    searchService.indexProject(project);
+    indexProject(db, project);
 
-    const results = searchService.search({ query: 'widget', entityType: ['project'] });
+    const results = search(db, { query: 'widget', entityType: ['project'] });
     expect(results).toHaveLength(1);
     expect(results[0].title).toBe('<b>Widget</b> planning for the <b>widget</b> launch');
   });
@@ -1068,19 +1085,19 @@ describe('SearchService — search highlighting', () => {
       startAt: TOMORROW,
       endAt: TOMORROW,
     });
-    searchService.indexEvent(event);
+    indexEvent(db, event);
 
     // 'Widg' is short enough to be treated as a prefix query (see toFtsQuery)
-    const results = searchService.search({ query: 'Widg', entityType: ['event'] });
+    const results = search(db, { query: 'Widg', entityType: ['event'] });
     expect(results).toHaveLength(1);
     expect(results[0].title).toBe('<b>Widget</b> kickoff meeting');
   });
 
   it('highlights the matched term in the title for a note', async () => {
     const note = await noteService.createNote({ title: 'Casserole recipe notes' });
-    await searchService.indexNote(note);
+    await indexNoteFiles(scope, [note.id]);
 
-    const results = searchService.search({ query: 'casserole', entityType: ['note'] });
+    const results = search(db, { query: 'casserole', entityType: ['note'] });
     expect(results).toHaveLength(1);
     expect(results[0].title).toBe('<b>Casserole</b> recipe notes');
   });
@@ -1095,9 +1112,9 @@ describe('SearchService — search highlighting', () => {
       description,
       dueDate: TOMORROW_DAY,
     });
-    searchService.indexProject(project);
+    indexProject(db, project);
 
-    const results = searchService.search({ query: 'gizmo', entityType: ['project'] });
+    const results = search(db, { query: 'gizmo', entityType: ['project'] });
     expect(results).toHaveLength(1);
     expect(results[0].body).toContain('<b>gizmo</b>');
     expect(results[0].body).toContain('…');
@@ -1110,20 +1127,20 @@ describe('SearchService — search highlighting', () => {
       note.id,
       '# Heading\n\nSome **bold** casserole instructions.',
     );
-    await searchService.indexNote(updated);
+    await indexNoteFiles(scope, [updated.id]);
 
-    const results = searchService.search({ query: 'casserole', entityType: ['note'] });
+    const results = search(db, { query: 'casserole', entityType: ['note'] });
     expect(results).toHaveLength(1);
     expect(results[0].body).toContain('<b>casserole</b>');
   });
 });
 
-describe('SearchService — special characters', () => {
+describe('search — special characters', () => {
   it('finds and highlights a title containing "++" (e.g. C++)', async () => {
     const task = taskService.createTask({ title: 'Learn C++ properly', dueDate: TOMORROW_DAY });
-    searchService.indexTask(task);
+    indexTask(db, task);
 
-    const results = searchService.search({ query: 'C++', entityType: ['task'] });
+    const results = search(db, { query: 'C++', entityType: ['task'] });
     expect(results).toHaveLength(1);
     expect(results[0].title).toBe('Learn <b>C++</b> properly');
   });
@@ -1133,9 +1150,9 @@ describe('SearchService — special characters', () => {
       title: 'C# style guide',
       dueDate: TOMORROW_DAY,
     });
-    searchService.indexProject(project);
+    indexProject(db, project);
 
-    const results = searchService.search({ query: 'C#', entityType: ['project'] });
+    const results = search(db, { query: 'C#', entityType: ['project'] });
     expect(results).toHaveLength(1);
     expect(results[0].title).toBe('<b>C#</b> style guide');
   });
@@ -1146,9 +1163,9 @@ describe('SearchService — special characters', () => {
       description: 'Rename snake_case to camelCase throughout the module.',
       dueDate: TOMORROW_DAY,
     });
-    searchService.indexTask(task);
+    indexTask(db, task);
 
-    const results = searchService.search({ query: 'snake_case', entityType: ['task'] });
+    const results = search(db, { query: 'snake_case', entityType: ['task'] });
     expect(results).toHaveLength(1);
     expect(results[0].body).toContain('<b>snake_case</b>');
   });
@@ -1156,9 +1173,9 @@ describe('SearchService — special characters', () => {
   it('does not conflate two different symbol-suffixed terms (C++ vs C#)', async () => {
     const cpp = taskService.createTask({ title: 'Learn C++', dueDate: TOMORROW_DAY });
     const csharp = taskService.createTask({ title: 'Learn C#', dueDate: TOMORROW_DAY });
-    searchService.indexTasks([cpp, csharp]);
+    indexTasks(db, [cpp, csharp]);
 
-    const results = searchService.search({ query: 'C++', entityType: ['task'] });
+    const results = search(db, { query: 'C++', entityType: ['task'] });
     expect(results).toHaveLength(1);
     expect(results[0].entity.id).toBe(cpp.id);
   });

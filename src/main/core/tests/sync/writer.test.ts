@@ -8,10 +8,10 @@ import { ExternalSourceId, generateId, ProjectId, TaskId } from '@common/ids';
 import { integrations, externalSources, externalLinks } from '@main/db/schema/integrations';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { projects as projectsTable } from '@main/db/schema/projects';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 import { SyncWriter } from '../../sync/writer';
 import { TaskPageItems } from '../../sync/types';
-import { SearchService } from '../../search/service';
+import { indexTasks, rebuildSearch, search } from '../../search';
 import { TaskService } from '../../tasks/service';
 import { ProjectService } from '../../projects/service';
 import { NoteService } from '../../notes/service';
@@ -28,12 +28,17 @@ import { ExternalProject, ExternalTask } from '../../integrations/types';
 import { NotFoundError } from '../../shared/errors';
 import { parseDateString } from '@common/dates';
 
+// as it is, but a test can make one call fail
+vi.mock('../../search', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../search')>();
+  return { ...actual, indexTasks: vi.fn(actual.indexTasks) };
+});
+
 const CREATED = new Date('2026-01-15T09:00:00Z');
 const V1 = new Date('2026-10-01T12:00:00Z');
 const V2 = new Date('2026-10-02T12:00:00Z');
 
 let db: BetterSQLite3Database;
-let search: SearchService;
 let writer: SyncWriter;
 let tasks: TaskService;
 let projects: ProjectService;
@@ -147,7 +152,7 @@ function count(table: typeof tasksTable | typeof projectsTable | typeof external
 }
 
 function searchIds(query: string): string[] {
-  return search.search({ query, entityType: [] }).map((result) => result.entity.id);
+  return search(db, { query, entityType: [] }).map((result) => result.entity.id);
 }
 
 // the index's entries for synced rows, as rebuilding must reproduce them; notes are left out, since
@@ -161,8 +166,7 @@ function syncedEntries() {
 beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-sync-writer-'));
-  search = new SearchService(db, workspacePath);
-  writer = new SyncWriter(db, search);
+  writer = new SyncWriter(db);
   tasks = new TaskService(db);
   projects = new ProjectService(db, new TaskService(db));
   notes = new NoteService(db, workspacePath);
@@ -781,7 +785,9 @@ describe('SyncWriter — search rebuild', () => {
     const synced = syncedEntries();
     expect(synced).toHaveLength(4);
 
-    return search.rebuild().then(() => expect(syncedEntries()).toEqual(synced));
+    return rebuildSearch(testScope(db, path.join(workspacePath, 'notes'))).then(() =>
+      expect(syncedEntries()).toEqual(synced),
+    );
   });
 });
 
@@ -976,7 +982,7 @@ describe('SyncWriter — transactions', () => {
     writer.applyTaskPage(sourceId, page({ tasks: [item] }));
     const proj = project({ title: 'Unlucky' });
     // projects and their index entries are written before the tasks fail
-    vi.spyOn(search, 'indexTasks').mockImplementationOnce(() => {
+    vi.mocked(indexTasks).mockImplementationOnce(() => {
       throw new Error('boom');
     });
 

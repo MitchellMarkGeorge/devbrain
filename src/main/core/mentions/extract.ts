@@ -21,7 +21,7 @@ marked.use({ extensions: [extension] });
 /**
  * A `devbrain://` link as written: the item it names, and for an event link with a third segment,
  * the original start of the occurrence it names (null for none). Not yet normalized: a link may
- * name an override by its own id (MentionService normalizes it).
+ * name an override by its own id (normalizeMention, rows.ts).
  */
 export interface MentionLink {
   targetId: MentionTargetId;

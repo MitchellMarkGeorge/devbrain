@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { generateId, ProjectId, EventId, TaskId } from '@common/ids';
+import { generateId, NoteId, ProjectId, EventId, TaskId } from '@common/ids';
 import { NoteChange, NoteService } from '../../notes/service';
 import { ArchiveService } from '../../archive/service';
 import { ProjectService } from '../../projects/service';
@@ -14,7 +14,7 @@ import { TaskService } from '../../tasks/service';
 import { type Note, ProjectStatus, TaskStatus } from '@common/types';
 import { AlreadyArchivedError, NotArchivedError, NotFoundError } from '../../shared/errors';
 import { fileExists } from '../../local/utils';
-import { MalformedNoteFileError, readNoteFile } from '../../local/notes';
+import { hashNoteContent, MalformedNoteFileError, readNoteFile } from '../../local/notes';
 import { notes as notesTable } from '@main/db/schema/notes';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { projects as projectsTable } from '@main/db/schema/projects';
@@ -652,6 +652,26 @@ describe('NoteService — updateNoteContent', () => {
 
     const fileData = await readNoteFile(notesFilePath(workspacePath, note.id));
     expect(fileData.title).toBe('Keep me');
+  });
+
+  it('stores a hash of the content with each write of it, and with no other write', async () => {
+    const hashOf = (id: NoteId) =>
+      db
+        .select({ hash: notesTable.contentHash })
+        .from(notesTable)
+        .where(eq(notesTable.id, id))
+        .get()!.hash;
+    const note = await notesService.createNote({ title: 'Minutes', content: 'first' });
+    expect(hashOf(note.id)).toBe(hashNoteContent('first'));
+
+    notesService.updateNote(note.id, { title: 'Agenda' });
+    archive.archiveNote(note.id);
+    archive.restoreNote(note.id);
+    expect(hashOf(note.id)).toBe(hashNoteContent('first'));
+
+    await notesService.updateNoteContent(note.id, 'second');
+    expect(hashOf(note.id)).toBe(hashNoteContent('second'));
+    expect(hashNoteContent('second')).not.toBe(hashNoteContent('first'));
   });
 
   it('derives a plain-text preview from markdown content', async () => {

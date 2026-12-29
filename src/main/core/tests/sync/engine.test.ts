@@ -18,7 +18,6 @@ import { SyncEngine } from '../../sync/engine';
 import { SyncWriter } from '../../sync/writer';
 import { SyncMode, SyncProgress, SyncRunOutcome, SyncSkipReason } from '../../sync/types';
 import { CLOSED_ISSUE_WINDOW_MS, CURSOR_OVERLAP_MS } from '../../sync/constants';
-import { SearchService } from '../../search/service';
 import { CredentialStore } from '../../integrations/credential-store';
 import type { TokenRefresher } from '../../integrations/credentials';
 import { IntegrationChange, IntegrationService } from '../../integrations/service';
@@ -131,7 +130,7 @@ async function setup(registryProvider: Provider, apiKey = FAKE_API_KEY, maxPages
     providers: fakeRegistry(registryProvider),
     now: () => clock,
   });
-  writer = new SyncWriter(db, new SearchService(db, workspacePath));
+  writer = new SyncWriter(db);
   syncState = new SyncStateManager(db);
   logger = { info: vi.fn<LogFn>(), warn: vi.fn<LogFn>(), error: vi.fn<LogFn>() };
   clock = NOW;

@@ -60,7 +60,6 @@ import { SyncEngine } from '../../sync/engine';
 import { SyncWriter } from '../../sync/writer';
 import { SyncMode, SyncRunOutcome, SyncSkipReason } from '../../sync/types';
 import { EVENT_HISTORY_WINDOW_MS } from '../../sync/constants';
-import { SearchService } from '../../search/service';
 import { EventService } from '../../events/service';
 import { NoteService } from '../../notes/service';
 import { CredentialStore } from '../../integrations/credential-store';
@@ -140,8 +139,7 @@ async function setup() {
   });
   const providers: ProviderRegistry = new Map<ProviderId, Provider>([[provider.id, provider]]);
   const credentials = new CredentialStore(db, { cipher: new FakeCipher() });
-  const search = new SearchService(db, workspacePath);
-  writer = new SyncWriter(db, search, now);
+  writer = new SyncWriter(db, now);
   service = new IntegrationService(db, { credentials, providers, oauth });
   engineOptions = {
     integrations: service,

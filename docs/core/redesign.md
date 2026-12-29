@@ -443,7 +443,12 @@ editor is read. It is what [workspaces used in place](../follow-ups.md) would st
   missing, not deleted: a folder that a sync tool has not finished copying must not empty the
   workspace.
 - **The watcher's own writes.** A save's write reaches the watcher too. The hash makes that
-  reconcile do nothing, which is why the row stores it.
+  reconcile do nothing, which is why the row stores it. The column exists: `notes.contentHash`
+  (`hashNoteContent`, `core/local/notes.ts`), of the content alone, set by every write of a note's
+  content (a create, an import, a save) and null for a note not written since it was added. An
+  index write that reads note files compares it before and after, to leave a note saved meanwhile
+  to its save (`core/shared/note-files.ts`). The reconciler has the title to compare too, and
+  should expect a file read back to differ in its line endings (CRLF is read as LF).
 - **A file changed on disk while its note is open in the editor.** A product decision, not made
   here.
 
@@ -540,13 +545,14 @@ Each step leaves the app working and changes no behaviour, but the last two.
 2. **The other areas**, one a pull request: time blocks, recents, projects, tasks, events, search,
    mentions, transfer, archive. As each goes, its listeners in `Workspace` become index calls in
    its commands, and its `onChange` becomes `ws.changes`. **Done:** recents, favorites
-   (`setTaskFavorite` and its like, one a type until the spine), time blocks.
+   (`setTaskFavorite` and its like, one a type until the spine), time blocks, search and mentions
+   (`Workspace`'s listeners call their functions for the services left, until each area's commands
+   do; `SyncWriter` calls search's on its transaction).
 3. **Jobs**, then note saves, index rebuilds and the history fetch onto it, and `Workspace.close()`
-   onto `jobs.shutdown()`. **Done so far:** `Jobs` (`core/shared/jobs.ts`), on the scope; the index
-   builds a workspace starts with, and the notes read after a restore, are jobs; `close()` calls
-   `jobs.shutdown()` last before SQLite. **Left:** note saves, with the notes area; the history
-   fetch, with events; search's and mentions' own `whenIdle`, with those areas; token refreshes and
-   sync runs, at step 4. Each takes its wait out of `close()`, and `shutdown` then moves up to right
+   onto `jobs.shutdown()`. **Done so far:** `Jobs` (`core/shared/jobs.ts`), on the scope; every
+   index write that waits on note files (search's and mentions' rebuilds, the notes read after a
+   restore) is a job; `close()` calls `jobs.shutdown()` last before SQLite. **Left:** note saves,
+   with the notes area; the history fetch, with events; token refreshes and sync runs, at step 4. Each takes its wait out of `close()`, and `shutdown` then moves up to right
    after `sync.stop()`.
 4. **Integrations and sync**: the gate, the split of `IntegrationService`, credentials, the writer
    and the engine as functions, the scheduler onto the scope.

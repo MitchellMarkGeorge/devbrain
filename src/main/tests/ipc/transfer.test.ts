@@ -13,6 +13,7 @@ import { collectPages } from '@main/core/shared/pagination';
 import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 import { parseDateString } from '@common/dates';
+import { search } from '@main/core/search';
 
 // Show in Finder and the import and export routes, end to end through the transport, over a real
 // DevBrain folder, with a fake desktop standing in for Electron's shell and dialogs.
@@ -173,7 +174,9 @@ describe('importing tasks', () => {
       expect.objectContaining({ title: 'Write the launch post', priority: TaskPriority.HIGH }),
     ]);
     expect(
-      workspace.search.search({ query: 'launch', entityType: ['task'] }).map(({ title }) => title),
+      search(workspace.scope.db, { query: 'launch', entityType: ['task'] }).map(
+        ({ title }) => title,
+      ),
     ).toEqual(['Write the <b>launch</b> post']);
   });
 

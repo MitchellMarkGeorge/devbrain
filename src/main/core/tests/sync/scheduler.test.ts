@@ -20,7 +20,6 @@ import {
   MIN_TRIGGER_GAP_MS,
   RECONCILE_INTERVAL_MS,
 } from '../../sync/constants';
-import { SearchService } from '../../search/service';
 import { CredentialStore } from '../../integrations/credential-store';
 import { IntegrationService } from '../../integrations/service';
 import { Provider } from '../../integrations/providers/provider';
@@ -838,7 +837,7 @@ describe('SyncScheduler — stop with the real engine', () => {
     const realEngine = new SyncEngine(db, {
       integrations: service,
       syncState,
-      writer: new SyncWriter(db, new SearchService(db, workspacePath)),
+      writer: new SyncWriter(db),
       logger: quietLogger(),
     });
     scheduler = new SyncScheduler({

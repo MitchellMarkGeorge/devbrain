@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { search, searchCounts } from '@main/core/search';
 import { MAX_PAGE_LIMIT } from '@main/core/shared/pagination';
 import {
   SEARCH_LINK_SOURCES,
@@ -40,9 +41,9 @@ export const searchRouter = t.router({
         withMeetings: z.boolean().optional(),
       }),
     )
-    .query(({ ctx, input }): SearchResult[] => ctx.workspace.search.search(input)),
+    .query(({ ctx, input }): SearchResult[] => search(ctx.ws.db, input)),
   // How many entries match, of each type, with no limit: ⌘K's type filter counts.
   counts: wsProcedure
     .input(z.object({ query: z.string() }))
-    .query(({ ctx, input }): SearchCounts => ctx.workspace.search.counts(input.query)),
+    .query(({ ctx, input }): SearchCounts => searchCounts(ctx.ws.db, input.query)),
 });

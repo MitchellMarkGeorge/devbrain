@@ -322,7 +322,7 @@ first open in `perf:app` takes 77–124 ms. Why is not known.
   for 9,008 rows.
 - **A task page** makes 13–15 calls as it opens; `mentions.list` and `tasks.get` are each read
   twice (under 2 ms together). `useTaskPills` running several times adds no calls: the reads share
-  a cache entry. `MentionService.count`, which runs the whole `list`, has no caller.
+  a cache entry. `countMentions`, which runs the whole `listMentions`, has no caller.
 - **Main's synchronous file reads** are the workspace registry and manifests (a few hundred bytes
   each), read on `workspaces.list` and `workspaces.get`, not on a page's reads.
 - **Sync writes a page in one transaction** (`SyncWriter.applyTaskPage`, `applyEventPage`); read

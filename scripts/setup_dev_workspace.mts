@@ -1529,11 +1529,6 @@ async function main() {
     const allNotes = [...eventFollowups.notes, ...freeformNotes, ...taskNotes];
     const allTasks = [...topLevelTasks, ...subtasks];
 
-    // the services index each row for search and mentions as it is made (Workspace's change
-    // listeners)
-    await workspace.search.whenIdle();
-    await workspace.mentions.whenIdle();
-
     let extras: Awaited<ReturnType<typeof seedLargeExtras>> | null = null;
     if (LARGE) {
       console.log('Creating a long note, favorites, recents and the Trash...');

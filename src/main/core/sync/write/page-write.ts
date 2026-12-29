@@ -1,7 +1,6 @@
 import { ExternalLinkId, ExternalSourceId } from '@common/ids';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
 import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
-import { SearchService } from '../../search/service';
 import { LinkState, Provider, SyncEntityType } from '@common/types';
 import { ExternalEvent, ExternalProject, ExternalTask } from '../../integrations/types';
 import type { Db } from '../../shared/db';
@@ -34,7 +33,6 @@ export class PageWrite {
 
   constructor(
     readonly tx: Db,
-    readonly search: SearchService,
     readonly sourceId: ExternalSourceId,
     // written to every link the call writes or touches, as lastSyncedAt
     readonly now: Date,

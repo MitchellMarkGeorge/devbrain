@@ -3,7 +3,6 @@ import { externalLinks } from '@main/db/schema/integrations';
 import { tasks } from '@main/db/schema/tasks';
 import { and, eq, inArray } from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
-import { SearchService } from '../search/service';
 import { LinkState } from '@common/types';
 import { ExternalCalendar } from '../integrations/types';
 import {
@@ -48,7 +47,6 @@ import { storeCalendars, deselectedCalendarsInUse, removeCalendar } from './writ
 export class SyncWriter {
   constructor(
     private readonly db: BetterSQLite3Database,
-    private readonly search: SearchService,
     // the time written to links; injected in tests, so it can match the syncers' clock
     private readonly now: () => Date = () => new Date(),
   ) {}
@@ -66,7 +64,7 @@ export class SyncWriter {
     { last = false }: { last?: boolean } = {},
   ): SyncSummary {
     return this.db.transaction((tx) => {
-      const write = new PageWrite(tx, this.search, sourceId, this.now());
+      const write = new PageWrite(tx, sourceId, this.now());
       const kept = page.tasks.filter(keepsTask);
       upsertProjects(write, page.projects, kept);
       upsertTasks(write, kept);
@@ -95,7 +93,7 @@ export class SyncWriter {
     { settleBefore }: { settleBefore: Date },
   ): SyncSummary {
     return this.db.transaction((tx) => {
-      const write = new PageWrite(tx, this.search, sourceId, this.now());
+      const write = new PageWrite(tx, sourceId, this.now());
       // 1.
       const kept = items.tasks.filter(keepsTask);
       upsertProjects(write, items.projects, kept);
@@ -174,7 +172,7 @@ export class SyncWriter {
         .map((task) => task.id);
 
       // 3.
-      const write = new PageWrite(tx, this.search, sourceId, this.now());
+      const write = new PageWrite(tx, sourceId, this.now());
       upsertProjects(write, items.projects, items.tasks);
       upsertTasks(write, items.tasks);
       return { ...write.finish(), reattached, promoted };
@@ -209,7 +207,7 @@ export class SyncWriter {
     const pass = page.fullPass;
     const time = pass && now < pass.startedAt ? pass.startedAt : now;
     return this.db.transaction((tx) => {
-      const write = new PageWrite(tx, this.search, sourceId, time);
+      const write = new PageWrite(tx, sourceId, time);
       // 1.
       upsertEvents(
         write,
@@ -242,7 +240,7 @@ export class SyncWriter {
    */
   applyCalendarList(sourceId: ExternalSourceId, listed: ExternalCalendar[]): SyncSummary {
     return this.db.transaction((tx) => {
-      const write = new PageWrite(tx, this.search, sourceId, this.now());
+      const write = new PageWrite(tx, sourceId, this.now());
       storeCalendars(write, listed);
       return write.finish();
     });
@@ -257,7 +255,7 @@ export class SyncWriter {
    */
   removeDeselectedCalendars(sourceId: ExternalSourceId): SyncSummary {
     return this.db.transaction((tx) => {
-      const write = new PageWrite(tx, this.search, sourceId, this.now());
+      const write = new PageWrite(tx, sourceId, this.now());
       for (const calendar of deselectedCalendarsInUse(write)) removeCalendar(write, calendar.id);
       return write.finish();
     });
@@ -270,7 +268,7 @@ export class SyncWriter {
    */
   removeCalendarEvents(sourceId: ExternalSourceId, calendarId: CalendarId): SyncSummary {
     return this.db.transaction((tx) => {
-      const write = new PageWrite(tx, this.search, sourceId, this.now());
+      const write = new PageWrite(tx, sourceId, this.now());
       removeCalendar(write, calendarId);
       return write.finish();
     });
@@ -279,7 +277,7 @@ export class SyncWriter {
   /** archives the synced tasks behind these ids and marks their links `removed` */
   removeTasks(sourceId: ExternalSourceId, externalIds: string[]): SyncSummary {
     return this.db.transaction((tx) => {
-      const write = new PageWrite(tx, this.search, sourceId, this.now());
+      const write = new PageWrite(tx, sourceId, this.now());
       removeTasks(write, externalIds);
       return write.finish();
     });

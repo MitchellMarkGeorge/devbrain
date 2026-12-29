@@ -379,6 +379,13 @@
       "when": 1796679891911,
       "tag": "0053_constrain_all_day_event_times",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "6",
+      "when": 1798578053630,
+      "tag": "0054_add_note_content_hash",
+      "breakpoints": true
     }
   ]
 }
