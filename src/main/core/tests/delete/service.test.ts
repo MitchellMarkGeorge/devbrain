@@ -10,12 +10,12 @@ import { externalLinks, externalSources, integrations } from '@main/db/schema/in
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { projects as projectsTable } from '@main/db/schema/projects';
 import { notes as notesTable } from '@main/db/schema/notes';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 import { ArchiveChange, ArchiveService } from '../../archive/service';
 import { FavoritesService } from '../../favorites/service';
 import { NoteChange, NoteService } from '../../notes/service';
 import { ProjectChange, ProjectService } from '../../projects/service';
-import { RecentsService } from '../../recents/service';
+import { listRecents, recordView } from '../../recents';
 import { SearchService } from '../../search/service';
 import { SyncWriter } from '../../sync/writer';
 import { TaskPageItems } from '../../sync/types';
@@ -49,7 +49,6 @@ let projects: ProjectService;
 let notes: NoteService;
 let archive: ArchiveService;
 let favorites: FavoritesService;
-let recents: RecentsService;
 let writer: SyncWriter;
 let sourceId: ExternalSourceId;
 let itemCount = 0;
@@ -63,7 +62,6 @@ beforeEach(async () => {
   notes = new NoteService(db, workspacePath);
   archive = new ArchiveService(db);
   favorites = new FavoritesService(db);
-  recents = new RecentsService(db);
   writer = new SyncWriter(db, new SearchService(db, workspacePath));
   const integrationId = db
     .insert(integrations)
@@ -289,14 +287,14 @@ describe('TaskService.deleteTask', () => {
     const kept = tasks.createTask({ title: 'Kept', dueDate: TOMORROW });
     favorites.favoriteTask(task.id);
     favorites.favoriteTask(kept.id);
-    recents.recordView(task.id);
-    recents.recordView(kept.id);
+    recordView(testScope(db), task.id);
+    recordView(testScope(db), kept.id);
     archive.archiveTask(task.id);
 
     tasks.deleteTask(task.id);
 
     expect(favorites.listFavorites().items.map((item) => item.entity.id)).toEqual([kept.id]);
-    expect(recents.listRecents().items.map((item) => item.entity.id)).toEqual([kept.id]);
+    expect(listRecents(db).items.map((item) => item.entity.id)).toEqual([kept.id]);
   });
 
   it('throws NotFoundError for an unknown task, and for one already deleted', () => {
@@ -483,13 +481,13 @@ describe('ProjectService.deleteProject', () => {
   it('takes the project out of favorites and recents', () => {
     const proj = projects.createProject({ title: 'Launch', dueDate: TOMORROW });
     favorites.favoriteProject(proj.id);
-    recents.recordView(proj.id);
+    recordView(testScope(db), proj.id);
     archive.archiveProject(proj.id);
 
     projects.deleteProject(proj.id);
 
     expect(favorites.listFavorites().items).toEqual([]);
-    expect(recents.listRecents().items).toEqual([]);
+    expect(listRecents(db).items).toEqual([]);
   });
 
   it('refuses a synced project, which is never in the trash', () => {
@@ -622,13 +620,13 @@ describe('NoteService.deleteNote', () => {
   it('takes the note out of favorites and recents', async () => {
     const note = await notes.createNote({ title: 'Spec' });
     favorites.favoriteNote(note.id);
-    recents.recordView(note.id);
+    recordView(testScope(db), note.id);
     archive.archiveNote(note.id);
 
     await notes.deleteNote(note.id);
 
     expect(favorites.listFavorites().items).toEqual([]);
-    expect(recents.listRecents().items).toEqual([]);
+    expect(listRecents(db).items).toEqual([]);
   });
 
   it('throws NotFoundError for an unknown note, and for one already deleted', async () => {

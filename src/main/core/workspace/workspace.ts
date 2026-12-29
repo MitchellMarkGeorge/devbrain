@@ -4,7 +4,6 @@ import { ArchiveChange, ArchiveService } from '../archive/service';
 import { EventService } from '../events/service';
 import { EventFetcher } from '../events/fetcher';
 import { FavoritesService } from '../favorites/service';
-import { RecentsService } from '../recents/service';
 import { NoteService } from '../notes/service';
 import { ProjectService } from '../projects/service';
 import { MentionService } from '../mentions/service';
@@ -62,14 +61,14 @@ export class Workspace {
   readonly tasks: TaskService;
   readonly projects: ProjectService;
   readonly events: EventService;
-  // What the areas written as functions work with (calendars so far): `listCalendars(scope.db)`,
-  // `setCalendarVisible(scope, …)`. Their changes come on `scope.changes`.
+  // What the areas written as functions work with (calendars and recents so far):
+  // `listCalendars(scope.db)`, `setCalendarVisible(scope, …)`. Their changes come on
+  // `scope.changes`.
   readonly scope: WorkspaceScope;
   // time scheduled for tasks on the calendar's grid; not searched, and a trashed task's are hidden
   readonly timeBlocks: TimeBlockService;
   readonly archive: ArchiveService;
   readonly favorites: FavoritesService;
-  readonly recents: RecentsService;
   readonly search: SearchService;
   // what mentions each item, kept in step with every save like search (startIndexes builds it)
   readonly mentions: MentionService;
@@ -118,7 +117,6 @@ export class Workspace {
     // emptying the trash removes the deleted notes' files through the note service
     this.archive = new ArchiveService(db, this.notes);
     this.favorites = new FavoritesService(db);
-    this.recents = new RecentsService(db);
     this.search = new SearchService(db, info.path);
     // imports create through the services, so search and the change events follow them
     this.transfer = new TransferService({

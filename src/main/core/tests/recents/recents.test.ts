@@ -7,8 +7,9 @@ import { BetterSQLite3Database, drizzle } from 'drizzle-orm/better-sqlite3';
 import { runMigrations } from '@main/db/migrate';
 import { EventId, TaskId } from '@common/ids';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
-import { createDb, MIGRATIONS_PATH } from '../utils';
-import { RecentChange, RecentsService } from '../../recents/service';
+import { createDb, MIGRATIONS_PATH, testScope } from '../utils';
+import type { Change } from '../../scope';
+import { listRecents, recordView } from '../../recents';
 import { ArchiveService } from '../../archive/service';
 import { EventService } from '../../events/service';
 import { FavoritesService } from '../../favorites/service';
@@ -31,7 +32,7 @@ const TOMORROW = new Date(Date.now() + 24 * 60 * 60 * 1000);
 const TOMORROW_DAY = toDateString(TOMORROW);
 
 let db: BetterSQLite3Database;
-let recents: RecentsService;
+let scope: ReturnType<typeof testScope>;
 let favorites: FavoritesService;
 let archive: ArchiveService;
 let tasks: TaskService;
@@ -45,7 +46,7 @@ beforeEach(async () => {
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-recents-'));
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
 
-  recents = new RecentsService(db);
+  scope = testScope(db);
   favorites = new FavoritesService(db);
   archive = new ArchiveService(db);
   tasks = new TaskService(db);
@@ -84,7 +85,7 @@ async function oneOfEach(suffix = '') {
   ] as const;
 }
 
-describe('RecentsService — recordView', () => {
+describe('recents — recordView', () => {
   it('stamps viewedAt on each entity type and returns the entity as its service reads it', async () => {
     const [task, project, note, event] = await oneOfEach();
     const cases = [
@@ -96,7 +97,7 @@ describe('RecentsService — recordView', () => {
     ] as const;
 
     for (const [created, read] of cases) {
-      const viewed = recents.recordView(created.id);
+      const viewed = recordView(scope, created.id);
       expect(viewed).toEqual({
         entityType: created.entityType,
         entity: read(),
@@ -112,9 +113,9 @@ describe('RecentsService — recordView', () => {
     const event = createEvent('E');
     await tick();
 
-    recents.recordView(task.id);
-    recents.recordView(note.id);
-    recents.recordView(event.id);
+    recordView(scope, task.id);
+    recordView(scope, note.id);
+    recordView(scope, event.id);
 
     expect(tasks.getById(task.id)).toMatchObject({ updatedAt: task.updatedAt, favoritedAt: null });
     expect(notesService.getById(note.id).updatedAt).toEqual(note.updatedAt);
@@ -124,22 +125,22 @@ describe('RecentsService — recordView', () => {
 
   it('stamps again on every view, moving the entity back to the top', async () => {
     const [task, project] = await oneOfEach();
-    const first = recents.recordView(task.id);
+    const first = recordView(scope, task.id);
     await tick();
-    recents.recordView(project.id);
+    recordView(scope, project.id);
     await tick();
 
-    const again = recents.recordView(task.id);
+    const again = recordView(scope, task.id);
     expect(again.viewedAt.getTime()).toBeGreaterThan(first.viewedAt.getTime());
-    expect(recents.listRecents().items.map((e) => e.entity.id)).toEqual([task.id, project.id]);
+    expect(listRecents(db).items.map((e) => e.entity.id)).toEqual([task.id, project.id]);
   });
 
   it('refuses an entity that does not exist, sending nothing', () => {
     const listener = vi.fn();
-    recents.onChange(listener);
+    scope.changes.add(listener);
 
-    expect(() => recents.recordView('tsk_missing' as TaskId)).toThrow(NotFoundError);
-    expect(() => recents.recordView('evt_missing' as EventId)).toThrow(NotFoundError);
+    expect(() => recordView(scope, 'tsk_missing' as TaskId)).toThrow(NotFoundError);
+    expect(() => recordView(scope, 'evt_missing' as EventId)).toThrow(NotFoundError);
     expect(listener).not.toHaveBeenCalled();
   });
 
@@ -147,65 +148,77 @@ describe('RecentsService — recordView', () => {
     const task = tasks.createTask({ title: 'Synced', dueDate: TOMORROW_DAY });
     link({ taskId: task.id }, LinkState.SYNCED);
 
-    expect(recents.recordView(task.id).viewedAt).toBeInstanceOf(Date);
-    expect(recents.listRecents().items.map((e) => e.entity.id)).toEqual([task.id]);
+    expect(recordView(scope, task.id).viewedAt).toBeInstanceOf(Date);
+    expect(listRecents(db).items.map((e) => e.entity.id)).toEqual([task.id]);
   });
 });
 
-describe('RecentsService — onChange', () => {
+describe('recents — changes', () => {
   it('sends each view after it is written', async () => {
     const [task, , , event] = await oneOfEach();
-    const changes: RecentChange[] = [];
-    recents.onChange((change) => changes.push(change));
+    const changes: Change[] = [];
+    scope.changes.add((change) => changes.push(change));
 
-    const viewed = recents.recordView(task.id);
-    recents.recordView(event.id);
+    const viewed = recordView(scope, task.id);
+    recordView(scope, event.id);
 
     expect(changes).toEqual([
-      { type: 'viewed', entityType: 'tasks', id: task.id, viewedAt: viewed.viewedAt },
-      { type: 'viewed', entityType: 'events', id: event.id, viewedAt: expect.any(Date) },
+      {
+        area: 'recent',
+        type: 'viewed',
+        entityType: 'tasks',
+        id: task.id,
+        viewedAt: viewed.viewedAt,
+      },
+      {
+        area: 'recent',
+        type: 'viewed',
+        entityType: 'events',
+        id: event.id,
+        viewedAt: expect.any(Date),
+      },
     ]);
   });
 
   it('a listener that throws does not fail the view', () => {
     const task = tasks.createTask({ title: 'T', dueDate: TOMORROW_DAY });
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    recents.onChange(() => {
+    scope.changes.add(() => {
       throw new Error('listener failed');
     });
 
     try {
-      expect(recents.recordView(task.id).viewedAt).toBeInstanceOf(Date);
+      expect(recordView(scope, task.id).viewedAt).toBeInstanceOf(Date);
     } finally {
       error.mockRestore();
     }
-    expect(recents.listRecents().items.map((e) => e.entity.id)).toEqual([task.id]);
+    expect(listRecents(db).items.map((e) => e.entity.id)).toEqual([task.id]);
   });
 });
 
-describe('RecentsService — listRecents', () => {
+describe('recents — listRecents', () => {
   it('returns an empty list when nothing was viewed', async () => {
     await oneOfEach();
-    expect(recents.listRecents().items).toEqual([]);
+    expect(listRecents(db).items).toEqual([]);
   });
 
   it('returns every entity type, most recently viewed first, with its summary', async () => {
     const created = await oneOfEach();
     const viewed = [];
     for (const entity of created) {
-      viewed.push(recents.recordView(entity.id));
+      viewed.push(recordView(scope, entity.id));
       await tick();
     }
 
-    expect(recents.listRecents().items).toEqual([...viewed].reverse());
+    expect(listRecents(db).items).toEqual([...viewed].reverse());
   });
 
   it('shows the current title, not the one at the time of the view', () => {
     const task = tasks.createTask({ title: 'Before', dueDate: TOMORROW_DAY });
-    recents.recordView(task.id);
+    recordView(scope, task.id);
     tasks.updateTask(task.id, { title: 'After' });
 
-    expect(recents.listRecents().items).toMatchObject([
+    expect(listRecents(db).items).toMatchObject([
       { entityType: 'tasks', entity: { id: task.id, title: 'After' } },
     ]);
   });
@@ -213,26 +226,26 @@ describe('RecentsService — listRecents', () => {
   it('leaves out archived entities until they are restored', async () => {
     const project = projects.createProject({ title: 'P', dueDate: TOMORROW_DAY });
     const task = tasks.createTask({ title: 'T', dueDate: TOMORROW_DAY, projectId: project.id });
-    recents.recordView(task.id);
+    recordView(scope, task.id);
 
     archive.archiveProject(project.id);
-    expect(recents.listRecents().items).toEqual([]);
-    expect(recents.listRecents({ entityType: 'tasks' }).items).toEqual([]);
+    expect(listRecents(db).items).toEqual([]);
+    expect(listRecents(db, { entityType: 'tasks' }).items).toEqual([]);
 
     archive.restoreProject(project.id);
-    expect(recents.listRecents().items.map((e) => e.entity.id)).toEqual([task.id]);
+    expect(listRecents(db).items.map((e) => e.entity.id)).toEqual([task.id]);
   });
 
   it('leaves out events whose provider item was removed, and deleted ones', () => {
     const kept = createEvent('Kept');
     const removed = createEvent('Removed');
     const deleted = createEvent('Deleted');
-    for (const event of [kept, removed, deleted]) recents.recordView(event.id);
+    for (const event of [kept, removed, deleted]) recordView(scope, event.id);
     link({ eventId: removed.id }, LinkState.REMOVED);
     events.deleteEvent(deleted.id);
 
-    expect(recents.listRecents().items.map((e) => e.entity.id)).toEqual([kept.id]);
-    expect(recents.listRecents({ entityType: 'events' }).items.map((e) => e.entity.id)).toEqual([
+    expect(listRecents(db).items.map((e) => e.entity.id)).toEqual([kept.id]);
+    expect(listRecents(db, { entityType: 'events' }).items.map((e) => e.entity.id)).toEqual([
       kept.id,
     ]);
   });
@@ -240,9 +253,9 @@ describe('RecentsService — listRecents', () => {
   it('is independent of favorites', async () => {
     const [task, project] = await oneOfEach();
     favorites.favoriteTask(task.id as TaskId);
-    recents.recordView(project.id);
+    recordView(scope, project.id);
 
-    expect(recents.listRecents().items.map((e) => e.entity.id)).toEqual([project.id]);
+    expect(listRecents(db).items.map((e) => e.entity.id)).toEqual([project.id]);
     expect(favorites.listFavorites().items.map((e) => e.entity.id)).toEqual([task.id]);
   });
 
@@ -251,11 +264,11 @@ describe('RecentsService — listRecents', () => {
     async (entityType) => {
       const created = [...(await oneOfEach('0')), ...(await oneOfEach('1'))];
       for (const entity of created) {
-        recents.recordView(entity.id);
+        recordView(scope, entity.id);
         await tick();
       }
 
-      expect(recents.listRecents({ entityType }).items.map((e) => e.entity.id)).toEqual(
+      expect(listRecents(db, { entityType }).items.map((e) => e.entity.id)).toEqual(
         created
           .filter((e) => e.entityType === entityType)
           .map((e) => e.id)
@@ -265,7 +278,7 @@ describe('RecentsService — listRecents', () => {
   );
 });
 
-describe('RecentsService — what an entry carries', () => {
+describe('recents — what an entry carries', () => {
   it('carries what the sidebar draws: status and due date, colours, calendar and link', async () => {
     const task = tasks.createTask({
       title: 'Ship',
@@ -286,11 +299,11 @@ describe('RecentsService — what an entry carries', () => {
       color: 'green',
     });
     for (const id of [task.id, project.id, event.id]) {
-      recents.recordView(id);
+      recordView(scope, id);
       await tick();
     }
 
-    const [eventEntry, projectEntry, taskEntry] = recents.listRecents().items;
+    const [eventEntry, projectEntry, taskEntry] = listRecents(db).items;
     if (taskEntry.entityType !== 'tasks') throw new Error('expected a task');
     expect(taskEntry.entity).toMatchObject({
       status: TaskStatus.IN_PROGRESS,
@@ -318,7 +331,7 @@ describe('RecentsService — what an entry carries', () => {
       logger: { logQuery: () => (queries += 1) },
     });
     runMigrations(sqlite, counted, MIGRATIONS_PATH);
-    const countedRecents = new RecentsService(counted);
+    const countedScope = testScope(counted);
     const countedTasks = new TaskService(counted);
     const countedProjects = new ProjectService(counted, new TaskService(counted));
     const countedNotes = new NoteService(counted, workspacePath);
@@ -338,11 +351,11 @@ describe('RecentsService — what an entry carries', () => {
           recurrenceRule: 'RRULE:FREQ=WEEKLY',
         }).id,
       ];
-      for (const id of ids) countedRecents.recordView(id);
+      for (const id of ids) recordView(countedScope, id);
     }
     const queriesFor = (limit: number) => {
       const before = queries;
-      expect(countedRecents.listRecents({}, { limit }).items).toHaveLength(limit);
+      expect(listRecents(counted, {}, { limit }).items).toHaveLength(limit);
       return queries - before;
     };
 
@@ -351,20 +364,20 @@ describe('RecentsService — what an entry carries', () => {
   });
 });
 
-describe('RecentsService — listRecents cursor pagination', () => {
+describe('recents — listRecents cursor pagination', () => {
   // two of each type viewed at distinct times, then four more at one shared instant to make pages
   // break ties on id across tables
   async function seed() {
     for (const suffix of ['0', '1']) {
       for (const entity of await oneOfEach(suffix)) {
-        recents.recordView(entity.id);
+        recordView(scope, entity.id);
         await tick();
       }
     }
     const tied = await oneOfEach('tied');
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 1000 });
     try {
-      for (const entity of tied) recents.recordView(entity.id);
+      for (const entity of tied) recordView(scope, entity.id);
     } finally {
       vi.useRealTimers();
     }
@@ -374,9 +387,7 @@ describe('RecentsService — listRecents cursor pagination', () => {
     "pages through the '%s' filter in the unpaginated order",
     async (entityType: RecentEntityType | 'all') => {
       await seed();
-      const full = recents
-        .listRecents({ entityType }, { limit: 200 })
-        .items.map((e) => e.entity.id);
+      const full = listRecents(db, { entityType }, { limit: 200 }).items.map((e) => e.entity.id);
       expect(full).toHaveLength(entityType === 'all' ? 12 : 3);
       expect(new Set(full).size).toBe(full.length);
 
@@ -384,7 +395,7 @@ describe('RecentsService — listRecents cursor pagination', () => {
         const ids: string[] = [];
         let cursor: string | undefined;
         do {
-          const page = recents.listRecents({ entityType }, { limit, cursor });
+          const page = listRecents(db, { entityType }, { limit, cursor });
           expect(page.items.length).toBeLessThanOrEqual(limit);
           ids.push(...page.items.map((e) => e.entity.id));
           cursor = page.nextCursor ?? undefined;
@@ -398,14 +409,14 @@ describe('RecentsService — listRecents cursor pagination', () => {
     const a = tasks.createTask({ title: 'a', dueDate: TOMORROW_DAY });
     const b = tasks.createTask({ title: 'b', dueDate: TOMORROW_DAY });
     for (const task of [a, b]) {
-      recents.recordView(task.id);
+      recordView(scope, task.id);
       favorites.favoriteTask(task.id);
     }
 
-    expect(() => recents.listRecents({}, { limit: 0 })).toThrow(RangeError);
-    expect(() => recents.listRecents({}, { cursor: '!!' })).toThrow(InvalidCursorError);
+    expect(() => listRecents(db, {}, { limit: 0 })).toThrow(RangeError);
+    expect(() => listRecents(db, {}, { cursor: '!!' })).toThrow(InvalidCursorError);
     const favoritesCursor = favorites.listFavorites({}, { limit: 1 }).nextCursor!;
-    expect(() => recents.listRecents({}, { cursor: favoritesCursor })).toThrow(InvalidCursorError);
+    expect(() => listRecents(db, {}, { cursor: favoritesCursor })).toThrow(InvalidCursorError);
   });
 });
 
