@@ -14,6 +14,7 @@
   "license": "MIT",
   "scripts": {
     "dev": "tsx scripts/dev.mts",
+    "sign:dev": "tsx scripts/sign_dev_electron.mts",
     "seed:dev": "tsx scripts/run-with-vite.mts scripts/setup_dev_workspace.mts",
     "seed:large": "tsx scripts/run-with-vite.mts scripts/setup_dev_workspace.mts --size=large",
     "linear:register-app": "tsx scripts/register_linear_app.mts",
