@@ -53,8 +53,9 @@ never imports `db`, or `runtime` but for the update service its routes call
 - Its tests are in `core/tests/<area>/`.
 
 Core is moving from service classes to functions over a scope, an area at a time
-(`docs/core/redesign.md`, "Order of work"). `calendars` and `favorites` are in the new shape;
-write a new area that way, and leave an area in the shape it has unless the change is its move:
+(`docs/core/redesign.md`, "Order of work"). `calendars`, `favorites` and `recents` are in the new
+shape; write a new area that way, and leave an area in the shape it has unless the change is its
+move:
 
 - `queries.ts`: reads, as functions taking a `Db` (`listCalendars(db)`).
 - `commands.ts`: writes, as functions taking the slice of the workspace's scope they use

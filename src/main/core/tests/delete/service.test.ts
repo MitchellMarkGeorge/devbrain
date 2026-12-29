@@ -20,7 +20,7 @@ import {
 } from '../../favorites';
 import { NoteChange, NoteService } from '../../notes/service';
 import { ProjectChange, ProjectService } from '../../projects/service';
-import { RecentsService } from '../../recents/service';
+import { listRecents, recordView } from '../../recents';
 import { SearchService } from '../../search/service';
 import { SyncWriter } from '../../sync/writer';
 import { TaskPageItems } from '../../sync/types';
@@ -54,7 +54,6 @@ let projects: ProjectService;
 let notes: NoteService;
 let archive: ArchiveService;
 let scope: ReturnType<typeof testScope>;
-let recents: RecentsService;
 let writer: SyncWriter;
 let sourceId: ExternalSourceId;
 let itemCount = 0;
@@ -68,7 +67,6 @@ beforeEach(async () => {
   notes = new NoteService(db, workspacePath);
   archive = new ArchiveService(db);
   scope = testScope(db);
-  recents = new RecentsService(db);
   writer = new SyncWriter(db, new SearchService(db, workspacePath));
   const integrationId = db
     .insert(integrations)
@@ -294,14 +292,14 @@ describe('TaskService.deleteTask', () => {
     const kept = tasks.createTask({ title: 'Kept', dueDate: TOMORROW });
     setTaskFavorite(scope, task.id, true);
     setTaskFavorite(scope, kept.id, true);
-    recents.recordView(task.id);
-    recents.recordView(kept.id);
+    recordView(scope, task.id);
+    recordView(scope, kept.id);
     archive.archiveTask(task.id);
 
     tasks.deleteTask(task.id);
 
     expect(listFavorites(db).items.map((item) => item.entity.id)).toEqual([kept.id]);
-    expect(recents.listRecents().items.map((item) => item.entity.id)).toEqual([kept.id]);
+    expect(listRecents(db).items.map((item) => item.entity.id)).toEqual([kept.id]);
   });
 
   it('throws NotFoundError for an unknown task, and for one already deleted', () => {
@@ -488,13 +486,13 @@ describe('ProjectService.deleteProject', () => {
   it('takes the project out of favorites and recents', () => {
     const proj = projects.createProject({ title: 'Launch', dueDate: TOMORROW });
     setProjectFavorite(scope, proj.id, true);
-    recents.recordView(proj.id);
+    recordView(scope, proj.id);
     archive.archiveProject(proj.id);
 
     projects.deleteProject(proj.id);
 
     expect(listFavorites(db).items).toEqual([]);
-    expect(recents.listRecents().items).toEqual([]);
+    expect(listRecents(db).items).toEqual([]);
   });
 
   it('refuses a synced project, which is never in the trash', () => {
@@ -627,13 +625,13 @@ describe('NoteService.deleteNote', () => {
   it('takes the note out of favorites and recents', async () => {
     const note = await notes.createNote({ title: 'Spec' });
     setNoteFavorite(scope, note.id, true);
-    recents.recordView(note.id);
+    recordView(scope, note.id);
     archive.archiveNote(note.id);
 
     await notes.deleteNote(note.id);
 
     expect(listFavorites(db).items).toEqual([]);
-    expect(recents.listRecents().items).toEqual([]);
+    expect(listRecents(db).items).toEqual([]);
   });
 
   it('throws NotFoundError for an unknown note, and for one already deleted', async () => {

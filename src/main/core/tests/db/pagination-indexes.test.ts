@@ -248,7 +248,7 @@ describe.each([
     column: 'favorited_at',
     name: 'favorited',
   },
-  { list: 'recents.listRecents', stamp: 'viewedAt', column: 'viewed_at', name: 'viewed' },
+  { list: 'listRecents', stamp: 'viewedAt', column: 'viewed_at', name: 'viewed' },
 ] as const)('pagination index — $list', ({ stamp, column, name }) => {
   // mirrors the branches of listByStamp (shared/stamped.ts): stamped rows that are not archived,
   // or for events not removed by their provider

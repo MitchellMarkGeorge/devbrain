@@ -59,6 +59,7 @@ import {
   setProjectFavorite,
   setTaskFavorite,
 } from '@main/core/favorites';
+import { recordView } from '@main/core/recents';
 import { openElectronSettingsStore } from '@main/runtime/settings-store';
 import { devCipher } from '@main/runtime/dev-cipher';
 import {
@@ -1408,8 +1409,8 @@ async function seedLargeExtras(
     ...pickMany(liveNotes, 60).map((note) => note.id),
     ...pickMany(events, 20).map((event) => event.id),
   ]);
-  for (const id of viewed) workspace.recents.recordView(id);
-  workspace.recents.recordView(veryLongNote.id);
+  for (const id of viewed) recordView(workspace.scope, id);
+  recordView(workspace.scope, veryLongNote.id);
 
   return {
     veryLongNote,

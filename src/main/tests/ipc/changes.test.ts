@@ -6,6 +6,7 @@ import type { AppEventName, AppEvents } from '@common/ipc/app-events';
 import type { IpcResult } from '@common/ipc/types';
 import type { DevBrain, Workspace } from '@main/core';
 import { DEFAULT_CALENDAR_ID, setCalendarVisible } from '@main/core/calendars';
+import { recordView } from '@main/core/recents';
 import { setTaskFavorite } from '@main/core/favorites';
 import {
   ChangeTracker,
@@ -144,7 +145,7 @@ describe('a mutation', () => {
   it('reports a view as recent alone, so the lists of that entity are not refetched', async () => {
     const task = workspace().tasks.createTask({ title: 'Ship', dueDate: DUE_DAY });
 
-    const result = await act((ws) => ws.recents.recordView(task.id));
+    const result = await act((ws) => recordView(ws.scope, task.id));
 
     expect(result.changed).toEqual(['recent']);
   });

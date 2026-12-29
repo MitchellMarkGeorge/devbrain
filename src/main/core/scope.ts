@@ -1,6 +1,7 @@
 import type { WorkspaceInfo } from '@common/types';
 import type { CalendarChange } from './calendars/types';
 import type { FavoriteChange } from './favorites/types';
+import type { RecentChange } from './recents/types';
 import type { ChangeListeners } from './shared/changes';
 import type { Db } from './shared/db';
 import type { Logger } from './shared/logger';
@@ -12,7 +13,8 @@ import type { Logger } from './shared/logger';
  */
 export type Change =
   | ({ area: 'calendar' } & CalendarChange)
-  | ({ area: 'favorite' } & FavoriteChange);
+  | ({ area: 'favorite' } & FavoriteChange)
+  | ({ area: 'recent' } & RecentChange);
 
 /**
  * The reusable things a workspace's functions work with: an area's queries take its `db`, and its
