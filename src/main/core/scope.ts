@@ -1,5 +1,6 @@
 import type { WorkspaceInfo } from '@common/types';
 import type { CalendarChange } from './calendars/types';
+import type { RecentChange } from './recents/types';
 import type { ChangeListeners } from './shared/changes';
 import type { Db } from './shared/db';
 import type { Jobs } from './shared/jobs';
@@ -10,7 +11,7 @@ import type { Logger } from './shared/logger';
  * the whole workspace (`WorkspaceScope.changes`): an area that becomes functions adds its changes
  * here, and stops having an `onChange` of its own (docs/core/redesign.md, "Changes").
  */
-export type Change = { area: 'calendar' } & CalendarChange;
+export type Change = ({ area: 'calendar' } & CalendarChange) | ({ area: 'recent' } & RecentChange);
 
 /**
  * The reusable things a workspace's functions work with: an area's queries take its `db`, and its

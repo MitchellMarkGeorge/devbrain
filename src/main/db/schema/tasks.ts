@@ -105,7 +105,7 @@ export const tasks = sqliteTable(
     index('idx_tasks_favorited_at_id')
       .on(table.favoritedAt, table.id)
       .where(and(isNotNull(table.favoritedAt), isNull(table.archivedAt))!),
-    // keyset pagination in RecentsService.listRecents: viewed rows that are not archived.
+    // keyset pagination in listRecents (core/recents): viewed rows that are not archived.
     // `where` must match the query's filter.
     index('idx_tasks_viewed_at_id')
       .on(table.viewedAt, table.id)
