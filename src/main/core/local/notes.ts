@@ -1,5 +1,5 @@
 import { NoteId } from '@common/ids';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
@@ -26,6 +26,19 @@ export class MalformedNoteFileError extends CoreError {
     this.name = 'MalformedNoteFileError';
     this.cause = cause;
   }
+}
+
+// where a note's markdown file is, in the folder of the workspace's note files
+export function noteFilePath(notesPath: string, id: NoteId): string {
+  return path.join(notesPath, `${id}.md`);
+}
+
+/**
+ * A hash of a note's content (its markdown, without the file's front matter), as `notes.contentHash`
+ * holds it: two contents with the same hash are the same text.
+ */
+export function hashNoteContent(content: string): string {
+  return createHash('sha256').update(content, 'utf8').digest('hex');
 }
 
 export function serializeNoteFile(data: NoteFileFrontmatter, content: string): string {

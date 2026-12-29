@@ -18,6 +18,8 @@ export interface SearchOptions {
   exclude?: SearchExclude;
   // give each series found its meetings around now (`meetingRange`)
   withMeetings?: boolean;
+  // the time meetings are offered around; defaults to the current time
+  now?: Date;
 }
 
 export interface RebuildResult {

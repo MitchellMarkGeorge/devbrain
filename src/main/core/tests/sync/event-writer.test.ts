@@ -13,12 +13,12 @@ import {
 } from '@main/db/schema/integrations';
 import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events as eventsTable } from '@main/db/schema/events';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 import type { OriginalStart } from '@common/types';
 import { instanceOf, resolve } from '../../events/refs';
 import { SyncWriter } from '../../sync/writer';
 import { EventPageItems } from '../../sync/types';
-import { SearchService } from '../../search/service';
+import { rebuildSearch, search } from '../../search';
 import { EventService } from '../../events/service';
 import { NoteService } from '../../notes/service';
 import { TaskService } from '../../tasks/service';
@@ -60,7 +60,6 @@ const WEEKLY = 'RRULE:FREQ=WEEKLY;BYDAY=MO';
 const RANGE: [Date, Date] = [new Date('2026-01-01T00:00:00Z'), new Date('2027-01-01T00:00:00Z')];
 
 let db: BetterSQLite3Database;
-let search: SearchService;
 let writer: SyncWriter;
 let events: EventService;
 let notes: NoteService;
@@ -179,7 +178,7 @@ function count(
 }
 
 function searchIds(query: string): string[] {
-  return search.search({ query, entityType: [] }).map((result) => result.entity.id);
+  return search(db, { query, entityType: [] }).map((result) => result.entity.id);
 }
 
 // the index's entries for synced rows, as rebuilding must reproduce them; notes are left out, since
@@ -197,8 +196,7 @@ async function visibleTitles(): Promise<string[]> {
 beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-event-writer-'));
-  search = new SearchService(db, workspacePath);
-  writer = new SyncWriter(db, search);
+  writer = new SyncWriter(db);
   events = new EventService(db);
   notes = new NoteService(db, workspacePath);
   tasks = new TaskService(db);
@@ -1469,7 +1467,7 @@ describe('SyncWriter events — search rebuild', () => {
     const synced = syncedEntries();
     expect(synced).toHaveLength(4);
 
-    await search.rebuild();
+    await rebuildSearch(testScope(db, path.join(workspacePath, 'notes')));
 
     expect(syncedEntries()).toEqual(synced);
   });
@@ -1505,7 +1503,7 @@ describe('SyncWriter events — search of a repeating event', () => {
     expect(searchIds('Weekly')).toEqual([renamedId]);
 
     const synced = syncedEntries();
-    await search.rebuild();
+    await rebuildSearch(testScope(db, path.join(workspacePath, 'notes')));
     expect(syncedEntries()).toEqual(synced);
   });
 });

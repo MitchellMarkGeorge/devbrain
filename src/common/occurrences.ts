@@ -12,7 +12,7 @@ import type { DayRange, Event, OriginalStart } from './types';
 // (docs/calendar/occurrence-links.md): the one a series opens on, the one a link picker links, and
 // the occurrence before another, whose open tasks it offers. Terms as in docs/calendar/glossary.md.
 // Rules about occurrences, built on the rule expansion in recurrence.ts; shared by the renderer and
-// core (MentionService, for a series that mentions an item).
+// core (core/mentions, for a series that mentions an item).
 //
 // Each returns an original start (OriginalStart: a day for an all-day series), and compares
 // occurrences with a time (now, today) by the time each is shown at.

@@ -8,7 +8,6 @@ import type { EventChange } from '@main/core/events/service';
 import type { FavoriteChange } from '@main/core/favorites';
 import type { TaskLinkChange } from '@main/core/integrations/detach';
 import type { IntegrationChange } from '@main/core/integrations/service';
-import type { MentionChange } from '@main/core/mentions/service';
 import type { NoteChange } from '@main/core/notes/service';
 import type { ProjectChange } from '@main/core/projects/service';
 import type { TaskChange } from '@main/core/tasks/service';
@@ -184,9 +183,6 @@ export class ChangeTracker {
       // the areas that are functions send their changes on the scope
       workspace.scope.changes.add((change) => this.recordChange(...entitiesOfChange(change))),
       workspace.archive.onChange((change) => this.recordChange(...entitiesOfArchiveChange(change))),
-      workspace.mentions.onChange((change) =>
-        this.recordChange(...entitiesOfMentionChange(change)),
-      ),
       workspace.detach.onChange((change) => this.recordChange(...entitiesOfTaskLinkChange(change))),
       workspace.integrations.onChange((change) => {
         this.recordChange(...entitiesOfIntegrationChange(change));
@@ -239,6 +235,9 @@ export function entitiesOfChange(change: Change): ChangedEntity[] {
       return ['calendar'];
     case 'favorite':
       return [FAVORITE_ENTITIES[change.entityType]];
+    case 'mention':
+      // what links to the targets changed; their rows themselves didn't
+      return change.targetIds.length > 0 ? ['mention'] : [];
     case 'recent':
       return ['recent'];
     case 'timeBlock':
@@ -294,11 +293,6 @@ export function entitiesOfArchiveChange(change: ArchiveChange): ChangedEntity[] 
   if (projectIds.length > 0) entities.push('project');
   if (notesChanged) entities.push('note');
   return entities;
-}
-
-// what links to the targets changed; their rows themselves didn't
-export function entitiesOfMentionChange(change: MentionChange): ChangedEntity[] {
-  return change.targetIds.length > 0 ? ['mention'] : [];
 }
 
 // the kind of row a favorite is a column of

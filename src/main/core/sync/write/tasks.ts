@@ -10,6 +10,7 @@ import { hasLinkInState } from '../../integrations/refs';
 
 import { Link, LinkSet, PageWrite, resynced, isNewer, entityId, CHUNK_SIZE } from './page-write';
 import { chunks } from '../../shared/collections';
+import { indexTasks, removeFromIndex } from '../../search';
 import { syncedProjectIds } from './projects';
 
 // What SyncWriter writes for a page's tasks: upserts by link state, removals, settling closed
@@ -137,7 +138,7 @@ export function upsertTasks(write: PageWrite, items: ExternalTask[]): void {
   write.updated += adoptChildren(write, arrived);
   // 6. re-index what was written, and tell the renderer to refetch tasks
   const written = [...inserted, ...updated];
-  write.search.indexTasks(written);
+  indexTasks(write.tx, written);
   if (written.length > 0) write.changed.add(SyncEntityType.TASK);
 }
 
@@ -198,7 +199,7 @@ export function removeTasks(write: PageWrite, externalIds: string[]): void {
     )
     .run().changes;
   // 4. removed rows are no longer searchable; a restore re-indexes them
-  write.search.removeFromIndex(taskIds);
+  removeFromIndex(write.tx, taskIds);
   write.removed += taskIds.length;
   write.changed.add(SyncEntityType.TASK);
 }

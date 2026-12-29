@@ -25,7 +25,6 @@ import type {
   Provider,
 } from '../../integrations/providers/provider';
 import { ExternalEvent } from '../../integrations/types';
-import { SearchService } from '../../search/service';
 import { IntegrationAuthError } from '../../shared/errors';
 import { SyncStateManager } from '../../sync/sync-state';
 import { SyncWriter } from '../../sync/writer';
@@ -152,7 +151,7 @@ beforeEach(async () => {
   fetcher = new EventFetcher({
     db,
     integrations: service,
-    writer: new SyncWriter(db, new SearchService(db, workspacePath)),
+    writer: new SyncWriter(db),
     signal: closing.signal,
     logger: { ...console, error: (line: string) => logged.push(line) },
     now: () => NOW,

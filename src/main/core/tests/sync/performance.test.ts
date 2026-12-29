@@ -11,7 +11,7 @@ import { FakeCipher } from '../__mocks__/fake-cipher';
 import { createFakeProvider, FakeProvider, fakeRegistry, FAKE_API_KEY } from './fake-provider';
 import { SyncWriter } from '../../sync/writer';
 import { TaskReconciler } from '../../sync/task-reconciler';
-import { SearchService } from '../../search/service';
+import { removeFromIndex } from '../../search';
 import { CredentialStore } from '../../integrations/credential-store';
 import { IntegrationService } from '../../integrations/service';
 import { Auth } from '../../integrations/auth';
@@ -193,15 +193,14 @@ async function workspace() {
   const linear: FakeProvider = createFakeProvider();
   const providers = fakeRegistry(linear);
   const credentials = new CredentialStore(db, { cipher: new FakeCipher() });
-  const search = new SearchService(db, workspacePath);
   const integrations = new IntegrationService(db, { credentials, providers });
   // as Workspace does: deleted items leave search in the disconnect's own transaction
   integrations.onChange((change) => {
     if (change.type !== 'disconnected') return;
     const { taskIds, projectIds, eventIds } = change.deleted;
-    search.removeFromIndex([...taskIds, ...projectIds, ...eventIds]);
+    removeFromIndex(db, [...taskIds, ...projectIds, ...eventIds]);
   });
-  const writer = new SyncWriter(db, search);
+  const writer = new SyncWriter(db);
   const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const reconciler = new TaskReconciler({
     db,

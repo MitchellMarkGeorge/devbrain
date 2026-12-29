@@ -5,8 +5,22 @@ import { EventService } from '../events/service';
 import { EventFetcher } from '../events/fetcher';
 import { NoteService } from '../notes/service';
 import { ProjectService } from '../projects/service';
-import { MentionService } from '../mentions/service';
-import { SearchService } from '../search/service';
+import { indexMentions, isMentionsBuilt, rebuildMentions, removeMentionItems } from '../mentions';
+import {
+  indexCreatedNote,
+  indexCreatedTask,
+  indexEvent,
+  indexNoteContent,
+  indexNoteFiles,
+  indexProject,
+  indexProjects,
+  indexTask,
+  indexTasks,
+  isSearchBuilt,
+  rebuildSearch,
+  removeFromIndex,
+  updateIndexedTitle,
+} from '../search';
 import { TaskService } from '../tasks/service';
 import { TransferService } from '../transfer/service';
 import { FALLBACK_TASK_DEFAULTS } from '../tasks/defaults';
@@ -60,14 +74,11 @@ export class Workspace {
   readonly tasks: TaskService;
   readonly projects: ProjectService;
   readonly events: EventService;
-  // What the areas written as functions work with (calendars, favorites, recents and time blocks so
-  // far): `listCalendars(scope.db)`, `setCalendarVisible(scope, …)`. Their changes come on
-  // `scope.changes`.
+  // What the areas written as functions work with (calendars, favorites, mentions, recents, search
+  // and time blocks so far): `listCalendars(scope.db)`, `setCalendarVisible(scope, …)`. Their
+  // changes come on `scope.changes`.
   readonly scope: WorkspaceScope;
   readonly archive: ArchiveService;
-  readonly search: SearchService;
-  // what mentions each item, kept in step with every save like search (startIndexes builds it)
-  readonly mentions: MentionService;
   // importing tasks and notes from files, and exporting them (docs/import-export.md)
   readonly transfer: TransferService;
   readonly integrations: IntegrationService;
@@ -106,13 +117,13 @@ export class Workspace {
     this.scope = {
       info,
       db,
+      notesPath: path.join(info.path, 'notes'),
       changes: new ChangeListeners<Change>('Workspace', { logger: scopeLogger }),
       jobs: new Jobs(scopeLogger),
       logger: scopeLogger,
     };
     // emptying the trash removes the deleted notes' files through the note service
     this.archive = new ArchiveService(db, this.notes);
-    this.search = new SearchService(db, info.path);
     // imports create through the services, so search and the change events follow them
     this.transfer = new TransferService({
       tasks: this.tasks,
@@ -124,38 +135,39 @@ export class Workspace {
     // search when it is written; restoring it brings it back. A delete drops every row it removed,
     // in its transaction.
     this.tasks.onChange((change) => {
-      if (change.type === 'deleted') this.search.removeFromIndex(change.taskIds);
+      if (change.type === 'deleted') removeFromIndex(this.scope.db, change.taskIds);
       else if (change.type === 'converted') {
         // the task went to the trash and its project took its place; nothing searched for in the
         // moved tasks or the note changed
-        this.search.removeFromIndex([change.task.id]);
-        this.search.indexProject(change.project);
+        removeFromIndex(this.scope.db, [change.task.id]);
+        indexProject(this.scope.db, change.project);
       }
       // a new row has no entry to replace: inserting alone keeps an import linear
-      else if (change.type === 'created') this.search.indexCreatedTask(change.task);
-      else if (change.task.archivedAt === null) this.search.indexTask(change.task);
+      else if (change.type === 'created') indexCreatedTask(this.scope.db, change.task);
+      else if (change.task.archivedAt === null) indexTask(this.scope.db, change.task);
     });
     this.projects.onChange((change) => {
-      if (change.type === 'deleted') this.search.removeFromIndex([change.projectId]);
-      else if (change.project.archivedAt === null) this.search.indexProject(change.project);
+      if (change.type === 'deleted') removeFromIndex(this.scope.db, [change.projectId]);
+      else if (change.project.archivedAt === null) indexProject(this.scope.db, change.project);
     });
     this.notes.onChange((change) => {
-      if (change.type === 'deleted') this.search.removeFromIndex([change.noteId]);
-      else if (change.type === 'created') this.search.indexCreatedNote(change.note, change.content);
+      if (change.type === 'deleted') removeFromIndex(this.scope.db, [change.noteId]);
+      else if (change.type === 'created')
+        indexCreatedNote(this.scope.db, change.note, change.content);
       else if (change.content === undefined) {
-        this.search.updateIndexedTitle(change.note.id, change.note.title);
+        updateIndexedTitle(this.scope.db, change.note.id, change.note.title);
       }
       // a content save that was running when its note went to the trash finishes after it
       else if (change.note.archivedAt === null) {
-        this.search.indexNoteContent(change.note, change.content);
+        indexNoteContent(this.scope.db, change.note, change.content);
       }
     });
     this.events.onChange((change) => {
       // SyncWriter indexed a fetch's events as it saved them; a note's or task's event link is in
       // neither index
       if (change.type === 'events_fetched' || change.type === 'links_changed') return;
-      if (change.type === 'deleted') this.search.removeFromIndex(change.eventIds);
-      else this.search.indexEvent(change.event);
+      if (change.type === 'deleted') removeFromIndex(this.scope.db, change.eventIds);
+      else indexEvent(this.scope.db, change.event);
     });
     // archived rows leave search and restored ones come back, in the archive's transaction
     this.archive.onChange((change) => this.onArchiveChange(change));
@@ -163,34 +175,33 @@ export class Workspace {
     // Mentions follow the same saves: a source is indexed again whenever its text may have
     // changed (re-indexing unchanged text announces nothing), and a deleted item's rows go with
     // it. A trashed item keeps its rows, which lists leave out until it is restored. A synced
-    // item mentions nothing (indexSource), and sync's own writes aren't indexed.
-    this.mentions = new MentionService(db, this.notes, options.logger);
+    // item mentions nothing (indexMentions), and sync's own writes aren't indexed.
     this.tasks.onChange((change) => {
-      if (change.type === 'deleted') this.mentions.removeItems(change.taskIds);
+      if (change.type === 'deleted') removeMentionItems(this.scope, change.taskIds);
       // the task went to the trash and its project, with its description, took its place
       else if (change.type === 'converted') {
-        this.mentions.indexSource(change.project.id, change.project.description);
-      } else this.mentions.indexSource(change.task.id, change.task.description);
+        indexMentions(this.scope, change.project.id, change.project.description);
+      } else indexMentions(this.scope, change.task.id, change.task.description);
     });
     this.projects.onChange((change) => {
-      if (change.type === 'deleted') this.mentions.removeItems([change.projectId]);
-      else this.mentions.indexSource(change.project.id, change.project.description);
+      if (change.type === 'deleted') removeMentionItems(this.scope, [change.projectId]);
+      else indexMentions(this.scope, change.project.id, change.project.description);
     });
     this.notes.onChange((change) => {
-      if (change.type === 'deleted') this.mentions.removeItems([change.noteId]);
+      if (change.type === 'deleted') removeMentionItems(this.scope, [change.noteId]);
       // a change without content (a rename, a move to a project) leaves the links as they were
       else if (change.content !== undefined)
-        this.mentions.indexSource(change.note.id, change.content);
+        indexMentions(this.scope, change.note.id, change.content);
     });
     this.events.onChange((change) => {
       // a fetch writes synced events, whose descriptions are Google's; a moved link changes no text
       if (change.type === 'events_fetched' || change.type === 'links_changed') return;
-      if (change.type === 'deleted') this.mentions.removeItems(change.eventIds);
-      else this.mentions.indexSource(change.event.id, change.event.description);
+      if (change.type === 'deleted') removeMentionItems(this.scope, change.eventIds);
+      else indexMentions(this.scope, change.event.id, change.event.description);
     });
     this.archive.onChange((change) => {
       if (change.type !== 'emptied') return;
-      this.mentions.removeItems([...change.taskIds, ...change.projectIds, ...change.noteIds]);
+      removeMentionItems(this.scope, [...change.taskIds, ...change.projectIds, ...change.noteIds]);
     });
     const { credentials, integrations } = createIntegrationServices(
       db,
@@ -204,12 +215,12 @@ export class Workspace {
     integrations.onChange((change) => {
       if (change.type !== 'disconnected') return;
       const { taskIds, projectIds, eventIds } = change.deleted;
-      this.search.removeFromIndex([...taskIds, ...projectIds, ...eventIds]);
-      this.mentions.removeItems([...taskIds, ...projectIds, ...eventIds]);
+      removeFromIndex(this.scope.db, [...taskIds, ...projectIds, ...eventIds]);
+      removeMentionItems(this.scope, [...taskIds, ...projectIds, ...eventIds]);
     });
     const { logger } = options;
     const syncState = new SyncStateManager(db, { logger });
-    const writer = new SyncWriter(db, this.search);
+    const writer = new SyncWriter(db);
     this.eventFetcher = new EventFetcher({
       db,
       integrations,
@@ -229,7 +240,7 @@ export class Workspace {
     this.detach.onChange((change) => {
       if (change.type === 'kept_local') return;
       const changed = db.select().from(tasks).where(inArray(tasks.id, change.taskIds)).all();
-      for (const task of changed) this.mentions.indexSource(task.id, task.description);
+      for (const task of changed) indexMentions(this.scope, task.id, task.description);
     });
     // A synced calendar chosen or dropped syncs its source at once, as a newly switched-on source
     // does: the run gives a selected calendar a full pass and removes a deselected one's events.
@@ -244,16 +255,20 @@ export class Workspace {
   private onArchiveChange({ type, taskIds, projectIds, noteIds }: ArchiveChange): void {
     // archived rows are out of search already; dropping them again is a no-op kept for safety
     if (type === 'archived' || type === 'emptied') {
-      this.search.removeFromIndex([...taskIds, ...projectIds, ...noteIds]);
+      removeFromIndex(this.scope.db, [...taskIds, ...projectIds, ...noteIds]);
       return;
     }
     // sent inside the restore's transaction, on the same connection, so the rows read here are the
     // restored ones
     if (taskIds.length > 0) {
-      this.search.indexTasks(this.db.select().from(tasks).where(inArray(tasks.id, taskIds)).all());
+      indexTasks(
+        this.scope.db,
+        this.db.select().from(tasks).where(inArray(tasks.id, taskIds)).all(),
+      );
     }
     if (projectIds.length > 0) {
-      this.search.indexProjects(
+      indexProjects(
+        this.scope.db,
         this.db.select().from(projects).where(inArray(projects.id, projectIds)).all(),
       );
     }
@@ -261,7 +276,7 @@ export class Workspace {
     // close waits for it as a job. It ignores the job's signal: a restored note left out here would
     // stay out of search until its next save
     if (noteIds.length > 0) {
-      this.scope.jobs.run('restored notes index', () => this.search.indexNoteFiles(noteIds));
+      indexNoteFiles(this.scope, noteIds);
     }
   }
 
@@ -394,15 +409,14 @@ export class Workspace {
    * like sync.start. Each is a job that ignores its signal, so closing waits for it to finish.
    */
   startIndexes(): void {
-    const { jobs } = this.scope;
-    if (!this.search.isBuilt()) jobs.run('search index build', () => this.search.rebuild());
-    if (!this.mentions.isBuilt()) jobs.run('mentions index build', () => this.mentions.rebuild());
+    if (!isSearchBuilt(this.scope.db)) rebuildSearch(this.scope);
+    if (!isMentionsBuilt(this.scope.db)) rebuildMentions(this.scope);
   }
 
   /**
    * Cancels integration authentication, then waits for sync runs, token refreshes in flight, note
-   * content saves in flight, search's and mentions' index writes waiting on note files, and the
-   * workspace's jobs, before closing SQLite. Authentication checks cancellation before touching the
+   * content saves in flight, and the workspace's jobs (search's and mentions' index writes waiting
+   * on note files among them), before closing SQLite. Authentication checks cancellation before touching the
    * database again. Other service calls are not tracked or drained. Every caller shares the same
    * close promise.
    */
@@ -416,9 +430,6 @@ export class Workspace {
         await this.credentials.whenIdle();
         // a note's content save in flight: its file is written, its row not yet
         await this.notes.whenIdle();
-        // index writes waiting on note files, those no job started (a direct rebuild) included
-        await this.search.whenIdle();
-        await this.mentions.whenIdle();
         // Last, as jobs asked for after it are refused: a restore made during the waits above still
         // has its notes indexed
         await this.scope.jobs.shutdown();

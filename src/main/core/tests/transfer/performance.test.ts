@@ -7,6 +7,7 @@ import { openDevBrain } from '../../index';
 import { openMemorySettingsStore } from '../__mocks__/memory-settings-store';
 import { WORKSPACE_OPTIONS } from '../utils';
 import { MAX_TASK_ROWS } from '../../transfer/limits';
+import { search } from '../../search';
 
 // How long a task import holds the main process, on a real workspace (a database file in WAL, with
 // search kept in step). Opt in with DEVBRAIN_PERF=1 (and --silent=false to see the timings). The
@@ -44,7 +45,7 @@ async function timeImport(rows: number): Promise<number> {
     const took = performance.now() - started;
     expect(created).toBe(rows);
     expect(
-      workspace.search.search({ query: `"Task ${rows - 1}"`, entityType: ['task'] }),
+      search(workspace.scope.db, { query: `"Task ${rows - 1}"`, entityType: ['task'] }),
     ).toHaveLength(1);
     console.log(`import of ${rows} tasks: ${Math.round(took)} ms`);
     // the export reads them back a page at a time, with each page's project and link lookups

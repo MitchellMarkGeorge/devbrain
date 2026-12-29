@@ -1,6 +1,7 @@
 import type { WorkspaceInfo } from '@common/types';
 import type { CalendarChange } from './calendars/types';
 import type { FavoriteChange } from './favorites/types';
+import type { MentionChange } from './mentions/types';
 import type { RecentChange } from './recents/types';
 import type { ChangeListeners } from './shared/changes';
 import type { Db } from './shared/db';
@@ -16,6 +17,7 @@ import type { TimeBlockChange } from './time-blocks/types';
 export type Change =
   | ({ area: 'calendar' } & CalendarChange)
   | ({ area: 'favorite' } & FavoriteChange)
+  | ({ area: 'mention' } & MentionChange)
   | ({ area: 'recent' } & RecentChange)
   | ({ area: 'timeBlock' } & TimeBlockChange);
 
@@ -30,6 +32,8 @@ export interface WorkspaceScope {
   info: WorkspaceInfo;
   // the open connection, or a transaction when one command runs inside another's
   db: Db;
+  // the folder of the workspace's note files
+  notesPath: string;
   // A listener only reports (the IPC layer's ChangeTracker) or starts work of its own (the sync
   // scheduler); it never writes rows the command's caller relies on.
   changes: ChangeListeners<Change>;

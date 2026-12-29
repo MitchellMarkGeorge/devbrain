@@ -11,6 +11,7 @@ import { mentions, occurrenceMentions } from '@main/db/schema/mentions';
 import { Workspace } from '../../workspace/workspace';
 import { instanceOf } from '../../events/refs';
 import { WORKSPACE_OPTIONS } from '../utils';
+import { countMentions, listMentions } from '../../mentions';
 
 // Mentions of one occurrence of a series (docs/calendar/occurrence-links.md, "Mentions" and
 // "Keeping mentions on their occurrence"), through the workspace, as the app saves and moves them.
@@ -82,7 +83,7 @@ function rowsOf(sourceId: string) {
 }
 
 const sourcesOf = (id: EventId, at?: Date) =>
-  workspace.mentions.list(id, at).map((mention) => mention.source.id);
+  listMentions(workspace.scope.db, id, at).map((mention) => mention.source.id);
 
 describe('mentions of an occurrence', () => {
   it('stores a series and one of its occurrences apart, and an override by its occurrence', async () => {
@@ -141,7 +142,7 @@ describe('mentions of an occurrence', () => {
       { title: 'Day 1, edited' },
     );
     expect(sourcesOf(row.id).sort()).toEqual([ofSeries.id, ofDay1.id, both.id].sort());
-    expect(workspace.mentions.count(series.id, day(1))).toBe(3);
+    expect(countMentions(workspace.scope.db, series.id, day(1))).toBe(3);
   });
 
   it('lists a one-off by its mentions, with or without its start', async () => {
@@ -174,7 +175,7 @@ describe('mentions of an occurrence', () => {
       description: `[Prep](devbrain://task/${task.id})`,
     });
     const now = day(4.5);
-    const [mention] = workspace.mentions.list(task.id, undefined, now);
+    const [mention] = listMentions(workspace.scope.db, task.id, undefined, now);
     const occurrence = occurrenceToOpen(workspace.events.getById(series.id), now);
     expect(occurrence).toEqual(day(5));
     expect(mention.source).toMatchObject({

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { originalStartSchema } from '@common/original-starts';
 import type { Mention } from '@common/types';
+import { listMentions } from '@main/core/mentions';
 import { wsProcedure } from '../procedures';
 import { t } from '../trpc';
 import { zId } from '../zod';
@@ -19,6 +20,6 @@ export const mentionsRouter = t.router({
   list: wsProcedure
     .input(zTargetInput)
     .query(({ ctx, input }): Mention[] =>
-      ctx.workspace.mentions.list(input.targetId, input.originalStart),
+      listMentions(ctx.ws.db, input.targetId, input.originalStart),
     ),
 });

@@ -29,6 +29,7 @@ import { attachRouter } from '@main/ipc/server';
 import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 import { toDateString } from '@common/dates';
+import { search } from '@main/core/search';
 
 // The notes, projects, events, favorites, recents, search and mentions routes end to end, through the transport and
 // the change tracker, over a real DevBrain folder.
@@ -162,7 +163,7 @@ describe('notes', () => {
       data: { preview: 'Goals\n\nShip' },
       changed: ['note'],
     });
-    expect(workspace().search.search({ query: 'ship', entityType: ['note'] })).toHaveLength(1);
+    expect(search(workspace().scope.db, { query: 'ship', entityType: ['note'] })).toHaveLength(1);
   });
 
   it('creates a note with content and reads it back', async () => {

@@ -1,0 +1,1 @@
+ALTER TABLE `notes` ADD `content_hash` text;

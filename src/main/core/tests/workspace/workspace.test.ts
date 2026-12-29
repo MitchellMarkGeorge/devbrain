@@ -1,6 +1,6 @@
 import { defaultWorkspaceSettings } from '@common/types';
 import { createGoogleCalendarProvider } from '../../integrations/providers/google-calendar';
-import { deferred } from '../utils';
+import { deferred, holdNoteReads } from '../utils';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
@@ -34,6 +34,8 @@ import type { TaskLinkChange } from '../../integrations/detach';
 import { scriptedFetch } from '../integrations/linear/fake-fetch';
 import viewerFixture from '../integrations/fixtures/linear/viewer.json';
 import { parseDateString, toDateString } from '@common/dates';
+import { indexNoteFiles, isSearchBuilt, rebuildSearch, search, searchCounts } from '../../search';
+import { countMentions, isMentionsBuilt } from '../../mentions';
 
 const MIGRATIONS_PATH = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -233,7 +235,7 @@ describe('Workspace.close', () => {
     try {
       expect(await reopened.notes.readContent(note.id)).toBe('written in flight');
       expect(reopened.notes.getById(note.id).preview).toBe('written in flight');
-      expect(reopened.search.search({ query: 'flight', entityType: [] })).toHaveLength(1);
+      expect(search(reopened.scope.db, { query: 'flight', entityType: [] })).toHaveLength(1);
     } finally {
       await reopened.close();
     }
@@ -376,12 +378,12 @@ describe('Workspace — disconnect', () => {
         Provider.LINEAR,
         FAKE_API_KEY,
       );
-      const search = () => workspace.search.search({ query: 'Issue', entityType: ['task'] });
-      await vi.waitFor(() => expect(search()).toHaveLength(1));
+      const found = () => search(workspace.scope.db, { query: 'Issue', entityType: ['task'] });
+      await vi.waitFor(() => expect(found()).toHaveLength(1));
 
       await workspace.integrations.disconnect(integration.id, { keepLocalCopies: false });
 
-      expect(search()).toEqual([]);
+      expect(found()).toEqual([]);
     } finally {
       await workspace.close();
     }
@@ -401,9 +403,9 @@ describe('Workspace — detach', () => {
       const item = issue();
       provider.tasks.script({ tasks: [item] });
       await workspace.integrations.connectWithApiKey(Provider.LINEAR, FAKE_API_KEY);
-      const search = (query: string) =>
-        workspace.search.search({ query, entityType: ['task'] }).map(({ entity }) => entity.id);
-      await vi.waitFor(() => expect(search('Issue')).toHaveLength(1));
+      const found = (query: string) =>
+        search(workspace.scope.db, { query, entityType: ['task'] }).map(({ entity }) => entity.id);
+      await vi.waitFor(() => expect(found('Issue')).toHaveLength(1));
       const [{ id }] = workspace.tasks.listTasks().items;
       const changes: TaskLinkChange[] = [];
       workspace.detach.onChange((change) => changes.push(change));
@@ -412,16 +414,16 @@ describe('Workspace — detach', () => {
       workspace.tasks.updateTask(id, { title: 'Mine' });
 
       expect(detached.external?.state).toBe(LinkState.DETACHED);
-      expect(search('Mine')).toEqual([id]);
-      expect(search('Issue')).toEqual([]);
+      expect(found('Mine')).toEqual([id]);
+      expect(found('Issue')).toEqual([]);
 
       provider.tasks.respondToLookup = () => ({ tasks: [{ ...item, title: 'Issue renamed' }] });
       const reattached = await workspace.detach.reattachTask(id);
 
       // Linear's copy overwrites the local one, in the index too
       expect(reattached).toMatchObject({ title: 'Issue renamed', external: { state: 'synced' } });
-      expect(search('renamed')).toEqual([id]);
-      expect(search('Mine')).toEqual([]);
+      expect(found('renamed')).toEqual([id]);
+      expect(found('Mine')).toEqual([]);
       expect(changes.map((change) => change.type)).toEqual(['detached', 'reattached']);
     } finally {
       await workspace.close();
@@ -442,9 +444,9 @@ describe('Workspace — detach', () => {
         Provider.LINEAR,
         FAKE_API_KEY,
       );
-      const search = (query: string) =>
-        workspace.search.search({ query, entityType: ['task'] }).map(({ entity }) => entity.id);
-      await vi.waitFor(() => expect(search('Issue')).toHaveLength(1));
+      const found = (query: string) =>
+        search(workspace.scope.db, { query, entityType: ['task'] }).map(({ entity }) => entity.id);
+      await vi.waitFor(() => expect(found('Issue')).toHaveLength(1));
       const [{ id }] = workspace.tasks.listTasks().items;
       workspace.detach.detachTask(id);
       provider.tasks.respondToLookup = () => {
@@ -469,7 +471,7 @@ describe('Workspace — detach', () => {
       // the run was aborted, so the page it was waiting on is never written
       await run;
       await new Promise((resolve) => setTimeout(resolve, 100));
-      expect(search('Late')).toEqual([]);
+      expect(found('Late')).toEqual([]);
     } finally {
       await workspace.close();
     }
@@ -484,10 +486,9 @@ describe('Workspace — search', () => {
       const save = workspace.notes.updateNoteContent(note.id, 'zebra crossing');
       workspace.archive.archiveNote(note.id);
       await save.catch(() => undefined);
-      await workspace.search.whenIdle();
 
-      expect(workspace.search.counts('zebra').note).toBe(0);
-      expect(workspace.search.counts('Minutes').note).toBe(0);
+      expect(searchCounts(workspace.scope.db, 'zebra').note).toBe(0);
+      expect(searchCounts(workspace.scope.db, 'Minutes').note).toBe(0);
     } finally {
       await workspace.close();
     }
@@ -496,10 +497,10 @@ describe('Workspace — search', () => {
   it("indexes the user's own tasks, projects and notes as they are written", async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const search = (query: string) =>
-        workspace.search
-          .search({ query, entityType: ['task', 'project', 'note'] })
-          .map(({ entity }) => entity.id);
+      const found = (query: string) =>
+        search(workspace.scope.db, { query, entityType: ['task', 'project', 'note'] }).map(
+          ({ entity }) => entity.id,
+        );
 
       const project = workspace.projects.createProject({
         title: 'Apollo',
@@ -510,9 +511,9 @@ describe('Workspace — search', () => {
         dueDate: toDateString(new Date()),
       });
       const note = await workspace.notes.createNote({ title: 'Minutes' });
-      expect(search('Minutes')).toEqual([note.id]);
-      expect(search('Apollo')).toEqual([project.id]);
-      expect(search('Draft')).toEqual([task.id]);
+      expect(found('Minutes')).toEqual([note.id]);
+      expect(found('Apollo')).toEqual([project.id]);
+      expect(found('Draft')).toEqual([task.id]);
 
       workspace.projects.updateProject(project.id, { description: 'lunar' });
       workspace.tasks.updateTask(task.id, { title: 'Final' });
@@ -520,15 +521,15 @@ describe('Workspace — search', () => {
       await workspace.notes.updateNoteContent(note.id, 'second **bold**');
       workspace.notes.updateNote(note.id, { title: 'Agenda' });
 
-      expect(search('lunar')).toEqual([project.id]);
-      expect(search('Final')).toEqual([task.id]);
-      expect(search('Draft')).toEqual([]);
+      expect(found('lunar')).toEqual([project.id]);
+      expect(found('Final')).toEqual([task.id]);
+      expect(found('Draft')).toEqual([]);
       // the last content wins, and a rename keeps it
-      expect(search('second')).toEqual([note.id]);
-      expect(search('first')).toEqual([]);
-      expect(search('Agenda')).toEqual([note.id]);
-      expect(search('Minutes')).toEqual([]);
-      expect(workspace.search.search({ query: 'bold', entityType: ['note'] })).toMatchObject([
+      expect(found('second')).toEqual([note.id]);
+      expect(found('first')).toEqual([]);
+      expect(found('Agenda')).toEqual([note.id]);
+      expect(found('Minutes')).toEqual([]);
+      expect(search(workspace.scope.db, { query: 'bold', entityType: ['note'] })).toMatchObject([
         { body: 'second <b>bold</b>' },
       ]);
     } finally {
@@ -546,8 +547,7 @@ describe('Workspace — search of a repeating event', () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
       const found = (query: string) =>
-        workspace.search
-          .search({ query, entityType: ['event'] })
+        search(workspace.scope.db, { query, entityType: ['event'] })
           .map(({ entity }) => entity.id)
           .sort();
       const series = workspace.events.createEvent({
@@ -597,7 +597,7 @@ describe('Workspace — search of a repeating event', () => {
       expect(found('Weekly')).toEqual([series.id]);
 
       // a rebuild agrees
-      await workspace.search.rebuild();
+      await rebuildSearch(workspace.scope);
       expect(found('Weekly')).toEqual([series.id]);
       expect(found('moved')).toEqual([]);
     } finally {
@@ -615,11 +615,11 @@ describe('Workspace — concurrent note saves', () => {
 
       await Promise.all(words.map((w) => workspace.notes.updateNoteContent(note.id, w)));
 
-      const search = (query: string) =>
-        workspace.search.search({ query, entityType: ['note'] }).map(({ entity }) => entity.id);
+      const found = (query: string) =>
+        search(workspace.scope.db, { query, entityType: ['note'] }).map(({ entity }) => entity.id);
       const last = words[words.length - 1];
-      expect(search(last)).toEqual([note.id]);
-      for (const w of words.slice(0, -1)) expect(search(w)).toEqual([]);
+      expect(found(last)).toEqual([note.id]);
+      for (const w of words.slice(0, -1)) expect(found(w)).toEqual([]);
       expect(workspace.notes.getById(note.id).preview).toBe(last);
     } finally {
       await workspace.close();
@@ -629,8 +629,7 @@ describe('Workspace — concurrent note saves', () => {
 
 // the ids the search finds for `query`, across every entity type, sorted
 function searchIds(workspace: Workspace, query: string) {
-  return workspace.search
-    .search({ query, entityType: ['task', 'project', 'note', 'event'] })
+  return search(workspace.scope.db, { query, entityType: ['task', 'project', 'note', 'event'] })
     .map(({ entity }) => entity.id)
     .sort();
 }
@@ -681,7 +680,7 @@ describe('Workspace — permanent delete', () => {
       workspace.archive.archiveTask(task.id);
 
       workspace.tasks.deleteTask(task.id);
-      await workspace.search.rebuild();
+      await rebuildSearch(workspace.scope);
 
       expect(searchIds(workspace, 'Doomed')).toEqual([kept.id]);
       // the workspace's connection enforces foreign keys: the note's link was set null; it went to
@@ -730,7 +729,7 @@ describe('Workspace — permanent delete', () => {
       expect(searchIds(workspace, 'Doomed')).toEqual([]);
       expect(await fs.readdir(path.join(tmpDir, 'notes'))).toEqual([]);
       // a rebuild finds nothing of them either
-      await workspace.search.rebuild();
+      await rebuildSearch(workspace.scope);
       expect(searchIds(workspace, 'Doomed')).toEqual([]);
     } finally {
       await workspace.close();
@@ -1023,12 +1022,35 @@ describe('Workspace — search of archived and restored rows', () => {
       await workspace.notes.updateNoteContent(note.id, 'older');
 
       // the file holds "older"; an edit indexed before the read finishes is newer than it
-      const indexing = workspace.search.indexNoteFiles([note.id]);
-      workspace.search.indexNoteContent(note, 'newer');
+      const files = holdNoteReads();
+      const indexing = indexNoteFiles(workspace.scope, [note.id]);
+      await workspace.notes.updateNoteContent(note.id, 'newer');
+      files.release();
       await indexing;
 
       expect(searchIds(workspace, 'newer')).toEqual([note.id]);
       expect(searchIds(workspace, 'older')).toEqual([]);
+    } finally {
+      await workspace.close();
+    }
+  });
+
+  it('a note renamed while its restore is read is found by its new title and its content', async () => {
+    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    try {
+      const note = await workspace.notes.createNote({ title: 'Minutes', content: 'quarterly' });
+      workspace.archive.archiveNote(note.id);
+
+      // the rename finds no entry to change, so the read has to index the note
+      const files = holdNoteReads();
+      workspace.archive.restoreNote(note.id);
+      workspace.notes.updateNote(note.id, { title: 'Agenda' });
+      expect(searchIds(workspace, 'quarterly')).toEqual([]);
+      files.release();
+
+      await vi.waitFor(() => expect(searchIds(workspace, 'quarterly')).toEqual([note.id]));
+      expect(searchIds(workspace, 'Agenda')).toEqual([note.id]);
+      expect(searchIds(workspace, 'Minutes')).toEqual([]);
     } finally {
       await workspace.close();
     }
@@ -1053,33 +1075,26 @@ describe('Workspace — search of archived and restored rows', () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     // private, but it is the connection the archive's transaction runs on
     const sqlite = workspace['sqliteClient'];
-    // recorded rather than asserted in the spies: a listener's error is logged, not thrown
-    const calls: [string, boolean][] = [];
-    const removed = vi
-      .spyOn(workspace.search, 'removeFromIndex')
-      .mockImplementation(() => calls.push(['remove', sqlite.inTransaction]));
-    const indexed = vi
-      .spyOn(workspace.search, 'indexTasks')
-      .mockImplementation(() => calls.push(['index', sqlite.inTransaction]));
     try {
       const task = workspace.tasks.createTask({
         title: 'Draft',
         dueDate: toDateString(new Date()),
       });
-      calls.length = 0;
+      // Heard inside the transaction, after the workspace's own listener has written the index.
+      // Recorded rather than asserted there: a listener's error is logged, not thrown
+      const calls: [string, boolean, string[]][] = [];
+      workspace.archive.onChange(({ type }) =>
+        calls.push([type, sqlite.inTransaction, searchIds(workspace, 'Draft')]),
+      );
 
       workspace.archive.archiveTask(task.id);
       workspace.archive.restoreTask(task.id);
 
       expect(calls).toEqual([
-        ['remove', true],
-        ['index', true],
+        ['archived', true, []],
+        ['restored', true, [task.id]],
       ]);
-      expect(removed).toHaveBeenCalledWith([task.id]);
-      expect(indexed).toHaveBeenCalledWith([expect.objectContaining({ id: task.id })]);
     } finally {
-      removed.mockRestore();
-      indexed.mockRestore();
       await workspace.close();
     }
   });
@@ -1132,7 +1147,7 @@ describe('Workspace — search rebuild', () => {
         )
         .run();
 
-      const result = await workspace.search.rebuild();
+      const result = await rebuildSearch(workspace.scope);
 
       expect(result).toEqual({ indexed: 4, unreadableNoteIds: [] });
       expect(searchIds(workspace, 'Apollo')).toEqual(expected);
@@ -1153,7 +1168,7 @@ describe('Workspace — search rebuild', () => {
       const kept = await workspace.notes.createNote({ title: 'Minutes kept' });
       await fs.rm(path.join(tmpDir, 'notes', `${lost.id}.md`));
 
-      const result = await workspace.search.rebuild();
+      const result = await rebuildSearch(workspace.scope);
 
       expect(result).toEqual({ indexed: 1, unreadableNoteIds: [lost.id] });
       expect(searchIds(workspace, 'Minutes')).toEqual([kept.id]);
@@ -1169,8 +1184,10 @@ describe('Workspace — search rebuild', () => {
       const note = await workspace.notes.createNote({ title: 'Minutes' });
       await workspace.notes.updateNoteContent(note.id, 'older');
 
-      const rebuilding = workspace.search.rebuild();
-      workspace.search.indexNoteContent(note, 'newer');
+      const files = holdNoteReads();
+      const rebuilding = rebuildSearch(workspace.scope);
+      await workspace.notes.updateNoteContent(note.id, 'newer');
+      files.release();
       await rebuilding;
 
       expect(searchIds(workspace, 'newer')).toEqual([note.id]);
@@ -1186,7 +1203,7 @@ describe('Workspace — search rebuild', () => {
     await workspace.notes.updateNoteContent(note.id, 'quarterly');
     workspace['sqliteClient'].prepare('DELETE FROM search_index').run();
 
-    const rebuilding = workspace.search.rebuild();
+    const rebuilding = rebuildSearch(workspace.scope);
     await workspace.close();
 
     await expect(rebuilding).resolves.toEqual({ indexed: 1, unreadableNoteIds: [] });
@@ -1198,17 +1215,54 @@ describe('Workspace — search rebuild', () => {
     }
   });
 
-  it('whenIdle settles without rejecting when an index write fails', async () => {
+  it('closing settles when a restored note has no file to index', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
       const note = await workspace.notes.createNote({ title: 'Minutes' });
       await fs.rm(path.join(tmpDir, 'notes', `${note.id}.md`));
 
-      const indexing = workspace.search.indexNote(note);
-      const idle = workspace.search.whenIdle();
+      const indexing = indexNoteFiles(workspace.scope, [note.id]);
 
-      await expect(indexing).rejects.toThrow();
-      await expect(idle).resolves.toBeUndefined();
+      await expect(workspace.close()).resolves.toBeUndefined();
+      await expect(indexing).resolves.toEqual([note.id]);
+    } finally {
+      error.mockRestore();
+      await workspace.close();
+    }
+  });
+
+  it('indexes a note renamed while the first build reads its file', async () => {
+    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    try {
+      const note = await workspace.notes.createNote({ title: 'Minutes', content: 'quarterly' });
+      workspace['sqliteClient'].prepare('DELETE FROM search_index').run();
+
+      const files = holdNoteReads();
+      const rebuilding = rebuildSearch(workspace.scope);
+      workspace.notes.updateNote(note.id, { title: 'Agenda' });
+      files.release();
+      await rebuilding;
+
+      expect(searchIds(workspace, 'quarterly')).toEqual([note.id]);
+      expect(searchIds(workspace, 'Agenda')).toEqual([note.id]);
+    } finally {
+      await workspace.close();
+    }
+  });
+
+  it('keeps the entry of a note created while the files are read', async () => {
+    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    try {
+      await workspace.notes.createNote({ title: 'Minutes' });
+
+      const files = holdNoteReads();
+      const rebuilding = rebuildSearch(workspace.scope);
+      const created = await workspace.notes.createNote({ title: 'Agenda' });
+      files.release();
+
+      await expect(rebuilding).resolves.toEqual({ indexed: 2, unreadableNoteIds: [] });
+      expect(searchIds(workspace, 'Agenda')).toEqual([created.id]);
     } finally {
       await workspace.close();
     }
@@ -1219,7 +1273,7 @@ describe('Workspace — search rebuild', () => {
     try {
       const note = await workspace.notes.createNote({ title: 'Minutes' });
 
-      const rebuilding = workspace.search.rebuild();
+      const rebuilding = rebuildSearch(workspace.scope);
       workspace.archive.archiveNote(note.id);
       await rebuilding;
 
@@ -1656,10 +1710,10 @@ describe('Workspace — jobs', () => {
     );
     const reopened = await Workspace.open(makeInfo(tmpDir), OPTIONS);
     try {
-      expect(reopened.search.isBuilt()).toBe(true);
-      expect(reopened.mentions.isBuilt()).toBe(true);
+      expect(isSearchBuilt(reopened.scope.db)).toBe(true);
+      expect(isMentionsBuilt(reopened.scope.db)).toBe(true);
       expect(searchIds(reopened, 'Apollo')).toEqual([task.id, note.id].sort());
-      expect(reopened.mentions.count(task.id)).toBe(1);
+      expect(countMentions(reopened.scope.db, task.id)).toBe(1);
     } finally {
       await reopened.close();
     }
@@ -1706,11 +1760,11 @@ describe('Workspace — jobs', () => {
     const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
     const workspace = await Workspace.create(makeInfo(tmpDir), { ...OPTIONS, logger });
     try {
-      vi.spyOn(workspace.search, 'rebuild').mockRejectedValueOnce(new TypeError(tmpDir));
+      workspace['sqliteClient'].prepare('DROP TABLE search_index').run();
       workspace.startIndexes();
       await vi.waitFor(() =>
         expect(logger.error).toHaveBeenCalledExactlyOnceWith(
-          'Job search index build failed error=TypeError',
+          'Job search index build failed error=DrizzleError',
         ),
       );
     } finally {
@@ -1735,21 +1789,22 @@ describe('Workspace — building indexes', () => {
       const sqlite = workspace['sqliteClient'];
       sqlite.prepare('DELETE FROM search_index').run();
       sqlite.prepare('DELETE FROM mentions').run();
-      expect(workspace.search.isBuilt()).toBe(false);
-      expect(workspace.mentions.isBuilt()).toBe(false);
+      expect(isSearchBuilt(workspace.scope.db)).toBe(false);
+      expect(isMentionsBuilt(workspace.scope.db)).toBe(false);
 
       workspace.startIndexes();
-      await workspace.search.whenIdle();
-      await workspace.mentions.whenIdle();
+      await vi.waitFor(() => {
+        expect(isSearchBuilt(workspace.scope.db)).toBe(true);
+        expect(isMentionsBuilt(workspace.scope.db)).toBe(true);
+      });
       expect(searchIds(workspace, 'Apollo')).toEqual([task.id, note.id].sort());
-      expect(workspace.mentions.count(task.id)).toBe(1);
-      expect(workspace.search.isBuilt()).toBe(true);
-      expect(workspace.mentions.isBuilt()).toBe(true);
+      expect(countMentions(workspace.scope.db, task.id)).toBe(1);
 
       // built: a later start rebuilds nothing, so entries dropped meanwhile stay dropped
       sqlite.prepare('DELETE FROM search_index').run();
+      const job = vi.spyOn(workspace.scope.jobs, 'shared');
       workspace.startIndexes();
-      await workspace.search.whenIdle();
+      expect(job).not.toHaveBeenCalled();
       expect(searchIds(workspace, 'Apollo')).toEqual([]);
     } finally {
       await workspace.close();
@@ -1760,8 +1815,10 @@ describe('Workspace — building indexes', () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
       workspace.startIndexes();
-      await workspace.search.whenIdle();
-      await workspace.mentions.whenIdle();
+      await vi.waitFor(() => {
+        expect(isSearchBuilt(workspace.scope.db)).toBe(true);
+        expect(isMentionsBuilt(workspace.scope.db)).toBe(true);
+      });
       const task = workspace.tasks.createTask({
         title: 'Apollo launch',
         dueDate: toDateString(new Date()),
@@ -1772,9 +1829,9 @@ describe('Workspace — building indexes', () => {
       sqlite.prepare("DELETE FROM index_builds WHERE name = 'search'").run();
 
       workspace.startIndexes();
-      await workspace.search.whenIdle();
+      await vi.waitFor(() => expect(isSearchBuilt(workspace.scope.db)).toBe(true));
       expect(searchIds(workspace, 'Apollo')).toEqual([task.id]);
-      expect(workspace.mentions.isBuilt()).toBe(true);
+      expect(isMentionsBuilt(workspace.scope.db)).toBe(true);
     } finally {
       await workspace.close();
     }

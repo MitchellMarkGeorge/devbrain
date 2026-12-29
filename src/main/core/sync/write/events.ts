@@ -29,6 +29,7 @@ import {
   linksMoved,
   instanceStart,
 } from './event-links';
+import { indexEvents, removeFromIndex } from '../../search';
 import { jsonList } from '../../shared/db';
 
 // What SyncWriter writes for a calendar's events: upserts of events, series and overrides,
@@ -220,7 +221,7 @@ export function upsertEvents(
   );
   // 6.
   const written = [...inserted, ...updated];
-  write.search.indexEvents(written);
+  indexEvents(write.tx, written);
   if (written.length > 0) write.changed.add(SyncEntityType.EVENT);
 }
 
@@ -257,7 +258,7 @@ export function discardOverrides(write: PageWrite, externalIds: string[]): strin
     // the link cascades with the row
     write.tx.delete(events).where(inArray(events.id, batch)).run();
   }
-  write.search.removeFromIndex(eventIds);
+  removeFromIndex(write.tx, eventIds);
   write.removed += eventIds.length;
   write.changed.add(SyncEntityType.EVENT);
   return externalIds.filter((id) => !discarded.has(id));
@@ -292,7 +293,7 @@ function dropOwnOccurrences(write: PageWrite, eventId: EventId, written: Set<Eve
   // a link a disconnect left on the row cascades with it
   for (const batch of chunks(own, CHUNK_SIZE))
     write.tx.delete(events).where(inArray(events.id, batch)).run();
-  write.search.removeFromIndex(own);
+  removeFromIndex(write.tx, own);
   write.removed += own.length;
 }
 
@@ -632,7 +633,7 @@ export function removeEventLinks(
   }
 
   // 4. neither kind is searchable any more; a restore re-indexes a kept one
-  write.search.removeFromIndex(eventIds);
+  removeFromIndex(write.tx, eventIds);
   write.removed += eventIds.length;
   write.changed.add(SyncEntityType.EVENT);
 }

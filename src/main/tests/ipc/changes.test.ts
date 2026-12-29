@@ -14,7 +14,6 @@ import {
   entitiesOfChange,
   entitiesOfEventChange,
   entitiesOfIntegrationChange,
-  entitiesOfMentionChange,
   entitiesOfNoteChange,
   entitiesOfProjectChange,
   entitiesOfTaskChange,
@@ -440,10 +439,10 @@ describe('the entities of each change', () => {
   });
 
   it('maps mentions: what links to the targets changed, and nothing for no targets', () => {
-    expect(entitiesOfMentionChange({ type: 'changed', targetIds: ['tsk_1' as never] })).toEqual([
-      'mention',
-    ]);
-    expect(entitiesOfMentionChange({ type: 'changed', targetIds: [] })).toEqual([]);
+    expect(
+      entitiesOfChange({ area: 'mention', type: 'changed', targetIds: ['tsk_1' as never] }),
+    ).toEqual(['mention']);
+    expect(entitiesOfChange({ area: 'mention', type: 'changed', targetIds: [] })).toEqual([]);
   });
 
   it('maps favorites, task links and integrations', () => {

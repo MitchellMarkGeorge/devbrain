@@ -5,7 +5,13 @@ import { SQL, and, isNull, isNotNull, desc, eq, exists, gte, inArray, lt, not } 
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import path from 'node:path';
-import { deleteNoteFile, readNoteFile, updateNoteFile, writeNoteFile } from '../local/notes';
+import {
+  deleteNoteFile,
+  hashNoteContent,
+  readNoteFile,
+  updateNoteFile,
+  writeNoteFile,
+} from '../local/notes';
 import { listOf, Note, NoteDeleteResult, NoteListItem, Page } from '@common/types';
 import { CreateNoteOptions, NoteFilterOptions, NoteSortOptions, UpdateNoteOptions } from './types';
 import { stripMarkdown } from '../shared/markdown';
@@ -153,6 +159,7 @@ export class NoteService {
           title: options.title ?? '',
           filePath: this.noteFilePath(id),
           preview: previewOf(content),
+          contentHash: hashNoteContent(content),
           projectId: options.projectId ?? null,
           // either, not both
           linkedTaskId: options.linkedTaskId ?? null,
@@ -532,6 +539,7 @@ export class NoteService {
       .update(notes)
       .set({
         preview: previewOf(content),
+        contentHash: hashNoteContent(content),
       })
       .where(eq(notes.id, id))
       .returning()

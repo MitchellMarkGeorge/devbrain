@@ -8,6 +8,7 @@ import { ExternalProject, ExternalTask } from '../../integrations/types';
 import { projectLinkMetadataSchema } from '../../integrations/schema';
 import { hasLinkInState } from '../../integrations/refs';
 
+import { indexProjects, removeFromIndex } from '../../search';
 import { PageWrite, resynced, isNewer, entityId } from './page-write';
 
 // What SyncWriter writes for a page's projects: upserts by link state, and retiring a project that
@@ -96,7 +97,7 @@ export function upsertProjects(
   }
 
   // 3. re-index what was written, and tell the renderer to refetch projects
-  write.search.indexProjects(written);
+  indexProjects(write.tx, written);
   if (written.length > 0) write.changed.add(SyncEntityType.PROJECT);
 }
 
@@ -236,7 +237,7 @@ function retire(
   }
 
   // archived projects are no longer searchable; a restore re-indexes them
-  write.search.removeFromIndex(archived);
+  removeFromIndex(write.tx, archived);
 }
 
 /**

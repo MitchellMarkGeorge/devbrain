@@ -348,7 +348,7 @@ back byte for byte; `docs/editor.md` and `markdown.test.ts` cover the round trip
 all-day occurrence written before days had their own form holds an instant (see "All-day
 occurrences").
 
-**What a mention stores** (`normalizeMention`, `core/mentions/service.ts`): a link with a start to a
+**What a mention stores** (`normalizeMention`, `core/mentions/rows.ts`): a link with a start to a
 series is an `occurrence_mentions` row; an override named by its own id (an older link, or one
 picked from search) is its occurrence; a one-off is a `mentions` row, with or without its own start;
 a series named whole is a `mentions` row. A one-off with a start it doesn't have is kept as an
@@ -370,7 +370,7 @@ offered at its own time and a cancelled occurrence not at all.
 and start and is drawn as task and note pills draw one: "Mitchell / Jesse 1:1" with "Jun 16" a step quieter
 after it, dimmed with its title struck through once it is no longer on the calendar. A click opens that occurrence.
 
-**Mentioned in** (`mentions.list` with `originalStart`; `MentionService.mentioningIds`): on an
+**Mentioned in** (`mentions.list` with `originalStart`; `mentioningIds` in `core/mentions/queries.ts`): on an
 occurrence, what mentions it and what mentions its series whole, each source once; on anything else,
 what mentions it. The event sheet reads it by the sheet's ref, so an override's sheet lists its
 occurrence's mentions. A series as a source (an event whose description mentions the item) carries
@@ -412,8 +412,8 @@ when its occurrence moves can come later, if static links prove a problem in use
 - **A series is one result of `search.search`, carrying its meetings.** With `withMeetings`, a
   series' result has `meetings`: the original start and the time now of each occurrence of the last
   week and the next four, in time order. Core chooses those days (`meetingRange`,
-  `src/common/occurrences.ts`, around the service's own clock), so every caller is offered the same
-  meetings, and expands them (`SearchService`, over `core/events/meetings.ts` and the calendar's own
+  `src/common/occurrences.ts`, around the time of the search), so every caller is offered the same
+  meetings, and expands them (`core/search`, over `core/events/meetings.ts` and the calendar's own
   `occurrencesBetween`): an override at its new time, a cancelled occurrence not at all, and an
   override that is a result of its own (next point) not under its series too. They are attached to
   the one result rather than being results themselves: a daily series has 35 in those weeks, which
@@ -432,11 +432,11 @@ when its occurrence moves can come later, if static links prove a problem in use
 - **An occurrence's note and tasks are found by what is in them**, and name their occurrence on the
   right of the result, as their pill does (`occurrenceOfResult`, `features/search/lib/results.ts`).
 
-`SearchService` decides which events have an entry with one rule, `searchableEvents`
-(`core/search/service.ts`): every event but an override whose title and description (none counting
+Search decides which events have an entry with one rule, `searchableEvents`
+(`core/search/entries.ts`): every event but an override whose title and description (none counting
 as empty) are its series'. `indexEvents` looks again at the overrides of every series it is given, as
 stored, so renaming a series brings an override that kept the old title into search, and drops one
-that now matches. `EventService`'s changes (through `Workspace`), `SyncWriter`'s pages and `rebuild`
+that now matches. `EventService`'s changes (through `Workspace`), `SyncWriter`'s pages and `rebuildSearch`
 all go through it.
 
 ## Link pickers

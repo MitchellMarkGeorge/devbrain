@@ -23,7 +23,6 @@ import { externalLinks, externalSources, integrations } from '@main/db/schema/in
 import { Workspace } from '../../workspace/workspace';
 import { EventService } from '../../events/service';
 import { instanceOf } from '../../events/refs';
-import { SearchService } from '../../search/service';
 import { SyncWriter } from '../../sync/writer';
 import {
   toCancelledInstance,
@@ -33,6 +32,7 @@ import { InvalidInputError } from '../../shared/errors';
 import { fromDateString, toDateString } from '../../shared/dates';
 import { WORKSPACE_OPTIONS, createDb } from '../utils';
 import { parseDateString } from '@common/dates';
+import { listMentions } from '../../mentions';
 
 // An all-day occurrence is identified by its day, a DateString (OriginalStart,
 // docs/calendar/occurrence-links.md, "All-day occurrences"), so what identifies a series'
@@ -353,7 +353,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
       content: link(fromDateString(parseDateString('2026-06-04'))),
     });
     const sources = (date: DateString) =>
-      workspace.mentions.list(series.id, date).map((mention) => mention.source.id);
+      listMentions(workspace.scope.db, series.id, date).map((mention) => mention.source.id);
     expect(sources(parseDateString('2026-06-04'))).toEqual([before.id]);
     // its pill reads the instance by the link's start: as the day it falls on here
     expect(
@@ -524,7 +524,7 @@ describe.each(ZONES)('a synced all-day series written in %s, read in %s', (writt
     inZone(written);
     db = createDb();
     tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-all-day-sync-'));
-    writer = new SyncWriter(db, new SearchService(db, tmpDir));
+    writer = new SyncWriter(db);
     events = new EventService(db);
     const integrationId = db
       .insert(integrations)

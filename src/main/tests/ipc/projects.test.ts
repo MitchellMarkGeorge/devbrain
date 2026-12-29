@@ -6,6 +6,7 @@ import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
 import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
+import { search } from '@main/core/search';
 
 // The projects router end to end, through the transport, over a real DevBrain folder. The change
 // tracker fills each mutation's `changed`.
@@ -61,7 +62,7 @@ describe('projects.create', () => {
     const tasks = workspace().tasks.listTasks({ projectId: project.id }).items;
     expect(tasks.map((task) => task.title).sort()).toEqual(['Plan', 'Ship']);
     // the tasks are in search, as any created task is
-    const hits = workspace().search.search({ query: 'Ship', entityType: ['task'] });
+    const hits = search(workspace().scope.db, { query: 'Ship', entityType: ['task'] });
     expect(hits.map((hit) => hit.entity.id)).toContain(tasks.find((t) => t.title === 'Ship')!.id);
   });
 

@@ -18,6 +18,7 @@ import Database from 'better-sqlite3';
 import { openDevBrain } from '@main/core';
 import { listFavorites } from '@main/core/favorites';
 import { listRecents } from '@main/core/recents';
+import { search, searchCounts } from '@main/core/search';
 import { openElectronSettingsStore } from '@main/runtime/settings-store';
 import { devCipher } from '@main/runtime/dev-cipher';
 import type { Workspace } from '@main/core/workspace/workspace';
@@ -361,24 +362,27 @@ async function main() {
     ],
     [
       'search.search: "design system"',
-      async () => w.search.search({ query: 'design system', entityType: [], limit: 50 }),
+      async () => search(w.scope.db, { query: 'design system', entityType: [], limit: 50 }),
     ],
-    ['search.search: "d"', async () => w.search.search({ query: 'd', entityType: [], limit: 50 })],
+    [
+      'search.search: "d"',
+      async () => search(w.scope.db, { query: 'd', entityType: [], limit: 50 }),
+    ],
     // as ⌘K and the pickers search: each repeating event found with its meetings (daily
     // and weekly standups), beside the same search without them
     ...(['standup'] as const).flatMap((query): [string, Call][] => [
       [
         `search.search: "${query}", ⌘K, no meetings`,
-        async () => w.search.search({ query, entityType: [], limit: 200 }),
+        async () => search(w.scope.db, { query, entityType: [], limit: 200 }),
       ],
       [
         `search.search: "${query}", ⌘K`,
-        async () => w.search.search({ query, entityType: [], limit: 200, withMeetings: true }),
+        async () => search(w.scope.db, { query, entityType: [], limit: 200, withMeetings: true }),
       ],
       [
         `search.search: "${query}", a note's Link to`,
         async () =>
-          w.search.search({
+          search(w.scope.db, {
             query,
             entityType: ['event'],
             limit: 50,
@@ -396,7 +400,7 @@ async function main() {
       "events.listMeetings: a note's Link to",
       () => w.events.listMeetings({ linkedFrom: ['note'] }),
     ],
-    ['search.counts: "design"', async () => w.search.counts('design')],
+    ['search.counts: "design"', async () => searchCounts(w.scope.db, 'design')],
     ['recents.list 5', async () => listRecents(w.scope.db, {}, { limit: 5 })],
     ['favorites.list 5', async () => listFavorites(w.scope.db, {}, { limit: 5 })],
     [
@@ -462,6 +466,15 @@ async function main() {
     w.tasks.updateStatus(ids.tasks[0] as never, 2);
   });
   report('tasks.updateStatus (x2)', single);
+  // what a restore starts in the background (indexing its notes from their files), to wait for
+  const started: Promise<unknown>[] = [];
+  const { jobs } = w.scope;
+  const run = jobs.run.bind(jobs);
+  jobs.run = (name, work) => {
+    const job = run(name, work);
+    started.push(job);
+    return job;
+  };
   // the trash: 200 tasks trashed and restored, then the project with the most tasks, with them
   const trashTasks = await time(1, async () => {
     w.archive.archiveTasks(ids.tasks as never);
@@ -469,7 +482,7 @@ async function main() {
   report('archive.archiveTasks: 200 tasks', trashTasks as never);
   const restoreTasks = await time(1, async () => {
     w.archive.restoreMany({ taskIds: ids.tasks as never, projectIds: [], noteIds: [] });
-    await w.search.whenIdle();
+    await Promise.all(started.splice(0));
   }).catch((error) => ({ failed: (error as Error).message }));
   report('archive.restoreMany: those 200 tasks', restoreTasks as never);
   const projectTasks = (
@@ -483,7 +496,7 @@ async function main() {
   report(`archive.archiveProject: a project of ${projectTasks} tasks`, trashProject as never);
   const restoreProject = await time(1, async () => {
     w.archive.restoreProject(ids.project as never);
-    await w.search.whenIdle();
+    await Promise.all(started.splice(0));
   }).catch((error) => ({ failed: (error as Error).message }));
   report('archive.restoreProject: it and its tasks', restoreProject as never);
 

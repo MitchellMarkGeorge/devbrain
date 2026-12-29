@@ -2,12 +2,15 @@ import Database from 'better-sqlite3';
 import { BetterSQLite3Database, drizzle } from 'drizzle-orm/better-sqlite3';
 import { runMigrations } from '@main/db/migrate';
 import fs from 'node:fs';
+import fsPromises from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { vi } from 'vitest';
 import type { WorkspaceOptions } from '../workspace/types';
 import type { Change, WorkspaceScope } from '../scope';
 import { ChangeListeners } from '../shared/changes';
 import { Jobs } from '../shared/jobs';
+import { consoleLogger } from '../shared/logger';
 
 export const MIGRATIONS_PATH = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -19,13 +22,20 @@ export const WORKSPACE_OPTIONS: WorkspaceOptions = { migrationsPath: MIGRATIONS_
 
 /**
  * The part of a workspace's scope most commands take, over `db`: `scope.changes.add(…)` hears what
- * they send, and `scope.jobs` runs what they start. A command that takes more of the scope gets it
- * spread in beside this.
+ * they send, and `scope.jobs` runs what they start. `notesPath` is for what reads note files; a
+ * command that takes more of the scope gets it spread in beside this.
  */
 export function testScope(
   db: BetterSQLite3Database,
-): Pick<WorkspaceScope, 'db' | 'changes' | 'jobs'> {
-  return { db, changes: new ChangeListeners<Change>('Test'), jobs: new Jobs() };
+  notesPath = '',
+): Pick<WorkspaceScope, 'db' | 'changes' | 'jobs' | 'logger' | 'notesPath'> {
+  return {
+    db,
+    notesPath,
+    changes: new ChangeListeners<Change>('Test'),
+    jobs: new Jobs(),
+    logger: consoleLogger,
+  };
 }
 
 export function createDb(): BetterSQLite3Database {
@@ -50,6 +60,28 @@ export function migrationsWithExtra(dir: string, tag: string, sql: string): stri
   fs.writeFileSync(journalPath, JSON.stringify(journal));
   fs.writeFileSync(path.join(dir, `${tag}.sql`), sql);
   return dir;
+}
+
+/**
+ * Holds every file read from now on until `release`: each reads its file at once and answers only
+ * then, so what a test writes meanwhile lands while a rebuild is still waiting on the files.
+ */
+export function holdNoteReads(): { release: () => void } {
+  const gate = deferred<void>();
+  const readFile = fsPromises.readFile;
+  const spy = vi.spyOn(fsPromises, 'readFile').mockImplementation((async (
+    ...args: Parameters<typeof readFile>
+  ) => {
+    const file = await readFile(...args);
+    await gate.promise;
+    return file;
+  }) as typeof readFile);
+  return {
+    release: () => {
+      spy.mockRestore();
+      gate.resolve();
+    },
+  };
 }
 
 export function deferred<T>() {

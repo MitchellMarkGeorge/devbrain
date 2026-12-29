@@ -18,9 +18,17 @@ import { notes as notesTable } from '@main/db/schema/notes';
 import { projects as projectsTable } from '@main/db/schema/projects';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { eq } from 'drizzle-orm';
+import { isSearchBuilt } from '../../search';
 import { Workspace } from '../../workspace/workspace';
-import type { MentionChange } from '../../mentions/service';
-import { WORKSPACE_OPTIONS } from '../utils';
+import { holdNoteReads, WORKSPACE_OPTIONS } from '../utils';
+import {
+  countMentions,
+  indexMentions,
+  isMentionsBuilt,
+  listMentions,
+  rebuildMentions,
+  type MentionChange,
+} from '../../mentions';
 
 let tmpDir: string;
 let workspace: Workspace;
@@ -40,7 +48,10 @@ beforeEach(async () => {
   };
   workspace = await Workspace.create(info, WORKSPACE_OPTIONS);
   changes = [];
-  workspace.mentions.onChange((change) => changes.push(change));
+  workspace.scope.changes.add((change) => {
+    if (change.area !== 'mention') return;
+    changes.push({ type: change.type, targetIds: change.targetIds });
+  });
 });
 
 afterEach(async () => {
@@ -51,9 +62,10 @@ afterEach(async () => {
 const link = (type: string, id: string, label = 'it') => `[${label}](devbrain://${type}/${id})`;
 
 // the ids of what mentions `id`, as listed
-const mentionsOf = (id: MentionTargetId) => workspace.mentions.list(id).map((m) => m.source.id);
+const mentionsOf = (id: MentionTargetId) =>
+  listMentions(workspace.scope.db, id).map((m) => m.source.id);
 
-describe('MentionService', () => {
+describe('mentions', () => {
   it('indexes a note as it is created and saved', async () => {
     const target = workspace.tasks.createTask({ title: 'PKCE' });
     const note = await workspace.notes.createNote({
@@ -93,7 +105,7 @@ describe('MentionService', () => {
     stampUpdatedAt(projectsTable, project.id, 2_000);
     stampUpdatedAt(notesTable, eventNote.id, 3_000);
 
-    const list = workspace.mentions.list(target.id);
+    const list = listMentions(workspace.scope.db, target.id);
     expect(list.map((m) => m.source)).toEqual([
       {
         type: 'note',
@@ -105,7 +117,7 @@ describe('MentionService', () => {
       { type: 'project', id: project.id, title: 'Auth', color: project.color },
       { type: 'task', id: task.id, title: 'PKCE', status: task.status },
     ]);
-    expect(workspace.mentions.count(target.id)).toBe(3);
+    expect(countMentions(workspace.scope.db, target.id)).toBe(3);
   });
 
   it('re-indexes a description on update, and announces only what changed', () => {
@@ -125,7 +137,7 @@ describe('MentionService', () => {
   it("leaves out an item's links to itself", () => {
     const task = workspace.tasks.createTask({ title: 'Self' });
     workspace.tasks.updateTask(task.id, { description: link('task', task.id) });
-    expect(workspace.mentions.list(task.id)).toEqual([]);
+    expect(listMentions(workspace.scope.db, task.id)).toEqual([]);
   });
 
   it("indexes an event's description, and shows the event as its row does", () => {
@@ -136,7 +148,7 @@ describe('MentionService', () => {
       endAt: new Date('2026-06-22T14:00:00Z'),
       description: `Walk through ${link('task', target.id)}`,
     });
-    expect(workspace.mentions.list(target.id)).toEqual([
+    expect(listMentions(workspace.scope.db, target.id)).toEqual([
       expect.objectContaining({
         source: {
           type: 'event',
@@ -151,7 +163,7 @@ describe('MentionService', () => {
     ]);
 
     workspace.events.updateEvent(event.id, { description: 'Nothing to see' });
-    expect(workspace.mentions.list(target.id)).toEqual([]);
+    expect(listMentions(workspace.scope.db, target.id)).toEqual([]);
   });
 
   it('ignores the text of a synced item, on save and on rebuild, but not a detached one', async () => {
@@ -168,12 +180,12 @@ describe('MentionService', () => {
     linkTask(detached.id, LinkState.DETACHED);
 
     // what the workspace does when an item's text may have changed
-    workspace.mentions.indexSource(synced.id, synced.description);
-    workspace.mentions.indexSource(detached.id, detached.description);
+    indexMentions(workspace.scope, synced.id, synced.description);
+    indexMentions(workspace.scope, detached.id, detached.description);
     expect(mentionsOf(target.id)).toEqual([detached.id]);
 
     clearIndex();
-    await workspace.mentions.rebuild();
+    await rebuildMentions(workspace.scope);
     expect(mentionsOf(target.id)).toEqual([detached.id]);
   });
 
@@ -231,35 +243,84 @@ describe('MentionService', () => {
     clearIndex();
 
     const other = workspace.tasks.createTask({ title: 'Other' });
-    const rebuilt = workspace.mentions.rebuild();
+    const files = holdNoteReads();
+    const rebuilt = rebuildMentions(workspace.scope);
     // saved while the files are read: the rebuild must keep this, not the file it read
     await workspace.notes.updateNoteContent(note.id, `Now ${link('task', other.id)}`);
+    files.release();
     expect(await rebuilt).toBe(3);
 
     expect(mentionsOf(target.id)).toEqual([task.id]);
     expect(mentionsOf(other.id)).toEqual([note.id]);
     // the trashed note was indexed too, so restoring it shows it at once
     workspace.archive.restoreNote(trashed.id);
-    expect(workspace.mentions.count(target.id)).toBe(2);
+    expect(countMentions(workspace.scope.db, target.id)).toBe(2);
+  });
+
+  it('keeps the links of a note moved to a project while the first build reads its file', async () => {
+    const target = workspace.tasks.createTask({ title: 'Target' });
+    const project = workspace.projects.createProject({ title: 'Apollo' });
+    const note = await workspace.notes.createNote({ content: link('task', target.id) });
+    clearIndex();
+
+    // the row changes and its content doesn't: what was read of it still stands
+    const files = holdNoteReads();
+    const rebuilt = rebuildMentions(workspace.scope);
+    workspace.notes.updateNote(note.id, { projectId: project.id });
+    files.release();
+    await rebuilt;
+
+    expect(mentionsOf(target.id)).toEqual([note.id]);
+  });
+
+  it('keeps out a save that took every link out while the files were read', async () => {
+    const target = workspace.tasks.createTask({ title: 'Target' });
+    const note = await workspace.notes.createNote({ content: link('task', target.id) });
+
+    const files = holdNoteReads();
+    const rebuilt = rebuildMentions(workspace.scope);
+    await workspace.notes.updateNoteContent(note.id, 'No links');
+    files.release();
+    await rebuilt;
+
+    expect(mentionsOf(target.id)).toEqual([]);
+  });
+
+  it("doesn't bring back a note deleted while its file is read", async () => {
+    const target = workspace.tasks.createTask({ title: 'Target' });
+    const note = await workspace.notes.createNote({ content: link('task', target.id) });
+    workspace.archive.archiveNote(note.id);
+
+    const files = holdNoteReads();
+    const rebuilt = rebuildMentions(workspace.scope);
+    await workspace.notes.deleteNote(note.id);
+    files.release();
+
+    expect(await rebuilt).toBe(0);
+  });
+
+  it('runs one rebuild at a time: a second caller gets the one running', async () => {
+    const first = rebuildMentions(workspace.scope);
+    expect(rebuildMentions(workspace.scope)).toBe(first);
+    await first;
   });
 
   it('builds the index once, when the workspace starts and it never was', async () => {
     const target = workspace.tasks.createTask({ title: 'Target' });
     const note = await workspace.notes.createNote({ content: link('task', target.id) });
     clearIndex();
-    expect(workspace.mentions.isBuilt()).toBe(false);
+    expect(isMentionsBuilt(workspace.scope.db)).toBe(false);
 
     workspace.startIndexes();
-    await workspace.mentions.whenIdle();
-    expect(workspace.mentions.isBuilt()).toBe(true);
+    await vi.waitFor(() => expect(isMentionsBuilt(workspace.scope.db)).toBe(true));
     expect(mentionsOf(target.id)).toEqual([note.id]);
 
     // built: a later start reads nothing, even with no mentions left at all
     clearIndex();
-    const read = vi.spyOn(workspace.notes, 'readContent');
+    await vi.waitFor(() => expect(isSearchBuilt(workspace.scope.db)).toBe(true));
+    const job = vi.spyOn(workspace.scope.jobs, 'shared');
     workspace.startIndexes();
-    await workspace.mentions.whenIdle();
-    expect(read).not.toHaveBeenCalled();
+    expect(job).not.toHaveBeenCalled();
     expect(mentionsOf(target.id)).toEqual([]);
   });
 });

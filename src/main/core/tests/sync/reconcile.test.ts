@@ -22,7 +22,6 @@ import { SyncEngine } from '../../sync/engine';
 import { SyncWriter } from '../../sync/writer';
 import { SyncMode, SyncProgress, SyncRunOutcome, SyncSkipReason } from '../../sync/types';
 import { CLOSED_ISSUE_WINDOW_MS } from '../../sync/constants';
-import { SearchService } from '../../search/service';
 import { CredentialStore } from '../../integrations/credential-store';
 import { IntegrationService } from '../../integrations/service';
 import {
@@ -202,7 +201,7 @@ beforeEach(async () => {
   engine = new SyncEngine(db, {
     integrations: service,
     syncState: new SyncStateManager(db),
-    writer: new SyncWriter(db, new SearchService(db, workspacePath)),
+    writer: new SyncWriter(db),
     logger,
     now: () => NOW,
   });
