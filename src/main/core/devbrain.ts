@@ -1,12 +1,13 @@
 import nodePath from 'node:path';
-import { SettingsService } from './settings/service';
-import type { OpenSettingsStore } from './settings/store';
+import type { AppChange, AppScope } from './scope';
+import { getSetting, openSettingsFile, type OpenSettingsStore } from './settings';
 import { WorkspaceService } from './workspace/service';
 import type { WorkspaceOptions } from './workspace/types';
 import { devBrainFolderState, validateDevBrainFolderStructure } from './local/validate';
 import { scaffoldDevBrain } from './local/scaffold';
 import { moveDetailsToManifests, recoverRegistry } from './workspace/registry';
 import { recoverSettings } from './settings/recover';
+import { ChangeListeners } from './shared/changes';
 import { DevBrainFolderError } from './shared/errors';
 import { consoleLogger, type Logger } from './shared/logger';
 
@@ -19,13 +20,16 @@ export interface OpenDevBrainOptions {
   // it, a missing folder is refused
   createIfMissing?: boolean;
   // the migrations folder, secret cipher, fetch and provider registry every workspace gets
-  workspace: WorkspaceOptions;
-  // where a recovered settings file or registry is reported; the console when not given
-  logger?: Pick<Logger, 'warn'>;
+  workspace: Omit<WorkspaceOptions, 'app'>;
+  // where a recovered settings file or registry is reported, and the app scope's logger; the
+  // console when not given
+  logger?: Logger;
 }
 
 export class DevBrain {
-  readonly settings: SettingsService;
+  // What functions outside any workspace work with (the settings so far):
+  // `getSetting(app, 'settings.theme')`. Their changes come on `app.changes`.
+  readonly app: AppScope;
   readonly workspaces: WorkspaceService;
   // The DevBrain folder this was opened on: the data folder. Kept apart from the devBrainPath
   // setting, which the renderer can write, so what main opens in the file manager is never input.
@@ -35,18 +39,27 @@ export class DevBrain {
   private constructor(
     rootPath: string,
     openSettingsStore: OpenSettingsStore,
-    options: WorkspaceOptions,
+    options: Omit<WorkspaceOptions, 'app'>,
+    logger: Logger,
   ) {
     this.path = rootPath;
-    this.settings = new SettingsService(rootPath, openSettingsStore);
-    const settings = this.settings;
+    const app: AppScope = {
+      rootPath,
+      settingsFile: openSettingsFile(rootPath, openSettingsStore),
+      changes: new ChangeListeners<AppChange>('App', { logger }),
+      logger,
+    };
+    this.app = app;
     this.workspaces = new WorkspaceService(rootPath, {
       ...options,
+      app,
       // what imports fill missing values from and what a new subtask takes from its parent, read
       // at each write
       taskDefaults: () => {
-        const { defaultDueDate, defaultPriority, subtaskInheritanceRules } =
-          settings.get('settings.tasks');
+        const { defaultDueDate, defaultPriority, subtaskInheritanceRules } = getSetting(
+          app,
+          'settings.tasks',
+        );
         return { defaultDueDate, defaultPriority, subtaskInheritanceRules };
       },
     });
@@ -90,7 +103,7 @@ export class DevBrain {
     } else {
       throw new DevBrainFolderError('missing', `No DevBrain folder at ${path}`);
     }
-    return new DevBrain(path, settingsStore, workspace);
+    return new DevBrain(path, settingsStore, workspace, logger);
   }
 
   public get currentWorkspace() {

@@ -54,7 +54,7 @@ describe('recoverSettings', () => {
     expect(log).not.toHaveBeenCalled();
   });
 
-  it('leaves a file missing settings added since as it is, for SettingsService to fill in', async () => {
+  it('leaves a file missing settings added since as it is, for openSettingsFile to fill in', async () => {
     const file = userSettings();
     const calendar: Partial<typeof file.settings.calendar> = { ...file.settings.calendar };
     delete calendar.hideWeekends;
@@ -235,7 +235,7 @@ describe('DevBrain.open with a damaged settings.json', () => {
       settingsStore: openMemorySettingsStore,
       path: rootPath,
       workspace: WORKSPACE_OPTIONS,
-      logger: { warn },
+      logger: { info: vi.fn(), warn, error: vi.fn() },
     });
 
     expect(warn).toHaveBeenCalledOnce();
@@ -251,7 +251,7 @@ describe('DevBrain.open with a damaged settings.json', () => {
       settingsStore: openMemorySettingsStore,
       path: rootPath,
       workspace: WORKSPACE_OPTIONS,
-      logger: { warn: vi.fn() },
+      logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
     });
 
     expect(await readSettings()).toEqual(getDefaults(rootPath));

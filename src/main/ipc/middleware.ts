@@ -14,10 +14,11 @@ export const logging = t.middleware(async ({ ctx, path, type, next }) => {
   return result;
 });
 
+// `app`: the app's scope, what core's functions outside any workspace take
 export const requireDevBrain = t.middleware(({ ctx, next }) => {
   const { devBrain } = ctx;
   if (devBrain === null) throw devBrainUnavailable();
-  return next({ ctx: { devBrain } });
+  return next({ ctx: { devBrain, app: devBrain.app } });
 });
 
 export const requireWorkspace = t.middleware(({ ctx, next }) => {
@@ -25,7 +26,7 @@ export const requireWorkspace = t.middleware(({ ctx, next }) => {
   if (devBrain === null) throw devBrainUnavailable();
   if (workspace === null) throw new IpcError('no_workspace_open', 'Open a workspace first');
   // `ws`: the workspace's scope, what core's functions take
-  return next({ ctx: { devBrain, workspace, ws: workspace.scope } });
+  return next({ ctx: { devBrain, app: devBrain.app, workspace, ws: workspace.scope } });
 });
 
 function devBrainUnavailable(): IpcError {

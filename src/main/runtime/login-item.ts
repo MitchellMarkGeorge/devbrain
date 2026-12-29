@@ -1,12 +1,11 @@
 import type { App, LoginItemSettings } from 'electron';
-import type { DevBrain } from '@main/core';
+import { getSetting, setSetting, type SettingsWrite } from '@main/core/settings';
 import type { Logger as CoreLogger } from '@main/core/shared/logger';
 
 // Keeps the general.launchOnStartup setting and the OS login item in step. Electron's app is passed
 // in, typed down to the two calls used, so tests can pass a fake.
 
 export type LoginItemApp = Pick<App, 'getLoginItemSettings' | 'setLoginItemSettings'>;
-type Settings = Pick<DevBrain['settings'], 'get' | 'set' | 'onChange'>;
 type Logger = Pick<CoreLogger, 'warn'>;
 
 // Electron manages login items on macOS and Windows only. In development the item would open the
@@ -39,17 +38,21 @@ export function applyLaunchAtLogin(app: LoginItemApp, openAtLogin: boolean, logg
  * (or the Windows Startup apps list) stays removed and the toggle shows it. From then on, each
  * change to the setting is applied to the OS.
  */
-export function followLaunchAtLogin(app: LoginItemApp, settings: Settings, logger: Logger): void {
+export function followLaunchAtLogin(
+  app: LoginItemApp,
+  appScope: SettingsWrite,
+  logger: Logger,
+): void {
   try {
     const openAtLogin = opensAtLogin(app.getLoginItemSettings());
-    if (settings.get('settings.general.launchOnStartup') !== openAtLogin) {
-      settings.set('settings.general.launchOnStartup', openAtLogin);
+    if (getSetting(appScope, 'settings.general.launchOnStartup') !== openAtLogin) {
+      setSetting(appScope, 'settings.general.launchOnStartup', openAtLogin);
     }
   } catch (error) {
     const name = error instanceof Error ? error.name : typeof error;
     logger.warn(`Login item read failed error=${name}`);
   }
-  settings.onChange(({ settings: { general } }) =>
+  appScope.changes.add(({ settings: { general } }) =>
     applyLaunchAtLogin(app, general.launchOnStartup, logger),
   );
 }

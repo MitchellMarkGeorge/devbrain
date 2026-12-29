@@ -11,6 +11,7 @@ import viewerFixture from './integrations/fixtures/linear/viewer.json';
 import { openMemorySettingsStore } from './__mocks__/memory-settings-store';
 
 import { openDevBrain, DevBrain } from '../index';
+import { getSetting } from '../settings';
 
 // Hardcoded valid settings — avoids depending on env-var-derived DEFAULTS
 const VALID_SETTINGS = {
@@ -81,7 +82,7 @@ describe('openDevBrain — an existing folder', () => {
       path: tmpDir,
       workspace: WORKSPACE_OPTIONS,
     });
-    expect(brain.settings).toBeDefined();
+    expect(brain.app).toBeDefined();
   });
 
   it('returned instance exposes a workspaces service', async () => {
@@ -105,14 +106,14 @@ describe('openDevBrain — an existing folder', () => {
   });
 
   // the memory store starts from the defaults; it never reads settings.json
-  it('settings.get() returns the default theme', async () => {
+  it('getSetting returns the default theme', async () => {
     await writeValidStructure(tmpDir);
     const brain = await openDevBrain({
       settingsStore: openMemorySettingsStore,
       path: tmpDir,
       workspace: WORKSPACE_OPTIONS,
     });
-    expect(brain.settings.get('settings.theme')).toBe('system');
+    expect(getSetting(brain.app, 'settings.theme')).toBe('system');
   });
 
   it('workspaces.listAll().items returns an empty array for an empty registry', async () => {
@@ -337,6 +338,8 @@ describe('DevBrain — workspace options', () => {
     });
     const opened = await reloaded.workspaces.open(created.id);
     try {
+      // the scope each workspace gets is DevBrain's own, so its functions read the app's settings
+      expect(opened.scope.app).toBe(reloaded.app);
       expect(opened.integrations.list()).toEqual([connected]);
     } finally {
       await opened.close();

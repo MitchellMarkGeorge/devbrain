@@ -211,6 +211,7 @@ describe('WorkspaceService.import — success', () => {
     journal.entries = journal.entries.slice(0, -2);
     fsSync.writeFileSync(journalPath, JSON.stringify(journal));
     const older = new WorkspaceService(path.join(dir, 'older'), {
+      ...WORKSPACE_OPTIONS,
       migrationsPath: olderMigrations,
     });
     const original = await older.create({ name: 'Old', color: '#000000' });

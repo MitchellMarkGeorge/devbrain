@@ -3,11 +3,33 @@ import type { CalendarChange } from './calendars/types';
 import type { FavoriteChange } from './favorites/types';
 import type { MentionChange } from './mentions/types';
 import type { RecentChange } from './recents/types';
+import type { SettingsStore } from './settings/store';
+import type { SettingsChange } from './settings/types';
 import type { ChangeListeners } from './shared/changes';
 import type { Db } from './shared/db';
 import type { Jobs } from './shared/jobs';
 import type { Logger } from './shared/logger';
 import type { TimeBlockChange } from './time-blocks/types';
+
+/**
+ * What changed in the app outside any workspace, with the area it came from: `Change`'s counterpart
+ * on `AppScope.changes`.
+ */
+export type AppChange = { area: 'settings' } & SettingsChange;
+
+/**
+ * The reusable things every part of the app works with, whichever workspace is open. A function
+ * takes the slice of it that it uses, as with WorkspaceScope. Built by DevBrain, one for as long as
+ * the app runs (docs/core/redesign.md, "Scopes").
+ */
+export interface AppScope {
+  // the DevBrain folder
+  rootPath: string;
+  // the open settings.json, read with getSetting and written with setSetting (core/settings)
+  settingsFile: SettingsStore;
+  changes: ChangeListeners<AppChange>;
+  logger: Logger;
+}
 
 /**
  * What an area's functions changed in a workspace, each with the area it came from. One stream for
@@ -29,6 +51,8 @@ export type Change =
  * "Scopes").
  */
 export interface WorkspaceScope {
+  // the app's scope, for its settings: `getSetting(ws.app, …)`
+  app: AppScope;
   info: WorkspaceInfo;
   // the open connection, or a transaction when one command runs inside another's
   db: Db;

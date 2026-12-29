@@ -281,7 +281,7 @@ export class WorkspaceService {
   /**
    * Writes one of a workspace's own settings, or one group of them ('calendar'), by its dot path
    * ('calendar.showTasks'), in its folder's manifest (manifest.ts), leaving the others as they are.
-   * The workspace's counterpart of SettingsService.set. When this is the open workspace, its `info`
+   * The workspace's counterpart of the app's setSetting. When this is the open workspace, its `info`
    * changes too. Synchronous, as a settings write is. Writes nothing and sends nothing when the
    * value is unchanged.
    *

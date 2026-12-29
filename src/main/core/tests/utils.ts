@@ -7,18 +7,34 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { vi } from 'vitest';
 import type { WorkspaceOptions } from '../workspace/types';
-import type { Change, WorkspaceScope } from '../scope';
+import type { AppChange, AppScope, Change, WorkspaceScope } from '../scope';
+import { openSettingsFile } from '../settings';
 import { ChangeListeners } from '../shared/changes';
 import { Jobs } from '../shared/jobs';
 import { consoleLogger } from '../shared/logger';
+import { openMemorySettingsStore } from './__mocks__/memory-settings-store';
 
 export const MIGRATIONS_PATH = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../../db/migrations',
 );
 
+/** An app's scope over default settings in memory, for a DevBrain folder that isn't there. */
+export function testAppScope(): AppScope {
+  const rootPath = '/fake/path';
+  return {
+    rootPath,
+    settingsFile: openSettingsFile(rootPath, openMemorySettingsStore),
+    changes: new ChangeListeners<AppChange>('Test'),
+    logger: consoleLogger,
+  };
+}
+
 // the workspace options every test passes, with nothing else configured
-export const WORKSPACE_OPTIONS: WorkspaceOptions = { migrationsPath: MIGRATIONS_PATH };
+export const WORKSPACE_OPTIONS: WorkspaceOptions = {
+  app: testAppScope(),
+  migrationsPath: MIGRATIONS_PATH,
+};
 
 /**
  * The part of a workspace's scope most commands take, over `db`: `scope.changes.add(…)` hears what

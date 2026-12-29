@@ -20,6 +20,7 @@ import path from 'node:path';
 import log from 'electron-log';
 import os from 'node:os';
 import type { DevBrain } from '@main/core';
+import { getSetting } from '@main/core/settings';
 import { createSafeStorageCipher } from './runtime/safe-storage-cipher';
 import { migrationsPath } from './runtime/migrations';
 import { openElectronSettingsStore } from './runtime/settings-store';
@@ -294,8 +295,8 @@ function showMainWindow() {
 // Follows the theme setting from startup on, before the window is made, so it opens in the
 // setting's colours. Without DevBrain there is no setting, and the system's appearance is used.
 function followThemeSetting(devBrain: DevBrain | null) {
-  applyTheme(nativeTheme, devBrain?.settings.get('settings.theme') ?? 'system');
-  devBrain?.settings.onChange(({ settings }) => applyTheme(nativeTheme, settings.theme));
+  applyTheme(nativeTheme, devBrain ? getSetting(devBrain.app, 'settings.theme') : 'system');
+  devBrain?.app.changes.add(({ settings }) => applyTheme(nativeTheme, settings.theme));
   // a new theme setting, or the system switching appearance while it is 'system': the window's
   // background, and the controls Windows draws over the page, follow it
   nativeTheme.on('updated', () => {
@@ -308,7 +309,7 @@ function followThemeSetting(devBrain: DevBrain | null) {
 // (src/main/runtime/login-item.ts). Not in development, nor on Linux, which Electron doesn't cover.
 function followLaunchAtLoginSetting(devBrain: DevBrain | null) {
   if (devBrain === null || !supportsLoginItem(process.platform, app.isPackaged)) return;
-  followLaunchAtLogin(app, devBrain.settings, log.scope('login-item'));
+  followLaunchAtLogin(app, devBrain.app, log.scope('login-item'));
 }
 
 // --- Updates --------------------------------------------------------------
@@ -319,7 +320,7 @@ function startUpdates(devBrain: DevBrain | null): Promise<UpdateService> {
     app,
     platform: process.platform,
     appImage: process.env.APPIMAGE,
-    settings: devBrain?.settings ?? null,
+    appScope: devBrain?.app ?? null,
     isOnline: () => net.isOnline(),
     // Restart to update: the workspace closes first, as for any quit (closeBeforeQuit then finds
     // nothing left to close). `quitting` lets the window close on macOS, where Electron's updater

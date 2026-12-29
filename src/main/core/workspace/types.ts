@@ -2,6 +2,7 @@ import type { SecretCipher } from '../integrations/credentials';
 import type { OpenExternal } from '../integrations/oauth/types';
 import type { FetchFn } from '../integrations/providers/provider';
 import type { ProviderRegistry } from '../integrations/providers/registry';
+import type { AppScope } from '../scope';
 import type { Logger } from '../shared/logger';
 import type { TaskDefaults } from '../tasks/defaults';
 
@@ -15,8 +16,10 @@ export type UpdateWorkspaceOptions = Partial<CreateWorkspaceOptions>;
 
 // What a workspace needs from outside core. The main process passes the migrations folder,
 // safeStorage, net.fetch and shell.openExternal (feature 14); tests pass fakes. All but the
-// migrations folder are optional, so callers that never connect anything pass none of them.
+// migrations folder and the app's scope are optional, so callers that never connect anything pass none of them.
 export interface WorkspaceOptions {
+  // the app's scope, which each workspace's has as `app`; DevBrain passes its own
+  app: AppScope;
   // the folder of drizzle migrations run when a workspace's database is created or opened
   migrationsPath: string;
   // defaults to one that is never available, so connecting is refused and nothing is stored

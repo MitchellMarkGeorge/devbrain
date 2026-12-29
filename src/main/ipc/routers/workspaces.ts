@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { hexColorSchema } from '@common/color';
 import type { WorkspaceInfo } from '@common/types';
+import { getSetting, setSetting } from '@main/core/settings';
 import { devBrainProcedure } from '../procedures';
 import { t } from '../trpc';
 import { zId, zPage } from '../zod';
@@ -29,7 +30,7 @@ export const workspacesRouter = t.router({
   open: devBrainProcedure.input(byId).mutation(async ({ ctx, input }): Promise<WorkspaceInfo> => {
     const workspace = await ctx.devBrain.workspaces.open(input.id);
     // main's own state, which the renderer never reads
-    ctx.devBrain.settings.set('state.lastWorkspaceId', input.id);
+    setSetting(ctx.app, 'state.lastWorkspaceId', input.id);
     return workspace.info;
   }),
 
@@ -68,8 +69,8 @@ export const workspacesRouter = t.router({
   // only the open workspace can be deleted (core's workspace_not_open otherwise)
   delete: devBrainProcedure.input(byId).mutation(async ({ ctx, input }): Promise<void> => {
     await ctx.devBrain.workspaces.delete(input.id);
-    if (ctx.devBrain.settings.get('state.lastWorkspaceId') === input.id) {
-      ctx.devBrain.settings.set('state.lastWorkspaceId', null);
+    if (getSetting(ctx.app, 'state.lastWorkspaceId') === input.id) {
+      setSetting(ctx.app, 'state.lastWorkspaceId', null);
     }
   }),
 });
