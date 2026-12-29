@@ -17,6 +17,7 @@ import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
 import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
+import { createNote } from '@main/core/notes';
 
 // Convert to project, duplicate and copy as Markdown (C1–C3) end to end, through the transport and
 // the change tracker, over a real DevBrain folder.
@@ -94,7 +95,7 @@ describe('tasks.convertToProject', () => {
     const ws = workspace();
     const task = ws.tasks.createTask({ title: 'Roadmap overhaul' });
     const subtask = ws.tasks.createSubtask(task.id, { title: 'Draft' });
-    await ws.notes.createNote({ title: 'Plan', linkedTaskId: task.id });
+    await createNote(ws.scope, { title: 'Plan', linkedTaskId: task.id });
 
     const result = await mutate<Project>('tasks.convertToProject', { id: task.id });
     expect(result).toMatchObject({
@@ -163,7 +164,7 @@ describe('tasks.duplicate', () => {
 
 describe('notes.duplicate', () => {
   it('returns the copy with its content, with note in changed', async () => {
-    const note = await workspace().notes.createNote({ title: 'Minutes', content: 'Shipped' });
+    const note = await createNote(workspace().scope, { title: 'Minutes', content: 'Shipped' });
     const result = await mutate<Note>('notes.duplicate', { id: note.id });
     expect(result).toMatchObject({
       ok: true,
@@ -181,7 +182,7 @@ describe('toMarkdown', () => {
     const project = ws.projects.createProject({ title: 'Launch' });
     const task = ws.tasks.createTask({ title: 'Ship', projectId: project.id });
     ws.tasks.createSubtask(task.id, { title: 'Tag' });
-    const note = await ws.notes.createNote({ title: 'Minutes', content: 'Done' });
+    const note = await createNote(ws.scope, { title: 'Minutes', content: 'Done' });
 
     const taskMd = await call<string>('tasks.toMarkdown', { id: task.id });
     expect(taskMd).toMatchObject({ ok: true, changed: [] });

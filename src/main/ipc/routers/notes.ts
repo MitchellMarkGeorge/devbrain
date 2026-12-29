@@ -8,6 +8,18 @@ import {
   type Page,
 } from '@common/types';
 import { setNoteFavorite } from '@main/core/favorites';
+import {
+  createNote,
+  deleteNote,
+  duplicateNote,
+  filePathOfNote,
+  getNote,
+  listNotes,
+  noteToMarkdown,
+  readNoteContent,
+  updateNote,
+  updateNoteContent,
+} from '@main/core/notes';
 import { wsProcedure } from '../procedures';
 import { t } from '../trpc';
 import { zId, zOneOrMany, zPageFields } from '../zod';
@@ -61,7 +73,7 @@ export const notesRouter = t.router({
     )
     .query(
       ({ ctx, input: { filter, sort, ...page } }): Page<NoteListItem> =>
-        ctx.workspace.notes.listNotes(filter, sort, page),
+        listNotes(ctx.ws.db, filter, sort, page),
     ),
 
   // a note as the notes list shows it (its project and link), in the trash too (its `archivedAt`
@@ -69,21 +81,18 @@ export const notesRouter = t.router({
   get: wsProcedure
     .input(byId)
     .query(
-      ({ ctx, input }): NoteListItem =>
-        ctx.workspace.notes.getById(input.id, { includeArchived: true }),
+      ({ ctx, input }): NoteListItem => getNote(ctx.ws.db, input.id, { includeArchived: true }),
     ),
 
   // writes the note's file, with `content` or empty, then its row
   create: wsProcedure
     .input(createNoteInput)
-    .mutation(({ ctx, input }): Promise<Note> => ctx.workspace.notes.createNote(input)),
+    .mutation(({ ctx, input }): Promise<Note> => createNote(ctx.ws, input)),
 
   // the title and links; the content goes through updateContent
   update: wsProcedure
     .input(byId.extend({ title: z.string().optional(), ...links }))
-    .mutation(
-      ({ ctx, input: { id, ...updates } }): Note => ctx.workspace.notes.updateNote(id, updates),
-    ),
+    .mutation(({ ctx, input: { id, ...updates } }): Note => updateNote(ctx.ws, id, updates)),
 
   // the note's markdown, read from its file, in the trash too (its page shows it read-only); fails
   // with not_found, or malformed_note_file when the file can't be parsed
@@ -91,34 +100,33 @@ export const notesRouter = t.router({
     .input(byId)
     .query(
       ({ ctx, input }): Promise<string> =>
-        ctx.workspace.notes.readContent(input.id, { includeArchived: true }),
+        readNoteContent(ctx.ws, input.id, { includeArchived: true }),
     ),
 
   // replaces the note's markdown; core runs one note's saves one at a time, so the last call wins
   updateContent: wsProcedure
     .input(byId.extend({ content: z.string() }))
     .mutation(
-      ({ ctx, input }): Promise<Note> =>
-        ctx.workspace.notes.updateNoteContent(input.id, input.content),
+      ({ ctx, input }): Promise<Note> => updateNoteContent(ctx.ws, input.id, input.content),
     ),
 
   // copies the note and its markdown file ("Copy of …"), keeping its project; the copy links to no
   // event or task, which each have one note. Returns the copy
   duplicate: wsProcedure
     .input(byId)
-    .mutation(({ ctx, input }): Promise<Note> => ctx.workspace.notes.duplicateNote(input.id)),
+    .mutation(({ ctx, input }): Promise<Note> => duplicateNote(ctx.ws, input.id)),
 
   // the note's title and content as Markdown, for the clipboard
   toMarkdown: wsProcedure
     .input(byId)
-    .query(({ ctx, input }): Promise<string> => ctx.workspace.notes.toMarkdown(input.id)),
+    .query(({ ctx, input }): Promise<string> => noteToMarkdown(ctx.ws, input.id)),
 
   // Shows the note's markdown file in the file manager, selected in the notes folder (Finder's
   // "Show in Finder"), or opens the folder when the file is missing. The path comes from core,
   // never from the input; an unknown or trashed note fails with not_found.
   showInFolder: wsProcedure
     .input(byId)
-    .mutation(({ ctx, input }) => ctx.desktop.showItem(ctx.workspace.notes.filePathOf(input.id))),
+    .mutation(({ ctx, input }) => ctx.desktop.showItem(filePathOfNote(ctx.ws, input.id))),
 
   // Deletes an archived (trashed) note for good; an active one fails with not_archived. Its row
   // goes, then its file, after any save already in flight. Tasks linked to it are kept: the task
@@ -127,9 +135,7 @@ export const notesRouter = t.router({
   // is false.
   delete: wsProcedure
     .input(byId)
-    .mutation(
-      ({ ctx, input }): Promise<NoteDeleteResult> => ctx.workspace.notes.deleteNote(input.id),
-    ),
+    .mutation(({ ctx, input }): Promise<NoteDeleteResult> => deleteNote(ctx.ws, input.id)),
 
   // the state wanted, not a toggle: a repeat changes nothing
   setFavorite: wsProcedure

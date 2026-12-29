@@ -16,7 +16,7 @@ import {
 import type { Change } from '../../scope';
 import { ArchiveService } from '../../archive/service';
 import { EventService } from '../../events/service';
-import { NoteService } from '../../notes/service';
+import { createNote } from '../../notes';
 import { ProjectService } from '../../projects/service';
 import { TaskService } from '../../tasks/service';
 import {
@@ -38,7 +38,6 @@ let scope: ReturnType<typeof testScope>;
 let archive: ArchiveService;
 let tasks: TaskService;
 let projects: ProjectService;
-let notesService: NoteService;
 let events: EventService;
 let workspacePath: string;
 
@@ -47,11 +46,10 @@ beforeEach(async () => {
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-favorites-'));
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
 
-  scope = testScope(db);
+  scope = testScope(db, path.join(workspacePath, 'notes'));
   archive = new ArchiveService(db);
   tasks = new TaskService(db);
   projects = new ProjectService(db, new TaskService(db));
-  notesService = new NoteService(db, workspacePath);
   events = new EventService(db);
 });
 
@@ -75,7 +73,7 @@ function createEvent(title: string) {
 async function oneOfEach(suffix = '') {
   const task = tasks.createTask({ title: `T${suffix}`, dueDate: TOMORROW_DAY });
   const project = projects.createProject({ title: `P${suffix}`, dueDate: TOMORROW_DAY });
-  const note = await notesService.createNote({ title: `N${suffix}` });
+  const note = await createNote(scope, { title: `N${suffix}` });
   const event = createEvent(`E${suffix}`);
   return [
     { id: task.id, entityType: 'tasks', favorite: () => setTaskFavorite(scope, task.id, true) },
@@ -93,7 +91,7 @@ describe('Favorites — favorite and unfavorite', () => {
   it('stamps and clears favoritedAt on each entity type', async () => {
     const task = tasks.createTask({ title: 'T', dueDate: TOMORROW_DAY });
     const project = projects.createProject({ title: 'P', dueDate: TOMORROW_DAY });
-    const note = await notesService.createNote({ title: 'N' });
+    const note = await createNote(scope, { title: 'N' });
     const event = createEvent('E');
 
     expect(setTaskFavorite(scope, task.id, true).favoritedAt).toBeInstanceOf(Date);
@@ -123,7 +121,7 @@ describe('Favorites — favorite and unfavorite', () => {
 
   it('leaves updatedAt as it was', async () => {
     const task = tasks.createTask({ title: 'T', dueDate: TOMORROW_DAY });
-    const note = await notesService.createNote({ title: 'N' });
+    const note = await createNote(scope, { title: 'N' });
     await tick();
 
     expect(setTaskFavorite(scope, task.id, true).updatedAt).toEqual(task.updatedAt);

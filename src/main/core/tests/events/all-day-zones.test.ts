@@ -33,6 +33,7 @@ import { fromDateString, toDateString } from '../../shared/dates';
 import { WORKSPACE_OPTIONS, createDb } from '../utils';
 import { parseDateString } from '@common/dates';
 import { listMentions } from '../../mentions';
+import { createNote, getNote, listNotes } from '../../notes';
 
 // An all-day occurrence is identified by its day, a DateString (OriginalStart,
 // docs/calendar/occurrence-links.md, "All-day occurrences"), so what identifies a series'
@@ -219,7 +220,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
 
   it('keeps note and task links on their occurrences, and their rows hold the days', async () => {
     const { series, renamed } = standupDays();
-    const note = await workspace.notes.createNote({
+    const note = await createNote(workspace.scope, {
       title: 'June 2',
       linkedEventId: series.id,
       linkedEventOriginalStart: parseDateString('2026-06-02'),
@@ -229,7 +230,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     expect(task.linkedEventOriginalStart).toBe('2026-06-05');
 
     inZone(read);
-    const noteLink = workspace.notes.getById(note.id).link;
+    const noteLink = getNote(workspace.scope.db, note.id).link;
     expect(noteLink).toMatchObject({ id: series.id, originalStart: parseDateString('2026-06-02') });
     expect(noteLink?.type === 'event' && toDateString(noteLink.startAt)).toBe('2026-06-02');
     const taskLink = workspace.tasks.getById(task.id).link;
@@ -248,12 +249,10 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
 
     // a note's and a task's list by the ref finds them
     expect(
-      workspace.notes
-        .listNotes({
-          linkedEventId: series.id,
-          linkedEventOriginalStart: parseDateString('2026-06-02'),
-        })
-        .items.map((item) => item.id),
+      listNotes(workspace.scope.db, {
+        linkedEventId: series.id,
+        linkedEventOriginalStart: parseDateString('2026-06-02'),
+      }).items.map((item) => item.id),
     ).toEqual([note.id]);
     expect(
       workspace.tasks
@@ -271,7 +270,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
 
   it('moves the links with a "This and following" edit made in the new zone', async () => {
     const { series, renamed } = standupDays();
-    const note = await workspace.notes.createNote({
+    const note = await createNote(workspace.scope, {
       linkedEventId: series.id,
       linkedEventOriginalStart: parseDateString('2026-06-02'),
     });
@@ -291,7 +290,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     expect(workspace.events.getById(series.id).recurrenceRule).toBe(
       'RRULE:FREQ=DAILY;UNTIL=20260603',
     );
-    expect(workspace.notes.getById(note.id)).toMatchObject({
+    expect(getNote(workspace.scope.db, note.id)).toMatchObject({
       linkedEventId: series.id,
       linkedEventOriginalStart: parseDateString('2026-06-02'),
     });
@@ -345,11 +344,11 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     const link = (at: OriginalStart) =>
       `[Standup](devbrain://event/${series.id}/${formatLinkStart(at)})`;
     expect(link(parseDateString('2026-06-02'))).toContain('/20260602)');
-    const linking = await workspace.notes.createNote({
+    const linking = await createNote(workspace.scope, {
       content: link(parseDateString('2026-06-02')),
     });
     // written as the local midnight of June 4 in this zone, as links were before
-    const before = await workspace.notes.createNote({
+    const before = await createNote(workspace.scope, {
       content: link(fromDateString(parseDateString('2026-06-04'))),
     });
     const sources = (date: DateString) =>
@@ -402,7 +401,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     expect(await day(parseDateString('2026-06-08'), 2)).toEqual([]);
     expect(await day(parseDateString('2026-06-09'), 2)).toEqual(['Offsite']);
     // its link is by its day too
-    const note = await workspace.notes.createNote({ linkedEventId: event.id });
+    const note = await createNote(workspace.scope, { linkedEventId: event.id });
     expect(note.linkedEventOriginalStart).toBe('2026-06-10');
   });
 

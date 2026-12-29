@@ -8,7 +8,6 @@ import type { EventChange } from '@main/core/events/service';
 import type { FavoriteChange } from '@main/core/favorites';
 import type { TaskLinkChange } from '@main/core/integrations/detach';
 import type { IntegrationChange } from '@main/core/integrations/service';
-import type { NoteChange } from '@main/core/notes/service';
 import type { ProjectChange } from '@main/core/projects/service';
 import type { TaskChange } from '@main/core/tasks/service';
 import type { SyncProgress } from '@main/core/sync/types';
@@ -180,7 +179,6 @@ export class ChangeTracker {
       workspace.projects.onChange((change) =>
         this.recordChange(...entitiesOfProjectChange(change)),
       ),
-      workspace.notes.onChange((change) => this.recordChange(...entitiesOfNoteChange(change))),
       workspace.events.onChange((change) => this.recordChange(...entitiesOfEventChange(change))),
       // the areas that are functions send their changes on the scope
       workspace.scope.changes.add((change) => this.recordChange(...entitiesOfChange(change))),
@@ -248,6 +246,12 @@ export function entitiesOfChange(change: Change): ChangedEntity[] {
     case 'mention':
       // what links to the targets changed; their rows themselves didn't
       return change.targetIds.length > 0 ? ['mention'] : [];
+    case 'note': {
+      if (change.type !== 'deleted') return ['note'];
+      // a task note's task, or the tasks made from the note
+      const tasksChanged = change.linkedTaskId !== null || change.unlinkedTaskIds.length > 0;
+      return tasksChanged ? ['note', 'task'] : ['note'];
+    }
     case 'recent':
       return ['recent'];
     case 'timeBlock':
@@ -282,13 +286,6 @@ export function entitiesOfProjectChange(change: ProjectChange): ChangedEntity[] 
   if (change.unfiledTaskIds.length > 0) entities.push('task');
   if (change.unfiledNoteIds.length > 0) entities.push('note');
   return entities;
-}
-
-export function entitiesOfNoteChange(change: NoteChange): ChangedEntity[] {
-  if (change.type !== 'deleted') return ['note'];
-  // a task note's task, or the tasks made from the note
-  const tasksChanged = change.linkedTaskId !== null || change.unlinkedTaskIds.length > 0;
-  return tasksChanged ? ['note', 'task'] : ['note'];
 }
 
 // an emptied trash also changes the rows left that lost a link to what it deleted

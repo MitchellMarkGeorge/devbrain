@@ -14,7 +14,7 @@ import { TaskPageItems } from '../../sync/types';
 import { indexTasks, rebuildSearch, search } from '../../search';
 import { TaskService } from '../../tasks/service';
 import { ProjectService } from '../../projects/service';
-import { NoteService } from '../../notes/service';
+import { createNote } from '../../notes';
 import {
   AuthType,
   LinkState,
@@ -42,7 +42,7 @@ let db: BetterSQLite3Database;
 let writer: SyncWriter;
 let tasks: TaskService;
 let projects: ProjectService;
-let notes: NoteService;
+let scope: ReturnType<typeof testScope>;
 let workspacePath: string;
 let sourceId: ExternalSourceId;
 let itemCount = 0;
@@ -155,8 +155,8 @@ function searchIds(query: string): string[] {
   return search(db, { query, entityType: [] }).map((result) => result.entity.id);
 }
 
-// the index's entries for synced rows, as rebuilding must reproduce them; notes are left out, since
-// these tests write them through NoteService with no workspace to index them
+// the index's entries for synced rows, as rebuilding must reproduce them; notes are left out, as
+// sync writes none
 function syncedEntries() {
   return db.all(
     sql`SELECT entity_id, entity_type, title, body FROM search_index WHERE entity_type != 'note' ORDER BY entity_id`,
@@ -169,7 +169,7 @@ beforeEach(async () => {
   writer = new SyncWriter(db);
   tasks = new TaskService(db);
   projects = new ProjectService(db, new TaskService(db));
-  notes = new NoteService(db, workspacePath);
+  scope = testScope(db, path.join(workspacePath, 'notes'));
   const integrationId = db
     .insert(integrations)
     .values({
@@ -352,7 +352,7 @@ describe('SyncWriter — synced, remote changed', () => {
     writer.applyTaskPage(sourceId, page({ tasks: [item] }));
     const taskId = taskIdOf(item.externalId);
     // DevBrain-owned fields, set the way the user would
-    const note = await notes.createNote({ title: 'Spec notes' });
+    const note = await createNote(scope, { title: 'Spec notes' });
     tasks.updateLinks(taskId, { linkedNoteId: note.id });
     const favoritedAt = new Date('2026-10-01T15:00:00Z');
     db.update(tasksTable).set({ favoritedAt }).where(eq(tasksTable.id, taskId)).run();

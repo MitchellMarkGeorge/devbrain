@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { EventService } from '../../events/service';
-import { NoteService } from '../../notes/service';
+import { createNote, getNote } from '../../notes';
 import { TaskService } from '../../tasks/service';
 import { InvalidInputError } from '../../shared/errors';
 import { createDb, testScope } from '../utils';
@@ -25,14 +25,14 @@ const after = (at: Date, ms: number) => new Date(at.getTime() + ms);
 let db: BetterSQLite3Database;
 let workspacePath: string;
 let events: EventService;
-let notes: NoteService;
+let scope: ReturnType<typeof testScope>;
 let tasks: TaskService;
 
 beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-instances-'));
   events = new EventService(db);
-  notes = new NoteService(db, workspacePath);
+  scope = testScope(db, path.join(workspacePath, 'notes'));
   tasks = new TaskService(db);
 });
 
@@ -75,11 +75,11 @@ describe('original starts', () => {
 
   it('keeps a moved one-off and its links where they were named', async () => {
     const event = kickoff();
-    const note = await notes.createNote({ linkedEventId: event.id });
+    const note = await createNote(scope, { linkedEventId: event.id });
     events.updateEvent(event.id, { startAt: after(START, DAY), endAt: after(START, DAY + HOUR) });
 
     expect(events.getById(event.id).originalStartAt).toEqual(START);
-    expect(notes.getById(note.id)).toMatchObject({
+    expect(getNote(scope.db, note.id)).toMatchObject({
       linkedEventId: event.id,
       linkedEventOriginalStart: START,
     });
@@ -89,20 +89,20 @@ describe('original starts', () => {
 describe('an event that gains a rule', () => {
   it("keeps the one-off's links: its instance is the series' first occurrence", async () => {
     const event = kickoff();
-    const note = await notes.createNote({ linkedEventId: event.id });
+    const note = await createNote(scope, { linkedEventId: event.id });
     const task = tasks.createTask({ title: 'Prep', linkedEventId: event.id });
 
     const series = events.updateEvent(event.id, { recurrenceRule: 'RRULE:FREQ=WEEKLY' });
 
     expect(series.originalStartAt).toBeNull();
-    for (const link of [notes.getById(note.id), tasks.getById(task.id)]) {
+    for (const link of [getNote(scope.db, note.id), tasks.getById(task.id)]) {
       expect(link).toMatchObject({ linkedEventId: event.id, linkedEventOriginalStart: START });
     }
   });
 
   it('moves the links to the first occurrence when the one-off had moved since it was made', async () => {
     const event = kickoff();
-    const note = await notes.createNote({ linkedEventId: event.id });
+    const note = await createNote(scope, { linkedEventId: event.id });
     const moved = after(START, DAY);
 
     events.updateEvent(event.id, {
@@ -111,7 +111,7 @@ describe('an event that gains a rule', () => {
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
 
-    expect(notes.getById(note.id).linkedEventOriginalStart).toEqual(moved);
+    expect(getNote(scope.db, note.id).linkedEventOriginalStart).toEqual(moved);
   });
 
   it('moves them to the first occurrence the rule makes when it skips the start', async () => {
@@ -148,7 +148,7 @@ describe('an event that loses its rule', () => {
       timeZone: 'UTC',
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
-    const note = await notes.createNote({
+    const note = await createNote(scope, {
       linkedEventId: series.id,
       linkedEventOriginalStart: START,
     });
@@ -156,7 +156,7 @@ describe('an event that loses its rule', () => {
     const event = events.updateEvent(series.id, { recurrenceRule: null });
 
     expect(event.originalStartAt).toEqual(START);
-    expect(notes.getById(note.id)).toMatchObject({
+    expect(getNote(scope.db, note.id)).toMatchObject({
       linkedEventId: series.id,
       linkedEventOriginalStart: START,
     });
@@ -172,7 +172,7 @@ describe('deleting an event', () => {
       timeZone: 'UTC',
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
-    const note = await notes.createNote({
+    const note = await createNote(scope, {
       linkedEventId: series.id,
       linkedEventOriginalStart: after(START, 7 * DAY),
     });
@@ -182,7 +182,7 @@ describe('deleting an event', () => {
     events.deleteEvent(series.id);
     events.deleteEvent(event.id);
 
-    expect(notes.getById(note.id)).toMatchObject({
+    expect(getNote(scope.db, note.id)).toMatchObject({
       linkedEventId: null,
       linkedEventOriginalStart: null,
     });
@@ -234,11 +234,11 @@ describe('listMeetings', () => {
   it('leaves out the meetings with a note, and an event left with none', async () => {
     const { series, moved, oneOff } = setUp();
     const link = (n: number) => ({ linkedEventId: series.id, linkedEventOriginalStart: week(n) });
-    await notes.createNote(link(0));
-    await notes.createNote(link(1));
-    await notes.createNote({ linkedEventId: oneOff.id });
+    await createNote(scope, link(0));
+    await createNote(scope, link(1));
+    await createNote(scope, { linkedEventId: oneOff.id });
     // one in the trash leaves its meeting free
-    const trashed = await notes.createNote(link(2));
+    const trashed = await createNote(scope, link(2));
     new ArchiveService(db).archiveNote(trashed.id);
 
     expect(await listed({ linkedFrom: ['note'] })).toEqual({

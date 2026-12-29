@@ -13,7 +13,7 @@ import { listRecents, recordView } from '../../recents';
 import { ArchiveService } from '../../archive/service';
 import { EventService } from '../../events/service';
 import { listFavorites, setTaskFavorite } from '../../favorites';
-import { NoteService } from '../../notes/service';
+import { createNote, getNote, getNotesByIds } from '../../notes';
 import { ProjectService } from '../../projects/service';
 import { TaskService } from '../../tasks/service';
 import {
@@ -36,7 +36,6 @@ let scope: ReturnType<typeof testScope>;
 let archive: ArchiveService;
 let tasks: TaskService;
 let projects: ProjectService;
-let notesService: NoteService;
 let events: EventService;
 let workspacePath: string;
 
@@ -45,11 +44,10 @@ beforeEach(async () => {
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-recents-'));
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
 
-  scope = testScope(db);
+  scope = testScope(db, path.join(workspacePath, 'notes'));
   archive = new ArchiveService(db);
   tasks = new TaskService(db);
   projects = new ProjectService(db, new TaskService(db));
-  notesService = new NoteService(db, workspacePath);
   events = new EventService(db);
 });
 
@@ -73,7 +71,7 @@ function createEvent(title: string) {
 async function oneOfEach(suffix = '') {
   const task = tasks.createTask({ title: `T${suffix}`, dueDate: TOMORROW_DAY });
   const project = projects.createProject({ title: `P${suffix}`, dueDate: TOMORROW_DAY });
-  const note = await notesService.createNote({ title: `N${suffix}` });
+  const note = await createNote(scope, { title: `N${suffix}` });
   const event = createEvent(`E${suffix}`);
   return [
     { id: task.id, entityType: 'tasks', title: task.title },
@@ -90,7 +88,7 @@ describe('recents — recordView', () => {
       // a task's and a note's row, as getByIds reads it (getById adds the list's details)
       [task, () => tasks.getByIds([task.id])[0]],
       [project, () => projects.getById(project.id)],
-      [note, () => notesService.getByIds([note.id])[0]],
+      [note, () => getNotesByIds(scope.db, [note.id])[0]],
       [event, () => events.getById(event.id)],
     ] as const;
 
@@ -107,7 +105,7 @@ describe('recents — recordView', () => {
 
   it('leaves updatedAt and favoritedAt as they were', async () => {
     const task = tasks.createTask({ title: 'T', dueDate: TOMORROW_DAY });
-    const note = await notesService.createNote({ title: 'N' });
+    const note = await createNote(scope, { title: 'N' });
     const event = createEvent('E');
     await tick();
 
@@ -116,7 +114,7 @@ describe('recents — recordView', () => {
     recordView(scope, event.id);
 
     expect(tasks.getById(task.id)).toMatchObject({ updatedAt: task.updatedAt, favoritedAt: null });
-    expect(notesService.getById(note.id).updatedAt).toEqual(note.updatedAt);
+    expect(getNote(scope.db, note.id).updatedAt).toEqual(note.updatedAt);
     expect(events.getById(event.id).updatedAt).toEqual(event.updatedAt);
     expect(listFavorites(db).items).toEqual([]);
   });
@@ -329,10 +327,9 @@ describe('recents — what an entry carries', () => {
       logger: { logQuery: () => (queries += 1) },
     });
     runMigrations(sqlite, counted, MIGRATIONS_PATH);
-    const countedScope = testScope(counted);
+    const countedScope = testScope(counted, path.join(workspacePath, 'notes'));
     const countedTasks = new TaskService(counted);
     const countedProjects = new ProjectService(counted, new TaskService(counted));
-    const countedNotes = new NoteService(counted, workspacePath);
     const countedEvents = new EventService(counted);
 
     // ten of each type, viewed in turn so every page holds all four; the events are series, so
@@ -341,7 +338,7 @@ describe('recents — what an entry carries', () => {
       const ids = [
         countedTasks.createTask({ title: `T${i}`, dueDate: TOMORROW_DAY }).id,
         countedProjects.createProject({ title: `P${i}`, dueDate: TOMORROW_DAY }).id,
-        (await countedNotes.createNote({ title: `N${i}` })).id,
+        (await createNote(countedScope, { title: `N${i}` })).id,
         countedEvents.createEvent({
           title: `E${i}`,
           startAt: TOMORROW,

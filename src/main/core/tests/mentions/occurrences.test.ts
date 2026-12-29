@@ -12,6 +12,7 @@ import { Workspace } from '../../workspace/workspace';
 import { instanceOf } from '../../events/refs';
 import { WORKSPACE_OPTIONS } from '../utils';
 import { countMentions, listMentions } from '../../mentions';
+import { createNote, readNoteContent, updateNoteContent } from '../../notes';
 
 // Mentions of one occurrence of a series (docs/calendar/occurrence-links.md, "Mentions" and
 // "Keeping mentions on their occurrence"), through the workspace, as the app saves and moves them.
@@ -93,7 +94,7 @@ describe('mentions of an occurrence', () => {
       'this',
       { title: 'Moved 1:1', startAt: day(3.1), endAt: day(3.2) },
     );
-    const note = await workspace.notes.createNote({
+    const note = await createNote(workspace.scope, {
       title: 'Agenda',
       content: [
         eventLink(series.id),
@@ -114,11 +115,11 @@ describe('mentions of an occurrence', () => {
 
   it('lists on an occurrence what mentions it and what mentions its series, each once', async () => {
     const series = dailySeries();
-    const ofSeries = await workspace.notes.createNote({
+    const ofSeries = await createNote(workspace.scope, {
       title: 'Standing agenda',
       content: eventLink(series.id),
     });
-    const ofDay1 = await workspace.notes.createNote({
+    const ofDay1 = await createNote(workspace.scope, {
       title: 'Day 1',
       content: eventLink(series.id, day(1)),
     });
@@ -126,7 +127,7 @@ describe('mentions of an occurrence', () => {
       title: 'Both',
       description: `${eventLink(series.id)} ${eventLink(series.id, day(1))}`,
     });
-    const ofDay2 = await workspace.notes.createNote({
+    const ofDay2 = await createNote(workspace.scope, {
       title: 'Day 2',
       content: eventLink(series.id, day(2)),
     });
@@ -151,8 +152,8 @@ describe('mentions of an occurrence', () => {
       startAt: START,
       endAt: day(0.1),
     });
-    const bare = await workspace.notes.createNote({ title: 'A', content: eventLink(oneOff.id) });
-    const started = await workspace.notes.createNote({
+    const bare = await createNote(workspace.scope, { title: 'A', content: eventLink(oneOff.id) });
+    const started = await createNote(workspace.scope, {
       title: 'B',
       content: eventLink(oneOff.id, START),
     });
@@ -199,7 +200,7 @@ describe('mentions stay as written when their occurrence changes', () => {
   it('a split leaves them on the old series, the later ones shown cancelled, the text as it was', async () => {
     const series = dailySeries();
     const content = `${eventLink(series.id, day(1))} ${eventLink(series.id, day(3))}`;
-    const note = await workspace.notes.createNote({ title: 'Agenda', content });
+    const note = await createNote(workspace.scope, { title: 'Agenda', content });
     const task = workspace.tasks.createTask({ title: 'Prep', description: content });
 
     const next = workspace.events.updateOccurrence(
@@ -211,7 +212,7 @@ describe('mentions stay as written when their occurrence changes', () => {
       },
     );
 
-    expect(await workspace.notes.readContent(note.id)).toBe(content);
+    expect(await readNoteContent(workspace.scope, note.id)).toBe(content);
     expect(workspace.tasks.getById(task.id).description).toBe(content);
     expect(rowsOf(note.id)).toEqual(
       [
@@ -225,7 +226,7 @@ describe('mentions stay as written when their occurrence changes', () => {
     expect(sourcesOf(next.id, new Date(day(3).getTime() + HOUR))).toEqual([]);
 
     // a save reads the same text back
-    await workspace.notes.updateNoteContent(note.id, `${content} more`);
+    await updateNoteContent(workspace.scope, note.id, `${content} more`);
     expect(rowsOf(note.id)).toEqual(
       [
         [series.id, day(1).toISOString()],
@@ -237,7 +238,7 @@ describe('mentions stay as written when their occurrence changes', () => {
   it('a "This event" or "This and following" delete leaves them, shown cancelled', async () => {
     const series = dailySeries();
     const content = `${eventLink(series.id, day(1))} ${eventLink(series.id, day(3))}`;
-    const note = await workspace.notes.createNote({ title: 'Agenda', content });
+    const note = await createNote(workspace.scope, { title: 'Agenda', content });
 
     workspace.events.deleteOccurrence({ seriesId: series.id, originalStartAt: day(1) }, 'this');
     workspace.events.deleteOccurrence(
@@ -245,7 +246,7 @@ describe('mentions stay as written when their occurrence changes', () => {
       'following',
     );
 
-    expect(await workspace.notes.readContent(note.id)).toBe(content);
+    expect(await readNoteContent(workspace.scope, note.id)).toBe(content);
     expect(cancelled(series.id, day(1))).toBe(true);
     expect(cancelled(series.id, day(3))).toBe(true);
     // still listed on the meeting it names, which its sheet shows cancelled
@@ -254,7 +255,7 @@ describe('mentions stay as written when their occurrence changes', () => {
 
   it('a split to a one-off: the later occurrences are cancelled, the one at the split is not the one-off', async () => {
     const series = dailySeries();
-    const note = await workspace.notes.createNote({
+    const note = await createNote(workspace.scope, {
       title: 'Agenda',
       content: `${eventLink(series.id, day(2))} ${eventLink(series.id, day(4))}`,
     });
@@ -276,11 +277,12 @@ describe('mentions stay as written when their occurrence changes', () => {
 
   it('a series losing its rule: a mention of its first occurrence names the one-off, the others cancelled', async () => {
     const series = dailySeries();
-    const note = await workspace.notes.createNote({ title: 'Agenda', content: 'Draft' });
+    const note = await createNote(workspace.scope, { title: 'Agenda', content: 'Draft' });
 
     workspace.events.updateEvent(series.id, { recurrenceRule: null });
     // read after: the first occurrence is the one-off, named with its own start
-    await workspace.notes.updateNoteContent(
+    await updateNoteContent(
+      workspace.scope,
       note.id,
       `${eventLink(series.id, START)} ${eventLink(series.id, day(2))}`,
     );
@@ -298,7 +300,7 @@ describe('mentions stay as written when their occurrence changes', () => {
 
   it('drops the occurrence mentions of a deleted series, and of a deleted source', async () => {
     const series = dailySeries();
-    const note = await workspace.notes.createNote({
+    const note = await createNote(workspace.scope, {
       title: 'Agenda',
       content: eventLink(series.id, day(1)),
     });

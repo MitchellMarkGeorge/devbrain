@@ -55,7 +55,7 @@ export const notes = sqliteTable(
       table.linkedEventOriginalStart,
     ),
     index('idx_notes_linked_task_id').on(table.linkedTaskId).where(isNull(table.archivedAt)),
-    // keyset pagination in NoteService.listNotes: (sort column, id), either direction
+    // keyset pagination in listNotes: (sort column, id), either direction
     // (sqlite can scan an index backwards). `where` must match the query's archived filter.
     index('idx_notes_updated_at_id').on(table.updatedAt, table.id).where(isNull(table.archivedAt)),
     index('idx_notes_created_at_id').on(table.createdAt, table.id).where(isNull(table.archivedAt)),

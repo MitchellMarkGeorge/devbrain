@@ -31,6 +31,7 @@ import {
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import { MIGRATIONS_PATH, WORKSPACE_OPTIONS } from '../utils';
 import { toDateString } from '@common/dates';
+import { createNote, getNote, updateNoteContent } from '../../notes';
 
 // Moving a workspace between computers: `here` and `there` are two DevBrain folders, each as its
 // own computer sees it, and `carried` is where the user puts a folder copied from one to the other.
@@ -76,8 +77,8 @@ async function carryWorkspace(folderName = 'My workspace'): Promise<{
   const original = await there.create({ name: 'Acme', color: '#3b82f6' });
   const workspace = await there.open(original.id);
   workspace.tasks.createTask({ title: 'Ship the importer', dueDate: toDateString(new Date()) });
-  const note = await workspace.notes.createNote({ title: 'Plan' });
-  await workspace.notes.updateNoteContent(note.id, 'Bring the folder over');
+  const note = await createNote(workspace.scope, { title: 'Plan' });
+  await updateNoteContent(workspace.scope, note.id, 'Bring the folder over');
   await there.close();
   const folder = path.join(carried, folderName);
   await fs.cp(original.path, folder, { recursive: true });
@@ -123,7 +124,7 @@ describe('WorkspaceService.import — success', () => {
       'Ship the importer',
     ]);
     // notes are read from the new folder, not from the path they were written at
-    expect(workspace.notes.getById(noteId as never).title).toBe('Plan');
+    expect(getNote(workspace.scope.db, noteId as never).title).toBe('Plan');
     const noteFile = await fs.readFile(path.join(info.path, 'notes', `${noteId}.md`), 'utf8');
     expect(noteFile).toContain('Bring the folder over');
   });

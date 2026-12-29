@@ -18,6 +18,7 @@ import { toDateString } from '@common/dates';
 import { createTimeBlock } from '@main/core/time-blocks';
 import type { Workspace } from '@main/core/workspace/workspace';
 import { entityUrl, escapeLinkLabel, type EntityLinkType } from '@common/entity-links';
+import { createNote } from '@main/core/notes';
 
 /**
  * Makes a small, hand-written workspace for the website's screenshots of the app
@@ -149,7 +150,7 @@ async function seedWorkspace(workspace: Workspace) {
   const projects = seedProjects(workspace);
 
   // the note the proration task links to (a task links one note or one event)
-  const prorationNote = await workspace.notes.createNote({
+  const prorationNote = await createNote(workspace.scope, {
     title: 'Proration rules',
     projectId: projects.billing.id,
     content: [
@@ -403,7 +404,7 @@ async function seedWorkspace(workspace: Workspace) {
   const proration = made.get('Ship proration for mid-cycle plan changes');
 
   // Notes, some mentioning the work they're about (each item's Mentioned in)
-  await workspace.notes.createNote({
+  await createNote(workspace.scope, {
     title: 'Invoice email copy',
     projectId: projects.billing.id,
     content: [
@@ -412,7 +413,7 @@ async function seedWorkspace(workspace: Workspace) {
       'Lead with the total and the due date; the line items follow.',
     ].join('\n'),
   });
-  await workspace.notes.createNote({
+  await createNote(workspace.scope, {
     title: 'Billing v2 launch checklist',
     projectId: projects.billing.id,
     content: [
@@ -422,7 +423,7 @@ async function seedWorkspace(workspace: Workspace) {
       '- [ ] Announce in the changelog',
     ].join('\n'),
   });
-  await workspace.notes.createNote({
+  await createNote(workspace.scope, {
     title: 'API versioning decision',
     projectId: projects.api.id,
     content: [
@@ -433,7 +434,7 @@ async function seedWorkspace(workspace: Workspace) {
       '- The URL stays `/v1/…` until we need a clean break.',
     ].join('\n'),
   });
-  await workspace.notes.createNote({
+  await createNote(workspace.scope, {
     title: 'Onboarding usability test: script',
     projectId: projects.onboarding.id,
     // the meeting's note, as one started from its event
@@ -446,7 +447,7 @@ async function seedWorkspace(workspace: Workspace) {
       'Watch for where they stop to read. Time each step.',
     ].join('\n'),
   });
-  await workspace.notes.createNote({
+  await createNote(workspace.scope, {
     title: 'Weekly notes',
     content: [
       '## This week',
@@ -460,7 +461,7 @@ async function seedWorkspace(workspace: Workspace) {
       '- Start the docs refresh outline.',
     ].join('\n'),
   });
-  await workspace.notes.createNote({
+  await createNote(workspace.scope, {
     title: 'Postgres upgrade checklist',
     content: [
       '- [x] Read the release notes',

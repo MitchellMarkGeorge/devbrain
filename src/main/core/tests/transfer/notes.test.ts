@@ -4,9 +4,11 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { notes as notesTable } from '@main/db/schema/notes';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 import { ArchiveService } from '../../archive/service';
-import { NoteChange, NoteService } from '../../notes/service';
+import { createNote, listNotes, readNoteContent, updateNoteContent } from '../../notes';
+import type { Change } from '../../scope';
+import type { Db } from '../../shared/db';
 import { ProjectService } from '../../projects/service';
 import { TaskService } from '../../tasks/service';
 import { TaskPriority } from '@common/types';
@@ -17,10 +19,8 @@ import { collectPages } from '../../shared/pagination';
 import { parseDateString } from '@common/dates';
 
 // every active note, oldest first, as the export reads them
-function allNotes(service: NoteService) {
-  return collectPages((page) =>
-    service.listNotes({}, { sortBy: 'createdAt', direction: 'asc' }, page),
-  );
+function allNotes(db: Db) {
+  return collectPages((page) => listNotes(db, {}, { sortBy: 'createdAt', direction: 'asc' }, page));
 }
 
 // Importing and exporting notes through TransferService, over real services, a database and files.
@@ -31,16 +31,16 @@ const DUE = parseDateString('2026-12-01');
 let dir: string;
 let files: string;
 let db: BetterSQLite3Database;
-let notes: NoteService;
+let scope: ReturnType<typeof testScope>;
 let projects: ProjectService;
 let transfer: TransferService;
 
 function workspaceAt(workspacePath: string, database = createDb()) {
-  const n = new NoteService(database, workspacePath);
+  const s = testScope(database, path.join(workspacePath, 'notes'));
   const p = new ProjectService(database, new TaskService(database));
   const service = new TransferService({
     tasks: new TaskService(database),
-    notes: n,
+    scope: s,
     projects: p,
     taskDefaults: () => ({
       defaultDueDate: 'today',
@@ -49,14 +49,14 @@ function workspaceAt(workspacePath: string, database = createDb()) {
     }),
     now: () => NOW,
   });
-  return { db: database, notes: n, projects: p, transfer: service };
+  return { db: database, scope: s, projects: p, transfer: service };
 }
 
 beforeEach(async () => {
   dir = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-transfer-notes-'));
   files = path.join(dir, 'chosen');
   await fs.mkdir(files);
-  ({ db, notes, projects, transfer } = workspaceAt(path.join(dir, 'workspace')));
+  ({ db, scope, projects, transfer } = workspaceAt(path.join(dir, 'workspace')));
 });
 
 afterEach(async () => {
@@ -79,15 +79,15 @@ describe('importing Markdown files', () => {
     ]);
     expect(summary).toEqual({ created: 3, skipped: [], errors: [], warnings: [] });
 
-    const all = allNotes(notes);
+    const all = allNotes(db);
     expect(all.map(({ title, projectId }) => [title, projectId])).toEqual([
       ['Kickoff', site.id],
       ['Plain notes', null],
       ['empty', null],
     ]);
-    expect(await notes.readContent(all[0].id)).toBe('# Agenda\n');
+    expect(await readNoteContent(scope, all[0].id)).toBe('# Agenda\n');
     // a --- rule in the body is not front matter
-    expect(await notes.readContent(all[1].id)).toBe(
+    expect(await readNoteContent(scope, all[1].id)).toBe(
       '# Heading\n\nNo front matter here.\n\n---\n\nA rule.\n',
     );
     expect(all[1].preview).toContain('No front matter here');
@@ -130,25 +130,23 @@ describe('importing Markdown files', () => {
       ),
     ]);
     expect(summary.created).toBe(1);
-    const [note] = allNotes(notes);
+    const [note] = allNotes(db);
     expect(note.id).toMatch(/^nte_/);
     const [row] = db.select().from(notesTable).all();
     expect(path.dirname(row.filePath)).toBe(path.join(dir, 'workspace', 'notes'));
     await expect(fs.readdir(path.join(dir, '..'))).resolves.not.toContain('outside');
   });
 
-  it('creates the notes together, sending created with their content', async () => {
-    const seen: NoteChange[] = [];
-    notes.onChange((change) => seen.push(change));
+  it('creates the notes together, sending created for each', async () => {
+    const seen: Change[] = [];
+    scope.changes.add((change) => seen.push(change));
     await transfer.importNotesFromFiles([
       await write('a.md', 'Alpha'),
       await write('b.md', 'Beta'),
     ]);
-    expect(
-      seen.map((change) => [change.type, change.type === 'deleted' ? null : change.content]),
-    ).toEqual([
-      ['created', 'Alpha'],
-      ['created', 'Beta'],
+    expect(seen).toMatchObject([
+      { area: 'note', type: 'created', note: { preview: 'Alpha' } },
+      { area: 'note', type: 'created', note: { preview: 'Beta' } },
     ]);
   });
 
@@ -161,14 +159,14 @@ describe('importing Markdown files', () => {
       .importNotesFromFiles(Array.from({ length: 11 }, () => big))
       .catch((e) => e);
     expect(error).toMatchObject({ code: 'import_file', reason: 'too_large' });
-    expect(allNotes(notes)).toEqual([]);
+    expect(allNotes(db)).toEqual([]);
   });
 });
 
 describe('exporting notes', () => {
   it('exports a note whose long title is not ASCII, with the notes after it', async () => {
-    await notes.createNote({ title: '日'.repeat(100), content: 'a' });
-    await notes.createNote({ title: 'After', content: 'b' });
+    await createNote(scope, { title: '日'.repeat(100), content: 'a' });
+    await createNote(scope, { title: 'After', content: 'b' });
 
     const result = await transfer.exportNotesToFolder(files);
 
@@ -178,11 +176,11 @@ describe('exporting notes', () => {
 
   it('writes a new folder of .md files that imports back as it was', async () => {
     const site = projects.createProject({ title: 'Website', dueDate: DUE });
-    const kickoff = await notes.createNote({ title: 'Kickoff: "v2"', projectId: site.id });
-    await notes.updateNoteContent(kickoff.id, '# Agenda\n\n- one\n');
-    await notes.createNote({ title: 'Kickoff: "v2"' });
-    await notes.createNote({ title: '' });
-    await notes.createNote({ title: '../../escape' });
+    const kickoff = await createNote(scope, { title: 'Kickoff: "v2"', projectId: site.id });
+    await updateNoteContent(scope, kickoff.id, '# Agenda\n\n- one\n');
+    await createNote(scope, { title: 'Kickoff: "v2"' });
+    await createNote(scope, { title: '' });
+    await createNote(scope, { title: '../../escape' });
 
     const result = await transfer.exportNotesToFolder(files);
     expect(result).toEqual({
@@ -218,16 +216,16 @@ describe('exporting notes', () => {
     const other = workspaceAt(path.join(dir, 'other'));
     other.projects.createProject({ title: 'Website', dueDate: DUE });
     expect((await other.transfer.importNotesFromFiles(paths)).created).toBe(4);
-    const imported = allNotes(other.notes).find(
+    const imported = allNotes(other.db).find(
       (note) => note.title === 'Kickoff: "v2"' && note.projectId,
     );
     expect(imported).toBeDefined();
-    expect(await other.notes.readContent(imported!.id)).toBe('# Agenda\n\n- one\n');
+    expect(await readNoteContent(other.scope, imported!.id)).toBe('# Agenda\n\n- one\n');
   });
 
   it('leaves out a note whose file is gone, and archived notes', async () => {
-    const gone = await notes.createNote({ title: 'Gone' });
-    const archived = await notes.createNote({ title: 'Archived' });
+    const gone = await createNote(scope, { title: 'Gone' });
+    const archived = await createNote(scope, { title: 'Archived' });
     await fs.rm(path.join(dir, 'workspace', 'notes', `${gone.id}.md`));
     new ArchiveService(db).archiveNote(archived.id);
 

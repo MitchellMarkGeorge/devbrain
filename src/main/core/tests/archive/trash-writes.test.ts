@@ -8,7 +8,7 @@ import { ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
 import { createDb, testScope } from '../utils';
 import { ArchiveService } from '../../archive/service';
 import { setNoteFavorite, setProjectFavorite, setTaskFavorite } from '../../favorites';
-import { NoteService } from '../../notes/service';
+import { createNote, getNote, readNoteContent, updateNote, updateNoteContent } from '../../notes';
 import { ProjectService } from '../../projects/service';
 import { TaskService } from '../../tasks/service';
 import { AlreadyArchivedError, NotFoundError } from '../../shared/errors';
@@ -26,7 +26,6 @@ let db: BetterSQLite3Database;
 let workspacePath: string;
 let tasks: TaskService;
 let projects: ProjectService;
-let notes: NoteService;
 let archive: ArchiveService;
 let scope: ReturnType<typeof testScope>;
 let sent: Mock<(change: unknown) => void>;
@@ -37,13 +36,11 @@ beforeEach(async () => {
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
   tasks = new TaskService(db);
   projects = new ProjectService(db, tasks);
-  notes = new NoteService(db, workspacePath);
   archive = new ArchiveService(db);
-  scope = testScope(db);
+  scope = testScope(db, path.join(workspacePath, 'notes'));
   sent = vi.fn();
   tasks.onChange(sent);
   projects.onChange(sent);
-  notes.onChange(sent);
   scope.changes.add(sent);
 });
 
@@ -187,16 +184,16 @@ describe('projects in the trash', () => {
 
 describe('notes in the trash', () => {
   it('refuses a rename, new links, content and favourites, changing nothing', async () => {
-    const note = await notes.createNote({ title: 'Plan', content: 'First' });
+    const note = await createNote(scope, { title: 'Plan', content: 'First' });
     const task = tasks.createTask({ title: 'Ship' });
     archive.archiveNote(note.id);
     sent.mockClear();
 
-    expect(() => notes.updateNote(note.id, { title: 'Renamed' })).toThrow(AlreadyArchivedError);
-    expect(() => notes.updateNote(note.id, { linkedTaskId: task.id })).toThrow(
+    expect(() => updateNote(scope, note.id, { title: 'Renamed' })).toThrow(AlreadyArchivedError);
+    expect(() => updateNote(scope, note.id, { linkedTaskId: task.id })).toThrow(
       AlreadyArchivedError,
     );
-    await expect(notes.updateNoteContent(note.id, 'Second')).rejects.toBeInstanceOf(
+    await expect(updateNoteContent(scope, note.id, 'Second')).rejects.toBeInstanceOf(
       AlreadyArchivedError,
     );
     expect(() => setNoteFavorite(scope, note.id, true)).toThrow(AlreadyArchivedError);
@@ -204,14 +201,14 @@ describe('notes in the trash', () => {
     expect(sent).not.toHaveBeenCalled();
 
     archive.restoreNote(note.id);
-    expect(notes.getById(note.id)).toMatchObject({ title: 'Plan', linkedTaskId: null });
-    expect(await notes.readContent(note.id)).toBe('First');
+    expect(getNote(scope.db, note.id)).toMatchObject({ title: 'Plan', linkedTaskId: null });
+    expect(await readNoteContent(scope, note.id)).toBe('First');
   });
 
   it('refuses a content save queued before the note went to the trash', async () => {
-    const note = await notes.createNote({ title: 'Plan', content: 'First' });
-    const first = notes.updateNoteContent(note.id, 'Second');
-    const second = notes.updateNoteContent(note.id, 'Third');
+    const note = await createNote(scope, { title: 'Plan', content: 'First' });
+    const first = updateNoteContent(scope, note.id, 'Second');
+    const second = updateNoteContent(scope, note.id, 'Third');
     // the first save has read the row; the second runs after the archive
     archive.archiveNote(note.id);
 
@@ -221,7 +218,7 @@ describe('notes in the trash', () => {
 
   it('still refuses an unknown note with NotFoundError', async () => {
     const id = generateId('note');
-    expect(() => notes.updateNote(id, { title: 'x' })).toThrow(NotFoundError);
-    await expect(notes.updateNoteContent(id, 'x')).rejects.toBeInstanceOf(NotFoundError);
+    expect(() => updateNote(scope, id, { title: 'x' })).toThrow(NotFoundError);
+    await expect(updateNoteContent(scope, id, 'x')).rejects.toBeInstanceOf(NotFoundError);
   });
 });

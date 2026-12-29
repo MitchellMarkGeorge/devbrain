@@ -8,7 +8,7 @@ import type { Desktop } from '@main/ipc/desktop';
 import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
 import type { TaskService } from '@main/core/tasks/service';
-import type { NoteService } from '@main/core/notes/service';
+import { createNote, listNotes } from '@main/core/notes';
 import { collectPages } from '@main/core/shared/pagination';
 import { setSetting } from '@main/core/settings';
 import { resetElectronMock } from '../__mocks__/electron';
@@ -22,8 +22,8 @@ import { search } from '@main/core/search';
 const oldestFirst = { sortBy: 'createdAt', direction: 'asc' } as const;
 const allTasks = (tasks: TaskService) =>
   collectPages((page) => tasks.listTasks({}, oldestFirst, page));
-const allNotes = (notes: NoteService) =>
-  collectPages((page) => notes.listNotes({}, oldestFirst, page));
+const allNotes = ({ scope }: Workspace) =>
+  collectPages((page) => listNotes(scope.db, {}, oldestFirst, page));
 
 let devBrain: DevBrain;
 let cleanup: () => Promise<void>;
@@ -112,7 +112,7 @@ describe('Show in Finder', () => {
 
   it("shows a note's file, from core's path, and refuses a trashed or unknown note", async () => {
     const workspace = await openWorkspace();
-    const note = await workspace.notes.createNote({ title: 'Plan' });
+    const note = await createNote(workspace.scope, { title: 'Plan' });
 
     expect(await call('notes.showInFolder', { id: note.id }, 'mutation')).toEqual({
       ok: true,
@@ -133,7 +133,7 @@ describe('Show in Finder', () => {
 
   it('takes no path from the renderer', async () => {
     const workspace = await openWorkspace();
-    const note = await workspace.notes.createNote({ title: 'Plan' });
+    const note = await createNote(workspace.scope, { title: 'Plan' });
     await call('workspace.showInFolder', { path: '/etc' }, 'mutation');
     await call('settings.showDataFolder', { path: '/etc' }, 'mutation');
     await call('notes.showInFolder', { id: note.id, path: '/etc' }, 'mutation');
@@ -225,7 +225,7 @@ describe('importing notes', () => {
       changed: ['note'],
     });
     expect(desktop.chooseFiles).toHaveBeenCalledWith(expect.objectContaining({ multiple: true }));
-    expect(allNotes(workspace.notes).map(({ title }) => title)).toEqual(['Standup', 'b']);
+    expect(allNotes(workspace).map(({ title }) => title)).toEqual(['Standup', 'b']);
   });
 });
 
@@ -252,7 +252,7 @@ describe('exporting', () => {
 
   it('writes notes into a new folder inside the one chosen', async () => {
     const workspace = await openWorkspace();
-    await workspace.notes.createNote({ title: 'Plan', content: 'Steps' });
+    await createNote(workspace.scope, { title: 'Plan', content: 'Steps' });
     desktop.chooseFolder.mockResolvedValueOnce(files);
 
     const result = await call<{ path: string; count: number }>(

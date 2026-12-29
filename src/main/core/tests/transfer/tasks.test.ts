@@ -6,8 +6,7 @@ import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import type { ProjectId, TaskId } from '@common/ids';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
-import { createDb } from '../utils';
-import { NoteService } from '../../notes/service';
+import { createDb, testScope } from '../utils';
 import { ProjectService } from '../../projects/service';
 import { TaskChange, TaskService } from '../../tasks/service';
 import {
@@ -55,7 +54,7 @@ function serviceOver(database: BetterSQLite3Database): {
   const p = new ProjectService(database, new TaskService(database));
   const service = new TransferService({
     tasks: t,
-    notes: new NoteService(database, dir),
+    scope: testScope(database, path.join(dir, 'notes')),
     projects: p,
     taskDefaults: () => defaults,
     now: () => NOW,

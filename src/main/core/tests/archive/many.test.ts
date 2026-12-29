@@ -8,9 +8,9 @@ import type { NoteId, ProjectId, TaskId } from '@common/ids';
 import type { TrashSelection } from '@common/types';
 import { eq } from 'drizzle-orm';
 import { tasks as tasksSchema } from '@main/db/schema/tasks';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 import { ArchiveService, type ArchiveChange } from '../../archive/service';
-import { NoteService } from '../../notes/service';
+import { createNote, getNote } from '../../notes';
 import { ProjectService } from '../../projects/service';
 import { TaskService } from '../../tasks/service';
 import { NotArchivedError, NotFoundError } from '../../shared/errors';
@@ -25,7 +25,7 @@ let db: BetterSQLite3Database;
 let archive: ArchiveService;
 let tasks: TaskService;
 let projects: ProjectService;
-let notes: NoteService;
+let scope: ReturnType<typeof testScope>;
 let workspacePath: string;
 let changes: (ArchiveChange & { inTransaction: boolean })[];
 
@@ -35,8 +35,8 @@ beforeEach(async () => {
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
   tasks = new TaskService(db);
   projects = new ProjectService(db, new TaskService(db));
-  notes = new NoteService(db, workspacePath);
-  archive = new ArchiveService(db, notes);
+  scope = testScope(db, path.join(workspacePath, 'notes'));
+  archive = new ArchiveService(db, scope);
   changes = [];
   const client = (db as typeof db & { $client: Database.Database }).$client;
   archive.onChange((change) => changes.push({ ...change, inTransaction: client.inTransaction }));
@@ -65,14 +65,14 @@ async function trashSome() {
     dueDate: TOMORROW,
     projectId: project.id,
   });
-  const projectTaskNote = await notes.createNote({
+  const projectTaskNote = await createNote(scope, {
     title: 'Its note',
     linkedTaskId: projectTask.id,
   });
   const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
   const child = tasks.createSubtask(parent.id, { title: 'Child', dueDate: TOMORROW });
-  const childNote = await notes.createNote({ title: 'On child', linkedTaskId: child.id });
-  const loose = await notes.createNote({ title: 'Loose' });
+  const childNote = await createNote(scope, { title: 'On child', linkedTaskId: child.id });
+  const loose = await createNote(scope, { title: 'Loose' });
   archive.archiveProject(project.id);
   archive.archiveTask(parent.id);
   archive.archiveNote(loose.id);
@@ -216,7 +216,7 @@ describe('ArchiveService.deleteMany', () => {
     expect(sorted(trashedIds())).toEqual(
       sorted([t.project.id, t.projectTask.id, t.projectTaskNote.id, t.childNote.id]),
     );
-    expect(notes.getById(t.childNote.id, { includeArchived: true }).linkedTaskId).toBeNull();
+    expect(getNote(scope.db, t.childNote.id, { includeArchived: true }).linkedTaskId).toBeNull();
     expect(changes).toEqual([
       expect.objectContaining({ type: 'emptied', noteIds: [t.loose.id], inTransaction: true }),
     ]);
@@ -256,7 +256,7 @@ describe('ArchiveService.deleteMany', () => {
 
   it('deletes nothing when one row is missing or not in the trash', async () => {
     const t = await trashSome();
-    const live = await notes.createNote({ title: 'Live' });
+    const live = await createNote(scope, { title: 'Live' });
     const before = sorted(trashedIds());
 
     await expect(
@@ -286,9 +286,9 @@ describe('ArchiveService.previewArchive', () => {
     const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
     const b = tasks.createSubtask(parent.id, { title: 'B child', dueDate: TOMORROW });
     const a = tasks.createSubtask(parent.id, { title: 'A child', dueDate: TOMORROW });
-    const parentNote = await notes.createNote({ title: 'On parent', linkedTaskId: parent.id });
-    const childNote = await notes.createNote({ title: 'On child', linkedTaskId: a.id });
-    await notes.createNote({ title: 'Unrelated' });
+    const parentNote = await createNote(scope, { title: 'On parent', linkedTaskId: parent.id });
+    const childNote = await createNote(scope, { title: 'On child', linkedTaskId: a.id });
+    await createNote(scope, { title: 'Unrelated' });
 
     const preview = archive.previewArchive(select({ taskIds: [parent.id, b.id] }));
 
@@ -303,7 +303,7 @@ describe('ArchiveService.previewArchive', () => {
     const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
     const trashed = tasks.createSubtask(parent.id, { title: 'Trashed', dueDate: TOMORROW });
     const kept = tasks.createSubtask(parent.id, { title: 'Kept', dueDate: TOMORROW });
-    const trashedNote = await notes.createNote({ title: 'Gone', linkedTaskId: kept.id });
+    const trashedNote = await createNote(scope, { title: 'Gone', linkedTaskId: kept.id });
     archive.archiveTask(trashed.id);
     archive.archiveNote(trashedNote.id);
     const project = projects.createProject({ title: 'Gateway' });
@@ -312,7 +312,7 @@ describe('ArchiveService.previewArchive', () => {
       dueDate: TOMORROW,
       projectId: project.id,
     });
-    const projectNote = await notes.createNote({ title: 'Project note', projectId: project.id });
+    const projectNote = await createNote(scope, { title: 'Project note', projectId: project.id });
 
     const preview = archive.previewArchive(
       select({ taskIds: [parent.id], projectIds: [project.id] }),
@@ -324,7 +324,7 @@ describe('ArchiveService.previewArchive', () => {
 
   it('takes nothing along for notes alone', async () => {
     const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW });
-    const note = await notes.createNote({ title: 'Note', linkedTaskId: task.id });
+    const note = await createNote(scope, { title: 'Note', linkedTaskId: task.id });
     expect(archive.previewArchive(select({ noteIds: [note.id] }))).toEqual({
       tasks: [],
       notes: [],

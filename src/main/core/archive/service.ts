@@ -32,7 +32,7 @@ import {
 } from '../integrations/refs';
 import { subtreeOf, subtreeOfAll } from '../tasks/subtree';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
-import type { NoteService } from '../notes/service';
+import { removeDeletedNoteFiles, type NoteFileRemoval } from '../notes';
 import type { ArchiveFilterOptions } from './types';
 
 // The rows an archive or restore stamped: the entity itself and everything it cascaded to.
@@ -56,17 +56,14 @@ export type ArchiveChange =
   | ({ type: 'restored' } & ArchiveChangedIds)
   | ({ type: 'emptied'; unlinkedTaskIds: TaskId[]; unlinkedNoteIds: NoteId[] } & ArchiveChangedIds);
 
-// What removes the deleted notes' files once emptyTrash commits: the NoteService, which owns the
-// notes folder and each note's queue of content saves
-export type NoteFiles = Pick<NoteService, 'removeDeletedFiles'>;
-
 export class ArchiveService {
   private readonly changes = new ChangeListeners<ArchiveChange>('Archive');
 
   constructor(
     private readonly db: BetterSQLite3Database,
-    // needed by emptyTrash only
-    private readonly noteFiles?: NoteFiles,
+    // what removes the deleted notes' files (removeDeletedNoteFiles) once emptyTrash commits, which
+    // alone needs it
+    private readonly noteFiles?: NoteFileRemoval,
   ) {}
 
   // returns a function that unsubscribes the listener
@@ -368,7 +365,7 @@ export class ArchiveService {
    *
    * The files go after the commit, each behind its note's queued content saves. One that can't
    * be removed is logged and listed in `filesNotRemoved`; the rest still go, and nothing is
-   * undone, as with NoteService.deleteNote.
+   * undone, as with deleteNote.
    */
   async emptyTrash(): Promise<EmptyTrashResult> {
     return this.deleteFromTrash('emptyTrash');
@@ -394,7 +391,7 @@ export class ArchiveService {
   // emptyTrash and deleteMany: the whole trash, or only the rows of `only`
   private async deleteFromTrash(caller: string, only?: TrashSelection): Promise<EmptyTrashResult> {
     const noteFiles = this.noteFiles;
-    if (!noteFiles) throw new Error(`${caller} needs the note files: pass a NoteService`);
+    if (!noteFiles) throw new Error(`${caller} needs the note files: pass the workspace's scope`);
     const { keptTaskIds, ...deleted } = this.db.transaction((tx) => {
       if (only) {
         assertInTrash(tx, 'tasks', only.taskIds);
@@ -422,7 +419,7 @@ export class ArchiveService {
       const { taskIds, projectIds, noteIds } = change;
       return { taskIds, projectIds, noteIds, keptTaskIds: removedTasks.keptIds };
     });
-    const filesNotRemoved = await noteFiles.removeDeletedFiles(deleted.noteIds);
+    const filesNotRemoved = await removeDeletedNoteFiles(noteFiles, deleted.noteIds);
     return { ...deleted, keptTaskIds, filesNotRemoved };
   }
 

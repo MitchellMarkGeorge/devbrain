@@ -8,7 +8,7 @@ import { and, eq } from 'drizzle-orm';
 import { ExternalSourceId, IntegrationId, TaskId } from '@common/ids';
 import { externalLinks, externalSources } from '@main/db/schema/integrations';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import {
   createFakeProvider,
@@ -33,7 +33,7 @@ import {
 } from '@common/types';
 import { ExternalProject, ExternalTask } from '../../integrations/types';
 import { TaskService } from '../../tasks/service';
-import { NoteService } from '../../notes/service';
+import { createNote, getNote } from '../../notes';
 import { ArchiveService } from '../../archive/service';
 import { projects as projectsTable } from '@main/db/schema/projects';
 import {
@@ -57,7 +57,7 @@ let engine: SyncEngine;
 let reconciler: TaskReconciler;
 let detach: DetachService;
 let tasks: TaskService;
-let notes: NoteService;
+let scope: ReturnType<typeof testScope>;
 let archive: ArchiveService;
 let integrationId: IntegrationId;
 let sourceId: ExternalSourceId;
@@ -189,7 +189,7 @@ beforeEach(async () => {
   });
   detach = new DetachService(db, reconciler);
   tasks = new TaskService(db);
-  notes = new NoteService(db, workspacePath);
+  scope = testScope(db, path.join(workspacePath, 'notes'));
   archive = new ArchiveService(db);
 
   const integration = await service.connectWithApiKey(ProviderId.LINEAR, FAKE_API_KEY);
@@ -284,7 +284,7 @@ describe('DetachService — detach', () => {
     tasks.updateStatus(idOf(child), TaskStatus.IN_PROGRESS);
     tasks.updateTask(idOf(grandchild), { title: 'Leaf' });
     tasks.updateStatus(idOf(grandchild), TaskStatus.COMPLETED);
-    const note = await notes.createNote({ title: 'Plan' });
+    const note = await createNote(scope, { title: 'Plan' });
     tasks.updateLinks(idOf(root), { linkedNoteId: note.id });
 
     const promoted = tasks.promoteSubtask(idOf(child));
@@ -305,9 +305,9 @@ describe('DetachService — reattach', () => {
     const id = idOf(item);
     detach.detachTask(id);
     tasks.updateTask(id, { title: 'Mine', priority: TaskPriority.HIGH });
-    const linked = await notes.createNote({ title: 'Linked' });
+    const linked = await createNote(scope, { title: 'Linked' });
     tasks.updateLinks(id, { linkedNoteId: linked.id });
-    const taskNote = await notes.createNote({ title: 'Task note', linkedTaskId: id });
+    const taskNote = await createNote(scope, { title: 'Task note', linkedTaskId: id });
 
     // Linear has not changed the issue since it was mirrored; the local edits still go
     answerLookup([{ ...item, statusLabel: 'In Review' }]);
@@ -324,7 +324,7 @@ describe('DetachService — reattach', () => {
       statusLabel: 'In Review',
     });
     expect(linkOf(item.externalId).externalUpdatedAt).toEqual(item.updatedAt);
-    expect(notes.getById(taskNote.id).linkedTaskId).toBe(id);
+    expect(getNote(scope.db, taskNote.id).linkedTaskId).toBe(id);
     expect(() => tasks.updateTask(id, { title: 'Again' })).toThrow(ExternalReadOnlyError);
     expect(changes.at(-1)).toEqual({
       type: 'reattached',
@@ -678,7 +678,7 @@ describe('DetachService — archive', () => {
     const [root, child, grandchild] = tree();
     await sync(root, child, grandchild);
     detach.detachTask(idOf(root));
-    const note = await notes.createNote({ title: 'Leaf note', linkedTaskId: idOf(grandchild) });
+    const note = await createNote(scope, { title: 'Leaf note', linkedTaskId: idOf(grandchild) });
 
     archive.archiveTask(idOf(root));
 

@@ -8,12 +8,12 @@ import { integrations, externalSources, externalLinks } from '@main/db/schema/in
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { projects as projectsTable } from '@main/db/schema/projects';
 import { eq, or } from 'drizzle-orm';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 import { TaskService } from '../../tasks/service';
 import { ProjectService } from '../../projects/service';
 import { EventService } from '../../events/service';
 import { ArchiveService } from '../../archive/service';
-import { NoteService } from '../../notes/service';
+import { createNote } from '../../notes';
 import {
   AuthType,
   Event,
@@ -42,7 +42,7 @@ let tasks: TaskService;
 let projects: ProjectService;
 let events: EventService;
 let archive: ArchiveService;
-let notes: NoteService;
+let scope: ReturnType<typeof testScope>;
 let workspacePath: string;
 let sourceId: ExternalSourceId;
 let linkCount = 0;
@@ -103,7 +103,7 @@ beforeEach(async () => {
   events = new EventService(db);
   archive = new ArchiveService(db);
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-read-only-'));
-  notes = new NoteService(db, workspacePath);
+  scope = testScope(db, path.join(workspacePath, 'notes'));
   const integrationId = db
     .insert(integrations)
     .values({
@@ -459,7 +459,7 @@ describe('read-only guards — links on synced rows', () => {
   it('links a note and an event to a synced task', async () => {
     const task = tasks.createTask({ title: 'Synced', dueDate: TOMORROW_DAY });
     link(task.id);
-    const note = await notes.createNote({ title: 'Note' });
+    const note = await createNote(scope, { title: 'Note' });
     const event = events.createEvent({ title: 'Event', startAt: TOMORROW, endAt: NEXT_WEEK });
 
     expect(tasks.updateLinks(task.id, { linkedNoteId: note.id }).linkedNoteId).toBe(note.id);
@@ -469,14 +469,14 @@ describe('read-only guards — links on synced rows', () => {
   it('files a note under a synced task', async () => {
     const task = tasks.createTask({ title: 'Synced', dueDate: TOMORROW_DAY });
     link(task.id);
-    const note = await notes.createNote({ title: 'Task note', linkedTaskId: task.id });
+    const note = await createNote(scope, { title: 'Task note', linkedTaskId: task.id });
     expect(note.linkedTaskId).toBe(task.id);
   });
 
   it('links a note and a task to a synced event', async () => {
     const event = events.createEvent({ title: 'Event', startAt: TOMORROW, endAt: NEXT_WEEK });
     link(event.id);
-    const note = await notes.createNote({ title: 'Meeting notes', linkedEventId: event.id });
+    const note = await createNote(scope, { title: 'Meeting notes', linkedEventId: event.id });
     expect(note.linkedEventId).toBe(event.id);
 
     const task = tasks.createTask({ title: 'Follow-up', dueDate: TOMORROW_DAY });
@@ -488,7 +488,7 @@ describe('read-only guards — links on synced rows', () => {
     const child = insertChild(parent.id, 'Child');
     link(parent.id);
     link(child);
-    const note = await notes.createNote({ title: 'Note' });
+    const note = await createNote(scope, { title: 'Note' });
 
     const updated = tasks.updateLinks(child, { linkedNoteId: note.id });
     expect(updated.linkedNoteId).toBe(note.id);
@@ -499,7 +499,7 @@ describe('read-only guards — links on synced rows', () => {
     const local = tasks.createSubtask(parent.id, { title: 'Local' });
     const detached = insertChild(parent.id, 'Detached');
     link(detached, LinkState.DETACHED);
-    const note = await notes.createNote({ title: 'Note' });
+    const note = await createNote(scope, { title: 'Note' });
 
     expect(tasks.updateLinks(local.id, { linkedNoteId: note.id }).linkedNoteId).toBe(note.id);
     expect(tasks.updateLinks(detached, { linkedNoteId: note.id }).linkedNoteId).toBe(note.id);
@@ -531,7 +531,7 @@ describe('read-only guards — deep external trees', () => {
   });
 
   it('links a note to the deepest level', async () => {
-    const note = await notes.createNote({ title: 'Note' });
+    const note = await createNote(scope, { title: 'Note' });
     expect(tasks.updateLinks(grandchild, { linkedNoteId: note.id }).linkedNoteId).toBe(note.id);
   });
 
