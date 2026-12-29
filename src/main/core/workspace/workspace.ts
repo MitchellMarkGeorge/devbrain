@@ -34,7 +34,8 @@ import {
   WorkspaceMigrationError,
 } from '../shared/errors';
 import { ChangeListeners } from '../shared/changes';
-import { consoleLogger, errorClass } from '../shared/logger';
+import { Jobs } from '../shared/jobs';
+import { consoleLogger } from '../shared/logger';
 import type { Change, WorkspaceScope } from '../scope';
 import { inArray } from 'drizzle-orm';
 import { tasks } from '@main/db/schema/tasks';
@@ -112,6 +113,7 @@ export class Workspace {
       info,
       db,
       changes: new ChangeListeners<Change>('Workspace', { logger: scopeLogger }),
+      jobs: new Jobs(scopeLogger),
       logger: scopeLogger,
     };
     this.timeBlocks = new TimeBlockService(db);
@@ -265,13 +267,10 @@ export class Workspace {
       );
     }
     // a restore has no note content in hand, so notes are read from their files after it commits;
-    // close waits for it through search.whenIdle
+    // close waits for it as a job. It ignores the job's signal: a restored note left out here would
+    // stay out of search until its next save
     if (noteIds.length > 0) {
-      this.search
-        .indexNoteFiles(noteIds)
-        .catch((error) =>
-          console.error(`Indexing restored notes failed error=${errorClass(error)}`),
-        );
+      this.scope.jobs.run('restored notes index', () => this.search.indexNoteFiles(noteIds));
     }
   }
 
@@ -401,22 +400,20 @@ export class Workspace {
    * that has never been built: on the first open after it was added, or after a migration that
    * changed it, every note's file is read once, for what was saved before then. Every later open
    * finds them built and reads nothing; saves keep them in step. Called by WorkspaceService.open,
-   * like sync.start.
+   * like sync.start. Each is a job that ignores its signal, so closing waits for it to finish.
    */
   startIndexes(): void {
-    const build = (name: string, rebuild: () => Promise<unknown>) =>
-      rebuild().catch((error) =>
-        console.error(`Building the ${name} index failed error=${errorClass(error)}`),
-      );
-    if (!this.search.isBuilt()) build('search', () => this.search.rebuild());
-    if (!this.mentions.isBuilt()) build('mentions', () => this.mentions.rebuild());
+    const { jobs } = this.scope;
+    if (!this.search.isBuilt()) jobs.run('search index build', () => this.search.rebuild());
+    if (!this.mentions.isBuilt()) jobs.run('mentions index build', () => this.mentions.rebuild());
   }
 
   /**
    * Cancels integration authentication, then waits for sync runs, token refreshes in flight, note
-   * content saves in flight, and search's and mentions' index writes waiting on note files, before
-   * closing SQLite. Authentication checks cancellation before touching the database again. Other
-   * service calls are not tracked or drained. Every caller shares the same close promise.
+   * content saves in flight, search's and mentions' index writes waiting on note files, and the
+   * workspace's jobs, before closing SQLite. Authentication checks cancellation before touching the
+   * database again. Other service calls are not tracked or drained. Every caller shares the same
+   * close promise.
    */
   close(): Promise<void> {
     if (!this.closePromise) {
@@ -428,9 +425,12 @@ export class Workspace {
         await this.credentials.whenIdle();
         // a note's content save in flight: its file is written, its row not yet
         await this.notes.whenIdle();
-        // index writes waiting on note files, such as a restore's or a rebuild's
+        // index writes waiting on note files, those no job started (a direct rebuild) included
         await this.search.whenIdle();
         await this.mentions.whenIdle();
+        // Last, as jobs asked for after it are refused: a restore made during the waits above still
+        // has its notes indexed
+        await this.scope.jobs.shutdown();
         this.sqliteClient.close();
       })();
     }

@@ -1636,6 +1636,89 @@ describe('Workspace — failed opening cleanup', () => {
   });
 });
 
+describe('Workspace — jobs', () => {
+  it('closing waits for the index builds it started, then refuses jobs', async () => {
+    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const task = workspace.tasks.createTask({ title: 'Apollo launch' });
+    const note = await workspace.notes.createNote({
+      title: 'Apollo plan',
+      content: `See [launch](devbrain://task/${task.id})`,
+    });
+    const sqlite = workspace['sqliteClient'];
+    sqlite.prepare('DELETE FROM search_index').run();
+    sqlite.prepare('DELETE FROM mentions').run();
+
+    workspace.startIndexes();
+    await workspace.close();
+
+    await expect(workspace.scope.jobs.run('late', async () => {})).rejects.toBeInstanceOf(
+      WorkspaceClosedError,
+    );
+    const reopened = await Workspace.open(makeInfo(tmpDir), OPTIONS);
+    try {
+      expect(reopened.search.isBuilt()).toBe(true);
+      expect(reopened.mentions.isBuilt()).toBe(true);
+      expect(searchIds(reopened, 'Apollo')).toEqual([task.id, note.id].sort());
+      expect(reopened.mentions.count(task.id)).toBe(1);
+    } finally {
+      await reopened.close();
+    }
+  });
+
+  it('closes SQLite only once a job that ignores its signal has settled', async () => {
+    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const gate = deferred<void>();
+    const job = workspace.scope.jobs.run('slow', async () => {
+      await gate.promise;
+      return workspace.tasks.createTask({ title: 'Written while closing' }).title;
+    });
+
+    const closing = workspace.close();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(workspace['sqliteClient'].open).toBe(true);
+    gate.resolve();
+
+    await closing;
+    await expect(job).resolves.toBe('Written while closing');
+    expect(workspace['sqliteClient'].open).toBe(false);
+  });
+
+  it('indexes the notes of a restore made while closing waits for a note save', async () => {
+    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const trashed = await workspace.notes.createNote({ title: 'Minutes' });
+    const other = await workspace.notes.createNote({ title: 'Other' });
+    workspace.archive.archiveNote(trashed.id);
+
+    const save = workspace.notes.updateNoteContent(other.id, 'saved');
+    const closing = workspace.close();
+    workspace.archive.restoreNote(trashed.id);
+    await Promise.all([save, closing]);
+
+    const reopened = await Workspace.open(makeInfo(tmpDir), OPTIONS);
+    try {
+      expect(searchIds(reopened, 'Minutes')).toEqual([trashed.id]);
+    } finally {
+      await reopened.close();
+    }
+  });
+
+  it("logs a failed index build to the workspace's logger, by its class only", async () => {
+    const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    const workspace = await Workspace.create(makeInfo(tmpDir), { ...OPTIONS, logger });
+    try {
+      vi.spyOn(workspace.search, 'rebuild').mockRejectedValueOnce(new TypeError(tmpDir));
+      workspace.startIndexes();
+      await vi.waitFor(() =>
+        expect(logger.error).toHaveBeenCalledExactlyOnceWith(
+          'Job search index build failed error=TypeError',
+        ),
+      );
+    } finally {
+      await workspace.close();
+    }
+  });
+});
+
 describe('Workspace — building indexes', () => {
   it('builds search and mentions once, on the first start after they never were', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
