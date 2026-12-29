@@ -535,13 +535,18 @@ Each step leaves the app working and changes no behaviour, but the last two.
 1. **The scope and one small area. Done:** `WorkspaceScope` (`core/scope.ts`) with `info`, `db`,
    `changes` and `logger`, built by `Workspace` as `scope`; `ctx.ws`; and `calendars` as functions,
    with the classes still there for the rest. The scope gains a field when the first area needs it
-   (`jobs` at step 3, `ports` at step 4), and `AppScope` comes with the first area that reads a
-   setting, so neither is there yet.
+   (`jobs` came with step 3, `ports` comes at step 4), and `AppScope` comes with the first area
+   that reads a setting.
 2. **The other areas**, one a pull request: time blocks, recents, projects, tasks, events, search,
    mentions, transfer, archive. As each goes, its listeners in `Workspace` become index calls in
    its commands, and its `onChange` becomes `ws.changes`. **Done:** recents.
 3. **Jobs**, then note saves, index rebuilds and the history fetch onto it, and `Workspace.close()`
-   onto `jobs.shutdown()`.
+   onto `jobs.shutdown()`. **Done so far:** `Jobs` (`core/shared/jobs.ts`), on the scope; the index
+   builds a workspace starts with, and the notes read after a restore, are jobs; `close()` calls
+   `jobs.shutdown()` last before SQLite. **Left:** note saves, with the notes area; the history
+   fetch, with events; search's and mentions' own `whenIdle`, with those areas; token refreshes and
+   sync runs, at step 4. Each takes its wait out of `close()`, and `shutdown` then moves up to right
+   after `sync.stop()`.
 4. **Integrations and sync**: the gate, the split of `IntegrationService`, credentials, the writer
    and the engine as functions, the scheduler onto the scope.
 5. **The workspace named by the call**, and `DevBrain`, `WorkspaceService` and `Workspace` as

@@ -3,6 +3,7 @@ import type { CalendarChange } from './calendars/types';
 import type { RecentChange } from './recents/types';
 import type { ChangeListeners } from './shared/changes';
 import type { Db } from './shared/db';
+import type { Jobs } from './shared/jobs';
 import type { Logger } from './shared/logger';
 
 /**
@@ -26,5 +27,7 @@ export interface WorkspaceScope {
   // A listener only reports (the IPC layer's ChangeTracker) or starts work of its own (the sync
   // scheduler); it never writes rows the command's caller relies on.
   changes: ChangeListeners<Change>;
+  // starts work that outlives the call, which closing the workspace waits for
+  jobs: Jobs;
   logger: Logger;
 }

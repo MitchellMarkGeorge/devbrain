@@ -61,6 +61,8 @@ new area that way, and leave an area in the shape it has unless the change is it
   (`Pick<WorkspaceScope, 'db' | 'changes'>`; `src/main/core/scope.ts`), which send what they changed
   on `ws.changes` with their `area`.
 - `index.ts`: what other areas and `ipc` import from it.
+- Work that outlives the call that started it is a job (`ws.jobs`, `core/shared/jobs.ts`), which
+  closing the workspace waits for.
 - `Workspace.scope` is the open workspace's scope and `ctx.ws` a route's; a test builds one with
   `testScope(db)` (`core/tests/utils.ts`).
 

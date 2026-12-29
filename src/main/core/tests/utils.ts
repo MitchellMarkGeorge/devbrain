@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import type { WorkspaceOptions } from '../workspace/types';
 import type { Change, WorkspaceScope } from '../scope';
 import { ChangeListeners } from '../shared/changes';
+import { Jobs } from '../shared/jobs';
 
 export const MIGRATIONS_PATH = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -18,10 +19,13 @@ export const WORKSPACE_OPTIONS: WorkspaceOptions = { migrationsPath: MIGRATIONS_
 
 /**
  * The part of a workspace's scope most commands take, over `db`: `scope.changes.add(…)` hears what
- * they send. A command that takes more of the scope gets it spread in beside this.
+ * they send, and `scope.jobs` runs what they start. A command that takes more of the scope gets it
+ * spread in beside this.
  */
-export function testScope(db: BetterSQLite3Database): Pick<WorkspaceScope, 'db' | 'changes'> {
-  return { db, changes: new ChangeListeners<Change>('Test') };
+export function testScope(
+  db: BetterSQLite3Database,
+): Pick<WorkspaceScope, 'db' | 'changes' | 'jobs'> {
+  return { db, changes: new ChangeListeners<Change>('Test'), jobs: new Jobs() };
 }
 
 export function createDb(): BetterSQLite3Database {
