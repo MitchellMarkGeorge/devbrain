@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Page, RecentEntity, RecentEntityType } from '@common/types';
+import { listRecents, recordView } from '@main/core/recents';
 import { wsProcedure } from '../procedures';
 import { t } from '../trpc';
 import { zId, zPageFields } from '../zod';
@@ -19,7 +20,7 @@ export const recentsRouter = t.router({
     .input(z.object({ entityType: z.enum([...ENTITY_TYPES, 'all']).optional(), ...zPageFields }))
     .query(
       ({ ctx, input: { entityType, ...page } }): Page<RecentEntity> =>
-        ctx.workspace.recents.listRecents({ entityType }, page),
+        listRecents(ctx.ws.db, { entityType }, page),
     ),
   // a task, project, note or event was opened; returns it as `list` shows it
   recordView: wsProcedure
@@ -28,5 +29,5 @@ export const recentsRouter = t.router({
         id: z.union([zId('task'), zId('project'), zId('note'), zId('event')]),
       }),
     )
-    .mutation(({ ctx, input }): RecentEntity => ctx.workspace.recents.recordView(input.id)),
+    .mutation(({ ctx, input }): RecentEntity => recordView(ctx.ws, input.id)),
 });
