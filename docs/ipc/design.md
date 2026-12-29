@@ -117,11 +117,11 @@ a warning with the code for an expected one, an error with the original for `int
 Routes never use `t.procedure`. They start from one of three base procedures
 ([`procedures.ts`](../../src/main/ipc/procedures.ts)), each usable for a query or a mutation:
 
-| Procedure           | Middleware ([`middleware.ts`](../../src/main/ipc/middleware.ts)) | Context it guarantees                     | Used by                                  |
-| ------------------- | ---------------------------------------------------------------- | ----------------------------------------- | ---------------------------------------- |
-| `publicProcedure`   | `logging`                                                        | nothing                                   | `app`                                    |
-| `devBrainProcedure` | `logging`, `requireDevBrain`                                     | `ctx.devBrain`                            | `workspaces`, `settings`                 |
-| `wsProcedure`       | `logging`, `requireWorkspace`                                    | `ctx.devBrain`, `ctx.workspace`, `ctx.ws` | every route on the open workspace's data |
+| Procedure           | Middleware ([`middleware.ts`](../../src/main/ipc/middleware.ts)) | Context it guarantees                                | Used by                                  |
+| ------------------- | ---------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------- |
+| `publicProcedure`   | `logging`                                                        | nothing                                              | `app`                                    |
+| `devBrainProcedure` | `logging`, `requireDevBrain`                                     | `ctx.devBrain`, `ctx.app`                            | `workspaces`, `settings`                 |
+| `wsProcedure`       | `logging`, `requireWorkspace`                                    | `ctx.devBrain`, `ctx.app`, `ctx.workspace`, `ctx.ws` | every route on the open workspace's data |
 
 - `logging` writes each call's type, path and duration at debug level, never its input (which can
   be a note's content or an API key).
@@ -134,6 +134,9 @@ written as functions takes. A route of such an area calls its function with it,
 `setCalendarVisible(ctx.ws, input.id, input.visible)`, or with `ctx.ws.db` for a read; the others
 still call a service on `ctx.workspace` ([the redesign](../core/redesign.md) moves them over an area at
 a time).
+
+`ctx.app` is the app's scope (`DevBrain.app`), for what is outside any workspace: the settings routes
+call `getSetting(ctx.app, 'settings')` and `setSetting(ctx.app, path, value)`.
 
 Shared input schemas are in [`zod.ts`](../../src/main/ipc/zod.ts): `zId(entity)` checks an id's
 prefix and gives the resolver a branded id; `zPage` and `zPageFields` are core's page options, with

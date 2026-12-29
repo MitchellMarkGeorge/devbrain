@@ -286,7 +286,7 @@ function setup() {
   const devBrain = {
     path: '/devbrain',
     currentWorkspace: workspace as ReturnType<typeof fakeWorkspace> | null,
-    settings: { set: vi.fn() },
+    app: { settingsFile: { set: vi.fn() } },
     workspaces: {
       import: vi.fn(async () => imported.info),
       open: vi.fn(async () => {
@@ -319,7 +319,10 @@ describe('createMenuActions', () => {
     );
     expect(devBrain.workspaces.import).toHaveBeenCalledWith('/chosen');
     expect(devBrain.workspaces.open).toHaveBeenCalledWith('workspace_1');
-    expect(devBrain.settings.set).toHaveBeenCalledWith('state.lastWorkspaceId', 'workspace_1');
+    expect(devBrain.app.settingsFile.set).toHaveBeenCalledWith(
+      'state.lastWorkspaceId',
+      'workspace_1',
+    );
   });
 
   it('does nothing when a dialog is cancelled', async () => {

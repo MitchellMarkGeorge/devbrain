@@ -6,7 +6,6 @@ import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { WorkspaceId } from '@common/ids';
 import {
   AuthType,
@@ -26,7 +25,7 @@ import {
   WorkspaceClosedError,
   WorkspaceMigrationError,
 } from '../../shared/errors';
-import { migrationsWithExtra } from '../utils';
+import { migrationsWithExtra, WORKSPACE_OPTIONS } from '../utils';
 import Database from 'better-sqlite3';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import { createFakeProvider, FAKE_API_KEY, fakeRegistry } from '../sync/fake-provider';
@@ -37,11 +36,7 @@ import { parseDateString, toDateString } from '@common/dates';
 import { indexNoteFiles, isSearchBuilt, rebuildSearch, search, searchCounts } from '../../search';
 import { countMentions, isMentionsBuilt } from '../../mentions';
 
-const MIGRATIONS_PATH = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '../../../db/migrations',
-);
-const OPTIONS: WorkspaceOptions = { migrationsPath: MIGRATIONS_PATH };
+const OPTIONS: WorkspaceOptions = WORKSPACE_OPTIONS;
 
 const makeInfo = (
   workspacePath: string,

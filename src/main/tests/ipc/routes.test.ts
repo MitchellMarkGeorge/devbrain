@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WorkspaceId } from '@common/ids';
 import type { WorkspaceInfo } from '@common/types';
 import type { DevBrain } from '@main/core';
+import { getSetting } from '@main/core/settings';
 import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
 import path from 'node:path';
@@ -147,20 +148,20 @@ describe('workspaces', () => {
       data: { id: work },
     });
     expect(await call('workspaces.current')).toMatchObject({ data: { id: work } });
-    expect(devBrain.settings.get('state.lastWorkspaceId')).toBe(work);
+    expect(getSetting(devBrain.app, 'state.lastWorkspaceId')).toBe(work);
 
     expect(await call('workspaces.open', { id: home }, 'mutation')).toMatchObject({
       ok: true,
       data: { id: home },
     });
-    expect(devBrain.settings.get('state.lastWorkspaceId')).toBe(home);
+    expect(getSetting(devBrain.app, 'state.lastWorkspaceId')).toBe(home);
 
     expect(await call('workspaces.delete', { id: home }, 'mutation')).toEqual({
       ok: true,
       data: undefined,
       changed: [],
     });
-    expect(devBrain.settings.get('state.lastWorkspaceId')).toBeNull();
+    expect(getSetting(devBrain.app, 'state.lastWorkspaceId')).toBeNull();
     expect(await call('workspaces.current')).toMatchObject({ data: null });
   });
 
@@ -361,7 +362,7 @@ describe('settings', () => {
   });
 
   it('replaces the settings and returns them', async () => {
-    const settings = devBrain.settings.get('settings');
+    const settings = getSetting(devBrain.app, 'settings');
     const changed = { ...settings, general: { ...settings.general, timeFormat: '24' as const } };
 
     expect(await call('settings.update', changed, 'mutation')).toEqual({
@@ -369,11 +370,11 @@ describe('settings', () => {
       data: changed,
       changed: [],
     });
-    expect(devBrain.settings.get('settings.general.timeFormat')).toBe('24');
+    expect(getSetting(devBrain.app, 'settings.general.timeFormat')).toBe('24');
   });
 
   it("refuses settings core's schema refuses, writing nothing", async () => {
-    const settings = devBrain.settings.get('settings');
+    const settings = getSetting(devBrain.app, 'settings');
     const refused = [
       { ...settings, general: { ...settings.general, timeFormat: '13' } },
       { ...settings, general: undefined },
@@ -384,7 +385,7 @@ describe('settings', () => {
         error: { data: { code: 'invalid_input' } },
       });
     }
-    expect(devBrain.settings.get('settings')).toEqual(settings);
+    expect(getSetting(devBrain.app, 'settings')).toEqual(settings);
   });
 });
 

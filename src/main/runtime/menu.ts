@@ -5,6 +5,7 @@ import type {
   MessageBoxOptions,
 } from 'electron';
 import type { DevBrain, Workspace } from '@main/core';
+import { setSetting } from '@main/core/settings';
 import { CoreError } from '@main/core/shared/errors';
 import type { AppEventName, AppEvents, MenuCommandId, MenuPage } from '@common/ipc/app-events';
 import type { Desktop } from '../ipc/desktop';
@@ -385,7 +386,7 @@ export function createMenuActions(deps: MenuActionDeps): MenuActions {
       if (folder === null) return;
       const entry = await devBrain.workspaces.import(folder);
       await devBrain.workspaces.open(entry.id);
-      devBrain.settings.set('state.lastWorkspaceId', entry.id);
+      setSetting(devBrain.app, 'state.lastWorkspaceId', entry.id);
     }),
 
     // every enabled source, with the reconcile pass; how each ended shows in the sync status

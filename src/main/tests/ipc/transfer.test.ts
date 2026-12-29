@@ -10,6 +10,7 @@ import { attachRouter } from '@main/ipc/server';
 import type { TaskService } from '@main/core/tasks/service';
 import type { NoteService } from '@main/core/notes/service';
 import { collectPages } from '@main/core/shared/pagination';
+import { setSetting } from '@main/core/settings';
 import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 import { parseDateString } from '@common/dates';
@@ -64,7 +65,7 @@ const code = (result: { ok: boolean }) =>
 
 describe('Show in Finder', () => {
   it('opens the data folder DevBrain opened, whatever the devBrainPath setting says', async () => {
-    devBrain.settings.set('settings.devBrainPath', '/somewhere/else');
+    setSetting(devBrain.app, 'settings.devBrainPath', '/somewhere/else');
     expect(await call('settings.showDataFolder', undefined, 'mutation')).toMatchObject({
       ok: true,
       changed: [],
@@ -156,7 +157,7 @@ describe('importing tasks', () => {
     const file = path.join(files, 'tasks.csv');
     await fs.writeFile(file, 'title,priority\nWrite the launch post,\nBad,urgent\n');
     desktop.chooseFiles.mockResolvedValueOnce([file]);
-    devBrain.settings.set('settings.tasks.defaultPriority', TaskPriority.HIGH);
+    setSetting(devBrain.app, 'settings.tasks.defaultPriority', TaskPriority.HIGH);
 
     const result = await call<TaskImportSummary>('transfer.importTasks', undefined, 'mutation');
     expect(result).toMatchObject({

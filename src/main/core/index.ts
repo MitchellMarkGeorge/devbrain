@@ -1,13 +1,12 @@
 export { DevBrain } from './devbrain';
 export type { Workspace } from './workspace/workspace';
-export type { Change, WorkspaceScope } from './scope';
+export type { AppChange, AppScope, Change, WorkspaceScope } from './scope';
 export type {
   CreateWorkspaceOptions,
   UpdateWorkspaceOptions,
   WorkspaceOptions,
 } from './workspace/types';
-export type { SettingsChange } from './settings/service';
-export type { OpenSettingsStore, SettingsStore } from './settings/store';
+export type { OpenSettingsStore, SettingsChange, SettingsStore } from './settings';
 export type { Logger } from './shared/logger';
 export { InvalidCursorError } from './shared/pagination';
 export type { PageOptions } from './shared/pagination';

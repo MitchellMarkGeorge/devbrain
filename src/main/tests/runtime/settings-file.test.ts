@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appSettingsSchema, settingsFileSchema, type SettingsFile } from '@common/types';
 import { openDevBrain, type DevBrain } from '@main/core';
 import { WORKSPACE_OPTIONS } from '@main/core/tests/utils';
+import { getSetting, setSetting } from '@main/core/settings';
 import { openElectronSettingsStore } from '../../runtime/settings-store';
 
 // A settings.json written before a setting was added, opened by this version through the app's own
@@ -63,16 +64,16 @@ describe('an old settings file', () => {
 
     devBrain = await open(false);
 
-    expect(devBrain.settings.get('settings.calendar')).toEqual({
+    expect(getSetting(devBrain.app, 'settings.calendar')).toEqual({
       defaultEventDuration: '15m',
       defaultView: 'week',
       firstDayOfWeek: 'sunday',
       hideWeekends: false,
       onlyScheduledTasks: false,
     });
-    expect(devBrain.settings.get('settings.tasks.showCompletedTasks')).toBe(true);
-    expect(devBrain.settings.get('state.lastWorkspaceId')).toBeNull();
-    expect(appSettingsSchema.safeParse(devBrain.settings.get('settings')).success).toBe(true);
+    expect(getSetting(devBrain.app, 'settings.tasks.showCompletedTasks')).toBe(true);
+    expect(getSetting(devBrain.app, 'state.lastWorkspaceId')).toBeNull();
+    expect(appSettingsSchema.safeParse(getSetting(devBrain.app, 'settings')).success).toBe(true);
 
     // and the file now has every key, so the next open reads it whole
     const written = await readFile();
@@ -85,11 +86,11 @@ describe('an old settings file', () => {
 
   it('keeps a value the user set for a newer setting', async () => {
     const first = await open(true);
-    first.settings.set('settings.calendar.hideWeekends', true);
+    setSetting(first.app, 'settings.calendar.hideWeekends', true);
     await first.close();
 
     devBrain = await open(false);
-    expect(devBrain.settings.get('settings.calendar.hideWeekends')).toBe(true);
+    expect(getSetting(devBrain.app, 'settings.calendar.hideWeekends')).toBe(true);
   });
 
   it('opens with a wrong value, which takes its default, keeping the rest', async () => {
@@ -107,15 +108,15 @@ describe('an old settings file', () => {
 
     expect(warn).toHaveBeenCalledOnce();
     warn.mockRestore();
-    expect(devBrain.settings.get('settings.theme')).toBe('system');
-    expect(devBrain.settings.get('settings.calendar.firstDayOfWeek')).toBe('sunday');
+    expect(getSetting(devBrain.app, 'settings.theme')).toBe('system');
+    expect(getSetting(devBrain.app, 'settings.calendar.firstDayOfWeek')).toBe('sunday');
     expect(settingsFileSchema.safeParse(await readFile()).success).toBe(true);
   });
 
   it('opens with no settings object, which gets every default', async () => {
     await folderWithOldFile((file) => without(file, 'settings'));
     devBrain = await open(false);
-    expect(appSettingsSchema.safeParse(devBrain.settings.get('settings')).success).toBe(true);
+    expect(appSettingsSchema.safeParse(getSetting(devBrain.app, 'settings')).success).toBe(true);
   });
 
   it('opens after a truncated file, with the defaults', async () => {
@@ -127,7 +128,7 @@ describe('an old settings file', () => {
     devBrain = await open(false);
 
     warn.mockRestore();
-    expect(devBrain.settings.get('settings.theme')).toBe('system');
+    expect(getSetting(devBrain.app, 'settings.theme')).toBe('system');
     expect(settingsFileSchema.safeParse(await readFile()).success).toBe(true);
   });
 });

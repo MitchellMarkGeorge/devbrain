@@ -25,7 +25,7 @@ export type SettingsRecovery =
  * defaults. In an object, every value that matches the schema is kept, field by field at any depth,
  * and every other one (a wrong type, an enum value that no longer exists) is replaced with its
  * default. A key this version doesn't know is kept as it is: a later version may have written it,
- * and the user may go back to that version. A value the file lacks is left for SettingsService to
+ * and the user may go back to that version. A value the file lacks is left for openSettingsFile to
  * fill in, as for a file written before a setting was added. Neither is a recovery on its own, and
  * leaves the file as it is.
  *

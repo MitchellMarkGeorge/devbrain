@@ -1,6 +1,7 @@
 import type { WorkspaceId } from '@common/ids';
 import { lastPageSchema, workspaceIdOfPage } from '@common/types';
 import type { DevBrain } from '@main/core';
+import { getSetting } from '@main/core/settings';
 import { lastOpenedWorkspace } from './start';
 
 // The window's URL says which workspace it shows and where (docs/renderer/routing.md): the
@@ -98,7 +99,7 @@ export function initialRoute(devBrain: DevBrain | null, lastPages?: LastPages): 
   const id = current?.id ?? lastOpenedWorkspace(devBrain);
   if (id === null) return ONBOARDING_ROUTE;
   const workspaceRoute = `/app/${id}`;
-  if (!devBrain.settings.get('settings.general.openToLastPage')) return workspaceRoute;
+  if (!getSetting(devBrain.app, 'settings.general.openToLastPage')) return workspaceRoute;
   let page = lastPages?.of(id) ?? null;
   if (page === null) {
     try {

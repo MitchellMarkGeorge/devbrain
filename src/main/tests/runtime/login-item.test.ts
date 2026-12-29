@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { LoginItemSettings, Settings as LoginItemSettingsInput } from 'electron';
-import { SettingsService } from '@main/core/settings/service';
-import { openMemorySettingsStore } from '@main/core/tests/__mocks__/memory-settings-store';
+import { getSetting, resetSettings, setSetting } from '@main/core/settings';
+import { testAppScope } from '@main/core/tests/utils';
 import {
   applyLaunchAtLogin,
   followLaunchAtLogin,
@@ -33,7 +33,6 @@ function fakeWindowsAppTurnedOff() {
 }
 
 const logger = () => ({ warn: vi.fn() });
-const settingsService = () => new SettingsService('/fake/path', openMemorySettingsStore);
 
 describe('supportsLoginItem', () => {
   it('is true only for a packaged app on macOS or Windows', () => {
@@ -80,56 +79,56 @@ describe('applyLaunchAtLogin', () => {
 
 describe('followLaunchAtLogin', () => {
   it('takes the OS state into the setting at startup', () => {
-    const settings = settingsService();
-    followLaunchAtLogin(fakeApp(true).app, settings, logger());
-    expect(settings.get('settings.general.launchOnStartup')).toBe(true);
+    const appScope = testAppScope();
+    followLaunchAtLogin(fakeApp(true).app, appScope, logger());
+    expect(getSetting(appScope, 'settings.general.launchOnStartup')).toBe(true);
   });
 
   it('keeps a login item the user removed outside DevBrain removed', () => {
-    const settings = settingsService();
-    settings.set('settings.general.launchOnStartup', true);
+    const appScope = testAppScope();
+    setSetting(appScope, 'settings.general.launchOnStartup', true);
     const { app, state } = fakeApp(false);
-    followLaunchAtLogin(app, settings, logger());
-    expect(settings.get('settings.general.launchOnStartup')).toBe(false);
+    followLaunchAtLogin(app, appScope, logger());
+    expect(getSetting(appScope, 'settings.general.launchOnStartup')).toBe(false);
     expect(state.openAtLogin).toBe(false);
   });
 
   it('reads a login item turned off in Windows Startup apps as off', () => {
-    const settings = settingsService();
-    settings.set('settings.general.launchOnStartup', true);
-    followLaunchAtLogin(fakeWindowsAppTurnedOff(), settings, logger());
-    expect(settings.get('settings.general.launchOnStartup')).toBe(false);
+    const appScope = testAppScope();
+    setSetting(appScope, 'settings.general.launchOnStartup', true);
+    followLaunchAtLogin(fakeWindowsAppTurnedOff(), appScope, logger());
+    expect(getSetting(appScope, 'settings.general.launchOnStartup')).toBe(false);
   });
 
   it('applies each later change of the setting', () => {
-    const settings = settingsService();
+    const appScope = testAppScope();
     const { app, state } = fakeApp(false);
-    followLaunchAtLogin(app, settings, logger());
+    followLaunchAtLogin(app, appScope, logger());
 
-    settings.set('settings.general.launchOnStartup', true);
+    setSetting(appScope, 'settings.general.launchOnStartup', true);
     expect(state.openAtLogin).toBe(true);
-    settings.set('settings.general', {
-      ...settings.get('settings.general'),
+    setSetting(appScope, 'settings.general', {
+      ...getSetting(appScope, 'settings.general'),
       launchOnStartup: false,
     });
     expect(state.openAtLogin).toBe(false);
   });
 
   it('removes the login item when the settings are reset', () => {
-    const settings = settingsService();
+    const appScope = testAppScope();
     const { app, state } = fakeApp(false);
-    followLaunchAtLogin(app, settings, logger());
-    settings.set('settings.general.launchOnStartup', true);
+    followLaunchAtLogin(app, appScope, logger());
+    setSetting(appScope, 'settings.general.launchOnStartup', true);
 
-    settings.reset();
+    resetSettings(appScope);
     expect(state.openAtLogin).toBe(false);
   });
 
   it('ignores changes to other settings', () => {
-    const settings = settingsService();
+    const appScope = testAppScope();
     const { app } = fakeApp(false);
-    followLaunchAtLogin(app, settings, logger());
-    settings.set('settings.theme', 'dark');
+    followLaunchAtLogin(app, appScope, logger());
+    setSetting(appScope, 'settings.theme', 'dark');
     expect(app.setLoginItemSettings).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,4 @@
-import type { DevBrain } from '@main/core';
+import { getSetting, type SettingsWrite } from '@main/core/settings';
 import type { Logger } from '@main/core/shared/logger';
 import { createElectronUpdater, updateMode, type UpdaterLogger } from './electron';
 import { noUpdates, UpdateService, type Updater } from './service';
@@ -14,9 +14,9 @@ export interface AppUpdatesOptions {
   platform: NodeJS.Platform;
   // process.env.APPIMAGE
   appImage: string | undefined;
-  // null when DevBrain could not be loaded: there is no setting then, and updates stay on, as a
-  // newer version may be what fixes it
-  settings: Pick<DevBrain['settings'], 'get' | 'onChange'> | null;
+  // The app's scope, whose settings say whether to look. Null when DevBrain could not be loaded:
+  // there is no setting then, and updates stay on, as a newer version may be what fixes it
+  appScope: SettingsWrite | null;
   // Electron's net.isOnline
   isOnline: () => boolean;
   beforeInstall: () => Promise<void>;
@@ -33,7 +33,7 @@ export interface AppUpdatesOptions {
  * looks, so the rest of the app has one either way.
  */
 export async function startAppUpdates(options: AppUpdatesOptions): Promise<UpdateService> {
-  const { app, settings, logger } = options;
+  const { app, appScope, logger } = options;
   const currentVersion = app.getVersion();
   const mode = updateMode({
     isPackaged: app.isPackaged,
@@ -54,8 +54,8 @@ export async function startAppUpdates(options: AppUpdatesOptions): Promise<Updat
     updater,
     mode,
     currentVersion,
-    automatic: () => settings?.get('settings.general.automaticUpdates') ?? true,
-    onAutomaticChange: settings ? (listener) => settings.onChange(listener) : undefined,
+    automatic: () => appScope === null || getSetting(appScope, 'settings.general.automaticUpdates'),
+    onAutomaticChange: appScope ? (listener) => appScope.changes.add(listener) : undefined,
     isOnline: options.isOnline,
     beforeInstall: options.beforeInstall,
     openDownloadPage: () => options.openExternal(DOWNLOAD_PAGE_URL),

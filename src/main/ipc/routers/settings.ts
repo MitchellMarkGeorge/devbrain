@@ -1,5 +1,11 @@
 import { type AppSettings, appSettingsSchema, type SettingsFile } from '@common/types';
-import type { DotPathValue, DotPaths } from '@main/core/settings/types';
+import {
+  getSetting,
+  resetSettings,
+  setSetting,
+  type DotPathValue,
+  type DotPaths,
+} from '@main/core/settings';
 import { devBrainProcedure } from '../procedures';
 import { t } from '../trpc';
 import { zPathUpdate } from '../zod';
@@ -20,13 +26,13 @@ type SettingUpdate = {
 const settingUpdateSchema = zPathUpdate<SettingUpdate>(appSettingsSchema, 'settings');
 
 export const settingsRouter = t.router({
-  get: devBrainProcedure.query(({ ctx }): AppSettings => ctx.devBrain.settings.get('settings')),
+  get: devBrainProcedure.query(({ ctx }): AppSettings => getSetting(ctx.app, 'settings')),
 
   // Replaces the settings with the ones given, checked against core's schema, and returns them.
   // Two quick edits can race here, each sending every setting; prefer `set`.
   update: devBrainProcedure.input(appSettingsSchema).mutation(({ ctx, input }): AppSettings => {
-    ctx.devBrain.settings.set('settings', input);
-    return ctx.devBrain.settings.get('settings');
+    setSetting(ctx.app, 'settings', input);
+    return getSetting(ctx.app, 'settings');
   }),
 
   // Writes one setting, or one group of them ('settings.calendar'), leaving the others as they
@@ -34,14 +40,14 @@ export const settingsRouter = t.router({
   set: devBrainProcedure
     .input(settingUpdateSchema)
     .mutation(({ ctx, input: { path, value } }): AppSettings => {
-      ctx.devBrain.settings.set(path, value);
-      return ctx.devBrain.settings.get('settings');
+      setSetting(ctx.app, path, value);
+      return getSetting(ctx.app, 'settings');
     }),
 
   // puts every setting back to its default and returns them; the app's state is kept
   reset: devBrainProcedure.mutation(({ ctx }): AppSettings => {
-    ctx.devBrain.settings.reset();
-    return ctx.devBrain.settings.get('settings');
+    resetSettings(ctx.app);
+    return getSetting(ctx.app, 'settings');
   }),
 
   // Shows the data folder (the DevBrain folder that is open) in the file manager. The path is the

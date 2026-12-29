@@ -4,6 +4,7 @@ import { IPC_INITIAL_LOAD_CONTEXT_CHANNEL } from '@common/ipc/constants';
 import type { InitialLoadContext } from '@common/ipc/types';
 import type { Page, WorkspaceInfo } from '@common/types';
 import type { DevBrain } from '@main/core';
+import { getSetting } from '@main/core/settings';
 
 const NO_WORKSPACES: Page<WorkspaceInfo> = { items: [], nextCursor: null };
 
@@ -20,7 +21,7 @@ export function initialLoadContext(devBrain: DevBrain | null): InitialLoadContex
     devBrainAvailable: true,
     current: devBrain.currentWorkspace?.info ?? null,
     workspaces: devBrain.workspaces.listAll(),
-    settings: devBrain.settings.get('settings'),
+    settings: getSetting(devBrain.app, 'settings'),
   };
 }
 

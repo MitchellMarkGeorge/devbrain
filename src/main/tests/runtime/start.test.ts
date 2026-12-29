@@ -10,6 +10,7 @@ import type { WorkspaceId } from '@common/ids';
 import { WORKSPACE_OPTIONS } from '@main/core/tests/utils';
 import { openFileSettingsStore } from './__mocks__/file-store';
 import { DevBrain, openDevBrain } from '@main/core';
+import { setSetting } from '@main/core/settings';
 import { lastOpenedWorkspace, loadDevBrain } from '../../runtime/start';
 import { initialRoute } from '../../runtime/last-page';
 
@@ -22,7 +23,7 @@ let rootPath: string;
 let started: DevBrain | null = null;
 
 function quietLogger() {
-  return { info: vi.fn(), warn: vi.fn() };
+  return { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 }
 
 // a DevBrain folder with these workspaces, created in order and closed
@@ -94,7 +95,7 @@ describe('loadDevBrain', () => {
 
   it('opens no workspace, even the one open last time: the renderer opens what its route names', async () => {
     const { devBrain, ids } = await folderWith('Last');
-    devBrain.settings.set('state.lastWorkspaceId', ids[0]);
+    setSetting(devBrain.app, 'state.lastWorkspaceId', ids[0]);
     started = await loadDevBrain({
       settingsStore: openFileSettingsStore,
       rootPath,
@@ -135,14 +136,14 @@ describe('initialRoute', () => {
     expect(initialRoute(null)).toBe('/onboarding');
     const { devBrain } = await folderWith('First', 'Second');
     expect(initialRoute(devBrain)).toBe('/onboarding');
-    devBrain.settings.set('state.lastWorkspaceId', 'wsp_gone');
+    setSetting(devBrain.app, 'state.lastWorkspaceId', 'wsp_gone');
     expect(initialRoute(devBrain)).toBe('/onboarding');
   });
 
   it('is the last workspace, opening nothing: the renderer opens what its route names', async () => {
     const { devBrain, ids } = await folderWith('First', 'Last');
-    devBrain.settings.set('state.lastWorkspaceId', ids[1]);
-    devBrain.settings.set('settings.general.openToLastPage', false);
+    setSetting(devBrain.app, 'state.lastWorkspaceId', ids[1]);
+    setSetting(devBrain.app, 'settings.general.openToLastPage', false);
     devBrain.workspaces.setLastPage(ids[1], `/app/${ids[1]}/notes`);
     const loaded = await load();
     expect(initialRoute(loaded)).toBe(`/app/${ids[1]}`);
@@ -151,8 +152,8 @@ describe('initialRoute', () => {
 
   it("is the last workspace's last page with Reopen last page on", async () => {
     const { devBrain, ids } = await folderWith('Last');
-    devBrain.settings.set('state.lastWorkspaceId', ids[0]);
-    devBrain.settings.set('settings.general.openToLastPage', true);
+    setSetting(devBrain.app, 'state.lastWorkspaceId', ids[0]);
+    setSetting(devBrain.app, 'settings.general.openToLastPage', true);
     expect(initialRoute(devBrain)).toBe(`/app/${ids[0]}`);
     devBrain.workspaces.setLastPage(ids[0], `/app/${ids[0]}/tasks?view=board`);
     expect(initialRoute(devBrain)).toBe(`/app/${ids[0]}/tasks?view=board`);
@@ -160,9 +161,9 @@ describe('initialRoute', () => {
 
   it('is the open workspace when one is open, on the last page the window showed in it', async () => {
     const { devBrain, ids } = await folderWith('First', 'Last');
-    devBrain.settings.set('settings.general.openToLastPage', true);
+    setSetting(devBrain.app, 'settings.general.openToLastPage', true);
     await devBrain.workspaces.open(ids[0]);
-    devBrain.settings.set('state.lastWorkspaceId', ids[1]);
+    setSetting(devBrain.app, 'state.lastWorkspaceId', ids[1]);
     expect(initialRoute(devBrain)).toBe(`/app/${ids[0]}`);
     const seen = { of: (id: WorkspaceId) => (id === ids[0] ? `/app/${ids[0]}/calendar` : null) };
     expect(initialRoute(devBrain, seen)).toBe(`/app/${ids[0]}/calendar`);
@@ -175,10 +176,10 @@ describe('lastOpenedWorkspace', () => {
     const { devBrain, ids } = await folderWith('First', 'Last');
     expect(lastOpenedWorkspace(devBrain)).toBeNull();
 
-    devBrain.settings.set('state.lastWorkspaceId', ids[1]);
+    setSetting(devBrain.app, 'state.lastWorkspaceId', ids[1]);
     expect(lastOpenedWorkspace(devBrain)).toBe(ids[1]);
 
-    devBrain.settings.set('state.lastWorkspaceId', 'wsp_gone');
+    setSetting(devBrain.app, 'state.lastWorkspaceId', 'wsp_gone');
     expect(lastOpenedWorkspace(devBrain)).toBeNull();
   });
 });
@@ -186,7 +187,7 @@ describe('lastOpenedWorkspace', () => {
 describe('startup shutdown', () => {
   it('holds quit during a pending workspace open and closes it before quitting', async () => {
     const { devBrain, ids } = await folderWith('Opening');
-    devBrain.settings.set('state.lastWorkspaceId', ids[0]);
+    setSetting(devBrain.app, 'state.lastWorkspaceId', ids[0]);
     const originalOpen = Workspace.open;
     const opening = deferred<Workspace>();
     const release = deferred<void>();

@@ -1,5 +1,11 @@
 import type { WorkspaceId } from '@common/ids';
-import { DevBrain, openDevBrain, type OpenSettingsStore, type WorkspaceOptions } from '@main/core';
+import {
+  DevBrain,
+  openDevBrain,
+  type OpenDevBrainOptions,
+  type OpenSettingsStore,
+} from '@main/core';
+import { getSetting } from '@main/core/settings';
 import { DevBrainFolderError } from '@main/core/shared/errors';
 import type { Logger as CoreLogger } from '@main/core/shared/logger';
 
@@ -12,8 +18,8 @@ export interface LoadDevBrainOptions {
   // opens the folder's settings file: electron-store in the app
   settingsStore: OpenSettingsStore;
   // the cipher, fetch and browser opener every workspace gets
-  workspace: WorkspaceOptions;
-  logger: Pick<CoreLogger, 'warn'>;
+  workspace: OpenDevBrainOptions['workspace'];
+  logger: CoreLogger;
 }
 
 /**
@@ -45,7 +51,7 @@ export async function loadDevBrain(options: LoadDevBrainOptions): Promise<DevBra
  * has been deleted since.
  */
 export function lastOpenedWorkspace(devBrain: DevBrain): WorkspaceId | null {
-  const lastId = devBrain.settings.get('state.lastWorkspaceId') as WorkspaceId | null;
+  const lastId = getSetting(devBrain.app, 'state.lastWorkspaceId') as WorkspaceId | null;
   if (lastId === null) return null;
   try {
     return devBrain.workspaces.getById(lastId).id;

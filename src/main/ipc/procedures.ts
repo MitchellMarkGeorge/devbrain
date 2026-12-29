@@ -7,9 +7,9 @@ import { t } from './trpc';
 
 export const publicProcedure = t.procedure.use(logging);
 
-// ctx.devBrain is set
+// ctx.devBrain is set, and ctx.app: the app's scope, for the settings
 export const devBrainProcedure = publicProcedure.use(requireDevBrain);
 
-// ctx.devBrain and ctx.workspace are set, and ctx.ws: the workspace's scope, for the areas that
-// are functions (docs/core/redesign.md)
+// ctx.devBrain, ctx.app and ctx.workspace are set, and ctx.ws: the workspace's scope, for the areas
+// that are functions (docs/core/redesign.md)
 export const wsProcedure = publicProcedure.use(requireWorkspace);

@@ -151,7 +151,7 @@ export function setSetting<P extends SettingPath>(
   value: SettingAt<P>,
 ): void {
   app.settingsFile.set(path, value);
-  app.changes.emit({ area: 'settings', type: 'updated', path });
+  app.changes.emit({ area: 'settings', type: 'updated', settings: getSetting(app, 'settings') });
 }
 
 // in a task command
@@ -458,7 +458,7 @@ editor is read. It is what [workspaces used in place](../follow-ups.md) would st
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `DevBrain`, `WorkspaceService`                                         | `openApp(options): AppScope`; `openWorkspace`, `closeWorkspace`, `createWorkspace`, … over `AppScope`        |
 | `Workspace`                                                            | `OpenWorkspace`: built by `openWorkspace`, with no listeners to wire                                         |
-| `SettingsService`                                                      | `getSetting`, `setSetting` over `AppScope`                                                                   |
+| `SettingsService`                                                      | `getSetting`, `setSetting`, `resetSettings` over `AppScope` (done)                                           |
 | `TaskService`, `ProjectService`, `CalendarService`, `TimeBlockService` | `queries.ts` and `commands.ts` in each area                                                                  |
 | `EventService`                                                         | the same; its `fetchHistory` callback is a direct call                                                       |
 | `NoteService`                                                          | queries, commands and `reconcile.ts`; its save queue is `jobs.inOrder`                                       |
@@ -540,14 +540,19 @@ Each step leaves the app working and changes no behaviour, but the last two.
 1. **The scope and one small area. Done:** `WorkspaceScope` (`core/scope.ts`) with `info`, `db`,
    `changes` and `logger`, built by `Workspace` as `scope`; `ctx.ws`; and `calendars` as functions,
    with the classes still there for the rest. The scope gains a field when the first area needs it
-   (`jobs` came with step 3, `ports` comes at step 4), and `AppScope` comes with the first area
-   that reads a setting.
+   (`jobs` came with step 3, `ports` comes at step 4). `AppScope` is there too, with `rootPath`,
+   `settingsFile`, `changes` and `logger`: built by `DevBrain` as `app`, `ctx.app` in a route and
+   `ws.app` on each workspace's scope. Its map of open workspaces comes at step 5.
 2. **The other areas**, one a pull request: time blocks, recents, projects, tasks, events, search,
    mentions, transfer, archive. As each goes, its listeners in `Workspace` become index calls in
    its commands, and its `onChange` becomes `ws.changes`. **Done:** recents, favorites
    (`setTaskFavorite` and its like, one a type until the spine), time blocks, search and mentions
    (`Workspace`'s listeners call their functions for the services left, until each area's commands
-   do; `SyncWriter` calls search's on its transaction).
+   do; `SyncWriter` calls search's on its transaction); and settings, over `AppScope`. **Left by
+   settings:** the `taskDefaults` closure, which `DevBrain` still passes down to `TaskService` and
+   `TransferService`, now reading through `getSetting`. It goes when tasks and transfer are
+   converted and read `getSetting(ws.app, 'settings.tasks')` themselves. The workspace's own
+   settings (its manifest) go with `WorkspaceService`, at step 5.
 3. **Jobs**, then note saves, index rebuilds and the history fetch onto it, and `Workspace.close()`
    onto `jobs.shutdown()`. **Done so far:** `Jobs` (`core/shared/jobs.ts`), on the scope; every
    index write that waits on note files (search's and mentions' rebuilds, the notes read after a

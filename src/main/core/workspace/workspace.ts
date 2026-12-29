@@ -115,6 +115,7 @@ export class Workspace {
     );
     const scopeLogger = options.logger ?? consoleLogger;
     this.scope = {
+      app: options.app,
       info,
       db,
       notesPath: path.join(info.path, 'notes'),

@@ -53,9 +53,9 @@ never imports `db`, or `runtime` but for the update service its routes call
 - Its tests are in `core/tests/<area>/`.
 
 Core is moving from service classes to functions over a scope, an area at a time
-(`docs/core/redesign.md`, "Order of work"). `calendars`, `favorites`,
-`mentions`, `recents`, `search` and `time-blocks` are in the new shape; write a new area that way, and leave an area in the shape it has unless the change
-is its move:
+(`docs/core/redesign.md`, "Order of work"). `calendars`, `favorites`, `mentions`, `recents`,
+`search`, `settings` and `time-blocks` are in the new shape; write a new area that way, and leave an
+area in the shape it has unless the change is its move:
 
 - `queries.ts`: reads, as functions taking a `Db` (`listCalendars(db)`).
 - `commands.ts`: writes, as functions taking the slice of the workspace's scope they use
@@ -66,6 +66,9 @@ is its move:
   closing the workspace waits for.
 - `Workspace.scope` is the open workspace's scope and `ctx.ws` a route's; a test builds one with
   `testScope(db)` (`core/tests/utils.ts`).
+- What is outside any workspace takes the app's scope instead (`AppScope`, in the same file:
+  `getSetting(app, path)`), and announces on `app.changes`. It is `DevBrain.app`, `ctx.app` in a
+  route, `ws.app` in a workspace's function and `testAppScope()` in a test.
 
 `core/shared` holds what several areas use (`Db`, errors, change listeners, pagination, dates);
 `core/local` reads and writes files on disk.
@@ -240,8 +243,10 @@ a typed write by dot path and a change event. It lives in exactly one of them: a
 never overridden per workspace.
 
 - **The settings file** (`settings.json` in the DevBrain folder; `appSettingsSchema`,
-  `SettingsService`, `settings.get`/`settings.set`, `useSetSetting`): how DevBrain behaves in every
-  workspace (theme, time format, default views). Shown in Settings under **All workspaces**.
+  `getSetting`/`setSetting` in `core/settings`, over the app's scope; `settings.get`/`settings.set`,
+  `useSetSetting`): how DevBrain behaves in every workspace (theme, time format, default views).
+  Shown in Settings under **All workspaces**. A workspace's function reads one with
+  `getSetting(ws.app, …)`.
 - **The workspace's manifest** (`workspace.json` in its folder; `WorkspaceService`,
   `workspaces.current`): the workspace's identity (name, colour) and its own `settings`
   (`workspaceSettingsSchema`, `WorkspaceService.setSetting`, `workspace.setSetting`,

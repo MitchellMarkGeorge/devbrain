@@ -8,6 +8,7 @@ import type { DevBrain, Workspace } from '@main/core';
 import { DEFAULT_CALENDAR_ID, setCalendarVisible } from '@main/core/calendars';
 import { recordView } from '@main/core/recents';
 import { setTaskFavorite } from '@main/core/favorites';
+import { getSetting, setSetting } from '@main/core/settings';
 import {
   ChangeTracker,
   entitiesOfArchiveChange,
@@ -104,7 +105,10 @@ describe('a mutation', () => {
 
   it("reports a change of the app's settings, so the settings refetch", async () => {
     const result = await act(() =>
-      devBrain.settings.set('settings', { ...devBrain.settings.get('settings'), theme: 'light' }),
+      setSetting(devBrain.app, 'settings', {
+        ...getSetting(devBrain.app, 'settings'),
+        theme: 'light',
+      }),
     );
 
     expect(result.changed).toEqual(['settings']);

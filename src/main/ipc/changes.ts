@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import type { ChangedEntity } from '@common/ipc/changes';
 import type { WorkspaceId } from '@common/ids';
 import type { AppEventName, AppEvents } from '@common/ipc/app-events';
-import type { Change, DevBrain, Workspace } from '@main/core';
+import type { AppChange, Change, DevBrain, Workspace } from '@main/core';
 import type { ArchiveChange } from '@main/core/archive/service';
 import type { EventChange } from '@main/core/events/service';
 import type { FavoriteChange } from '@main/core/favorites';
@@ -59,7 +59,7 @@ export class ChangeTracker {
   constructor(private readonly sendToWindows: SendToWindows) {}
 
   /** Follows `devBrain`'s settings and workspaces from now on. Returns the function that stops. */
-  watch(devBrain: Pick<DevBrain, 'currentWorkspace' | 'workspaces' | 'settings'>): () => void {
+  watch(devBrain: Pick<DevBrain, 'currentWorkspace' | 'workspaces' | 'app'>): () => void {
     this.stopWatching?.();
     const current = devBrain.currentWorkspace;
     let stopListeningToWorkspace = current ? this.listenToWorkspace(current) : () => {};
@@ -98,10 +98,12 @@ export class ChangeTracker {
       this.sendToWindows('workspace.changed', { id: open, opening });
     });
     // the app's settings, from Settings or the menu
-    const unsubscribeSettings = devBrain.settings.onChange(() => this.recordChange('settings'));
+    const unsubscribeApp = devBrain.app.changes.add((change) =>
+      this.recordChange(...entitiesOfAppChange(change)),
+    );
     this.stopWatching = () => {
       unsubscribe();
-      unsubscribeSettings();
+      unsubscribeApp();
       stopListeningToWorkspace();
       this.stopWatching = null;
     };
@@ -226,6 +228,14 @@ export function syncProgressEvent({
   itemsApplied,
 }: SyncProgress): AppEvents['sync.progress'] {
   return { sourceId, phase, itemsApplied };
+}
+
+// what a change on the app's scope changed, by the area it came from
+export function entitiesOfAppChange(change: AppChange): ChangedEntity[] {
+  switch (change.area) {
+    case 'settings':
+      return ['settings'];
+  }
 }
 
 // what a change on a workspace's scope changed, by the area it came from

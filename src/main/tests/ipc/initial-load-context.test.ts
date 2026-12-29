@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DevBrain } from '@main/core';
+import { getSetting, setSetting } from '@main/core/settings';
 import { attachInitialLoadContext, initialLoadContext } from '@main/ipc/initial-load-context';
 import { resetElectronMock, sendSyncToMain } from '../__mocks__/electron';
 import { createWorkspace, tempDevBrain } from './helpers';
@@ -33,15 +34,15 @@ describe('initialLoadContext', () => {
       devBrainAvailable: true,
       current: null,
       workspaces: { items: [], nextCursor: null },
-      settings: devBrain.settings.get('settings'),
+      settings: getSetting(devBrain.app, 'settings'),
     });
   });
 
   it('carries the settings, so the page paints in its theme from the start', () => {
-    devBrain.settings.set('settings.theme', 'dark');
-    devBrain.settings.set('settings.general.openToLastPage', true);
+    setSetting(devBrain.app, 'settings.theme', 'dark');
+    setSetting(devBrain.app, 'settings.general.openToLastPage', true);
     const { settings } = initialLoadContext(devBrain);
-    expect(settings).toEqual(devBrain.settings.get('settings'));
+    expect(settings).toEqual(getSetting(devBrain.app, 'settings'));
     expect(settings?.theme).toBe('dark');
     expect(settings?.general.openToLastPage).toBe(true);
   });
@@ -49,7 +50,7 @@ describe('initialLoadContext', () => {
   it('lists the workspaces, and has none open until the renderer opens one', async () => {
     const work = await createWorkspace(devBrain, 'Work');
     await createWorkspace(devBrain, 'Home');
-    devBrain.settings.set('state.lastWorkspaceId', work);
+    setSetting(devBrain.app, 'state.lastWorkspaceId', work);
 
     const context = initialLoadContext(devBrain);
     expect(context.current).toBeNull();
