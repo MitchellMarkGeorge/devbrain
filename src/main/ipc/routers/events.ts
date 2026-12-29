@@ -12,6 +12,7 @@ import {
   EventStatus,
   SEARCH_LINK_SOURCES,
 } from '@common/types';
+import { setEventFavorite } from '@main/core/favorites';
 import { wsProcedure } from '../procedures';
 import { t } from '../trpc';
 import { zId } from '../zod';
@@ -158,10 +159,5 @@ export const eventsRouter = t.router({
   // the state wanted, not a toggle: a repeat changes nothing. A synced event can be favorited.
   setFavorite: wsProcedure
     .input(byId.extend({ favorite: z.boolean() }))
-    .mutation(
-      ({ ctx, input }): Event =>
-        input.favorite
-          ? ctx.workspace.favorites.favoriteEvent(input.id)
-          : ctx.workspace.favorites.unfavoriteEvent(input.id),
-    ),
+    .mutation(({ ctx, input }): Event => setEventFavorite(ctx.ws, input.id, input.favorite)),
 });

@@ -10,6 +10,7 @@ import {
   ProjectStatus,
   settablePrioritySchema,
 } from '@common/types';
+import { setProjectFavorite } from '@main/core/favorites';
 import { wsProcedure } from '../procedures';
 import { t } from '../trpc';
 import { zId, zPageFields } from '../zod';
@@ -135,10 +136,5 @@ export const projectsRouter = t.router({
   // the state wanted, not a toggle: a repeat changes nothing. A synced project can be favorited.
   setFavorite: wsProcedure
     .input(byId.extend({ favorite: z.boolean() }))
-    .mutation(
-      ({ ctx, input }): Project =>
-        input.favorite
-          ? ctx.workspace.favorites.favoriteProject(input.id)
-          : ctx.workspace.favorites.unfavoriteProject(input.id),
-    ),
+    .mutation(({ ctx, input }): Project => setProjectFavorite(ctx.ws, input.id, input.favorite)),
 });

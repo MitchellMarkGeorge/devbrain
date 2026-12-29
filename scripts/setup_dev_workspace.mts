@@ -53,6 +53,12 @@ import { occurrenceBefore } from '@common/occurrences';
 import { originalStartsBetween, seriesRule } from '@common/recurrence';
 import { originalStartToDate } from '@common/original-starts';
 import { openDevBrain } from '@main/core';
+import {
+  setEventFavorite,
+  setNoteFavorite,
+  setProjectFavorite,
+  setTaskFavorite,
+} from '@main/core/favorites';
 import { recordView } from '@main/core/recents';
 import { openElectronSettingsStore } from '@main/runtime/settings-store';
 import { devCipher } from '@main/runtime/dev-cipher';
@@ -1388,12 +1394,12 @@ async function seedLargeExtras(
     liveProjects.length;
 
   const favorites = [
-    ...pickMany(liveTasks, 30).map((task) => () => workspace.favorites.favoriteTask(task.id)),
+    ...pickMany(liveTasks, 30).map((task) => () => setTaskFavorite(workspace.scope, task.id, true)),
     ...pickMany(liveProjects, 12).map(
-      (project) => () => workspace.favorites.favoriteProject(project.id),
+      (project) => () => setProjectFavorite(workspace.scope, project.id, true),
     ),
-    ...pickMany(liveNotes, 20).map((note) => () => workspace.favorites.favoriteNote(note.id)),
-    ...pickMany(events, 5).map((event) => () => workspace.favorites.favoriteEvent(event.id)),
+    ...pickMany(liveNotes, 20).map((note) => () => setNoteFavorite(workspace.scope, note.id, true)),
+    ...pickMany(events, 5).map((event) => () => setEventFavorite(workspace.scope, event.id, true)),
   ];
   favorites.forEach((favorite) => favorite());
 

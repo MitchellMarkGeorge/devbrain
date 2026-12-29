@@ -7,10 +7,11 @@ import type { IpcResult } from '@common/ipc/types';
 import type { DevBrain, Workspace } from '@main/core';
 import { DEFAULT_CALENDAR_ID, setCalendarVisible } from '@main/core/calendars';
 import { recordView } from '@main/core/recents';
+import { setTaskFavorite } from '@main/core/favorites';
 import {
   ChangeTracker,
-  entityOfFavoriteChange,
   entitiesOfArchiveChange,
+  entitiesOfChange,
   entitiesOfEventChange,
   entitiesOfIntegrationChange,
   entitiesOfMentionChange,
@@ -134,7 +135,7 @@ describe('a mutation', () => {
     const task = workspace().tasks.createTask({ title: 'Ship', dueDate: DUE_DAY });
 
     const result = await act((ws) => {
-      ws.favorites.favoriteTask(task.id);
+      setTaskFavorite(ws.scope, task.id, true);
       throw new Error('after the commit');
     });
 
@@ -447,8 +448,13 @@ describe('the entities of each change', () => {
 
   it('maps favorites, task links and integrations', () => {
     expect(
-      entityOfFavoriteChange({ type: 'unfavorited', entityType: 'events', id: 'evt_1' as never }),
-    ).toBe('event');
+      entitiesOfChange({
+        area: 'favorite',
+        type: 'unfavorited',
+        entityType: 'events',
+        id: 'evt_1' as never,
+      }),
+    ).toEqual(['event']);
     expect(
       entitiesOfTaskLinkChange({
         type: 'reattached',

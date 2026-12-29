@@ -7,6 +7,7 @@ import {
   type NoteListItem,
   type Page,
 } from '@common/types';
+import { setNoteFavorite } from '@main/core/favorites';
 import { wsProcedure } from '../procedures';
 import { t } from '../trpc';
 import { zId, zOneOrMany, zPageFields } from '../zod';
@@ -133,10 +134,5 @@ export const notesRouter = t.router({
   // the state wanted, not a toggle: a repeat changes nothing
   setFavorite: wsProcedure
     .input(byId.extend({ favorite: z.boolean() }))
-    .mutation(
-      ({ ctx, input }): Note =>
-        input.favorite
-          ? ctx.workspace.favorites.favoriteNote(input.id)
-          : ctx.workspace.favorites.unfavoriteNote(input.id),
-    ),
+    .mutation(({ ctx, input }): Note => setNoteFavorite(ctx.ws, input.id, input.favorite)),
 });

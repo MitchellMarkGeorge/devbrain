@@ -12,7 +12,12 @@ import { projects as projectsTable } from '@main/db/schema/projects';
 import { notes as notesTable } from '@main/db/schema/notes';
 import { createDb, testScope } from '../utils';
 import { ArchiveChange, ArchiveService } from '../../archive/service';
-import { FavoritesService } from '../../favorites/service';
+import {
+  listFavorites,
+  setNoteFavorite,
+  setProjectFavorite,
+  setTaskFavorite,
+} from '../../favorites';
 import { NoteChange, NoteService } from '../../notes/service';
 import { ProjectChange, ProjectService } from '../../projects/service';
 import { listRecents, recordView } from '../../recents';
@@ -48,7 +53,7 @@ let tasks: TaskService;
 let projects: ProjectService;
 let notes: NoteService;
 let archive: ArchiveService;
-let favorites: FavoritesService;
+let scope: ReturnType<typeof testScope>;
 let writer: SyncWriter;
 let sourceId: ExternalSourceId;
 let itemCount = 0;
@@ -61,7 +66,7 @@ beforeEach(async () => {
   projects = new ProjectService(db, new TaskService(db));
   notes = new NoteService(db, workspacePath);
   archive = new ArchiveService(db);
-  favorites = new FavoritesService(db);
+  scope = testScope(db);
   writer = new SyncWriter(db, new SearchService(db, workspacePath));
   const integrationId = db
     .insert(integrations)
@@ -285,15 +290,15 @@ describe('TaskService.deleteTask', () => {
   it('takes the task out of favorites and recents', () => {
     const task = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
     const kept = tasks.createTask({ title: 'Kept', dueDate: TOMORROW });
-    favorites.favoriteTask(task.id);
-    favorites.favoriteTask(kept.id);
-    recordView(testScope(db), task.id);
-    recordView(testScope(db), kept.id);
+    setTaskFavorite(scope, task.id, true);
+    setTaskFavorite(scope, kept.id, true);
+    recordView(scope, task.id);
+    recordView(scope, kept.id);
     archive.archiveTask(task.id);
 
     tasks.deleteTask(task.id);
 
-    expect(favorites.listFavorites().items.map((item) => item.entity.id)).toEqual([kept.id]);
+    expect(listFavorites(db).items.map((item) => item.entity.id)).toEqual([kept.id]);
     expect(listRecents(db).items.map((item) => item.entity.id)).toEqual([kept.id]);
   });
 
@@ -480,13 +485,13 @@ describe('ProjectService.deleteProject', () => {
 
   it('takes the project out of favorites and recents', () => {
     const proj = projects.createProject({ title: 'Launch', dueDate: TOMORROW });
-    favorites.favoriteProject(proj.id);
-    recordView(testScope(db), proj.id);
+    setProjectFavorite(scope, proj.id, true);
+    recordView(scope, proj.id);
     archive.archiveProject(proj.id);
 
     projects.deleteProject(proj.id);
 
-    expect(favorites.listFavorites().items).toEqual([]);
+    expect(listFavorites(db).items).toEqual([]);
     expect(listRecents(db).items).toEqual([]);
   });
 
@@ -619,13 +624,13 @@ describe('NoteService.deleteNote', () => {
 
   it('takes the note out of favorites and recents', async () => {
     const note = await notes.createNote({ title: 'Spec' });
-    favorites.favoriteNote(note.id);
-    recordView(testScope(db), note.id);
+    setNoteFavorite(scope, note.id, true);
+    recordView(scope, note.id);
     archive.archiveNote(note.id);
 
     await notes.deleteNote(note.id);
 
-    expect(favorites.listFavorites().items).toEqual([]);
+    expect(listFavorites(db).items).toEqual([]);
     expect(listRecents(db).items).toEqual([]);
   });
 

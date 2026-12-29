@@ -5,7 +5,7 @@ import type { AppEventName, AppEvents } from '@common/ipc/app-events';
 import type { Change, DevBrain, Workspace } from '@main/core';
 import type { ArchiveChange } from '@main/core/archive/service';
 import type { EventChange } from '@main/core/events/service';
-import type { FavoriteChange } from '@main/core/favorites/service';
+import type { FavoriteChange } from '@main/core/favorites';
 import type { TaskLinkChange } from '@main/core/integrations/detach';
 import type { IntegrationChange } from '@main/core/integrations/service';
 import type { MentionChange } from '@main/core/mentions/service';
@@ -185,7 +185,6 @@ export class ChangeTracker {
       workspace.scope.changes.add((change) => this.recordChange(...entitiesOfChange(change))),
       workspace.timeBlocks.onChange(() => this.recordChange('timeBlock')),
       workspace.archive.onChange((change) => this.recordChange(...entitiesOfArchiveChange(change))),
-      workspace.favorites.onChange((change) => this.recordChange(entityOfFavoriteChange(change))),
       workspace.mentions.onChange((change) =>
         this.recordChange(...entitiesOfMentionChange(change)),
       ),
@@ -239,6 +238,8 @@ export function entitiesOfChange(change: Change): ChangedEntity[] {
   switch (change.area) {
     case 'calendar':
       return ['calendar'];
+    case 'favorite':
+      return [FAVORITE_ENTITIES[change.entityType]];
     case 'recent':
       return ['recent'];
   }
@@ -299,16 +300,13 @@ export function entitiesOfMentionChange(change: MentionChange): ChangedEntity[] 
   return change.targetIds.length > 0 ? ['mention'] : [];
 }
 
+// the kind of row a favorite is a column of
 const FAVORITE_ENTITIES = {
   tasks: 'task',
   projects: 'project',
   notes: 'note',
   events: 'event',
 } as const satisfies Record<FavoriteChange['entityType'], ChangedEntity>;
-
-export function entityOfFavoriteChange(change: FavoriteChange): ChangedEntity {
-  return FAVORITE_ENTITIES[change.entityType];
-}
 
 export function entitiesOfTaskLinkChange(change: TaskLinkChange): ChangedEntity[] {
   // only the offer to reattach them changed, which reads the tasks' links

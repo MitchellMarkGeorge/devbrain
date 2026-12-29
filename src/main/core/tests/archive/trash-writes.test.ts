@@ -5,9 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { generateId } from '@common/ids';
 import { ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 import { ArchiveService } from '../../archive/service';
-import { FavoritesService } from '../../favorites/service';
+import { setNoteFavorite, setProjectFavorite, setTaskFavorite } from '../../favorites';
 import { NoteService } from '../../notes/service';
 import { ProjectService } from '../../projects/service';
 import { TaskService } from '../../tasks/service';
@@ -28,7 +28,7 @@ let tasks: TaskService;
 let projects: ProjectService;
 let notes: NoteService;
 let archive: ArchiveService;
-let favorites: FavoritesService;
+let scope: ReturnType<typeof testScope>;
 let sent: Mock<(change: unknown) => void>;
 
 beforeEach(async () => {
@@ -39,12 +39,12 @@ beforeEach(async () => {
   projects = new ProjectService(db, tasks);
   notes = new NoteService(db, workspacePath);
   archive = new ArchiveService(db);
-  favorites = new FavoritesService(db);
+  scope = testScope(db);
   sent = vi.fn();
   tasks.onChange(sent);
   projects.onChange(sent);
   notes.onChange(sent);
-  favorites.onChange(sent);
+  scope.changes.add(sent);
 });
 
 afterEach(async () => {
@@ -88,8 +88,8 @@ describe('tasks in the trash', () => {
       ['demote under it', () => tasks.demoteTask(active.id, task.id)],
       ['subtask', () => tasks.createSubtask(task.id, { title: 'Part' })],
       ['convert', () => tasks.convertToProject(task.id)],
-      ['favorite', () => favorites.favoriteTask(task.id)],
-      ['unfavorite', () => favorites.unfavoriteTask(task.id)],
+      ['favorite', () => setTaskFavorite(scope, task.id, true)],
+      ['unfavorite', () => setTaskFavorite(scope, task.id, false)],
     ];
     for (const [name, write] of writes) {
       expect(write, name).toThrow(AlreadyArchivedError);
@@ -124,16 +124,16 @@ describe('tasks in the trash', () => {
 
   it('keeps a favorite it had, and takes writes again once restored', () => {
     const task = tasks.createTask({ title: 'Ship' });
-    favorites.favoriteTask(task.id);
+    setTaskFavorite(scope, task.id, true);
     archive.archiveTask(task.id);
 
-    expect(() => favorites.unfavoriteTask(task.id)).toThrow(AlreadyArchivedError);
+    expect(() => setTaskFavorite(scope, task.id, false)).toThrow(AlreadyArchivedError);
     expect(tasks.getById(task.id, { includeArchived: true }).favoritedAt).not.toBeNull();
 
     archive.restoreTask(task.id);
     expect(tasks.updateTask(task.id, { title: 'Renamed' }).title).toBe('Renamed');
     expect(tasks.updateStatus(task.id, TaskStatus.COMPLETED).status).toBe(TaskStatus.COMPLETED);
-    expect(favorites.unfavoriteTask(task.id).favoritedAt).toBeNull();
+    expect(setTaskFavorite(scope, task.id, false).favoritedAt).toBeNull();
   });
 
   it('still refuses an unknown task with NotFoundError', () => {
@@ -141,7 +141,7 @@ describe('tasks in the trash', () => {
     expect(() => tasks.updateTask(id, { title: 'x' })).toThrow(NotFoundError);
     expect(() => tasks.updateStatus(id, TaskStatus.COMPLETED)).toThrow(NotFoundError);
     expect(() => tasks.updateLinks(id, {})).toThrow(NotFoundError);
-    expect(() => favorites.favoriteTask(id)).toThrow(NotFoundError);
+    expect(() => setTaskFavorite(scope, id, true)).toThrow(NotFoundError);
   });
 });
 
@@ -156,8 +156,8 @@ describe('projects in the trash', () => {
       ['dates', () => projects.updateProject(created.id, { dueDate: DUE, startDate: DUE })],
       ['colour', () => projects.updateProject(created.id, { color: '#00ff00' })],
       ['status', () => projects.updateStatus(created.id, ProjectStatus.COMPLETED)],
-      ['favorite', () => favorites.favoriteProject(created.id)],
-      ['unfavorite', () => favorites.unfavoriteProject(created.id)],
+      ['favorite', () => setProjectFavorite(scope, created.id, true)],
+      ['unfavorite', () => setProjectFavorite(scope, created.id, false)],
     ];
     for (const [name, write] of writes) {
       expect(write, name).toThrow(AlreadyArchivedError);
@@ -199,8 +199,8 @@ describe('notes in the trash', () => {
     await expect(notes.updateNoteContent(note.id, 'Second')).rejects.toBeInstanceOf(
       AlreadyArchivedError,
     );
-    expect(() => favorites.favoriteNote(note.id)).toThrow(AlreadyArchivedError);
-    expect(() => favorites.unfavoriteNote(note.id)).toThrow(AlreadyArchivedError);
+    expect(() => setNoteFavorite(scope, note.id, true)).toThrow(AlreadyArchivedError);
+    expect(() => setNoteFavorite(scope, note.id, false)).toThrow(AlreadyArchivedError);
     expect(sent).not.toHaveBeenCalled();
 
     archive.restoreNote(note.id);

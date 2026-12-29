@@ -154,7 +154,7 @@ navigation ([security/electron.md](../security/electron.md)), so nothing else sh
 not obvious from one file:
 
 - **`setFavorite`** (tasks, projects, notes, events) takes the state wanted, not a toggle, so a
-  double click or a stale view can't flip it back. Core's favorite methods are idempotent and emit
+  double click or a stale view can't flip it back. Core's favorite functions are idempotent and emit
   nothing for a repeat, which returns `changed: []`.
 - **`favorites.list`** and **`recents.list`** return each entry's whole entity under `entity`, as
   its own router's `get` would, narrowed by `entityType`: what a row draws (a task's status, a

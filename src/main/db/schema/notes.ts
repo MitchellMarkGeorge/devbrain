@@ -61,7 +61,7 @@ export const notes = sqliteTable(
     index('idx_notes_archived_at_id')
       .on(table.archivedAt, table.id)
       .where(isNotNull(table.archivedAt)),
-    // keyset pagination in FavoritesService.listFavorites: favorited rows that are not archived.
+    // keyset pagination in listFavorites (core/favorites): favorited rows that are not archived.
     // `where` must match the query's filter.
     index('idx_notes_favorited_at_id')
       .on(table.favoritedAt, table.id)

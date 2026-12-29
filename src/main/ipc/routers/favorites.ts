@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { FavoritableEntityType, FavoritedEntity, Page } from '@common/types';
+import { listFavorites } from '@main/core/favorites';
 import { wsProcedure } from '../procedures';
 import { t } from '../trpc';
 import { zPageFields } from '../zod';
@@ -19,6 +20,6 @@ export const favoritesRouter = t.router({
     .input(z.object({ entityType: z.enum([...ENTITY_TYPES, 'all']).optional(), ...zPageFields }))
     .query(
       ({ ctx, input: { entityType, ...page } }): Page<FavoritedEntity> =>
-        ctx.workspace.favorites.listFavorites({ entityType }, page),
+        listFavorites(ctx.ws.db, { entityType }, page),
     ),
 });

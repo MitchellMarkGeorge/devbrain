@@ -12,7 +12,7 @@ import type { Change } from '../../scope';
 import { listRecents, recordView } from '../../recents';
 import { ArchiveService } from '../../archive/service';
 import { EventService } from '../../events/service';
-import { FavoritesService } from '../../favorites/service';
+import { listFavorites, setTaskFavorite } from '../../favorites';
 import { NoteService } from '../../notes/service';
 import { ProjectService } from '../../projects/service';
 import { TaskService } from '../../tasks/service';
@@ -33,7 +33,6 @@ const TOMORROW_DAY = toDateString(TOMORROW);
 
 let db: BetterSQLite3Database;
 let scope: ReturnType<typeof testScope>;
-let favorites: FavoritesService;
 let archive: ArchiveService;
 let tasks: TaskService;
 let projects: ProjectService;
@@ -47,7 +46,6 @@ beforeEach(async () => {
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
 
   scope = testScope(db);
-  favorites = new FavoritesService(db);
   archive = new ArchiveService(db);
   tasks = new TaskService(db);
   projects = new ProjectService(db, new TaskService(db));
@@ -120,7 +118,7 @@ describe('recents — recordView', () => {
     expect(tasks.getById(task.id)).toMatchObject({ updatedAt: task.updatedAt, favoritedAt: null });
     expect(notesService.getById(note.id).updatedAt).toEqual(note.updatedAt);
     expect(events.getById(event.id).updatedAt).toEqual(event.updatedAt);
-    expect(favorites.listFavorites().items).toEqual([]);
+    expect(listFavorites(db).items).toEqual([]);
   });
 
   it('stamps again on every view, moving the entity back to the top', async () => {
@@ -252,11 +250,11 @@ describe('recents — listRecents', () => {
 
   it('is independent of favorites', async () => {
     const [task, project] = await oneOfEach();
-    favorites.favoriteTask(task.id as TaskId);
+    setTaskFavorite(scope, task.id as TaskId, true);
     recordView(scope, project.id);
 
     expect(listRecents(db).items.map((e) => e.entity.id)).toEqual([project.id]);
-    expect(favorites.listFavorites().items.map((e) => e.entity.id)).toEqual([task.id]);
+    expect(listFavorites(db).items.map((e) => e.entity.id)).toEqual([task.id]);
   });
 
   it.each(['tasks', 'projects', 'notes', 'events'] as const)(
@@ -410,12 +408,12 @@ describe('recents — listRecents cursor pagination', () => {
     const b = tasks.createTask({ title: 'b', dueDate: TOMORROW_DAY });
     for (const task of [a, b]) {
       recordView(scope, task.id);
-      favorites.favoriteTask(task.id);
+      setTaskFavorite(scope, task.id, true);
     }
 
     expect(() => listRecents(db, {}, { limit: 0 })).toThrow(RangeError);
     expect(() => listRecents(db, {}, { cursor: '!!' })).toThrow(InvalidCursorError);
-    const favoritesCursor = favorites.listFavorites({}, { limit: 1 }).nextCursor!;
+    const favoritesCursor = listFavorites(db, {}, { limit: 1 }).nextCursor!;
     expect(() => listRecents(db, {}, { cursor: favoritesCursor })).toThrow(InvalidCursorError);
   });
 });

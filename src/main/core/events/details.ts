@@ -14,7 +14,7 @@ import { toDateString } from '../shared/dates';
 
 // An event row as the read model (withAllDayDates): its `calendar`, `external`, `exdates` and
 // `overrideStarts`, each in one batched lookup.
-// Shared with services that write an event column of their own, such as FavoritesService.
+// Shared with areas that write an event column of their own, such as favorites.
 // Synchronous, so it also runs inside a transaction (`db` can be one).
 export function withEventDetails(db: Db, rows: EventRecord[]): Event[] {
   const { exdates, overrideStarts } = exdatesOf(

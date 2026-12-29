@@ -539,7 +539,8 @@ Each step leaves the app working and changes no behaviour, but the last two.
    that reads a setting.
 2. **The other areas**, one a pull request: time blocks, recents, projects, tasks, events, search,
    mentions, transfer, archive. As each goes, its listeners in `Workspace` become index calls in
-   its commands, and its `onChange` becomes `ws.changes`. **Done:** recents.
+   its commands, and its `onChange` becomes `ws.changes`. **Done:** recents, favorites
+   (`setTaskFavorite` and its like, one a type until the spine).
 3. **Jobs**, then note saves, index rebuilds and the history fetch onto it, and `Workspace.close()`
    onto `jobs.shutdown()`. **Done so far:** `Jobs` (`core/shared/jobs.ts`), on the scope; the index
    builds a workspace starts with, and the notes read after a restore, are jobs; `close()` calls

@@ -16,6 +16,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 import { openDevBrain } from '@main/core';
+import { listFavorites } from '@main/core/favorites';
 import { listRecents } from '@main/core/recents';
 import { openElectronSettingsStore } from '@main/runtime/settings-store';
 import { devCipher } from '@main/runtime/dev-cipher';
@@ -397,7 +398,7 @@ async function main() {
     ],
     ['search.counts: "design"', async () => w.search.counts('design')],
     ['recents.list 5', async () => listRecents(w.scope.db, {}, { limit: 5 })],
-    ['favorites.list 5', async () => w.favorites.listFavorites({}, { limit: 5 })],
+    ['favorites.list 5', async () => listFavorites(w.scope.db, {}, { limit: 5 })],
     [
       'archive.listArchived 50',
       async () => w.archive.listArchived({ entityType: 'all' }, { limit: 50 }),
