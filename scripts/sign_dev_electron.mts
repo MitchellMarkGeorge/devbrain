@@ -22,8 +22,10 @@ if (identity === null) {
   );
 }
 
-// node_modules/electron/dist/Electron.app, from its binary in Contents/MacOS
-const app = path.resolve(electronPath as unknown as string, '../../..');
+// In Node, `electron` exports the path to its binary, though its types describe the app's API
+const binary = electronPath as unknown as string;
+// Electron.app/Contents/MacOS/Electron, up to Electron.app: the whole app is signed
+const app = path.resolve(binary, '..', '..', '..');
 console.log(`Signing ${path.relative(process.cwd(), app)} as "${identity.name}"`);
 // --deep for its helpers and frameworks too. No hardened runtime: only a release needs it, and it
 // would need entitlements
