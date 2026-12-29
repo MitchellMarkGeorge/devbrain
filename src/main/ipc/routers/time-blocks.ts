@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import type { TimeBlock } from '@common/types';
+import {
+  createTimeBlock,
+  deleteTimeBlock,
+  getTimeBlock,
+  listTimeBlocksBetween,
+  listTimeBlocksForTask,
+  updateTimeBlock,
+} from '@main/core/time-blocks';
 import { wsProcedure } from '../procedures';
 import { t } from '../trpc';
 import { zId } from '../zod';
@@ -12,37 +19,28 @@ const byId = z.object({ id: zId('timeBlock') });
 
 export const timeBlocksRouter = t.router({
   // one block, with its task: the sheet of a scheduled time
-  get: wsProcedure
-    .input(byId)
-    .query(({ ctx, input }): TimeBlock => ctx.workspace.timeBlocks.getById(input.id)),
+  get: wsProcedure.input(byId).query(({ ctx, input }) => getTimeBlock(ctx.ws.db, input.id)),
 
   // every block overlapping [start, end), by start, unpaged: the calendar's visible range
   listBetween: wsProcedure
     .input(z.object({ start: z.date(), end: z.date() }))
-    .query(({ ctx, input }): TimeBlock[] =>
-      ctx.workspace.timeBlocks.listBetween(input.start, input.end),
-    ),
+    .query(({ ctx, input }) => listTimeBlocksBetween(ctx.ws.db, input.start, input.end)),
 
   // the task's blocks, past and coming, by start
   listForTask: wsProcedure
     .input(z.object({ taskId: zId('task') }))
-    .query(({ ctx, input }): TimeBlock[] => ctx.workspace.timeBlocks.listForTask(input.taskId)),
+    .query(({ ctx, input }) => listTimeBlocksForTask(ctx.ws.db, input.taskId)),
 
   // the end must be after the start
   create: wsProcedure
     .input(z.object({ taskId: zId('task'), startAt: z.date(), endAt: z.date() }))
-    .mutation(({ ctx, input }): TimeBlock => ctx.workspace.timeBlocks.create(input)),
+    .mutation(({ ctx, input }) => createTimeBlock(ctx.ws, input)),
 
   // moves the block or changes its length; a time left out stays
   update: wsProcedure
     .input(byId.extend({ startAt: z.date().optional(), endAt: z.date().optional() }))
-    .mutation(
-      ({ ctx, input: { id, ...updates } }): TimeBlock =>
-        ctx.workspace.timeBlocks.update(id, updates),
-    ),
+    .mutation(({ ctx, input: { id, ...updates } }) => updateTimeBlock(ctx.ws, id, updates)),
 
   // removes the block; its task is untouched
-  delete: wsProcedure
-    .input(byId)
-    .mutation(({ ctx, input }): void => ctx.workspace.timeBlocks.delete(input.id)),
+  delete: wsProcedure.input(byId).mutation(({ ctx, input }) => deleteTimeBlock(ctx.ws, input.id)),
 });

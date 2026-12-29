@@ -15,6 +15,7 @@ import {
 } from '@common/types';
 import type { TaskId } from '@common/ids';
 import { toDateString } from '@common/dates';
+import { createTimeBlock } from '@main/core/time-blocks';
 import type { Workspace } from '@main/core/workspace/workspace';
 import { entityUrl, escapeLinkLabel, type EntityLinkType } from '@common/entity-links';
 
@@ -389,7 +390,7 @@ async function seedWorkspace(workspace: Workspace) {
   for (const time of scheduled) {
     const task = made.get(time.task);
     if (!task) throw new Error(`No task to schedule time for: ${time.task}`);
-    workspace.timeBlocks.create({
+    createTimeBlock(workspace.scope, {
       taskId: task.id as TaskId,
       startAt: time.start,
       endAt: minutesAfter(time.start, time.minutes),

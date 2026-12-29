@@ -183,7 +183,6 @@ export class ChangeTracker {
       workspace.events.onChange((change) => this.recordChange(...entitiesOfEventChange(change))),
       // the areas that are functions send their changes on the scope
       workspace.scope.changes.add((change) => this.recordChange(...entitiesOfChange(change))),
-      workspace.timeBlocks.onChange(() => this.recordChange('timeBlock')),
       workspace.archive.onChange((change) => this.recordChange(...entitiesOfArchiveChange(change))),
       workspace.mentions.onChange((change) =>
         this.recordChange(...entitiesOfMentionChange(change)),
@@ -242,6 +241,8 @@ export function entitiesOfChange(change: Change): ChangedEntity[] {
       return [FAVORITE_ENTITIES[change.entityType]];
     case 'recent':
       return ['recent'];
+    case 'timeBlock':
+      return ['timeBlock'];
   }
 }
 

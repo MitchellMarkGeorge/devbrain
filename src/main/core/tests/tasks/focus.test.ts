@@ -11,8 +11,8 @@ import {
 import { eq } from 'drizzle-orm';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { TaskService } from '../../tasks/service';
-import { TimeBlockService } from '../../time-blocks/service';
-import { createDb } from '../utils';
+import { createTimeBlock } from '../../time-blocks';
+import { createDb, testScope } from '../utils';
 
 // The Focus grouping's groups (FocusBucket): `tasks.tree` with `focus` set.
 
@@ -126,7 +126,7 @@ describe('TaskService — the Focus groups', () => {
   });
 
   it('counts time scheduled in the period that has not ended as in it', () => {
-    const blocks = new TimeBlockService(db);
+    const scope = testScope(db);
     const at = (offset: number, hours: number) =>
       new Date(fromDateString(day(offset)).getTime() + hours * 3_600_000);
     const soon = tasks.createTask({ title: 'Scheduled tomorrow', dueDate: day(30) });
@@ -135,12 +135,12 @@ describe('TaskService — the Focus groups', () => {
     const later = tasks.createTask({ title: 'Scheduled next week' });
     const past = tasks.createTask({ title: 'Scheduled yesterday' });
     const late = tasks.createTask({ title: 'Late, scheduled tomorrow', dueDate: day(-1) });
-    blocks.create({ taskId: soon.id, startAt: at(1, 9), endAt: at(1, 10) });
-    blocks.create({ taskId: working.id, startAt: at(1, 9), endAt: at(1, 10) });
-    blocks.create({ taskId: old.id, startAt: at(1, 9), endAt: at(1, 10) });
-    blocks.create({ taskId: later.id, startAt: at(7, 9), endAt: at(7, 10) });
-    blocks.create({ taskId: past.id, startAt: at(-1, 9), endAt: at(-1, 10) });
-    blocks.create({ taskId: late.id, startAt: at(1, 9), endAt: at(1, 10) });
+    createTimeBlock(scope, { taskId: soon.id, startAt: at(1, 9), endAt: at(1, 10) });
+    createTimeBlock(scope, { taskId: working.id, startAt: at(1, 9), endAt: at(1, 10) });
+    createTimeBlock(scope, { taskId: old.id, startAt: at(1, 9), endAt: at(1, 10) });
+    createTimeBlock(scope, { taskId: later.id, startAt: at(7, 9), endAt: at(7, 10) });
+    createTimeBlock(scope, { taskId: past.id, startAt: at(-1, 9), endAt: at(-1, 10) });
+    createTimeBlock(scope, { taskId: late.id, startAt: at(1, 9), endAt: at(1, 10) });
 
     // time in the period counts whatever the due date, and for a task with none
     expect(group('todo')).toEqual(['Scheduled tomorrow@0', 'Long late, scheduled tomorrow@0']);
@@ -152,14 +152,14 @@ describe('TaskService — the Focus groups', () => {
   });
 
   it('reaches as far as the period, and back as far as the one before', () => {
-    const blocks = new TimeBlockService(db);
+    const scope = testScope(db);
     const at = (offset: number, hours: number) =>
       new Date(fromDateString(day(offset)).getTime() + hours * 3_600_000);
     tasks.createTask({ title: 'Ten days late', dueDate: day(-10) });
     tasks.createTask({ title: 'Due in a week', dueDate: day(7) });
     tasks.createTask({ title: 'Due in two weeks', dueDate: day(14) });
     const scheduled = tasks.createTask({ title: 'Scheduled in 13 days' });
-    blocks.create({ taskId: scheduled.id, startAt: at(13, 9), endAt: at(13, 10) });
+    createTimeBlock(scope, { taskId: scheduled.id, startAt: at(13, 9), endAt: at(13, 10) });
 
     // two weeks: today and the 13 days after, and the 14 days before
     expect(group('todo', {}, day(13))).toEqual(['Due in a week@0', 'Scheduled in 13 days@0']);
@@ -202,7 +202,7 @@ describe('TaskService — the Focus groups', () => {
   });
 
   it('holds as completed what was due or scheduled in the period, or done in it', () => {
-    const blocks = new TimeBlockService(db);
+    const scope = testScope(db);
     const done = (title: string, dueDate: DateString | null = null) =>
       tasks.createTask({ title, status: TaskStatus.COMPLETED, dueDate });
     // completed on an earlier day
@@ -221,7 +221,7 @@ describe('TaskService — the Focus groups', () => {
     earlier('Done last week, due then', 3, day(-3));
     const worked = earlier('Done last week, worked on today', 3);
     const start = fromDateString(today);
-    blocks.create({
+    createTimeBlock(scope, {
       taskId: worked.id,
       startAt: new Date(start.getTime() + 60_000),
       endAt: new Date(start.getTime() + 120_000),

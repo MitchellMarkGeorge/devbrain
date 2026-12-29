@@ -25,9 +25,9 @@ export const timeBlocks = sqliteTable(
     createdAt: timesamps.createdAt,
   },
   (table) => [
-    // TimeBlockService.listBetween filters and orders by startAt, then id
+    // listTimeBlocksBetween filters and orders by startAt, then id
     index('idx_time_blocks_start_at_id').on(table.startAt, table.id),
-    // a task's blocks in time order (listForTask), and the foreign key's cascade
+    // a task's blocks in time order (listTimeBlocksForTask), and the foreign key's cascade
     index('idx_time_blocks_task_id_start_at').on(table.taskId, table.startAt),
     check('time_block_end_after_start', sql`${table.endAt} > ${table.startAt}`),
   ],
