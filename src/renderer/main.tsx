@@ -15,10 +15,18 @@ import {
   type WindowFrame,
 } from '@renderer/components/lib/platform';
 import { MotionProvider } from '@renderer/components/lib/motion';
-import { events, ipc, queryInvalidator, queryClient, trpc } from '@renderer/ipc';
+import {
+  events,
+  ipc,
+  nameWorkspaceOfCalls,
+  queryInvalidator,
+  queryClient,
+  trpc,
+} from '@renderer/ipc';
 import { readInitialLoadContext, seedQueryCache } from '@renderer/ipc/initial-load-context';
 import { applyThemeSetting } from '@renderer/app/theme';
 import { createAppRouter, followOutsideChanges } from '@renderer/app/router';
+import { workspaceOfCalls } from '@renderer/app/workspace-route';
 import { AppWindow } from '@renderer/app/AppWindow';
 
 // this might have to be done in the App component so the stopCatching() method can be called
@@ -39,6 +47,8 @@ const router = createAppRouter({
   history: createHashHistory(),
   context: { queryClient, trpc, ipc },
 });
+// every call names the workspace whose page makes it
+nameWorkspaceOfCalls(() => workspaceOfCalls(router));
 // a delete, a close or an open elsewhere moves the window to onboarding or that workspace
 followOutsideChanges(router, events);
 

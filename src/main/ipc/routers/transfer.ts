@@ -28,7 +28,8 @@ import { t } from '../trpc';
 // The workspace the call started on, once the dialog has closed: one switched or closed meanwhile
 // (from another window) gets nothing written to it, and the call fails with workspace_closed.
 function stillOpen(ctx: Pick<AppContext, 'devBrain'>, workspace: Workspace): Workspace {
-  if (ctx.devBrain?.currentWorkspace !== workspace) throw new WorkspaceClosedError();
+  if (ctx.devBrain?.workspaces.getOpen(workspace.info.id) !== workspace)
+    throw new WorkspaceClosedError();
   return workspace;
 }
 

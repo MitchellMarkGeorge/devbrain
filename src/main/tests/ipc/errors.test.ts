@@ -67,10 +67,10 @@ describe('serializeError', () => {
   });
 
   it('keeps an IpcError as it is', () => {
-    const error = new IpcError('no_workspace_open', 'Open a workspace first', { hint: 1 });
+    const error = new IpcError('workspace_not_open', 'Open a workspace first', { hint: 1 });
 
     expect(serializeError(error)).toEqual({
-      code: 'no_workspace_open',
+      code: 'workspace_not_open',
       message: 'Open a workspace first',
       data: { hint: 1 },
     });

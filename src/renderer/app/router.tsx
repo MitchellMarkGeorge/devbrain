@@ -1,6 +1,7 @@
 import { createRouter, type RouterHistory } from '@tanstack/react-router';
 import type { QueryClient } from '@tanstack/react-query';
 import { workspaceIdOfPage } from '@common/types';
+import type { WorkspaceId } from '@common/ids';
 import type { events as appEvents, ipc as appIpc, trpc as appTrpc } from '@renderer/ipc';
 import { routeTree } from '@renderer/routeTree.gen';
 import { PAGE_SCROLLER_SELECTOR } from '@renderer/components';
@@ -18,6 +19,11 @@ export interface RouterContext {
   ipc: typeof appIpc;
   /** how long an open shows the splash at least, 600ms by default (tests set 0) */
   splashMinimumMs?: number;
+  /**
+   * The workspace whose pages' loaders run, or last ran: `/app/$workspaceId`'s beforeLoad sets it
+   * once that workspace is open (`openWorkspaceOf`), and `workspaceOfCalls` reads it
+   */
+  entered: { workspaceId: WorkspaceId | null };
 }
 
 /** How long an open shows the splash at least, so a quick switch doesn't flicker. */
@@ -28,7 +34,7 @@ export function createAppRouter({
   context,
 }: {
   history: RouterHistory;
-  context: RouterContext;
+  context: Omit<RouterContext, 'entered'>;
 }) {
   // which visit to a workspace this is, in the scroll keys: the router's saved places can't be
   // dropped, so a workspace switched back to asks for them under a new key and starts at the top
@@ -36,7 +42,7 @@ export function createAppRouter({
   const router = createRouter({
     routeTree,
     history,
-    context,
+    context: { ...context, entered: { workspaceId: null } },
     // hovering a link runs its page's loaders, which prime React Query's cache; the
     // /app/$workspaceId route skips a preload into a workspace that isn't open
     defaultPreload: 'intent',

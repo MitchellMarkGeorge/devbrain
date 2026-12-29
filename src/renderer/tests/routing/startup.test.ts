@@ -39,7 +39,7 @@ describe('startup', () => {
     expect(app.path()).toBe(`/app/${WORK}/home`);
     expect(splashOf(app.container)).toBeNull();
     expect(main.callsTo('workspaces.open')).toEqual([
-      { path: 'workspaces.open', input: { id: WORK }, open: null },
+      { path: 'workspaces.open', input: { id: WORK }, open: null, workspaceId: null },
     ]);
   });
 

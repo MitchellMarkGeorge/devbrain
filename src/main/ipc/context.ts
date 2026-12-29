@@ -1,5 +1,6 @@
 import type { IpcMainInvokeEvent } from 'electron';
-import type { DevBrain, Workspace } from '@main/core';
+import type { WorkspaceId } from '@common/ids';
+import type { DevBrain } from '@main/core';
 import { noUpdates, type UpdateService } from '@main/runtime/updates/service';
 import { noDesktop, type Desktop } from './desktop';
 
@@ -15,8 +16,8 @@ export interface AppContext {
   event: IpcMainInvokeEvent;
   // null when DevBrain could not be loaded (loadCore() in src/main/index.ts returned null)
   devBrain: DevBrain | null;
-  // the workspace open when the call arrived, read fresh on every call
-  workspace: Workspace | null;
+  // the workspace the call names, open or not; wsProcedure's middleware looks it up
+  workspaceId: WorkspaceId | null;
   // the file manager and the system dialogs, modal to the window that called
   desktop: Desktop;
   // finds and installs newer versions of DevBrain; there whether or not DevBrain loaded
@@ -26,6 +27,7 @@ export interface AppContext {
 
 export interface CreateContextOptions {
   event: IpcMainInvokeEvent;
+  workspaceId: WorkspaceId | null;
   // null when DevBrain could not be loaded
   devBrain: DevBrain | null;
   // none when not given: every call to it fails
@@ -37,14 +39,15 @@ export interface CreateContextOptions {
 
 const NO_UPDATES = noUpdates('0.0.0');
 
-// Builds a call's context. attachRouter passes the event; whoever attaches
+// Builds a call's context. attachRouter passes the event and the
+// workspace the call names; whoever attaches
 // the router adds DevBrain and the logger
 export function createContext(options: CreateContextOptions): AppContext {
   const { devBrain } = options;
   return {
     event: options.event,
     devBrain,
-    workspace: devBrain?.currentWorkspace ?? null,
+    workspaceId: options.workspaceId,
     desktop: options.desktop ?? noDesktop,
     updates: options.updates ?? NO_UPDATES,
     log: options.log,

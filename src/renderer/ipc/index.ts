@@ -2,6 +2,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { createTRPCClient } from '@trpc/client';
 import { createTRPCOptionsProxy } from '@trpc/tanstack-react-query';
 import type { AppEvents } from '@common/ipc/app-events';
+import type { WorkspaceId } from '@common/ids';
 import type { AppRouter } from '@main/ipc/router';
 import { createEventClient } from './events';
 import { createQueryInvalidator } from './query-invalidator';
@@ -26,8 +27,22 @@ export const events = createEventClient<AppEvents>();
 
 export const queryInvalidator = createQueryInvalidator({ queryClient });
 
+// Which workspace a call is for. The router knows (`workspaceOfCalls`, app/workspace-route.ts), and
+// it is made after the client, which its routes load with: until it is, calls name none
+let readWorkspaceId: () => WorkspaceId | null = () => null;
+
+/** Has every call from now on name the workspace `read` answers, as the call is made. */
+export function nameWorkspaceOfCalls(read: () => WorkspaceId | null): void {
+  readWorkspaceId = read;
+}
+
 export const ipc = createTRPCClient<AppRouter>({
-  links: [ipcLink({ onChanged: (changed) => queryInvalidator.onChanged(changed) })],
+  links: [
+    ipcLink({
+      onChanged: (changed) => queryInvalidator.onChanged(changed),
+      workspaceId: () => readWorkspaceId(),
+    }),
+  ],
 });
 
 export const trpc = createTRPCOptionsProxy<AppRouter>({ client: ipc, queryClient });

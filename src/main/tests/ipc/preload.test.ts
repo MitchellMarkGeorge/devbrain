@@ -45,7 +45,7 @@ describe('the preload bridge', () => {
   it('invokes the call channel with the request', async () => {
     const result = { ok: true, data: 'pong', changed: [] };
     ipcRenderer.invoke.mockResolvedValue(result);
-    const request = { path: 'app.ping', type: 'query' as const, input: 1 };
+    const request = { path: 'app.ping', type: 'query' as const, input: 1, workspaceId: null };
 
     expect(await createBridge().invoke(request)).toBe(result);
     expect(ipcRenderer.invoke).toHaveBeenCalledWith('ipc:call', request);

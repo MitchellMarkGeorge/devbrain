@@ -294,6 +294,10 @@ The renderer reaches core through the typed tRPC router in `src/main/ipc`, run o
   defined once, in `src/common/types`, and imported from `@common/types` by core and the renderer
   alike. Database rows, service options and sync's provider shapes stay in core. `src/common`
   never imports `src/main`, Drizzle, Electron or Node (ESLint enforces it).
+- Every call names the workspace it is for in its envelope: the link adds it from the router
+  (`workspaceOfCalls`), so no route on a workspace's data lists it as an input. `wsProcedure` runs
+  the route against that workspace or fails with `workspace_not_open`; a call never opens one, and a
+  route never reads `devBrain.currentWorkspace` in its place.
 - Handlers return core's data as it is: one call to a service, with an input schema, and no
   reshaping or extra lookups.
 - A write the renderer must hear about is announced by core (`ws.changes`, or a class's `onChange`),

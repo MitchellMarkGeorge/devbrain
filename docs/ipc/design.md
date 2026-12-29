@@ -43,7 +43,8 @@ it; an ESLint rule enforces that.
 ```
 renderer                      preload                main                               core
 trpc.tasks.updateStatus  ──►  ipcBridge.invoke  ──►  'ipc:call' handler (attachRouter)
-  → ipcLink                   { path, type, input }    createContext
+  → ipcLink                   { path, type, input,     createContext
+                                workspaceId }
                                                        mutation → ChangeTracker.trackMutation
                                                          tRPC: input schema → middleware
                                                            → resolver                    ──►  updateTaskStatus(ctx.ws, …)
@@ -55,8 +56,8 @@ ipcLink ◄───────────────────────
 ```
 
 1. **Renderer.** A component calls through `trpc` (React Query's options) or `ipc` (the plain
-   client). [`ipcLink`](../../src/renderer/ipc/link.ts) sends `{ path, type, input }` through the
-   bridge. Subscriptions are refused: they don't run over IPC.
+   client). [`ipcLink`](../../src/renderer/ipc/link.ts) sends `{ path, type, input, workspaceId }`
+   through the bridge: `workspaceId` is [the workspace the call is for](#the-workspace-a-call-is-for). Subscriptions are refused: they don't run over IPC.
 2. **Preload.** [`createBridge`](../../src/preload/index.ts) forwards the request with
    `ipcRenderer.invoke` on `ipc:call`. It checks nothing; main trusts nothing from the renderer.
 3. **Main.** [`attachRouter`](../../src/main/ipc/server.ts) registers the one `ipc:call` handler.
@@ -72,14 +73,34 @@ ipcLink ◄───────────────────────
    settles.
 
 The context ([`context.ts`](../../src/main/ipc/context.ts)) is built fresh for every call:
-`{ event, devBrain, workspace, desktop, log }`. `desktop` ([`desktop.ts`](../../src/main/ipc/desktop.ts))
+`{ event, devBrain, workspaceId, desktop, updates, log }`. `desktop` ([`desktop.ts`](../../src/main/ipc/desktop.ts))
 is the file manager and the system dialogs, built over Electron's `shell` and `dialog`
 ([`runtime/desktop.ts`](../../src/main/runtime/desktop.ts)) with each dialog modal to the calling
-window; tests pass a fake. `workspace` is whichever workspace is open when the call
-arrives. [`src/main/index.ts`](../../src/main/index.ts) loads DevBrain and attaches the router
+window; tests pass a fake. `workspaceId` is the workspace the call names, `null` for none, which
+`wsProcedure` looks up. [`src/main/index.ts`](../../src/main/index.ts) loads DevBrain and attaches the router
 and the tracker before it creates the window, so a call never arrives before DevBrain is ready. No
 workspace is open yet: the window opens on the last workspace's route, and the renderer opens the
 workspace its route names with `workspaces.open` ([routing.md](../renderer/routing.md)).
+
+### The workspace a call is for
+
+Every call's envelope names the workspace it is for (`IpcRequest.workspaceId`), so no route lists it
+as an input, and main runs a route on a workspace's data **against that workspace or not at all**.
+
+- **The link adds it**, read as the call is made from a function it is given (`IpcLinkOptions`), so
+  `src/renderer/ipc` knows nothing of the router. `main.tsx` gives it the router's answer
+  (`nameWorkspaceOfCalls`, `workspaceOfCalls`): the workspace whose page is shown, and during a
+  switch the old one's until the next one's loaders run ([routing.md](../renderer/routing.md)). It
+  is the page's workspace, never the one main last said is open: when another window opens a
+  workspace, this page's calls still name the page's own and are refused.
+- **A page outside any workspace** (onboarding, Create workspace) names none.
+- **Main looks it up** among the open ones (`WorkspaceService.getOpen`) and fails with
+  `workspace_not_open` when the call names none or one that isn't open. A call never opens a
+  workspace: only `workspaces.open` does.
+
+What it can't tell: work of several calls that goes on after its page has gone names the page shown
+by then for its later calls. Those carry ids of the old workspace's rows, which the new one doesn't
+have, and fail with `not_found`.
 
 ### The envelope and errors
 
@@ -102,8 +123,10 @@ A failure reaches the renderer as a `TRPCClientError` whose `data` is a `Seriali
   `IntegrationAlreadyConnectedError`'s `integrationId`).
 - **`invalid_input`** for an input that fails its schema, with the issues (`message`, `path`) in
   `data`. It is core's code, so the renderer handles both sources the same way.
-- **The layer's own codes:** `no_workspace_open` (the route needs a workspace and none is open)
-  and `devbrain_unavailable` (DevBrain could not be loaded).
+- **`workspace_not_open`** when the call names no workspace, or one that isn't open. It is core's
+  code too (deleting a workspace that isn't open): both say the same to the user, so the layer has
+  no code of its own for it.
+- **The layer's own code:** `devbrain_unavailable` (DevBrain could not be loaded).
 - **`internal`** for anything else, including an unknown path or a malformed request. Its message
   is always "Something went wrong": the original may name files or SQL. Main logs the original.
 
@@ -117,19 +140,19 @@ a warning with the code for an expected one, an error with the original for `int
 Routes never use `t.procedure`. They start from one of three base procedures
 ([`procedures.ts`](../../src/main/ipc/procedures.ts)), each usable for a query or a mutation:
 
-| Procedure           | Middleware ([`middleware.ts`](../../src/main/ipc/middleware.ts)) | Context it guarantees                                | Used by                                  |
-| ------------------- | ---------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------- |
-| `publicProcedure`   | `logging`                                                        | nothing                                              | `app`                                    |
-| `devBrainProcedure` | `logging`, `requireDevBrain`                                     | `ctx.devBrain`, `ctx.app`                            | `workspaces`, `settings`                 |
-| `wsProcedure`       | `logging`, `requireWorkspace`                                    | `ctx.devBrain`, `ctx.app`, `ctx.workspace`, `ctx.ws` | every route on the open workspace's data |
+| Procedure           | Middleware ([`middleware.ts`](../../src/main/ipc/middleware.ts)) | Context it guarantees                                | Used by                           |
+| ------------------- | ---------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------- |
+| `publicProcedure`   | `logging`                                                        | nothing                                              | `app`                             |
+| `devBrainProcedure` | `logging`, `requireDevBrain`                                     | `ctx.devBrain`, `ctx.app`                            | `workspaces`, `settings`          |
+| `wsProcedure`       | `logging`, `requireWorkspace`                                    | `ctx.devBrain`, `ctx.app`, `ctx.workspace`, `ctx.ws` | every route on a workspace's data |
 
 - `logging` writes each call's type, path and duration at debug level, never its input (which can
   be a note's content or an API key).
 - `requireDevBrain` fails with `devbrain_unavailable`; `requireWorkspace` with that or
-  `no_workspace_open`. Each narrows the context type, so a resolver reads `ctx.workspace` without
+  `workspace_not_open`, unless the workspace the call names is open. Each narrows the context type, so a resolver reads `ctx.workspace` without
   a null check.
 
-`ctx.ws` is the open workspace's scope (`Workspace.scope`, `src/main/core/scope.ts`): what an area
+`ctx.ws` is that workspace's scope (`Workspace.scope`, `src/main/core/scope.ts`): what an area
 written as functions takes. A route of such an area calls its function with it,
 `setCalendarVisible(ctx.ws, input.id, input.visible)`, or with `ctx.ws.db` for a read; the others
 still call a service on `ctx.workspace` ([the redesign](../core/redesign.md) moves them over an area at
@@ -177,6 +200,12 @@ not obvious from one file:
   main opens the window on its route. The renderer calls `open` when its route names a workspace
   that isn't open, never on a reload ([routing.md](../renderer/routing.md)); no route opens "the
   last one".
+- **Which workspace a `workspaces` or `workspace` route is about.** Every `workspaces` route is a
+  `devBrainProcedure`: it is about the registry, or a workspace that may be closed or not be the
+  page's, so `get`, `open`, `update` and `delete` take its id as input. `current` takes none and
+  can't be a `wsProcedure`, as it is what says which one is open: `/app/$workspaceId` asks it
+  whether to open its own. The `workspace` routes (`setSetting`, `showInFolder`, `openUrl`) act for
+  the page's workspace, so each is a `wsProcedure` and the call names it.
 - **`settings.set`** writes one setting by its dot path (`{ path: 'settings.general.timeFormat',
 value: '24' }`), or one group (`settings.calendar`), checking the value against that path's part
   of `appSettingsSchema`, so two quick edits to different settings can't undo each other as two
@@ -395,8 +424,14 @@ The renderer starts a switch by navigating to a page of the other workspace; its
    data), and refetches the `workspaces` queries. From `opening` until the switch ends, events
    refetch only queries outside a workspace: core lets go of the old workspace before its sync
    runs settle, and their last `db.changes`, `sources.changed` and `integrations.changed` would
-   otherwise refetch the hidden old page's queries and fail with `no_workspace_open`.
-4. The mutation's response carries `changed: ['workspace']`, which only refetches the workspace
+   otherwise refetch the hidden old page's queries and fail with `workspace_not_open`.
+4. Calls name the old workspace until the new one's loaders run, then the new one. So the old page's
+   last saves, sent as the switch starts, reach the old workspace, which closes after them, and
+   anything the page sends once it has closed is refused rather than run against the new one.
+   Before the loaders run, `openWorkspaceOf` drops what the old page read meanwhile (the
+   invalidator's `dropWorkspaceData`): queries are cached by route, not by workspace, so the new
+   page would otherwise share a refused read still on its way, and show its error.
+5. The mutation's response carries `changed: ['workspace']`, which only refetches the workspace
    list. Creating, renaming or recolouring a workspace (`workspaces.update`), or adding one from a
    folder (`workspaces.importFolder`, see
    [moving between computers](../workspaces/moving-between-computers.md)), reports the same,
@@ -408,8 +443,12 @@ The renderer starts a switch by navigating to a page of the other workspace; its
 - **Routes** are tested end to end through `attachRouter` and a real `ChangeTracker` over a
   temporary DevBrain folder, with the Electron mock: see
   [`src/main/tests/ipc`](../../src/main/tests/ipc) and its `helpers.ts` (`tempDevBrain`,
-  `testContext`, `call`). Each checks a successful call, a core error code that reaches the
+  `testContext`, `call`, which names the open workspace unless told another). Each checks a successful call, a core error code that reaches the
   renderer, and the expected `changed`.
+- **The workspace a call names** is tested in `workspace-by-call.test.ts` in main (the old id after a
+  switch, the new one before it is open, either during one), and in `switching.test.ts` in
+  [`src/renderer/tests/routing`](../../src/renderer/tests/routing), whose fake main refuses such calls
+  as main does.
 - **The tracker** is tested in `changes.test.ts`, **the transport** in `server.test.ts`.
   `app-events.test.ts` is a type test: it fails when core adds a sync phase or integration change
   type that `AppEvents` doesn't carry, since `src/common` restates core's values.

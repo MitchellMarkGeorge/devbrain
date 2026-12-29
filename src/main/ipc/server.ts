@@ -4,6 +4,7 @@ import { callTRPCProcedure, getTRPCErrorFromUnknown, getTRPCErrorShape } from '@
 import type { AnyTRPCRouter, inferRouterContext, TRPCError } from '@trpc/server';
 import type { ChangedEntity } from '@common/ipc/changes';
 import { IPC_CALL_CHANNEL } from '@common/ipc/constants';
+import type { WorkspaceId } from '@common/ids';
 import type { IpcErrorShape, IpcRequest, IpcResult } from '@common/ipc/types';
 import type { ChangeTracker } from './changes';
 import { IpcError } from './errors';
@@ -25,6 +26,8 @@ export interface AttachRouterOptions<TRouter extends AnyTRPCRouter> {
   // read on every call; typed from the router, so it must build the context its procedures use
   createContext: (opts: {
     event: IpcMainInvokeEvent;
+    // the workspace the call names, as the renderer sent it
+    workspaceId: WorkspaceId | null;
   }) => inferRouterContext<TRouter> | Promise<inferRouterContext<TRouter>>;
   // every failed call, to log; it never changes the response
   onError?: (info: IpcErrorInfo) => void;
@@ -43,7 +46,7 @@ export function attachRouter<TRouter extends AnyTRPCRouter>(
 ): () => void {
   const execute = async (
     event: IpcMainInvokeEvent,
-    { path, type, input }: IpcRequest,
+    { path, type, input, workspaceId }: IpcRequest,
   ): Promise<IpcResult<unknown>> => {
     const changed = new Set<ChangedEntity>();
     let ctx: inferRouterContext<TRouter> | undefined;
@@ -53,7 +56,7 @@ export function attachRouter<TRouter extends AnyTRPCRouter>(
       if (type !== 'query' && type !== 'mutation') {
         throw new IpcError('internal', 'Only queries and mutations run over IPC');
       }
-      ctx = await options.createContext({ event });
+      ctx = await options.createContext({ event, workspaceId: workspaceId ?? null });
       const run = () =>
         callTRPCProcedure({
           router,
@@ -94,7 +97,10 @@ export function attachRouter<TRouter extends AnyTRPCRouter>(
     if (options.isTrustedSender && !options.isTrustedSender(event)) {
       throw new Error('IPC call refused: it does not come from the app');
     }
-    return execute(event, request ?? { path: '', type: 'query', input: undefined });
+    return execute(
+      event,
+      request ?? { path: '', type: 'query', input: undefined, workspaceId: null },
+    );
   });
 
   return () => ipcMain.removeHandler(IPC_CALL_CHANNEL);

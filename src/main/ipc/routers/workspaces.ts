@@ -6,7 +6,10 @@ import { devBrainProcedure } from '../procedures';
 import { t } from '../trpc';
 import { zId, zPage } from '../zod';
 
-// The workspace registry. These return a workspace's WorkspaceInfo, never the Workspace itself.
+// The workspace registry, and which one is open. None of these is about the workspace a call names
+// (its envelope's, which wsProcedure reads): each takes the one it is about as input, as it may be
+// closed, or be another than the page's. These return a workspace's WorkspaceInfo, never the
+// Workspace itself.
 
 const byId = z.object({ id: zId('workspace') });
 
@@ -21,7 +24,8 @@ export const workspacesRouter = t.router({
     .input(byId)
     .query(({ ctx, input }) => ctx.devBrain.workspaces.getById(input.id)),
 
-  // the open workspace, or null
+  // The open workspace, or null: which one it is, so it can't be asked of the one a call names.
+  // `/app/$workspaceId` reads it to know whether to open its own
   current: devBrainProcedure.query(({ ctx }) => ctx.devBrain.currentWorkspace?.info ?? null),
 
   // Closes the open one first, if any, and remembers the new one, so the window opens on it at the

@@ -2,6 +2,7 @@ import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { createTRPCClient, TRPCClientError } from '@trpc/client';
 import { initTRPC } from '@trpc/server';
 import { z } from 'zod';
+import type { WorkspaceId } from '@common/ids';
 import type { ChangedEntity } from '@common/ipc/changes';
 import type { AppEvents } from '@common/ipc/app-events';
 import type { IpcBridge, IpcErrorCode, IpcResult } from '@common/ipc/types';
@@ -53,7 +54,27 @@ describe('ipcLink', () => {
       path: 'tasks.get',
       type: 'query',
       input: { id: 'tsk_1' },
+      workspaceId: null,
     });
+  });
+
+  it('names the workspace a call is for, read as the call is made', async () => {
+    const bridge = fakeBridge();
+    let shown: WorkspaceId | null = 'wsp_work' as WorkspaceId;
+    const ipc = client({ bridge, workspaceId: () => shown });
+
+    const pending = ipc.tasks.archive.mutate({ id: 'tsk_1' });
+    shown = 'wsp_home' as WorkspaceId;
+    await pending;
+    await ipc.tasks.get.query({ id: 'tsk_2' });
+    shown = null;
+    await ipc.tasks.get.query({ id: 'tsk_3' });
+
+    expect(bridge.invoke.mock.calls.map(([request]) => request.workspaceId)).toEqual([
+      'wsp_work',
+      'wsp_home',
+      null,
+    ]);
   });
 
   it('calls app.ping with no input', async () => {
@@ -65,6 +86,7 @@ describe('ipcLink', () => {
       path: 'app.ping',
       type: 'query',
       input: undefined,
+      workspaceId: null,
     });
   });
 

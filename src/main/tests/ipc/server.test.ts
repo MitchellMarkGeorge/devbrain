@@ -105,13 +105,13 @@ describe('attachRouter', () => {
   it('keeps an IpcError thrown by a middleware, which stops the call', async () => {
     const resolver = vi.fn(() => null);
     const guarded = t.procedure.use(() => {
-      throw new IpcError('no_workspace_open', 'Open a workspace first');
+      throw new IpcError('workspace_not_open', 'Open a workspace first');
     });
     attach(t.router({ guarded: guarded.query(resolver) }));
 
     expect(await call('guarded')).toMatchObject({
       ok: false,
-      error: { data: { code: 'no_workspace_open', message: 'Open a workspace first' } },
+      error: { data: { code: 'workspace_not_open', message: 'Open a workspace first' } },
     });
     expect(resolver).not.toHaveBeenCalled();
   });

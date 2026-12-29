@@ -64,9 +64,13 @@ describe('WorkspaceService — real overlapping transitions', () => {
     const first = await gate.reached;
     const switching = service.open(ids[1]);
     expect(service.currentWorkspace).toBeNull();
+    expect(service.getOpen(ids[0])).toBeNull();
     gate.release();
     await opening;
     const second = await switching;
+    // only the open one is found by its id, and looking opens nothing
+    expect(service.getOpen(ids[1])).toBe(second);
+    expect(service.getOpen(ids[0])).toBeNull();
     expect(service.currentWorkspace).toBe(second);
     expect(() => listTasks(first.scope.db)).toThrow();
   });
