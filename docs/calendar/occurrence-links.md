@@ -211,7 +211,7 @@ nullable. The database's other instants stay integer milliseconds.
 Each form sorts in time order as text, so a query compares a series' starts with `=`, `>=` or `>`.
 A series' starts are all of one kind (days for an all-day series, instants for a timed one), and no
 query compares a day with an instant: the "This and following" writes (`isThisOrFollowing` in
-`core/events/service.ts`) also check the text's length, so a start of the other kind, which a series
+`core/events/series.ts`) also check the text's length, so a start of the other kind, which a series
 that changed kind can leave behind until `followSeries` drops it, is never ordered against one.
 
 - `notes` and `tasks` have `linkedEventOriginalStart`, set exactly when `linkedEventId` is (CHECK
@@ -258,7 +258,7 @@ CLAUDE.md sets out (add, data, constrain), with the constrain step in three part
 
 ## Writes that set an original start
 
-- `EventService.createEvent` sets a one-off's `originalStartAt` to its start; `updateEvent` never
+- `createEvent` (`core/events`) sets a one-off's `originalStartAt` to its start; `updateEvent` never
   moves it. `SyncWriter` sets a synced one-off's on insert and leaves it alone on update.
 - **An event that gains a rule** (`updateEvent` with a rule, or a synced event that became a series):
   its instance becomes the series' first occurrence (`firstOccurrenceStart`: its start, or the first
@@ -274,7 +274,7 @@ CLAUDE.md sets out (add, data, constrain), with the constrain step in three part
 A ref names an instance by its event and original start, so most edits leave it alone: moving a
 one-off, editing or moving one occurrence ("This event"), and Google sending an override all keep
 both. What changes a ref is a write that gives the instance to another event, or moves where the rule
-puts it. Each moves the refs in its own transaction, from `EventService` or `SyncWriter`.
+puts it. Each moves the refs in its own transaction, from the event commands or `SyncWriter`.
 
 **The rule:** an event or occurrence deleted in DevBrain, in any way, takes its links with it, as a
 deleted one-off always has. One that sync removes (Google cancelled or deleted it, a full pass didn't
@@ -306,9 +306,9 @@ Tested in `core/tests/events/occurrences.test.ts` and `core/tests/sync/event-wri
 A write that moves or clears links reports them itself, as a deleted task reports the notes it
 unlinked. The notes and tasks are named by id, and the renderer refetches notes and tasks for them.
 
-- **Local writes:** `EventService` sends `{ type: 'links_changed', noteIds, taskIds }` once the write
-  has committed, after its other changes (`deleted`, `updated`). The `ChangeTracker` maps it to
-  `note` and `task` (`entitiesOfEventChange`), each only when it has ids.
+- **Local writes:** an event command sends `{ area: 'event', type: 'links_changed', noteIds, taskIds }`
+  last in its transaction, after its other changes (`deleted`, `updated`). The `ChangeTracker` maps
+  it to `note` and `task` (`entitiesOfChange`), each only when it has ids.
 - **Sync writes:** the page's summary lists what it changed; the writer adds `NOTE` and `TASK` to
   `changed` when it moves a link.
 - **A calendar read that fetches older history** announces only `events_fetched`, mapped to `event`.
@@ -436,8 +436,8 @@ Search decides which events have an entry with one rule, `searchableEvents`
 (`core/search/entries.ts`): every event but an override whose title and description (none counting
 as empty) are its series'. `indexEvents` looks again at the overrides of every series it is given, as
 stored, so renaming a series brings an override that kept the old title into search, and drops one
-that now matches. `EventService`'s changes (through `Workspace`), `SyncWriter`'s pages and `rebuildSearch`
-all go through it.
+that now matches. The event commands, `SyncWriter`'s pages and `rebuildSearch` all go
+through it.
 
 ## Link pickers
 

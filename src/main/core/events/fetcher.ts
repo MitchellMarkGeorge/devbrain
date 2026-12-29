@@ -32,7 +32,7 @@ export interface EventFetcherOptions {
 
 /**
  * Fetches synced calendars' events from before the window sync keeps, straight from the
- * provider's calendar source, for EventService.listForCalendar.
+ * provider's calendar source, for listEventsForCalendar.
  *
  * Sync mirrors a calendar from EVENT_HISTORY_WINDOW_MS back. calendars.historyLoadedFrom records
  * how far back this has fetched it; null means the window alone. For a read that starts earlier,

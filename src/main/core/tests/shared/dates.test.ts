@@ -8,13 +8,13 @@ import {
   timeZoneSchema,
   toDateString,
 } from '../../shared/dates';
-import { EventService } from '../../events/service';
+import { createEvent, getEvent, listEventsForCalendar, updateEvent } from '../../events';
 import { timing } from '../../events/timing';
 import { TaskService } from '../../tasks/service';
 import { ProjectService } from '../../projects/service';
 import { type DateString, TaskStatus } from '@common/types';
 import { DEFAULT_CALENDAR_ID } from '../../calendars/types';
-import { createDb } from '../utils';
+import { createDb, noHistory, testScope } from '../utils';
 import { parseDateString } from '@common/dates';
 
 // The time zone policy (shared/dates.ts): dates and day ranges are days in the system zone. Each
@@ -230,8 +230,8 @@ describe.each(TRANSITIONS)('a DST change: $date in $tz', ({ tz, date, start, end
   });
 
   it("stores an all-day event at the starts of its days and finds it in the day's range", async () => {
-    const events = new EventService(createDb());
-    const event = events.createEvent({
+    const scope = testScope(createDb());
+    const event = createEvent(scope, {
       title: 'All day',
       startAt: new Date(start),
       endAt: new Date(start),
@@ -243,7 +243,12 @@ describe.each(TRANSITIONS)('a DST change: $date in $tz', ({ tz, date, start, end
     expect(event.endAt.toISOString()).toBe(end);
 
     const { startOfDay, endOfDay } = localDayWindow(new Date(start));
-    const inDay = await events.listForCalendar(startOfDay, new Date(endOfDay.getTime() - 1));
+    const inDay = await listEventsForCalendar(
+      scope,
+      noHistory,
+      startOfDay,
+      new Date(endOfDay.getTime() - 1),
+    );
     expect(inDay.map((found) => found.id)).toEqual([event.id]);
   });
 });
@@ -265,32 +270,32 @@ describe('timeZoneSchema', () => {
   });
 });
 
-describe('EventService — time zones', () => {
+describe('events — time zones', () => {
   it("creates a local event in the system zone, or in the IANA zone it's given", async () => {
-    const events = new EventService(createDb());
+    const scope = testScope(createDb());
     const startAt = new Date('2026-10-05T14:00:00.000Z');
     const options = { title: 'Standup', startAt, endAt: startAt };
-    expect(events.createEvent(options).timeZone).toBe(localTimeZone());
-    const inTokyo = events.createEvent({ ...options, timeZone: 'Asia/Tokyo' });
+    expect(createEvent(scope, options).timeZone).toBe(localTimeZone());
+    const inTokyo = createEvent(scope, { ...options, timeZone: 'Asia/Tokyo' });
     expect(inTokyo.timeZone).toBe('Asia/Tokyo');
-    expect(events.updateEvent(inTokyo.id, { timeZone: 'UTC' }).timeZone).toBe('UTC');
+    expect(updateEvent(scope, inTokyo.id, { timeZone: 'UTC' }).timeZone).toBe('UTC');
   });
 
   it('refuses a zone that is not an IANA name, and writes nothing', async () => {
-    const events = new EventService(createDb());
+    const scope = testScope(createDb());
     const startAt = new Date('2026-10-05T14:00:00.000Z');
     const options = { title: 'Standup', startAt, endAt: startAt };
-    expect(() => events.createEvent({ ...options, timeZone: 'Toronto UTC' })).toThrow(
+    expect(() => createEvent(scope, { ...options, timeZone: 'Toronto UTC' })).toThrow(
       expect.objectContaining({
         code: 'invalid_input',
         message: 'Not an IANA time zone: Toronto UTC',
       }),
     );
-    const event = events.createEvent(options);
-    expect(() => events.updateEvent(event.id, { timeZone: '+05:00' })).toThrow(
+    const event = createEvent(scope, options);
+    expect(() => updateEvent(scope, event.id, { timeZone: '+05:00' })).toThrow(
       'Not an IANA time zone',
     );
-    expect(events.getById(event.id).timeZone).toBe(localTimeZone());
+    expect(getEvent(scope.db, event.id).timeZone).toBe(localTimeZone());
   });
 });
 

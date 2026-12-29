@@ -24,11 +24,19 @@ import { ArchiveService } from '../../archive/service';
 import { NoteService } from '../../notes/service';
 import { TaskService } from '../../tasks/service';
 import { ProjectService } from '../../projects/service';
-import { EventService } from '../../events/service';
+import {
+  createEvent,
+  type CreateEventOptions,
+  deleteOccurrence,
+  getEvent,
+  updateEvent,
+  updateOccurrence,
+} from '../../events';
 import { listCalendars, setCalendarVisible } from '../../calendars';
 import { type EventId, type ExternalSourceId, generateId } from '@common/ids';
 import {
   AuthType,
+  type Event,
   LinkState,
   Provider,
   type SearchExclude,
@@ -52,7 +60,6 @@ let scope: ReturnType<typeof testScope>;
 let noteService: NoteService;
 let taskService: TaskService;
 let projectService: ProjectService;
-let eventService: EventService;
 
 beforeEach(async () => {
   db = createDb();
@@ -61,7 +68,6 @@ beforeEach(async () => {
   noteService = new NoteService(db, workspacePath);
   taskService = new TaskService(db);
   projectService = new ProjectService(db, new TaskService(db));
-  eventService = new EventService(db);
 });
 
 afterEach(async () => {
@@ -341,14 +347,20 @@ describe('search — removeFromIndex', () => {
 });
 
 describe('search — indexEvent', () => {
+  // takes out the entries the event commands wrote, so what is found is what the test indexes
+  const unindexed = <T extends { id: EventId }>(event: T): T => {
+    removeFromIndex(db, [event.id]);
+    return event;
+  };
+
   it('indexes an event so it is findable by title and description', async () => {
-    const event = eventService.createEvent({
+    const event = createEvent(scope, {
       title: 'Design review',
       description: 'Walk through the new onboarding flow mockups',
       startAt: TOMORROW,
       endAt: TOMORROW,
     });
-    indexEvent(db, event);
+    indexEvent(db, unindexed(event));
 
     expect(search(db, { query: 'review', entityType: [] })).toHaveLength(1);
     const byDescription = search(db, { query: 'onboarding', entityType: [] });
@@ -357,24 +369,24 @@ describe('search — indexEvent', () => {
   });
 
   it('indexes with an empty body when description is null', async () => {
-    const event = eventService.createEvent({
+    const event = createEvent(scope, {
       title: 'Quick sync',
       startAt: TOMORROW,
       endAt: TOMORROW,
     });
-    indexEvent(db, event);
+    indexEvent(db, unindexed(event));
 
     const results = search(db, { query: 'sync', entityType: [] });
     expect(results[0].body).toBe('');
   });
 
   it('re-indexing replaces the previous entry instead of duplicating it', async () => {
-    const event = eventService.createEvent({
+    const event = createEvent(scope, {
       title: 'Old title',
       startAt: TOMORROW,
       endAt: TOMORROW,
     });
-    indexEvent(db, event);
+    indexEvent(db, unindexed(event));
     indexEvent(db, { ...event, title: 'New title' });
 
     expect(search(db, { query: 'Old', entityType: [] })).toHaveLength(0);
@@ -382,26 +394,27 @@ describe('search — indexEvent', () => {
   });
 
   it("indexes a meeting's row only while its title or description differs from its series'", () => {
-    const series = eventService.createEvent({
+    const series = createEvent(scope, {
       title: 'Standup',
       description: 'Yesterday, today, blockers',
       startAt: new Date('2026-10-05T09:00:00Z'),
       endAt: new Date('2026-10-05T09:15:00Z'),
       recurrenceRule: 'RRULE:FREQ=DAILY',
     });
-    const row = eventService.updateOccurrence(
+    const row = updateOccurrence(
+      scope,
       { seriesId: series.id, originalStartAt: new Date('2026-10-06T09:00:00Z') },
       'this',
       { location: 'Room 2' },
     );
-    indexEvents(db, [eventService.getById(series.id), row]);
+    indexEvents(db, [unindexed(getEvent(db, series.id)), unindexed(row)]);
     const ids = (query: string) =>
       search(db, { query, entityType: ['event'] }).map(({ entity }) => entity.id);
     // the same text: the series stands for it
     expect(ids('Standup')).toEqual([series.id]);
 
     // a description of its own: a result of its own
-    indexEvent(db, eventService.updateEvent(row.id, { description: 'Demo day' }));
+    indexEvent(db, unindexed(updateEvent(scope, row.id, { description: 'Demo day' })));
     expect(ids('Demo')).toEqual([row.id]);
     expect(ids('Standup').sort()).toEqual([series.id, row.id].sort());
   });
@@ -532,12 +545,11 @@ describe('search — search', () => {
     });
     indexProject(db, project);
 
-    const event = eventService.createEvent({
+    createEvent(scope, {
       title: 'Widget kickoff meeting',
       startAt: TOMORROW,
       endAt: TOMORROW,
     });
-    indexEvent(db, event);
   });
 
   it('returns matches across all entity types when no filter is given', () => {
@@ -624,13 +636,12 @@ describe('search — the entities found', () => {
   it('gives a note and an event as their lists do', async () => {
     const note = await noteService.createNote({ title: 'Widget note' });
     indexNoteContent(db, note, '');
-    const event = eventService.createEvent({
+    const event = createEvent(scope, {
       title: 'Widget review',
       startAt: TOMORROW,
       endAt: TOMORROW,
       color: '#0000ff',
     });
-    indexEvent(db, event);
 
     const results = search(db, { query: 'widget', entityType: [] });
     expect(results.find(({ entityType }) => entityType === 'note')).toMatchObject({
@@ -741,14 +752,13 @@ describe('search — what a picker leaves out', () => {
       .sort();
 
   const event = (title: string, recurrenceRule?: string) => {
-    const made = eventService.createEvent({
+    const made = createEvent(scope, {
       title,
       startAt: START,
       endAt: new Date(START.getTime() + 1_800_000),
       timeZone: 'UTC',
       recurrenceRule,
     });
-    indexEvent(db, made);
     return made;
   };
   const task = (options: Parameters<TaskService['createTask']>[0]) => {
@@ -765,8 +775,7 @@ describe('search — what a picker leaves out', () => {
     const series = event('sync weekly', 'RRULE:FREQ=WEEKLY');
     const [taken, open] = [1, 2].map((n) => {
       const ref = { seriesId: series.id, originalStartAt: week(n) };
-      const row = eventService.updateOccurrence(ref, 'this', { title: `sync renamed ${n}` });
-      indexEvent(db, row);
+      const row = updateOccurrence(scope, ref, 'this', { title: `sync renamed ${n}` });
       return row;
     });
     await noteService.createNote({ linkedTaskId: noted.id });
@@ -834,10 +843,8 @@ describe('search — the meetings of a series', () => {
   const NOW = new Date('2026-06-23T12:00:00.000Z');
   const meeting = (n: number, startAt = week(n)) => ({ originalStart: week(n), startAt });
 
-  const weekly = (
-    fields: Partial<Parameters<EventService['createEvent']>[0]> = {},
-  ): ReturnType<EventService['createEvent']> => {
-    const made = eventService.createEvent({
+  const weekly = (fields: Partial<CreateEventOptions> = {}): Event => {
+    const made = createEvent(scope, {
       title: 'sync',
       startAt: START,
       endAt: new Date(START.getTime() + HOUR),
@@ -845,16 +852,15 @@ describe('search — the meetings of a series', () => {
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
       ...fields,
     });
-    indexEvent(db, made);
     return made;
   };
   const edit = (seriesId: EventId, n: number, updates: { title?: string; startAt?: Date }) => {
-    const row = eventService.updateOccurrence(
+    const row = updateOccurrence(
+      scope,
       { seriesId, originalStartAt: week(n) },
       'this',
       updates.startAt ? { ...updates, endAt: new Date(updates.startAt.getTime() + HOUR) } : updates,
     );
-    indexEvent(db, row);
     return row;
   };
   const noteOn = (linkedEventId: EventId, n: number) =>
@@ -920,7 +926,7 @@ describe('search — the meetings of a series', () => {
     edit(series.id, 3, { startAt: week(4, 24) });
     edit(series.id, 7, { startAt: week(6, 48) });
     edit(series.id, 6, { startAt: week(9, 5) });
-    eventService.deleteOccurrence({ seriesId: series.id, originalStartAt: week(5) }, 'this');
+    deleteOccurrence(scope, { seriesId: series.id, originalStartAt: week(5) }, 'this');
     expect(find()[0].meetings).toEqual([
       meeting(2),
       meeting(4),
@@ -966,7 +972,7 @@ describe('search — the meetings of a series', () => {
   it('takes one row of the limit and one of the count for a series, however many it has', () => {
     weekly();
     weekly({ recurrenceRule: 'RRULE:FREQ=DAILY' });
-    eventService.createEvent({ title: 'other', startAt: START, endAt: START });
+    createEvent(scope, { title: 'other', startAt: START, endAt: START });
     expect(find({ limit: 2 })).toHaveLength(2);
     expect(searchCounts(db, 'sync').event).toBe(2);
   });
@@ -1023,10 +1029,7 @@ describe('search — counts', () => {
 
   it('agrees with what search returns with no limit', () => {
     indexTask(db, taskService.createTask({ title: 'Widget a', dueDate: TOMORROW_DAY }));
-    indexEvent(
-      db,
-      eventService.createEvent({ title: 'Widget b', startAt: TOMORROW, endAt: TOMORROW }),
-    );
+    createEvent(scope, { title: 'Widget b', startAt: TOMORROW, endAt: TOMORROW });
     const results = search(db, { query: 'wid', entityType: [] });
     const counts = searchCounts(db, 'wid');
     expect(counts.task + counts.event).toBe(results.length);
@@ -1080,12 +1083,11 @@ describe('search — search highlighting', () => {
   });
 
   it('highlights the full matched word in the title for a prefix query', async () => {
-    const event = eventService.createEvent({
+    createEvent(scope, {
       title: 'Widget kickoff meeting',
       startAt: TOMORROW,
       endAt: TOMORROW,
     });
-    indexEvent(db, event);
 
     // 'Widg' is short enough to be treated as a prefix query (see toFtsQuery)
     const results = search(db, { query: 'Widg', entityType: ['event'] });

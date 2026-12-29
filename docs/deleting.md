@@ -10,8 +10,8 @@ still says "archive"; renaming it to trash is a follow-up.
 ## Where it lives
 
 `TaskService.deleteTask`, `ProjectService.deleteProject` and `NoteService.deleteNote`, exposed as
-`tasks.delete`, `projects.delete` and `notes.delete`, like `EventService.deleteEvent` and
-`events.delete`. They are on each entity's service rather than the archive service because each
+`tasks.delete`, `projects.delete` and `notes.delete`, like `deleteEvent` (`core/events`) and
+`events.delete`. They are in each entity's area rather than the archive service because each
 needs what only its own service has: the task tree and its sync rules for tasks, and for notes the notes folder and the
 queue of content saves the delete must wait behind.
 

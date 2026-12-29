@@ -4,11 +4,17 @@ import { generateId, type EventId } from '@common/ids';
 import { AuthType, LinkState, Provider, SourceType } from '@common/types';
 import { eventExceptions } from '@main/db/schema/events';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
-import { EventService } from '../../events/service';
+import {
+  createEvent,
+  deleteOccurrence,
+  getEventInstance,
+  updateEvent,
+  updateOccurrence,
+} from '../../events';
 import { instanceOf, linkColumns, linkFilter, normalize, resolve } from '../../events/refs';
 import { eventLinkSummaries } from '../../shared/summaries';
 import { InvalidInputError, NotFoundError } from '../../shared/errors';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 import { parseDateString } from '@common/dates';
 
 // Refs to events (core/events/refs.ts): an instance named by its event (a one-off or a series) and
@@ -22,15 +28,15 @@ const week = (n: number) => new Date(START.getTime() + n * 7 * DAY);
 const after = (at: Date, ms: number) => new Date(at.getTime() + ms);
 
 let db: BetterSQLite3Database;
-let events: EventService;
+let scope: ReturnType<typeof testScope>;
 
 beforeEach(() => {
   db = createDb();
-  events = new EventService(db);
+  scope = testScope(db);
 });
 
 function weekly() {
-  return events.createEvent({
+  return createEvent(scope, {
     title: '1:1',
     startAt: START,
     endAt: after(START, HOUR / 2),
@@ -40,12 +46,12 @@ function weekly() {
 }
 
 function oneOff() {
-  return events.createEvent({ title: 'Demo', startAt: START, endAt: after(START, HOUR) });
+  return createEvent(scope, { title: 'Demo', startAt: START, endAt: after(START, HOUR) });
 }
 
 // an occurrence edited on its own ("This event"), which gives it a row
-function editedMeeting(seriesId: Parameters<EventService['getById']>[0], n: number) {
-  return events.updateOccurrence({ seriesId, originalStartAt: week(n) }, 'this', {
+function editedMeeting(seriesId: EventId, n: number) {
+  return updateOccurrence(scope, { seriesId, originalStartAt: week(n) }, 'this', {
     title: '1:1, moved',
     startAt: after(week(n), DAY),
     endAt: after(week(n), DAY + HOUR),
@@ -60,7 +66,7 @@ describe('normalize', () => {
       originalStart: START,
     });
 
-    events.updateEvent(event.id, { startAt: after(START, DAY), endAt: after(START, DAY + HOUR) });
+    updateEvent(scope, event.id, { startAt: after(START, DAY), endAt: after(START, DAY + HOUR) });
     expect(normalize(db, { eventId: event.id })).toEqual({
       eventId: event.id,
       originalStart: START,
@@ -103,7 +109,7 @@ describe('normalize', () => {
 
   it('refuses a cancelled occurrence', () => {
     const series = weekly();
-    events.deleteOccurrence({ seriesId: series.id, originalStartAt: week(3) }, 'this');
+    deleteOccurrence(scope, { seriesId: series.id, originalStartAt: week(3) }, 'this');
     expect(() => normalize(db, { eventId: series.id, originalStart: week(3) })).toThrow(
       InvalidInputError,
     );
@@ -135,7 +141,7 @@ describe('normalize', () => {
 describe('resolve', () => {
   it('is a one-off where it is now', () => {
     const event = oneOff();
-    const moved = events.updateEvent(event.id, {
+    const moved = updateEvent(scope, event.id, {
       startAt: after(START, DAY),
       endAt: after(START, DAY + HOUR),
     });
@@ -162,7 +168,7 @@ describe('resolve', () => {
   });
 
   it('is an all-day occurrence for as many days as the series lasts', () => {
-    const series = events.createEvent({
+    const series = createEvent(scope, {
       title: 'Offsite',
       startAt: START,
       endAt: START,
@@ -180,7 +186,7 @@ describe('resolve', () => {
 
   it('shows an occurrence the rule no longer makes at its date all the same', () => {
     const series = weekly();
-    events.deleteOccurrence({ seriesId: series.id, originalStartAt: week(3) }, 'this');
+    deleteOccurrence(scope, { seriesId: series.id, originalStartAt: week(3) }, 'this');
     expect(resolve(db, { eventId: series.id, originalStart: week(3) }).start).toEqual(week(3));
   });
 
@@ -301,9 +307,9 @@ describe('instanceOf', () => {
   it('is shown with its calendar by the service', () => {
     const series = weekly();
     expect(
-      events.getInstance({ eventId: series.id, originalStart: week(2) }).event.calendar.id,
+      getEventInstance(db, { eventId: series.id, originalStart: week(2) }).event.calendar.id,
     ).toBe(series.calendarId);
-    expect(() => events.getInstance({ eventId: generateId('event') })).toThrow(NotFoundError);
+    expect(() => getEventInstance(db, { eventId: generateId('event') })).toThrow(NotFoundError);
   });
 });
 

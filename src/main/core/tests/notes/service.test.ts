@@ -9,7 +9,7 @@ import { generateId, NoteId, ProjectId, EventId, TaskId } from '@common/ids';
 import { NoteChange, NoteService } from '../../notes/service';
 import { ArchiveService } from '../../archive/service';
 import { ProjectService } from '../../projects/service';
-import { EventService } from '../../events/service';
+import { createEvent } from '../../events';
 import { TaskService } from '../../tasks/service';
 import { type Note, ProjectStatus, TaskStatus } from '@common/types';
 import { AlreadyArchivedError, NotArchivedError, NotFoundError } from '../../shared/errors';
@@ -18,7 +18,7 @@ import { hashNoteContent, MalformedNoteFileError, readNoteFile } from '../../loc
 import { notes as notesTable } from '@main/db/schema/notes';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { projects as projectsTable } from '@main/db/schema/projects';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 import { InvalidCursorError } from '../../shared/pagination';
 import { toDateString } from '@common/dates';
 
@@ -46,7 +46,7 @@ beforeEach(async () => {
   archive = new ArchiveService(db);
 
   const projectService = new ProjectService(db, new TaskService(db));
-  const eventService = new EventService(db);
+  const scope = testScope(db);
   const taskService = new TaskService(db);
 
   FAKE_PROJECT_ID = projectService.createProject({
@@ -57,7 +57,7 @@ beforeEach(async () => {
     title: 'Fake Other Project',
     dueDate: TOMORROW_DAY,
   }).id;
-  FAKE_EVENT_ID = eventService.createEvent({
+  FAKE_EVENT_ID = createEvent(scope, {
     title: 'Fake Event',
     startAt: TOMORROW,
     endAt: TOMORROW,
@@ -481,7 +481,7 @@ describe('NoteService — list row details', () => {
   });
 
   it("gives a note its linked event, in the event's own colour", async () => {
-    const event = new EventService(db).createEvent({
+    const event = createEvent(testScope(db), {
       title: 'Mitchell/Jesse 1:1',
       startAt: TOMORROW,
       endAt: TOMORROW,

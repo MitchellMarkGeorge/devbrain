@@ -82,7 +82,7 @@ export const notes = sqliteTable(
       sql`(${table.linkedEventId} IS NOT NULL) + (${table.linkedTaskId} IS NOT NULL) <= 1`,
     ),
     // an event link always names its instance. A delete that would leave a start behind (the
-    // foreign key nulls only the id) fails, so EventService clears links before deleting an event
+    // foreign key nulls only the id) fails, so deleteEvent clears links before deleting an event
     check(
       'linked_event_original_start',
       sql`(${table.linkedEventId} IS NULL) = (${table.linkedEventOriginalStart} IS NULL)`,

@@ -35,6 +35,7 @@ import viewerFixture from '../integrations/fixtures/linear/viewer.json';
 import { parseDateString, toDateString } from '@common/dates';
 import { indexNoteFiles, isSearchBuilt, rebuildSearch, search, searchCounts } from '../../search';
 import { countMentions, isMentionsBuilt } from '../../mentions';
+import { createEvent, deleteEvent, getEvent, updateEvent, updateOccurrence } from '../../events';
 
 const OPTIONS: WorkspaceOptions = WORKSPACE_OPTIONS;
 
@@ -545,7 +546,7 @@ describe('Workspace — search of a repeating event', () => {
         search(workspace.scope.db, { query, entityType: ['event'] })
           .map(({ entity }) => entity.id)
           .sort();
-      const series = workspace.events.createEvent({
+      const series = createEvent(workspace.scope, {
         title: 'Mitchell / Jesse 1:1',
         startAt: MONDAY,
         endAt: new Date(MONDAY.getTime() + 30 * 60_000),
@@ -555,7 +556,8 @@ describe('Workspace — search of a repeating event', () => {
       expect(found('Jesse')).toEqual([series.id]);
 
       // moved, with the series' text: no result of its own
-      const moved = workspace.events.updateOccurrence(
+      const moved = updateOccurrence(
+        workspace.scope,
         { seriesId: series.id, originalStartAt: week(1) },
         'this',
         {
@@ -567,7 +569,8 @@ describe('Workspace — search of a repeating event', () => {
       expect(found('Jesse')).toEqual([series.id]);
 
       // renamed: a result of its own
-      const review = workspace.events.updateOccurrence(
+      const review = updateOccurrence(
+        workspace.scope,
         { seriesId: series.id, originalStartAt: week(2) },
         'this',
         { title: 'Mitchell / Jesse 1:1 – performance review' },
@@ -577,18 +580,18 @@ describe('Workspace — search of a repeating event', () => {
 
       // the series renamed: every meeting takes the new title, as in Google Calendar, the renamed
       // one too, so none is a result of its own
-      workspace.events.updateEvent(series.id, { title: 'Weekly 1:1' });
-      expect(workspace.events.getById(moved.id).title).toBe('Weekly 1:1');
-      expect(workspace.events.getById(review.id).title).toBe('Weekly 1:1');
+      updateEvent(workspace.scope, series.id, { title: 'Weekly 1:1' });
+      expect(getEvent(workspace.scope.db, moved.id).title).toBe('Weekly 1:1');
+      expect(getEvent(workspace.scope.db, review.id).title).toBe('Weekly 1:1');
       expect(found('Weekly')).toEqual([series.id]);
       expect(found('performance')).toEqual([]);
 
       // a title of its own: a result of its own
-      workspace.events.updateEvent(moved.id, { title: 'Weekly 1:1, moved' });
+      updateEvent(workspace.scope, moved.id, { title: 'Weekly 1:1, moved' });
       expect(found('moved')).toEqual([moved.id]);
 
       // given the series' title again, it leaves search
-      workspace.events.updateEvent(moved.id, { title: 'Weekly 1:1' });
+      updateEvent(workspace.scope, moved.id, { title: 'Weekly 1:1' });
       expect(found('Weekly')).toEqual([series.id]);
 
       // a rebuild agrees
@@ -635,23 +638,23 @@ describe('Workspace — search of events', () => {
     try {
       const startAt = new Date('2026-06-10T10:00:00.000Z');
       const endAt = new Date('2026-06-10T11:00:00.000Z');
-      const event = workspace.events.createEvent({
+      const event = createEvent(workspace.scope, {
         title: 'Standup',
         description: 'daily sync',
         startAt,
         endAt,
       });
-      const other = workspace.events.createEvent({ title: 'Standup two', startAt, endAt });
+      const other = createEvent(workspace.scope, { title: 'Standup two', startAt, endAt });
       expect(searchIds(workspace, 'Standup')).toEqual([event.id, other.id].sort());
       expect(searchIds(workspace, 'daily')).toEqual([event.id]);
 
-      workspace.events.updateEvent(event.id, { title: 'Retro', description: 'monthly' });
+      updateEvent(workspace.scope, event.id, { title: 'Retro', description: 'monthly' });
       expect(searchIds(workspace, 'Retro')).toEqual([event.id]);
       expect(searchIds(workspace, 'monthly')).toEqual([event.id]);
       expect(searchIds(workspace, 'daily')).toEqual([]);
       expect(searchIds(workspace, 'Standup')).toEqual([other.id]);
 
-      workspace.events.deleteEvent(event.id);
+      deleteEvent(workspace.scope, event.id);
       expect(searchIds(workspace, 'Retro')).toEqual([]);
       expect(searchIds(workspace, 'Standup')).toEqual([other.id]);
     } finally {
@@ -1110,7 +1113,7 @@ describe('Workspace — search rebuild', () => {
       });
       const note = await workspace.notes.createNote({ title: 'Apollo plan' });
       await workspace.notes.updateNoteContent(note.id, '# Trajectory\n\n**burn** at noon');
-      const event = workspace.events.createEvent({
+      const event = createEvent(workspace.scope, {
         title: 'Apollo review',
         startAt: new Date('2026-06-10T10:00:00.000Z'),
         endAt: new Date('2026-06-10T11:00:00.000Z'),

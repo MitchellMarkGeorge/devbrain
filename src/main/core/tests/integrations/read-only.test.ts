@@ -8,10 +8,10 @@ import { integrations, externalSources, externalLinks } from '@main/db/schema/in
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { projects as projectsTable } from '@main/db/schema/projects';
 import { eq, or } from 'drizzle-orm';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 import { TaskService } from '../../tasks/service';
 import { ProjectService } from '../../projects/service';
-import { EventService } from '../../events/service';
+import { createEvent, deleteEvent, updateEvent } from '../../events';
 import { ArchiveService } from '../../archive/service';
 import { NoteService } from '../../notes/service';
 import {
@@ -40,7 +40,7 @@ const SYNCED_AT = new Date('2026-10-01T12:00:00Z');
 let db: BetterSQLite3Database;
 let tasks: TaskService;
 let projects: ProjectService;
-let events: EventService;
+let scope: ReturnType<typeof testScope>;
 let archive: ArchiveService;
 let notes: NoteService;
 let workspacePath: string;
@@ -100,7 +100,7 @@ beforeEach(async () => {
   db = createDb();
   tasks = new TaskService(db);
   projects = new ProjectService(db, new TaskService(db));
-  events = new EventService(db);
+  scope = testScope(db);
   archive = new ArchiveService(db);
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-read-only-'));
   notes = new NoteService(db, workspacePath);
@@ -145,7 +145,7 @@ describe('read-only guards — guarded methods', () => {
       other: tasks.createTask({ title: 'Other', dueDate: TOMORROW_DAY }),
       subtask: tasks.createSubtask(parent.id, { title: 'Subtask' }),
       project: projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY }),
-      event: events.createEvent({ title: 'Event', startAt: TOMORROW, endAt: NEXT_WEEK }),
+      event: createEvent(scope, { title: 'Event', startAt: TOMORROW, endAt: NEXT_WEEK }),
     };
   });
 
@@ -230,19 +230,19 @@ describe('read-only guards — guarded methods', () => {
       run: (f) => archive.archiveProject(f.project.id),
     },
     {
-      method: 'EventService.updateEvent',
+      method: 'updateEvent',
       target: (f) => f.event.id,
-      run: (f) => events.updateEvent(f.event.id, { title: 'Edited' }),
+      run: (f) => updateEvent(scope, f.event.id, { title: 'Edited' }),
     },
     {
-      method: 'EventService.updateEvent (dates)',
+      method: 'updateEvent (dates)',
       target: (f) => f.event.id,
-      run: (f) => events.updateEvent(f.event.id, { endAt: new Date(NEXT_WEEK.getTime() + 1) }),
+      run: (f) => updateEvent(scope, f.event.id, { endAt: new Date(NEXT_WEEK.getTime() + 1) }),
     },
     {
-      method: 'EventService.deleteEvent',
+      method: 'deleteEvent',
       target: (f) => f.event.id,
-      run: (f) => events.deleteEvent(f.event.id),
+      run: (f) => deleteEvent(scope, f.event.id),
     },
   ];
 
@@ -460,7 +460,7 @@ describe('read-only guards — links on synced rows', () => {
     const task = tasks.createTask({ title: 'Synced', dueDate: TOMORROW_DAY });
     link(task.id);
     const note = await notes.createNote({ title: 'Note' });
-    const event = events.createEvent({ title: 'Event', startAt: TOMORROW, endAt: NEXT_WEEK });
+    const event = createEvent(scope, { title: 'Event', startAt: TOMORROW, endAt: NEXT_WEEK });
 
     expect(tasks.updateLinks(task.id, { linkedNoteId: note.id }).linkedNoteId).toBe(note.id);
     expect(tasks.updateLinks(task.id, { linkedEventId: event.id }).linkedEventId).toBe(event.id);
@@ -474,7 +474,7 @@ describe('read-only guards — links on synced rows', () => {
   });
 
   it('links a note and a task to a synced event', async () => {
-    const event = events.createEvent({ title: 'Event', startAt: TOMORROW, endAt: NEXT_WEEK });
+    const event = createEvent(scope, { title: 'Event', startAt: TOMORROW, endAt: NEXT_WEEK });
     link(event.id);
     const note = await notes.createNote({ title: 'Meeting notes', linkedEventId: event.id });
     expect(note.linkedEventId).toBe(event.id);

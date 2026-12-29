@@ -11,7 +11,7 @@ import { createDb, MIGRATIONS_PATH, testScope } from '../utils';
 import type { Change } from '../../scope';
 import { listRecents, recordView } from '../../recents';
 import { ArchiveService } from '../../archive/service';
-import { EventService } from '../../events/service';
+import { createEvent, deleteEvent, getEvent } from '../../events';
 import { listFavorites, setTaskFavorite } from '../../favorites';
 import { NoteService } from '../../notes/service';
 import { ProjectService } from '../../projects/service';
@@ -37,7 +37,6 @@ let archive: ArchiveService;
 let tasks: TaskService;
 let projects: ProjectService;
 let notesService: NoteService;
-let events: EventService;
 let workspacePath: string;
 
 beforeEach(async () => {
@@ -50,7 +49,6 @@ beforeEach(async () => {
   tasks = new TaskService(db);
   projects = new ProjectService(db, new TaskService(db));
   notesService = new NoteService(db, workspacePath);
-  events = new EventService(db);
 });
 
 afterEach(async () => {
@@ -60,9 +58,9 @@ afterEach(async () => {
 // viewedAt is stamped with Date.now(), so views are spread out for a deterministic order
 const tick = () => new Promise((resolve) => setTimeout(resolve, 2));
 
-function createEvent(title: string) {
+function makeEvent(title: string) {
   const startAt = new Date(TOMORROW);
-  return events.createEvent({
+  return createEvent(scope, {
     title,
     startAt,
     endAt: new Date(startAt.getTime() + 60 * 60 * 1000),
@@ -74,7 +72,7 @@ async function oneOfEach(suffix = '') {
   const task = tasks.createTask({ title: `T${suffix}`, dueDate: TOMORROW_DAY });
   const project = projects.createProject({ title: `P${suffix}`, dueDate: TOMORROW_DAY });
   const note = await notesService.createNote({ title: `N${suffix}` });
-  const event = createEvent(`E${suffix}`);
+  const event = makeEvent(`E${suffix}`);
   return [
     { id: task.id, entityType: 'tasks', title: task.title },
     { id: project.id, entityType: 'projects', title: project.title },
@@ -91,7 +89,7 @@ describe('recents — recordView', () => {
       [task, () => tasks.getByIds([task.id])[0]],
       [project, () => projects.getById(project.id)],
       [note, () => notesService.getByIds([note.id])[0]],
-      [event, () => events.getById(event.id)],
+      [event, () => getEvent(db, event.id)],
     ] as const;
 
     for (const [created, read] of cases) {
@@ -108,7 +106,7 @@ describe('recents — recordView', () => {
   it('leaves updatedAt and favoritedAt as they were', async () => {
     const task = tasks.createTask({ title: 'T', dueDate: TOMORROW_DAY });
     const note = await notesService.createNote({ title: 'N' });
-    const event = createEvent('E');
+    const event = makeEvent('E');
     await tick();
 
     recordView(scope, task.id);
@@ -117,7 +115,7 @@ describe('recents — recordView', () => {
 
     expect(tasks.getById(task.id)).toMatchObject({ updatedAt: task.updatedAt, favoritedAt: null });
     expect(notesService.getById(note.id).updatedAt).toEqual(note.updatedAt);
-    expect(events.getById(event.id).updatedAt).toEqual(event.updatedAt);
+    expect(getEvent(db, event.id).updatedAt).toEqual(event.updatedAt);
     expect(listFavorites(db).items).toEqual([]);
   });
 
@@ -235,12 +233,12 @@ describe('recents — listRecents', () => {
   });
 
   it('leaves out events whose provider item was removed, and deleted ones', () => {
-    const kept = createEvent('Kept');
-    const removed = createEvent('Removed');
-    const deleted = createEvent('Deleted');
+    const kept = makeEvent('Kept');
+    const removed = makeEvent('Removed');
+    const deleted = makeEvent('Deleted');
     for (const event of [kept, removed, deleted]) recordView(scope, event.id);
     link({ eventId: removed.id }, LinkState.REMOVED);
-    events.deleteEvent(deleted.id);
+    deleteEvent(scope, deleted.id);
 
     expect(listRecents(db).items.map((e) => e.entity.id)).toEqual([kept.id]);
     expect(listRecents(db, { entityType: 'events' }).items.map((e) => e.entity.id)).toEqual([
@@ -289,7 +287,7 @@ describe('recents — what an entry carries', () => {
       dueDate: TOMORROW_DAY,
       color: 'blue',
     });
-    const event = events.createEvent({
+    const event = createEvent(scope, {
       title: 'Standup',
       startAt: TOMORROW,
       endAt: new Date(TOMORROW.getTime() + 60 * 60 * 1000),
@@ -333,7 +331,6 @@ describe('recents — what an entry carries', () => {
     const countedTasks = new TaskService(counted);
     const countedProjects = new ProjectService(counted, new TaskService(counted));
     const countedNotes = new NoteService(counted, workspacePath);
-    const countedEvents = new EventService(counted);
 
     // ten of each type, viewed in turn so every page holds all four; the events are series, so
     // their exdates are read too
@@ -342,7 +339,7 @@ describe('recents — what an entry carries', () => {
         countedTasks.createTask({ title: `T${i}`, dueDate: TOMORROW_DAY }).id,
         countedProjects.createProject({ title: `P${i}`, dueDate: TOMORROW_DAY }).id,
         (await countedNotes.createNote({ title: `N${i}` })).id,
-        countedEvents.createEvent({
+        createEvent(countedScope, {
           title: `E${i}`,
           startAt: TOMORROW,
           endAt: new Date(TOMORROW.getTime() + 60 * 60 * 1000),

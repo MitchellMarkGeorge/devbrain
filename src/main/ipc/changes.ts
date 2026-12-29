@@ -4,7 +4,6 @@ import type { WorkspaceId } from '@common/ids';
 import type { AppEventName, AppEvents } from '@common/ipc/app-events';
 import type { AppChange, Change, DevBrain, Workspace } from '@main/core';
 import type { ArchiveChange } from '@main/core/archive/service';
-import type { EventChange } from '@main/core/events/service';
 import type { FavoriteChange } from '@main/core/favorites';
 import type { TaskLinkChange } from '@main/core/integrations/detach';
 import type { IntegrationChange } from '@main/core/integrations/service';
@@ -181,7 +180,6 @@ export class ChangeTracker {
         this.recordChange(...entitiesOfProjectChange(change)),
       ),
       workspace.notes.onChange((change) => this.recordChange(...entitiesOfNoteChange(change))),
-      workspace.events.onChange((change) => this.recordChange(...entitiesOfEventChange(change))),
       // the areas that are functions send their changes on the scope
       workspace.scope.changes.add((change) => this.recordChange(...entitiesOfChange(change))),
       workspace.archive.onChange((change) => this.recordChange(...entitiesOfArchiveChange(change))),
@@ -243,6 +241,15 @@ export function entitiesOfChange(change: Change): ChangedEntity[] {
   switch (change.area) {
     case 'calendar':
       return ['calendar'];
+    case 'event': {
+      if (change.type !== 'links_changed') return ['event'];
+      // the links an event write moved or cleared are the notes' and tasks'; the event rows of the
+      // write come in its other changes
+      const entities: ChangedEntity[] = [];
+      if (change.noteIds.length > 0) entities.push('note');
+      if (change.taskIds.length > 0) entities.push('task');
+      return entities;
+    }
     case 'favorite':
       return [FAVORITE_ENTITIES[change.entityType]];
     case 'mention':
@@ -264,16 +271,6 @@ export function entitiesOfTaskChange(change: TaskChange): ChangedEntity[] {
     return change.note ? ['task', 'project', 'note'] : ['task', 'project'];
   if (change.type !== 'deleted' || change.unlinkedNoteIds.length === 0) return ['task'];
   return ['task', 'note'];
-}
-
-// Links an event write moved or cleared are the notes' and tasks': their services announce them
-// too (Workspace), and the event rows of the write come in its other changes.
-export function entitiesOfEventChange(change: EventChange): ChangedEntity[] {
-  if (change.type !== 'links_changed') return ['event'];
-  const entities: ChangedEntity[] = [];
-  if (change.noteIds.length > 0) entities.push('note');
-  if (change.taskIds.length > 0) entities.push('task');
-  return entities;
 }
 
 export function entitiesOfProjectChange(change: ProjectChange): ChangedEntity[] {

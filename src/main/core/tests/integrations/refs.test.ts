@@ -4,10 +4,16 @@ import { EventId, ExternalSourceId, ProjectId, TaskId } from '@common/ids';
 import { integrations, externalSources, externalLinks } from '@main/db/schema/integrations';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { eq } from 'drizzle-orm';
-import { createDb } from '../utils';
+import { createDb, testScope, noHistory } from '../utils';
 import { TaskService } from '../../tasks/service';
 import { ProjectService } from '../../projects/service';
-import { EventService } from '../../events/service';
+import {
+  createEvent,
+  getEvent,
+  getEventsByIds,
+  listEventsForCalendar,
+  updateEvent,
+} from '../../events';
 import { ArchiveService } from '../../archive/service';
 import {
   AuthType,
@@ -34,7 +40,7 @@ const SYNCED_AT = new Date('2026-10-01T12:00:00Z');
 let db: BetterSQLite3Database;
 let tasks: TaskService;
 let projects: ProjectService;
-let events: EventService;
+let scope: ReturnType<typeof testScope>;
 let sourceId: ExternalSourceId;
 let linkCount = 0;
 
@@ -74,7 +80,7 @@ beforeEach(() => {
   db = createDb();
   tasks = new TaskService(db);
   projects = new ProjectService(db, new TaskService(db));
-  events = new EventService(db);
+  scope = testScope(db);
   const integrationId = db
     .insert(integrations)
     .values({
@@ -213,8 +219,8 @@ describe('refs — events', () => {
   const range = [new Date('2026-10-01T00:00:00Z'), new Date('2026-10-31T00:00:00Z')] as const;
 
   it('getById, getByIds and listForCalendar return the ref, with no labels', async () => {
-    const synced = events.createEvent({ title: 'Synced', startAt: start, endAt: end });
-    const local = events.createEvent({ title: 'Local', startAt: start, endAt: end });
+    const synced = createEvent(scope, { title: 'Synced', startAt: start, endAt: end });
+    const local = createEvent(scope, { title: 'Local', startAt: start, endAt: end });
     link(
       { eventId: synced.id },
       {
@@ -233,31 +239,33 @@ describe('refs — events', () => {
       lastSyncedAt: SYNCED_AT,
     };
 
-    expect(events.getById(synced.id).external).toEqual(expectedRef);
-    expect(events.getById(local.id).external).toBeNull();
+    expect(getEvent(db, synced.id).external).toEqual(expectedRef);
+    expect(getEvent(db, local.id).external).toBeNull();
 
-    const fromIds = new Map(events.getByIds([synced.id, local.id]).map((r) => [r.id, r.external]));
+    const fromIds = new Map(
+      getEventsByIds(db, [synced.id, local.id]).map((r) => [r.id, r.external]),
+    );
     expect(fromIds.get(synced.id)).toEqual(expectedRef);
     expect(fromIds.get(local.id)).toBeNull();
 
     const fromRange = new Map(
-      (await events.listForCalendar(...range)).map((r) => [r.id, r.external]),
+      (await listEventsForCalendar(scope, noHistory, ...range)).map((r) => [r.id, r.external]),
     );
     expect(fromRange.get(synced.id)).toEqual(expectedRef);
     expect(fromRange.get(local.id)).toBeNull();
   });
 
   it('listForCalendar leaves out removed events and keeps every other kind', async () => {
-    const removed = events.createEvent({ title: 'Removed', startAt: start, endAt: end });
-    const synced = events.createEvent({ title: 'Synced', startAt: start, endAt: end });
-    const local = events.createEvent({ title: 'Local', startAt: start, endAt: end });
+    const removed = createEvent(scope, { title: 'Removed', startAt: start, endAt: end });
+    const synced = createEvent(scope, { title: 'Synced', startAt: start, endAt: end });
+    const local = createEvent(scope, { title: 'Local', startAt: start, endAt: end });
     link({ eventId: removed.id }, { state: LinkState.REMOVED, removedAt: SYNCED_AT });
     link({ eventId: synced.id });
 
-    const items = await events.listForCalendar(...range);
+    const items = await listEventsForCalendar(scope, noHistory, ...range);
     expect(ids(items)).toEqual(ids([synced, local]));
     // still readable directly, for the notes linked to it
-    expect(events.getById(removed.id).external?.state).toBe(LinkState.REMOVED);
+    expect(getEvent(db, removed.id).external?.state).toBe(LinkState.REMOVED);
   });
 });
 
@@ -455,9 +463,9 @@ describe('refs — mutation results', () => {
   });
 
   it('every event mutation returns external, null for a local event', async () => {
-    const event = events.createEvent({ title: 'Local', startAt: MONDAY, endAt: HOUR_LATER });
+    const event = createEvent(scope, { title: 'Local', startAt: MONDAY, endAt: HOUR_LATER });
     expect(event).toHaveProperty('external', null);
-    expect(events.updateEvent(event.id, { title: 'Renamed' })).toHaveProperty('external', null);
+    expect(updateEvent(scope, event.id, { title: 'Renamed' })).toHaveProperty('external', null);
   });
 
   it('archiving and restoring return external', async () => {

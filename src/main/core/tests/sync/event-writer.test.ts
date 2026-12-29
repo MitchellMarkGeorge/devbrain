@@ -13,13 +13,20 @@ import {
 } from '@main/db/schema/integrations';
 import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events as eventsTable } from '@main/db/schema/events';
-import { createDb, testScope } from '../utils';
+import { createDb, testScope, noHistory } from '../utils';
 import type { OriginalStart } from '@common/types';
 import { instanceOf, resolve } from '../../events/refs';
 import { SyncWriter } from '../../sync/writer';
 import { EventPageItems } from '../../sync/types';
 import { rebuildSearch, search } from '../../search';
-import { EventService } from '../../events/service';
+import {
+  deleteEvent,
+  deleteOccurrence,
+  getEvent,
+  listEventsForCalendar,
+  updateEvent,
+  updateOccurrence,
+} from '../../events';
 import { NoteService } from '../../notes/service';
 import { TaskService } from '../../tasks/service';
 import {
@@ -61,7 +68,7 @@ const RANGE: [Date, Date] = [new Date('2026-01-01T00:00:00Z'), new Date('2027-01
 
 let db: BetterSQLite3Database;
 let writer: SyncWriter;
-let events: EventService;
+let scope: ReturnType<typeof testScope>;
 let notes: NoteService;
 let tasks: TaskService;
 let workspacePath: string;
@@ -161,7 +168,7 @@ function calendarRow(externalId: string) {
 }
 
 async function exdatesOf(externalId: string): Promise<OriginalStart[]> {
-  return events.getById(eventIdOf(externalId)).exdates!;
+  return getEvent(db, eventIdOf(externalId)).exdates!;
 }
 
 function count(
@@ -190,14 +197,14 @@ function syncedEntries() {
 }
 
 async function visibleTitles(): Promise<string[]> {
-  return (await events.listForCalendar(...RANGE)).map((item) => item.title).sort();
+  return (await listEventsForCalendar(scope, noHistory, ...RANGE)).map((item) => item.title).sort();
 }
 
 beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-event-writer-'));
   writer = new SyncWriter(db);
-  events = new EventService(db);
+  scope = testScope(db);
   notes = new NoteService(db, workspacePath);
   tasks = new TaskService(db);
   const integrationId = db
@@ -473,8 +480,8 @@ describe('SyncWriter events — read-only', () => {
     writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
     const id = eventIdOf(item.externalId);
 
-    expect(() => events.updateEvent(id, { title: 'Mine now' })).toThrow(ExternalReadOnlyError);
-    expect(() => events.deleteEvent(id)).toThrow(ExternalReadOnlyError);
+    expect(() => updateEvent(scope, id, { title: 'Mine now' })).toThrow(ExternalReadOnlyError);
+    expect(() => deleteEvent(scope, id)).toThrow(ExternalReadOnlyError);
   });
 });
 
@@ -755,7 +762,7 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
     });
     // the row is kept, hidden, for its note, and is no longer an occurrence the series has
     expect(linkOf(moved.externalId)!.state).toBe(LinkState.REMOVED);
-    expect(events.getById(seriesId).overrideStarts).toEqual([]);
+    expect(getEvent(db, seriesId).overrideStarts).toEqual([]);
     expect(summary.changed).not.toContain('note');
   });
 
@@ -1598,11 +1605,11 @@ describe('SyncWriter events — copies a disconnect kept, connected again', () =
     disconnectAndConnectAgain();
     // made weekly, with one meeting changed and one cancelled
     db.update(calendars).set({ sourceId: null }).where(eq(calendars.id, calendarId)).run();
-    events.updateEvent(id, { recurrenceRule: WEEKLY });
-    events.updateOccurrence({ seriesId: id, originalStartAt: OCCURRENCE_2 }, 'this', {
+    updateEvent(scope, id, { recurrenceRule: WEEKLY });
+    updateOccurrence(scope, { seriesId: id, originalStartAt: OCCURRENCE_2 }, 'this', {
       title: 'Changed by me',
     });
-    events.deleteOccurrence({ seriesId: id, originalStartAt: OCCURRENCE_3 }, 'this');
+    deleteOccurrence(scope, { seriesId: id, originalStartAt: OCCURRENCE_3 }, 'this');
     writer.applyCalendarList(sourceId, [CALENDAR]);
 
     // Google still has the one meeting
@@ -1668,7 +1675,7 @@ describe('SyncWriter events — removal', () => {
     expect(linkOf(item.externalId)).toMatchObject({ state: LinkState.REMOVED });
     expect(linkOf(item.externalId)!.removedAt).not.toBeNull();
     expect(await visibleTitles()).toEqual([]);
-    expect(events.getById(id)).toMatchObject({
+    expect(getEvent(db, id)).toMatchObject({
       title: 'Kickoff',
       external: { state: LinkState.REMOVED },
     });

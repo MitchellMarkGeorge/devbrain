@@ -1,7 +1,7 @@
 import { drizzle, BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import Database from 'better-sqlite3';
 import { ArchiveChange, ArchiveService } from '../archive/service';
-import { EventService } from '../events/service';
+import type { FetchHistory } from '../events';
 import { EventFetcher } from '../events/fetcher';
 import { NoteService } from '../notes/service';
 import { ProjectService } from '../projects/service';
@@ -9,7 +9,6 @@ import { indexMentions, isMentionsBuilt, rebuildMentions, removeMentionItems } f
 import {
   indexCreatedNote,
   indexCreatedTask,
-  indexEvent,
   indexNoteContent,
   indexNoteFiles,
   indexProject,
@@ -73,9 +72,8 @@ export class Workspace {
   readonly notes: NoteService;
   readonly tasks: TaskService;
   readonly projects: ProjectService;
-  readonly events: EventService;
-  // What the areas written as functions work with (calendars, favorites, mentions, recents, search
-  // and time blocks so far): `listCalendars(scope.db)`, `setCalendarVisible(scope, …)`. Their
+  // What the areas written as functions work with (calendars, events, favorites, mentions, recents,
+  // search and time blocks so far): `listCalendars(scope.db)`, `setCalendarVisible(scope, …)`. Their
   // changes come on `scope.changes`.
   readonly scope: WorkspaceScope;
   readonly archive: ArchiveService;
@@ -87,8 +85,9 @@ export class Workspace {
   // syncNow, getStatus and onProgress for the app; trigger for focus and resume. Started by
   // WorkspaceService.open, stopped by close()
   readonly sync: SyncScheduler;
-  // older history of synced calendars, for a calendar read that reaches before what sync keeps
-  private readonly eventFetcher: EventFetcher;
+  // Fetches older history of synced calendars, for a calendar read that reaches before what sync
+  // keeps: what listEventsForCalendar and listMeetings (core/events) are passed
+  readonly fetchHistory: FetchHistory;
   // for close, which waits for a token refresh in flight
   private readonly credentials: CredentialStore;
   /**
@@ -108,11 +107,6 @@ export class Workspace {
     const taskDefaults = options.taskDefaults ?? (() => FALLBACK_TASK_DEFAULTS);
     this.tasks = new TaskService(db, () => taskDefaults().subtaskInheritanceRules);
     this.projects = new ProjectService(db, this.tasks);
-    // a read of a range before what synced calendars mirror fetches it first; eventFetcher is
-    // built with the integration services below, before any read can run
-    this.events = new EventService(db, (from, calendarIds) =>
-      this.eventFetcher.fetchHistory(from, calendarIds),
-    );
     const scopeLogger = options.logger ?? consoleLogger;
     this.scope = {
       app: options.app,
@@ -163,13 +157,6 @@ export class Workspace {
         indexNoteContent(this.scope.db, change.note, change.content);
       }
     });
-    this.events.onChange((change) => {
-      // SyncWriter indexed a fetch's events as it saved them; a note's or task's event link is in
-      // neither index
-      if (change.type === 'events_fetched' || change.type === 'links_changed') return;
-      if (change.type === 'deleted') removeFromIndex(this.scope.db, change.eventIds);
-      else indexEvent(this.scope.db, change.event);
-    });
     // archived rows leave search and restored ones come back, in the archive's transaction
     this.archive.onChange((change) => this.onArchiveChange(change));
 
@@ -194,12 +181,6 @@ export class Workspace {
       else if (change.content !== undefined)
         indexMentions(this.scope, change.note.id, change.content);
     });
-    this.events.onChange((change) => {
-      // a fetch writes synced events, whose descriptions are Google's; a moved link changes no text
-      if (change.type === 'events_fetched' || change.type === 'links_changed') return;
-      if (change.type === 'deleted') removeMentionItems(this.scope, change.eventIds);
-      else indexMentions(this.scope, change.event.id, change.event.description);
-    });
     this.archive.onChange((change) => {
       if (change.type !== 'emptied') return;
       removeMentionItems(this.scope, [...change.taskIds, ...change.projectIds, ...change.noteIds]);
@@ -222,13 +203,14 @@ export class Workspace {
     const { logger } = options;
     const syncState = new SyncStateManager(db, { logger });
     const writer = new SyncWriter(db);
-    this.eventFetcher = new EventFetcher({
+    const eventFetcher = new EventFetcher({
       db,
       integrations,
       writer,
       signal: this.closing.signal,
       logger,
     });
+    this.fetchHistory = (from, calendarIds) => eventFetcher.fetchHistory(from, calendarIds);
     const engine = new SyncEngine(db, { integrations, syncState, writer, logger });
     // a reattach writes through SyncWriter, which indexes it, and a detach changes no indexed field;
     // edits to a detached task go through TaskService like any other

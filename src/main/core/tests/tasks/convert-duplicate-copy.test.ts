@@ -23,7 +23,7 @@ import { ProjectChange, ProjectService } from '../../projects/service';
 import { NoteChange, NoteService } from '../../notes/service';
 import { ArchiveService } from '../../archive/service';
 import { setTaskFavorite } from '../../favorites';
-import { EventService } from '../../events/service';
+import { createEvent } from '../../events';
 import { AlreadyArchivedError, ExternalReadOnlyError, NotFoundError } from '../../shared/errors';
 import { readNoteFile } from '../../local/notes';
 import { toDateString } from '@common/dates';
@@ -100,7 +100,7 @@ afterEach(async () => {
 describe('TaskService.convertToProject', () => {
   it('makes a project from the task, moves its subtasks and note, and archives it', async () => {
     const home = projects.createProject({ title: 'Home', color: '#ff0000' });
-    const event = new EventService(db).createEvent({
+    const event = createEvent(scope, {
       title: 'Kickoff',
       startAt: START,
       endAt: DUE,
@@ -351,7 +351,7 @@ describe('TaskService.duplicateTask', () => {
 describe('NoteService.duplicateNote', () => {
   it('copies the row and the file, keeping the project but not the event link', async () => {
     const project = projects.createProject({ title: 'Project' });
-    const event = new EventService(db).createEvent({
+    const event = createEvent(scope, {
       title: 'Standup',
       startAt: START,
       endAt: DUE,

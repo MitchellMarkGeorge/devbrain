@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { TaskService } from '../../tasks/service';
-import { EventService } from '../../events/service';
+import { createEvent, deleteOccurrence, updateOccurrence } from '../../events';
 import { InvalidInputError } from '../../shared/errors';
 import type { TaskFilterOptions } from '../../tasks/types';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 
 // A task linked to one instance of an event (an EventRef: the event and the instance's original
 // start), stored in normal form; see docs/calendar/occurrence-links.md.
@@ -16,16 +16,16 @@ const week = (n: number) => new Date(START.getTime() + n * 7 * DAY);
 
 let db: BetterSQLite3Database;
 let tasks: TaskService;
-let events: EventService;
+let scope: ReturnType<typeof testScope>;
 
 beforeEach(() => {
   db = createDb();
   tasks = new TaskService(db);
-  events = new EventService(db);
+  scope = testScope(db);
 });
 
 function weekly() {
-  return events.createEvent({
+  return createEvent(scope, {
     title: '1:1',
     startAt: START,
     endAt: new Date(START.getTime() + HOUR / 2),
@@ -51,7 +51,7 @@ describe('TaskService — meeting links', () => {
 
   it('stores an override by its series and original start', () => {
     const series = weekly();
-    const row = events.updateOccurrence({ seriesId: series.id, originalStartAt: week(1) }, 'this', {
+    const row = updateOccurrence(scope, { seriesId: series.id, originalStartAt: week(1) }, 'this', {
       title: 'Moved',
     });
     expect(tasks.createTask({ title: 'T', linkedEventId: row.id })).toMatchObject({
@@ -62,7 +62,7 @@ describe('TaskService — meeting links', () => {
 
   it('refuses a series without a start, a start that is no occurrence, and a cancelled one', () => {
     const series = weekly();
-    events.deleteOccurrence({ seriesId: series.id, originalStartAt: week(3) }, 'this');
+    deleteOccurrence(scope, { seriesId: series.id, originalStartAt: week(3) }, 'this');
     const refused = [
       { linkedEventId: series.id },
       { linkedEventId: series.id, linkedEventOriginalStart: new Date(week(1).getTime() + DAY) },
@@ -89,7 +89,7 @@ describe('TaskService — meeting links', () => {
 
   it('relinks a task to another occurrence, normalized, or refuses the series alone', () => {
     const series = weekly();
-    const row = events.updateOccurrence({ seriesId: series.id, originalStartAt: week(4) }, 'this', {
+    const row = updateOccurrence(scope, { seriesId: series.id, originalStartAt: week(4) }, 'this', {
       title: 'Moved',
     });
     const task = tasks.createTask({ title: 'T' });
@@ -158,7 +158,7 @@ describe('TaskService — meeting links', () => {
 
   it('lists the tasks of an occurrence, or of every occurrence of a series', () => {
     const series = weekly();
-    const row = events.updateOccurrence({ seriesId: series.id, originalStartAt: week(3) }, 'this', {
+    const row = updateOccurrence(scope, { seriesId: series.id, originalStartAt: week(3) }, 'this', {
       title: 'Moved',
     });
     const jun9 = tasks.createTask({

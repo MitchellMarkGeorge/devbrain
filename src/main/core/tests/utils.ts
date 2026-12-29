@@ -6,6 +6,7 @@ import fsPromises from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { vi } from 'vitest';
+import type { FetchHistory } from '../events';
 import type { WorkspaceOptions } from '../workspace/types';
 import type { AppChange, AppScope, Change, WorkspaceScope } from '../scope';
 import { openSettingsFile } from '../settings';
@@ -53,6 +54,9 @@ export function testScope(
     logger: consoleLogger,
   };
 }
+
+// the history fetch of a calendar read that has no provider to ask, for tests of the database alone
+export const noHistory: FetchHistory = async () => [];
 
 export function createDb(): BetterSQLite3Database {
   const sqlite = new Database(':memory:');

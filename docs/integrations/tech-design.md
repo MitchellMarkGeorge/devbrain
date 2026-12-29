@@ -385,9 +385,9 @@ Changes to `events`:
 | `kind`                        | `default`, `focus_time` or `out_of_office`; drawn differently                                                           |
 | `color`                       | Now an override: null means the calendar's colour                                                                       |
 
-New table `event_exceptions` (`seriesId`, `originalStartAt`): the cancelled occurrences of a series. With the original starts of its overrides, they are what the series no longer has, which `EventService` reads as `exdates`; the calendar view writes them as `EXDATE` lines in FullCalendar's `rrule` ([adapter spec](../calendar/fullcalendar-adapter.md)). New table `external_event_exceptions`: cancelled occurrences of a synced series that has not arrived yet, moved to `event_exceptions` when it does.
+New table `event_exceptions` (`seriesId`, `originalStartAt`): the cancelled occurrences of a series. With the original starts of its overrides, they are what the series no longer has, which the events area reads as `exdates`; the calendar view writes them as `EXDATE` lines in FullCalendar's `rrule` ([adapter spec](../calendar/fullcalendar-adapter.md)). New table `external_event_exceptions`: cancelled occurrences of a synced series that has not arrived yet, moved to `event_exceptions` when it does.
 
-`EventService.listForCalendar(start, end)` returns every event of the visible calendars in a range, unpaginated, with `external` and `exdates`: what the calendar view hands FullCalendar. The calendars area (`listCalendars`, `setCalendarVisible`) lists calendars and shows or hides them.
+`listEventsForCalendar` (`core/events`; `events.listForCalendar` over IPC) returns every event of the visible calendars in a range, unpaginated, with `external` and `exdates`: what the calendar view hands FullCalendar. The calendars area (`listCalendars`, `setCalendarVisible`) lists calendars and shows or hides them.
 
 ## External tasks and projects
 

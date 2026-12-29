@@ -9,7 +9,7 @@ import { createTimeBlock } from '../../time-blocks';
 import { ArchiveService } from '../../archive/service';
 import { NoteService } from '../../notes/service';
 import { ProjectService } from '../../projects/service';
-import { EventService } from '../../events/service';
+import { createEvent } from '../../events';
 import {
   type DateString,
   ProjectStatus,
@@ -58,7 +58,7 @@ beforeEach(async () => {
   notesService = new NoteService(db, workspacePath);
 
   const projectService = new ProjectService(db, new TaskService(db));
-  const eventService = new EventService(db);
+  const scope = testScope(db);
 
   FAKE_PROJECT_ID = projectService.createProject({
     title: 'Fake Project',
@@ -66,12 +66,12 @@ beforeEach(async () => {
   }).id;
   FAKE_NOTE_ID = (await notesService.createNote({ title: 'Fake Note' })).id;
   FAKE_OTHER_NOTE_ID = (await notesService.createNote({ title: 'Fake Other Note' })).id;
-  FAKE_EVENT_ID = eventService.createEvent({
+  FAKE_EVENT_ID = createEvent(scope, {
     title: 'Fake Event',
     startAt: TOMORROW,
     endAt: TOMORROW,
   }).id;
-  FAKE_OTHER_EVENT_ID = eventService.createEvent({
+  FAKE_OTHER_EVENT_ID = createEvent(scope, {
     title: 'Fake Other Event',
     startAt: TOMORROW,
     endAt: TOMORROW,
@@ -1072,7 +1072,7 @@ describe('TaskService — list row details', () => {
   });
 
   it("gives a task its linked event, in the event's own colour", () => {
-    const event = new EventService(db).createEvent({
+    const event = createEvent(testScope(db), {
       title: 'Mitchell/Jesse 1:1',
       startAt: TOMORROW,
       endAt: TOMORROW,

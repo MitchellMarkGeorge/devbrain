@@ -3,11 +3,18 @@ import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { EventService } from '../../events/service';
+import {
+  createEvent,
+  deleteEvent,
+  getEvent,
+  listMeetings,
+  updateEvent,
+  updateOccurrence,
+} from '../../events';
 import { NoteService } from '../../notes/service';
 import { TaskService } from '../../tasks/service';
 import { InvalidInputError } from '../../shared/errors';
-import { createDb, testScope } from '../utils';
+import { createDb, testScope, noHistory } from '../utils';
 import { ArchiveService } from '../../archive/service';
 import { listCalendars, setCalendarVisible } from '../../calendars';
 import { parseDateString } from '@common/dates';
@@ -24,14 +31,14 @@ const after = (at: Date, ms: number) => new Date(at.getTime() + ms);
 
 let db: BetterSQLite3Database;
 let workspacePath: string;
-let events: EventService;
+let scope: ReturnType<typeof testScope>;
 let notes: NoteService;
 let tasks: TaskService;
 
 beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-instances-'));
-  events = new EventService(db);
+  scope = testScope(db);
   notes = new NoteService(db, workspacePath);
   tasks = new TaskService(db);
 });
@@ -41,7 +48,7 @@ afterEach(async () => {
 });
 
 function kickoff() {
-  return events.createEvent({
+  return createEvent(scope, {
     title: 'Kickoff',
     startAt: START,
     endAt: after(START, HOUR),
@@ -52,7 +59,7 @@ function kickoff() {
 describe('original starts', () => {
   it('gives a one-off its start, and a series none', () => {
     expect(kickoff().originalStartAt).toEqual(START);
-    const series = events.createEvent({
+    const series = createEvent(scope, {
       title: '1:1',
       startAt: START,
       endAt: START,
@@ -62,7 +69,7 @@ describe('original starts', () => {
   });
 
   it('identifies an all-day one-off by its first day', () => {
-    const event = events.createEvent({
+    const event = createEvent(scope, {
       title: 'Offsite',
       startAt: START,
       endAt: START,
@@ -76,9 +83,9 @@ describe('original starts', () => {
   it('keeps a moved one-off and its links where they were named', async () => {
     const event = kickoff();
     const note = await notes.createNote({ linkedEventId: event.id });
-    events.updateEvent(event.id, { startAt: after(START, DAY), endAt: after(START, DAY + HOUR) });
+    updateEvent(scope, event.id, { startAt: after(START, DAY), endAt: after(START, DAY + HOUR) });
 
-    expect(events.getById(event.id).originalStartAt).toEqual(START);
+    expect(getEvent(db, event.id).originalStartAt).toEqual(START);
     expect(notes.getById(note.id)).toMatchObject({
       linkedEventId: event.id,
       linkedEventOriginalStart: START,
@@ -92,7 +99,7 @@ describe('an event that gains a rule', () => {
     const note = await notes.createNote({ linkedEventId: event.id });
     const task = tasks.createTask({ title: 'Prep', linkedEventId: event.id });
 
-    const series = events.updateEvent(event.id, { recurrenceRule: 'RRULE:FREQ=WEEKLY' });
+    const series = updateEvent(scope, event.id, { recurrenceRule: 'RRULE:FREQ=WEEKLY' });
 
     expect(series.originalStartAt).toBeNull();
     for (const link of [notes.getById(note.id), tasks.getById(task.id)]) {
@@ -105,7 +112,7 @@ describe('an event that gains a rule', () => {
     const note = await notes.createNote({ linkedEventId: event.id });
     const moved = after(START, DAY);
 
-    events.updateEvent(event.id, {
+    updateEvent(scope, event.id, {
       startAt: moved,
       endAt: after(moved, HOUR),
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
@@ -118,22 +125,22 @@ describe('an event that gains a rule', () => {
     const event = kickoff();
     const task = tasks.createTask({ title: 'Prep', linkedEventId: event.id });
     // made on a Tuesday, repeating on Mondays: the first occurrence is the Monday after
-    events.updateEvent(event.id, { recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO' });
+    updateEvent(scope, event.id, { recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO' });
     expect(tasks.getById(task.id).linkedEventOriginalStart).toEqual(after(START, 6 * DAY));
   });
 
   it('refuses a rule on an override', () => {
-    const series = events.createEvent({
+    const series = createEvent(scope, {
       title: '1:1',
       startAt: START,
       endAt: after(START, HOUR),
       timeZone: 'UTC',
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
-    const row = events.updateOccurrence({ seriesId: series.id, originalStartAt: START }, 'this', {
+    const row = updateOccurrence(scope, { seriesId: series.id, originalStartAt: START }, 'this', {
       title: 'Moved',
     });
-    expect(() => events.updateEvent(row.id, { recurrenceRule: 'RRULE:FREQ=DAILY' })).toThrow(
+    expect(() => updateEvent(scope, row.id, { recurrenceRule: 'RRULE:FREQ=DAILY' })).toThrow(
       InvalidInputError,
     );
   });
@@ -141,7 +148,7 @@ describe('an event that gains a rule', () => {
 
 describe('an event that loses its rule', () => {
   it('becomes a one-off named by its start, and keeps the links to its first occurrence', async () => {
-    const series = events.createEvent({
+    const series = createEvent(scope, {
       title: '1:1',
       startAt: START,
       endAt: after(START, HOUR),
@@ -153,7 +160,7 @@ describe('an event that loses its rule', () => {
       linkedEventOriginalStart: START,
     });
 
-    const event = events.updateEvent(series.id, { recurrenceRule: null });
+    const event = updateEvent(scope, series.id, { recurrenceRule: null });
 
     expect(event.originalStartAt).toEqual(START);
     expect(notes.getById(note.id)).toMatchObject({
@@ -165,7 +172,7 @@ describe('an event that loses its rule', () => {
 
 describe('deleting an event', () => {
   it('clears the links to any of its instances', async () => {
-    const series = events.createEvent({
+    const series = createEvent(scope, {
       title: '1:1',
       startAt: START,
       endAt: after(START, HOUR),
@@ -179,8 +186,8 @@ describe('deleting an event', () => {
     const event = kickoff();
     const task = tasks.createTask({ title: 'Prep', linkedEventId: event.id });
 
-    events.deleteEvent(series.id);
-    events.deleteEvent(event.id);
+    deleteEvent(scope, series.id);
+    deleteEvent(scope, event.id);
 
     expect(notes.getById(note.id)).toMatchObject({
       linkedEventId: null,
@@ -197,29 +204,30 @@ describe('listMeetings', () => {
   const week = (n: number) => after(START, n * 7 * DAY);
   // listed a week after the first Tuesday: that one to the fifth after it
   const NOW = week(1);
-  beforeEach(() => {
-    events = new EventService(db, undefined, () => NOW);
-  });
 
   // a weekly 1:1 with its second meeting moved a day and renamed, and a one-off
   function setUp() {
-    const series = events.createEvent({
+    const series = createEvent(scope, {
       title: '1:1',
       startAt: START,
       endAt: after(START, HOUR),
       timeZone: 'UTC',
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
-    const moved = events.updateOccurrence(
+    const moved = updateOccurrence(
+      scope,
       { seriesId: series.id, originalStartAt: week(1) },
       'this',
       { title: '1:1, review', startAt: after(week(1), DAY), endAt: after(week(1), DAY + HOUR) },
     );
     return { series, moved, oneOff: kickoff() };
   }
-  const listed = async (...args: Parameters<EventService['listMeetings']>) =>
+  const listed = async (exclude?: Parameters<typeof listMeetings>[2]) =>
     Object.fromEntries(
-      (await events.listMeetings(...args)).map(({ event, meetings }) => [event.id, meetings]),
+      (await listMeetings(scope, noHistory, exclude, NOW)).map(({ event, meetings }) => [
+        event.id,
+        meetings,
+      ]),
     );
 
   it('lists each event of the last week and the next four with its meetings, an override as its own', async () => {
@@ -250,6 +258,6 @@ describe('listMeetings', () => {
   it('leaves out the events of a hidden calendar', async () => {
     setUp();
     setCalendarVisible(testScope(db), listCalendars(db)[0].id, false);
-    expect(await events.listMeetings()).toEqual([]);
+    expect(await listed()).toEqual({});
   });
 });

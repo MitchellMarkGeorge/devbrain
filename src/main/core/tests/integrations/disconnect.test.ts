@@ -11,7 +11,7 @@ import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { projects as projectsTable } from '@main/db/schema/projects';
 import { events as eventsTable } from '@main/db/schema/events';
 import { calendars as calendarsTable } from '@main/db/schema/calendars';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import {
   createFakeCalendarProvider,
@@ -49,7 +49,7 @@ import {
 import { ExternalEvent, ExternalProject, ExternalTask } from '../../integrations/types';
 import { TaskService } from '../../tasks/service';
 import { ProjectService } from '../../projects/service';
-import { EventService } from '../../events/service';
+import { createEvent, getEvent, updateEvent } from '../../events';
 import { NoteService } from '../../notes/service';
 import {
   IntegrationAccountMismatchError,
@@ -83,7 +83,7 @@ let engine: SyncEngine;
 let detach: DetachService;
 let tasks: TaskService;
 let projects: ProjectService;
-let events: EventService;
+let scope: ReturnType<typeof testScope>;
 let notes: NoteService;
 let itemCount = 0;
 
@@ -291,7 +291,7 @@ beforeEach(async () => {
   detach = new DetachService(db, new TaskReconciler({ db, integrations: service, writer, logger }));
   tasks = new TaskService(db);
   projects = new ProjectService(db, new TaskService(db));
-  events = new EventService(db);
+  scope = testScope(db);
   notes = new NoteService(db, workspacePath);
 });
 
@@ -415,7 +415,7 @@ describe('IntegrationService — disconnect, removing synced items', () => {
     await syncTasks(sourceId, [parent, child, withEvent, withNote]);
     expect(taskRow(taskIdOf(child))!.parentTaskId).toBe(taskIdOf(parent));
     await notes.createNote({ title: 'Child notes', linkedTaskId: taskIdOf(child) });
-    const meeting = events.createEvent({
+    const meeting = createEvent(scope, {
       title: 'Planning',
       startAt: TOMORROW,
       endAt: new Date(TOMORROW.getTime() + 3600_000),
@@ -512,11 +512,11 @@ describe('IntegrationService — disconnect, removing synced items', () => {
     expect(result.changed).toEqual(expect.arrayContaining(['event', 'calendar']));
     expect(eventRow(plainId)).toBeUndefined();
     expect(indexed()).not.toContain(plainId);
-    expect(events.getById(notedId).external).toMatchObject({
+    expect(getEvent(db, notedId).external).toMatchObject({
       provider: ProviderId.GOOGLE_CALENDAR,
       state: LinkState.DETACHED,
     });
-    const edited = events.updateEvent(notedId, { title: 'Mine' });
+    const edited = updateEvent(scope, notedId, { title: 'Mine' });
     expect(edited.title).toBe('Mine');
 
     // the calendar holding them is local now; the unselected one, which held nothing, is gone
@@ -598,7 +598,7 @@ describe('IntegrationService — disconnect, removing synced items, a kept serie
       linkedEventId: seriesId,
       linkedEventOriginalStart: new Date('2026-11-03T10:00:00Z'),
     });
-    const before = events.getById(seriesId).exdates;
+    const before = getEvent(db, seriesId).exdates;
 
     expect(service.previewDisconnect(id)).toMatchObject({
       deleted: { events: 0 },
@@ -608,7 +608,7 @@ describe('IntegrationService — disconnect, removing synced items, a kept serie
 
     // without the row, the meeting would be back on the 27th at its original time
     expect(eventRow(movedId)).toMatchObject({ seriesId });
-    expect(events.getById(seriesId).exdates).toEqual(before);
+    expect(getEvent(db, seriesId).exdates).toEqual(before);
   });
 });
 

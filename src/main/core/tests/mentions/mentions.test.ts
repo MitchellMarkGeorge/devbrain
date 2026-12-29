@@ -29,6 +29,7 @@ import {
   rebuildMentions,
   type MentionChange,
 } from '../../mentions';
+import { createEvent, updateEvent } from '../../events';
 
 let tmpDir: string;
 let workspace: Workspace;
@@ -89,7 +90,7 @@ describe('mentions', () => {
       title: 'Auth',
       description: `See ${link('note', target.id)}`,
     });
-    const event = workspace.events.createEvent({
+    const event = createEvent(workspace.scope, {
       title: 'Review',
       startAt: new Date(Date.now() + 3_600_000),
       endAt: new Date(Date.now() + 7_200_000),
@@ -142,7 +143,7 @@ describe('mentions', () => {
 
   it("indexes an event's description, and shows the event as its row does", () => {
     const target = workspace.tasks.createTask({ title: 'PKCE' });
-    const event = workspace.events.createEvent({
+    const event = createEvent(workspace.scope, {
       title: 'Review',
       startAt: new Date('2026-06-22T13:00:00Z'),
       endAt: new Date('2026-06-22T14:00:00Z'),
@@ -162,7 +163,7 @@ describe('mentions', () => {
       }),
     ]);
 
-    workspace.events.updateEvent(event.id, { description: 'Nothing to see' });
+    updateEvent(workspace.scope, event.id, { description: 'Nothing to see' });
     expect(listMentions(workspace.scope.db, target.id)).toEqual([]);
   });
 
