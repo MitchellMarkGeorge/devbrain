@@ -15,6 +15,7 @@ import {
 } from '@renderer/components';
 import { SheetBodySkeleton } from './SheetBodySkeleton';
 import { ipc, trpc } from '@renderer/ipc';
+import { usePageCall } from '@renderer/shared/hooks/use-page-call';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
@@ -221,7 +222,10 @@ export function ScheduledTimeSheet({ blockId, sheet }: ScheduledTimeSheetProps) 
 function SheetTitle({ task }: { task: Task }) {
   const [title, setTitle] = useState(task.title);
   const showError = useMutationErrorToast("Couldn't rename the task");
-  const rename = useMutation(trpc.tasks.update.mutationOptions({ onError: (e) => showError(e) }));
+  const pageCall = usePageCall();
+  const rename = useMutation(
+    trpc.tasks.update.mutationOptions({ trpc: pageCall, onError: (e) => showError(e) }),
+  );
   // a synced task's title is its provider's; one in the trash is read-only until it is restored
   if (isSynced(task) || task.archivedAt !== null) {
     return <SheetItemTitle>{task.title}</SheetItemTitle>;

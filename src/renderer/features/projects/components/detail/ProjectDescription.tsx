@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { Project } from '@common/types';
 import { ipc, trpc } from '@renderer/ipc';
+import { usePageCall } from '@renderer/shared/hooks/use-page-call';
 import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import { writeSaveToCache, useEditorAutosave } from '@renderer/shared/hooks/use-autosave';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
@@ -28,6 +29,7 @@ export function ProjectDescription({
   fill?: boolean;
 }) {
   const showError = useMutationErrorToast();
+  const pageCall = usePageCall();
   const createTask = useCreateTask();
   const readOnly = isSynced(project) || project.archivedAt !== null;
   const queryClient = useQueryClient();
@@ -41,7 +43,7 @@ export function ProjectDescription({
         description,
       }));
       ipc.projects.update
-        .mutate({ id: project.id, description })
+        .mutate({ id: project.id, description }, pageCall)
         .catch((error: unknown) => showError(error, "Couldn't save the description"));
     },
   );

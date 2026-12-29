@@ -9,8 +9,8 @@ import { useSwitchingWorkspace } from '@renderer/app/hooks/use-switching-workspa
 /**
  * Saves the latest value `delay` ms after the last change, and at once when the component
  * unmounts (leaving the page), when the window loses focus, and when a switch to another workspace
- * starts (the page stays mounted under the splash, and a save after the switch would go to the
- * workspace opened next). `save` may change between renders; the latest is used.
+ * starts (the page stays mounted under the splash while its workspace closes). By then the URL can
+ * name another workspace, so `save` passes `usePageCall()` to its call. `save` may change between renders; the latest is used.
  */
 export function useAutosave<T>(save: (value: T) => void, delay = 500) {
   const latest = useRef(save);

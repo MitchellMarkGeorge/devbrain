@@ -3,6 +3,7 @@ import type { IpcMainInvokeEvent } from 'electron';
 import type { WorkspaceId } from '@common/ids';
 import type { Task } from '@common/types';
 import type { DevBrain } from '@main/core';
+import { listTasks } from '@main/core/tasks';
 import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
 import { invokeHandler, resetElectronMock } from '../__mocks__/electron';
@@ -31,8 +32,7 @@ afterEach(async () => {
 const createTask = (title: string, workspaceId: WorkspaceId | null) =>
   call<Task>('tasks.create', { title }, 'mutation', workspaceId);
 const refused = { ok: false, error: { data: { code: 'workspace_not_open' } }, changed: [] };
-const titles = () =>
-  devBrain.currentWorkspace!.tasks.listTasks().items.map((task: { title: string }) => task.title);
+const titles = () => listTasks(devBrain.currentWorkspace!.scope.db).items.map((task) => task.title);
 
 describe('a call on a workspace', () => {
   it('runs against the open workspace it names', async () => {

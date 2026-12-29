@@ -12,6 +12,7 @@ import {
   PageContent,
 } from '@renderer/components';
 import { ipc, trpc } from '@renderer/ipc';
+import { usePageCall } from '@renderer/shared/hooks/use-page-call';
 import { NotFoundPage } from '@renderer/shared/components/NotFoundPage';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { goBack } from '@renderer/shared/lib/go-back';
@@ -106,6 +107,7 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
   const synced = isSynced(task);
   // opened from Trash: shown as it is, read-only, until it's restored
   const trashed = task.archivedAt !== null;
+  const pageCall = usePageCall();
 
   const parentQuery = useQuery({
     ...trpc.tasks.get.queryOptions({ id: task.parentTaskId! }),
@@ -123,7 +125,7 @@ function TaskPageContent({ task }: { task: TaskListItem }) {
       return;
     }
     ipc.tasks.update
-      .mutate({ id: task.id, title })
+      .mutate({ id: task.id, title }, pageCall)
       .catch((error: unknown) => showError(error, "Couldn't rename the task"));
   }
 

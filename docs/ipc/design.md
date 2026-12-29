@@ -88,19 +88,21 @@ Every call's envelope names the workspace it is for (`IpcRequest.workspaceId`), 
 as an input, and main runs a route on a workspace's data **against that workspace or not at all**.
 
 - **The link adds it**, read as the call is made from a function it is given (`IpcLinkOptions`), so
-  `src/renderer/ipc` knows nothing of the router. `main.tsx` gives it the router's answer
-  (`nameWorkspaceOfCalls`, `workspaceOfCalls`): the workspace whose page is shown, and during a
-  switch the old one's until the next one's loaders run ([routing.md](../renderer/routing.md)). It
-  is the page's workspace, never the one main last said is open: when another window opens a
-  workspace, this page's calls still name the page's own and are refused.
+  `src/renderer/ipc` knows nothing of the router. `main.tsx` gives it the id in the URL
+  (`nameWorkspaceOfCalls`, `workspaceOfCalls`), never the workspace main last said is open.
+- **A save made as its page goes names its own**: by then the URL names the next page's workspace.
+  It passes the page's in the call's options (`usePageCall`, over the link's `forWorkspace`), which
+  the link uses instead ([routing.md](../renderer/routing.md)).
 - **A page outside any workspace** (onboarding, Create workspace) names none.
 - **Main looks it up** among the open ones (`WorkspaceService.getOpen`) and fails with
   `workspace_not_open` when the call names none or one that isn't open. A call never opens a
   workspace: only `workspaces.open` does.
 
-What it can't tell: work of several calls that goes on after its page has gone names the page shown
-by then for its later calls. Those carry ids of the old workspace's rows, which the new one doesn't
-have, and fail with `not_found`.
+What it can't tell is a call the old page makes once the URL has moved, other than those saves. Until
+the next workspace opens it is refused. After that, while the page is still mounted under the splash
+(or when work of several calls outlives its page), it runs against the next one: a read fetches that
+workspace's rows, and a write to an item fails with `not_found`, as the id isn't there. A create
+would land in it, but nothing on a hidden page can be clicked to make one.
 
 ### The envelope and errors
 
@@ -425,12 +427,10 @@ The renderer starts a switch by navigating to a page of the other workspace; its
    refetch only queries outside a workspace: core lets go of the old workspace before its sync
    runs settle, and their last `db.changes`, `sources.changed` and `integrations.changed` would
    otherwise refetch the hidden old page's queries and fail with `workspace_not_open`.
-4. Calls name the old workspace until the new one's loaders run, then the new one. So the old page's
-   last saves, sent as the switch starts, reach the old workspace, which closes after them, and
-   anything the page sends once it has closed is refused rather than run against the new one.
-   Before the loaders run, `openWorkspaceOf` drops what the old page read meanwhile (the
-   invalidator's `dropWorkspaceData`): queries are cached by route, not by workspace, so the new
-   page would otherwise share a refused read still on its way, and show its error.
+4. Calls name the new workspace from the start of the switch, so they are refused until it is open;
+   the old page's last saves name the old one, and reach it before it closes. A refused read the old
+   page started is dropped with its data (step 3), so the new page, whose queries have the same
+   keys, never shares it.
 5. The mutation's response carries `changed: ['workspace']`, which only refetches the workspace
    list. Creating, renaming or recolouring a workspace (`workspaces.update`), or adding one from a
    folder (`workspaces.importFolder`, see

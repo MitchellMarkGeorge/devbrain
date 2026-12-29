@@ -596,9 +596,8 @@ Each step leaves the app working and changes no behaviour, but the last two.
    `openWorkspace` in place of the three classes, with the lookup moving onto `app.open`, and
    `DevBrain.currentWorkspace` going with them: what still reads it is `workspaces.current`, the
    initial load context, the change tracker and `runtime` (the menu, the window's last page, the
-   sync on focus and wake).
-   It starts from a `Workspace` of three parts: the SQLite connection,
-   `scope` and `sync`. Beside them it has opening and migrating the file (static), `startIndexes` and
+   sync on focus and wake). It starts from a `Workspace` of three parts: the SQLite connection, `scope`
+   and `sync`. Beside them it has opening and migrating the file (static), `startIndexes` and
    `close`, and one listener: a calendar chosen or dropped asks `sync` for a run of its source, as the
    scheduler is not on the scope a command takes.
 6. **The notes reconciler**, once what the file holds is decided.

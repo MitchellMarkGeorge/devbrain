@@ -59,13 +59,14 @@ to open it when it isn't open.
 | `RootLayout`, `useSwitchingWorkspace` | `src/renderer/app/Root.tsx`, `use-switching-workspace.ts` | Toasts, dialogs and the page; dialogs dropped as a switch starts                |
 | `initialRoute`, `saveLastPageOnClose` | `src/main/runtime/last-page.ts`                           | The window's first route; the last page of each workspace, saved as it closes   |
 
-**Which workspace a call is for** is the router's to say: the link puts `workspaceOfCalls`'s answer
-on every call ([ipc/design.md](../ipc/design.md#the-workspace-a-call-is-for)). It is the workspace
-of the page shown (`resolvedLocation`), and during a switch the next one from the moment its loaders
-run: `openWorkspaceOf` notes the workspace in the router's context (`entered`) as it ends, unless the
-navigation was superseded. Neither the URL nor `workspaces.current` would do alone: the URL moves as
-the switch starts, before the old page's editors send their last saves, and `workspaces.current`
-says Home while Work's page is still mounted under the splash, or when another window opened it.
+**Which workspace a call is for** is the URL's to say: the link puts the id in it on every call
+(`workspaceOfCalls`; [ipc/design.md](../ipc/design.md#the-workspace-a-call-is-for)). The URL moves
+as a navigation starts, before the old page goes, so a save made as its page goes would name the
+workspace being switched to, or none on the way to Create workspace, and be refused. Such a save
+names its page's own workspace instead, kept from when the page mounted: `usePageCall`
+(`src/renderer/shared/hooks`), passed as the call's options. The editors' autosaves and the titles
+saved on blur (the browser blurs one as the splash hides its page) use it; a new save made on blur,
+on unmount or as a switch starts must too. `tests/routing/leaving-saves.test.ts` covers them.
 
 There is no state of the renderer's own about which workspace is open: it is `workspaces.current`
 in React Query's cache, seeded from the initial load context, set by an open's answer, and marked
@@ -116,8 +117,8 @@ From Work's tasks page, the menu picks Home:
    by React, and is never drawn again; its queries don't refetch, as the query invalidator removes
    their data (`removeQueries`) rather than marking it stale. Main sends `workspace.changed` three
    times before answering (`{work, home}`, `{null, home}`, `{home, null}`), and the answer, Home's
-   `WorkspaceInfo`, is put in `workspaces.current`'s cache. What Work's page read under the splash is
-   dropped, and calls name Home from here on: the next page's loaders fetch from it.
+   `WorkspaceInfo`, is put in `workspaces.current`'s cache. The next page's loaders
+   fetch from Home.
 4. The index route redirects to Home's last page or landing page; that page's loaders prime its
    queries.
 5. The navigation resolves: the splash goes (once shown, it stays until Home's page has loaded,
@@ -146,7 +147,7 @@ while the router loads belong to this window's own open, whose route shows how i
 **Preloads never open a workspace.** With `defaultPreload: 'intent'`, hovering a link runs its
 route's `beforeLoad` and loaders. A preload into a workspace that isn't open throws `PreloadSkipped`
 from `/app/$workspaceId`'s `beforeLoad`, which ends it before any loader of its pages runs: they
-would name a workspace that isn't open, and be refused. Preloads within the open workspace prime its pages as
+would read whichever workspace is open now, as hovering moves no URL. Preloads within the open workspace prime its pages as
 usual. (During a switch nothing can be hovered: the splash is all the window shows.)
 
 **Startup** is the same flow on the first load: the window opens on `#/app/<id>`, nothing is open,

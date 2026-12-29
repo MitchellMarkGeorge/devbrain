@@ -4,6 +4,7 @@ import { toDateString } from '@common/dates';
 import type { DateString, ExternalRef, ProjectStatus } from '@common/types';
 import { toast } from '@renderer/components';
 import { ipc } from '@renderer/ipc';
+import { usePageCall } from '@renderer/shared/hooks/use-page-call';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useMoveToTrash } from '@renderer/shared/hooks/use-move-to-trash';
 import { useUndoStack } from '@renderer/keyboard';
@@ -74,6 +75,7 @@ const UNDOABLE_FIELDS = {
 
 export function useProjectActions(): ProjectActions {
   const showError = useMutationErrorToast();
+  const pageCall = usePageCall();
   const moveToTrash = useMoveToTrash();
   const undoStack = useUndoStack();
   return useMemo(() => {
@@ -127,7 +129,8 @@ export function useProjectActions(): ProjectActions {
         }
         const only = changed.length === 1 ? changed[0] : undefined;
         write(
-          ipc.projects.update.mutate({ id: project.id, ...fields }),
+          // a name is saved as it is left, so perhaps as its page goes
+          ipc.projects.update.mutate({ id: project.id, ...fields }, pageCall),
           "Couldn't save the project",
           only && only !== 'description' ? UNDOABLE_FIELDS[only] : 'Project changed',
           undoable ? () => ipc.projects.update.mutate({ id: project.id, ...before }) : null,
@@ -176,5 +179,5 @@ export function useProjectActions(): ProjectActions {
         return moveToTrash(projects);
       },
     };
-  }, [showError, moveToTrash, undoStack]);
+  }, [showError, moveToTrash, undoStack, pageCall]);
 }

@@ -309,98 +309,62 @@ describe('the workspace a call names', () => {
     await eventually(() => expect(app.text()).toContain('Work tasks.list'));
     await tick();
     expect(new Set(named(main.callsTo('tasks.tree')))).toEqual(new Set([WORK]));
-    // a read the page left behind still starts, hidden, is the only kind refused
-    const left = { [HOME]: WORK, [WORK]: HOME } as Record<string, WorkspaceId>;
-    for (const call of main.calls.filter(wasRefused)) {
-      expect(call.open === null || call.workspaceId === left[call.open]).toBe(true);
-    }
+    expect(main.calls.filter(wasRefused)).toEqual([]);
   });
 
-  it('never shows the next page the error of a read the old one started under the splash', async () => {
+  it('never shows the next page the error of a read the old one started as it closed', async () => {
     const main = main3();
-    const app = await onWorkTasks(main, { splashMinimumMs: 200 });
+    const app = await onWorkTasks(main);
     // what Work's page reads, and Home's will: the cache keys them alike
     const { queryKey, options } = queryClient
       .getQueryCache()
       .getAll()
       .find((query) => JSON.stringify(query.queryKey[0]) === '["tasks","tree"]')!;
+    const releaseClose = main.hold('close');
     const navigation = app.router.navigate({
       to: '/app/$workspaceId/tasks',
       params: { workspaceId: HOME },
     });
-    await eventually(() => expect(main.open).toBe(HOME));
-    await tick();
+    await eventually(() => expect(main.open).toBeNull());
+    // named by the URL, so Home's, which isn't open: refused, and still on its way as Home opens
     const release = main.hold('tasks.tree');
-    queryClient.query({ ...options, queryKey } as never).catch(() => {});
-    await eventually(() => expect(main.callsTo('tasks.tree').at(-1)?.workspaceId).toBe(WORK));
-    // still on its way as Home's loaders run
-    await eventually(() => expect(main.callsTo('tasks.tree').at(-1)?.workspaceId).toBe(HOME));
+    const read = main.callsTo('tasks.tree').length;
+    queryClient.query({ ...options, queryKey, staleTime: 0 } as never).catch(() => {});
+    await eventually(() => expect(main.callsTo('tasks.tree')).toHaveLength(read + 1));
+    expect(wasRefused(main.callsTo('tasks.tree').at(-1)!)).toBe(true);
+    releaseClose();
+    // Home's loaders read for themselves
+    await eventually(() => expect(main.callsTo('tasks.tree').length).toBeGreaterThan(read + 1));
     release();
     await navigation;
     await eventually(() => expect(visibleText(app.container)).toContain('Home tasks.list'));
     expect(visibleText(app.container)).not.toContain("couldn't be loaded");
   });
 
-  it("stays the old page's until the next workspace is open, and never reaches the next one", async () => {
+  it("is the URL's from the start of a switch: refused until that one is open", async () => {
     const main = main3();
     const app = await onWorkTasks(main);
     const releaseOpen = main.hold('open');
-    const releaseClose = main.hold('close');
     const navigation = app.router.navigate({
       to: '/app/$workspaceId/notes',
       params: { workspaceId: HOME },
     });
     await eventually(() => expect(main.events.at(-1)).toEqual({ id: WORK, opening: HOME }));
-    // the URL names Home already, and Work is still open: an editor's last save goes to Work
-    expect(app.router.latestLocation.pathname).toBe(`/app/${HOME}/notes`);
-    expect(await ended(ipc.tasks.create.mutate({ title: 'While Work is open' }))).toBe('ok');
-
-    // Work has closed and Home isn't open yet
+    // Work is still open, and isn't written to by a call that names Home
+    expect(await ended(ipc.tasks.create.mutate({ title: 'Early' }))).toBe('workspace_not_open');
+    expect(named(main.callsTo('tasks.create'))).toEqual([HOME]);
     releaseOpen();
-    await eventually(() => expect(main.open).toBeNull());
-    expect(await ended(ipc.tasks.create.mutate({ title: 'While none is' }))).toBe(
-      'workspace_not_open',
-    );
-    expect(named(main.callsTo('tasks.create'))).toEqual([WORK, WORK]);
-
-    releaseClose();
     await navigation;
     await eventually(() => expect(app.text()).toContain('Home notes.list'));
-    const titles = (id: WorkspaceId) => main.tasksOf(id).tasks.map((task) => task.title);
-    expect(titles(WORK)).toContain('While Work is open');
-    expect(titles(HOME)).toEqual(['Home tasks.list']);
-  });
-
-  it("is still the old page's while the splash holds after the next one opened", async () => {
-    const main = main3();
-    const app = await onWorkTasks(main, { splashMinimumMs: 200 });
-    const navigation = app.router.navigate({
-      to: '/app/$workspaceId/notes',
-      params: { workspaceId: HOME },
-    });
-    await eventually(() => expect(main.open).toBe(HOME));
-    await tick();
-    // Home is open; Work's page is mounted under the splash, and Home's loaders haven't run
-    expect(main.callsTo('notes.list')).toEqual([]);
-    expect(await ended(ipc.tasks.create.mutate({ title: "Work's" }))).toBe('workspace_not_open');
-    expect(named(main.callsTo('tasks.create'))).toEqual([WORK]);
-    await navigation;
-    await eventually(() => expect(app.text()).toContain('Home notes.list'));
-    expect(main.tasksOf(HOME).tasks.map((task) => task.title)).toEqual(['Home tasks.list']);
+    expect(main.tasksOf(WORK).tasks.map((task) => task.title)).toEqual(['Work tasks.list']);
   });
 
   it("is still the page's own when another workspace is opened elsewhere: the call is refused", async () => {
     const main = main3();
     await onWorkTasks(main);
-    // the moment Side is open, before the window has gone to it
-    let made: Promise<unknown> | undefined;
-    window.ipcBridge!.subscribe('workspace.changed', (change) => {
-      if ((change as { id: WorkspaceId | null }).id === SIDE) {
-        made = ended(ipc.tasks.create.mutate({ title: "Work's" }));
-      }
-    });
-    await main.openElsewhere(SIDE);
-    expect(await made).toBe('workspace_not_open');
+    // Side is open in main, and the window hasn't heard yet: once it has, its URL is Side's
+    main.open = SIDE;
+    expect(await ended(ipc.tasks.create.mutate({ title: "Work's" }))).toBe('workspace_not_open');
     expect(named(main.callsTo('tasks.create'))).toEqual([WORK]);
     expect(main.tasksOf(SIDE).tasks.map((task) => task.title)).toEqual(['Side tasks.list']);
   });

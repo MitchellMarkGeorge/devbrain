@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Editor } from '@tiptap/react';
 import type { NoteId } from '@common/ids';
 import { ipc, trpc } from '@renderer/ipc';
+import { usePageCall } from '@renderer/shared/hooks/use-page-call';
 import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import { writeSaveToCache, useEditorAutosave } from '@renderer/shared/hooks/use-autosave';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
@@ -65,6 +66,7 @@ function NoteEditorLoaded({
   editable: boolean;
 }) {
   const showError = useMutationErrorToast();
+  const pageCall = usePageCall();
   const createTask = useCreateTask();
   // a task made from the note's text is linked to the note, in its project (the page has read it)
   const projectId = useQuery(trpc.notes.get.queryOptions({ id: noteId })).data?.projectId;
@@ -72,7 +74,7 @@ function NoteEditorLoaded({
   const { initialValue, editor, onChange } = useEditorAutosave(content, (markdown) => {
     writeSaveToCache(queryClient, noteContentQuery(noteId).queryKey, () => markdown);
     ipc.notes.updateContent
-      .mutate({ id: noteId, content: markdown })
+      .mutate({ id: noteId, content: markdown }, pageCall)
       .catch((error: unknown) => showError(error, "Couldn't save the note"));
   });
   return (
