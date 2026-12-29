@@ -17,12 +17,12 @@ import {
 import { integrations, externalSources, externalLinks } from '@main/db/schema/integrations';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { notes as notesTable } from '@main/db/schema/notes';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 import { TaskChange, TaskService } from '../../tasks/service';
 import { ProjectChange, ProjectService } from '../../projects/service';
 import { NoteChange, NoteService } from '../../notes/service';
 import { ArchiveService } from '../../archive/service';
-import { FavoritesService } from '../../favorites/service';
+import { setTaskFavorite } from '../../favorites';
 import { EventService } from '../../events/service';
 import { AlreadyArchivedError, ExternalReadOnlyError, NotFoundError } from '../../shared/errors';
 import { readNoteFile } from '../../local/notes';
@@ -41,7 +41,7 @@ let tasks: TaskService;
 let projects: ProjectService;
 let notes: NoteService;
 let archive: ArchiveService;
-let favorites: FavoritesService;
+let scope: ReturnType<typeof testScope>;
 let workspacePath: string;
 let sourceId: ExternalSourceId;
 let linkCount = 0;
@@ -72,7 +72,7 @@ beforeEach(async () => {
   tasks = new TaskService(db);
   projects = new ProjectService(db, tasks);
   archive = new ArchiveService(db);
-  favorites = new FavoritesService(db);
+  scope = testScope(db);
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-convert-'));
   notes = new NoteService(db, workspacePath);
   const integrationId = db
@@ -114,7 +114,7 @@ describe('TaskService.convertToProject', () => {
       projectId: home.id,
       linkedEventId: event.id,
     });
-    favorites.favoriteTask(task.id);
+    setTaskFavorite(scope, task.id, true);
     const first = tasks.createSubtask(task.id, { title: 'PKCE' });
     const nested = tasks.createSubtask(first.id, { title: 'Verifier' });
     const second = tasks.createSubtask(task.id, { title: 'Fallback' });
@@ -260,7 +260,7 @@ describe('TaskService.duplicateTask', () => {
       projectId: project.id,
       pullRequestUrl: 'https://github.com/acme/app/pull/1',
     });
-    favorites.favoriteTask(task.id);
+    setTaskFavorite(scope, task.id, true);
     const sub = tasks.createSubtask(task.id, { title: 'Outline' });
     tasks.createSubtask(sub.id, { title: 'Headings' });
     const trashed = tasks.createSubtask(task.id, { title: 'Trashed' });

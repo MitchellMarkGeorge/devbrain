@@ -10,6 +10,7 @@ import {
   TaskPriority,
   TaskStatus,
 } from '@common/types';
+import { setTaskFavorite } from '@main/core/favorites';
 import { wsProcedure } from '../procedures';
 import { t } from '../trpc';
 import { zId, zOneOrMany, zPageFields } from '../zod';
@@ -249,11 +250,7 @@ export const tasksRouter = t.router({
   // the state wanted, not a toggle, so a double click or a stale view can't flip it back
   setFavorite: wsProcedure
     .input(z.object({ id: zId('task'), favorite: z.boolean() }))
-    .mutation(({ ctx, input }) =>
-      input.favorite
-        ? ctx.workspace.favorites.favoriteTask(input.id)
-        : ctx.workspace.favorites.unfavoriteTask(input.id),
-    ),
+    .mutation(({ ctx, input }) => setTaskFavorite(ctx.ws, input.id, input.favorite)),
 
   // Deletes an archived (trashed) task for good, with its subtasks at any depth; an active one
   // fails with not_archived. The response's `taskIds` lists every task removed, for the renderer to
