@@ -12,7 +12,7 @@ import {
   Task,
 } from '@common/types';
 import { ReattachRefusal, ReattachSummary, SyncSkipReason } from '../sync/types';
-import { subtreeOf } from '../tasks/subtree';
+import { subtreeOf } from '../tasks';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import type { Logger } from '../shared/logger';
 import { DetachError, NotFoundError } from '../shared/errors';

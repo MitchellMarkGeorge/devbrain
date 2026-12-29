@@ -8,8 +8,21 @@ import { integrations, externalSources, externalLinks } from '@main/db/schema/in
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { projects as projectsTable } from '@main/db/schema/projects';
 import { eq, or } from 'drizzle-orm';
-import { createDb } from '../utils';
-import { TaskService } from '../../tasks/service';
+import { createDb, testScope } from '../utils';
+import {
+  createSubtask,
+  createTask,
+  demoteTask,
+  getTask,
+  getTasksByIds,
+  listSubtasks,
+  promoteSubtask,
+  updateTask,
+  updateTaskLinks,
+  updateTaskProject,
+  updateTaskStatus,
+  updateTasks,
+} from '../../tasks';
 import { ProjectService } from '../../projects/service';
 import { EventService } from '../../events/service';
 import { ArchiveService } from '../../archive/service';
@@ -38,7 +51,7 @@ const NEXT_WEEK = new Date(Date.now() + 7 * 86_400_000);
 const SYNCED_AT = new Date('2026-10-01T12:00:00Z');
 
 let db: BetterSQLite3Database;
-let tasks: TaskService;
+let scope: ReturnType<typeof testScope>;
 let projects: ProjectService;
 let events: EventService;
 let archive: ArchiveService;
@@ -98,8 +111,8 @@ function insertChild(parentTaskId: TaskId, title: string): TaskId {
 
 beforeEach(async () => {
   db = createDb();
-  tasks = new TaskService(db);
-  projects = new ProjectService(db, new TaskService(db));
+  scope = testScope(db);
+  projects = new ProjectService(scope);
   events = new EventService(db);
   archive = new ArchiveService(db);
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-read-only-'));
@@ -139,11 +152,11 @@ describe('read-only guards — guarded methods', () => {
   let f: Fixture;
 
   beforeEach(async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
+    const parent = createTask(scope, { title: 'Parent', dueDate: TOMORROW_DAY });
     f = {
-      task: tasks.createTask({ title: 'Task', dueDate: TOMORROW_DAY }),
-      other: tasks.createTask({ title: 'Other', dueDate: TOMORROW_DAY }),
-      subtask: tasks.createSubtask(parent.id, { title: 'Subtask' }),
+      task: createTask(scope, { title: 'Task', dueDate: TOMORROW_DAY }),
+      other: createTask(scope, { title: 'Other', dueDate: TOMORROW_DAY }),
+      subtask: createSubtask(scope, parent.id, { title: 'Subtask' }),
       project: projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY }),
       event: events.createEvent({ title: 'Event', startAt: TOMORROW, endAt: NEXT_WEEK }),
     };
@@ -155,49 +168,49 @@ describe('read-only guards — guarded methods', () => {
     run: (f: Fixture) => unknown;
   }[] = [
     {
-      method: 'TaskService.updateTask',
+      method: 'updateTask',
       target: (f) => f.task.id,
-      run: (f) => tasks.updateTask(f.task.id, { title: 'Edited' }),
+      run: (f) => updateTask(scope, f.task.id, { title: 'Edited' }),
     },
     {
-      method: 'TaskService.updateStatus',
+      method: 'updateTaskStatus',
       target: (f) => f.task.id,
-      run: (f) => tasks.updateStatus(f.task.id, TaskStatus.IN_PROGRESS),
+      run: (f) => updateTaskStatus(scope, f.task.id, TaskStatus.IN_PROGRESS),
     },
     {
-      method: 'TaskService.updateProject',
+      method: 'updateTaskProject',
       target: (f) => f.task.id,
-      run: (f) => tasks.updateProject(f.task.id, f.project.id),
+      run: (f) => updateTaskProject(scope, f.task.id, f.project.id),
     },
     {
-      method: 'TaskService.promoteSubtask',
+      method: 'promoteSubtask',
       target: (f) => f.subtask.id,
-      run: (f) => tasks.promoteSubtask(f.subtask.id),
+      run: (f) => promoteSubtask(scope, f.subtask.id),
     },
     {
-      method: 'TaskService.demoteTask (task)',
+      method: 'demoteTask (task)',
       target: (f) => f.task.id,
-      run: (f) => tasks.demoteTask(f.task.id, f.other.id),
+      run: (f) => demoteTask(scope, f.task.id, f.other.id),
     },
     {
-      method: 'TaskService.demoteTask (new parent)',
+      method: 'demoteTask (new parent)',
       target: (f) => f.task.id,
-      run: (f) => tasks.demoteTask(f.other.id, f.task.id),
+      run: (f) => demoteTask(scope, f.other.id, f.task.id),
     },
     {
-      method: 'TaskService.createSubtask (parent)',
+      method: 'createSubtask (parent)',
       target: (f) => f.task.id,
-      run: (f) => tasks.createSubtask(f.task.id, { title: 'Child' }),
+      run: (f) => createSubtask(scope, f.task.id, { title: 'Child' }),
     },
     {
-      method: 'TaskService.updateTask (clearing a field)',
+      method: 'updateTask (clearing a field)',
       target: (f) => f.task.id,
-      run: (f) => tasks.updateTask(f.task.id, { dueDate: null }),
+      run: (f) => updateTask(scope, f.task.id, { dueDate: null }),
     },
     {
-      method: 'TaskService.updateTasks',
+      method: 'updateTasks',
       target: (f) => f.task.id,
-      run: (f) => tasks.updateTasks([f.other.id, f.task.id], { dueDate: null }),
+      run: (f) => updateTasks(scope, [f.other.id, f.task.id], { dueDate: null }),
     },
     {
       method: 'ArchiveService.archiveTask',
@@ -274,22 +287,24 @@ describe('read-only guards — guarded methods', () => {
 
   it('leaves a synced row untouched when a write is rejected', async () => {
     link(f.task.id);
-    expect(() => tasks.updateTask(f.task.id, { title: 'Edited' })).toThrow(ExternalReadOnlyError);
+    expect(() => updateTask(scope, f.task.id, { title: 'Edited' })).toThrow(ExternalReadOnlyError);
     expect(() => archive.archiveTask(f.task.id)).toThrow(ExternalReadOnlyError);
 
-    const task = tasks.getById(f.task.id);
+    const task = getTask(db, f.task.id);
     expect(task.title).toBe('Task');
     expect(task.archivedAt).toBeNull();
   });
 
   it('refuses a whole batch that holds a synced task, changing none of it', async () => {
     link(f.task.id);
-    expect(() => tasks.updateTasks([f.other.id, f.task.id], { dueDate: null })).toThrow(
+    expect(() => updateTasks(scope, [f.other.id, f.task.id], { dueDate: null })).toThrow(
       ExternalReadOnlyError,
     );
     expect(() => archive.archiveTasks([f.other.id, f.task.id])).toThrow(ExternalReadOnlyError);
 
-    expect(tasks.getByIds([f.other.id, f.task.id]).map((t) => [t.dueDate, t.archivedAt])).toEqual([
+    expect(
+      getTasksByIds(db, [f.other.id, f.task.id]).map((t) => [t.dueDate, t.archivedAt]),
+    ).toEqual([
       [TOMORROW_DAY, null],
       [TOMORROW_DAY, null],
     ]);
@@ -320,7 +335,7 @@ describe('restoring a row its provider removed', () => {
   function removedTask(title: string, parentTaskId?: TaskId): TaskId {
     const id = parentTaskId
       ? insertChild(parentTaskId, title)
-      : tasks.createTask({ title, dueDate: TOMORROW_DAY }).id;
+      : createTask(scope, { title, dueDate: TOMORROW_DAY }).id;
     link(id, LinkState.REMOVED);
     db.update(tasksTable).set({ archivedAt: SYNCED_AT }).where(eq(tasksTable.id, id)).run();
     return id;
@@ -338,22 +353,22 @@ describe('restoring a row its provider removed', () => {
       db.select().from(externalLinks).where(eq(externalLinks.taskId, parent)).get()?.removedAt,
     ).toBeNull();
     // the user's own copy now: editable
-    expect(tasks.updateTask(parent, { title: 'Mine now' }).title).toBe('Mine now');
+    expect(updateTask(scope, parent, { title: 'Mine now' }).title).toBe('Mine now');
   });
 
   it('leaves a sub-issue sync trashed before its detached parent in the trash, still removed', () => {
-    const parent = tasks.createTask({ title: 'Detached parent', dueDate: TOMORROW_DAY });
+    const parent = createTask(scope, { title: 'Detached parent', dueDate: TOMORROW_DAY });
     link(parent.id, LinkState.DETACHED);
     // a sub-issue Linear archived earlier: sync moved it to the trash on its own
     const child = removedTask('Archived sub-issue', parent.id);
     archive.archiveTask(parent.id);
     expect(archive.restoreTask(parent.id).archivedAt).toBeNull();
-    expect(tasks.getById(child, { includeArchived: true }).archivedAt).not.toBeNull();
+    expect(getTask(db, child, { includeArchived: true }).archivedAt).not.toBeNull();
     expect(stateOf(child)).toBe(LinkState.REMOVED);
   });
 
   it('leaves a restored local task without a link', () => {
-    const task = tasks.createTask({ title: 'Local', dueDate: TOMORROW_DAY });
+    const task = createTask(scope, { title: 'Local', dueDate: TOMORROW_DAY });
     archive.archiveTask(task.id);
     expect(archive.restoreTask(task.id).external).toBeNull();
   });
@@ -364,7 +379,7 @@ describe('restoring a row its provider removed', () => {
     // an issue deleted in Linear earlier: sync moved it to the trash on its own
     const task = removedTask('Its issue');
     db.update(tasksTable).set({ projectId: project.id }).where(eq(tasksTable.id, task)).run();
-    const mine = tasks.createTask({ title: 'Mine', dueDate: TOMORROW_DAY, projectId: project.id });
+    const mine = createTask(scope, { title: 'Mine', dueDate: TOMORROW_DAY, projectId: project.id });
     // sync moves a removed project to the trash, with what is in it, at one time
     const retiredAt = new Date();
     db.update(projectsTable)
@@ -373,15 +388,15 @@ describe('restoring a row its provider removed', () => {
       .run();
     db.update(tasksTable).set({ archivedAt: retiredAt }).where(eq(tasksTable.id, mine.id)).run();
     expect(archive.restoreProject(project.id).external?.state).toBe(LinkState.DETACHED);
-    expect(tasks.getById(mine.id).archivedAt).toBeNull();
+    expect(getTask(db, mine.id).archivedAt).toBeNull();
     // still in the trash and still removed: only restoring it, which asks, detaches it
-    expect(tasks.getById(task, { includeArchived: true }).archivedAt).not.toBeNull();
+    expect(getTask(db, task, { includeArchived: true }).archivedAt).not.toBeNull();
     expect(stateOf(task)).toBe(LinkState.REMOVED);
   });
 
   it('detaches the removed rows a batch restore brings back, and only those', () => {
     const removed = removedTask('Gone in Linear');
-    const detached = tasks.createTask({ title: 'Detached', dueDate: TOMORROW_DAY });
+    const detached = createTask(scope, { title: 'Detached', dueDate: TOMORROW_DAY });
     link(detached.id, LinkState.DETACHED);
     archive.archiveTask(detached.id);
     archive.restoreMany({ taskIds: [removed, detached.id], projectIds: [], noteIds: [] });
@@ -392,10 +407,10 @@ describe('restoring a row its provider removed', () => {
 
 describe('read-only guards — assertEditable', () => {
   it('throws for a synced or removed link, and assertNotSynced only for a synced one', async () => {
-    const synced = tasks.createTask({ title: 'Synced', dueDate: TOMORROW_DAY });
-    const removed = tasks.createTask({ title: 'Removed', dueDate: TOMORROW_DAY });
-    const detached = tasks.createTask({ title: 'Detached', dueDate: TOMORROW_DAY });
-    const local = tasks.createTask({ title: 'Local', dueDate: TOMORROW_DAY });
+    const synced = createTask(scope, { title: 'Synced', dueDate: TOMORROW_DAY });
+    const removed = createTask(scope, { title: 'Removed', dueDate: TOMORROW_DAY });
+    const detached = createTask(scope, { title: 'Detached', dueDate: TOMORROW_DAY });
+    const local = createTask(scope, { title: 'Local', dueDate: TOMORROW_DAY });
     link(synced.id);
     link(removed.id, LinkState.REMOVED);
     link(detached.id, LinkState.DETACHED);
@@ -412,7 +427,7 @@ describe('read-only guards — assertEditable', () => {
   it('passes an id with no row, leaving not-found to the caller', async () => {
     const missing = generateId('task');
     expect(() => assertEditable(db, missing)).not.toThrow();
-    expect(() => tasks.updateTask(missing, { title: 'Edited' })).toThrow(NotFoundError);
+    expect(() => updateTask(scope, missing, { title: 'Edited' })).toThrow(NotFoundError);
   });
 });
 
@@ -425,7 +440,7 @@ describe('read-only guards — local tasks in mirrored projects', () => {
   });
 
   it('creates a local task in a mirrored project and counts it in the stats', async () => {
-    const task = tasks.createTask({
+    const task = createTask(scope, {
       title: 'Local',
       dueDate: TOMORROW_DAY,
       projectId: mirrored.id,
@@ -438,36 +453,38 @@ describe('read-only guards — local tasks in mirrored projects', () => {
   });
 
   it('moves a local task into a mirrored project, and it stays editable there', async () => {
-    const task = tasks.createTask({ title: 'Local', dueDate: TOMORROW_DAY });
-    const moved = tasks.updateProject(task.id, mirrored.id);
+    const task = createTask(scope, { title: 'Local', dueDate: TOMORROW_DAY });
+    const moved = updateTaskProject(scope, task.id, mirrored.id);
     expect(moved.projectId).toBe(mirrored.id);
 
-    tasks.updateStatus(task.id, TaskStatus.COMPLETED);
+    updateTaskStatus(scope, task.id, TaskStatus.COMPLETED);
     const stats = projects.getProjectStats(mirrored.id);
     expect(stats.numOfCompleted).toBe(1);
     expect(stats.totalTasks).toBe(1);
   });
 
   it('still rejects moving a synced task, even into a mirrored project', async () => {
-    const task = tasks.createTask({ title: 'Synced', dueDate: TOMORROW_DAY });
+    const task = createTask(scope, { title: 'Synced', dueDate: TOMORROW_DAY });
     link(task.id);
-    expect(() => tasks.updateProject(task.id, mirrored.id)).toThrow(ExternalReadOnlyError);
+    expect(() => updateTaskProject(scope, task.id, mirrored.id)).toThrow(ExternalReadOnlyError);
   });
 });
 
 describe('read-only guards — links on synced rows', () => {
   it('links a note and an event to a synced task', async () => {
-    const task = tasks.createTask({ title: 'Synced', dueDate: TOMORROW_DAY });
+    const task = createTask(scope, { title: 'Synced', dueDate: TOMORROW_DAY });
     link(task.id);
     const note = await notes.createNote({ title: 'Note' });
     const event = events.createEvent({ title: 'Event', startAt: TOMORROW, endAt: NEXT_WEEK });
 
-    expect(tasks.updateLinks(task.id, { linkedNoteId: note.id }).linkedNoteId).toBe(note.id);
-    expect(tasks.updateLinks(task.id, { linkedEventId: event.id }).linkedEventId).toBe(event.id);
+    expect(updateTaskLinks(scope, task.id, { linkedNoteId: note.id }).linkedNoteId).toBe(note.id);
+    expect(updateTaskLinks(scope, task.id, { linkedEventId: event.id }).linkedEventId).toBe(
+      event.id,
+    );
   });
 
   it('files a note under a synced task', async () => {
-    const task = tasks.createTask({ title: 'Synced', dueDate: TOMORROW_DAY });
+    const task = createTask(scope, { title: 'Synced', dueDate: TOMORROW_DAY });
     link(task.id);
     const note = await notes.createNote({ title: 'Task note', linkedTaskId: task.id });
     expect(note.linkedTaskId).toBe(task.id);
@@ -479,31 +496,33 @@ describe('read-only guards — links on synced rows', () => {
     const note = await notes.createNote({ title: 'Meeting notes', linkedEventId: event.id });
     expect(note.linkedEventId).toBe(event.id);
 
-    const task = tasks.createTask({ title: 'Follow-up', dueDate: TOMORROW_DAY });
-    expect(tasks.updateLinks(task.id, { linkedEventId: event.id }).linkedEventId).toBe(event.id);
+    const task = createTask(scope, { title: 'Follow-up', dueDate: TOMORROW_DAY });
+    expect(updateTaskLinks(scope, task.id, { linkedEventId: event.id }).linkedEventId).toBe(
+      event.id,
+    );
   });
 
   it('lets a synced subtask carry its own links', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
+    const parent = createTask(scope, { title: 'Parent', dueDate: TOMORROW_DAY });
     const child = insertChild(parent.id, 'Child');
     link(parent.id);
     link(child);
     const note = await notes.createNote({ title: 'Note' });
 
-    const updated = tasks.updateLinks(child, { linkedNoteId: note.id });
+    const updated = updateTaskLinks(scope, child, { linkedNoteId: note.id });
     expect(updated.linkedNoteId).toBe(note.id);
   });
 
   it('lets local and detached subtasks set their own links too', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW_DAY });
-    const local = tasks.createSubtask(parent.id, { title: 'Local' });
+    const parent = createTask(scope, { title: 'Parent', dueDate: TOMORROW_DAY });
+    const local = createSubtask(scope, parent.id, { title: 'Local' });
     const detached = insertChild(parent.id, 'Detached');
     link(detached, LinkState.DETACHED);
     const note = await notes.createNote({ title: 'Note' });
 
-    expect(tasks.updateLinks(local.id, { linkedNoteId: note.id }).linkedNoteId).toBe(note.id);
-    expect(tasks.updateLinks(detached, { linkedNoteId: note.id }).linkedNoteId).toBe(note.id);
-    expect(tasks.getById(parent.id).linkedNoteId).toBeNull();
+    expect(updateTaskLinks(scope, local.id, { linkedNoteId: note.id }).linkedNoteId).toBe(note.id);
+    expect(updateTaskLinks(scope, detached, { linkedNoteId: note.id }).linkedNoteId).toBe(note.id);
+    expect(getTask(db, parent.id).linkedNoteId).toBeNull();
   });
 });
 
@@ -514,16 +533,16 @@ describe('read-only guards — deep external trees', () => {
 
   beforeEach(async () => {
     // three levels, which local tasks cannot reach
-    root = tasks.createTask({ title: 'Root', dueDate: TOMORROW_DAY }).id;
+    root = createTask(scope, { title: 'Root', dueDate: TOMORROW_DAY }).id;
     child = insertChild(root, 'Child');
     grandchild = insertChild(child, 'Grandchild');
     for (const id of [root, child, grandchild]) link(id);
   });
 
   it('reads every level', async () => {
-    expect(tasks.getById(grandchild).parentTaskId).toBe(child);
-    expect(tasks.listSubtasks(child).items.map((t) => t.id)).toEqual([grandchild]);
-    expect(tasks.getByIds([root, child, grandchild]).map((t) => t.external?.state)).toEqual([
+    expect(getTask(db, grandchild).parentTaskId).toBe(child);
+    expect(listSubtasks(db, child).items.map((t) => t.id)).toEqual([grandchild]);
+    expect(getTasksByIds(db, [root, child, grandchild]).map((t) => t.external?.state)).toEqual([
       LinkState.SYNCED,
       LinkState.SYNCED,
       LinkState.SYNCED,
@@ -532,11 +551,13 @@ describe('read-only guards — deep external trees', () => {
 
   it('links a note to the deepest level', async () => {
     const note = await notes.createNote({ title: 'Note' });
-    expect(tasks.updateLinks(grandchild, { linkedNoteId: note.id }).linkedNoteId).toBe(note.id);
+    expect(updateTaskLinks(scope, grandchild, { linkedNoteId: note.id }).linkedNoteId).toBe(
+      note.id,
+    );
   });
 
   it('rejects writes as read-only, not as too deep', async () => {
-    expect(() => tasks.createSubtask(child, { title: 'Too deep' })).toThrow(ExternalReadOnlyError);
-    expect(() => tasks.demoteTask(child, root)).toThrow(ExternalReadOnlyError);
+    expect(() => createSubtask(scope, child, { title: 'Too deep' })).toThrow(ExternalReadOnlyError);
+    expect(() => demoteTask(scope, child, root)).toThrow(ExternalReadOnlyError);
   });
 });

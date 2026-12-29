@@ -6,10 +6,10 @@ import path from 'node:path';
 import { generateId } from '@common/ids';
 import { NoteService } from '../../notes/service';
 import { ArchiveService } from '../../archive/service';
-import { TaskService } from '../../tasks/service';
+import { createTask } from '../../tasks';
 import { EventService } from '../../events/service';
 import { AlreadyHasNoteError, InvalidInputError, NotFoundError } from '../../shared/errors';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 
 // A note linked to one instance of an event (an EventRef: the event and the instance's original
 // start), stored in normal form; see docs/calendar/occurrence-links.md.
@@ -137,7 +137,7 @@ describe('NoteService — meeting links', () => {
 
   it('refuses to link a note to an event or a task that has another, but not its own again', async () => {
     const event = events.createEvent({ title: 'Demo', startAt: START, endAt: START });
-    const task = new TaskService(db).createTask({ title: 'Task' });
+    const task = createTask(testScope(db), { title: 'Task' });
     const eventNote = await notes.createNote({ linkedEventId: event.id });
     await notes.createNote({ linkedTaskId: task.id });
     const other = await notes.createNote({ title: 'Other' });

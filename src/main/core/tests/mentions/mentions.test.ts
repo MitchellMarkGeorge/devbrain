@@ -29,6 +29,7 @@ import {
   rebuildMentions,
   type MentionChange,
 } from '../../mentions';
+import { createTask, deleteTask, updateTask } from '../../tasks';
 
 let tmpDir: string;
 let workspace: Workspace;
@@ -67,7 +68,7 @@ const mentionsOf = (id: MentionTargetId) =>
 
 describe('mentions', () => {
   it('indexes a note as it is created and saved', async () => {
-    const target = workspace.tasks.createTask({ title: 'PKCE' });
+    const target = createTask(workspace.scope, { title: 'PKCE' });
     const note = await workspace.notes.createNote({
       title: 'ADR',
       content: `Carried out by ${link('task', target.id)} soon`,
@@ -81,7 +82,7 @@ describe('mentions', () => {
 
   it('describes the source as its row shows it, most recently changed first', async () => {
     const target = await workspace.notes.createNote({ title: 'ADR' });
-    const task = workspace.tasks.createTask({
+    const task = createTask(workspace.scope, {
       title: 'PKCE',
       description: `Follow ${link('note', target.id)}`,
     });
@@ -121,27 +122,27 @@ describe('mentions', () => {
   });
 
   it('re-indexes a description on update, and announces only what changed', () => {
-    const target = workspace.tasks.createTask({ title: 'Target' });
-    const task = workspace.tasks.createTask({ title: 'Source' });
+    const target = createTask(workspace.scope, { title: 'Target' });
+    const task = createTask(workspace.scope, { title: 'Source' });
     changes = [];
 
-    workspace.tasks.updateTask(task.id, { description: `Blocked on ${link('task', target.id)}` });
+    updateTask(workspace.scope, task.id, { description: `Blocked on ${link('task', target.id)}` });
     expect(mentionsOf(target.id)).toEqual([task.id]);
     expect(changes).toEqual([{ type: 'changed', targetIds: [target.id] }]);
 
     // a change that leaves the description's links as they were announces nothing
-    workspace.tasks.updateTask(task.id, { title: 'Renamed' });
+    updateTask(workspace.scope, task.id, { title: 'Renamed' });
     expect(changes).toHaveLength(1);
   });
 
   it("leaves out an item's links to itself", () => {
-    const task = workspace.tasks.createTask({ title: 'Self' });
-    workspace.tasks.updateTask(task.id, { description: link('task', task.id) });
+    const task = createTask(workspace.scope, { title: 'Self' });
+    updateTask(workspace.scope, task.id, { description: link('task', task.id) });
     expect(listMentions(workspace.scope.db, task.id)).toEqual([]);
   });
 
   it("indexes an event's description, and shows the event as its row does", () => {
-    const target = workspace.tasks.createTask({ title: 'PKCE' });
+    const target = createTask(workspace.scope, { title: 'PKCE' });
     const event = workspace.events.createEvent({
       title: 'Review',
       startAt: new Date('2026-06-22T13:00:00Z'),
@@ -167,12 +168,12 @@ describe('mentions', () => {
   });
 
   it('ignores the text of a synced item, on save and on rebuild, but not a detached one', async () => {
-    const target = workspace.tasks.createTask({ title: 'Target' });
-    const synced = workspace.tasks.createTask({
+    const target = createTask(workspace.scope, { title: 'Target' });
+    const synced = createTask(workspace.scope, {
       title: 'ENG-1',
       description: link('task', target.id),
     });
-    const detached = workspace.tasks.createTask({
+    const detached = createTask(workspace.scope, {
       title: 'ENG-2',
       description: link('task', target.id),
     });
@@ -190,7 +191,7 @@ describe('mentions', () => {
   });
 
   it('hides a trashed source until it is restored, without re-indexing', async () => {
-    const target = workspace.tasks.createTask({ title: 'Target' });
+    const target = createTask(workspace.scope, { title: 'Target' });
     const note = await workspace.notes.createNote({ content: link('task', target.id) });
 
     workspace.archive.archiveNote(note.id);
@@ -200,9 +201,9 @@ describe('mentions', () => {
   });
 
   it("drops a deleted item's rows, as source and as target", async () => {
-    const target = workspace.tasks.createTask({ title: 'Target' });
+    const target = createTask(workspace.scope, { title: 'Target' });
     const note = await workspace.notes.createNote({ content: link('task', target.id) });
-    const source = workspace.tasks.createTask({
+    const source = createTask(workspace.scope, {
       title: 'Source',
       description: link('note', note.id),
     });
@@ -212,20 +213,20 @@ describe('mentions', () => {
     expect(mentionsOf(target.id)).toEqual([]);
     expect(rowsOf(source.id)).toEqual([]);
 
-    const other = workspace.tasks.createTask({
+    const other = createTask(workspace.scope, {
       title: 'Other',
       description: link('task', target.id),
     });
     workspace.archive.archiveTask(other.id);
     changes = [];
-    workspace.tasks.deleteTask(other.id);
+    deleteTask(workspace.scope, other.id);
     expect(mentionsOf(target.id)).toEqual([]);
     expect(changes).toEqual([{ type: 'changed', targetIds: [target.id] }]);
   });
 
   it('drops the rows of what emptying the trash deletes', async () => {
-    const target = workspace.tasks.createTask({ title: 'Target' });
-    const source = workspace.tasks.createTask({
+    const target = createTask(workspace.scope, { title: 'Target' });
+    const source = createTask(workspace.scope, {
       title: 'Source',
       description: link('task', target.id),
     });
@@ -235,14 +236,14 @@ describe('mentions', () => {
   });
 
   it('rebuilds from descriptions and note files, keeping what a save indexed meanwhile', async () => {
-    const target = workspace.tasks.createTask({ title: 'Target' });
-    const task = workspace.tasks.createTask({ title: 'T', description: link('task', target.id) });
+    const target = createTask(workspace.scope, { title: 'Target' });
+    const task = createTask(workspace.scope, { title: 'T', description: link('task', target.id) });
     const note = await workspace.notes.createNote({ content: link('task', target.id) });
     const trashed = await workspace.notes.createNote({ content: link('task', target.id) });
     workspace.archive.archiveNote(trashed.id);
     clearIndex();
 
-    const other = workspace.tasks.createTask({ title: 'Other' });
+    const other = createTask(workspace.scope, { title: 'Other' });
     const files = holdNoteReads();
     const rebuilt = rebuildMentions(workspace.scope);
     // saved while the files are read: the rebuild must keep this, not the file it read
@@ -258,7 +259,7 @@ describe('mentions', () => {
   });
 
   it('keeps the links of a note moved to a project while the first build reads its file', async () => {
-    const target = workspace.tasks.createTask({ title: 'Target' });
+    const target = createTask(workspace.scope, { title: 'Target' });
     const project = workspace.projects.createProject({ title: 'Apollo' });
     const note = await workspace.notes.createNote({ content: link('task', target.id) });
     clearIndex();
@@ -274,7 +275,7 @@ describe('mentions', () => {
   });
 
   it('keeps out a save that took every link out while the files were read', async () => {
-    const target = workspace.tasks.createTask({ title: 'Target' });
+    const target = createTask(workspace.scope, { title: 'Target' });
     const note = await workspace.notes.createNote({ content: link('task', target.id) });
 
     const files = holdNoteReads();
@@ -287,7 +288,7 @@ describe('mentions', () => {
   });
 
   it("doesn't bring back a note deleted while its file is read", async () => {
-    const target = workspace.tasks.createTask({ title: 'Target' });
+    const target = createTask(workspace.scope, { title: 'Target' });
     const note = await workspace.notes.createNote({ content: link('task', target.id) });
     workspace.archive.archiveNote(note.id);
 
@@ -306,7 +307,7 @@ describe('mentions', () => {
   });
 
   it('builds the index once, when the workspace starts and it never was', async () => {
-    const target = workspace.tasks.createTask({ title: 'Target' });
+    const target = createTask(workspace.scope, { title: 'Target' });
     const note = await workspace.notes.createNote({ content: link('task', target.id) });
     clearIndex();
     expect(isMentionsBuilt(workspace.scope.db)).toBe(false);

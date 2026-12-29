@@ -18,6 +18,7 @@ import { toDateString } from '@common/dates';
 import { createTimeBlock } from '@main/core/time-blocks';
 import type { Workspace } from '@main/core/workspace/workspace';
 import { entityUrl, escapeLinkLabel, type EntityLinkType } from '@common/entity-links';
+import { createSubtask, createTask } from '@main/core/tasks';
 
 /**
  * Makes a small, hand-written workspace for the website's screenshots of the app
@@ -326,7 +327,7 @@ async function seedWorkspace(workspace: Workspace) {
   // the tasks by title, for the notes that mention them
   const made = new Map<string, { id: string; title: string }>();
   for (const def of tasks) {
-    const task = workspace.tasks.createTask({
+    const task = createTask(workspace.scope, {
       title: def.title,
       description: def.description,
       status: def.status ?? NOT_STARTED,
@@ -338,7 +339,7 @@ async function seedWorkspace(workspace: Workspace) {
     });
     made.set(task.title, task);
     for (const subtask of def.subtasks ?? []) {
-      workspace.tasks.createSubtask(task.id, {
+      createSubtask(workspace.scope, task.id, {
         title: subtask.title,
         status: subtask.status ?? NOT_STARTED,
       });

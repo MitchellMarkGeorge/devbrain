@@ -24,6 +24,7 @@ import { attachRouter } from '@main/ipc/server';
 import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 import { parseDateString } from '@common/dates';
+import { createSubtask, createTask, getTask, listTasks } from '@main/core/tasks';
 
 // The tasks router end to end, through the transport, over a real DevBrain folder whose workspace
 // syncs through a fake Linear. The change tracker fills each mutation's `changed`.
@@ -103,16 +104,16 @@ async function syncedTask(item: ExternalTask): Promise<TaskId> {
     expect(status).toMatchObject({ running: false, lastError: null });
     expect(status.lastSyncedAt).not.toBeNull();
   });
-  const [task] = workspace().tasks.listTasks({ origin: 'external' }).items;
+  const [task] = listTasks(workspace().scope.db, { origin: 'external' }).items;
   return task.id;
 }
 
 describe('tasks', () => {
   it("reads the task list as a tree, and a root's subtree on its own", async () => {
     const ws = workspace();
-    const parent = ws.tasks.createTask({ title: 'Parent', priority: TaskPriority.HIGH });
-    const child = ws.tasks.createSubtask(parent.id, { title: 'Child' });
-    const done = ws.tasks.createSubtask(parent.id, {
+    const parent = createTask(ws.scope, { title: 'Parent', priority: TaskPriority.HIGH });
+    const child = createSubtask(ws.scope, parent.id, { title: 'Child' });
+    const done = createSubtask(ws.scope, parent.id, {
       title: 'Done',
       status: TaskStatus.COMPLETED,
     });
@@ -135,21 +136,21 @@ describe('tasks', () => {
 
   it('reads a Focus group, or the whole Focus set, through the tree', async () => {
     const ws = workspace();
-    const started = ws.tasks.createTask({
+    const started = createTask(ws.scope, {
       title: 'Started',
       status: TaskStatus.IN_PROGRESS,
       dueDate: parseDateString('2026-06-23'),
     });
-    const due = ws.tasks.createTask({ title: 'Due', dueDate: parseDateString('2026-06-24') });
-    const late = ws.tasks.createTask({ title: 'Late', dueDate: parseDateString('2026-06-18') });
-    const done = ws.tasks.createTask({
+    const due = createTask(ws.scope, { title: 'Due', dueDate: parseDateString('2026-06-24') });
+    const late = createTask(ws.scope, { title: 'Late', dueDate: parseDateString('2026-06-18') });
+    const done = createTask(ws.scope, {
       title: 'Done',
       status: TaskStatus.COMPLETED,
       dueDate: parseDateString('2026-06-23'),
     });
-    ws.tasks.createTask({ title: 'Long late', dueDate: parseDateString('2026-06-01') });
-    ws.tasks.createTask({ title: 'Undated', dueDate: null });
-    ws.tasks.createTask({ title: 'Far off', dueDate: parseDateString('2099-01-01') });
+    createTask(ws.scope, { title: 'Long late', dueDate: parseDateString('2026-06-01') });
+    createTask(ws.scope, { title: 'Undated', dueDate: null });
+    createTask(ws.scope, { title: 'Far off', dueDate: parseDateString('2099-01-01') });
 
     const period = { today: '2026-06-22', from: '2026-06-22', until: '2026-06-28' };
     const read = async (bucket?: string) => {
@@ -180,8 +181,8 @@ describe('tasks', () => {
     const ws = devBrain.currentWorkspace!;
     const project = ws.projects.createProject({ title: 'Shipped', dueDate: DUE });
     ws.projects.updateStatus(project.id, ProjectStatus.COMPLETED);
-    const parent = ws.tasks.createTask({ title: 'Parent', dueDate: DUE, projectId: project.id });
-    const child = ws.tasks.createSubtask(parent.id, { title: 'Child' });
+    const parent = createTask(ws.scope, { title: 'Parent', dueDate: DUE, projectId: project.id });
+    const child = createSubtask(ws.scope, parent.id, { title: 'Child' });
 
     expect(await call('tasks.get', { id: child.id })).toMatchObject({
       ok: true,
@@ -281,7 +282,7 @@ describe('tasks', () => {
   });
 
   it('creates subtasks, lists them, and promotes and demotes tasks', async () => {
-    const parent = workspace().tasks.createTask({ title: 'Parent', dueDate: DUE });
+    const parent = createTask(workspace().scope, { title: 'Parent', dueDate: DUE });
 
     const subtask = await mutate<Task>('tasks.createSubtask', {
       parentTaskId: parent.id,
@@ -317,7 +318,7 @@ describe('tasks', () => {
     const project = ws.projects.createProject({ title: 'Launch', dueDate: DUE });
     const other = ws.projects.createProject({ title: 'Other', dueDate: DUE });
     const note = await ws.notes.createNote({ title: 'Plan' });
-    const parent = ws.tasks.createTask({
+    const parent = createTask(ws.scope, {
       title: 'Parent',
       dueDate: DUE,
       projectId: project.id,
@@ -364,7 +365,7 @@ describe('tasks', () => {
   });
 
   it('sets the favorite to the state asked for, sending nothing when it already is', async () => {
-    const { id } = workspace().tasks.createTask({ title: 'Star me', dueDate: DUE });
+    const { id } = createTask(workspace().scope, { title: 'Star me', dueDate: DUE });
 
     const favorited = await mutate<Task>('tasks.setFavorite', { id, favorite: true });
     expect(favorited).toMatchObject({ ok: true, changed: ['task'] });
@@ -382,7 +383,7 @@ describe('tasks', () => {
   });
 
   it("passes core's errors through", async () => {
-    const { id } = workspace().tasks.createTask({ title: 'Top level', dueDate: DUE });
+    const { id } = createTask(workspace().scope, { title: 'Top level', dueDate: DUE });
 
     expect(code(await mutate('tasks.promote', { id }))).toBe('task_hierarchy');
     expect(code(await mutate('tasks.demote', { id, parentTaskId: id }))).toBe('task_hierarchy');
@@ -392,7 +393,7 @@ describe('tasks', () => {
   });
 
   it('refuses an id of another entity, a blank title and a URL that may not be opened', async () => {
-    const { id } = workspace().tasks.createTask({ title: 'Task', dueDate: DUE });
+    const { id } = createTask(workspace().scope, { title: 'Task', dueDate: DUE });
 
     expect(code(await call('tasks.get', { id: 'prj_1' }))).toBe('invalid_input');
     expect(code(await mutate('tasks.create', { title: '  ', dueDate: DUE }))).toBe('invalid_input');
@@ -441,7 +442,7 @@ describe('clearing fields and undated tasks', () => {
       data: { dueDate: null },
     });
 
-    const { id } = workspace().tasks.createTask({
+    const { id } = createTask(workspace().scope, {
       title: 'Full',
       description: 'Notes',
       startDate: DUE,
@@ -484,8 +485,8 @@ describe('clearing fields and undated tasks', () => {
 describe('bulk task updates', () => {
   it('updates every selected task in one call, returning task in changed', async () => {
     const project = workspace().projects.createProject({ title: 'App' });
-    const a = workspace().tasks.createTask({ title: 'A', dueDate: DUE });
-    const b = workspace().tasks.createTask({ title: 'B' });
+    const a = createTask(workspace().scope, { title: 'A', dueDate: DUE });
+    const b = createTask(workspace().scope, { title: 'B' });
 
     const result = await mutate<Task[]>('tasks.updateMany', {
       ids: [a.id, b.id],
@@ -515,7 +516,7 @@ describe('bulk task updates', () => {
   });
 
   it('refuses no ids, an empty patch and an id of another entity', async () => {
-    const { id } = workspace().tasks.createTask({ title: 'A', dueDate: DUE });
+    const { id } = createTask(workspace().scope, { title: 'A', dueDate: DUE });
 
     expect(code(await mutate('tasks.updateMany', { ids: [], patch: { priority: 1 } }))).toBe(
       'invalid_input',
@@ -528,8 +529,8 @@ describe('bulk task updates', () => {
   });
 
   it('archives every selected task with its notes in one call', async () => {
-    const a = workspace().tasks.createTask({ title: 'A', dueDate: DUE });
-    const b = workspace().tasks.createTask({ title: 'B', dueDate: DUE });
+    const a = createTask(workspace().scope, { title: 'A', dueDate: DUE });
+    const b = createTask(workspace().scope, { title: 'B', dueDate: DUE });
     await workspace().notes.createNote({ title: 'A notes', linkedTaskId: a.id });
 
     const result = await mutate<Task[]>('archive.archiveTasks', { ids: [a.id, b.id] });
@@ -541,21 +542,21 @@ describe('bulk task updates', () => {
       ],
       changed: ['task', 'note'],
     });
-    expect(workspace().tasks.listTasks().items).toEqual([]);
+    expect(listTasks(workspace().scope.db).items).toEqual([]);
 
     // all or nothing: one already archived fails the call
-    const c = workspace().tasks.createTask({ title: 'C', dueDate: DUE });
+    const c = createTask(workspace().scope, { title: 'C', dueDate: DUE });
     expect(await mutate('archive.archiveTasks', { ids: [c.id, a.id] })).toMatchObject({
       ok: false,
       error: { data: { code: 'already_archived' } },
       changed: [],
     });
-    expect(workspace().tasks.getById(c.id).archivedAt).toBeNull();
+    expect(getTask(workspace().scope.db, c.id).archivedAt).toBeNull();
   });
 
   it('refuses a whole batch holding a synced task, changing none of it', async () => {
     const synced = await syncedTask(issue());
-    const local = workspace().tasks.createTask({ title: 'Local', dueDate: DUE });
+    const local = createTask(workspace().scope, { title: 'Local', dueDate: DUE });
 
     expect(
       await mutate('tasks.updateMany', {
@@ -568,7 +569,7 @@ describe('bulk task updates', () => {
       error: { data: { code: 'external_read_only' } },
       changed: [],
     });
-    expect(workspace().tasks.getById(local.id)).toMatchObject({
+    expect(getTask(workspace().scope.db, local.id)).toMatchObject({
       priority: TaskPriority.LOW,
       archivedAt: null,
     });

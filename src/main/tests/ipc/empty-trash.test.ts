@@ -8,6 +8,7 @@ import { attachRouter } from '@main/ipc/server';
 import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 import { parseDateString } from '@common/dates';
+import { createSubtask, createTask, getTask } from '@main/core/tasks';
 
 // archive.emptyTrash end to end, through the transport and a real ChangeTracker, over a real
 // DevBrain folder: every archived task, project and note goes for good, and `changed` names each
@@ -42,10 +43,10 @@ describe('archive.emptyTrash', () => {
   it('deletes every archived item and its files, returning the ids removed', async () => {
     const workspace = await open();
     const project = workspace.projects.createProject({ title: 'Old', dueDate: DUE });
-    const task = workspace.tasks.createTask({ title: 'Old', dueDate: DUE });
-    const sub = workspace.tasks.createSubtask(task.id, { title: 'Part' });
+    const task = createTask(workspace.scope, { title: 'Old', dueDate: DUE });
+    const sub = createSubtask(workspace.scope, task.id, { title: 'Part' });
     const note = await workspace.notes.createNote({ title: 'Old' });
-    const filed = workspace.tasks.createTask({
+    const filed = createTask(workspace.scope, {
       title: 'Filed',
       dueDate: DUE,
       projectId: project.id,
@@ -70,7 +71,7 @@ describe('archive.emptyTrash', () => {
     // the project's task lost its project: `task` is named by the tasks' and the project's changes
     expect([...result.changed].sort()).toEqual(['note', 'project', 'task']);
     expect(workspace.archive.listArchived().items).toEqual([]);
-    expect(workspace.tasks.getById(filed.id).projectId).toBeNull();
+    expect(getTask(workspace.scope.db, filed.id).projectId).toBeNull();
     expect(await fs.readdir(path.join(workspace.info.path, 'notes'))).toEqual([]);
   });
 

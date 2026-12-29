@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { EventService } from '../../events/service';
 import { NoteService } from '../../notes/service';
-import { TaskService } from '../../tasks/service';
+import { createTask, getTask } from '../../tasks';
 import { InvalidInputError } from '../../shared/errors';
 import { createDb, testScope } from '../utils';
 import { ArchiveService } from '../../archive/service';
@@ -26,14 +26,14 @@ let db: BetterSQLite3Database;
 let workspacePath: string;
 let events: EventService;
 let notes: NoteService;
-let tasks: TaskService;
+let scope: ReturnType<typeof testScope>;
 
 beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-instances-'));
   events = new EventService(db);
   notes = new NoteService(db, workspacePath);
-  tasks = new TaskService(db);
+  scope = testScope(db);
 });
 
 afterEach(async () => {
@@ -90,12 +90,12 @@ describe('an event that gains a rule', () => {
   it("keeps the one-off's links: its instance is the series' first occurrence", async () => {
     const event = kickoff();
     const note = await notes.createNote({ linkedEventId: event.id });
-    const task = tasks.createTask({ title: 'Prep', linkedEventId: event.id });
+    const task = createTask(scope, { title: 'Prep', linkedEventId: event.id });
 
     const series = events.updateEvent(event.id, { recurrenceRule: 'RRULE:FREQ=WEEKLY' });
 
     expect(series.originalStartAt).toBeNull();
-    for (const link of [notes.getById(note.id), tasks.getById(task.id)]) {
+    for (const link of [notes.getById(note.id), getTask(db, task.id)]) {
       expect(link).toMatchObject({ linkedEventId: event.id, linkedEventOriginalStart: START });
     }
   });
@@ -116,10 +116,10 @@ describe('an event that gains a rule', () => {
 
   it('moves them to the first occurrence the rule makes when it skips the start', async () => {
     const event = kickoff();
-    const task = tasks.createTask({ title: 'Prep', linkedEventId: event.id });
+    const task = createTask(scope, { title: 'Prep', linkedEventId: event.id });
     // made on a Tuesday, repeating on Mondays: the first occurrence is the Monday after
     events.updateEvent(event.id, { recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO' });
-    expect(tasks.getById(task.id).linkedEventOriginalStart).toEqual(after(START, 6 * DAY));
+    expect(getTask(db, task.id).linkedEventOriginalStart).toEqual(after(START, 6 * DAY));
   });
 
   it('refuses a rule on an override', () => {
@@ -177,7 +177,7 @@ describe('deleting an event', () => {
       linkedEventOriginalStart: after(START, 7 * DAY),
     });
     const event = kickoff();
-    const task = tasks.createTask({ title: 'Prep', linkedEventId: event.id });
+    const task = createTask(scope, { title: 'Prep', linkedEventId: event.id });
 
     events.deleteEvent(series.id);
     events.deleteEvent(event.id);
@@ -186,7 +186,7 @@ describe('deleting an event', () => {
       linkedEventId: null,
       linkedEventOriginalStart: null,
     });
-    expect(tasks.getById(task.id)).toMatchObject({
+    expect(getTask(db, task.id)).toMatchObject({
       linkedEventId: null,
       linkedEventOriginalStart: null,
     });

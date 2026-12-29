@@ -53,7 +53,7 @@ import splitDayBefore from '../integrations/fixtures/google-calendar/recorded/se
 import splitDayAfter from '../integrations/fixtures/google-calendar/recorded/series-split-day-after.json';
 import splitAllDayBefore from '../integrations/fixtures/google-calendar/recorded/series-split-all-day-before.json';
 import splitAllDayAfter from '../integrations/fixtures/google-calendar/recorded/series-split-all-day-after.json';
-import { TaskService } from '../../tasks/service';
+import { createTask, getTask } from '../../tasks';
 import { instanceOf } from '../../events/refs';
 import { eventExceptions } from '@main/db/schema/events';
 import { SyncEngine } from '../../sync/engine';
@@ -735,7 +735,7 @@ describe('Google Calendar sync — a series whose time changes (recorded)', () =
       linkedEventId: seriesId,
       linkedEventOriginalStart: at('2026-12-15T15:30:00Z'),
     });
-    const task = new TaskService(db).createTask({
+    const task = createTask(testScope(db), {
       title: 'Follow up',
       linkedEventId: seriesId,
       linkedEventOriginalStart: at('2026-12-08T15:30:00Z'),
@@ -745,9 +745,7 @@ describe('Google Calendar sync — a series whose time changes (recorded)', () =
     await engine.runSource(sourceId);
 
     expect(notes.getById(note.id).linkedEventOriginalStart).toEqual(at('2026-12-15T16:00:00Z'));
-    expect(new TaskService(db).getById(task.id).linkedEventOriginalStart).toEqual(
-      at('2026-12-08T16:00:00Z'),
-    );
+    expect(getTask(db, task.id).linkedEventOriginalStart).toEqual(at('2026-12-08T16:00:00Z'));
     // as Google draws it: six plain meetings at 11:00, nothing excluded
     expect(eventCount()).toBe(1);
     expect(events.getById(seriesId)).toMatchObject({
@@ -767,7 +765,6 @@ describe('Google Calendar sync — what Google keeps of a changed series (record
   // others, sending them back cancelled without recurringEventId or originalStartTime. Toronto
   // time throughout.
   const at = (iso: string) => new Date(iso);
-  const tasksOf = () => new TaskService(db);
 
   async function before(items: unknown[], externalId: string) {
     script(CALENDARS, { body: eventsPage(items, { nextSyncToken: 'sync-1' }) });
@@ -783,7 +780,7 @@ describe('Google Calendar sync — what Google keeps of a changed series (record
   it('keeps everything when only the zone changes, the times staying the same', async () => {
     // Tuesdays 10:00 (15:00Z) from Dec 8: Dec 15 retitled, Dec 22 deleted; then Vancouver, 07:00
     const id = await before(zoneChangeBefore.items, 'zonechange0abcdefghijklmn');
-    const task = tasksOf().createTask({
+    const task = createTask(testScope(db), {
       title: 'Agenda',
       linkedEventId: id,
       linkedEventOriginalStart: at('2026-12-29T15:00:00Z'),
@@ -795,7 +792,7 @@ describe('Google Calendar sync — what Google keeps of a changed series (record
       timeZone: 'America/Vancouver',
       exdates: [at('2026-12-15T15:00:00Z'), at('2026-12-22T15:00:00Z')],
     });
-    expect(tasksOf().getById(task.id).linkedEventOriginalStart).toEqual(at('2026-12-29T15:00:00Z'));
+    expect(getTask(db, task.id).linkedEventOriginalStart).toEqual(at('2026-12-29T15:00:00Z'));
   });
 
   it('keeps the meetings it still has when its start moves a week on', async () => {
@@ -902,14 +899,14 @@ describe('Google Calendar sync — what Google keeps of a changed series (record
         linkedEventOriginalStart: at(iso(date)),
       });
       const earlier = await notes.createNote(ref('2026-12-21'));
-      const atSplit = tasksOf().createTask({ title: 'Agenda', ...ref('2026-12-28') });
+      const atSplit = createTask(testScope(db), { title: 'Agenda', ...ref('2026-12-28') });
       const onEdited = await notes.createNote(ref('2027-01-04'));
 
       await after(afterPage.items);
 
       const newId = linkOf(PRIMARY, newExternalId)!.eventId!;
       expect(notes.getById(earlier.id)).toMatchObject({ linkedEventId: id });
-      expect(tasksOf().getById(atSplit.id)).toMatchObject({
+      expect(getTask(db, atSplit.id)).toMatchObject({
         linkedEventId: newId,
         linkedEventOriginalStart: moved('2026-12-28'),
       });
@@ -936,7 +933,7 @@ describe('Google Calendar sync — what Google keeps of a changed series (record
       linkedEventId: id,
       linkedEventOriginalStart: day(2027, 1, 4),
     });
-    const task = tasksOf().createTask({
+    const task = createTask(testScope(db), {
       title: 'Agenda',
       linkedEventId: id,
       linkedEventOriginalStart: day(2026, 12, 28),
@@ -950,7 +947,7 @@ describe('Google Calendar sync — what Google keeps of a changed series (record
       linkedEventId: newId,
       linkedEventOriginalStart: day(2027, 1, 4),
     });
-    expect(tasksOf().getById(task.id)).toMatchObject({
+    expect(getTask(db, task.id)).toMatchObject({
       linkedEventId: newId,
       linkedEventOriginalStart: day(2026, 12, 28),
     });
@@ -986,7 +983,7 @@ describe('Google Calendar sync — a series split or cut short (recorded)', () =
       const ref = (iso: string) => ({ linkedEventId: oldId, linkedEventOriginalStart: at(iso) });
       const before = await notes.createNote(ref('2026-12-15T15:30:00Z'));
       const after = await notes.createNote(ref('2027-01-05T15:30:00Z'));
-      const task = new TaskService(db).createTask({
+      const task = createTask(testScope(db), {
         title: 'Agenda',
         ...ref('2026-12-29T15:30:00Z'),
       });
@@ -1002,7 +999,7 @@ describe('Google Calendar sync — a series split or cut short (recorded)', () =
         linkedEventId: newId,
         linkedEventOriginalStart: at('2027-01-05T15:30:00Z'),
       });
-      expect(new TaskService(db).getById(task.id)).toMatchObject({
+      expect(getTask(db, task.id)).toMatchObject({
         linkedEventId: newId,
         linkedEventOriginalStart: at('2026-12-29T15:30:00Z'),
       });
@@ -1026,7 +1023,7 @@ describe('Google Calendar sync — a series split or cut short (recorded)', () =
     script(CALENDARS, { body: eventsPage(shortenedBefore.items, { nextSyncToken: 'sync-1' }) });
     await engine.runSource(sourceId);
     const standupId = linkOf(PRIMARY, 'standup0shortabcdefghijkl')!.eventId!;
-    const task = new TaskService(db).createTask({
+    const task = createTask(testScope(db), {
       title: 'Retro notes',
       linkedEventId: standupId,
       linkedEventOriginalStart: at('2027-01-06T14:00:00Z'),
@@ -1045,7 +1042,7 @@ describe('Google Calendar sync — a series split or cut short (recorded)', () =
     expect(
       instanceOf(db, { eventId: standupId, originalStart: at('2027-01-06T14:00:00Z') }).cancelled,
     ).toBe(true);
-    expect(new TaskService(db).getById(task.id).linkedEventId).toBe(standupId);
+    expect(getTask(db, task.id).linkedEventId).toBe(standupId);
   });
 });
 

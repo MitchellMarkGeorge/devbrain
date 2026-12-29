@@ -3,8 +3,14 @@ import path from 'node:path';
 import { isId, type ProjectId, type TaskId } from '@common/ids';
 import type { NoteService } from '../notes/service';
 import type { ProjectService } from '../projects/service';
-import type { TaskService } from '../tasks/service';
-import { resolveDefaultDueDate, type TaskDefaults } from '../tasks/defaults';
+import {
+  createTaskTrees,
+  getTasksByIds,
+  listTasks,
+  resolveDefaultDueDate,
+  type SubtaskWrite,
+} from '../tasks';
+import { getSetting } from '../settings';
 import type { CreateNoteOptions } from '../notes/types';
 import { toDateString } from '../shared/dates';
 import { ImportFileError, InvalidInputError } from '../shared/errors';
@@ -47,11 +53,11 @@ import type {
 export const NOTE_EXTENSIONS = ['md', 'markdown', 'txt'];
 
 export interface TransferServiceOptions {
-  tasks: TaskService;
+  // the workspace's scope, for its tasks, and for the task settings an import fills missing values
+  // from, read at each import so a changed setting applies to the next one
+  ws: SubtaskWrite;
   notes: NoteService;
   projects: ProjectService;
-  // read at each import, so a changed setting applies to the next one
-  taskDefaults: () => TaskDefaults;
   // the clock defaults and export names follow; tests pass a fixed one
   now?: () => Date;
 }
@@ -59,21 +65,19 @@ export interface TransferServiceOptions {
 /**
  * Imports tasks and notes from files and exports them to files (docs/import-export.md). The main
  * process picks the files with its dialogs and passes their paths; nothing in a file is ever taken
- * as a path. Everything is created through TaskService and NoteService, so the change events,
+ * as a path. Everything is created through createTaskTrees and NoteService, so the change events,
  * search index and recents follow an import as they follow anything created by hand.
  */
 export class TransferService {
-  private readonly tasks: TaskService;
+  private readonly ws: SubtaskWrite;
   private readonly notes: NoteService;
   private readonly projects: ProjectService;
-  private readonly taskDefaults: () => TaskDefaults;
   private readonly now: () => Date;
 
   constructor(options: TransferServiceOptions) {
-    this.tasks = options.tasks;
+    this.ws = options.ws;
     this.notes = options.notes;
     this.projects = options.projects;
-    this.taskDefaults = options.taskDefaults;
     this.now = options.now ?? (() => new Date());
   }
 
@@ -90,7 +94,7 @@ export class TransferService {
 
   /**
    * Imports tasks from a file's text. Bad rows are skipped and reported rather than failing the
-   * import; the good ones are created together, all or none (TaskService.createTaskTrees).
+   * import; the good ones are created together, all or none (createTaskTrees).
    */
   importTasks(
     text: string,
@@ -100,7 +104,7 @@ export class TransferService {
     const { roots, warnings } =
       format === 'csv' ? parseTasksCsv(text, fileName) : parseTasksJson(text, fileName);
 
-    const defaults = this.taskDefaults();
+    const defaults = getSetting(this.ws.app, 'settings.tasks');
     const plan = planTaskImport(roots, {
       defaultDueDate:
         defaults.defaultDueDate === 'none'
@@ -110,7 +114,7 @@ export class TransferService {
       projectsByTitle: this.projectsByTitle(),
       existingTaskIds: this.existingTaskIds(roots),
     });
-    const created = this.tasks.createTaskTrees(plan.trees);
+    const created = createTaskTrees(this.ws, plan.trees);
     return {
       created: created.length,
       skipped: plan.skipped,
@@ -135,7 +139,7 @@ export class TransferService {
     // brings them back, and detached ones came from one too. Subtasks included, oldest first; each
     // names its project.
     const tasks = collectPages((page) =>
-      this.tasks.listTasks({ origin: 'local' }, { sortBy: 'createdAt', direction: 'asc' }, page),
+      listTasks(this.ws.db, { origin: 'local' }, { sortBy: 'createdAt', direction: 'asc' }, page),
     ).filter((task) => task.external === null);
     const roots = toExportedTasks(tasks);
     const content = format === 'csv' ? formatTasksCsv(roots) : formatTasksJson(roots, this.now());
@@ -287,7 +291,7 @@ export class TransferService {
     const existing = new Set<string>();
     // in chunks, under SQLite's limit on bound values
     for (let i = 0; i < ids.length; i += 500) {
-      for (const task of this.tasks.getByIds(ids.slice(i, i + 500))) existing.add(task.id);
+      for (const task of getTasksByIds(this.ws.db, ids.slice(i, i + 500))) existing.add(task.id);
     }
     return existing;
   }

@@ -21,7 +21,7 @@ import { EventPageItems } from '../../sync/types';
 import { rebuildSearch, search } from '../../search';
 import { EventService } from '../../events/service';
 import { NoteService } from '../../notes/service';
-import { TaskService } from '../../tasks/service';
+import { createTask, getTask } from '../../tasks';
 import {
   AuthType,
   EventKind,
@@ -63,7 +63,7 @@ let db: BetterSQLite3Database;
 let writer: SyncWriter;
 let events: EventService;
 let notes: NoteService;
-let tasks: TaskService;
+let scope: ReturnType<typeof testScope>;
 let workspacePath: string;
 let sourceId: ExternalSourceId;
 // the row of CALENDAR, which the pages are applied to
@@ -199,7 +199,7 @@ beforeEach(async () => {
   writer = new SyncWriter(db);
   events = new EventService(db);
   notes = new NoteService(db, workspacePath);
-  tasks = new TaskService(db);
+  scope = testScope(db);
   const integrationId = db
     .insert(integrations)
     .values({
@@ -413,7 +413,7 @@ describe('SyncWriter events — insert and update', () => {
     writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
     const eventId = eventIdOf(item.externalId);
     const note = await notes.createNote({ linkedEventId: eventId });
-    const task = tasks.createTask({ title: 'Follow up', linkedEventId: eventId });
+    const task = createTask(scope, { title: 'Follow up', linkedEventId: eventId });
 
     writer.applyEventPage(
       sourceId,
@@ -423,7 +423,7 @@ describe('SyncWriter events — insert and update', () => {
 
     // the one-off's instance is the series' first occurrence
     expect(eventRow(item.externalId).originalStartAt).toBeNull();
-    for (const link of [notes.getById(note.id), tasks.getById(task.id)]) {
+    for (const link of [notes.getById(note.id), getTask(db, task.id)]) {
       expect(link).toMatchObject({
         linkedEventId: eventId,
         linkedEventOriginalStart: SERIES_START,
@@ -703,7 +703,7 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
     // a one-off until its series arrives, so linked by itself
     const rowId = eventIdOf(moved.externalId);
     const note = await notes.createNote({ linkedEventId: rowId });
-    const task = tasks.createTask({ title: 'Follow up', linkedEventId: rowId });
+    const task = createTask(scope, { title: 'Follow up', linkedEventId: rowId });
     expect(notes.getById(note.id)).toMatchObject({
       linkedEventId: rowId,
       linkedEventOriginalStart: OCCURRENCE_2,
@@ -712,7 +712,7 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
     const summary = writer.applyEventPage(sourceId, calendarId, page({ events: [series] }));
 
     const seriesId = eventIdOf(series.externalId);
-    for (const link of [notes.getById(note.id), tasks.getById(task.id)]) {
+    for (const link of [notes.getById(note.id), getTask(db, task.id)]) {
       expect(link).toMatchObject({
         linkedEventId: seriesId,
         linkedEventOriginalStart: OCCURRENCE_2,
@@ -728,7 +728,7 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
     writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved] }));
     const seriesId = eventIdOf(series.externalId);
     const onRow = await notes.createNote({ linkedEventId: eventIdOf(moved.externalId) });
-    const expanded = tasks.createTask({
+    const expanded = createTask(scope, {
       title: 'Follow up',
       linkedEventId: seriesId,
       linkedEventOriginalStart: OCCURRENCE_3,
@@ -749,7 +749,7 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
       linkedEventId: seriesId,
       linkedEventOriginalStart: OCCURRENCE_2,
     });
-    expect(tasks.getById(expanded.id)).toMatchObject({
+    expect(getTask(db, expanded.id)).toMatchObject({
       linkedEventId: seriesId,
       linkedEventOriginalStart: OCCURRENCE_3,
     });
@@ -769,7 +769,7 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
       linkedEventId: seriesId,
       linkedEventOriginalStart: SERIES_START,
     });
-    const task = tasks.createTask({
+    const task = createTask(scope, {
       title: 'Follow up',
       linkedEventId: eventIdOf(moved.externalId),
     });
@@ -803,7 +803,7 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
     });
     // the others stay, naming starts it no longer has: no longer in the series
     for (const [linked, at] of [
-      [tasks.getById(task.id), OCCURRENCE_2],
+      [getTask(db, task.id), OCCURRENCE_2],
       [notes.getById(later.id), OCCURRENCE_4],
     ] as const) {
       expect(linked).toMatchObject({ linkedEventId: seriesId, linkedEventOriginalStart: at });
@@ -842,7 +842,7 @@ describe('SyncWriter events — a series whose time changes in Google', () => {
   it('moves the links with their occurrences, and drops the exceptions Google discarded', async () => {
     const { series, moved, cancelled, seriesId } = seriesWithExceptions();
     const note = await notes.createNote({ linkedEventId: eventIdOf(moved.externalId) });
-    const task = tasks.createTask({
+    const task = createTask(scope, {
       title: 'Follow up',
       linkedEventId: seriesId,
       linkedEventOriginalStart: OCCURRENCE_4,
@@ -861,7 +861,7 @@ describe('SyncWriter events — a series whose time changes in Google', () => {
       linkedEventId: seriesId,
       linkedEventOriginalStart: later(OCCURRENCE_2),
     });
-    expect(tasks.getById(task.id).linkedEventOriginalStart).toEqual(later(OCCURRENCE_4));
+    expect(getTask(db, task.id).linkedEventOriginalStart).toEqual(later(OCCURRENCE_4));
     // nothing links to the discarded override now, so it goes; the cancellation does too
     expect(linkOf(moved.externalId)).toBeUndefined();
     expect(count(eventsTable)).toBe(1);
@@ -897,7 +897,7 @@ describe('SyncWriter events — a series whose time changes in Google', () => {
 
   it('moves nothing when only its length or its title changes', async () => {
     const { series, moved, seriesId } = seriesWithExceptions();
-    const task = tasks.createTask({
+    const task = createTask(scope, {
       title: 'Follow up',
       linkedEventId: seriesId,
       linkedEventOriginalStart: OCCURRENCE_4,
@@ -911,7 +911,7 @@ describe('SyncWriter events — a series whose time changes in Google', () => {
       }),
     );
 
-    expect(tasks.getById(task.id).linkedEventOriginalStart).toEqual(OCCURRENCE_4);
+    expect(getTask(db, task.id).linkedEventOriginalStart).toEqual(OCCURRENCE_4);
     expect(eventRow(moved.externalId).originalStartAt).toEqual(OCCURRENCE_2);
     expect(await exdatesOf(series.externalId)).toEqual([OCCURRENCE_2, OCCURRENCE_3]);
   });
@@ -928,7 +928,7 @@ describe('SyncWriter events — a series whose zone or start moves in Google', (
     const cancelled = occurrenceOf(series, OCCURRENCE_3, { cancelled: true });
     writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved, cancelled] }));
     const seriesId = eventIdOf(series.externalId);
-    const task = tasks.createTask({
+    const task = createTask(scope, {
       title: 'Agenda',
       linkedEventId: seriesId,
       linkedEventOriginalStart: OCCURRENCE_4,
@@ -942,7 +942,7 @@ describe('SyncWriter events — a series whose zone or start moves in Google', (
     );
 
     expect(await exdatesOf(series.externalId)).toEqual([OCCURRENCE_2, OCCURRENCE_3]);
-    expect(tasks.getById(task.id).linkedEventOriginalStart).toEqual(OCCURRENCE_4);
+    expect(getTask(db, task.id).linkedEventOriginalStart).toEqual(OCCURRENCE_4);
     expect(instanceOf(db, { eventId: seriesId, originalStart: OCCURRENCE_4 }).cancelled).toBe(
       false,
     );
@@ -1056,7 +1056,7 @@ describe('SyncWriter events — a series whose rule changes in Google', () => {
 
   it('shows a link to a meeting the new repeat no longer has as not in the series', async () => {
     const { series, seriesId } = seriesWithExceptions();
-    const task = tasks.createTask({
+    const task = createTask(scope, {
       title: 'Follow up',
       linkedEventId: seriesId,
       linkedEventOriginalStart: OCCURRENCE_4,
@@ -1073,7 +1073,7 @@ describe('SyncWriter events — a series whose rule changes in Google', () => {
       }),
     );
 
-    expect(tasks.getById(task.id).linkedEventOriginalStart).toEqual(OCCURRENCE_4);
+    expect(getTask(db, task.id).linkedEventOriginalStart).toEqual(OCCURRENCE_4);
     expect(instanceOf(db, { eventId: seriesId, originalStart: OCCURRENCE_4 })).toMatchObject({
       cancelled: true,
       notInSeries: true,
@@ -1127,7 +1127,7 @@ describe('SyncWriter events — a series split in two', () => {
     const series = seriesItem();
     writer.applyEventPage(sourceId, calendarId, page({ events: [series] }));
     const oldId = eventIdOf(series.externalId);
-    const task = tasks.createTask({
+    const task = createTask(scope, {
       title: 'Agenda',
       linkedEventId: oldId,
       linkedEventOriginalStart: OCCURRENCE_4,
@@ -1143,7 +1143,7 @@ describe('SyncWriter events — a series split in two', () => {
     const oldId = eventIdOf(series.externalId);
     const onBefore = await notes.createNote({ linkedEventId: eventIdOf(before.externalId) });
     const onAfter = await notes.createNote({ linkedEventId: eventIdOf(after.externalId) });
-    const atSplit = tasks.createTask({
+    const atSplit = createTask(scope, {
       title: 'Agenda',
       linkedEventId: oldId,
       linkedEventOriginalStart: OCCURRENCE_3,
@@ -1177,7 +1177,7 @@ describe('SyncWriter events — a series split in two', () => {
       linkedEventId: newId,
       linkedEventOriginalStart: OCCURRENCE_4,
     });
-    expect(tasks.getById(atSplit.id)).toMatchObject({
+    expect(getTask(db, atSplit.id)).toMatchObject({
       linkedEventId: newId,
       linkedEventOriginalStart: OCCURRENCE_3,
     });
@@ -1198,7 +1198,7 @@ describe('SyncWriter events — a series split in two', () => {
       page({ events: [{ ...series, recurrenceRule: CUT, updatedAt: V2 }, split] }),
     );
 
-    expect(tasks.getById(task.id)).toMatchObject({
+    expect(getTask(db, task.id)).toMatchObject({
       linkedEventId: eventIdOf(split.externalId),
       linkedEventOriginalStart: at(OCCURRENCE_4, 60),
     });
@@ -1214,7 +1214,7 @@ describe('SyncWriter events — a series split in two', () => {
       page({ events: [{ ...series, recurrenceRule: CUT, updatedAt: at(V2, 2) }] }),
     );
 
-    expect(tasks.getById(task.id)).toMatchObject({
+    expect(getTask(db, task.id)).toMatchObject({
       linkedEventId: eventIdOf(split.externalId),
       linkedEventOriginalStart: OCCURRENCE_4,
     });
@@ -1230,7 +1230,7 @@ describe('SyncWriter events — a series split in two', () => {
     const split = newSeries({ updatedAt: at(V2, 3) });
     writer.applyEventPage(sourceId, calendarId, page({ events: [split] }));
 
-    expect(tasks.getById(task.id)).toMatchObject({
+    expect(getTask(db, task.id)).toMatchObject({
       linkedEventId: eventIdOf(split.externalId),
     });
   });
@@ -1248,7 +1248,7 @@ describe('SyncWriter events — a series split in two', () => {
       page({ events: [newSeries({ updatedAt: at(V2, 11) })] }),
     );
 
-    expect(tasks.getById(task.id)).toMatchObject({ linkedEventId: oldId });
+    expect(getTask(db, task.id)).toMatchObject({ linkedEventId: oldId });
     // the series ended before it
     expect(instanceOf(db, { eventId: oldId, originalStart: OCCURRENCE_4 }).cancelled).toBe(true);
   });
@@ -1266,7 +1266,7 @@ describe('SyncWriter events — a series split in two', () => {
       page({ events: [{ ...series, recurrenceRule: CUT, updatedAt: V2 }, split] }),
     );
 
-    expect(tasks.getById(task.id)).toMatchObject({
+    expect(getTask(db, task.id)).toMatchObject({
       linkedEventId: eventIdOf(split.externalId),
       linkedEventOriginalStart: at(OCCURRENCE_4, 24 * 60),
     });
@@ -1285,7 +1285,7 @@ describe('SyncWriter events — a series split in two', () => {
       page({ events: [{ ...series, recurrenceRule: CUT, updatedAt: V2 }, split] }),
     );
 
-    expect(tasks.getById(task.id)).toMatchObject({
+    expect(getTask(db, task.id)).toMatchObject({
       linkedEventId: eventIdOf(split.externalId),
       linkedEventOriginalStart: at(OCCURRENCE_4, -24 * 60),
     });
@@ -1305,7 +1305,7 @@ describe('SyncWriter events — a series split in two', () => {
       }),
     );
 
-    expect(tasks.getById(task.id)).toMatchObject({ linkedEventId: oldId });
+    expect(getTask(db, task.id)).toMatchObject({ linkedEventId: oldId });
   });
 
   it('leaves the links when another series was split in the same sitting', () => {
@@ -1350,7 +1350,7 @@ describe('SyncWriter events — a series split in two', () => {
     );
 
     // the new Sunday series could continue either, so the Monday series' links don't move
-    expect(tasks.getById(task.id)).toMatchObject({ linkedEventId: oldId });
+    expect(getTask(db, task.id)).toMatchObject({ linkedEventId: oldId });
   });
 
   it('leaves the links when the new series starts a week or more after the old one stopped', () => {
@@ -1367,7 +1367,7 @@ describe('SyncWriter events — a series split in two', () => {
       }),
     );
 
-    expect(tasks.getById(task.id)).toMatchObject({ linkedEventId: oldId });
+    expect(getTask(db, task.id)).toMatchObject({ linkedEventId: oldId });
   });
 
   it('leaves the links when two new series could continue the old one', () => {
@@ -1384,7 +1384,7 @@ describe('SyncWriter events — a series split in two', () => {
       }),
     );
 
-    expect(tasks.getById(task.id)).toMatchObject({ linkedEventId: oldId });
+    expect(getTask(db, task.id)).toMatchObject({ linkedEventId: oldId });
   });
 
   it('moves the links of an override the provider moved to another series', async () => {
@@ -1393,7 +1393,7 @@ describe('SyncWriter events — a series split in two', () => {
     const other = newSeries({ externalId: `${CALENDAR.id}:other0series`, updatedAt: V1 });
     writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved, other] }));
     const note = await notes.createNote({ linkedEventId: eventIdOf(moved.externalId) });
-    const task = tasks.createTask({
+    const task = createTask(scope, {
       title: 'Agenda',
       linkedEventId: eventIdOf(series.externalId),
       linkedEventOriginalStart: OCCURRENCE_3,
@@ -1412,7 +1412,7 @@ describe('SyncWriter events — a series split in two', () => {
       linkedEventOriginalStart: OCCURRENCE_2,
     });
     // the old series wasn't cut, so its other links stay
-    expect(tasks.getById(task.id)).toMatchObject({
+    expect(getTask(db, task.id)).toMatchObject({
       linkedEventId: eventIdOf(series.externalId),
     });
   });
@@ -1680,7 +1680,7 @@ describe('SyncWriter events — removal', () => {
   it('keeps a cancelled event a task links to', async () => {
     const item = event();
     writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
-    tasks.createTask({
+    createTask(scope, {
       title: 'Follow up',
       dueDate: parseDateString('2026-10-20'),
       linkedEventId: eventIdOf(item.externalId),
