@@ -340,6 +340,21 @@ the `.p8` (once only).
 
 The workflow checks the result (`codesign --verify`, `spctl --assess`, `stapler validate`).
 
+#### Signing the development app
+
+macOS refuses some things to an app no developer has signed, such as notifications. To try one in
+`npm run dev`, sign the Electron it runs, in `node_modules`:
+
+```bash
+npm run sign:dev
+```
+
+It takes the keychain's **Apple Development** certificate (Xcode › Settings › Accounts › Manage
+Certificates… › +), or a Developer ID Application one. Run it again whenever Electron is
+reinstalled (`npm ci`, an upgrade). macOS knows this app as "Electron", in its permission prompts and in
+System Settings, so try the packaged app too before a release. It has nothing to do with
+releases, which the workflow signs.
+
 ### Windows
 
 Without a signature, SmartScreen warns before running the installer ("Windows protected your PC")

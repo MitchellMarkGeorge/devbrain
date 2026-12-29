@@ -36,6 +36,7 @@
     "scripts/generate_icons.mts",
     "scripts/check_contrast.mts",
     "scripts/generate_tokens.mts",
+    "scripts/sign_dev_electron.mts",
     "scripts/lib/**/*.mts",
     "scripts/tests/**/*.mts"
   ]
