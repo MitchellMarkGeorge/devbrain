@@ -51,7 +51,7 @@ let scope: ReturnType<typeof testScope>;
 beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-notes-service-'));
-  scope = testScope(db, path.join(workspacePath, 'notes'));
+  scope = testScope(db, { notesPath: path.join(workspacePath, 'notes') });
 
   FAKE_PROJECT_ID = createProject(scope, {
     title: 'Fake Project',

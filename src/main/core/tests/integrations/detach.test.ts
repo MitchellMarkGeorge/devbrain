@@ -19,8 +19,6 @@ import {
 import { SyncEngine } from '../../sync/engine';
 import { SyncWriter } from '../../sync/writer';
 import { TaskReconciler } from '../../sync/task-reconciler';
-import { CredentialStore } from '../../integrations/credential-store';
-import { IntegrationService } from '../../integrations/service';
 import { DetachService, TaskLinkChange, TaskLinkStateChange } from '../../integrations/detach';
 import { ReattachRefusal, SyncSkipReason } from '../../sync/types';
 import {
@@ -51,6 +49,13 @@ import {
 } from '../../shared/errors';
 import { toDateString } from '@common/dates';
 import { createNote, getNote } from '../../notes';
+import {
+  connectWithApiKey,
+  getIntegration,
+  markNeedsReauth,
+  setIntegrationEnabled,
+  setSourceEnabled,
+} from '../../integrations';
 
 const CREATED = new Date('2026-01-15T09:00:00Z');
 const V1 = new Date('2026-10-01T12:00:00Z');
@@ -60,7 +65,6 @@ const TOMORROW = toDateString(new Date(Date.now() + 24 * 60 * 60 * 1000));
 let db: BetterSQLite3Database;
 let workspacePath: string;
 let provider: FakeProvider;
-let service: IntegrationService;
 let engine: SyncEngine;
 let reconciler: TaskReconciler;
 let detach: DetachService;
@@ -181,22 +185,23 @@ beforeEach(async () => {
   db = createDb();
   provider = createFakeProvider();
   const providers = fakeRegistry(provider);
-  const credentials = new CredentialStore(db, { cipher: new FakeCipher() });
-  service = new IntegrationService(db, { credentials, providers });
+  scope = testScope(db, {
+    notesPath: path.join(workspacePath, 'notes'),
+    integrations: { providers, cipher: new FakeCipher() },
+  });
   const writer = new SyncWriter(db);
   const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const syncState = new SyncStateManager(db);
-  engine = new SyncEngine(db, { integrations: service, syncState, writer, logger });
+  engine = new SyncEngine(db, { ws: scope, syncState, writer, logger });
   reconciler = new TaskReconciler({
     db,
-    integrations: service,
+    ws: scope,
     writer,
     logger,
   });
   detach = new DetachService(db, reconciler);
-  scope = testScope(db, path.join(workspacePath, 'notes'));
 
-  const integration = await service.connectWithApiKey(ProviderId.LINEAR, FAKE_API_KEY);
+  const integration = await connectWithApiKey(scope, ProviderId.LINEAR, FAKE_API_KEY);
   integrationId = integration.id;
   sourceId = integration.sources[0].id;
   changes = [];
@@ -518,11 +523,11 @@ describe('DetachService — reattach', () => {
     detach.detachTask(idOf(item));
     answerLookup([item]);
 
-    service.setEnabled(integrationId, false);
+    setIntegrationEnabled(scope, integrationId, false);
     await expect(detach.reattachTask(idOf(item))).rejects.toThrow(/integration is disabled/);
 
-    service.setEnabled(integrationId, true);
-    service.setSourceEnabled(sourceId, false);
+    setIntegrationEnabled(scope, integrationId, true);
+    setSourceEnabled(scope, sourceId, false);
     await expect(detach.reattachTask(idOf(item))).rejects.toThrow(/source is turned off/);
 
     expect(lookups()).toEqual([]);
@@ -554,8 +559,8 @@ describe('TaskReconciler — reattachTasks', () => {
 
     await expect(detach.reattachTask(idOf(item))).rejects.toThrow(IntegrationAuthError);
 
-    // as a run's rejected credentials do (IntegrationService.withSource)
-    expect(service.getById(integrationId).status).toBe(IntegrationStatus.NEEDS_REAUTH);
+    // as a run's rejected credentials do (withSource)
+    expect(getIntegration(scope.db, integrationId).status).toBe(IntegrationStatus.NEEDS_REAUTH);
     expect(stateOf(item)).toBe(LinkState.DETACHED);
     expect(changes.map((change) => change.type)).not.toContain('reattached');
   });
@@ -564,7 +569,7 @@ describe('TaskReconciler — reattachTasks', () => {
     const item = issue();
     await sync(item);
     detach.detachTask(idOf(item));
-    service.markNeedsReauth(integrationId);
+    markNeedsReauth(scope, integrationId);
 
     await expect(detach.reattachTask(idOf(item))).rejects.toThrow(
       /until its integration is reconnected/,
@@ -657,7 +662,7 @@ describe('TaskReconciler — reattachGroups', () => {
     const items = [issue(), issue()];
     await sync(...items);
     for (const item of items) detach.detachTask(idOf(item));
-    service.setSourceEnabled(sourceId, false);
+    setSourceEnabled(scope, sourceId, false);
 
     const results = await reconciler.reattachGroups(
       sourceId,

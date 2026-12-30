@@ -75,7 +75,7 @@ beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-delete-'));
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
-  scope = testScope(db, path.join(workspacePath, 'notes'));
+  scope = testScope(db, { notesPath: path.join(workspacePath, 'notes') });
   writer = new SyncWriter(db);
   const integrationId = db
     .insert(integrations)

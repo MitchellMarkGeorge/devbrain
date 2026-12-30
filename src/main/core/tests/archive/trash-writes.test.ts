@@ -51,7 +51,7 @@ beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-trash-writes-'));
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
-  scope = testScope(db, path.join(workspacePath, 'notes'));
+  scope = testScope(db, { notesPath: path.join(workspacePath, 'notes') });
   sent = vi.fn();
   scope.changes.add(sent);
 });

@@ -6,7 +6,7 @@ import fsSync from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { WorkspaceId } from '@common/ids';
-import type { WorkspaceInfo } from '@common/types';
+import type { DisconnectResult, Integration, WorkspaceInfo } from '@common/types';
 import {
   InvalidInputError,
   NotFoundError,
@@ -24,6 +24,15 @@ vi.mock('../../workspace/workspace', () => ({
   },
 }));
 
+// and so that they need no integrations' rows
+vi.mock('../../integrations', () => ({
+  listIntegrations: vi.fn(() => []),
+  disconnect: vi.fn(),
+  markUnreadableNeedsReauth: vi.fn(),
+}));
+
+import { disconnect, listIntegrations } from '../../integrations';
+import type { WorkspaceScope } from '../../scope';
 import { WorkspaceService, type WorkspaceChange } from '../../workspace/service';
 import { Workspace } from '../../workspace/workspace';
 
@@ -39,11 +48,17 @@ const makeInfo = (overrides: Partial<WorkspaceInfo> = {}): WorkspaceInfo => ({
   ...overrides,
 });
 
-// an IntegrationService with these integrations, recording each disconnect in `calls`
-const fakeIntegrations = (ids: string[], calls: string[] = []) => ({
-  list: vi.fn(() => ids.map((id) => ({ id }))),
-  disconnect: vi.fn(async (id: string) => calls.push(`disconnect ${id}`)),
-});
+// makes these the open workspace's integrations, recording each disconnect in `calls`
+const fakeIntegrations = (ids: string[], calls: string[] = []) => {
+  vi.mocked(listIntegrations).mockReturnValue(ids.map((id) => ({ id })) as Integration[]);
+  vi.mocked(disconnect).mockImplementation(async (_ws, id) => {
+    calls.push(`disconnect ${id}`);
+    return {} as DisconnectResult;
+  });
+};
+
+// the scope of a workspace with no database, for those fakes
+const SCOPE = {} as WorkspaceScope;
 
 // a registry from before manifests, with each workspace's details in its entry (the last page was
 // never kept there)
@@ -62,6 +77,7 @@ let tmpDir: string;
 beforeEach(async () => {
   tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-wssvc-'));
   vi.resetAllMocks();
+  fakeIntegrations([]);
 });
 
 afterEach(async () => {
@@ -646,8 +662,8 @@ describe('WorkspaceService — setLastPage', () => {
 
 describe('WorkspaceService — delete', () => {
   // a service whose open workspace is `info`, as WorkspaceService.open leaves it
-  async function openService(info: WorkspaceInfo, integrations = fakeIntegrations([])) {
-    const workspace = { info, close: vi.fn(), integrations };
+  async function openService(info: WorkspaceInfo) {
+    const workspace = { info, close: vi.fn(), scope: SCOPE };
     const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
     await setOpenWorkspace(service, workspace);
     return { service, workspace };
@@ -711,7 +727,7 @@ describe('WorkspaceService — delete', () => {
     await expect(service.delete(info.id)).rejects.toThrow(WorkspaceNotOpenError);
 
     expect(Workspace.open).toHaveBeenCalledOnce();
-    expect(workspace.integrations.disconnect).not.toHaveBeenCalled();
+    expect(disconnect).not.toHaveBeenCalled();
     expect(workspace.close).not.toHaveBeenCalled();
     expect(service.currentWorkspace).toBe(workspace);
     expect(service.listAll().items).toHaveLength(2);
@@ -723,10 +739,11 @@ describe('WorkspaceService — delete', () => {
     writeRegistry(tmpDir, [info]);
     // Do NOT create the directory
 
-    const { service, workspace } = await openService(info, fakeIntegrations(['int_a']));
+    fakeIntegrations(['int_a']);
+    const { service } = await openService(info);
     await fs.rm(info.path, { recursive: true });
     await expect(service.delete(info.id)).rejects.toThrow(/directory not found/i);
-    expect(workspace.integrations.disconnect).not.toHaveBeenCalled();
+    expect(disconnect).not.toHaveBeenCalled();
   });
 
   it('closes the workspace before deleting it', async () => {
@@ -746,16 +763,14 @@ describe('WorkspaceService — delete', () => {
     writeRegistry(tmpDir, [info]);
     await fs.mkdir(info.path, { recursive: true });
     const calls: string[] = [];
-    const { service, workspace } = await openService(
-      info,
-      fakeIntegrations(['int_a', 'int_b'], calls),
-    );
+    fakeIntegrations(['int_a', 'int_b'], calls);
+    const { service, workspace } = await openService(info);
     workspace.close.mockImplementation(() => calls.push('close'));
 
     await service.delete(info.id);
 
     expect(calls).toEqual(['disconnect int_a', 'disconnect int_b', 'close']);
-    expect(workspace.integrations.disconnect).toHaveBeenCalledWith('int_a', {
+    expect(disconnect).toHaveBeenCalledWith(SCOPE, 'int_a', {
       keepLocalCopies: true,
     });
   });
@@ -764,13 +779,13 @@ describe('WorkspaceService — delete', () => {
     const info = makeInfo({ path: path.join(tmpDir, 'workspaces', 'wsp_test001') });
     writeRegistry(tmpDir, [info]);
     await fs.mkdir(info.path, { recursive: true });
-    const integrations = fakeIntegrations(['int_a', 'int_b']);
-    integrations.disconnect.mockRejectedValueOnce(new Error('database is locked'));
+    fakeIntegrations(['int_a', 'int_b']);
+    vi.mocked(disconnect).mockRejectedValueOnce(new Error('database is locked'));
 
-    const { service } = await openService(info, integrations);
+    const { service } = await openService(info);
     await service.delete(info.id);
 
-    expect(integrations.disconnect).toHaveBeenCalledTimes(2);
+    expect(disconnect).toHaveBeenCalledTimes(2);
     await expect(fs.stat(info.path)).rejects.toThrow();
   });
 
@@ -1001,7 +1016,7 @@ describe('WorkspaceService — sync', () => {
     const current = {
       info,
       close: vi.fn(() => new Promise<void>((resolve) => (finishClose = resolve))),
-      integrations: fakeIntegrations([]),
+      scope: SCOPE,
     };
     const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
     await setOpenWorkspace(service, current);
@@ -1182,7 +1197,7 @@ describe('WorkspaceService — onChange', () => {
       close: vi.fn(async () => log.push(`close ${info.id}`)),
       sync: { start: vi.fn() },
       startIndexes: vi.fn(),
-      integrations: fakeIntegrations([]),
+      scope: SCOPE,
     }));
     const service = new WorkspaceService(tmpDir, options);
     const changes: WorkspaceChange[] = [];
@@ -1424,7 +1439,7 @@ describe('WorkspaceService — overlapping transitions', () => {
       close: vi.fn(async () => {}),
       sync: { start: vi.fn() },
       startIndexes: vi.fn(),
-      integrations: fakeIntegrations([]),
+      scope: SCOPE,
     }));
     return { service: new WorkspaceService(tmpDir, WORKSPACE_OPTIONS), infos, workspaces };
   }

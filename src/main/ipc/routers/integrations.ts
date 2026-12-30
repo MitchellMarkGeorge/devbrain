@@ -1,5 +1,17 @@
 import { z } from 'zod';
 import { AuthType, Provider, SourceType } from '@common/types';
+import {
+  cancelConnect,
+  connectWithApiKey,
+  connectWithOAuth,
+  disconnect,
+  getIntegration,
+  listIntegrations,
+  listProviders,
+  previewDisconnect,
+  reconnect,
+  setIntegrationEnabled,
+} from '@main/core/integrations';
 import { wsProcedure } from '../procedures';
 import { t } from '../trpc';
 import { zId } from '../zod';
@@ -34,41 +46,37 @@ const zReconnect = z.discriminatedUnion('auth', [
 
 export const integrationsRouter = t.router({
   // every integration, oldest first, each with its sources
-  list: wsProcedure.query(({ ctx }) => ctx.workspace.integrations.list()),
+  list: wsProcedure.query(({ ctx }) => listIntegrations(ctx.ws.db)),
 
   // how each provider can be connected in this build, most recommended first; fixed for the run
-  providers: wsProcedure.query(({ ctx }) => ctx.workspace.integrations.listProviders()),
+  providers: wsProcedure.query(({ ctx }) => listProviders(ctx.ws)),
 
-  get: wsProcedure
-    .input(byId)
-    .query(({ ctx, input }) => ctx.workspace.integrations.getById(input.id)),
+  get: wsProcedure.input(byId).query(({ ctx, input }) => getIntegration(ctx.ws.db, input.id)),
 
   // An API key resolves once the provider accepted it; OAuth once the browser flow has ended, or
   // fails with `cancelled` after cancelConnect. The first sync of the sources switched on runs
   // after the response, and reaches the renderer as `db.changes`.
   connect: wsProcedure.input(zConnect).mutation(({ ctx, input }) => {
-    const { integrations } = ctx.workspace;
     if (input.auth === AuthType.API_KEY) {
-      return integrations.connectWithApiKey(input.provider, input.apiKey, {
+      return connectWithApiKey(ctx.ws, input.provider, input.apiKey, {
         enableSources: input.enableSources,
       });
     }
-    return integrations.connectWithOAuth(input.provider, { enableSources: input.enableSources });
+    return connectWithOAuth(ctx.ws, input.provider, { enableSources: input.enableSources });
   }),
 
   // re-authenticates the same account, keeping the integration's sources and cursors; until it
   // ends, the integration and its sources can't be switched (integration_busy)
   reconnect: wsProcedure.input(zReconnect).mutation(({ ctx, input }) => {
-    const { integrations } = ctx.workspace;
     if (input.auth === AuthType.API_KEY) {
-      return integrations.reconnect(input.id, { type: AuthType.API_KEY, apiKey: input.apiKey });
+      return reconnect(ctx.ws, input.id, { type: AuthType.API_KEY, apiKey: input.apiKey });
     }
-    return integrations.reconnect(input.id, { type: AuthType.OAUTH });
+    return reconnect(ctx.ws, input.id, { type: AuthType.OAUTH });
   }),
 
   // Aborts the OAuth sign-in this workspace is waiting on, whose call then fails with `cancelled`.
   // Core runs one at a time per workspace, so it takes no id. Returns whether there was one.
-  cancelConnect: wsProcedure.mutation(({ ctx }) => ctx.workspace.integrations.cancelConnect()),
+  cancelConnect: wsProcedure.mutation(({ ctx }) => cancelConnect(ctx.ws)),
 
   // disabling switches every source off; enabling switches back on those in `enableSources`, or all
   // (integration_busy while the integration is being reconnected)
@@ -77,7 +85,7 @@ export const integrationsRouter = t.router({
       z.object({ id: zId('integration'), enabled: z.boolean(), enableSources: zEnableSources }),
     )
     .mutation(({ ctx, input }) =>
-      ctx.workspace.integrations.setEnabled(input.id, input.enabled, {
+      setIntegrationEnabled(ctx.ws, input.id, input.enabled, {
         enableSources: input.enableSources,
       }),
     ),
@@ -85,7 +93,7 @@ export const integrationsRouter = t.router({
   // what disconnecting with "remove synced items" would delete and keep, for the dialog
   previewDisconnect: wsProcedure
     .input(byId)
-    .query(({ ctx, input }) => ctx.workspace.integrations.previewDisconnect(input.id)),
+    .query(({ ctx, input }) => previewDisconnect(ctx.ws.db, input.id)),
 
   // The account's kept copies: tasks a disconnect kept as local copies that a sync since
   // connecting the same account again matched back to it. Tasks the user detached are not counted.
@@ -108,6 +116,6 @@ export const integrationsRouter = t.router({
   disconnect: wsProcedure
     .input(z.object({ id: zId('integration'), keepLocalCopies: z.boolean() }))
     .mutation(({ ctx, input }) =>
-      ctx.workspace.integrations.disconnect(input.id, { keepLocalCopies: input.keepLocalCopies }),
+      disconnect(ctx.ws, input.id, { keepLocalCopies: input.keepLocalCopies }),
     ),
 });

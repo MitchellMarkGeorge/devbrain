@@ -2,7 +2,13 @@ import { ExternalSourceId } from '@common/ids';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { consoleLogger, errorClass, type Logger } from '../shared/logger';
 import { SyncStateManager, SyncTarget } from './sync-state';
-import type { IntegrationService, SourceProvider } from '../integrations/service';
+import {
+  getAuth,
+  markNeedsReauth,
+  sourceProvider,
+  type ProviderAccess,
+  type SourceProvider,
+} from '../integrations';
 import { SourceType, SyncEntityType } from '@common/types';
 import { ChangeListeners } from '../shared/changes';
 import { IntegrationAuthError, RateLimitError, SyncPageLimitError } from '../shared/errors';
@@ -23,17 +29,10 @@ import {
   SyncSummary,
 } from './types';
 
-// what the engine needs from IntegrationService, the one owner of the provider registry and the
-// credential store: the gate and provider for a source, auth, and needs_reauth when a provider
-// rejects the credentials
-export type EngineIntegrations = Pick<
-  IntegrationService,
-  'getSourceProvider' | 'getAuth' | 'withSource' | 'markNeedsReauth'
->;
-
 export interface SyncEngineOptions {
-  // the provider each source's integration connected through, its auth, and needs_reauth
-  integrations: EngineIntegrations;
+  // the workspace's scope, for the gate (core/integrations/gate.ts): the provider each source's
+  // integration connected through, its auth, and needs_reauth
+  ws: ProviderAccess;
   // each source's cursor and run outcomes
   syncState: SyncStateManager;
   writer: SyncWriter;
@@ -84,7 +83,7 @@ export interface BaseSyncEngine {
  * run ended on its source through SyncStateManager, which tells the scheduler and the renderer.
  */
 export class SyncEngine implements BaseSyncEngine {
-  private readonly integrations: EngineIntegrations;
+  private readonly ws: ProviderAccess;
   private readonly syncState: SyncStateManager;
   private readonly writer: SyncWriter;
   private readonly logger: Logger;
@@ -101,7 +100,7 @@ export class SyncEngine implements BaseSyncEngine {
     private readonly db: BetterSQLite3Database,
     options: SyncEngineOptions,
   ) {
-    this.integrations = options.integrations;
+    this.ws = options.ws;
     this.syncState = options.syncState;
     this.writer = options.writer;
     this.logger = options.logger ?? consoleLogger;
@@ -116,7 +115,7 @@ export class SyncEngine implements BaseSyncEngine {
     this.maxPagesPerRun = options.maxPagesPerRun ?? MAX_PAGES_PER_RUN;
     const reconciler = new TaskReconciler({
       db: this.db,
-      integrations: this.integrations,
+      ws: this.ws,
       writer: this.writer,
       logger: this.logger,
       now: this.now,
@@ -176,7 +175,7 @@ export class SyncEngine implements BaseSyncEngine {
     this.running.add(sourceId);
     try {
       // 1. nothing runs for a source that is off, or for an integration that is off or rejected
-      const found = this.integrations.getSourceProvider(sourceId);
+      const found = sourceProvider(this.ws, sourceId);
       if (typeof found === 'string') return skip(found);
       const { target } = found;
       const syncer = this.getSyncer(found);
@@ -241,7 +240,7 @@ export class SyncEngine implements BaseSyncEngine {
     this.running.add(sourceId);
     try {
       // 1.
-      const found = this.integrations.getSourceProvider(sourceId);
+      const found = sourceProvider(this.ws, sourceId);
       if (typeof found === 'string') return skip(found);
       const { target } = found;
       const syncer = this.getReconcilableSyncer(found);
@@ -286,7 +285,7 @@ export class SyncEngine implements BaseSyncEngine {
     run: RunTally,
     signal: AbortSignal | undefined,
   ): Promise<void> {
-    const auth = await this.integrations.getAuth(target.integrationId, { signal });
+    const auth = await getAuth(this.ws, target.integrationId, { signal });
     if (signal?.aborted) return;
     // writes nothing: every write of the run is in sync.apply, below
     const sync = await syncer.start({ sourceId, target, auth, cursor, signal });
@@ -301,7 +300,7 @@ export class SyncEngine implements BaseSyncEngine {
       // OAuth access token, and the page after it expired got a 401, which asks the user to sign
       // in again though the refresh token is fine. getAuth refreshes a token about to expire.
       const pageAuth =
-        run.pages === 0 ? auth : await this.integrations.getAuth(target.integrationId, { signal });
+        run.pages === 0 ? auth : await getAuth(this.ws, target.integrationId, { signal });
       if (signal?.aborted) return;
       const page = await sync.pull(current, pageAuth);
       // the page arrived after an abort: discard it, so nothing is written after the abort
@@ -342,7 +341,7 @@ export class SyncEngine implements BaseSyncEngine {
     run: RunTally,
     signal: AbortSignal | undefined,
   ): Promise<void> {
-    const auth = await this.integrations.getAuth(target.integrationId, { signal });
+    const auth = await getAuth(this.ws, target.integrationId, { signal });
     if (signal?.aborted) return;
     // 2. reads only
     const pass = await syncer.reconcile({ sourceId, target, auth, signal });
@@ -404,7 +403,7 @@ export class SyncEngine implements BaseSyncEngine {
     });
     // rejected credentials stop every source of the integration until a reconnect
     if (error instanceof IntegrationAuthError) {
-      this.integrations.markNeedsReauth(target.integrationId);
+      markNeedsReauth(this.ws, target.integrationId);
     }
     return { outcome: SyncRunOutcome.FAILED, error };
   }

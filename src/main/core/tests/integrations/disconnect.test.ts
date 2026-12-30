@@ -12,7 +12,7 @@ import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { projects as projectsTable } from '@main/db/schema/projects';
 import { events as eventsTable } from '@main/db/schema/events';
 import { calendars as calendarsTable } from '@main/db/schema/calendars';
-import { createDb, testScope } from '../utils';
+import { createDb, recordIntegrationChanges, testScope } from '../utils';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import {
   createFakeCalendarProvider,
@@ -31,9 +31,6 @@ import { SyncWriter } from '../../sync/writer';
 import { TaskReconciler } from '../../sync/task-reconciler';
 import { SyncRunOutcome, SyncSkipReason } from '../../sync/types';
 import { CURSOR_OVERLAP_MS, REVOKE_TIMEOUT_MS } from '../../sync/constants';
-import { removeFromIndex } from '../../search';
-import { CredentialStore } from '../../integrations/credential-store';
-import { IntegrationChange, IntegrationService } from '../../integrations/service';
 import { DetachService, TaskLinkChange } from '../../integrations/detach';
 import { OAuthClient } from '../../integrations/oauth/types';
 import {
@@ -58,7 +55,22 @@ import {
   ProviderUnavailableError,
 } from '../../shared/errors';
 import { toDateString } from '@common/dates';
+import { countMentions } from '../../mentions';
 import { createNote } from '../../notes';
+import {
+  connectWithApiKey,
+  connectWithOAuth,
+  disconnect,
+  getAuth,
+  getIntegration,
+  listIntegrations,
+  markNeedsReauth,
+  previewDisconnect,
+  reconnect,
+  setIntegrationEnabled,
+  setSourceEnabled,
+} from '../../integrations';
+import { isReconnecting } from '../../integrations/connect';
 
 const CREATED = new Date('2026-01-15T09:00:00Z');
 const V1 = new Date('2026-10-01T12:00:00Z');
@@ -77,8 +89,6 @@ let oauth: {
   refresh: ReturnType<typeof vi.fn<OAuthClient['refresh']>>;
   revoke: ReturnType<typeof vi.fn<OAuthClient['revoke']>>;
 };
-let credentials: CredentialStore;
-let service: IntegrationService;
 let engine: SyncEngine;
 let detach: DetachService;
 let scope: ReturnType<typeof testScope>;
@@ -162,12 +172,12 @@ function event(overrides: Partial<ExternalEvent> = {}): ExternalEvent {
 }
 
 async function connectLinear(): Promise<{ id: IntegrationId; sourceId: ExternalSourceId }> {
-  const integration = await service.connectWithApiKey(ProviderId.LINEAR, FAKE_API_KEY);
+  const integration = await connectWithApiKey(scope, ProviderId.LINEAR, FAKE_API_KEY);
   return { id: integration.id, sourceId: integration.sources[0].id };
 }
 
 async function connectCalendar(): Promise<{ id: IntegrationId; sourceId: ExternalSourceId }> {
-  const integration = await service.connectWithOAuth(ProviderId.GOOGLE_CALENDAR);
+  const integration = await connectWithOAuth(scope, ProviderId.GOOGLE_CALENDAR);
   return { id: integration.id, sourceId: integration.sources[0].id };
 }
 
@@ -273,20 +283,15 @@ beforeEach(async () => {
     revoke: vi.fn<OAuthClient['revoke']>(async () => {}),
   };
   const providers = fakeRegistry(linear, google);
-  credentials = new CredentialStore(db, { cipher: new FakeCipher() });
-  service = new IntegrationService(db, { credentials, providers, oauth });
-  // as Workspace does: deleted items leave search in the disconnect's own transaction
-  service.onChange((change) => {
-    if (change.type !== 'disconnected') return;
-    const { taskIds, projectIds, eventIds } = change.deleted;
-    removeFromIndex(db, [...taskIds, ...projectIds, ...eventIds]);
+  scope = testScope(db, {
+    notesPath: path.join(workspacePath, 'notes'),
+    integrations: { providers, oauth, cipher: new FakeCipher() },
   });
   const writer = new SyncWriter(db);
   const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const syncState = new SyncStateManager(db);
-  engine = new SyncEngine(db, { integrations: service, syncState, writer, logger });
-  detach = new DetachService(db, new TaskReconciler({ db, integrations: service, writer, logger }));
-  scope = testScope(db, path.join(workspacePath, 'notes'));
+  engine = new SyncEngine(db, { ws: scope, syncState, writer, logger });
+  detach = new DetachService(db, new TaskReconciler({ db, ws: scope, writer, logger }));
 });
 
 afterEach(async () => {
@@ -294,7 +299,7 @@ afterEach(async () => {
   await fs.rm(workspacePath, { recursive: true, force: true });
 });
 
-describe('IntegrationService — disable and enable', () => {
+describe('Integrations — disable and enable', () => {
   const since = new Date(V2.getTime() - CURSOR_OVERLAP_MS).toISOString();
 
   it('disabling a source freezes its mirrored rows; enabling it resumes from the saved cursor', async () => {
@@ -302,7 +307,7 @@ describe('IntegrationService — disable and enable', () => {
     await syncTasks(sourceId, [issue({ updatedAt: V2 })], [project()]);
     const before = snapshot();
 
-    service.setSourceEnabled(sourceId, false);
+    setSourceEnabled(scope, sourceId, false);
     const skipped = await engine.runSource(sourceId);
 
     expect(skipped).toMatchObject({
@@ -313,7 +318,7 @@ describe('IntegrationService — disable and enable', () => {
     expect({ ...frozen, sources: [] }).toEqual({ ...before, sources: [] });
     expect(frozen.sources[0].cursor).toEqual(before.sources[0].cursor);
 
-    service.setSourceEnabled(sourceId, true);
+    setSourceEnabled(scope, sourceId, true);
     await syncTasks(sourceId, []);
 
     expect(linear.tasks.pulls).toHaveLength(2);
@@ -327,7 +332,7 @@ describe('IntegrationService — disable and enable', () => {
     await syncTasks(sourceId, [item]);
     const before = snapshot();
 
-    service.setEnabled(id, false);
+    setIntegrationEnabled(scope, id, false);
     const skipped = await engine.runSource(sourceId);
 
     expect(skipped.outcome).toBe(SyncRunOutcome.SKIPPED);
@@ -335,14 +340,14 @@ describe('IntegrationService — disable and enable', () => {
     expect(snapshot().links).toEqual(before.links);
     expect(linkOf(item)!.state).toBe(LinkState.SYNCED);
 
-    service.setEnabled(id, true);
+    setIntegrationEnabled(scope, id, true);
     await syncTasks(sourceId, [{ ...item, title: 'Caught up', updatedAt: V2 }]);
 
     expect(linear.tasks.pulls[1].query).toEqual({ changedSince: since });
   });
 
   it('an integration with every source off stays connected and syncs nothing', async () => {
-    const integration = await service.connectWithApiKey(ProviderId.LINEAR, FAKE_API_KEY, {
+    const integration = await connectWithApiKey(scope, ProviderId.LINEAR, FAKE_API_KEY, {
       enableSources: [],
     });
 
@@ -354,7 +359,7 @@ describe('IntegrationService — disable and enable', () => {
   });
 });
 
-describe('IntegrationService — disconnect, removing synced items', () => {
+describe('Integrations — disconnect, removing synced items', () => {
   it('deletes unlinked tasks; a task with a note is detached and editable', async () => {
     const { id, sourceId } = await connectLinear();
     const plain = issue();
@@ -365,7 +370,7 @@ describe('IntegrationService — disconnect, removing synced items', () => {
     await createNote(scope, { title: 'Notes', linkedTaskId: notedId });
     expect(indexed()).toContain(plainId);
 
-    const result = await service.disconnect(id, { keepLocalCopies: false });
+    const result = await disconnect(scope, id, { keepLocalCopies: false });
 
     expect(result).toEqual({
       deleted: { tasks: 1, projects: 0, events: 0 },
@@ -392,12 +397,12 @@ describe('IntegrationService — disconnect, removing synced items', () => {
   it('deletes the integration, its sources and its credentials', async () => {
     const { id } = await connectLinear();
 
-    await service.disconnect(id, { keepLocalCopies: false });
+    await disconnect(scope, id, { keepLocalCopies: false });
 
     expect(db.select().from(integrations).all()).toEqual([]);
     expect(db.select().from(externalSources).all()).toEqual([]);
-    expect(() => service.getById(id)).toThrow(NotFoundError);
-    expect(service.list()).toEqual([]);
+    expect(() => getIntegration(scope.db, id)).toThrow(NotFoundError);
+    expect(listIntegrations(scope.db)).toEqual([]);
   });
 
   it('keeps a task the user linked to a note or an event; a kept subtask outlives its parent', async () => {
@@ -420,7 +425,7 @@ describe('IntegrationService — disconnect, removing synced items', () => {
     const childId = taskIdOf(child);
     const parentId = taskIdOf(parent);
 
-    const result = await service.disconnect(id, { keepLocalCopies: false });
+    const result = await disconnect(scope, id, { keepLocalCopies: false });
 
     expect(result.deleted.tasks).toBe(1);
     expect(result.kept.tasks).toBe(3);
@@ -444,7 +449,7 @@ describe('IntegrationService — disconnect, removing synced items', () => {
     const emptyId = projectIdOf(empty);
     const local = createTask(scope, { title: 'Mine', dueDate: TOMORROW_DAY, projectId });
 
-    const result = await service.disconnect(id, { keepLocalCopies: false });
+    const result = await disconnect(scope, id, { keepLocalCopies: false });
 
     expect(result.deleted).toEqual({ tasks: 2, projects: 1, events: 0 });
     expect(result.kept).toEqual({ tasks: 0, projects: 1, events: 0 });
@@ -468,7 +473,7 @@ describe('IntegrationService — disconnect, removing synced items', () => {
     await createNote(scope, { title: 'Filed', projectId: projectIdOf(filed) });
     await createNote(scope, { title: 'Task note', linkedTaskId: taskIdOf(kept) });
 
-    const result = await service.disconnect(id, { keepLocalCopies: false });
+    const result = await disconnect(scope, id, { keepLocalCopies: false });
 
     expect(result.deleted).toEqual({ tasks: 1, projects: 0, events: 0 });
     expect(result.kept).toEqual({ tasks: 1, projects: 2, events: 0 });
@@ -499,7 +504,7 @@ describe('IntegrationService — disconnect, removing synced items', () => {
     const calendarId = eventRow(notedId)!.calendarId;
     expect(indexed()).toContain(plainId);
 
-    const result = await service.disconnect(id, { keepLocalCopies: false });
+    const result = await disconnect(scope, id, { keepLocalCopies: false });
 
     expect(result.deleted).toEqual({ tasks: 0, projects: 0, events: 1 });
     expect(result.kept).toEqual({ tasks: 0, projects: 0, events: 2 });
@@ -530,7 +535,7 @@ describe('IntegrationService — disconnect, removing synced items', () => {
     const notedId = taskIdOf(noted);
     expect(linkOf(noted)!.state).toBe(LinkState.REMOVED);
 
-    const result = await service.disconnect(id, { keepLocalCopies: false });
+    const result = await disconnect(scope, id, { keepLocalCopies: false });
 
     expect(result.deleted.tasks).toBe(1);
     expect(result.kept.tasks).toBe(1);
@@ -549,7 +554,7 @@ describe('IntegrationService — disconnect, removing synced items', () => {
     detach.detachTask(taskIdOf(detachedItem));
     const before = snapshot();
 
-    const result = await service.disconnect(tasksSource.id, { keepLocalCopies: false });
+    const result = await disconnect(scope, tasksSource.id, { keepLocalCopies: false });
 
     expect(result.deleted.tasks).toBe(1);
     expect(result.kept.tasks).toBe(0);
@@ -568,7 +573,7 @@ describe('IntegrationService — disconnect, removing synced items', () => {
   });
 });
 
-describe('IntegrationService — disconnect, removing synced items, a kept series', () => {
+describe('Integrations — disconnect, removing synced items, a kept series', () => {
   it('keeps the changed occurrences of a series it keeps', async () => {
     const { id, sourceId } = await connectCalendar();
     const series = event({
@@ -594,11 +599,11 @@ describe('IntegrationService — disconnect, removing synced items, a kept serie
     });
     const before = getEvent(db, seriesId).exdates;
 
-    expect(service.previewDisconnect(id)).toMatchObject({
+    expect(previewDisconnect(scope.db, id)).toMatchObject({
       deleted: { events: 0 },
       kept: { events: 2 },
     });
-    await service.disconnect(id, { keepLocalCopies: false });
+    await disconnect(scope, id, { keepLocalCopies: false });
 
     // without the row, the meeting would be back on the 27th at its original time
     expect(eventRow(movedId)).toMatchObject({ seriesId });
@@ -606,7 +611,7 @@ describe('IntegrationService — disconnect, removing synced items, a kept serie
   });
 });
 
-describe('IntegrationService — disconnect, keeping local copies', () => {
+describe('Integrations — disconnect, keeping local copies', () => {
   it('keeps every task and project, all detached, with their badge data', async () => {
     const { id, sourceId } = await connectLinear();
     const mirrored = project();
@@ -614,7 +619,7 @@ describe('IntegrationService — disconnect, keeping local copies', () => {
     await syncTasks(sourceId, items, [mirrored]);
     const before = snapshot();
 
-    const result = await service.disconnect(id, { keepLocalCopies: true });
+    const result = await disconnect(scope, id, { keepLocalCopies: true });
 
     expect(result.deleted).toEqual({ tasks: 0, projects: 0, events: 0 });
     expect(result.kept).toEqual({ tasks: 3, projects: 1, events: 0 });
@@ -640,7 +645,7 @@ describe('IntegrationService — disconnect, keeping local copies', () => {
     const items = [event(), event()];
     await syncEvents(sourceId, items);
 
-    const result = await service.disconnect(id, { keepLocalCopies: true });
+    const result = await disconnect(scope, id, { keepLocalCopies: true });
 
     expect(result.kept.events).toBe(2);
     expect(items.map((item) => linkOf(item)!.state)).toEqual([
@@ -650,7 +655,7 @@ describe('IntegrationService — disconnect, keeping local copies', () => {
   });
 });
 
-describe('IntegrationService — previewDisconnect', () => {
+describe('Integrations — previewDisconnect', () => {
   it('counts what disconnect then deletes and keeps, and writes nothing', async () => {
     const tasksSource = await connectLinear();
     const calendar = await connectCalendar();
@@ -668,8 +673,8 @@ describe('IntegrationService — previewDisconnect', () => {
     await createNote(scope, { title: 'Event note', linkedEventId: eventIdOf(linkedEvent) });
     const before = snapshot();
 
-    const taskPreview = service.previewDisconnect(tasksSource.id);
-    const eventPreview = service.previewDisconnect(calendar.id);
+    const taskPreview = previewDisconnect(scope.db, tasksSource.id);
+    const eventPreview = previewDisconnect(scope.db, calendar.id);
 
     expect(snapshot()).toEqual(before);
     expect(taskPreview).toEqual({
@@ -681,8 +686,8 @@ describe('IntegrationService — previewDisconnect', () => {
       kept: { tasks: 0, projects: 0, events: 1 },
     });
 
-    const taskResult = await service.disconnect(tasksSource.id, { keepLocalCopies: false });
-    const eventResult = await service.disconnect(calendar.id, { keepLocalCopies: false });
+    const taskResult = await disconnect(scope, tasksSource.id, { keepLocalCopies: false });
+    const eventResult = await disconnect(scope, calendar.id, { keepLocalCopies: false });
 
     expect(taskResult).toMatchObject(taskPreview);
     expect(eventResult).toMatchObject(eventPreview);
@@ -693,11 +698,13 @@ describe('IntegrationService — previewDisconnect', () => {
   });
 
   it('throws NotFoundError for an unknown integration', async () => {
-    expect(() => service.previewDisconnect('int_missing' as IntegrationId)).toThrow(NotFoundError);
+    expect(() => previewDisconnect(scope.db, 'int_missing' as IntegrationId)).toThrow(
+      NotFoundError,
+    );
   });
 });
 
-describe('IntegrationService — disconnect, the disconnected change', () => {
+describe('Integrations — disconnect, the disconnected change', () => {
   it('is sent once, inside the removal, once the rows are gone', async () => {
     const { id, sourceId } = await connectLinear();
     const item = issue();
@@ -705,7 +712,7 @@ describe('IntegrationService — disconnect, the disconnected change', () => {
     const taskId = taskIdOf(item);
     // what the listener saw: whether it ran inside the transaction, and what was still there
     const seen: unknown[] = [];
-    service.onChange((change: IntegrationChange) =>
+    scope.changes.add((change) =>
       seen.push({
         change,
         inTransaction: inTransaction(),
@@ -714,18 +721,19 @@ describe('IntegrationService — disconnect, the disconnected change', () => {
       }),
     );
 
-    await service.disconnect(id, { keepLocalCopies: false });
+    await disconnect(scope, id, { keepLocalCopies: false });
 
     expect(seen).toEqual([
       {
         change: {
+          area: 'integration',
           type: 'disconnected',
           integrationId: id,
           sourceIds: [sourceId],
           deleted: { taskIds: [taskId], projectIds: [], eventIds: [] },
           changed: ['task'],
         },
-        // so a listener's database writes, such as search dropping the ids, commit with it
+        // so whatever a listener starts runs after the commit
         inTransaction: true,
         integrations: 0,
         link: undefined,
@@ -734,32 +742,60 @@ describe('IntegrationService — disconnect, the disconnected change', () => {
     expect(inTransaction()).toBe(false);
   });
 
+  it('takes the deleted items out of search and mentions with their rows', async () => {
+    const { id, sourceId } = await connectLinear();
+    const item = issue();
+    await syncTasks(sourceId, [item]);
+    const taskId = taskIdOf(item);
+    await createNote(scope, { title: 'Plan', content: `See [it](devbrain://task/${taskId})` });
+    // a note that only mentions a task doesn't keep it
+    expect(indexed()).toContain(taskId);
+    expect(countMentions(db, taskId)).toBe(1);
+
+    await disconnect(scope, id, { keepLocalCopies: false });
+
+    expect(indexed()).not.toContain(taskId);
+    expect(countMentions(db, taskId)).toBe(0);
+  });
+
+  it('keeps everything when the deleted items cannot leave search', async () => {
+    const { id, sourceId } = await connectLinear();
+    const item = issue();
+    await syncTasks(sourceId, [item]);
+    db.run(sql`DROP TABLE search_index`);
+
+    await expect(disconnect(scope, id, { keepLocalCopies: false })).rejects.toThrow();
+
+    expect(getIntegration(db, id).status).toBe(IntegrationStatus.CONNECTED);
+    expect(linkOf(item)?.state).toBe(LinkState.SYNCED);
+  });
+
   it('a listener that throws does not stop the disconnect', async () => {
     const { id } = await connectLinear();
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    service.onChange(() => {
+    scope.changes.add(() => {
       throw new Error('listener failed');
     });
 
-    await service.disconnect(id, { keepLocalCopies: false });
+    await disconnect(scope, id, { keepLocalCopies: false });
 
     expect(db.select().from(integrations).all()).toEqual([]);
     expect(error).toHaveBeenCalled();
   });
 });
 
-describe('IntegrationService — disconnect, revoking credentials', () => {
+describe('Integrations — disconnect, revoking credentials', () => {
   it('revokes an OAuth grant at the provider once the rows are gone and sync has stopped', async () => {
     const { id } = await connectCalendar();
     const order: string[] = [];
-    service.onChange((change) => order.push(change.type));
+    scope.changes.add((change) => order.push(change.type));
     let integrationsAtRevoke: number | null = null;
     oauth.revoke.mockImplementationOnce(async () => {
       order.push('revoked');
       integrationsAtRevoke = db.select().from(integrations).all().length;
     });
 
-    const result = await service.disconnect(id, { keepLocalCopies: false });
+    const result = await disconnect(scope, id, { keepLocalCopies: false });
 
     expect(result.revoked).toBe(true);
     expect(oauth.revoke).toHaveBeenCalledOnce();
@@ -783,7 +819,7 @@ describe('IntegrationService — disconnect, revoking credentials', () => {
       // ignores the signal, so only the timeout ends the wait
       oauth.revoke.mockImplementationOnce(() => new Promise(() => {}));
 
-      const disconnecting = service.disconnect(id, { keepLocalCopies: false });
+      const disconnecting = disconnect(scope, id, { keepLocalCopies: false });
       await vi.advanceTimersByTimeAsync(REVOKE_TIMEOUT_MS);
 
       await expect(disconnecting).resolves.toMatchObject({ revoked: false });
@@ -804,7 +840,7 @@ describe('IntegrationService — disconnect, revoking credentials', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     oauth.revoke.mockRejectedValueOnce(new ProviderUnavailableError('provider is down'));
 
-    const result = await service.disconnect(id, { keepLocalCopies: false });
+    const result = await disconnect(scope, id, { keepLocalCopies: false });
 
     expect(result).toMatchObject({ revoked: false, deleted: { events: 1 } });
     expect(db.select().from(integrations).all()).toEqual([]);
@@ -822,7 +858,7 @@ describe('IntegrationService — disconnect, revoking credentials', () => {
       .where(eq(integrations.id, id))
       .run();
 
-    const result = await service.disconnect(id, { keepLocalCopies: false });
+    const result = await disconnect(scope, id, { keepLocalCopies: false });
 
     expect(result.revoked).toBe(false);
     expect(oauth.revoke).not.toHaveBeenCalled();
@@ -832,24 +868,23 @@ describe('IntegrationService — disconnect, revoking credentials', () => {
   it('revokes nothing for an API key', async () => {
     const { id } = await connectLinear();
 
-    const result = await service.disconnect(id, { keepLocalCopies: false });
+    const result = await disconnect(scope, id, { keepLocalCopies: false });
 
     expect(result.revoked).toBe(false);
     expect(oauth.revoke).not.toHaveBeenCalled();
   });
 
   it('throws NotFoundError for an unknown integration, emitting nothing', async () => {
-    const changes: IntegrationChange[] = [];
-    service.onChange((change) => changes.push(change));
+    const changes = recordIntegrationChanges(scope);
 
     await expect(
-      service.disconnect('int_missing' as IntegrationId, { keepLocalCopies: false }),
+      disconnect(scope, 'int_missing' as IntegrationId, { keepLocalCopies: false }),
     ).rejects.toThrow(NotFoundError);
     expect(changes).toEqual([]);
   });
 });
 
-describe('IntegrationService — connecting the same account again', () => {
+describe('Integrations — connecting the same account again', () => {
   it('reconnect after keep: the next sync re-points links by externalId; no duplicates', async () => {
     const first = await connectLinear();
     const mirrored = project();
@@ -857,7 +892,7 @@ describe('IntegrationService — connecting the same account again', () => {
     const loose = issue();
     await syncTasks(first.sourceId, [inProject, loose], [mirrored]);
     const before = snapshot();
-    await service.disconnect(first.id, { keepLocalCopies: true });
+    await disconnect(scope, first.id, { keepLocalCopies: true });
 
     const second = await connectLinear();
     await syncTasks(second.sourceId, [inProject, loose], [mirrored]);
@@ -894,7 +929,7 @@ describe('IntegrationService — connecting the same account again', () => {
     await syncTasks(first.sourceId, [noted, plain]);
     const notedId = taskIdOf(noted);
     await createNote(scope, { title: 'Notes', linkedTaskId: notedId });
-    await service.disconnect(first.id, { keepLocalCopies: false });
+    await disconnect(scope, first.id, { keepLocalCopies: false });
 
     const second = await connectLinear();
     await syncTasks(second.sourceId, [noted, plain]);
@@ -911,7 +946,7 @@ describe('IntegrationService — connecting the same account again', () => {
     await syncTasks(first.sourceId, [noted]);
     await createNote(scope, { title: 'Notes', linkedTaskId: taskIdOf(noted) });
     await syncTasks(first.sourceId, [], [], [noted.externalId]);
-    await service.disconnect(first.id, { keepLocalCopies: true });
+    await disconnect(scope, first.id, { keepLocalCopies: true });
 
     const second = await connectLinear();
     await syncTasks(second.sourceId, [{ ...noted, updatedAt: V2 }]);
@@ -926,7 +961,7 @@ describe('IntegrationService — connecting the same account again', () => {
     const items = [event(), event()];
     await syncEvents(first.sourceId, items);
     const before = snapshot();
-    await service.disconnect(first.id, { keepLocalCopies: true });
+    await disconnect(scope, first.id, { keepLocalCopies: true });
 
     const second = await connectCalendar();
     await syncEvents(second.sourceId, items);
@@ -944,7 +979,7 @@ describe('IntegrationService — connecting the same account again', () => {
     const first = await connectCalendar();
     const shared = event({ externalId: 'issue-shared' });
     await syncEvents(first.sourceId, [shared]);
-    await service.disconnect(first.id, { keepLocalCopies: true });
+    await disconnect(scope, first.id, { keepLocalCopies: true });
 
     const tasksSource = await connectLinear();
     await syncTasks(tasksSource.sourceId, [issue({ externalId: 'issue-shared' })]);
@@ -971,7 +1006,7 @@ describe('DetachService — kept copies after connecting the same account again'
     const ownChoice = issue();
     await syncTasks(first.sourceId, [parent, child, ownChoice]);
     detach.detachTask(taskIdOf(ownChoice));
-    await service.disconnect(first.id, { keepLocalCopies: true });
+    await disconnect(scope, first.id, { keepLocalCopies: true });
 
     const second = await connectLinear();
     // not matched yet: the copies have no source until the first sync sees them
@@ -986,7 +1021,7 @@ describe('DetachService — kept copies after connecting the same account again'
     const noted = issue();
     await syncTasks(first.sourceId, [noted, issue()]);
     await createNote(scope, { title: 'Notes', linkedTaskId: taskIdOf(noted) });
-    await service.disconnect(first.id, { keepLocalCopies: false });
+    await disconnect(scope, first.id, { keepLocalCopies: false });
 
     const second = await connectLinear();
     await syncTasks(second.sourceId, [noted]);
@@ -1000,7 +1035,7 @@ describe('DetachService — kept copies after connecting the same account again'
     const child = issue({ parentExternalId: parent.externalId });
     const loose = issue();
     await syncTasks(first.sourceId, [parent, child, loose]);
-    await service.disconnect(first.id, { keepLocalCopies: true });
+    await disconnect(scope, first.id, { keepLocalCopies: true });
     updateTask(scope, taskIdOf(loose), { title: 'Edited after the disconnect' });
     const second = await connectLinear();
     await syncTasks(second.sourceId, [parent, child, loose]);
@@ -1038,7 +1073,7 @@ describe('DetachService — kept copies after connecting the same account again'
     const kept = issue();
     const gone = issue();
     await syncTasks(first.sourceId, [kept, gone]);
-    await service.disconnect(first.id, { keepLocalCopies: true });
+    await disconnect(scope, first.id, { keepLocalCopies: true });
     const second = await connectLinear();
     await syncTasks(second.sourceId, [kept, gone]);
     provide(kept);
@@ -1070,10 +1105,10 @@ describe('DetachService — kept copies after connecting the same account again'
     const first = await connectLinear();
     const kept = issue();
     await syncTasks(first.sourceId, [kept]);
-    await service.disconnect(first.id, { keepLocalCopies: true });
+    await disconnect(scope, first.id, { keepLocalCopies: true });
     const second = await connectLinear();
     await syncTasks(second.sourceId, [kept]);
-    service.setSourceEnabled(second.sourceId, false);
+    setSourceEnabled(scope, second.sourceId, false);
 
     const result = await detach.reattachKept(second.id);
 
@@ -1085,7 +1120,7 @@ describe('DetachService — kept copies after connecting the same account again'
     const first = await connectLinear();
     const items = [issue(), issue()];
     await syncTasks(first.sourceId, items);
-    await service.disconnect(first.id, { keepLocalCopies: true });
+    await disconnect(scope, first.id, { keepLocalCopies: true });
     const second = await connectLinear();
     await syncTasks(second.sourceId, items);
     linear.tasks.respondToLookup = () => {
@@ -1099,7 +1134,7 @@ describe('DetachService — kept copies after connecting the same account again'
     // both asked for in the one lookup, and the integration moved to needs_reauth
     expect(linear.tasks.lookups.at(-1)!.externalIds).toEqual(items.map((item) => item.externalId));
     expect(changes).toEqual([]);
-    expect(service.getById(second.id).status).toBe(IntegrationStatus.NEEDS_REAUTH);
+    expect(getIntegration(scope.db, second.id).status).toBe(IntegrationStatus.NEEDS_REAUTH);
     expect(detach.keptCopies(second.id)).toEqual({ tasks: 2 });
   });
 
@@ -1107,7 +1142,7 @@ describe('DetachService — kept copies after connecting the same account again'
     const first = await connectLinear();
     const items = [issue(), issue()];
     await syncTasks(first.sourceId, items);
-    await service.disconnect(first.id, { keepLocalCopies: true });
+    await disconnect(scope, first.id, { keepLocalCopies: true });
     const second = await connectLinear();
     await syncTasks(second.sourceId, items);
     linear.tasks.respondToLookup = () => {
@@ -1130,7 +1165,7 @@ describe('DetachService — kept copies after connecting the same account again'
     const first = await connectLinear();
     const item = issue();
     await syncTasks(first.sourceId, [item]);
-    await service.disconnect(first.id, { keepLocalCopies: true });
+    await disconnect(scope, first.id, { keepLocalCopies: true });
     const second = await connectLinear();
     await syncTasks(second.sourceId, [item]);
     const before = taskRow(taskIdOf(item));
@@ -1158,21 +1193,20 @@ describe('DetachService — kept copies after connecting the same account again'
   });
 });
 
-describe('IntegrationService — reconnect', () => {
+describe('Integrations — reconnect', () => {
   it('stores a new API key, keeps the sources and cursors, and asks for a sync', async () => {
     const { id, sourceId } = await connectLinear();
     const item = issue({ updatedAt: V2 });
     await syncTasks(sourceId, [item]);
-    service.markNeedsReauth(id);
+    markNeedsReauth(scope, id);
     const sourcesBefore = snapshot().sources;
     linear.getAccount = async (auth) => {
       expect(auth.authorization).toBe('new_api_key');
       return FAKE_ACCOUNT;
     };
-    const changes: IntegrationChange[] = [];
-    service.onChange((change) => changes.push(change));
+    const changes = recordIntegrationChanges(scope);
 
-    const reconnected = await service.reconnect(id, {
+    const reconnected = await reconnect(scope, id, {
       type: AuthType.API_KEY,
       apiKey: ' new_api_key ',
     });
@@ -1181,45 +1215,45 @@ describe('IntegrationService — reconnect', () => {
     expect(snapshot().sources).toEqual(sourcesBefore);
     expect(changes).toEqual([
       {
+        area: 'integration',
         type: 'status_changed',
         integrationId: id,
         status: IntegrationStatus.CONNECTED,
         previous: IntegrationStatus.NEEDS_REAUTH,
       },
     ]);
-    await expect(credentials.getAuth(id)).resolves.toEqual({ authorization: 'new_api_key' });
+    await expect(getAuth(scope, id)).resolves.toEqual({ authorization: 'new_api_key' });
     expect(linkOf(item)!.state).toBe(LinkState.SYNCED);
   });
 
   it('with a different account is rejected and changes nothing', async () => {
     const { id, sourceId } = await connectLinear();
     await syncTasks(sourceId, [issue()]);
-    service.markNeedsReauth(id);
+    markNeedsReauth(scope, id);
     const before = snapshot();
     linear.getAccount = async () => ({
       accountId: 'org-2:user-9',
       label: 'Grace Hopper, Navy',
       userId: 'user-9',
     });
-    const changes: IntegrationChange[] = [];
-    service.onChange((change) => changes.push(change));
+    const changes = recordIntegrationChanges(scope);
 
     await expect(
-      service.reconnect(id, { type: AuthType.API_KEY, apiKey: 'someone_elses_key' }),
+      reconnect(scope, id, { type: AuthType.API_KEY, apiKey: 'someone_elses_key' }),
     ).rejects.toThrow(IntegrationAccountMismatchError);
 
     expect(snapshot()).toEqual(before);
     expect(changes).toEqual([]);
-    await expect(credentials.getAuth(id)).resolves.toEqual({ authorization: FAKE_API_KEY });
+    await expect(getAuth(scope, id)).resolves.toEqual({ authorization: FAKE_API_KEY });
   });
 
   it('a rejected key changes nothing', async () => {
     const { id } = await connectLinear();
-    service.markNeedsReauth(id);
+    markNeedsReauth(scope, id);
     const before = snapshot();
 
     await expect(
-      service.reconnect(id, { type: AuthType.API_KEY, apiKey: 'bad_key' }),
+      reconnect(scope, id, { type: AuthType.API_KEY, apiKey: 'bad_key' }),
     ).rejects.toThrow();
 
     expect(snapshot()).toEqual(before);
@@ -1227,7 +1261,7 @@ describe('IntegrationService — reconnect', () => {
 
   it("runs the provider's OAuth flow again for an OAuth integration", async () => {
     const { id } = await connectCalendar();
-    service.markNeedsReauth(id);
+    markNeedsReauth(scope, id);
     oauth.authorize.mockResolvedValueOnce({
       tokens: {
         accessToken: FAKE_ACCESS_TOKEN,
@@ -1238,22 +1272,21 @@ describe('IntegrationService — reconnect', () => {
       finish: () => {},
     });
 
-    const reconnected = await service.reconnect(id, { type: AuthType.OAUTH });
+    const reconnected = await reconnect(scope, id, { type: AuthType.OAUTH });
 
     expect(reconnected.status).toBe(IntegrationStatus.CONNECTED);
     expect(oauth.authorize).toHaveBeenCalledTimes(2);
     expect(oauth.authorize.mock.calls[1][0]).toBe(google.oauth);
-    await service.disconnect(id, { keepLocalCopies: true });
+    await disconnect(scope, id, { keepLocalCopies: true });
     expect(oauth.revoke.mock.calls[0][1].refreshToken).toBe('refresh_after_reconnect');
   });
 
   it('a disabled integration stays disabled with its new credentials', async () => {
     const { id } = await connectLinear();
-    service.setEnabled(id, false);
-    const changes: IntegrationChange[] = [];
-    service.onChange((change) => changes.push(change));
+    setIntegrationEnabled(scope, id, false);
+    const changes = recordIntegrationChanges(scope);
 
-    const reconnected = await service.reconnect(id, {
+    const reconnected = await reconnect(scope, id, {
       type: AuthType.API_KEY,
       apiKey: FAKE_API_KEY,
     });
@@ -1265,16 +1298,15 @@ describe('IntegrationService — reconnect', () => {
 
   it('chooses the status from the row as it is when it writes, not as it was before the wait', async () => {
     const { id } = await connectLinear();
-    service.markNeedsReauth(id);
-    // the account query is held open while the integration is disabled behind the service's back
-    // (setEnabled refuses while the reconnect runs; see the next test)
+    markNeedsReauth(scope, id);
+    // the account query is held open while the integration is disabled behind its back
+    // (setIntegrationEnabled refuses while the reconnect runs; see the next test)
     const account = held<typeof FAKE_ACCOUNT>();
     linear.getAccount = () => account.promise;
-    const changes: IntegrationChange[] = [];
-    service.onChange((change) => changes.push(change));
+    const changes = recordIntegrationChanges(scope);
 
-    const reconnecting = service.reconnect(id, { type: AuthType.API_KEY, apiKey: 'new_api_key' });
-    await vi.waitFor(() => expect(service['reconnecting'].has(id)).toBe(true));
+    const reconnecting = reconnect(scope, id, { type: AuthType.API_KEY, apiKey: 'new_api_key' });
+    await vi.waitFor(() => expect(isReconnecting(scope, id)).toBe(true));
     db.update(integrations)
       .set({ status: IntegrationStatus.DISABLED })
       .where(eq(integrations.id, id))
@@ -1285,24 +1317,24 @@ describe('IntegrationService — reconnect', () => {
     expect(reconnected.status).toBe(IntegrationStatus.DISABLED);
     // the disable stands, so there is no status change to announce
     expect(changes).toEqual([]);
-    await expect(credentials.getAuth(id)).resolves.toEqual({ authorization: 'new_api_key' });
+    await expect(getAuth(scope, id)).resolves.toEqual({ authorization: 'new_api_key' });
   });
 
   it('announces the status the row had when it wrote as `previous`', async () => {
     const { id } = await connectLinear();
     const account = held<typeof FAKE_ACCOUNT>();
     linear.getAccount = () => account.promise;
-    const changes: IntegrationChange[] = [];
-    service.onChange((change) => changes.push(change));
+    const changes = recordIntegrationChanges(scope);
 
     // connected when read; the sync engine finds the old key rejected meanwhile
-    const reconnecting = service.reconnect(id, { type: AuthType.API_KEY, apiKey: 'new_api_key' });
-    await vi.waitFor(() => expect(service['reconnecting'].has(id)).toBe(true));
-    service.markNeedsReauth(id);
+    const reconnecting = reconnect(scope, id, { type: AuthType.API_KEY, apiKey: 'new_api_key' });
+    await vi.waitFor(() => expect(isReconnecting(scope, id)).toBe(true));
+    markNeedsReauth(scope, id);
     account.resolve(FAKE_ACCOUNT);
     await reconnecting;
 
     expect(changes.at(-1)).toEqual({
+      area: 'integration',
       type: 'status_changed',
       integrationId: id,
       status: IntegrationStatus.CONNECTED,
@@ -1312,47 +1344,47 @@ describe('IntegrationService — reconnect', () => {
 
   it('refuses switching the integration or its sources while an API-key reconnect runs', async () => {
     const { id, sourceId } = await connectLinear();
-    service.markNeedsReauth(id);
+    markNeedsReauth(scope, id);
     const account = held<typeof FAKE_ACCOUNT>();
     linear.getAccount = () => account.promise;
 
-    const reconnecting = service.reconnect(id, { type: AuthType.API_KEY, apiKey: 'new_api_key' });
-    await vi.waitFor(() => expect(service['reconnecting'].has(id)).toBe(true));
-    expect(() => service.setEnabled(id, false)).toThrow(IntegrationBusyError);
-    expect(() => service.setSourceEnabled(sourceId, false)).toThrow(IntegrationBusyError);
+    const reconnecting = reconnect(scope, id, { type: AuthType.API_KEY, apiKey: 'new_api_key' });
+    await vi.waitFor(() => expect(isReconnecting(scope, id)).toBe(true));
+    expect(() => setIntegrationEnabled(scope, id, false)).toThrow(IntegrationBusyError);
+    expect(() => setSourceEnabled(scope, sourceId, false)).toThrow(IntegrationBusyError);
     await expect(
-      service.reconnect(id, { type: AuthType.API_KEY, apiKey: 'new_api_key' }),
+      reconnect(scope, id, { type: AuthType.API_KEY, apiKey: 'new_api_key' }),
     ).rejects.toThrow(IntegrationBusyError);
     account.resolve(FAKE_ACCOUNT);
     await reconnecting;
 
     // free again once it has ended
-    expect(service.setSourceEnabled(sourceId, false)).toMatchObject({ enabled: false });
-    expect(service.setEnabled(id, false).status).toBe(IntegrationStatus.DISABLED);
+    expect(setSourceEnabled(scope, sourceId, false)).toMatchObject({ enabled: false });
+    expect(setIntegrationEnabled(scope, id, false).status).toBe(IntegrationStatus.DISABLED);
   });
 
   it('refuses switching while an OAuth reconnect waits on the browser, and after it fails', async () => {
     const { id, sourceId } = await connectCalendar();
-    service.markNeedsReauth(id);
+    markNeedsReauth(scope, id);
     const browser = held<void>();
     oauth.authorize.mockImplementationOnce(async () => {
       await browser.promise;
       throw new ProviderUnavailableError('The sign-in page did not load');
     });
 
-    const reconnecting = service.reconnect(id, { type: AuthType.OAUTH });
+    const reconnecting = reconnect(scope, id, { type: AuthType.OAUTH });
     await vi.waitFor(() => expect(oauth.authorize).toHaveBeenCalledTimes(2));
-    expect(() => service.setEnabled(id, false)).toThrow(IntegrationBusyError);
-    expect(() => service.setSourceEnabled(sourceId, false)).toThrow(IntegrationBusyError);
+    expect(() => setIntegrationEnabled(scope, id, false)).toThrow(IntegrationBusyError);
+    expect(() => setSourceEnabled(scope, sourceId, false)).toThrow(IntegrationBusyError);
     browser.resolve();
     await expect(reconnecting).rejects.toThrow(ProviderUnavailableError);
 
-    expect(service.setSourceEnabled(sourceId, false)).toMatchObject({ enabled: false });
+    expect(setSourceEnabled(scope, sourceId, false)).toMatchObject({ enabled: false });
   });
 
   it('throws NotFoundError for an unknown integration', async () => {
     await expect(
-      service.reconnect('int_missing' as IntegrationId, {
+      reconnect(scope, 'int_missing' as IntegrationId, {
         type: AuthType.API_KEY,
         apiKey: FAKE_API_KEY,
       }),

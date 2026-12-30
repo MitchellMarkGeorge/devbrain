@@ -55,7 +55,7 @@ export function linearOAuthConfig(client: OAuthClientCredentials): OAuthConfig {
 }
 
 // Linear as a provider. A Linear-only feature adds its methods here, and reaches them through
-// IntegrationService.withProvider(sourceId, Provider.LINEAR, …)
+// withProvider(ws, sourceId, Provider.LINEAR, …)
 export type LinearProvider = Provider & { tasks: TaskSource };
 
 export function createLinearProvider(options: LinearProviderOptions): LinearProvider {

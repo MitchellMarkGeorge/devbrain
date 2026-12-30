@@ -33,6 +33,7 @@ import { MIGRATIONS_PATH, WORKSPACE_OPTIONS } from '../utils';
 import { toDateString } from '@common/dates';
 import { createTask, listTasks } from '../../tasks';
 import { createNote, getNote, updateNoteContent } from '../../notes';
+import { getIntegration } from '../../integrations';
 
 // Moving a workspace between computers: `here` and `there` are two DevBrain folders, each as its
 // own computer sees it, and `carried` is where the user puts a folder copied from one to the other.
@@ -447,7 +448,7 @@ describe('WorkspaceService.import — integrations', () => {
     expect(statusOf(folder, foreign)).toBe(IntegrationStatus.CONNECTED);
 
     const workspace = await here.open(info.id);
-    expect(workspace.integrations.getById(foreign as never).status).toBe(
+    expect(getIntegration(workspace.scope.db, foreign as never).status).toBe(
       IntegrationStatus.NEEDS_REAUTH,
     );
   });

@@ -54,7 +54,7 @@ supported version uses them.
 ## Tokens
 
 Access tokens last 24 hours. Each refresh returns a new refresh token, valid for 30 days, which
-`CredentialStore` stores in place of the old one; a workspace not opened for 30 days has to sign in
-again. The authorize request sends `prompt=consent`, so Linear shows its workspace picker every
+is stored in place of the old one (`getAuth`, `core/integrations/credentials.ts`); a workspace not
+opened for 30 days has to sign in again. The authorize request sends `prompt=consent`, so Linear shows its workspace picker every
 time: a person can be in several Linear workspaces, each a separate integration, and a reconnect
 must be able to choose the one the integration belongs to.

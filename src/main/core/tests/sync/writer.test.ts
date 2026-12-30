@@ -165,7 +165,7 @@ beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-sync-writer-'));
   writer = new SyncWriter(db);
-  scope = testScope(db, path.join(workspacePath, 'notes'));
+  scope = testScope(db, { notesPath: path.join(workspacePath, 'notes') });
   const integrationId = db
     .insert(integrations)
     .values({
@@ -781,7 +781,7 @@ describe('SyncWriter — search rebuild', () => {
     const synced = syncedEntries();
     expect(synced).toHaveLength(4);
 
-    return rebuildSearch(testScope(db, path.join(workspacePath, 'notes'))).then(() =>
+    return rebuildSearch(testScope(db, { notesPath: path.join(workspacePath, 'notes') })).then(() =>
       expect(syncedEntries()).toEqual(synced),
     );
   });

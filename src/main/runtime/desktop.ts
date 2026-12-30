@@ -8,11 +8,12 @@ import type {
   SaveDialogOptions,
   Shell,
 } from 'electron';
+import { guardOpenExternal } from '@main/core/shared/untrusted';
 import type { Desktop } from '../ipc/desktop';
 
 export interface ElectronDesktopDeps {
   dialog: Pick<Dialog, 'showOpenDialog' | 'showSaveDialog'>;
-  shell: Pick<Shell, 'openPath' | 'showItemInFolder'>;
+  shell: Pick<Shell, 'openPath' | 'showItemInFolder' | 'openExternal'>;
   // Electron's Menu: the app menu set with Menu.setApplicationMenu (runtime/menu.ts)
   menu: { getApplicationMenu(): Pick<Menu, 'popup'> | null };
   // where electron-log writes, read when asked
@@ -53,6 +54,8 @@ export function createElectronDesktop(
     shell.showItemInFolder(folder);
   };
   return {
+    // the guard is core's: nothing but an http or https URL reaches the shell
+    openUrl: guardOpenExternal((url) => shell.openExternal(url)),
     openFolder,
     showItem,
     showLogFile: () => showItem(logFilePath()),

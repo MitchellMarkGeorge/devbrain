@@ -10,12 +10,7 @@ import { DEFAULT_CALENDAR_ID, setCalendarVisible } from '@main/core/calendars';
 import { recordView } from '@main/core/recents';
 import { setTaskFavorite } from '@main/core/favorites';
 import { getSetting, setSetting } from '@main/core/settings';
-import {
-  ChangeTracker,
-  entitiesOfChange,
-  entitiesOfIntegrationChange,
-  entitiesOfTaskLinkChange,
-} from '@main/ipc/changes';
+import { ChangeTracker, entitiesOfChange, entitiesOfTaskLinkChange } from '@main/ipc/changes';
 import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
 import { t } from '@main/ipc/trpc';
@@ -496,12 +491,13 @@ describe('the entities of each change', () => {
         taskIds: ['tsk_1' as never],
       }),
     ).toEqual(['task']);
-    const disconnected = entitiesOfIntegrationChange({
+    const disconnected = entitiesOfChange({
+      area: 'integration',
       type: 'disconnected',
       changed: ['task', 'event'],
     } as never);
     expect(disconnected).toEqual(['integration', 'externalSource', 'task', 'event']);
-    expect(entitiesOfIntegrationChange({ type: 'source_changed' } as never)).toEqual([
+    expect(entitiesOfChange({ area: 'integration', type: 'source_changed' } as never)).toEqual([
       'integration',
       'externalSource',
     ]);

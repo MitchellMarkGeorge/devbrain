@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { integrations } from '@main/db/schema/integrations';
 import { AuthType, Provider as ProviderId, SourceType } from '@common/types';
-import { createDb } from '../../utils';
+import { createDb, testScope } from '../../utils';
 import { FakeCipher } from '../../__mocks__/fake-cipher';
 import {
   createLinearProvider,
@@ -12,13 +12,19 @@ import {
 import { parseStandardTokens } from '../../../integrations/oauth/client';
 import { OAuthConfig } from '../../../integrations/oauth/types';
 import { ProviderRegistry } from '../../../integrations/providers/registry';
-import { createIntegrationServices } from '../../../integrations/setup';
 import { describeOAuthProvider } from '../oauth/contract';
 import { FakeAuthServer, fakeBrowser } from '../oauth/fake-auth-server';
 import { scriptedFetch } from './fake-fetch';
 import manifest from '../../../integrations/providers/linear/oauth-app.json';
 import viewerFixture from '../fixtures/linear/viewer.json';
 import page2Fixture from '../fixtures/linear/assigned-issues-page-2.json';
+import {
+  connectWithApiKey,
+  connectWithOAuth,
+  createIntegrationAccess,
+  reconnect,
+  withSource,
+} from '../../../integrations';
 
 // a placeholder client id; the real one comes from the build environment (LINEAR_CLIENT_ID)
 const CLIENT = { clientId: 'linear-test-client' };
@@ -145,19 +151,21 @@ describe('Linear — connecting through OAuth', () => {
     const provider = { ...createLinearProvider({ fetch: graphql, client: CLIENT }), oauth: config };
     const providers: ProviderRegistry = new Map([[ProviderId.LINEAR, provider]]);
     const db = createDb();
-    const services = createIntegrationServices(db, {
-      cipher: new FakeCipher(),
-      fetch,
-      providers,
-      openExternal: fakeBrowser().openExternal,
+    const ws = testScope(db, {
+      integrations: createIntegrationAccess({
+        cipher: new FakeCipher(),
+        fetch,
+        providers,
+        openExternal: fakeBrowser().openExternal,
+      }),
     });
-    return { db, graphql, ...services };
+    return { db, graphql, ws };
   }
 
   it('connects with the account the viewer query names, sending the new bearer token', async () => {
-    const { graphql, integrations: service } = setup([{ body: viewerFixture }]);
+    const { graphql, ws } = setup([{ body: viewerFixture }]);
 
-    const integration = await service.connectWithOAuth(ProviderId.LINEAR);
+    const integration = await connectWithOAuth(ws, ProviderId.LINEAR);
     expect(integration).toMatchObject({
       provider: ProviderId.LINEAR,
       authType: AuthType.OAUTH,
@@ -168,13 +176,11 @@ describe('Linear — connecting through OAuth', () => {
   });
 
   it('syncs with the bearer token, not an API key', async () => {
-    const { graphql, integrations: service } = setup([
-      { body: viewerFixture },
-      { body: page2Fixture },
-    ]);
-    const integration = await service.connectWithOAuth(ProviderId.LINEAR);
+    const { graphql, ws } = setup([{ body: viewerFixture }, { body: page2Fixture }]);
+    const integration = await connectWithOAuth(ws, ProviderId.LINEAR);
 
-    const result = await service.withSource(
+    const result = await withSource(
+      ws,
       integration.sources[0].id,
       SourceType.TASKS,
       ({ source, auth }) => source.getAssignedTaskPage(auth, {}),
@@ -186,15 +192,11 @@ describe('Linear — connecting through OAuth', () => {
   });
 
   it('upgrades an API key integration in place, keeping its id and sources', async () => {
-    const {
-      db,
-      graphql,
-      integrations: service,
-    } = setup([{ body: viewerFixture }, { body: viewerFixture }]);
-    const keyed = await service.connectWithApiKey(ProviderId.LINEAR, 'lin_api_key');
+    const { db, graphql, ws } = setup([{ body: viewerFixture }, { body: viewerFixture }]);
+    const keyed = await connectWithApiKey(ws, ProviderId.LINEAR, 'lin_api_key');
     expect(graphql.requests[0].headers.authorization).toBe('lin_api_key');
 
-    const upgraded = await service.reconnect(keyed.id, { type: AuthType.OAUTH });
+    const upgraded = await reconnect(ws, keyed.id, { type: AuthType.OAUTH });
     expect(upgraded.id).toBe(keyed.id);
     expect(upgraded.authType).toBe(AuthType.OAUTH);
     expect(upgraded.sources.map((source) => source.id)).toEqual(

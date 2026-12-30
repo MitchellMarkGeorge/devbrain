@@ -6,7 +6,7 @@ export type JobWork<T> = (signal: AbortSignal) => Promise<T>;
 
 // one call's work, from when it is asked for until it settles
 interface Job {
-  // what `cancel` finds it by; null for one started by `run`
+  // what `cancel` and `isRunning` find it by; null for one started by `run`
   key: string | null;
   // false while it waits its turn (inOrder)
   started: boolean;
@@ -95,6 +95,16 @@ export class Jobs {
     this.flights.delete(key);
     for (const job of running) job.controller.abort();
     return running.length > 0;
+  }
+
+  /**
+   * Whether work asked for under `key` (`inOrder` or `shared`) has not settled yet, waiting its turn
+   * included. A cancelled job counts until it has settled. For work that refuses to start while
+   * another is running, where `shared` joins it and `inOrder` waits for it.
+   */
+  isRunning(key: string): boolean {
+    for (const job of this.jobs) if (job.key === key) return true;
+    return false;
   }
 
   /**

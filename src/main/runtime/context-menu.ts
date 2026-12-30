@@ -3,7 +3,8 @@ import { safeExternalUrl } from '@common/safe-url';
 
 // The window's right-click menu, in the platform's own look (Menu.popup): spelling suggestions
 // for a misspelled word, the edit commands for what was clicked, and Copy Link for a link. It
-// opens nothing: a link opens from the page, through workspace.openUrl and guardOpenExternal.
+// opens nothing: a link opens from the page, through Desktop.openUrl (the workspace.openUrl route)
+// and guardOpenExternal.
 
 /** What the menu reads of Electron's context-menu params. */
 export type MenuParams = Pick<

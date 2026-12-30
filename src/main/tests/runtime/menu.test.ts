@@ -268,6 +268,7 @@ function fakeWorkspace(name = 'Work') {
 
 function fakeDesktop(): { [K in keyof Desktop]: ReturnType<typeof vi.fn> } {
   return {
+    openUrl: vi.fn(async () => undefined),
     openFolder: vi.fn(async () => undefined),
     showItem: vi.fn(async () => undefined),
     chooseFiles: vi.fn(async () => ['/in/tasks.csv']),

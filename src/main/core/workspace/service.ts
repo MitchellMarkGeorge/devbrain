@@ -29,6 +29,7 @@ import {
   type WorkspaceManifest,
 } from './manifest';
 import { Workspace } from './workspace';
+import { disconnect, listIntegrations, markUnreadableNeedsReauth } from '../integrations';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
@@ -355,13 +356,13 @@ export class WorkspaceService {
   private async disconnectAll(workspace: Workspace): Promise<void> {
     let integrations: { id: IntegrationId }[];
     try {
-      integrations = workspace.integrations.list();
+      integrations = listIntegrations(workspace.scope.db);
     } catch {
       return;
     }
     for (const { id } of integrations) {
       try {
-        await workspace.integrations.disconnect(id, { keepLocalCopies: true });
+        await disconnect(workspace.scope, id, { keepLocalCopies: true });
       } catch {
         // the delete goes ahead
       }
@@ -524,7 +525,7 @@ export class WorkspaceService {
       // changes in this copy (needs_reauth below) reaches no window.
       const workspace = await Workspace.open(info, this.workspaceOptions);
       try {
-        await workspace.integrations.markUnreadableNeedsReauth();
+        await markUnreadableNeedsReauth(workspace.scope);
       } finally {
         await workspace.close();
       }

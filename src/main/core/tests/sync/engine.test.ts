@@ -8,7 +8,7 @@ import { ExternalSourceId, IntegrationId } from '@common/ids';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { projects as projectsTable } from '@main/db/schema/projects';
-import { createDb } from '../utils';
+import { createDb, testScope, type TestScope } from '../utils';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import { scriptedFetch } from '../integrations/linear/fake-fetch';
 import viewerFixture from '../integrations/fixtures/linear/viewer.json';
@@ -18,9 +18,8 @@ import { SyncEngine } from '../../sync/engine';
 import { SyncWriter } from '../../sync/writer';
 import { SyncMode, SyncProgress, SyncRunOutcome, SyncSkipReason } from '../../sync/types';
 import { CLOSED_ISSUE_WINDOW_MS, CURSOR_OVERLAP_MS } from '../../sync/constants';
-import { CredentialStore } from '../../integrations/credential-store';
-import type { TokenRefresher } from '../../integrations/credentials';
-import { IntegrationChange, IntegrationService } from '../../integrations/service';
+import type { OAuthClient, OAuthConfig } from '../../integrations/oauth/types';
+import type { Change } from '../../scope';
 import { SyncStateManager, SyncStatusChange } from '../../sync/sync-state';
 import { Provider } from '../../integrations/providers/provider';
 import { createLinearProvider } from '../../integrations/providers/linear';
@@ -40,6 +39,8 @@ import {
   RateLimitError,
   SyncPageLimitError,
 } from '../../shared/errors';
+import { connectWithApiKey, setIntegrationEnabled, setSourceEnabled } from '../../integrations';
+import { saveCredentials, sealCredentials } from '../../integrations/credentials';
 
 const CREATED = new Date('2026-01-15T09:00:00Z');
 const V1 = new Date('2026-10-01T12:00:00Z');
@@ -52,16 +53,16 @@ const CLOSED_SINCE = new Date(NOW.getTime() - CLOSED_ISSUE_WINDOW_MS).toISOStrin
 let db: BetterSQLite3Database;
 let workspacePath: string;
 let provider: FakeProvider;
-let service: IntegrationService;
-let credentials: CredentialStore;
+let ws: TestScope;
+let cipher: FakeCipher;
 let writer: SyncWriter;
 let syncState: SyncStateManager;
 let engine: SyncEngine;
 type LogFn = (...params: unknown[]) => void;
 let logger: { info: Mock<LogFn>; warn: Mock<LogFn>; error: Mock<LogFn> };
 let clock: Date;
-// what IntegrationService and SyncStateManager told their listeners, in order
-let changes: (IntegrationChange | SyncStatusChange)[];
+// what the integrations area and SyncStateManager told their listeners, in order
+let changes: (Change | SyncStatusChange)[];
 let progress: SyncProgress[];
 let integrationId: IntegrationId;
 let sourceId: ExternalSourceId;
@@ -114,20 +115,20 @@ function project(overrides: Partial<ExternalProject> = {}): ExternalProject {
 }
 
 // what the provider answers a token refresh with; a test that stores OAuth tokens sets it
-let refreshTokens: Mock<TokenRefresher>;
+let refreshTokens: Mock<OAuthClient['refresh']>;
+const oauth: OAuthClient = {
+  authorize: () => Promise.reject(new Error('no sign-in expected')),
+  refresh: (config, refreshToken) => refreshTokens(config, refreshToken),
+  revoke: async () => {},
+};
 
 // builds the services around `registryProvider` and connects through connectWithApiKey
 async function setup(registryProvider: Provider, apiKey = FAKE_API_KEY, maxPagesPerRun?: number) {
   db = createDb();
-  credentials = new CredentialStore(db, {
-    cipher: new FakeCipher(),
-    refreshers: { [ProviderId.LINEAR]: (refreshToken) => refreshTokens(refreshToken) },
-    now: () => clock.getTime(),
-  });
+  cipher = new FakeCipher();
   // the engine and the gate share the test's clock
-  service = new IntegrationService(db, {
-    credentials,
-    providers: fakeRegistry(registryProvider),
+  ws = testScope(db, {
+    integrations: { providers: fakeRegistry(registryProvider), oauth, cipher },
     now: () => clock,
   });
   writer = new SyncWriter(db);
@@ -135,18 +136,18 @@ async function setup(registryProvider: Provider, apiKey = FAKE_API_KEY, maxPages
   logger = { info: vi.fn<LogFn>(), warn: vi.fn<LogFn>(), error: vi.fn<LogFn>() };
   clock = NOW;
   engine = new SyncEngine(db, {
-    integrations: service,
+    ws,
     syncState,
     writer,
     logger,
     now: () => clock,
     maxPagesPerRun,
   });
-  const integration = await service.connectWithApiKey(ProviderId.LINEAR, apiKey);
+  const integration = await connectWithApiKey(ws, ProviderId.LINEAR, apiKey);
   integrationId = integration.id;
   sourceId = integration.sources[0].id;
   changes = [];
-  service.onChange((change) => changes.push(change));
+  ws.changes.add((change) => changes.push(change));
   syncState.onChange((change) => changes.push(change));
   progress = [];
   engine.onProgress((event) => progress.push(event));
@@ -190,7 +191,9 @@ function logLines(): string[] {
 
 beforeEach(async () => {
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-sync-engine-'));
-  refreshTokens = vi.fn<TokenRefresher>().mockRejectedValue(new Error('no refresh expected'));
+  refreshTokens = vi
+    .fn<OAuthClient['refresh']>()
+    .mockRejectedValue(new Error('no refresh expected'));
   provider = createFakeProvider();
   await setup(provider);
 });
@@ -536,6 +539,7 @@ describe('SyncEngine — failures', () => {
       consecutiveFailures: 1,
     });
     expect(changes).toContainEqual({
+      area: 'integration',
       type: 'status_changed',
       integrationId,
       status: IntegrationStatus.NEEDS_REAUTH,
@@ -554,9 +558,15 @@ describe('SyncEngine — failures', () => {
   // the run started with a token that had two minutes left, and its first page took three
   it('reads auth for each page, so a run that outlasts its access token goes on', async () => {
     const MINUTE = 60_000;
-    credentials.save(
+    await setup({
+      ...provider,
+      authMethods: [AuthType.API_KEY, AuthType.OAUTH],
+      oauth: {} as OAuthConfig,
+    });
+    saveCredentials(
+      ws.db,
       integrationId,
-      await credentials.seal({
+      await sealCredentials(ws, {
         type: AuthType.OAUTH,
         accessToken: 'access-1',
         refreshToken: 'refresh-1',
@@ -567,6 +577,7 @@ describe('SyncEngine — failures', () => {
       accessToken: 'access-2',
       refreshToken: 'refresh-2',
       expiresAt: new Date(NOW.getTime() + 62 * MINUTE),
+      scopes: [],
     });
     provider.tasks.script(
       { tasks: [issue({ title: 'One' })], done: false },
@@ -579,7 +590,7 @@ describe('SyncEngine — failures', () => {
     const result = await engine.runSource(sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, pages: 2 });
-    expect(refreshTokens).toHaveBeenCalledExactlyOnceWith('refresh-1');
+    expect(refreshTokens).toHaveBeenCalledExactlyOnceWith(expect.anything(), 'refresh-1');
     expect(provider.tasks.pulls.map((pull) => pull.auth.authorization)).toEqual([
       'Bearer access-1',
       'Bearer access-2',
@@ -669,14 +680,14 @@ describe('SyncEngine — failures', () => {
   });
 
   it('skips a disabled source and a disabled integration without pulling', async () => {
-    service.setSourceEnabled(sourceId, false);
+    setSourceEnabled(ws, sourceId, false);
     expect(await engine.runSource(sourceId)).toMatchObject({
       outcome: SyncRunOutcome.SKIPPED,
       skipReason: SyncSkipReason.SOURCE_DISABLED,
     });
 
-    service.setSourceEnabled(sourceId, true);
-    service.setEnabled(integrationId, false);
+    setSourceEnabled(ws, sourceId, true);
+    setIntegrationEnabled(ws, integrationId, false);
     expect(await engine.runSource(sourceId)).toMatchObject({
       outcome: SyncRunOutcome.SKIPPED,
       skipReason: SyncSkipReason.INTEGRATION_DISABLED,
@@ -760,21 +771,21 @@ describe('SyncEngine — abort and concurrency', () => {
   it('does no work when aborted before it starts', async () => {
     const controller = new AbortController();
     controller.abort();
-    const getAuth = vi.spyOn(credentials, 'getAuth');
+    const decrypt = vi.spyOn(cipher, 'decrypt');
     const before = sourceRow();
     provider.tasks.script({ tasks: [issue()] });
 
     const result = await engine.runSource(sourceId, { signal: controller.signal });
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.ABORTED, mode: null, pages: 0 });
-    expect(getAuth).not.toHaveBeenCalled();
+    expect(decrypt).not.toHaveBeenCalled();
     expect(provider.tasks.pulls).toHaveLength(0);
     expect(sourceRow()).toEqual(before);
     expect(changes).toEqual([]);
   });
 
   it('reports an abort before a skip', async () => {
-    service.setSourceEnabled(sourceId, false);
+    setSourceEnabled(ws, sourceId, false);
     const controller = new AbortController();
     controller.abort();
 
@@ -786,10 +797,10 @@ describe('SyncEngine — abort and concurrency', () => {
 
   it('does not pull when the abort lands while auth is being fetched', async () => {
     const controller = new AbortController();
-    const getAuth = credentials.getAuth.bind(credentials);
-    vi.spyOn(credentials, 'getAuth').mockImplementationOnce(async (id) => {
+    const decrypt = cipher.decrypt.bind(cipher);
+    vi.spyOn(cipher, 'decrypt').mockImplementationOnce(async (blob) => {
       controller.abort();
-      return getAuth(id);
+      return decrypt(blob);
     });
     const before = sourceRow();
     provider.tasks.script({ tasks: [issue()] });
@@ -803,9 +814,10 @@ describe('SyncEngine — abort and concurrency', () => {
 
   it('records nothing when a call fails after the abort', async () => {
     const controller = new AbortController();
-    vi.spyOn(credentials, 'getAuth').mockImplementationOnce(async () => {
+    // getAuth then fails with an IntegrationAuthError
+    vi.spyOn(cipher, 'decrypt').mockImplementationOnce(async () => {
       controller.abort();
-      throw new IntegrationAuthError('refresh was cut short');
+      throw new Error('the keychain was cut short');
     });
     const before = sourceRow();
 

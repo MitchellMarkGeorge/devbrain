@@ -8,15 +8,15 @@ Remove an entry once it is done or decided against, and note the decision in the
 
 ### A per-task refresh, and reattach as an option on it
 
-_Found in feature 12 (PR #17). Narrowed when every call to a provider went through `IntegrationService`._
+_Found in feature 12 (PR #17). Narrowed when every call to a provider went through one gate._
 
-Every entry point that talks to a provider for a source now goes through `IntegrationService` (`getSourceProvider`, `withSource`): the gate (`syncSkipReason`), the provider that connected the integration, auth, and `needs_reauth` on rejected credentials. A run (`SyncEngine`), a reattach (`TaskReconciler.reattachGroups`) and a history fetch (`EventFetcher`) follow the same rules. What is left is the write side:
+Every entry point that talks to a provider for a source now goes through the gate (`sourceProvider`, `withSource`; `src/main/core/integrations/gate.ts`): the check (`syncSkipReason`), the provider that connected the integration, auth, and `needs_reauth` on rejected credentials. A run (`SyncEngine`), a reattach (`TaskReconciler.reattachGroups`) and a history fetch (`EventFetcher`) follow the same rules. What is left is the write side:
 
 - **Resolve then write:** reconcile calls `resolveTasks` and `resolveProjects` and then `writer.applyReconcile`. Reattach calls `resolveTasks` and then `writer.reattachTasks`, which moves detached links to `synced`, promotes the subtasks left detached and upserts the page.
 
 Proposal:
 
-1. **A public `refreshTasks(sourceId, externalIds)`** that resolves the issues through `IntegrationService.withSource` and applies them through `writer.applyTaskPage`, which already handles updated, reassigned and gone issues. This would be a per-task "Sync now", for example a refresh button on the task detail. It isn't in the design: "Sync now" in `docs/integrations/tech-design.md` is per source, `runSource` then `reconcileSource` behind the scheduler's manual trigger. Adding it means a line in the design and a route in the `sync` router. A product decision.
+1. **A public `refreshTasks(sourceId, externalIds)`** that resolves the issues through `withSource` and applies them through `writer.applyTaskPage`, which already handles updated, reassigned and gone issues. This would be a per-task "Sync now", for example a refresh button on the task detail. It isn't in the design: "Sync now" in `docs/integrations/tech-design.md` is per source, `runSource` then `reconcileSource` behind the scheduler's manual trigger. Adding it means a line in the design and a route in the `sync` router. A product decision.
 2. **Reattach as an option on that path:** `refreshTasks(sourceId, ids, { reattach: rootExternalId })`. The writer flips the detached links in the same transaction as the page apply. The only reattach-specific code left would be the root checks (gone, unassigned, unreadable) and the link-state change. A refactor with no change in behaviour, worth doing with item 1 rather than before it.
 
 ### Calendar changes wait for a sync run
@@ -44,12 +44,12 @@ Options:
 
 ### A path for provider features that are not sync
 
-_Found in feature 16b. Narrowed when `IntegrationService` became the one way to reach a provider._
+_Found in feature 16b. Narrowed when the integrations area became the one way to reach a provider._
 
-Every provider feature so far is sync. The sources themselves know nothing of sync: `TaskSource` and `CalendarSource` take queries and return normalised items, with cursors, modes and windows in the syncers under `src/main/core/sync/`. A feature that is not sync now has a path, through `IntegrationService` alone:
+Every provider feature so far is sync. The sources themselves know nothing of sync: `TaskSource` and `CalendarSource` take queries and return normalised items, with cursors, modes and windows in the syncers under `src/main/core/sync/`. A feature that is not sync now has a path, through the gate alone (`src/main/core/integrations/gate.ts`):
 
-- **A feature of a source type** (every events source, whatever its provider) uses `withSource(sourceId, type, call)` for one source or `forEachSource(type, call)` for all of them, and gets the type's part of each provider (`SourceParts` in `src/main/core/integrations/providers/provider.ts`). `EventFetcher` fetches calendar history this way.
-- **A feature specific to one provider** (a GitHub pull request's checks) uses `withProvider(sourceId, Provider.X, call)`, and gets that provider's own implementation (`ProviderTypes` in `registry.ts`, each factory's return type).
+- **A feature of a source type** (every events source, whatever its provider) uses `withSource(ws, sourceId, type, call)` for one source or `forEachSource(ws, type, call)` for all of them, and gets the type's part of each provider (`SourceParts` in `src/main/core/integrations/providers/provider.ts`). `EventFetcher` fetches calendar history this way.
+- **A feature specific to one provider** (a GitHub pull request's checks) uses `withProvider(ws, sourceId, Provider.X, call)`, and gets that provider's own implementation (`ProviderTypes` in `registry.ts`, each factory's return type).
 
 Each checks the source first, gets fresh auth, and moves the integration to `needs_reauth` when the provider rejects the credentials.
 

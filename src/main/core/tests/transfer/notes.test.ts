@@ -33,7 +33,10 @@ let db: BetterSQLite3Database;
 let scope: ReturnType<typeof testScope>;
 
 function workspaceAt(workspacePath: string, database = createDb()) {
-  return { db: database, scope: testScope(database, path.join(workspacePath, 'notes')) };
+  return {
+    db: database,
+    scope: testScope(database, { notesPath: path.join(workspacePath, 'notes') }),
+  };
 }
 
 beforeEach(async () => {

@@ -57,7 +57,7 @@ export function googleOAuthConfig(client: Required<OAuthClientCredentials>): OAu
 }
 
 // Google Calendar as a provider. A Google-only feature adds its methods here, and reaches them
-// through IntegrationService.withProvider(sourceId, Provider.GOOGLE_CALENDAR, …)
+// through withProvider(ws, sourceId, Provider.GOOGLE_CALENDAR, …)
 export type GoogleCalendarProvider = Provider & { calendars: CalendarSource };
 
 export function createGoogleCalendarProvider(

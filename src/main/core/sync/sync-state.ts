@@ -40,7 +40,8 @@ export function syncSkipReason(target: SyncTarget, now: Date): SyncSkipReason | 
 
 /**
  * A source's stored sync state and its integration's, read in one query. SyncStateManager and
- * IntegrationService's gate (getSourceProvider) both read it. Throws NotFoundError for an unknown source.
+ * the gate (sourceProvider, core/integrations/gate.ts) both read it. Throws NotFoundError for an
+ * unknown source.
  */
 export function readSyncTarget(db: Db, sourceId: ExternalSourceId): SyncTarget {
   const row = db
@@ -76,7 +77,7 @@ export type SyncOutcome =
 
 // A sync run ended and recorded its outcome on its source. A delta, like IntegrationChange: ids,
 // whether the run succeeded, and the times it set. The error text is not on it, as it can quote a
-// provider's response; IntegrationService.getById or sync.status has it.
+// provider's response; getIntegration (core/integrations) or sync.status has it.
 export interface SyncStatusChange {
   type: 'sync_status_changed';
   integrationId: IntegrationId;
@@ -92,7 +93,7 @@ export type SyncStatusListener = ChangeListener<SyncStatusChange>;
 
 /**
  * The sync state kept on external_sources: each source's cursor and how its runs went. Only the
- * sync engine writes it; IntegrationService owns the rest of the table (which sources exist and
+ * sync engine writes it; the integrations area owns the rest of the table (which sources exist and
  * whether they are on).
  *
  * The writes are synchronous through the workspace's one connection, so a call made inside a

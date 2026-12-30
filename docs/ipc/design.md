@@ -228,10 +228,10 @@ value: '24' }`), or one group (`settings.calendar`), checking the value against 
 
 ### The ChangeTracker
 
-[`ChangeTracker`](../../src/main/ipc/changes.ts) listens to every service of the open workspace
-that changes rows (`detach`, `integrations`, and the sync scheduler's `onProgress` and
-`onStatus`), to the workspace's `scope.changes`, where the areas that are functions send theirs
-(`tasks`, `notes`, `events`, …), and to `devBrain.workspaces.onChange`. It maps each change to `ChangedEntity[]` and decides where those go:
+[`ChangeTracker`](../../src/main/ipc/changes.ts) listens to the open workspace's
+`scope.changes`, where the areas that are functions send theirs (`tasks`, `notes`, `events`,
+`integrations`, …), to what is still a class (`detach`, and the sync scheduler's `onProgress` and
+`onStatus`), and to `devBrain.workspaces.onChange`. It maps each change to `ChangedEntity[]` and decides where those go:
 
 ```
             a core service emits a change
@@ -424,8 +424,8 @@ The renderer starts a switch by navigating to a page of the other workspace; its
    `zPage`/`zPageFields` for lists, and core's own schemas where they exist.
 2. **Return what core returns.** No reshaping, no extra lookups, no credentials (core's types
    already hold none). A new type a route returns goes in `src/common/types`, not in core.
-3. **If the service emits nothing for the write,** add an `onChange` to the service, following
-   `CLAUDE.md`'s "Change events", not to the route. A new change type also needs its mapping in
+3. **If core announces nothing for the write,** make its command emit on `ws.changes`, following
+   `CLAUDE.md`'s "Change events", not the route. A new change type also needs its mapping in
    the `ChangeTracker`, and a new kind of row a new `ChangedEntity`. A write that rewrites an
    existing note's markdown must also make `notes.readContent` read its entity, which it doesn't
    today (see [Invalidation in the renderer](#invalidation-in-the-renderer)).

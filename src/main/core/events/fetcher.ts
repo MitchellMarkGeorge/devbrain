@@ -7,7 +7,7 @@ import { consoleLogger, errorClass, Logger } from '../shared/logger';
 import { EVENT_HISTORY_WINDOW_MS, MAX_PAGES_PER_RUN } from '../sync/constants';
 import type { Auth } from '../integrations/auth';
 import type { CalendarSource, EventsQuery } from '../integrations/providers/provider';
-import type { IntegrationService } from '../integrations/service';
+import { forEachSource, type ProviderAccess } from '../integrations';
 import { IntegrationAuthError } from '../shared/errors';
 import type { SyncWriter } from '../sync/writer';
 
@@ -21,7 +21,7 @@ export interface EventFetcherOptions {
   db: BetterSQLite3Database;
   // whether the provider may be asked now, the provider and auth; rejected credentials stop the
   // integration until a reconnect, as in a run
-  integrations: Pick<IntegrationService, 'forEachSource'>;
+  ws: ProviderAccess;
   // saves each page as a sync run does, so fetched events are linked, read-only and indexed
   writer: Pick<SyncWriter, 'applyEventPage'>;
   // the workspace closing: cancels a request in flight, and nothing is saved after it
@@ -75,7 +75,8 @@ export class EventFetcher {
 
     // every events source with a calendar behind, whatever its provider, at once and apart: one
     // that may not be asked now, or fails, does not hold up the others
-    const outcomes = await this.options.integrations.forEachSource(
+    const outcomes = await forEachSource(
+      this.options.ws,
       SourceType.EVENTS,
       ({ sourceId, source, auth }) =>
         this.fetchCalendars(sourceId, source, auth, behind.get(sourceId)!, from, windowFrom),

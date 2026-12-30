@@ -40,7 +40,7 @@ beforeEach(async () => {
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-recents-'));
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
 
-  scope = testScope(db, path.join(workspacePath, 'notes'));
+  scope = testScope(db, { notesPath: path.join(workspacePath, 'notes') });
 });
 
 afterEach(async () => {
@@ -319,7 +319,7 @@ describe('recents — what an entry carries', () => {
       logger: { logQuery: () => (queries += 1) },
     });
     runMigrations(sqlite, counted, MIGRATIONS_PATH);
-    const countedScope = testScope(counted, path.join(workspacePath, 'notes'));
+    const countedScope = testScope(counted, { notesPath: path.join(workspacePath, 'notes') });
 
     // ten of each type, viewed in turn so every page holds all four; the events are series, so
     // their exdates are read too

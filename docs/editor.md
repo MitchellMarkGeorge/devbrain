@@ -692,7 +692,7 @@ Other HTML only arrives from outside: imported files, Linear, Google description
 written so nothing is lost, and so a supported tag added later picks it up.
 
 These follow [untrusted-content.md](security/untrusted-content.md): no raw HTML is rendered, no
-remote images are loaded, links open only through `safeExternalUrl` and `Workspace.openUrl`
+remote images are loaded, links open only through `safeExternalUrl` and `Desktop.openUrl`
 (the link's card or ⌘/Ctrl-click while editing, a click when read-only), and the window never navigates.
 
 ### What a save changes
