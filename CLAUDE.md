@@ -53,7 +53,7 @@ never imports `db`, or `runtime` but for the update service its routes call
 - Its tests are in `core/tests/<area>/`.
 
 Core is moving from service classes to functions over a scope, an area at a time
-(`docs/core/redesign.md`, "Order of work"). `calendars`, `events`, `favorites`, `mentions`,
+(`docs/core/redesign.md`, "Order of work"). `calendars`, `events`, `favorites`, `mentions`, `notes`,
 `recents`, `search`, `settings`, `tasks` and `time-blocks` are in the new shape; write a new area
 that way, and leave an area in the shape it has unless the change is its move:
 

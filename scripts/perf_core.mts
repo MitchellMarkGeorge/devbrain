@@ -25,6 +25,7 @@ import { devCipher } from '@main/runtime/dev-cipher';
 import type { Workspace } from '@main/core/workspace/workspace';
 import { toDateString } from '@common/dates';
 import { meetingRange } from '@common/occurrences';
+import { listNotes, readNoteContent } from '@main/core/notes';
 import {
   countTasks,
   getTask,
@@ -345,7 +346,8 @@ async function main() {
     ],
     [
       "notes.list: a task's Link to (last edited, 50)",
-      async () => w.notes.listNotes({}, { sortBy: 'updatedAt', direction: 'desc' }, { limit: 50 }),
+      async () =>
+        listNotes(w.scope.db, {}, { sortBy: 'updatedAt', direction: 'desc' }, { limit: 50 }),
     ],
     // the calendar's tasks: every task due in the range, unpaged
     [
@@ -385,11 +387,12 @@ async function main() {
     ],
     [
       'notes.list: Notes, last edited, 100',
-      async () => w.notes.listNotes({}, { sortBy: 'updatedAt', direction: 'desc' }, { limit: 100 }),
+      async () =>
+        listNotes(w.scope.db, {}, { sortBy: 'updatedAt', direction: 'desc' }, { limit: 100 }),
     ],
     [
       'notes.readContent: the 200 KB note',
-      () => w.notes.readContent(ids.note as never, { includeArchived: true }),
+      () => readNoteContent(w.scope, ids.note as never, { includeArchived: true }),
     ],
     [
       'events.listForCalendar: a week',

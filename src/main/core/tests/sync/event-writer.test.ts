@@ -27,7 +27,6 @@ import {
   updateEvent,
   updateOccurrence,
 } from '../../events';
-import { NoteService } from '../../notes/service';
 import { createTask, getTask } from '../../tasks';
 import {
   AuthType,
@@ -41,6 +40,7 @@ import {
 import { ExternalCalendar, ExternalEvent } from '../../integrations/types';
 import { ExternalReadOnlyError, NotFoundError } from '../../shared/errors';
 import { parseDateString } from '@common/dates';
+import { createNote, getNote } from '../../notes';
 
 const CALENDAR: ExternalCalendar = {
   id: 'ada@example.com',
@@ -69,7 +69,6 @@ const RANGE: [Date, Date] = [new Date('2026-01-01T00:00:00Z'), new Date('2027-01
 let db: BetterSQLite3Database;
 let writer: SyncWriter;
 let scope: ReturnType<typeof testScope>;
-let notes: NoteService;
 let workspacePath: string;
 let sourceId: ExternalSourceId;
 // the row of CALENDAR, which the pages are applied to
@@ -187,8 +186,8 @@ function searchIds(query: string): string[] {
   return search(db, { query, entityType: [] }).map((result) => result.entity.id);
 }
 
-// the index's entries for synced rows, as rebuilding must reproduce them; notes are left out, since
-// these tests write them through NoteService with no workspace to index them
+// the index's entries for synced rows, as rebuilding must reproduce them; notes are left out, as
+// sync writes none
 function syncedEntries() {
   return db.all(
     sql`SELECT entity_id, entity_type, title, body FROM search_index WHERE entity_type != 'note' ORDER BY entity_id`,
@@ -203,8 +202,7 @@ beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-event-writer-'));
   writer = new SyncWriter(db);
-  scope = testScope(db);
-  notes = new NoteService(db, workspacePath);
+  scope = testScope(db, path.join(workspacePath, 'notes'));
   const integrationId = db
     .insert(integrations)
     .values({
@@ -379,7 +377,7 @@ describe('SyncWriter events — insert and update', () => {
   it('leaves the fields DevBrain owns alone: a note linked to the event stays linked', async () => {
     const item = event();
     writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
-    const note = await notes.createNote({ linkedEventId: eventIdOf(item.externalId) });
+    const note = await createNote(scope, { linkedEventId: eventIdOf(item.externalId) });
 
     writer.applyEventPage(
       sourceId,
@@ -387,14 +385,14 @@ describe('SyncWriter events — insert and update', () => {
       page({ events: [{ ...item, title: 'New', updatedAt: V2 }] }),
     );
 
-    expect(notes.getById(note.id).linkedEventId).toBe(eventIdOf(item.externalId));
+    expect(getNote(scope.db, note.id).linkedEventId).toBe(eventIdOf(item.externalId));
   });
 
   it("keeps a one-off's original start, and its links, when the provider moves it", async () => {
     const item = event();
     writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
     const eventId = eventIdOf(item.externalId);
-    const note = await notes.createNote({ linkedEventId: eventId });
+    const note = await createNote(scope, { linkedEventId: eventId });
     const later = new Date(item.startAt.getTime() + 24 * 60 * 60_000);
 
     writer.applyEventPage(
@@ -407,7 +405,7 @@ describe('SyncWriter events — insert and update', () => {
       startAt: later,
       originalStartAt: item.startAt,
     });
-    expect(notes.getById(note.id).linkedEventOriginalStart).toEqual(item.startAt);
+    expect(getNote(scope.db, note.id).linkedEventOriginalStart).toEqual(item.startAt);
   });
 
   it("keeps a one-off's links on its instance when it becomes a series", async () => {
@@ -417,7 +415,7 @@ describe('SyncWriter events — insert and update', () => {
     });
     writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
     const eventId = eventIdOf(item.externalId);
-    const note = await notes.createNote({ linkedEventId: eventId });
+    const note = await createNote(scope, { linkedEventId: eventId });
     const task = createTask(scope, { title: 'Follow up', linkedEventId: eventId });
 
     writer.applyEventPage(
@@ -428,7 +426,7 @@ describe('SyncWriter events — insert and update', () => {
 
     // the one-off's instance is the series' first occurrence
     expect(eventRow(item.externalId).originalStartAt).toBeNull();
-    for (const link of [notes.getById(note.id), getTask(db, task.id)]) {
+    for (const link of [getNote(scope.db, note.id), getTask(db, task.id)]) {
       expect(link).toMatchObject({
         linkedEventId: eventId,
         linkedEventOriginalStart: SERIES_START,
@@ -443,7 +441,7 @@ describe('SyncWriter events — insert and update', () => {
     });
     writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
     const eventId = eventIdOf(item.externalId);
-    const note = await notes.createNote({ linkedEventId: eventId });
+    const note = await createNote(scope, { linkedEventId: eventId });
 
     writer.applyEventPage(
       sourceId,
@@ -461,7 +459,7 @@ describe('SyncWriter events — insert and update', () => {
       }),
     );
 
-    expect(notes.getById(note.id).linkedEventOriginalStart).toEqual(SERIES_START);
+    expect(getNote(scope.db, note.id).linkedEventOriginalStart).toEqual(SERIES_START);
   });
 
   it('fails on an unknown source and writes nothing', () => {
@@ -683,8 +681,8 @@ describe('SyncWriter events — recurring series', () => {
     const other = occurrenceOf(series, OCCURRENCE_3);
     writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved, other] }));
     // linked from the occurrence's row, so stored as its series and original start
-    const note = await notes.createNote({ linkedEventId: eventIdOf(moved.externalId) });
-    expect(notes.getById(note.id)).toMatchObject({
+    const note = await createNote(scope, { linkedEventId: eventIdOf(moved.externalId) });
+    expect(getNote(scope.db, note.id)).toMatchObject({
       linkedEventId: eventIdOf(series.externalId),
       linkedEventOriginalStart: OCCURRENCE_2,
     });
@@ -707,9 +705,9 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
     writer.applyEventPage(sourceId, calendarId, page({ events: [moved] }));
     // a one-off until its series arrives, so linked by itself
     const rowId = eventIdOf(moved.externalId);
-    const note = await notes.createNote({ linkedEventId: rowId });
+    const note = await createNote(scope, { linkedEventId: rowId });
     const task = createTask(scope, { title: 'Follow up', linkedEventId: rowId });
-    expect(notes.getById(note.id)).toMatchObject({
+    expect(getNote(scope.db, note.id)).toMatchObject({
       linkedEventId: rowId,
       linkedEventOriginalStart: OCCURRENCE_2,
     });
@@ -717,7 +715,7 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
     const summary = writer.applyEventPage(sourceId, calendarId, page({ events: [series] }));
 
     const seriesId = eventIdOf(series.externalId);
-    for (const link of [notes.getById(note.id), getTask(db, task.id)]) {
+    for (const link of [getNote(scope.db, note.id), getTask(db, task.id)]) {
       expect(link).toMatchObject({
         linkedEventId: seriesId,
         linkedEventOriginalStart: OCCURRENCE_2,
@@ -732,7 +730,7 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
     const moved = occurrenceOf(series, OCCURRENCE_2);
     writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved] }));
     const seriesId = eventIdOf(series.externalId);
-    const onRow = await notes.createNote({ linkedEventId: eventIdOf(moved.externalId) });
+    const onRow = await createNote(scope, { linkedEventId: eventIdOf(moved.externalId) });
     const expanded = createTask(scope, {
       title: 'Follow up',
       linkedEventId: seriesId,
@@ -750,7 +748,7 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
       }),
     );
 
-    expect(notes.getById(onRow.id)).toMatchObject({
+    expect(getNote(scope.db, onRow.id)).toMatchObject({
       linkedEventId: seriesId,
       linkedEventOriginalStart: OCCURRENCE_2,
     });
@@ -770,7 +768,7 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
     const cancelled = occurrenceOf(series, OCCURRENCE_3, { cancelled: true });
     writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved, cancelled] }));
     const seriesId = eventIdOf(series.externalId);
-    const first = await notes.createNote({
+    const first = await createNote(scope, {
       linkedEventId: seriesId,
       linkedEventOriginalStart: SERIES_START,
     });
@@ -779,7 +777,7 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
       linkedEventId: eventIdOf(moved.externalId),
     });
     const OCCURRENCE_4 = new Date(OCCURRENCE_3.getTime() + 7 * 86_400_000);
-    const later = await notes.createNote({
+    const later = await createNote(scope, {
       linkedEventId: seriesId,
       linkedEventOriginalStart: OCCURRENCE_4,
     });
@@ -802,14 +800,14 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
     expect(count(eventsTable)).toBe(1);
     expect(count(eventExceptions)).toBe(0);
     expect(await visibleTitles()).toEqual(['Weekly sync']);
-    expect(notes.getById(first.id)).toMatchObject({
+    expect(getNote(scope.db, first.id)).toMatchObject({
       linkedEventId: seriesId,
       linkedEventOriginalStart: SERIES_START,
     });
     // the others stay, naming starts it no longer has: no longer in the series
     for (const [linked, at] of [
       [getTask(db, task.id), OCCURRENCE_2],
-      [notes.getById(later.id), OCCURRENCE_4],
+      [getNote(scope.db, later.id), OCCURRENCE_4],
     ] as const) {
       expect(linked).toMatchObject({ linkedEventId: seriesId, linkedEventOriginalStart: at });
       expect(instanceOf(db, { eventId: seriesId, originalStart: at })).toMatchObject({
@@ -846,7 +844,7 @@ describe('SyncWriter events — a series whose time changes in Google', () => {
 
   it('moves the links with their occurrences, and drops the exceptions Google discarded', async () => {
     const { series, moved, cancelled, seriesId } = seriesWithExceptions();
-    const note = await notes.createNote({ linkedEventId: eventIdOf(moved.externalId) });
+    const note = await createNote(scope, { linkedEventId: eventIdOf(moved.externalId) });
     const task = createTask(scope, {
       title: 'Follow up',
       linkedEventId: seriesId,
@@ -862,7 +860,7 @@ describe('SyncWriter events — a series whose time changes in Google', () => {
       }),
     );
 
-    expect(notes.getById(note.id)).toMatchObject({
+    expect(getNote(scope.db, note.id)).toMatchObject({
       linkedEventId: seriesId,
       linkedEventOriginalStart: later(OCCURRENCE_2),
     });
@@ -886,16 +884,16 @@ describe('SyncWriter events — a series whose time changes in Google', () => {
 
   it('deletes an override Google discarded a page before the series, its links kept on its meeting', async () => {
     const { series, moved, seriesId } = seriesWithExceptions();
-    const note = await notes.createNote({ linkedEventId: eventIdOf(moved.externalId) });
+    const note = await createNote(scope, { linkedEventId: eventIdOf(moved.externalId) });
 
     // a cancelled id for an override: Google discarded it, so it goes though a note links to it
     writer.applyEventPage(sourceId, calendarId, page({ cancelledIds: [moved.externalId] }));
     expect(linkOf(moved.externalId)).toBeUndefined();
-    expect(notes.getById(note.id).linkedEventOriginalStart).toEqual(OCCURRENCE_2);
+    expect(getNote(scope.db, note.id).linkedEventOriginalStart).toEqual(OCCURRENCE_2);
 
     writer.applyEventPage(sourceId, calendarId, page({ events: [movedSeries(series)] }));
 
-    expect(notes.getById(note.id).linkedEventOriginalStart).toEqual(later(OCCURRENCE_2));
+    expect(getNote(scope.db, note.id).linkedEventOriginalStart).toEqual(later(OCCURRENCE_2));
     expect(count(eventsTable)).toBe(1);
     expect(seriesId).toBe(eventIdOf(series.externalId));
   });
@@ -959,11 +957,11 @@ describe('SyncWriter events — a series whose zone or start moves in Google', (
     const edited = occurrenceOf(series, OCCURRENCE_4, { title: 'Edited' });
     writer.applyEventPage(sourceId, calendarId, page({ events: [series, cancelled, edited] }));
     const seriesId = eventIdOf(series.externalId);
-    const onFirst = await notes.createNote({
+    const onFirst = await createNote(scope, {
       linkedEventId: seriesId,
       linkedEventOriginalStart: SERIES_START,
     });
-    const onEdited = await notes.createNote({ linkedEventId: eventIdOf(edited.externalId) });
+    const onEdited = await createNote(scope, { linkedEventId: eventIdOf(edited.externalId) });
 
     // from Oct 19 instead of Oct 5: Oct 5 and Oct 12 are gone, Oct 26 is still a meeting
     writer.applyEventPage(
@@ -985,9 +983,9 @@ describe('SyncWriter events — a series whose zone or start moves in Google', (
     // the cancellation at a start it no longer has goes; the edit it still has stays
     expect(await exdatesOf(series.externalId)).toEqual([OCCURRENCE_4]);
     expect(eventRow(edited.externalId).title).toBe('Edited');
-    expect(notes.getById(onEdited.id).linkedEventOriginalStart).toEqual(OCCURRENCE_4);
+    expect(getNote(scope.db, onEdited.id).linkedEventOriginalStart).toEqual(OCCURRENCE_4);
     // Oct 5 isn't moved onto Oct 19, which was a meeting of its own: it is no longer in the series
-    expect(notes.getById(onFirst.id).linkedEventOriginalStart).toEqual(SERIES_START);
+    expect(getNote(scope.db, onFirst.id).linkedEventOriginalStart).toEqual(SERIES_START);
     expect(instanceOf(db, { eventId: seriesId, originalStart: SERIES_START })).toMatchObject({
       cancelled: true,
       notInSeries: true,
@@ -1008,7 +1006,7 @@ describe('SyncWriter events — a series whose rule changes in Google', () => {
 
   it('keeps the exceptions the new repeat still has, and drops those it no longer has, as Google does', async () => {
     const { series, edited, cancelled, seriesId } = seriesWithExceptions();
-    const note = await notes.createNote({ linkedEventId: eventIdOf(edited.externalId) });
+    const note = await createNote(scope, { linkedEventId: eventIdOf(edited.externalId) });
 
     // every other Monday from Oct 5: Oct 19 (cancelled) is still a meeting, Oct 12 (edited) isn't.
     // Google keeps the cancellation, sending it again, and discards the override
@@ -1027,7 +1025,7 @@ describe('SyncWriter events — a series whose rule changes in Google', () => {
     expect(count(eventsTable)).toBe(1);
     expect(await exdatesOf(series.externalId)).toEqual([OCCURRENCE_3]);
     // the note's meeting isn't one the series has now
-    expect(notes.getById(note.id)).toMatchObject({
+    expect(getNote(scope.db, note.id)).toMatchObject({
       linkedEventId: seriesId,
       linkedEventOriginalStart: OCCURRENCE_2,
     });
@@ -1039,7 +1037,7 @@ describe('SyncWriter events — a series whose rule changes in Google', () => {
 
   it('keeps every exception when the new repeat has all the old meetings', async () => {
     const { series, edited, seriesId } = seriesWithExceptions();
-    const note = await notes.createNote({ linkedEventId: eventIdOf(edited.externalId) });
+    const note = await createNote(scope, { linkedEventId: eventIdOf(edited.externalId) });
 
     // Mondays and Wednesdays now: Google discards nothing
     writer.applyEventPage(
@@ -1052,7 +1050,7 @@ describe('SyncWriter events — a series whose rule changes in Google', () => {
 
     expect(count(eventsTable)).toBe(2);
     expect(await exdatesOf(series.externalId)).toEqual([OCCURRENCE_2, OCCURRENCE_3]);
-    expect(notes.getById(note.id).linkedEventOriginalStart).toEqual(OCCURRENCE_2);
+    expect(getNote(scope.db, note.id).linkedEventOriginalStart).toEqual(OCCURRENCE_2);
     expect(instanceOf(db, { eventId: seriesId, originalStart: OCCURRENCE_2 })).toMatchObject({
       event: { id: eventIdOf(edited.externalId) },
       cancelled: false,
@@ -1146,8 +1144,8 @@ describe('SyncWriter events — a series split in two', () => {
     const after = occurrenceOf(series, OCCURRENCE_4, { title: 'After' });
     writer.applyEventPage(sourceId, calendarId, page({ events: [series, before, after] }));
     const oldId = eventIdOf(series.externalId);
-    const onBefore = await notes.createNote({ linkedEventId: eventIdOf(before.externalId) });
-    const onAfter = await notes.createNote({ linkedEventId: eventIdOf(after.externalId) });
+    const onBefore = await createNote(scope, { linkedEventId: eventIdOf(before.externalId) });
+    const onAfter = await createNote(scope, { linkedEventId: eventIdOf(after.externalId) });
     const atSplit = createTask(scope, {
       title: 'Agenda',
       linkedEventId: oldId,
@@ -1174,11 +1172,11 @@ describe('SyncWriter events — a series split in two', () => {
     );
 
     const newId = eventIdOf(split.externalId);
-    expect(notes.getById(onBefore.id)).toMatchObject({
+    expect(getNote(scope.db, onBefore.id)).toMatchObject({
       linkedEventId: oldId,
       linkedEventOriginalStart: OCCURRENCE_2,
     });
-    expect(notes.getById(onAfter.id)).toMatchObject({
+    expect(getNote(scope.db, onAfter.id)).toMatchObject({
       linkedEventId: newId,
       linkedEventOriginalStart: OCCURRENCE_4,
     });
@@ -1397,7 +1395,7 @@ describe('SyncWriter events — a series split in two', () => {
     const moved = occurrenceOf(series, OCCURRENCE_2, { title: 'Moved' });
     const other = newSeries({ externalId: `${CALENDAR.id}:other0series`, updatedAt: V1 });
     writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved, other] }));
-    const note = await notes.createNote({ linkedEventId: eventIdOf(moved.externalId) });
+    const note = await createNote(scope, { linkedEventId: eventIdOf(moved.externalId) });
     const task = createTask(scope, {
       title: 'Agenda',
       linkedEventId: eventIdOf(series.externalId),
@@ -1412,7 +1410,7 @@ describe('SyncWriter events — a series split in two', () => {
       }),
     );
 
-    expect(notes.getById(note.id)).toMatchObject({
+    expect(getNote(scope.db, note.id)).toMatchObject({
       linkedEventId: eventIdOf(other.externalId),
       linkedEventOriginalStart: OCCURRENCE_2,
     });
@@ -1426,7 +1424,7 @@ describe('SyncWriter events — a series split in two', () => {
     const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_4, { title: 'Moved' });
     writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved] }));
-    const note = await notes.createNote({ linkedEventId: eventIdOf(moved.externalId) });
+    const note = await createNote(scope, { linkedEventId: eventIdOf(moved.externalId) });
 
     const split = newSeries({ updatedAt: at(V2, 30) });
     writer.applyEventPage(
@@ -1438,7 +1436,7 @@ describe('SyncWriter events — a series split in two', () => {
     );
     writer.applyEventPage(sourceId, calendarId, page({ events: [split] }));
 
-    expect(notes.getById(note.id)).toMatchObject({
+    expect(getNote(scope.db, note.id)).toMatchObject({
       linkedEventId: eventIdOf(split.externalId),
       linkedEventOriginalStart: OCCURRENCE_4,
     });
@@ -1458,7 +1456,7 @@ describe('SyncWriter events — search rebuild', () => {
       calendarId,
       page({ events: [live, updated, cancelled, linked, series, moved] }),
     );
-    await notes.createNote({ linkedEventId: eventIdOf(linked.externalId) });
+    await createNote(scope, { linkedEventId: eventIdOf(linked.externalId) });
     writer.applyEventPage(
       sourceId,
       calendarId,
@@ -1560,7 +1558,7 @@ describe('SyncWriter events — copies a disconnect kept, connected again', () =
     const moved = occurrenceOf(series, OCCURRENCE_2);
     writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved] }));
     const seriesId = eventIdOf(series.externalId);
-    const note = await notes.createNote({
+    const note = await createNote(scope, {
       title: 'On the moved meeting',
       linkedEventId: seriesId,
       linkedEventOriginalStart: OCCURRENCE_2,
@@ -1586,7 +1584,7 @@ describe('SyncWriter events — copies a disconnect kept, connected again', () =
     expect(eventRow(series.externalId).title).toBe('Renamed in Google');
     expect(eventRow(moved.externalId).seriesId).toBe(seriesId);
     expect(count(eventExceptions)).toBe(1);
-    expect(notes.getById(note.id)).toMatchObject({
+    expect(getNote(scope.db, note.id)).toMatchObject({
       linkedEventId: seriesId,
       linkedEventOriginalStart: OCCURRENCE_2,
     });
@@ -1666,7 +1664,7 @@ describe('SyncWriter events — removal', () => {
     const item = event({ title: 'Kickoff' });
     writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
     const id = eventIdOf(item.externalId);
-    const note = await notes.createNote({ title: 'Kickoff notes', linkedEventId: id });
+    const note = await createNote(scope, { title: 'Kickoff notes', linkedEventId: id });
 
     writer.applyEventPage(sourceId, calendarId, page({ cancelledIds: [item.externalId] }));
 
@@ -1677,7 +1675,7 @@ describe('SyncWriter events — removal', () => {
       title: 'Kickoff',
       external: { state: LinkState.REMOVED },
     });
-    expect(notes.getById(note.id).linkedEventId).toBe(id);
+    expect(getNote(scope.db, note.id).linkedEventId).toBe(id);
     // out of search, like any event out of scope
     expect(searchIds('Kickoff')).not.toContain(id);
   });
@@ -1699,7 +1697,7 @@ describe('SyncWriter events — removal', () => {
   it('restores a kept event that comes back', async () => {
     const item = event({ title: 'Kickoff' });
     writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
-    await notes.createNote({ linkedEventId: eventIdOf(item.externalId) });
+    await createNote(scope, { linkedEventId: eventIdOf(item.externalId) });
     writer.applyEventPage(sourceId, calendarId, page({ cancelledIds: [item.externalId] }));
 
     // the same updatedAt: a removed link is restored whatever the time says
@@ -1713,7 +1711,7 @@ describe('SyncWriter events — removal', () => {
   it('ignores ids it does not mirror, and ones already removed', async () => {
     const item = event();
     writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
-    await notes.createNote({ linkedEventId: eventIdOf(item.externalId) });
+    await createNote(scope, { linkedEventId: eventIdOf(item.externalId) });
     writer.applyEventPage(sourceId, calendarId, page({ cancelledIds: [item.externalId] }));
 
     const summary = writer.applyEventPage(
@@ -1780,7 +1778,7 @@ describe('SyncWriter events — removeCalendarEvents', () => {
       .returning()
       .get().id;
     writer.applyEventPage(sourceId, otherId, page({ events: [standup] }));
-    await notes.createNote({ linkedEventId: eventIdOf(kickoff.externalId) });
+    await createNote(scope, { linkedEventId: eventIdOf(kickoff.externalId) });
     expect(count(externalEventExceptions)).toBe(1);
 
     const summary = writer.removeCalendarEvents(sourceId, calendarId);
@@ -1863,7 +1861,7 @@ describe('SyncWriter events — removeDeselectedCalendars', () => {
     const standup = event({ calendarId: OTHER_CALENDAR.id, title: 'Standup' });
     writer.applyEventPage(sourceId, calendarId, page({ events: [lunch, kickoff] }));
     writer.applyEventPage(sourceId, otherId, page({ events: [standup] }));
-    await notes.createNote({ linkedEventId: eventIdOf(kickoff.externalId) });
+    await createNote(scope, { linkedEventId: eventIdOf(kickoff.externalId) });
     db.update(calendars).set({ selected: false }).where(eq(calendars.id, calendarId)).run();
 
     const removed = writer.removeDeselectedCalendars(sourceId);

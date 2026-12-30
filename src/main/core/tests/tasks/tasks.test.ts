@@ -32,7 +32,6 @@ import { search } from '../../search';
 import { setSetting } from '../../settings';
 import { createTimeBlock } from '../../time-blocks';
 import { ArchiveService } from '../../archive/service';
-import { NoteService } from '../../notes/service';
 import { ProjectService } from '../../projects/service';
 import { createEvent } from '../../events';
 import {
@@ -55,6 +54,7 @@ import { eq, sql } from 'drizzle-orm';
 import { createDb, testScope } from '../utils';
 import { InvalidCursorError } from '../../shared/pagination';
 import { toDateString } from '@common/dates';
+import { createNote, getNote } from '../../notes';
 
 let FAKE_PROJECT_ID: ProjectId;
 let FAKE_NOTE_ID: NoteId;
@@ -75,15 +75,13 @@ const INHERITS = 'settings.tasks.subtaskInheritanceRules';
 let db: BetterSQLite3Database;
 let scope: ReturnType<typeof testScope>;
 let archive: ArchiveService;
-let notesService: NoteService;
 let workspacePath: string;
 
 beforeEach(async () => {
   db = createDb();
-  scope = testScope(db);
   archive = new ArchiveService(db);
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-tasks-service-'));
-  notesService = new NoteService(db, workspacePath);
+  scope = testScope(db, path.join(workspacePath, 'notes'));
 
   const projectService = new ProjectService(scope);
 
@@ -91,8 +89,8 @@ beforeEach(async () => {
     title: 'Fake Project',
     dueDate: TOMORROW_DAY,
   }).id;
-  FAKE_NOTE_ID = (await notesService.createNote({ title: 'Fake Note' })).id;
-  FAKE_OTHER_NOTE_ID = (await notesService.createNote({ title: 'Fake Other Note' })).id;
+  FAKE_NOTE_ID = (await createNote(scope, { title: 'Fake Note' })).id;
+  FAKE_OTHER_NOTE_ID = (await createNote(scope, { title: 'Fake Other Note' })).id;
   FAKE_EVENT_ID = createEvent(scope, {
     title: 'Fake Event',
     startAt: TOMORROW,
@@ -1612,25 +1610,25 @@ describe('ArchiveService — archiveTask', () => {
 
   it("archives the task's linked note", async () => {
     const task = createTask(scope, { title: 'Has a note', dueDate: TOMORROW_DAY });
-    const note = await notesService.createNote({ linkedTaskId: task.id });
+    const note = await createNote(scope, { linkedTaskId: task.id });
     archive.archiveTask(task.id);
-    expect(() => notesService.getById(note.id)).toThrow(NotFoundError);
+    expect(() => getNote(scope.db, note.id)).toThrow(NotFoundError);
   });
 
   it('does not archive notes linked to a different task', async () => {
     const taskA = createTask(scope, { title: 'A', dueDate: TOMORROW_DAY });
     const taskB = createTask(scope, { title: 'B', dueDate: TOMORROW_DAY });
-    const noteB = await notesService.createNote({ linkedTaskId: taskB.id });
+    const noteB = await createNote(scope, { linkedTaskId: taskB.id });
     archive.archiveTask(taskA.id);
-    expect(notesService.getById(noteB.id)).toMatchObject({ id: noteB.id });
+    expect(getNote(scope.db, noteB.id)).toMatchObject({ id: noteB.id });
   });
 
   it("archives a subtask's own linked note when the parent is archived", async () => {
     const parent = createTask(scope, { title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = createSubtask(scope, parent.id, { title: 'Sub' });
-    const subNote = await notesService.createNote({ linkedTaskId: sub.id });
+    const subNote = await createNote(scope, { linkedTaskId: sub.id });
     archive.archiveTask(parent.id);
-    expect(() => notesService.getById(subNote.id)).toThrow(NotFoundError);
+    expect(() => getNote(scope.db, subNote.id)).toThrow(NotFoundError);
   });
 
   it('throws NotFoundError for an unknown task id', async () => {
@@ -1702,29 +1700,29 @@ describe('ArchiveService — restoreTask', () => {
 
   it("restores the task's linked note", async () => {
     const task = createTask(scope, { title: 'Has a note', dueDate: TOMORROW_DAY });
-    const note = await notesService.createNote({ linkedTaskId: task.id });
+    const note = await createNote(scope, { linkedTaskId: task.id });
     archive.archiveTask(task.id);
     archive.restoreTask(task.id);
-    expect(notesService.getById(note.id)).toMatchObject({ id: note.id });
+    expect(getNote(scope.db, note.id)).toMatchObject({ id: note.id });
   });
 
   it("restores a subtask's own linked note when the parent is restored", async () => {
     const parent = createTask(scope, { title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = createSubtask(scope, parent.id, { title: 'Sub' });
-    const subNote = await notesService.createNote({ linkedTaskId: sub.id });
+    const subNote = await createNote(scope, { linkedTaskId: sub.id });
     archive.archiveTask(parent.id);
     archive.restoreTask(parent.id);
-    expect(notesService.getById(subNote.id)).toMatchObject({ id: subNote.id });
+    expect(getNote(scope.db, subNote.id)).toMatchObject({ id: subNote.id });
   });
 
   it('does not restore notes linked to a different task', async () => {
     const taskA = createTask(scope, { title: 'A', dueDate: TOMORROW_DAY });
     const taskB = createTask(scope, { title: 'B', dueDate: TOMORROW_DAY });
-    const noteB = await notesService.createNote({ linkedTaskId: taskB.id });
+    const noteB = await createNote(scope, { linkedTaskId: taskB.id });
     archive.archiveNote(noteB.id);
     archive.archiveTask(taskA.id);
     archive.restoreTask(taskA.id);
-    expect(() => notesService.getById(noteB.id)).toThrow(NotFoundError);
+    expect(() => getNote(scope.db, noteB.id)).toThrow(NotFoundError);
   });
 
   it('leaves a subtask trashed on its own before the parent in the trash', async () => {
@@ -1745,7 +1743,7 @@ describe('ArchiveService — restoreTask', () => {
 
   it('leaves a task note trashed on its own before the task in the trash', async () => {
     const task = createTask(scope, { title: 'Has a note', dueDate: TOMORROW_DAY });
-    const note = await notesService.createNote({ linkedTaskId: task.id });
+    const note = await createNote(scope, { linkedTaskId: task.id });
     archive.archiveNote(note.id);
     db.update(notesTable)
       .set({ archivedAt: new Date(Date.now() - 60_000) })
@@ -1753,7 +1751,7 @@ describe('ArchiveService — restoreTask', () => {
       .run();
     archive.archiveTask(task.id);
     archive.restoreTask(task.id);
-    expect(notesService.getById(note.id, { includeArchived: true }).archivedAt).not.toBeNull();
+    expect(getNote(scope.db, note.id, { includeArchived: true }).archivedAt).not.toBeNull();
   });
 
   it('throws NotFoundError for an unknown task id', async () => {

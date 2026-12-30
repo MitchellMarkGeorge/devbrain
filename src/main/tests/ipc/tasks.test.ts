@@ -25,6 +25,7 @@ import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 import { parseDateString } from '@common/dates';
 import { createSubtask, createTask, getTask, listTasks } from '@main/core/tasks';
+import { createNote } from '@main/core/notes';
 
 // The tasks router end to end, through the transport, over a real DevBrain folder whose workspace
 // syncs through a fake Linear. The change tracker fills each mutation's `changed`.
@@ -273,7 +274,7 @@ describe('tasks', () => {
       data: { projectId: project.id },
       changed: ['task'],
     });
-    const note = await workspace().notes.createNote({ title: 'Design' });
+    const note = await createNote(workspace().scope, { title: 'Design' });
     expect(await mutate('tasks.updateLinks', { id, linkedNoteId: note.id })).toMatchObject({
       ok: true,
       data: { linkedNoteId: note.id, linkedEventId: null },
@@ -317,7 +318,7 @@ describe('tasks', () => {
     const ws = workspace();
     const project = ws.projects.createProject({ title: 'Launch', dueDate: DUE });
     const other = ws.projects.createProject({ title: 'Other', dueDate: DUE });
-    const note = await ws.notes.createNote({ title: 'Plan' });
+    const note = await createNote(ws.scope, { title: 'Plan' });
     const parent = createTask(ws.scope, {
       title: 'Parent',
       dueDate: DUE,
@@ -531,7 +532,7 @@ describe('bulk task updates', () => {
   it('archives every selected task with its notes in one call', async () => {
     const a = createTask(workspace().scope, { title: 'A', dueDate: DUE });
     const b = createTask(workspace().scope, { title: 'B', dueDate: DUE });
-    await workspace().notes.createNote({ title: 'A notes', linkedTaskId: a.id });
+    await createNote(workspace().scope, { title: 'A notes', linkedTaskId: a.id });
 
     const result = await mutate<Task[]>('archive.archiveTasks', { ids: [a.id, b.id] });
     expect(result).toMatchObject({

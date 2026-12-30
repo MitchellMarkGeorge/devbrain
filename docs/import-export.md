@@ -228,7 +228,7 @@ id: nte_0193…
   a `---` rule further down is part of the body.
 - Files ending in `.md`, `.markdown` or `.txt`. A file that can't be read, isn't UTF-8 or has bad
   front matter is an error in the summary (by file name), and the other files still import.
-- All the notes that pass are created together (`NoteService.createNotes`): every file is written,
+- All the notes that pass are created together (`createNotes`, `core/notes`): every file is written,
   then every row in one transaction, and the files are removed again if that fails.
 
 ### Export
@@ -273,9 +273,9 @@ Imported files are untrusted input, like synced content
 
 ## Change events, search and recents
 
-Imports go through `createTaskTrees` (`core/tasks`), which indexes each task for search and mentions
-in its own transaction, and `NoteService.createNotes`, whose changes the workspace indexes in
-theirs. Both send a `created` change for each task or note, so the IPC layer reports `changed: ['task']` or `['note']`, and the renderer
+Imports go through `createTaskTrees` (`core/tasks`) and `createNotes` (`core/notes`), which index
+each task or note for search and mentions in their own transaction. Both send a `created` change
+for each, so the IPC layer reports `changed: ['task']` or `['note']`, and the renderer
 refetches, exactly as for items created by hand. Imported items are not marked as viewed, so they
 don't appear in Recents until opened, like any new item.
 

@@ -37,6 +37,14 @@ import { indexNoteFiles, isSearchBuilt, rebuildSearch, search, searchCounts } fr
 import { countMentions, isMentionsBuilt } from '../../mentions';
 import { createEvent, deleteEvent, getEvent, updateEvent, updateOccurrence } from '../../events';
 import { createSubtask, createTask, deleteTask, getTask, listTasks, updateTask } from '../../tasks';
+import {
+  createNote,
+  deleteNote,
+  getNote,
+  readNoteContent,
+  updateNote,
+  updateNoteContent,
+} from '../../notes';
 
 const OPTIONS: WorkspaceOptions = WORKSPACE_OPTIONS;
 
@@ -221,17 +229,17 @@ describe('Workspace.close', () => {
   // the row and of search, for good
   it('waits for a note content save in flight, so the row and search match the file', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
-    const note = await workspace.notes.createNote({ title: 'Plan', content: 'old' });
+    const note = await createNote(workspace.scope, { title: 'Plan', content: 'old' });
 
-    const saving = workspace.notes.updateNoteContent(note.id, 'written in flight');
+    const saving = updateNoteContent(workspace.scope, note.id, 'written in flight');
     const closing = workspace.close();
     await expect(saving).resolves.toMatchObject({ id: note.id });
     await closing;
 
     const reopened = await Workspace.open(makeInfo(tmpDir), OPTIONS);
     try {
-      expect(await reopened.notes.readContent(note.id)).toBe('written in flight');
-      expect(reopened.notes.getById(note.id).preview).toBe('written in flight');
+      expect(await readNoteContent(reopened.scope, note.id)).toBe('written in flight');
+      expect(getNote(reopened.scope.db, note.id).preview).toBe('written in flight');
       expect(search(reopened.scope.db, { query: 'flight', entityType: [] })).toHaveLength(1);
     } finally {
       await reopened.close();
@@ -479,8 +487,8 @@ describe('Workspace — search', () => {
   it('keeps a note trashed while its content was saving out of the index', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const note = await workspace.notes.createNote({ title: 'Minutes', content: 'first' });
-      const save = workspace.notes.updateNoteContent(note.id, 'zebra crossing');
+      const note = await createNote(workspace.scope, { title: 'Minutes', content: 'first' });
+      const save = updateNoteContent(workspace.scope, note.id, 'zebra crossing');
       workspace.archive.archiveNote(note.id);
       await save.catch(() => undefined);
 
@@ -507,16 +515,16 @@ describe('Workspace — search', () => {
         title: 'Draft',
         dueDate: toDateString(new Date()),
       });
-      const note = await workspace.notes.createNote({ title: 'Minutes' });
+      const note = await createNote(workspace.scope, { title: 'Minutes' });
       expect(found('Minutes')).toEqual([note.id]);
       expect(found('Apollo')).toEqual([project.id]);
       expect(found('Draft')).toEqual([task.id]);
 
       workspace.projects.updateProject(project.id, { description: 'lunar' });
       updateTask(workspace.scope, task.id, { title: 'Final' });
-      await workspace.notes.updateNoteContent(note.id, 'first');
-      await workspace.notes.updateNoteContent(note.id, 'second **bold**');
-      workspace.notes.updateNote(note.id, { title: 'Agenda' });
+      await updateNoteContent(workspace.scope, note.id, 'first');
+      await updateNoteContent(workspace.scope, note.id, 'second **bold**');
+      updateNote(workspace.scope, note.id, { title: 'Agenda' });
 
       expect(found('lunar')).toEqual([project.id]);
       expect(found('Final')).toEqual([task.id]);
@@ -609,17 +617,17 @@ describe('Workspace — concurrent note saves', () => {
   it('indexes the last of many parallel saves to one note', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const note = await workspace.notes.createNote({ title: 'Minutes' });
+      const note = await createNote(workspace.scope, { title: 'Minutes' });
       const words = Array.from({ length: 20 }, (_, i) => `word${String(i).padStart(2, '0')}`);
 
-      await Promise.all(words.map((w) => workspace.notes.updateNoteContent(note.id, w)));
+      await Promise.all(words.map((w) => updateNoteContent(workspace.scope, note.id, w)));
 
       const found = (query: string) =>
         search(workspace.scope.db, { query, entityType: ['note'] }).map(({ entity }) => entity.id);
       const last = words[words.length - 1];
       expect(found(last)).toEqual([note.id]);
       for (const w of words.slice(0, -1)) expect(found(w)).toEqual([]);
-      expect(workspace.notes.getById(note.id).preview).toBe(last);
+      expect(getNote(workspace.scope.db, note.id).preview).toBe(last);
     } finally {
       await workspace.close();
     }
@@ -672,7 +680,7 @@ describe('Workspace — permanent delete', () => {
       const task = createTask(workspace.scope, { title: 'Doomed parent', dueDate });
       const sub = createSubtask(workspace.scope, task.id, { title: 'Doomed child' });
       const kept = createTask(workspace.scope, { title: 'Doomed survivor', dueDate });
-      const note = await workspace.notes.createNote({ title: 'Notes', linkedTaskId: task.id });
+      const note = await createNote(workspace.scope, { title: 'Notes', linkedTaskId: task.id });
       expect(searchIds(workspace, 'Doomed')).toEqual([task.id, sub.id, kept.id].sort());
       // deleting is only from the trash
       expect(() => deleteTask(workspace.scope, task.id)).toThrow(/not archived/);
@@ -685,7 +693,7 @@ describe('Workspace — permanent delete', () => {
       // the workspace's connection enforces foreign keys: the note's link was set null; it went to
       // the trash with the task and comes back on its own
       workspace.archive.restoreNote(note.id);
-      expect(workspace.notes.getById(note.id).linkedTaskId).toBeNull();
+      expect(getNote(workspace.scope.db, note.id).linkedTaskId).toBeNull();
     } finally {
       await workspace.close();
     }
@@ -717,12 +725,12 @@ describe('Workspace — permanent delete', () => {
   it('keeps a deleted note out of search and removes its file', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const note = await workspace.notes.createNote({ title: 'Doomed note' });
-      await workspace.notes.updateNoteContent(note.id, 'secret body');
+      const note = await createNote(workspace.scope, { title: 'Doomed note' });
+      await updateNoteContent(workspace.scope, note.id, 'secret body');
       expect(searchIds(workspace, 'secret')).toEqual([note.id]);
       workspace.archive.archiveNote(note.id);
 
-      await workspace.notes.deleteNote(note.id);
+      await deleteNote(workspace.scope, note.id);
 
       expect(searchIds(workspace, 'secret')).toEqual([]);
       expect(searchIds(workspace, 'Doomed')).toEqual([]);
@@ -742,13 +750,13 @@ describe('Workspace — permanent delete', () => {
       const project = workspace.projects.createProject({ title: 'Doomed project', dueDate });
       const task = createTask(workspace.scope, { title: 'Doomed task', dueDate });
       const sub = createSubtask(workspace.scope, task.id, { title: 'Doomed sub' });
-      const note = await workspace.notes.createNote({ title: 'Doomed note' });
+      const note = await createNote(workspace.scope, { title: 'Doomed note' });
       const kept = createTask(workspace.scope, {
         title: 'Doomed survivor',
         dueDate,
         projectId: project.id,
       });
-      const keptNote = await workspace.notes.createNote({ title: 'Kept', linkedTaskId: task.id });
+      const keptNote = await createNote(workspace.scope, { title: 'Kept', linkedTaskId: task.id });
       workspace.archive.archiveProject(project.id);
       workspace.archive.archiveTask(task.id);
       workspace.archive.archiveNote(note.id);
@@ -756,9 +764,8 @@ describe('Workspace — permanent delete', () => {
       workspace.archive.restoreTask(kept.id);
       workspace.archive.restoreNote(keptNote.id);
       const changes: string[] = [];
-      workspace.scope.changes.add((change) => changes.push(`${change.area} ${change.type}`));
       workspace.projects.onChange((change) => changes.push(`project ${change.type}`));
-      workspace.notes.onChange((change) => changes.push(`note ${change.type}`));
+      workspace.scope.changes.add((change) => changes.push(`${change.area} ${change.type}`));
       workspace.archive.onChange((change) => changes.push(`archive ${change.type}`));
 
       const result = await workspace.archive.emptyTrash();
@@ -775,7 +782,7 @@ describe('Workspace — permanent delete', () => {
       expect(workspace.archive.listArchived().items).toEqual([]);
       expect(searchIds(workspace, 'Doomed')).toEqual([kept.id]);
       expect(getTask(workspace.scope.db, kept.id).projectId).toBeNull();
-      expect(workspace.notes.getById(keptNote.id).linkedTaskId).toBeNull();
+      expect(getNote(workspace.scope.db, keptNote.id).linkedTaskId).toBeNull();
       expect(await fs.readdir(path.join(tmpDir, 'notes'))).toEqual([`${keptNote.id}.md`]);
 
       // an empty trash deletes nothing and says nothing
@@ -797,8 +804,8 @@ describe('Workspace — permanent delete', () => {
     try {
       const dueDate = parseDateString('2026-12-01');
       const task = createTask(workspace.scope, { title: 'Doomed task', dueDate });
-      const stuck = await workspace.notes.createNote({ title: 'Stuck' });
-      const gone = await workspace.notes.createNote({ title: 'Gone' });
+      const stuck = await createNote(workspace.scope, { title: 'Stuck' });
+      const gone = await createNote(workspace.scope, { title: 'Gone' });
       workspace.archive.archiveTask(task.id);
       workspace.archive.archiveNote(stuck.id);
       workspace.archive.archiveNote(gone.id);
@@ -879,15 +886,15 @@ describe('Workspace — search of archived and restored rows', () => {
         projectId: project.id,
       });
       const subtask = createSubtask(workspace.scope, task.id, { title: 'Apollo fuel' });
-      const projectNote = await workspace.notes.createNote({
+      const projectNote = await createNote(workspace.scope, {
         title: 'Apollo plan',
         projectId: project.id,
       });
-      const taskNote = await workspace.notes.createNote({
+      const taskNote = await createNote(workspace.scope, {
         title: 'Log',
         linkedTaskId: subtask.id,
       });
-      await workspace.notes.updateNoteContent(taskNote.id, 'Apollo **telemetry**');
+      await updateNoteContent(workspace.scope, taskNote.id, 'Apollo **telemetry**');
       const other = createTask(workspace.scope, {
         title: 'Apollo other',
         dueDate: toDateString(new Date()),
@@ -919,7 +926,7 @@ describe('Workspace — search of archived and restored rows', () => {
         dueDate: toDateString(new Date()),
       });
       const subtask = createSubtask(workspace.scope, task.id, { title: 'Draft intro' });
-      const note = await workspace.notes.createNote({
+      const note = await createNote(workspace.scope, {
         title: 'Draft notes',
         linkedTaskId: subtask.id,
       });
@@ -944,10 +951,10 @@ describe('Workspace — search of archived and restored rows', () => {
   it('archiving and restoring a note re-indexes its content from its file', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const note = await workspace.notes.createNote({ title: 'Minutes' });
-      await workspace.notes.updateNoteContent(note.id, 'quarterly');
+      const note = await createNote(workspace.scope, { title: 'Minutes' });
+      await updateNoteContent(workspace.scope, note.id, 'quarterly');
       // renamed after the file was written: the restored entry takes the row's title
-      workspace.notes.updateNote(note.id, { title: 'Agenda' });
+      updateNote(workspace.scope, note.id, { title: 'Agenda' });
       expect(searchIds(workspace, 'quarterly')).toEqual([note.id]);
 
       workspace.archive.archiveNote(note.id);
@@ -998,7 +1005,7 @@ describe('Workspace — search of archived and restored rows', () => {
   it('a note archived again while its restore is read stays out of search', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const note = await workspace.notes.createNote({ title: 'Minutes' });
+      const note = await createNote(workspace.scope, { title: 'Minutes' });
       workspace.archive.archiveNote(note.id);
 
       workspace.archive.restoreNote(note.id);
@@ -1019,13 +1026,13 @@ describe('Workspace — search of archived and restored rows', () => {
   it('a content write while a restored note is read keeps its newer content', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const note = await workspace.notes.createNote({ title: 'Minutes' });
-      await workspace.notes.updateNoteContent(note.id, 'older');
+      const note = await createNote(workspace.scope, { title: 'Minutes' });
+      await updateNoteContent(workspace.scope, note.id, 'older');
 
       // the file holds "older"; an edit indexed before the read finishes is newer than it
       const files = holdNoteReads();
       const indexing = indexNoteFiles(workspace.scope, [note.id]);
-      await workspace.notes.updateNoteContent(note.id, 'newer');
+      await updateNoteContent(workspace.scope, note.id, 'newer');
       files.release();
       await indexing;
 
@@ -1039,13 +1046,13 @@ describe('Workspace — search of archived and restored rows', () => {
   it('a note renamed while its restore is read is found by its new title and its content', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const note = await workspace.notes.createNote({ title: 'Minutes', content: 'quarterly' });
+      const note = await createNote(workspace.scope, { title: 'Minutes', content: 'quarterly' });
       workspace.archive.archiveNote(note.id);
 
       // the rename finds no entry to change, so the read has to index the note
       const files = holdNoteReads();
       workspace.archive.restoreNote(note.id);
-      workspace.notes.updateNote(note.id, { title: 'Agenda' });
+      updateNote(workspace.scope, note.id, { title: 'Agenda' });
       expect(searchIds(workspace, 'quarterly')).toEqual([]);
       files.release();
 
@@ -1059,7 +1066,7 @@ describe('Workspace — search of archived and restored rows', () => {
 
   it('closing waits for restored notes to be indexed', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
-    const note = await workspace.notes.createNote({ title: 'Minutes' });
+    const note = await createNote(workspace.scope, { title: 'Minutes' });
     workspace.archive.archiveNote(note.id);
     workspace.archive.restoreNote(note.id);
     await workspace.close();
@@ -1114,8 +1121,8 @@ describe('Workspace — search rebuild', () => {
         description: 'countdown',
         dueDate: toDateString(new Date()),
       });
-      const note = await workspace.notes.createNote({ title: 'Apollo plan' });
-      await workspace.notes.updateNoteContent(note.id, '# Trajectory\n\n**burn** at noon');
+      const note = await createNote(workspace.scope, { title: 'Apollo plan' });
+      await updateNoteContent(workspace.scope, note.id, '# Trajectory\n\n**burn** at noon');
       const event = createEvent(workspace.scope, {
         title: 'Apollo review',
         startAt: new Date('2026-06-10T10:00:00.000Z'),
@@ -1125,7 +1132,7 @@ describe('Workspace — search rebuild', () => {
         title: 'Apollo scrapped',
         dueDate: toDateString(new Date()),
       });
-      const archivedNote = await workspace.notes.createNote({ title: 'Apollo old' });
+      const archivedNote = await createNote(workspace.scope, { title: 'Apollo old' });
       workspace.archive.archiveTask(archivedTask.id);
       workspace.archive.archiveNote(archivedNote.id);
       const expected = [project.id, task.id, note.id, event.id].sort();
@@ -1165,8 +1172,8 @@ describe('Workspace — search rebuild', () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
-      const lost = await workspace.notes.createNote({ title: 'Minutes lost' });
-      const kept = await workspace.notes.createNote({ title: 'Minutes kept' });
+      const lost = await createNote(workspace.scope, { title: 'Minutes lost' });
+      const kept = await createNote(workspace.scope, { title: 'Minutes kept' });
       await fs.rm(path.join(tmpDir, 'notes', `${lost.id}.md`));
 
       const result = await rebuildSearch(workspace.scope);
@@ -1182,12 +1189,12 @@ describe('Workspace — search rebuild', () => {
   it('keeps a note content write made while the files are read', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const note = await workspace.notes.createNote({ title: 'Minutes' });
-      await workspace.notes.updateNoteContent(note.id, 'older');
+      const note = await createNote(workspace.scope, { title: 'Minutes' });
+      await updateNoteContent(workspace.scope, note.id, 'older');
 
       const files = holdNoteReads();
       const rebuilding = rebuildSearch(workspace.scope);
-      await workspace.notes.updateNoteContent(note.id, 'newer');
+      await updateNoteContent(workspace.scope, note.id, 'newer');
       files.release();
       await rebuilding;
 
@@ -1200,8 +1207,8 @@ describe('Workspace — search rebuild', () => {
 
   it('closing waits for a rebuild still reading note files', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
-    const note = await workspace.notes.createNote({ title: 'Minutes' });
-    await workspace.notes.updateNoteContent(note.id, 'quarterly');
+    const note = await createNote(workspace.scope, { title: 'Minutes' });
+    await updateNoteContent(workspace.scope, note.id, 'quarterly');
     workspace['sqliteClient'].prepare('DELETE FROM search_index').run();
 
     const rebuilding = rebuildSearch(workspace.scope);
@@ -1220,7 +1227,7 @@ describe('Workspace — search rebuild', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const note = await workspace.notes.createNote({ title: 'Minutes' });
+      const note = await createNote(workspace.scope, { title: 'Minutes' });
       await fs.rm(path.join(tmpDir, 'notes', `${note.id}.md`));
 
       const indexing = indexNoteFiles(workspace.scope, [note.id]);
@@ -1236,12 +1243,12 @@ describe('Workspace — search rebuild', () => {
   it('indexes a note renamed while the first build reads its file', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const note = await workspace.notes.createNote({ title: 'Minutes', content: 'quarterly' });
+      const note = await createNote(workspace.scope, { title: 'Minutes', content: 'quarterly' });
       workspace['sqliteClient'].prepare('DELETE FROM search_index').run();
 
       const files = holdNoteReads();
       const rebuilding = rebuildSearch(workspace.scope);
-      workspace.notes.updateNote(note.id, { title: 'Agenda' });
+      updateNote(workspace.scope, note.id, { title: 'Agenda' });
       files.release();
       await rebuilding;
 
@@ -1255,11 +1262,11 @@ describe('Workspace — search rebuild', () => {
   it('keeps the entry of a note created while the files are read', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      await workspace.notes.createNote({ title: 'Minutes' });
+      await createNote(workspace.scope, { title: 'Minutes' });
 
       const files = holdNoteReads();
       const rebuilding = rebuildSearch(workspace.scope);
-      const created = await workspace.notes.createNote({ title: 'Agenda' });
+      const created = await createNote(workspace.scope, { title: 'Agenda' });
       files.release();
 
       await expect(rebuilding).resolves.toEqual({ indexed: 2, unreadableNoteIds: [] });
@@ -1272,7 +1279,7 @@ describe('Workspace — search rebuild', () => {
   it('leaves out a note archived while the files are read', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const note = await workspace.notes.createNote({ title: 'Minutes' });
+      const note = await createNote(workspace.scope, { title: 'Minutes' });
 
       const rebuilding = rebuildSearch(workspace.scope);
       workspace.archive.archiveNote(note.id);
@@ -1695,7 +1702,7 @@ describe('Workspace — jobs', () => {
   it('closing waits for the index builds it started, then refuses jobs', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     const task = createTask(workspace.scope, { title: 'Apollo launch' });
-    const note = await workspace.notes.createNote({
+    const note = await createNote(workspace.scope, {
       title: 'Apollo plan',
       content: `See [launch](devbrain://task/${task.id})`,
     });
@@ -1738,13 +1745,59 @@ describe('Workspace — jobs', () => {
     expect(workspace['sqliteClient'].open).toBe(false);
   });
 
-  it('indexes the notes of a restore made while closing waits for a note save', async () => {
+  it('closing waits for a note save in flight and the one behind it, and refuses later ones', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
-    const trashed = await workspace.notes.createNote({ title: 'Minutes' });
-    const other = await workspace.notes.createNote({ title: 'Other' });
+    const task = createTask(workspace.scope, { title: 'Launch' });
+    const note = await createNote(workspace.scope, { title: 'Minutes', content: 'draft' });
+    // the first save's file is written, and put in place only once released
+    const gate = deferred<void>();
+    const rename = fs.rename;
+    const renaming = vi.spyOn(fs, 'rename').mockImplementationOnce(async (from, to) => {
+      await gate.promise;
+      return rename(from, to);
+    });
+    try {
+      const first = updateNoteContent(workspace.scope, note.id, 'quarterly');
+      const second = updateNoteContent(
+        workspace.scope,
+        note.id,
+        `yearly [launch](devbrain://task/${task.id})`,
+      );
+      const closing = workspace.close();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(renaming).toHaveBeenCalledOnce();
+      expect(workspace['sqliteClient'].open).toBe(true);
+
+      await expect(updateNoteContent(workspace.scope, note.id, 'late')).rejects.toBeInstanceOf(
+        WorkspaceClosedError,
+      );
+      gate.resolve();
+      await closing;
+      await expect(first).resolves.toMatchObject({ preview: 'quarterly' });
+      await expect(second).resolves.toMatchObject({ preview: 'yearly launch' });
+    } finally {
+      renaming.mockRestore();
+    }
+
+    const reopened = await Workspace.open(makeInfo(tmpDir), OPTIONS);
+    try {
+      expect(await readNoteContent(reopened.scope, note.id)).toContain('yearly');
+      expect(getNote(reopened.scope.db, note.id).preview).toBe('yearly launch');
+      expect(searchIds(reopened, 'yearly')).toEqual([note.id]);
+      expect(searchIds(reopened, 'quarterly')).toEqual([]);
+      expect(countMentions(reopened.scope.db, task.id)).toBe(1);
+    } finally {
+      await reopened.close();
+    }
+  });
+
+  it('indexes the notes of a restore made as closing starts, with a note save in flight', async () => {
+    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const trashed = await createNote(workspace.scope, { title: 'Minutes' });
+    const other = await createNote(workspace.scope, { title: 'Other' });
     workspace.archive.archiveNote(trashed.id);
 
-    const save = workspace.notes.updateNoteContent(other.id, 'saved');
+    const save = updateNoteContent(workspace.scope, other.id, 'saved');
     const closing = workspace.close();
     workspace.archive.restoreNote(trashed.id);
     await Promise.all([save, closing]);
@@ -1782,7 +1835,7 @@ describe('Workspace — building indexes', () => {
         title: 'Apollo launch',
         dueDate: toDateString(new Date()),
       });
-      const note = await workspace.notes.createNote({
+      const note = await createNote(workspace.scope, {
         title: 'Apollo plan',
         content: `See [launch](devbrain://task/${task.id})`,
       });
