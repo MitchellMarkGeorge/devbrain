@@ -16,7 +16,7 @@ import type { Db } from '../shared/db';
 import { refOf } from './refs';
 
 // Events expanded into their meetings in a range, for what offers meetings to open, link or
-// mention: a search (core/search) and the link pickers' list (EventService.listMeetings). "Meeting"
+// mention: a search (core/search) and the link pickers' list (listMeetings, queries.ts). "Meeting"
 // as the UI says it: an occurrence, or a one-off (docs/calendar/glossary.md).
 
 /**

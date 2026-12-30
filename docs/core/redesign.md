@@ -460,7 +460,7 @@ editor is read. It is what [workspaces used in place](../follow-ups.md) would st
 | `Workspace`                                                            | `OpenWorkspace`: built by `openWorkspace`, with no listeners to wire                                         |
 | `SettingsService`                                                      | `getSetting`, `setSetting`, `resetSettings` over `AppScope` (done)                                           |
 | `TaskService`, `ProjectService`, `CalendarService`, `TimeBlockService` | `queries.ts` and `commands.ts` in each area                                                                  |
-| `EventService`                                                         | the same; its `fetchHistory` callback is a direct call                                                       |
+| `EventService`                                                         | the same (done); its `fetchHistory` argument becomes a direct call at step 4                                 |
 | `NoteService`                                                          | queries and commands, its save queue `jobs.inOrder` (done); and `reconcile.ts`                               |
 | `ArchiveService`, `FavoritesService`, `RecentsService`                 | functions (done); with the spine, one `items` area                                                           |
 | `SearchService`, `MentionService`                                      | `search(db, …)`, `listMentions(db, …)` and `index*(tx, …)`; a rebuild is a job                               |
@@ -556,7 +556,8 @@ Each step leaves the app working and changes no behaviour, but the last two.
    its commands, and its `onChange` becomes `ws.changes`. **Done:** recents, favorites
    (`setTaskFavorite` and its like, one a type until the spine), time blocks, search and mentions
    (`Workspace`'s listeners call their functions for the services left, until each area's commands
-   do; `SyncWriter` calls search's on its transaction); settings, over `AppScope`; tasks, which
+   do; `SyncWriter` calls search's on its transaction); settings, over `AppScope`; events, whose
+   calendar reads are passed the history fetch (`Workspace.fetchHistory`) until step 4; tasks, which
    read `getSetting(ws.app, 'settings.tasks')` themselves; notes, without the reconciler (step 6);
    projects; and the archive, which still writes three areas' tables
    ([Open questions](#open-questions)). `TransferService` is still a class, built with the scope to
@@ -567,10 +568,12 @@ Each step leaves the app working and changes no behaviour, but the last two.
    index write that waits on note files (search's and mentions' rebuilds, the notes read after a
    restore) is a job; so is every write of a note's file but a create's, in its note's order
    (`inNoteOrder`, `core/notes/order.ts`); `close()` calls `jobs.shutdown()` last before SQLite.
-   **Left:** the history fetch, with events; token refreshes and sync runs, at step 4. Each takes
+   **Left:** the history fetch, token refreshes and sync runs, at step 4. Each takes
    its wait out of `close()`, and `shutdown` then moves up to right after `sync.stop()`.
 4. **Integrations and sync**: the gate, the split of `IntegrationService`, credentials, the writer
-   and the engine as functions, the scheduler onto the scope.
+   and the engine as functions, the scheduler onto the scope. `EventFetcher` becomes a function with
+   them, which `listEventsForCalendar` calls directly, in place of the `fetchHistory` argument its
+   callers pass.
 5. **The workspace named by the call**, and `DevBrain`, `WorkspaceService` and `Workspace` as
    `openApp` and `openWorkspace`.
 6. **The notes reconciler**, once what the file holds is decided.

@@ -6,7 +6,15 @@ import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events } from '@main/db/schema/events';
 import { externalSources, integrations } from '@main/db/schema/integrations';
 import { withAllDayDates } from '../../events/model';
-import { EventService } from '../../events/service';
+import {
+  createEvent,
+  deleteEvent,
+  getEvent,
+  getEventsByIds,
+  listEventsForCalendar,
+  updateEvent,
+  type FetchHistory,
+} from '../../events';
 import {
   getCalendar,
   listCalendars,
@@ -30,7 +38,7 @@ import {
   toDateString,
 } from '../../shared/dates';
 import { NotFoundError } from '../../shared/errors';
-import { createDb, testScope } from '../utils';
+import { createDb, testScope, noHistory } from '../utils';
 import { parseDateString as day } from '@common/dates';
 
 // The parts of the event model the calendar view (FullCalendar) relies on: calendars, all-day
@@ -40,12 +48,10 @@ const MONDAY = new Date('2026-10-05T14:00:00.000Z');
 const WEEKLY = 'RRULE:FREQ=WEEKLY;BYDAY=MO';
 
 let db: BetterSQLite3Database;
-let eventsService: EventService;
 let scope: ReturnType<typeof testScope>;
 
 beforeEach(() => {
   db = createDb();
-  eventsService = new EventService(db);
   scope = testScope(db);
 });
 
@@ -155,9 +161,9 @@ describe('withAllDayDates', () => {
   });
 });
 
-describe('EventService — calendars and time zones', () => {
+describe('events — calendars and time zones', () => {
   it('puts a new event in the default calendar, in the app zone, confirmed and ordinary', async () => {
-    const event = eventsService.createEvent({
+    const event = createEvent(scope, {
       title: 'Standup',
       startAt: MONDAY,
       endAt: hoursAfter(MONDAY, 1),
@@ -177,7 +183,7 @@ describe('EventService — calendars and time zones', () => {
   });
 
   it('keeps the given zone, status and kind', async () => {
-    const event = eventsService.createEvent({
+    const event = createEvent(scope, {
       title: 'Deep work',
       startAt: MONDAY,
       endAt: hoursAfter(MONDAY, 2),
@@ -196,9 +202,9 @@ describe('EventService — calendars and time zones', () => {
     const synced = syncedCalendar();
     const options = { title: 'x', startAt: MONDAY, endAt: hoursAfter(MONDAY, 1) };
     expect(() =>
-      eventsService.createEvent({ ...options, calendarId: 'cal_missing' as CalendarId }),
+      createEvent(scope, { ...options, calendarId: 'cal_missing' as CalendarId }),
     ).toThrow(NotFoundError);
-    expect(() => eventsService.createEvent({ ...options, calendarId: synced })).toThrow(
+    expect(() => createEvent(scope, { ...options, calendarId: synced })).toThrow(
       expect.objectContaining({
         code: 'external_read_only',
         message: expect.stringContaining('read-only'),
@@ -220,20 +226,20 @@ describe('EventService — calendars and time zones', () => {
     const options = { title: 'x', startAt: MONDAY, endAt: hoursAfter(MONDAY, 1) };
 
     // the check and the insert run in one go, before the queued work
-    const event = eventsService.createEvent(options);
+    const event = createEvent(scope, options);
     expect(event.calendarId).toBe(DEFAULT_CALENDAR_ID);
 
     // once it has run, the calendar is read-only
     await Promise.resolve();
-    expect(() => eventsService.createEvent(options)).toThrow(
+    expect(() => createEvent(scope, options)).toThrow(
       expect.objectContaining({ code: 'external_read_only' }),
     );
   });
 });
 
-describe('EventService — all-day events', () => {
+describe('events — all-day events', () => {
   it('derives the dates from the instants, and moves the instants to their local midnights', async () => {
-    const event = eventsService.createEvent({
+    const event = createEvent(scope, {
       title: 'Offsite',
       startAt: new Date(2026, 9, 14, 9),
       endAt: new Date(2026, 9, 15, 17),
@@ -249,7 +255,7 @@ describe('EventService — all-day events', () => {
   });
 
   it('takes given dates over the instants', async () => {
-    const event = eventsService.createEvent({
+    const event = createEvent(scope, {
       title: 'Holiday',
       startAt: MONDAY,
       endAt: MONDAY,
@@ -267,7 +273,7 @@ describe('EventService — all-day events', () => {
   it('refuses dates that are malformed, or an end not after the start', async () => {
     const base = { title: 'x', startAt: MONDAY, endAt: MONDAY, allDay: true };
     expect(() =>
-      eventsService.createEvent({
+      createEvent(scope, {
         ...base,
         // text that slipped past the type (IPC's dateStringSchema refuses it): core checks it again
         startDate: '24/12/2026' as DateString,
@@ -280,7 +286,7 @@ describe('EventService — all-day events', () => {
       }),
     );
     expect(() =>
-      eventsService.createEvent({
+      createEvent(scope, {
         ...base,
         startDate: day('2026-12-24'),
         endDate: '2026-02-30' as DateString,
@@ -292,7 +298,7 @@ describe('EventService — all-day events', () => {
       }),
     );
     expect(() =>
-      eventsService.createEvent({
+      createEvent(scope, {
         ...base,
         startDate: day('2026-12-24'),
         endDate: day('2026-12-24'),
@@ -306,7 +312,7 @@ describe('EventService — all-day events', () => {
   });
 
   it('gives a timed event no dates', async () => {
-    const event = eventsService.createEvent({
+    const event = createEvent(scope, {
       title: 'Call',
       startAt: MONDAY,
       endAt: hoursAfter(MONDAY, 1),
@@ -315,26 +321,26 @@ describe('EventService — all-day events', () => {
   });
 
   it('keeps the dates in step when an event turns all-day, moves, or turns timed again', async () => {
-    const event = eventsService.createEvent({
+    const event = createEvent(scope, {
       title: 'Planning',
       startAt: new Date(2026, 9, 14, 10),
       endAt: new Date(2026, 9, 14, 11),
     });
 
-    const allDay = eventsService.updateEvent(event.id, { allDay: true });
+    const allDay = updateEvent(scope, event.id, { allDay: true });
     expect(allDay).toMatchObject({ startDate: day('2026-10-14'), endDate: day('2026-10-15') });
 
-    const moved = eventsService.updateEvent(event.id, {
+    const moved = updateEvent(scope, event.id, {
       startDate: day('2026-10-20'),
       endDate: day('2026-10-22'),
     });
     expect(moved).toMatchObject({ startDate: day('2026-10-20'), startAt: new Date(2026, 9, 20) });
 
     // a title change leaves the timing alone
-    const renamed = eventsService.updateEvent(event.id, { title: 'Planning (moved)' });
+    const renamed = updateEvent(scope, event.id, { title: 'Planning (moved)' });
     expect(renamed).toMatchObject({ startDate: day('2026-10-20'), endDate: day('2026-10-22') });
 
-    const timed = eventsService.updateEvent(event.id, {
+    const timed = updateEvent(scope, event.id, {
       allDay: false,
       startAt: new Date(2026, 9, 20, 9),
       endAt: new Date(2026, 9, 20, 10),
@@ -343,9 +349,9 @@ describe('EventService — all-day events', () => {
   });
 });
 
-describe('EventService — series and exdates', () => {
+describe('events — series and exdates', () => {
   async function series() {
-    return eventsService.createEvent({
+    return createEvent(scope, {
       title: 'Weekly sync',
       startAt: MONDAY,
       endAt: hoursAfter(MONDAY, 0.5),
@@ -375,11 +381,11 @@ describe('EventService — series and exdates', () => {
     db.insert(eventExceptions).values({ seriesId: weekly.id, originalStartAt: week3 }).run();
     occurrence(weekly.id, week2, new Date('2026-10-13T14:00:00.000Z'));
 
-    expect(eventsService.getById(weekly.id).exdates).toEqual([week2, week3]);
-    const [listed] = eventsService.getByIds([weekly.id]).map((event) => event.exdates);
+    expect(getEvent(db, weekly.id).exdates).toEqual([week2, week3]);
+    const [listed] = getEventsByIds(db, [weekly.id]).map((event) => event.exdates);
     expect(listed).toEqual([week2, week3]);
     // of those, the meetings it still has, drawn from their rows
-    expect(eventsService.getById(weekly.id).overrideStarts).toEqual([week2]);
+    expect(getEvent(db, weekly.id).overrideStarts).toEqual([week2]);
   });
 
   it("reads every event with its calendar, its colour apart from the event's own", async () => {
@@ -387,12 +393,12 @@ describe('EventService — series and exdates', () => {
       .set({ color: '#f59e0b' })
       .where(eq(calendars.id, DEFAULT_CALENDAR_ID))
       .run();
-    const plain = eventsService.createEvent({
+    const plain = createEvent(scope, {
       title: 'Call',
       startAt: MONDAY,
       endAt: hoursAfter(MONDAY, 1),
     });
-    const coloured = eventsService.createEvent({
+    const coloured = createEvent(scope, {
       title: 'Review',
       startAt: MONDAY,
       endAt: hoursAfter(MONDAY, 1),
@@ -400,17 +406,17 @@ describe('EventService — series and exdates', () => {
     });
     const calendar = { id: DEFAULT_CALENDAR_ID, color: '#f59e0b' };
     expect(plain.calendar).toMatchObject(calendar);
-    expect(eventsService.getById(plain.id)).toMatchObject({ color: null, calendar });
+    expect(getEvent(db, plain.id)).toMatchObject({ color: null, calendar });
     // the event's own colour is still its own
-    expect(eventsService.getById(coloured.id)).toMatchObject({ color: '#ef4444', calendar });
+    expect(getEvent(db, coloured.id)).toMatchObject({ color: '#ef4444', calendar });
     // every read carries it: a range, as the grid reads one
-    const listed = await eventsService.listForCalendar(MONDAY, hoursAfter(MONDAY, 1));
+    const listed = await listEventsForCalendar(scope, noHistory, MONDAY, hoursAfter(MONDAY, 1));
     expect(listed.map((event) => event.calendar.color)).toEqual(['#f59e0b', '#f59e0b']);
     db.update(calendars)
       .set({ color: null, name: 'Renamed' })
       .where(eq(calendars.id, DEFAULT_CALENDAR_ID))
       .run();
-    expect(eventsService.getById(plain.id).calendar).toEqual({
+    expect(getEvent(db, plain.id).calendar).toEqual({
       id: DEFAULT_CALENDAR_ID,
       name: 'Renamed',
       color: null,
@@ -418,12 +424,12 @@ describe('EventService — series and exdates', () => {
   });
 
   it('gives an event that is not a series no exdates', async () => {
-    const event = eventsService.createEvent({
+    const event = createEvent(scope, {
       title: 'Call',
       startAt: MONDAY,
       endAt: hoursAfter(MONDAY, 1),
     });
-    expect(eventsService.getById(event.id).exdates).toEqual([]);
+    expect(getEvent(db, event.id).exdates).toEqual([]);
   });
 
   it('deletes a series with its occurrence rows and its cancelled occurrences', async () => {
@@ -437,26 +443,26 @@ describe('EventService — series and exdates', () => {
       .values({ seriesId: weekly.id, originalStartAt: new Date('2026-10-19T14:00:00.000Z') })
       .run();
 
-    eventsService.deleteEvent(weekly.id);
+    deleteEvent(scope, weekly.id);
 
-    expect(() => eventsService.getById(moved)).toThrow(NotFoundError);
+    expect(() => getEvent(db, moved)).toThrow(NotFoundError);
     expect(db.select().from(eventExceptions).all()).toEqual([]);
   });
 });
 
-describe('EventService — listForCalendar', () => {
+describe('listEventsForCalendar', () => {
   const RANGE_START = new Date('2026-10-05T00:00:00.000Z');
   const RANGE_END = new Date('2026-10-11T23:59:59.999Z');
 
   it('returns every event in the range, unpaginated and in time order', async () => {
     for (let i = 0; i < 60; i++) {
-      eventsService.createEvent({
+      createEvent(scope, {
         title: `Event ${i}`,
         startAt: hoursAfter(RANGE_START, i * 2),
         endAt: hoursAfter(RANGE_START, i * 2 + 1),
       });
     }
-    const listed = await eventsService.listForCalendar(RANGE_START, RANGE_END);
+    const listed = await listEventsForCalendar(scope, noHistory, RANGE_START, RANGE_END);
     expect(listed).toHaveLength(60);
     expect(listed[0].title).toBe('Event 0');
     expect(listed.at(-1)!.title).toBe('Event 59');
@@ -464,7 +470,7 @@ describe('EventService — listForCalendar', () => {
 
   it('leaves out hidden calendars, and can be narrowed to some calendars', async () => {
     const synced = syncedCalendar();
-    eventsService.createEvent({
+    createEvent(scope, {
       title: 'Local',
       startAt: MONDAY,
       endAt: hoursAfter(MONDAY, 1),
@@ -480,7 +486,9 @@ describe('EventService — listForCalendar', () => {
       .run();
 
     const titles = async (options = {}) =>
-      (await eventsService.listForCalendar(RANGE_START, RANGE_END, options)).map((e) => e.title);
+      (await listEventsForCalendar(scope, noHistory, RANGE_START, RANGE_END, options)).map(
+        (e) => e.title,
+      );
     expect(await titles()).toEqual(['Local', 'Synced']);
     expect(await titles({ calendarIds: [synced] })).toEqual(['Synced']);
 
@@ -499,9 +507,11 @@ describe('EventService — listForCalendar', () => {
         endAt: hoursAfter(MONDAY, 1),
       })
       .run();
-    eventsService.createEvent({ title: 'Local', startAt: MONDAY, endAt: hoursAfter(MONDAY, 1) });
+    createEvent(scope, { title: 'Local', startAt: MONDAY, endAt: hoursAfter(MONDAY, 1) });
     const titles = async (options = {}) =>
-      (await eventsService.listForCalendar(RANGE_START, RANGE_END, options)).map((e) => e.title);
+      (await listEventsForCalendar(scope, noHistory, RANGE_START, RANGE_END, options)).map(
+        (e) => e.title,
+      );
     expect((await titles()).sort()).toEqual(['Holiday', 'Local']);
 
     setCalendarSelected(scope, synced, false);
@@ -517,7 +527,7 @@ describe('EventService — listForCalendar', () => {
   });
 
   it('includes a series that started before the range, with its exdates', async () => {
-    const weekly = eventsService.createEvent({
+    const weekly = createEvent(scope, {
       title: 'Weekly sync',
       startAt: new Date('2026-09-07T14:00:00.000Z'),
       endAt: new Date('2026-09-07T14:30:00.000Z'),
@@ -525,19 +535,19 @@ describe('EventService — listForCalendar', () => {
     });
     db.insert(eventExceptions).values({ seriesId: weekly.id, originalStartAt: MONDAY }).run();
 
-    const [listed] = await eventsService.listForCalendar(RANGE_START, RANGE_END);
+    const [listed] = await listEventsForCalendar(scope, noHistory, RANGE_START, RANGE_END);
     expect(listed).toMatchObject({ id: weekly.id, exdates: [MONDAY] });
   });
 });
 
-describe('EventService — listForCalendar, older history', () => {
+describe('listEventsForCalendar, older history', () => {
   const START = new Date('2024-03-04T00:00:00.000Z');
   const END = new Date('2024-03-10T23:59:59.999Z');
 
   it('fetches history from the range start before reading, so the read returns what it saved', async () => {
     const synced = syncedCalendar({ selected: true });
     const calls: [Date, CalendarId[] | undefined][] = [];
-    const service = new EventService(db, async (from, calendarIds) => {
+    const fetchHistory: FetchHistory = async (from, calendarIds) => {
       calls.push([from, calendarIds]);
       // what a fetch would save
       db.insert(events)
@@ -550,23 +560,24 @@ describe('EventService — listForCalendar, older history', () => {
         })
         .run();
       return [synced];
-    });
+    };
     const changes: unknown[] = [];
-    service.onChange((change) => changes.push(change));
+    scope.changes.add((change) => changes.push(change));
 
-    const listed = await service.listForCalendar(START, END, { calendarIds: [synced] });
+    const listed = await listEventsForCalendar(scope, fetchHistory, START, END, {
+      calendarIds: [synced],
+    });
 
     expect(calls).toEqual([[START, [synced]]]);
     expect(listed.map((event) => event.title)).toEqual(['Old standup']);
-    expect(changes).toEqual([{ type: 'events_fetched', calendarIds: [synced] }]);
+    expect(changes).toEqual([{ area: 'event', type: 'events_fetched', calendarIds: [synced] }]);
   });
 
   it('announces nothing when the fetch saved nothing', async () => {
-    const service = new EventService(db, async () => []);
     const changes: unknown[] = [];
-    service.onChange((change) => changes.push(change));
+    scope.changes.add((change) => changes.push(change));
 
-    expect(await service.listForCalendar(START, END)).toEqual([]);
+    expect(await listEventsForCalendar(scope, noHistory, START, END)).toEqual([]);
     expect(changes).toEqual([]);
   });
 });
@@ -611,7 +622,7 @@ describe('Calendars', () => {
       visible: true,
     });
     // its events go at the source's next sync run, not here
-    expect(eventsService.getById(event.id)).toMatchObject({ title: 'Standup' });
+    expect(getEvent(db, event.id)).toMatchObject({ title: 'Standup' });
     expect(setCalendarSelected(scope, synced, true).selected).toBe(true);
   });
 

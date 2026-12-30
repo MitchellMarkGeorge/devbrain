@@ -1,5 +1,5 @@
-import type { CalendarId, EventId } from '@common/ids';
-import type { DateString, EventKind, EventStatus, OriginalStart } from '@common/types';
+import type { CalendarId, EventId, NoteId, TaskId } from '@common/ids';
+import type { DateString, Event, EventKind, EventStatus, OriginalStart } from '@common/types';
 
 export interface CreateEventOptions {
   title: string;
@@ -59,3 +59,29 @@ export interface UpdateEventOptions {
   meetingUrl?: string | null;
   color?: string | null;
 }
+
+export interface CalendarRangeOptions {
+  // only these calendars; every visible one when left out
+  calendarIds?: CalendarId[];
+}
+
+// Fetches synced calendars' events from `from` on into the database, for a read that reaches back
+// before the window sync keeps, and returns the calendars it saved events for: EventFetcher's
+// fetchHistory, which the caller of a calendar read passes (Workspace.fetchHistory). It never
+// rejects, and returns at once when the calendars already reach back that far.
+export type FetchHistory = (from: Date, calendarIds?: CalendarId[]) => Promise<CalendarId[]>;
+
+// What a write changed, sent on the workspace's changes once its rows are written: the IPC layer
+// tells the renderer. `deleted` carries every row the delete removed: the event, and a series'
+// overrides. `events_fetched` names the synced calendars whose older events a read fetched and saved
+// (see listEventsForCalendar); SyncWriter indexed them as it saved them. `links_changed` names the
+// notes and tasks whose event link a write moved to another event or start, or cleared, to keep it
+// on its occurrence (docs/calendar/occurrence-links.md, "Keeping refs on their occurrence"), as a
+// deleted task names the notes it unlinked: the ChangeTracker refetches notes and tasks for it. It
+// comes after the write's other changes.
+export type EventChange =
+  | { type: 'created'; event: Event }
+  | { type: 'updated'; event: Event }
+  | { type: 'deleted'; eventIds: EventId[] }
+  | { type: 'events_fetched'; calendarIds: CalendarId[] }
+  | { type: 'links_changed'; noteIds: NoteId[]; taskIds: TaskId[] };

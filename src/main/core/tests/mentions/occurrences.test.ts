@@ -13,6 +13,14 @@ import { Workspace } from '../../workspace/workspace';
 import { instanceOf } from '../../events/refs';
 import { WORKSPACE_OPTIONS } from '../utils';
 import { countMentions, listMentions } from '../../mentions';
+import {
+  createEvent,
+  deleteEvent,
+  deleteOccurrence,
+  getEvent,
+  updateEvent,
+  updateOccurrence,
+} from '../../events';
 import { createTask, getTask } from '../../tasks';
 import { createNote, readNoteContent, updateNoteContent } from '../../notes';
 
@@ -56,7 +64,7 @@ afterEach(async () => {
 
 // a daily series from START
 function dailySeries(rule = 'RRULE:FREQ=DAILY') {
-  return workspace.events.createEvent({
+  return createEvent(workspace.scope, {
     title: 'Mitchell / Jesse 1:1',
     startAt: START,
     endAt: new Date(START.getTime() + HOUR / 2),
@@ -91,7 +99,8 @@ const sourcesOf = (id: EventId, at?: Date) =>
 describe('mentions of an occurrence', () => {
   it('stores a series and one of its occurrences apart, and an override by its occurrence', async () => {
     const series = dailySeries();
-    const row = workspace.events.updateOccurrence(
+    const row = updateOccurrence(
+      workspace.scope,
       { seriesId: series.id, originalStartAt: day(3) },
       'this',
       { title: 'Moved 1:1', startAt: day(3.1), endAt: day(3.2) },
@@ -139,7 +148,8 @@ describe('mentions of an occurrence', () => {
     // a series named without a start: what mentions it alone
     expect(sourcesOf(series.id).sort()).toEqual([ofSeries.id, both.id].sort());
     // an override, by its own id: its occurrence
-    const row = workspace.events.updateOccurrence(
+    const row = updateOccurrence(
+      workspace.scope,
       { seriesId: series.id, originalStartAt: day(1) },
       'this',
       { title: 'Day 1, edited' },
@@ -149,7 +159,7 @@ describe('mentions of an occurrence', () => {
   });
 
   it('lists a one-off by its mentions, with or without its start', async () => {
-    const oneOff = workspace.events.createEvent({
+    const oneOff = createEvent(workspace.scope, {
       title: 'Review',
       startAt: START,
       endAt: day(0.1),
@@ -165,7 +175,7 @@ describe('mentions of an occurrence', () => {
 
   it("leaves out an event's mentions of its own occurrences", () => {
     const series = dailySeries();
-    workspace.events.updateEvent(series.id, {
+    updateEvent(workspace.scope, series.id, {
       description: `Previous: ${eventLink(series.id, day(1))}`,
     });
     expect(rowsOf(series.id)).toEqual([]);
@@ -174,12 +184,12 @@ describe('mentions of an occurrence', () => {
   it('opens a series that mentions an item on the occurrence occurrenceToOpen picks', () => {
     const task = createTask(workspace.scope, { title: 'Prep' });
     const series = dailySeries();
-    workspace.events.updateEvent(series.id, {
+    updateEvent(workspace.scope, series.id, {
       description: `[Prep](devbrain://task/${task.id})`,
     });
     const now = day(4.5);
     const [mention] = listMentions(workspace.scope.db, task.id, undefined, now);
-    const occurrence = occurrenceToOpen(workspace.events.getById(series.id), now);
+    const occurrence = occurrenceToOpen(getEvent(workspace.scope.db, series.id), now);
     expect(occurrence).toEqual(day(5));
     expect(mention.source).toMatchObject({
       type: 'event',
@@ -205,7 +215,8 @@ describe('mentions stay as written when their occurrence changes', () => {
     const note = await createNote(workspace.scope, { title: 'Agenda', content });
     const task = createTask(workspace.scope, { title: 'Prep', description: content });
 
-    const next = workspace.events.updateOccurrence(
+    const next = updateOccurrence(
+      workspace.scope,
       { seriesId: series.id, originalStartAt: day(2) },
       'following',
       {
@@ -242,8 +253,9 @@ describe('mentions stay as written when their occurrence changes', () => {
     const content = `${eventLink(series.id, day(1))} ${eventLink(series.id, day(3))}`;
     const note = await createNote(workspace.scope, { title: 'Agenda', content });
 
-    workspace.events.deleteOccurrence({ seriesId: series.id, originalStartAt: day(1) }, 'this');
-    workspace.events.deleteOccurrence(
+    deleteOccurrence(workspace.scope, { seriesId: series.id, originalStartAt: day(1) }, 'this');
+    deleteOccurrence(
+      workspace.scope,
       { seriesId: series.id, originalStartAt: day(2) },
       'following',
     );
@@ -261,7 +273,8 @@ describe('mentions stay as written when their occurrence changes', () => {
       title: 'Agenda',
       content: `${eventLink(series.id, day(2))} ${eventLink(series.id, day(4))}`,
     });
-    workspace.events.updateOccurrence(
+    updateOccurrence(
+      workspace.scope,
       { seriesId: series.id, originalStartAt: day(2) },
       'following',
       { recurrenceRule: null },
@@ -281,7 +294,7 @@ describe('mentions stay as written when their occurrence changes', () => {
     const series = dailySeries();
     const note = await createNote(workspace.scope, { title: 'Agenda', content: 'Draft' });
 
-    workspace.events.updateEvent(series.id, { recurrenceRule: null });
+    updateEvent(workspace.scope, series.id, { recurrenceRule: null });
     // read after: the first occurrence is the one-off, named with its own start
     await updateNoteContent(
       workspace.scope,
@@ -312,7 +325,7 @@ describe('mentions stay as written when their occurrence changes', () => {
       description: eventLink(other.id, day(1)),
     });
 
-    workspace.events.deleteEvent(series.id);
+    deleteEvent(workspace.scope, series.id);
     expect(rowsOf(note.id)).toEqual([]);
     archiveTask(workspace.scope, task.id);
     await emptyTrash(workspace.scope);

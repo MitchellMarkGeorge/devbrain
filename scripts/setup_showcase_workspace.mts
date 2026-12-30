@@ -15,6 +15,7 @@ import {
 } from '@common/types';
 import type { TaskId } from '@common/ids';
 import { toDateString } from '@common/dates';
+import { createEvent } from '@main/core/events';
 import { createTimeBlock } from '@main/core/time-blocks';
 import type { Workspace } from '@main/core/workspace/workspace';
 import { entityUrl, escapeLinkLabel, type EntityLinkType } from '@common/entity-links';
@@ -350,7 +351,7 @@ async function seedWorkspace(workspace: Workspace) {
 
   // A week of meetings: a daily standup, and the one-offs around this week's work
   const standupStart = weekday(0, 9, 30);
-  workspace.events.createEvent({
+  createEvent(workspace.scope, {
     title: 'Standup',
     startAt: standupStart,
     endAt: minutesAfter(standupStart, 15),
@@ -373,7 +374,7 @@ async function seedWorkspace(workspace: Workspace) {
   ];
   const events = new Map<string, Event>();
   for (const meeting of meetings) {
-    const event = workspace.events.createEvent({
+    const event = createEvent(workspace.scope, {
       title: meeting.title,
       startAt: meeting.start,
       endAt: minutesAfter(meeting.start, meeting.minutes),

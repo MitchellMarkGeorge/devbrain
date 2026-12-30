@@ -229,9 +229,9 @@ value: '24' }`), or one group (`settings.calendar`), checking the value against 
 ### The ChangeTracker
 
 [`ChangeTracker`](../../src/main/ipc/changes.ts) listens to every service of the open workspace
-that changes rows (`tasks`, `projects`, `notes`, `events`, `calendars`, `archive`, `favorites`,
-`recents`, `detach`, `integrations`, and the sync scheduler's `onProgress` and `onStatus`), and to
-`devBrain.workspaces.onChange`. It maps each change to `ChangedEntity[]` and decides where those go:
+that changes rows (`detach`, `integrations`, and the sync scheduler's `onProgress` and
+`onStatus`), to the workspace's `scope.changes`, where the areas that are functions send theirs
+(`tasks`, `notes`, `events`, …), and to `devBrain.workspaces.onChange`. It maps each change to `ChangedEntity[]` and decides where those go:
 
 ```
             a core service emits a change
@@ -271,7 +271,7 @@ The rules that shape it:
 | Core change                                 | `ChangedEntity[]`                                                                                                                                    |
 | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `TaskChange`, `NoteChange`, `ProjectChange` | `task`, `note`, `project`; a `deleted` one also names the kinds that lost a link to it (a task's notes, a project's tasks and notes, a note's tasks) |
-| `EventChange`, `CalendarChange`             | `event`, `calendar`                                                                                                                                  |
+| `EventChange`, `CalendarChange`             | `event`, `calendar`; an event's `links_changed`, `note` and `task`, each when it has ids                                                             |
 | `ArchiveChange`                             | each of `task`, `project`, `note` whose id list is not empty; for `emptied`, also those of the rows that lost a link                                 |
 | `FavoriteChange`                            | the favorited entity's type                                                                                                                          |
 | `RecentChange` (a view recorded)            | `recent`                                                                                                                                             |

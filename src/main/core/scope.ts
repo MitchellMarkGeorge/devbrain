@@ -1,6 +1,7 @@
 import type { WorkspaceInfo } from '@common/types';
 import type { ArchiveChange } from './archive/types';
 import type { CalendarChange } from './calendars/types';
+import type { EventChange } from './events/types';
 import type { FavoriteChange } from './favorites/types';
 import type { MentionChange } from './mentions/types';
 import type { NoteChange } from './notes/types';
@@ -43,6 +44,7 @@ export interface AppScope {
 export type Change =
   | ({ area: 'archive' } & ArchiveChange)
   | ({ area: 'calendar' } & CalendarChange)
+  | ({ area: 'event' } & EventChange)
   | ({ area: 'favorite' } & FavoriteChange)
   | ({ area: 'mention' } & MentionChange)
   | ({ area: 'note' } & NoteChange)

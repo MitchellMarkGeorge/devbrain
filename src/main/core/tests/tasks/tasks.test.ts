@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { generateId, ProjectId, NoteId, EventId } from '@common/ids';
+import { createEvent } from '../../events';
 import type { TaskChange } from '../../tasks';
 import {
   convertTaskToProject,
@@ -33,7 +34,6 @@ import { setSetting } from '../../settings';
 import { createTimeBlock } from '../../time-blocks';
 import { archiveNote, archiveProject, archiveTask, restoreTask } from '../../archive';
 import { createProject, updateProjectStatus } from '../../projects';
-import { EventService } from '../../events/service';
 import {
   type DateString,
   ProjectStatus,
@@ -81,20 +81,18 @@ beforeEach(async () => {
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-tasks-service-'));
   scope = testScope(db, path.join(workspacePath, 'notes'));
 
-  const eventService = new EventService(db);
-
   FAKE_PROJECT_ID = createProject(scope, {
     title: 'Fake Project',
     dueDate: TOMORROW_DAY,
   }).id;
   FAKE_NOTE_ID = (await createNote(scope, { title: 'Fake Note' })).id;
   FAKE_OTHER_NOTE_ID = (await createNote(scope, { title: 'Fake Other Note' })).id;
-  FAKE_EVENT_ID = eventService.createEvent({
+  FAKE_EVENT_ID = createEvent(scope, {
     title: 'Fake Event',
     startAt: TOMORROW,
     endAt: TOMORROW,
   }).id;
-  FAKE_OTHER_EVENT_ID = eventService.createEvent({
+  FAKE_OTHER_EVENT_ID = createEvent(scope, {
     title: 'Fake Other Event',
     startAt: TOMORROW,
     endAt: TOMORROW,
@@ -1085,7 +1083,7 @@ describe('tasks — list row details', () => {
   });
 
   it("gives a task its linked event, in the event's own colour", () => {
-    const event = new EventService(db).createEvent({
+    const event = createEvent(testScope(db), {
       title: 'Mitchell/Jesse 1:1',
       startAt: TOMORROW,
       endAt: TOMORROW,

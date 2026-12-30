@@ -14,7 +14,7 @@ import {
 } from '@main/db/schema/integrations';
 import { events as eventsTable } from '@main/db/schema/events';
 import { calendars } from '@main/db/schema/calendars';
-import { createDb, testScope } from '../utils';
+import { createDb, testScope, noHistory } from '../utils';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import { eventsPage, scriptedFetch } from '../integrations/google-calendar/fake-fetch';
 import { jsonResponse } from '../integrations/linear/fake-fetch';
@@ -53,6 +53,13 @@ import splitDayBefore from '../integrations/fixtures/google-calendar/recorded/se
 import splitDayAfter from '../integrations/fixtures/google-calendar/recorded/series-split-day-after.json';
 import splitAllDayBefore from '../integrations/fixtures/google-calendar/recorded/series-split-all-day-before.json';
 import splitAllDayAfter from '../integrations/fixtures/google-calendar/recorded/series-split-all-day-after.json';
+import {
+  deleteEvent,
+  deleteOccurrence,
+  getEvent,
+  listEventsForCalendar,
+  updateEvent,
+} from '../../events';
 import { createTask, getTask } from '../../tasks';
 import { instanceOf } from '../../events/refs';
 import { eventExceptions } from '@main/db/schema/events';
@@ -60,7 +67,6 @@ import { SyncEngine } from '../../sync/engine';
 import { SyncWriter } from '../../sync/writer';
 import { SyncMode, SyncRunOutcome, SyncSkipReason } from '../../sync/types';
 import { EVENT_HISTORY_WINDOW_MS } from '../../sync/constants';
-import { EventService } from '../../events/service';
 import { CredentialStore } from '../../integrations/credential-store';
 import { IntegrationService } from '../../integrations/service';
 import { OAuthClient } from '../../integrations/oauth/types';
@@ -98,7 +104,6 @@ let clock: Date;
 const now = () => clock;
 // what engine was built with, so a test can build one with a lower page cap
 let engineOptions: ConstructorParameters<typeof SyncEngine>[1];
-let events: EventService;
 let scope: ReturnType<typeof testScope>;
 let integrationId: IntegrationId;
 let sourceId: ExternalSourceId;
@@ -149,7 +154,6 @@ async function setup() {
     now,
   };
   engine = new SyncEngine(db, engineOptions);
-  events = new EventService(db);
   scope = testScope(db, path.join(workspacePath, 'notes'));
 
   const integration = await service.connectWithOAuth(ProviderId.GOOGLE_CALENDAR);
@@ -212,7 +216,9 @@ function eventRequests() {
 
 // what the calendar view gets: each event's title, rule and exdates
 async function visible() {
-  const listed = await events.listForCalendar(
+  const listed = await listEventsForCalendar(
+    scope,
+    noHistory,
     new Date('2026-09-01T00:00:00Z'),
     new Date('2027-01-01T00:00:00Z'),
   );
@@ -340,7 +346,7 @@ describe('Google Calendar sync — initial and incremental', () => {
     });
     expect(sourceRow().initialSyncCompletedAt).toEqual(NOW);
 
-    const offsite = events.getById(linkOf(PRIMARY, allDayFixture.id)!.eventId!);
+    const offsite = getEvent(db, linkOf(PRIMARY, allDayFixture.id)!.eventId!);
     expect(offsite).toMatchObject({
       calendarId: calendarIdOf(PRIMARY),
       allDay: true,
@@ -348,15 +354,15 @@ describe('Google Calendar sync — initial and incremental', () => {
       endDate: '2026-10-16',
       startAt: new Date(2026, 9, 14),
     });
-    const meet = events.getById(linkOf(PRIMARY, meetFixture.id)!.eventId!);
+    const meet = getEvent(db, linkOf(PRIMARY, meetFixture.id)!.eventId!);
     expect(meet).toMatchObject({
       meetingUrl: 'https://meet.google.com/abc-defg-hij',
       response: EventResponse.TENTATIVE,
     });
-    expect(events.getById(linkOf(PRIMARY, declinedFixture.id)!.eventId!)).toMatchObject({
+    expect(getEvent(db, linkOf(PRIMARY, declinedFixture.id)!.eventId!)).toMatchObject({
       response: EventResponse.DECLINED,
     });
-    expect(events.getById(linkOf(PRIMARY, seriesFixture.id)!.eventId!)).toMatchObject({
+    expect(getEvent(db, linkOf(PRIMARY, seriesFixture.id)!.eventId!)).toMatchObject({
       timeZone: 'America/New_York',
       recurrenceRule: SERIES_RULE,
     });
@@ -414,7 +420,7 @@ describe('Google Calendar sync — initial and incremental', () => {
     await engine.runSource(sourceId);
     const eventId = linkOf(PRIMARY, timedFixture.id)!.eventId!;
     const note = await createNote(scope, { title: 'Review notes', linkedEventId: eventId });
-    const series = events.getById(linkOf(PRIMARY, seriesFixture.id)!.eventId!);
+    const series = getEvent(db, linkOf(PRIMARY, seriesFixture.id)!.eventId!);
 
     script(
       CALENDARS,
@@ -435,7 +441,7 @@ describe('Google Calendar sync — initial and incremental', () => {
     expect(eventCount()).toBe(2);
     expect(linkOf(PRIMARY, timedFixture.id)!.eventId).toBe(eventId);
     expect(getNote(scope.db, note.id).linkedEventId).toBe(eventId);
-    expect(events.getById(series.id)).toMatchObject({
+    expect(getEvent(db, series.id)).toMatchObject({
       recurrenceRule: series.recurrenceRule,
       exdates: [CANCELLED_OCCURRENCE],
     });
@@ -482,7 +488,7 @@ describe('Google Calendar sync — what a full pass no longer lists', () => {
 
   it('keeps an event the full pass lists but cannot read, as it was', async () => {
     const expire = await syncThenExpire(timedFixture, declinedFixture);
-    const before = events.getById(linkOf(PRIMARY, declinedFixture.id)!.eventId!);
+    const before = getEvent(db, linkOf(PRIMARY, declinedFixture.id)!.eventId!);
 
     // listed with no end time, so it fails validation and is skipped
     const unreadable = { ...declinedFixture, summary: 'Renamed', end: undefined };
@@ -494,7 +500,7 @@ describe('Google Calendar sync — what a full pass no longer lists', () => {
       state: LinkState.SYNCED,
       lastSyncedAt: LATER,
     });
-    expect(events.getById(before.id)).toMatchObject({ title: before.title });
+    expect(getEvent(db, before.id)).toMatchObject({ title: before.title });
   });
 
   it('keeps an event a note links to, hidden, when the full pass does not list it', async () => {
@@ -507,7 +513,7 @@ describe('Google Calendar sync — what a full pass no longer lists', () => {
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, removed: 1 });
     expect(await visible()).toEqual([]);
-    expect(events.getById(eventId)).toMatchObject({
+    expect(getEvent(db, eventId)).toMatchObject({
       title: 'Design review',
       external: { state: LinkState.REMOVED },
     });
@@ -669,7 +675,7 @@ describe('Google Calendar sync — a weekly series', () => {
       },
       { title: 'Weekly sync (moved to Tuesday)', recurrenceRule: null, exdates: [] },
     ]);
-    expect(events.getById(linkOf(PRIMARY, modifiedInstanceFixture.id)!.eventId!)).toMatchObject({
+    expect(getEvent(db, linkOf(PRIMARY, modifiedInstanceFixture.id)!.eventId!)).toMatchObject({
       seriesId: linkOf(PRIMARY, seriesFixture.id)!.eventId,
       originalStartAt: MOVED_OCCURRENCE,
     });
@@ -728,7 +734,7 @@ describe('Google Calendar sync — a series whose time changes (recorded)', () =
     await engine.runSource(sourceId);
     const seriesId = linkOf(PRIMARY, '1on1series0abcdefghijklmno')!.eventId!;
     expect(eventCount()).toBe(4);
-    expect(events.getById(seriesId).exdates).toHaveLength(4);
+    expect(getEvent(db, seriesId).exdates).toHaveLength(4);
 
     // Dec 15's note (its override, by its series and start); Dec 8's task (no override)
     const note = await createNote(scope, {
@@ -748,7 +754,7 @@ describe('Google Calendar sync — a series whose time changes (recorded)', () =
     expect(getTask(db, task.id).linkedEventOriginalStart).toEqual(at('2026-12-08T16:00:00Z'));
     // as Google draws it: six plain meetings at 11:00, nothing excluded
     expect(eventCount()).toBe(1);
-    expect(events.getById(seriesId)).toMatchObject({
+    expect(getEvent(db, seriesId)).toMatchObject({
       startAt: at('2026-12-08T16:00:00Z'),
       exdates: [],
     });
@@ -788,7 +794,7 @@ describe('Google Calendar sync — what Google keeps of a changed series (record
 
     await after(zoneChangeAfter.items);
 
-    expect(events.getById(id)).toMatchObject({
+    expect(getEvent(db, id)).toMatchObject({
       timeZone: 'America/Vancouver',
       exdates: [at('2026-12-15T15:00:00Z'), at('2026-12-22T15:00:00Z')],
     });
@@ -832,7 +838,7 @@ describe('Google Calendar sync — what Google keeps of a changed series (record
     await after(everyOtherWeekAfter.items);
 
     expect(eventCount()).toBe(2);
-    expect(events.getById(id).exdates).toEqual([
+    expect(getEvent(db, id).exdates).toEqual([
       at('2026-12-22T22:00:00Z'),
       at('2027-01-05T22:00:00Z'),
     ]);
@@ -859,7 +865,7 @@ describe('Google Calendar sync — what Google keeps of a changed series (record
     await after(noRepeatAfter.items);
 
     expect(eventCount()).toBe(1);
-    expect(events.getById(id)).toMatchObject({ recurrenceRule: null });
+    expect(getEvent(db, id)).toMatchObject({ recurrenceRule: null });
     expect(db.select().from(eventExceptions).all()).toEqual([]);
     expect(getNote(scope.db, note.id)).toMatchObject({
       linkedEventId: id,
@@ -919,7 +925,7 @@ describe('Google Calendar sync — what Google keeps of a changed series (record
         linkedEventOriginalStart: moved('2027-01-04'),
       });
       // the later exceptions are gone: the deleted Jan 11 is back
-      expect(events.getById(newId).exdates).toEqual([]);
+      expect(getEvent(db, newId).exdates).toEqual([]);
       expect(instanceOf(db, { eventId: newId, originalStart: moved('2027-01-04') })).toMatchObject({
         event: { id: newId },
         cancelled: false,
@@ -946,7 +952,7 @@ describe('Google Calendar sync — what Google keeps of a changed series (record
     await after(splitAllDayAfter.items);
 
     const newId = linkOf(PRIMARY, 'splitall00abcdefghijklmno_R20261228')!.eventId!;
-    expect(events.getById(id).recurrenceRule).toBe('RRULE:FREQ=WEEKLY;UNTIL=20261227');
+    expect(getEvent(db, id).recurrenceRule).toBe('RRULE:FREQ=WEEKLY;UNTIL=20261227');
     expect(getNote(scope.db, note.id)).toMatchObject({
       linkedEventId: newId,
       linkedEventOriginalStart: day(2027, 1, 4),
@@ -955,7 +961,7 @@ describe('Google Calendar sync — what Google keeps of a changed series (record
       linkedEventId: newId,
       linkedEventOriginalStart: day(2026, 12, 28),
     });
-    expect(events.getById(newId).exdates).toEqual([day(2027, 1, 4), day(2027, 1, 11)]);
+    expect(getEvent(db, newId).exdates).toEqual([day(2027, 1, 4), day(2027, 1, 11)]);
     expect(instanceOf(db, { eventId: newId, originalStart: day(2027, 1, 4) })).toMatchObject({
       event: { title: 'Split C (renamed)' },
       cancelled: false,
@@ -1008,10 +1014,10 @@ describe('Google Calendar sync — a series split or cut short (recorded)', () =
         linkedEventOriginalStart: at('2026-12-29T15:30:00Z'),
       });
       // the earlier exceptions stay on the old series; the later ones are the new series'
-      expect(events.getById(oldId).exdates).toEqual(
+      expect(getEvent(db, oldId).exdates).toEqual(
         expect.arrayContaining([at('2026-12-15T15:30:00Z'), at('2026-12-22T15:30:00Z')]),
       );
-      expect(events.getById(newId).exdates).toEqual([
+      expect(getEvent(db, newId).exdates).toEqual([
         at('2027-01-05T15:30:00Z'),
         at('2027-01-12T15:30:00Z'),
       ]);
@@ -1036,7 +1042,7 @@ describe('Google Calendar sync — a series split or cut short (recorded)', () =
     script(CALENDARS, { body: eventsPage(shortenedAfter.items, { nextSyncToken: 'sync-2' }) });
     await engine.runSource(sourceId);
 
-    expect(events.getById(standupId).exdates).toEqual([
+    expect(getEvent(db, standupId).exdates).toEqual([
       at('2026-12-16T14:00:00Z'),
       at('2026-12-23T14:00:00Z'),
     ]);
@@ -1072,7 +1078,7 @@ describe('Google Calendar sync — removal and read-only', () => {
 
     expect(result).toMatchObject({ removed: 2 });
     expect(await visible()).toEqual([]);
-    expect(events.getById(eventId)).toMatchObject({
+    expect(getEvent(db, eventId)).toMatchObject({
       title: 'Design review',
       external: { state: LinkState.REMOVED },
     });
@@ -1086,8 +1092,8 @@ describe('Google Calendar sync — removal and read-only', () => {
     await engine.runSource(sourceId);
     const eventId = linkOf(PRIMARY, timedFixture.id)!.eventId!;
 
-    expect(() => events.updateEvent(eventId, { title: 'Mine' })).toThrow(ExternalReadOnlyError);
-    expect(() => events.deleteEvent(eventId)).toThrow(ExternalReadOnlyError);
+    expect(() => updateEvent(scope, eventId, { title: 'Mine' })).toThrow(ExternalReadOnlyError);
+    expect(() => deleteEvent(scope, eventId)).toThrow(ExternalReadOnlyError);
   });
 });
 
@@ -1217,7 +1223,7 @@ describe('Google Calendar sync — calendar selection', () => {
       { calendarId: PRIMARY, params: { ...FULL, syncToken: 'primary-1' } },
       { calendarId: TEAM, params: { ...FULL, timeMin: TIME_MIN } },
     ]);
-    expect(events.getById(linkOf(TEAM, meetFixture.id)!.eventId!)).toMatchObject({
+    expect(getEvent(db, linkOf(TEAM, meetFixture.id)!.eventId!)).toMatchObject({
       calendarId: calendarIdOf(TEAM),
     });
   });
@@ -1434,8 +1440,8 @@ describe('Google Calendar sync — copies a disconnect kept, connected again', (
         .all(),
     ).toEqual(Array.from({ length: rows }, () => ({ state: LinkState.DETACHED, sourceId: null })));
     // and changed while they are: one renamed, one meeting of the series cancelled
-    events.updateEvent(timedId, { title: 'Mine now' });
-    events.deleteOccurrence({ seriesId, originalStartAt: LOCALLY_CANCELLED }, 'this');
+    updateEvent(scope, timedId, { title: 'Mine now' });
+    deleteOccurrence(scope, { seriesId, originalStartAt: LOCALLY_CANCELLED }, 'this');
     expect(await visible()).not.toEqual(synced);
 
     // the same account again: a new integration and source
@@ -1471,7 +1477,7 @@ describe('Google Calendar sync — copies a disconnect kept, connected again', (
         .map((row) => row.at),
     ).toEqual([CANCELLED_OCCURRENCE]);
     // read-only again
-    expect(() => events.updateEvent(timedId, { title: 'Mine again' })).toThrow(
+    expect(() => updateEvent(scope, timedId, { title: 'Mine again' })).toThrow(
       ExternalReadOnlyError,
     );
     // the notes are where they were
@@ -1502,17 +1508,17 @@ describe('Google Calendar sync — copies a disconnect kept, connected again', (
     await engine.runSource(sourceId);
     const id = linkOf(PRIMARY, allDayFixture.id)!.eventId!;
     const note = await createNote(scope, { title: 'Offsite plan', linkedEventId: id });
-    const synced = events.getById(id);
+    const synced = getEvent(db, id);
     expect(synced).toMatchObject({ allDay: true, startDate: '2026-10-14' });
 
     await service.disconnect(integrationId, { keepLocalCopies: true });
     // moved a week and renamed while it was the user's own
-    events.updateEvent(id, {
+    updateEvent(scope, id, {
       title: 'Mine now',
       startDate: toDateString(new Date(2026, 9, 21)),
       endDate: toDateString(new Date(2026, 9, 22)),
     });
-    expect(events.getById(id).startDate).toBe('2026-10-21');
+    expect(getEvent(db, id).startDate).toBe('2026-10-21');
 
     await connectAgain();
     script(CALENDARS, { body: eventsPage([allDayFixture], { nextSyncToken: 'sync-2' }) });
@@ -1524,7 +1530,7 @@ describe('Google Calendar sync — copies a disconnect kept, connected again', (
       state: LinkState.SYNCED,
       eventId: id,
     });
-    expect(events.getById(id)).toMatchObject({
+    expect(getEvent(db, id)).toMatchObject({
       title: synced.title,
       allDay: true,
       startDate: synced.startDate,
@@ -1545,7 +1551,7 @@ describe('Google Calendar sync — copies a disconnect kept, connected again', (
     const note = await createNote(scope, { title: 'Review notes', linkedEventId: id });
 
     await service.disconnect(integrationId, { keepLocalCopies: true });
-    events.updateEvent(id, { title: 'Mine now' });
+    updateEvent(scope, id, { title: 'Mine now' });
 
     await connectAgain({ sub: '220000000000000000001', primary: GRACE });
     expect(service.getById(integrationId).accountLabel).toBe(GRACE);
@@ -1575,7 +1581,7 @@ describe('Google Calendar sync — copies a disconnect kept, connected again', (
     // the shared calendar and its event are this account's now, as Google has the event
     expect(calendarIdOf(TEAM)).toBe(teamCalendar);
     expect(linkOf(TEAM, timedFixture.id)).toMatchObject({ state: LinkState.SYNCED, eventId: id });
-    expect(events.getById(id).title).toBe(timedFixture.summary);
+    expect(getEvent(db, id).title).toBe(timedFixture.summary);
     expect(getNote(scope.db, note.id).linkedEventId).toBe(id);
   });
 
@@ -1588,7 +1594,7 @@ describe('Google Calendar sync — copies a disconnect kept, connected again', (
     const note = await createNote(scope, { title: 'Review notes', linkedEventId: id });
 
     await service.disconnect(integrationId, { keepLocalCopies: true });
-    events.updateEvent(id, { title: 'Mine now' });
+    updateEvent(scope, id, { title: 'Mine now' });
 
     // connected again two months later: the meeting is before what the run asks for
     clock = new Date(NOW.getTime() + 60 * 24 * 60 * 60 * 1000);
@@ -1605,8 +1611,8 @@ describe('Google Calendar sync — copies a disconnect kept, connected again', (
     expect(db.select().from(externalLinks).all()).toMatchObject([
       { state: LinkState.DETACHED, sourceId: null, eventId: id },
     ]);
-    expect(events.getById(id).title).toBe('Mine now');
-    expect(() => events.updateEvent(id, { title: 'Still mine' })).not.toThrow();
+    expect(getEvent(db, id).title).toBe('Mine now');
+    expect(() => updateEvent(scope, id, { title: 'Still mine' })).not.toThrow();
     expect(getNote(scope.db, note.id).linkedEventId).toBe(id);
   });
 });

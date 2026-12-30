@@ -15,8 +15,8 @@ import {
 } from '../../favorites';
 import type { Change } from '../../scope';
 import { archiveProject, archiveTask, listArchived, restoreProject } from '../../archive';
-import { EventService } from '../../events/service';
 import { createProject } from '../../projects';
+import { createEvent, getEvent } from '../../events';
 import { createSubtask, createTask, getTask } from '../../tasks';
 import {
   AuthType,
@@ -35,7 +35,6 @@ const TOMORROW_DAY = toDateString(TOMORROW);
 
 let db: BetterSQLite3Database;
 let scope: ReturnType<typeof testScope>;
-let events: EventService;
 let workspacePath: string;
 
 beforeEach(async () => {
@@ -44,7 +43,6 @@ beforeEach(async () => {
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
 
   scope = testScope(db, path.join(workspacePath, 'notes'));
-  events = new EventService(db);
 });
 
 afterEach(async () => {
@@ -54,9 +52,9 @@ afterEach(async () => {
 // favoritedAt is stamped with Date.now(), so writes are spread out for a deterministic order
 const tick = () => new Promise((resolve) => setTimeout(resolve, 2));
 
-function createEvent(title: string) {
+function makeEvent(title: string) {
   const startAt = new Date(TOMORROW);
-  return events.createEvent({
+  return createEvent(scope, {
     title,
     startAt,
     endAt: new Date(startAt.getTime() + 60 * 60 * 1000),
@@ -68,7 +66,7 @@ async function oneOfEach(suffix = '') {
   const task = createTask(scope, { title: `T${suffix}`, dueDate: TOMORROW_DAY });
   const project = createProject(scope, { title: `P${suffix}`, dueDate: TOMORROW_DAY });
   const note = await createNote(scope, { title: `N${suffix}` });
-  const event = createEvent(`E${suffix}`);
+  const event = makeEvent(`E${suffix}`);
   return [
     { id: task.id, entityType: 'tasks', favorite: () => setTaskFavorite(scope, task.id, true) },
     {
@@ -86,26 +84,26 @@ describe('Favorites — favorite and unfavorite', () => {
     const task = createTask(scope, { title: 'T', dueDate: TOMORROW_DAY });
     const project = createProject(scope, { title: 'P', dueDate: TOMORROW_DAY });
     const note = await createNote(scope, { title: 'N' });
-    const event = createEvent('E');
+    const event = makeEvent('E');
 
     expect(setTaskFavorite(scope, task.id, true).favoritedAt).toBeInstanceOf(Date);
     expect(setProjectFavorite(scope, project.id, true).favoritedAt).toBeInstanceOf(Date);
     expect(setNoteFavorite(scope, note.id, true).favoritedAt).toBeInstanceOf(Date);
     expect(setEventFavorite(scope, event.id, true).favoritedAt).toBeInstanceOf(Date);
     expect(getTask(db, task.id).favoritedAt).toBeInstanceOf(Date);
-    expect(events.getById(event.id).favoritedAt).toBeInstanceOf(Date);
+    expect(getEvent(db, event.id).favoritedAt).toBeInstanceOf(Date);
 
     expect(setTaskFavorite(scope, task.id, false).favoritedAt).toBeNull();
     expect(setProjectFavorite(scope, project.id, false).favoritedAt).toBeNull();
     expect(setNoteFavorite(scope, note.id, false).favoritedAt).toBeNull();
     expect(setEventFavorite(scope, event.id, false).favoritedAt).toBeNull();
     expect(getTask(db, task.id).favoritedAt).toBeNull();
-    expect(events.getById(event.id).favoritedAt).toBeNull();
+    expect(getEvent(db, event.id).favoritedAt).toBeNull();
   });
 
   it('returns the read model, with external and exdates', () => {
     const task = createTask(scope, { title: 'T', dueDate: TOMORROW_DAY });
-    const event = createEvent('E');
+    const event = makeEvent('E');
 
     expect(setTaskFavorite(scope, task.id, true).external).toBeNull();
     const favorited = setEventFavorite(scope, event.id, true);
@@ -130,7 +128,7 @@ describe('Favorites — favorite and unfavorite', () => {
 
   it('is idempotent: favoriting again keeps the first favoritedAt', async () => {
     const task = createTask(scope, { title: 'T', dueDate: TOMORROW_DAY });
-    const event = createEvent('E');
+    const event = makeEvent('E');
 
     expect(setTaskFavorite(scope, task.id, false).favoritedAt).toBeNull();
     const first = setTaskFavorite(scope, task.id, true);
@@ -282,8 +280,8 @@ describe('Favorites — listFavorites', () => {
   });
 
   it('leaves out events whose provider item was removed', () => {
-    const kept = createEvent('Kept');
-    const removed = createEvent('Removed');
+    const kept = makeEvent('Kept');
+    const removed = makeEvent('Removed');
     setEventFavorite(scope, kept.id, true);
     setEventFavorite(scope, removed.id, true);
     link({ eventId: removed.id }, LinkState.REMOVED);

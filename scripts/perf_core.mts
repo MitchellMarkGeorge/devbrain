@@ -23,6 +23,7 @@ import {
   restoreMany,
   restoreProject,
 } from '@main/core/archive';
+import { listEventsForCalendar, listMeetings } from '@main/core/events';
 import { listFavorites } from '@main/core/favorites';
 import { listProjects } from '@main/core/projects';
 import { listRecents } from '@main/core/recents';
@@ -402,10 +403,13 @@ async function main() {
       'notes.readContent: the 200 KB note',
       () => readNoteContent(w.scope, ids.note as never, { includeArchived: true }),
     ],
-    ['events.listForCalendar: a week', () => w.events.listForCalendar(day(-7), day(0))],
+    [
+      'events.listForCalendar: a week',
+      () => listEventsForCalendar(w.scope, w.fetchHistory, day(-7), day(0)),
+    ],
     [
       'events.listForCalendar: a month grid (6 weeks)',
-      () => w.events.listForCalendar(day(-21), day(21)),
+      () => listEventsForCalendar(w.scope, w.fetchHistory, day(-21), day(21)),
     ],
     [
       'search.search: "design system"',
@@ -440,12 +444,12 @@ async function main() {
     ]),
     [
       "events.listForCalendar: the pickers' range",
-      () => w.events.listForCalendar(offered.start, offered.end),
+      () => listEventsForCalendar(w.scope, w.fetchHistory, offered.start, offered.end),
     ],
-    ["events.listMeetings: a task's Link to", () => w.events.listMeetings()],
+    ["events.listMeetings: a task's Link to", () => listMeetings(w.scope, w.fetchHistory)],
     [
       "events.listMeetings: a note's Link to",
-      () => w.events.listMeetings({ linkedFrom: ['note'] }),
+      () => listMeetings(w.scope, w.fetchHistory, { linkedFrom: ['note'] }),
     ],
     ['search.counts: "design"', async () => searchCounts(w.scope.db, 'design')],
     ['recents.list 5', async () => listRecents(w.scope.db, {}, { limit: 5 })],
