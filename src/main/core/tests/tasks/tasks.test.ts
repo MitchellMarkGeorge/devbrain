@@ -31,7 +31,7 @@ import { listMentions } from '../../mentions';
 import { search } from '../../search';
 import { setSetting } from '../../settings';
 import { createTimeBlock } from '../../time-blocks';
-import { ArchiveService } from '../../archive/service';
+import { archiveNote, archiveProject, archiveTask, restoreTask } from '../../archive';
 import { ProjectService } from '../../projects/service';
 import { EventService } from '../../events/service';
 import {
@@ -74,12 +74,10 @@ const INHERITS = 'settings.tasks.subtaskInheritanceRules';
 
 let db: BetterSQLite3Database;
 let scope: ReturnType<typeof testScope>;
-let archive: ArchiveService;
 let workspacePath: string;
 
 beforeEach(async () => {
   db = createDb();
-  archive = new ArchiveService(db);
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-tasks-service-'));
   scope = testScope(db, path.join(workspacePath, 'notes'));
 
@@ -410,7 +408,7 @@ describe('tasks — getTask', () => {
 
   it('throws NotFoundError for an archived task', async () => {
     const task = createTask(scope, { title: 'Soon archived', dueDate: TOMORROW_DAY });
-    archive.archiveTask(task.id);
+    archiveTask(scope, task.id);
     expect(() => getTask(db, task.id)).toThrow(NotFoundError);
   });
 
@@ -439,7 +437,7 @@ describe('tasks — getTask', () => {
 
   it('reads an archived task only when asked to, and throws NotFoundError otherwise', () => {
     const task = createTask(scope, { title: 'Soon archived', dueDate: TOMORROW_DAY });
-    archive.archiveTask(task.id);
+    archiveTask(scope, task.id);
     expect(() => getTask(db, task.id)).toThrow(NotFoundError);
     expect(getTask(db, task.id, { includeArchived: true })).toMatchObject({ id: task.id });
     expect(() => getTask(db, generateId('task'))).toThrow(NotFoundError);
@@ -465,7 +463,7 @@ describe('tasks — getTasksByIds', () => {
 
   it('excludes archived tasks even when their id is requested', async () => {
     const task = createTask(scope, { title: 'Archived', dueDate: TOMORROW_DAY });
-    archive.archiveTask(task.id);
+    archiveTask(scope, task.id);
     const result = getTasksByIds(db, [task.id]);
     expect(result).toHaveLength(0);
   });
@@ -485,7 +483,7 @@ describe('tasks — listTasks', () => {
       status: TaskStatus.COMPLETED,
     });
     const archived = createTask(scope, { title: 'D', dueDate: TOMORROW_DAY });
-    archive.archiveTask(archived.id);
+    archiveTask(scope, archived.id);
 
     const result = listTasks(db).items;
     const ids = result.map((t) => t.id);
@@ -931,7 +929,7 @@ describe('tasks — listTasks', () => {
       dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
-    archive.archiveTask(task.id);
+    archiveTask(scope, task.id);
     const result = listTasks(db, { status: TaskStatus.IN_PROGRESS }).items;
     const ids = result.map((t) => t.id);
     expect(ids).not.toContain(task.id);
@@ -952,7 +950,7 @@ describe('tasks — listTasksDueBetween', () => {
       status: TaskStatus.COMPLETED,
     });
     const trashed = createTask(scope, { title: 'Trashed', dueDate: start });
-    archive.archiveTask(trashed.id);
+    archiveTask(scope, trashed.id);
     // more than a page of tasks.list's, all in one read
     for (let i = 0; i < 210; i++) {
       createTask(scope, { title: `Mid ${i}`, dueDate: '2026-06-25' as DateString });
@@ -990,7 +988,7 @@ describe('tasks — listSubtasks', () => {
   it('excludes archived subtasks', async () => {
     const parent = createTask(scope, { title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = createSubtask(scope, parent.id, { title: 'Sub' });
-    archive.archiveTask(sub.id);
+    archiveTask(scope, sub.id);
     const result = listSubtasks(db, parent.id).items;
     expect(result).toHaveLength(0);
   });
@@ -1034,7 +1032,7 @@ describe('tasks — list row details', () => {
     createSubtask(scope, parent.id, { title: 'Done', status: TaskStatus.COMPLETED });
     createSubtask(scope, parent.id, { title: 'Open' });
     createSubtask(scope, parent.id, { title: 'Dropped', status: TaskStatus.CANCELLED });
-    archive.archiveTask(createSubtask(scope, parent.id, { title: 'Archived' }).id);
+    archiveTask(scope, createSubtask(scope, parent.id, { title: 'Archived' }).id);
     const plain = createTask(scope, { title: 'Plain', dueDate: TOMORROW_DAY });
 
     const items = listTasks(db, { excludeSubtasks: true }).items;
@@ -1117,7 +1115,7 @@ describe('tasks — list row details', () => {
       dueDate: TOMORROW_DAY,
       linkedNoteId: FAKE_NOTE_ID,
     });
-    archive.archiveNote(FAKE_NOTE_ID);
+    archiveNote(scope, FAKE_NOTE_ID);
 
     const [item] = listTasks(db).items.filter((t) => t.id === task.id);
 
@@ -1532,11 +1530,11 @@ describe('tasks — demoteTask', () => {
   });
 });
 
-describe('ArchiveService — archiveTask', () => {
+describe('archiveTask', () => {
   it('sets archivedAt to a recent timestamp', async () => {
     const task = createTask(scope, { title: 'To archive', dueDate: TOMORROW_DAY });
     const before = new Date();
-    const archived = archive.archiveTask(task.id);
+    const archived = archiveTask(scope, task.id);
     const after = new Date();
     expect(archived.archivedAt).not.toBeNull();
     expect(archived.archivedAt!.getTime()).toBeGreaterThanOrEqual(before.getTime());
@@ -1545,14 +1543,14 @@ describe('ArchiveService — archiveTask', () => {
 
   it('returns the updated task row', async () => {
     const task = createTask(scope, { title: 'Archivable', dueDate: TOMORROW_DAY });
-    const result = archive.archiveTask(task.id);
+    const result = archiveTask(scope, task.id);
     expect(result.id).toBe(task.id);
     expect(result.title).toBe('Archivable');
   });
 
   it('archived task is no longer returned by getTask', async () => {
     const task = createTask(scope, { title: 'Gone', dueDate: TOMORROW_DAY });
-    archive.archiveTask(task.id);
+    archiveTask(scope, task.id);
     expect(() => getTask(db, task.id)).toThrow(NotFoundError);
   });
 
@@ -1562,7 +1560,7 @@ describe('ArchiveService — archiveTask', () => {
       dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
-    archive.archiveTask(task.id);
+    archiveTask(scope, task.id);
     const result = listTasks(db, { status: TaskStatus.IN_PROGRESS }).items;
     expect(result.map((t) => t.id)).not.toContain(task.id);
   });
@@ -1570,7 +1568,7 @@ describe('ArchiveService — archiveTask', () => {
   it('archived subtask is excluded from listSubtasks', async () => {
     const parent = createTask(scope, { title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = createSubtask(scope, parent.id, { title: 'Sub' });
-    archive.archiveTask(sub.id);
+    archiveTask(scope, sub.id);
     const result = listSubtasks(db, parent.id).items;
     expect(result).toHaveLength(0);
   });
@@ -1580,12 +1578,12 @@ describe('ArchiveService — archiveTask', () => {
     const sub = createSubtask(scope, parent.id, { title: 'Sub' });
     const subSub = createSubtask(scope, sub.id, { title: 'Sub sub' });
     const unrelated = createTask(scope, { title: 'Unrelated', dueDate: TOMORROW_DAY });
-    archive.archiveTask(parent.id);
+    archiveTask(scope, parent.id);
     expect(() => getTask(db, sub.id)).toThrow(NotFoundError);
     expect(() => getTask(db, subSub.id)).toThrow(NotFoundError);
     expect(getTask(db, unrelated.id).archivedAt).toBeNull();
 
-    archive.restoreTask(parent.id);
+    restoreTask(scope, parent.id);
     expect(getTask(db, subSub.id).archivedAt).toBeNull();
   });
 
@@ -1593,7 +1591,7 @@ describe('ArchiveService — archiveTask', () => {
     const parent = createTask(scope, { title: 'Parent', dueDate: TOMORROW_DAY });
     const sub1 = createSubtask(scope, parent.id, { title: 'Sub 1' });
     const sub2 = createSubtask(scope, parent.id, { title: 'Sub 2' });
-    archive.archiveTask(parent.id);
+    archiveTask(scope, parent.id);
     expect(() => getTask(db, sub1.id)).toThrow(NotFoundError);
     expect(() => getTask(db, sub2.id)).toThrow(NotFoundError);
     expect(listSubtasks(db, parent.id).items).toHaveLength(0);
@@ -1602,9 +1600,9 @@ describe('ArchiveService — archiveTask', () => {
   it('does not overwrite archivedAt of already-archived subtasks', async () => {
     const parent = createTask(scope, { title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = createSubtask(scope, parent.id, { title: 'Pre-archived sub' });
-    const archivedSub = archive.archiveTask(sub.id);
+    const archivedSub = archiveTask(scope, sub.id);
     const originalArchivedAt = archivedSub.archivedAt!.getTime();
-    archive.archiveTask(parent.id);
+    archiveTask(scope, parent.id);
     const row = db.select().from(tasksTable).where(eq(tasksTable.id, sub.id)).get()!;
     expect(row.archivedAt!.getTime()).toBe(originalArchivedAt);
   });
@@ -1612,7 +1610,7 @@ describe('ArchiveService — archiveTask', () => {
   it("archives the task's linked note", async () => {
     const task = createTask(scope, { title: 'Has a note', dueDate: TOMORROW_DAY });
     const note = await createNote(scope, { linkedTaskId: task.id });
-    archive.archiveTask(task.id);
+    archiveTask(scope, task.id);
     expect(() => getNote(scope.db, note.id)).toThrow(NotFoundError);
   });
 
@@ -1620,7 +1618,7 @@ describe('ArchiveService — archiveTask', () => {
     const taskA = createTask(scope, { title: 'A', dueDate: TOMORROW_DAY });
     const taskB = createTask(scope, { title: 'B', dueDate: TOMORROW_DAY });
     const noteB = await createNote(scope, { linkedTaskId: taskB.id });
-    archive.archiveTask(taskA.id);
+    archiveTask(scope, taskA.id);
     expect(getNote(scope.db, noteB.id)).toMatchObject({ id: noteB.id });
   });
 
@@ -1628,40 +1626,40 @@ describe('ArchiveService — archiveTask', () => {
     const parent = createTask(scope, { title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = createSubtask(scope, parent.id, { title: 'Sub' });
     const subNote = await createNote(scope, { linkedTaskId: sub.id });
-    archive.archiveTask(parent.id);
+    archiveTask(scope, parent.id);
     expect(() => getNote(scope.db, subNote.id)).toThrow(NotFoundError);
   });
 
   it('throws NotFoundError for an unknown task id', async () => {
-    expect(() => archive.archiveTask(generateId('task'))).toThrow(NotFoundError);
+    expect(() => archiveTask(scope, generateId('task'))).toThrow(NotFoundError);
   });
 
   it('throws AlreadyArchivedError when the task is already archived', async () => {
     const task = createTask(scope, { title: 'Archive me once', dueDate: TOMORROW_DAY });
-    archive.archiveTask(task.id);
-    expect(() => archive.archiveTask(task.id)).toThrow(AlreadyArchivedError);
+    archiveTask(scope, task.id);
+    expect(() => archiveTask(scope, task.id)).toThrow(AlreadyArchivedError);
   });
 });
 
-describe('ArchiveService — restoreTask', () => {
+describe('restoreTask', () => {
   it('sets archivedAt back to null', async () => {
     const task = createTask(scope, { title: 'Restore me', dueDate: TOMORROW_DAY });
-    archive.archiveTask(task.id);
-    const restored = archive.restoreTask(task.id);
+    archiveTask(scope, task.id);
+    const restored = restoreTask(scope, task.id);
     expect(restored.archivedAt).toBeNull();
   });
 
   it('returns the updated task row', async () => {
     const task = createTask(scope, { title: 'Restore me', dueDate: TOMORROW_DAY });
-    archive.archiveTask(task.id);
-    const result = archive.restoreTask(task.id);
+    archiveTask(scope, task.id);
+    const result = restoreTask(scope, task.id);
     expect(result.id).toBe(task.id);
   });
 
   it('restored task is visible via getTask', async () => {
     const task = createTask(scope, { title: 'Restored', dueDate: TOMORROW_DAY });
-    archive.archiveTask(task.id);
-    archive.restoreTask(task.id);
+    archiveTask(scope, task.id);
+    restoreTask(scope, task.id);
     const found = getTask(db, task.id);
     expect(found.id).toBe(task.id);
   });
@@ -1672,8 +1670,8 @@ describe('ArchiveService — restoreTask', () => {
       dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
-    archive.archiveTask(task.id);
-    archive.restoreTask(task.id);
+    archiveTask(scope, task.id);
+    restoreTask(scope, task.id);
     const result = listTasks(db, { status: TaskStatus.IN_PROGRESS }).items;
     expect(result.map((t) => t.id)).toContain(task.id);
   });
@@ -1681,8 +1679,8 @@ describe('ArchiveService — restoreTask', () => {
   it('restored subtask reappears in listSubtasks', async () => {
     const parent = createTask(scope, { title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = createSubtask(scope, parent.id, { title: 'Sub' });
-    archive.archiveTask(sub.id);
-    archive.restoreTask(sub.id);
+    archiveTask(scope, sub.id);
+    restoreTask(scope, sub.id);
     const result = listSubtasks(db, parent.id).items;
     expect(result.map((t) => t.id)).toContain(sub.id);
   });
@@ -1691,8 +1689,8 @@ describe('ArchiveService — restoreTask', () => {
     const parent = createTask(scope, { title: 'Parent', dueDate: TOMORROW_DAY });
     const sub1 = createSubtask(scope, parent.id, { title: 'Sub 1' });
     const sub2 = createSubtask(scope, parent.id, { title: 'Sub 2' });
-    archive.archiveTask(parent.id);
-    archive.restoreTask(parent.id);
+    archiveTask(scope, parent.id);
+    restoreTask(scope, parent.id);
     const subtasks = listSubtasks(db, parent.id).items;
     const ids = subtasks.map((t) => t.id);
     expect(ids).toContain(sub1.id);
@@ -1702,8 +1700,8 @@ describe('ArchiveService — restoreTask', () => {
   it("restores the task's linked note", async () => {
     const task = createTask(scope, { title: 'Has a note', dueDate: TOMORROW_DAY });
     const note = await createNote(scope, { linkedTaskId: task.id });
-    archive.archiveTask(task.id);
-    archive.restoreTask(task.id);
+    archiveTask(scope, task.id);
+    restoreTask(scope, task.id);
     expect(getNote(scope.db, note.id)).toMatchObject({ id: note.id });
   });
 
@@ -1711,8 +1709,8 @@ describe('ArchiveService — restoreTask', () => {
     const parent = createTask(scope, { title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = createSubtask(scope, parent.id, { title: 'Sub' });
     const subNote = await createNote(scope, { linkedTaskId: sub.id });
-    archive.archiveTask(parent.id);
-    archive.restoreTask(parent.id);
+    archiveTask(scope, parent.id);
+    restoreTask(scope, parent.id);
     expect(getNote(scope.db, subNote.id)).toMatchObject({ id: subNote.id });
   });
 
@@ -1720,9 +1718,9 @@ describe('ArchiveService — restoreTask', () => {
     const taskA = createTask(scope, { title: 'A', dueDate: TOMORROW_DAY });
     const taskB = createTask(scope, { title: 'B', dueDate: TOMORROW_DAY });
     const noteB = await createNote(scope, { linkedTaskId: taskB.id });
-    archive.archiveNote(noteB.id);
-    archive.archiveTask(taskA.id);
-    archive.restoreTask(taskA.id);
+    archiveNote(scope, noteB.id);
+    archiveTask(scope, taskA.id);
+    restoreTask(scope, taskA.id);
     expect(() => getNote(scope.db, noteB.id)).toThrow(NotFoundError);
   });
 
@@ -1730,14 +1728,14 @@ describe('ArchiveService — restoreTask', () => {
     const parent = createTask(scope, { title: 'Parent', dueDate: TOMORROW_DAY });
     const earlier = createSubtask(scope, parent.id, { title: 'Trashed first' });
     const withIt = createSubtask(scope, parent.id, { title: 'Went with it' });
-    archive.archiveTask(earlier.id);
+    archiveTask(scope, earlier.id);
     // a minute before the parent, so its time differs from the parent's
     db.update(tasksTable)
       .set({ archivedAt: new Date(Date.now() - 60_000) })
       .where(eq(tasksTable.id, earlier.id))
       .run();
-    archive.archiveTask(parent.id);
-    archive.restoreTask(parent.id);
+    archiveTask(scope, parent.id);
+    restoreTask(scope, parent.id);
     expect(listSubtasks(db, parent.id).items.map((t) => t.id)).toEqual([withIt.id]);
     expect(getTask(db, earlier.id, { includeArchived: true }).archivedAt).not.toBeNull();
   });
@@ -1745,23 +1743,23 @@ describe('ArchiveService — restoreTask', () => {
   it('leaves a task note trashed on its own before the task in the trash', async () => {
     const task = createTask(scope, { title: 'Has a note', dueDate: TOMORROW_DAY });
     const note = await createNote(scope, { linkedTaskId: task.id });
-    archive.archiveNote(note.id);
+    archiveNote(scope, note.id);
     db.update(notesTable)
       .set({ archivedAt: new Date(Date.now() - 60_000) })
       .where(eq(notesTable.id, note.id))
       .run();
-    archive.archiveTask(task.id);
-    archive.restoreTask(task.id);
+    archiveTask(scope, task.id);
+    restoreTask(scope, task.id);
     expect(getNote(scope.db, note.id, { includeArchived: true }).archivedAt).not.toBeNull();
   });
 
   it('throws NotFoundError for an unknown task id', async () => {
-    expect(() => archive.restoreTask(generateId('task'))).toThrow(NotFoundError);
+    expect(() => restoreTask(scope, generateId('task'))).toThrow(NotFoundError);
   });
 
   it('throws NotArchivedError when the task is not archived', async () => {
     const task = createTask(scope, { title: 'Never archived', dueDate: TOMORROW_DAY });
-    expect(() => archive.restoreTask(task.id)).toThrow(NotArchivedError);
+    expect(() => restoreTask(scope, task.id)).toThrow(NotArchivedError);
   });
 });
 
@@ -1849,7 +1847,7 @@ describe('tasks — cursor pagination', () => {
   it('a task archived between page requests is not returned, others are unaffected', async () => {
     const created = await seed(4);
     const first = listTasks(db, {}, { sortBy: 'createdAt' }, { limit: 2 });
-    archive.archiveTask(created[0].id);
+    archiveTask(scope, created[0].id);
     const second = listTasks(
       db,
       {},
@@ -2393,7 +2391,7 @@ describe('tasks — updateTasks', () => {
   it('fails as a whole for a missing or archived task, changing none', () => {
     const a = createTask(scope, { title: 'A', dueDate: TOMORROW_DAY });
     const archived = createTask(scope, { title: 'Archived', dueDate: TOMORROW_DAY });
-    archive.archiveTask(archived.id);
+    archiveTask(scope, archived.id);
     const listener = vi.fn();
     scope.changes.add(listener);
 
@@ -2412,7 +2410,7 @@ describe('tasks — updateTasks', () => {
     const a = createTask(scope, { title: 'A', dueDate: TOMORROW_DAY });
     const projectService = new ProjectService(scope);
     const gone = projectService.createProject({ title: 'Gone' });
-    archive.archiveProject(gone.id);
+    archiveProject(scope, gone.id);
 
     expect(() => updateTasks(scope, [a.id], { projectId: generateId('project') })).toThrow(
       NotFoundError,
@@ -2468,7 +2466,7 @@ describe('tasks — search and mentions', () => {
     expect(mentionedBy(FAKE_NOTE_ID)).toEqual([]);
     expect(mentionedBy(FAKE_OTHER_NOTE_ID)).toEqual([task.id]);
 
-    archive.archiveTask(task.id);
+    archiveTask(scope, task.id);
     deleteTask(scope, task.id);
     expect(found('Bilberry')).toEqual([]);
     expect(mentionedBy(FAKE_OTHER_NOTE_ID)).toEqual([]);

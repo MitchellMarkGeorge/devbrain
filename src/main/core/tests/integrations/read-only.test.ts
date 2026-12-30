@@ -25,7 +25,14 @@ import {
 } from '../../tasks';
 import { ProjectService } from '../../projects/service';
 import { EventService } from '../../events/service';
-import { ArchiveService } from '../../archive/service';
+import {
+  archiveProject,
+  archiveTask,
+  archiveTasks,
+  restoreMany,
+  restoreProject,
+  restoreTask,
+} from '../../archive';
 import {
   AuthType,
   Event,
@@ -54,7 +61,6 @@ let db: BetterSQLite3Database;
 let scope: ReturnType<typeof testScope>;
 let projects: ProjectService;
 let events: EventService;
-let archive: ArchiveService;
 let workspacePath: string;
 let sourceId: ExternalSourceId;
 let linkCount = 0;
@@ -111,7 +117,6 @@ function insertChild(parentTaskId: TaskId, title: string): TaskId {
 beforeEach(async () => {
   db = createDb();
   events = new EventService(db);
-  archive = new ArchiveService(db);
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-read-only-'));
   scope = testScope(db, path.join(workspacePath, 'notes'));
   projects = new ProjectService(scope);
@@ -211,14 +216,14 @@ describe('read-only guards — guarded methods', () => {
       run: (f) => updateTasks(scope, [f.other.id, f.task.id], { dueDate: null }),
     },
     {
-      method: 'ArchiveService.archiveTask',
+      method: 'archiveTask',
       target: (f) => f.task.id,
-      run: (f) => archive.archiveTask(f.task.id),
+      run: (f) => archiveTask(scope, f.task.id),
     },
     {
-      method: 'ArchiveService.archiveTasks',
+      method: 'archiveTasks',
       target: (f) => f.task.id,
-      run: (f) => archive.archiveTasks([f.other.id, f.task.id]),
+      run: (f) => archiveTasks(scope, [f.other.id, f.task.id]),
     },
     {
       method: 'ProjectService.updateProject',
@@ -236,9 +241,9 @@ describe('read-only guards — guarded methods', () => {
       run: (f) => projects.updateStatus(f.project.id, ProjectStatus.ACTIVE),
     },
     {
-      method: 'ArchiveService.archiveProject',
+      method: 'archiveProject',
       target: (f) => f.project.id,
-      run: (f) => archive.archiveProject(f.project.id),
+      run: (f) => archiveProject(scope, f.project.id),
     },
     {
       method: 'EventService.updateEvent',
@@ -259,7 +264,7 @@ describe('read-only guards — guarded methods', () => {
 
   it.each(cases)('$method throws on a synced row', async ({ target, run }) => {
     link(target(f));
-    // `run` may be sync (ArchiveService) or async; the async wrapper turns both into a promise
+    // `run` may be sync (archiveTask) or async; the async wrapper turns both into a promise
     await expect((async () => run(f))()).rejects.toThrow(ExternalReadOnlyError);
   });
 
@@ -286,7 +291,7 @@ describe('read-only guards — guarded methods', () => {
   it('leaves a synced row untouched when a write is rejected', async () => {
     link(f.task.id);
     expect(() => updateTask(scope, f.task.id, { title: 'Edited' })).toThrow(ExternalReadOnlyError);
-    expect(() => archive.archiveTask(f.task.id)).toThrow(ExternalReadOnlyError);
+    expect(() => archiveTask(scope, f.task.id)).toThrow(ExternalReadOnlyError);
 
     const task = getTask(db, f.task.id);
     expect(task.title).toBe('Task');
@@ -298,7 +303,7 @@ describe('read-only guards — guarded methods', () => {
     expect(() => updateTasks(scope, [f.other.id, f.task.id], { dueDate: null })).toThrow(
       ExternalReadOnlyError,
     );
-    expect(() => archive.archiveTasks([f.other.id, f.task.id])).toThrow(ExternalReadOnlyError);
+    expect(() => archiveTasks(scope, [f.other.id, f.task.id])).toThrow(ExternalReadOnlyError);
 
     expect(
       getTasksByIds(db, [f.other.id, f.task.id]).map((t) => [t.dueDate, t.archivedAt]),
@@ -309,9 +314,9 @@ describe('read-only guards — guarded methods', () => {
   });
 
   it('restores a synced task, which SyncWriter relies on', async () => {
-    archive.archiveTask(f.task.id);
+    archiveTask(scope, f.task.id);
     link(f.task.id);
-    expect(archive.restoreTask(f.task.id).archivedAt).toBeNull();
+    expect(restoreTask(scope, f.task.id).archivedAt).toBeNull();
   });
 });
 
@@ -342,7 +347,7 @@ describe('restoring a row its provider removed', () => {
   it('detaches a restored task and its removed subtasks, so sync leaves them alone', () => {
     const parent = removedTask('Gone in Linear');
     const child = removedTask('Its subtask', parent);
-    const restored = archive.restoreTask(parent);
+    const restored = restoreTask(scope, parent);
     expect(restored.archivedAt).toBeNull();
     expect(restored.external?.state).toBe(LinkState.DETACHED);
     expect(stateOf(parent)).toBe(LinkState.DETACHED);
@@ -359,16 +364,16 @@ describe('restoring a row its provider removed', () => {
     link(parent.id, LinkState.DETACHED);
     // a sub-issue Linear archived earlier: sync moved it to the trash on its own
     const child = removedTask('Archived sub-issue', parent.id);
-    archive.archiveTask(parent.id);
-    expect(archive.restoreTask(parent.id).archivedAt).toBeNull();
+    archiveTask(scope, parent.id);
+    expect(restoreTask(scope, parent.id).archivedAt).toBeNull();
     expect(getTask(db, child, { includeArchived: true }).archivedAt).not.toBeNull();
     expect(stateOf(child)).toBe(LinkState.REMOVED);
   });
 
   it('leaves a restored local task without a link', () => {
     const task = createTask(scope, { title: 'Local', dueDate: TOMORROW_DAY });
-    archive.archiveTask(task.id);
-    expect(archive.restoreTask(task.id).external).toBeNull();
+    archiveTask(scope, task.id);
+    expect(restoreTask(scope, task.id).external).toBeNull();
   });
 
   it('detaches a restored project, and leaves the removed tasks sync trashed before it', () => {
@@ -385,7 +390,7 @@ describe('restoring a row its provider removed', () => {
       .where(eq(projectsTable.id, project.id))
       .run();
     db.update(tasksTable).set({ archivedAt: retiredAt }).where(eq(tasksTable.id, mine.id)).run();
-    expect(archive.restoreProject(project.id).external?.state).toBe(LinkState.DETACHED);
+    expect(restoreProject(scope, project.id).external?.state).toBe(LinkState.DETACHED);
     expect(getTask(db, mine.id).archivedAt).toBeNull();
     // still in the trash and still removed: only restoring it, which asks, detaches it
     expect(getTask(db, task, { includeArchived: true }).archivedAt).not.toBeNull();
@@ -396,8 +401,8 @@ describe('restoring a row its provider removed', () => {
     const removed = removedTask('Gone in Linear');
     const detached = createTask(scope, { title: 'Detached', dueDate: TOMORROW_DAY });
     link(detached.id, LinkState.DETACHED);
-    archive.archiveTask(detached.id);
-    archive.restoreMany({ taskIds: [removed, detached.id], projectIds: [], noteIds: [] });
+    archiveTask(scope, detached.id);
+    restoreMany(scope, { taskIds: [removed, detached.id], projectIds: [], noteIds: [] });
     expect(stateOf(removed)).toBe(LinkState.DETACHED);
     expect(stateOf(detached.id)).toBe(LinkState.DETACHED);
   });

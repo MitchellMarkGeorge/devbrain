@@ -195,7 +195,7 @@ Separately, bringing a workspace back to a computer that still lists it is refus
 _Found while adding permanent delete._
 
 The UI now calls archiving "moving to trash", and permanent delete is only offered on the Trash
-page. The code still says archive: `ArchiveService`, the `archive` router (`archiveTask`,
+page. The code still says archive: `core/archive`, the `archive` router (`archiveTask`,
 `listArchived`, …), `archivedAt`, `AlreadyArchivedError`/`NotArchivedError` and the `not_archived`
 code the deletes use. Renaming them touches the schema's column names (a rename migration) and every
 caller, so it was left for its own change.

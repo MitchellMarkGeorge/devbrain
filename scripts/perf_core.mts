@@ -16,6 +16,13 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 import { openDevBrain } from '@main/core';
+import {
+  archiveProject,
+  archiveTasks,
+  listArchived,
+  restoreMany,
+  restoreProject,
+} from '@main/core/archive';
 import { listFavorites } from '@main/core/favorites';
 import { listRecents } from '@main/core/recents';
 import { search, searchCounts } from '@main/core/search';
@@ -443,7 +450,7 @@ async function main() {
     ['favorites.list 5', async () => listFavorites(w.scope.db, {}, { limit: 5 })],
     [
       'archive.listArchived 50',
-      async () => w.archive.listArchived({ entityType: 'all' }, { limit: 50 }),
+      async () => listArchived(w.scope.db, { entityType: 'all' }, { limit: 50 }),
     ],
   ];
 
@@ -515,11 +522,11 @@ async function main() {
   };
   // the trash: 200 tasks trashed and restored, then the project with the most tasks, with them
   const trashTasks = await time(1, async () => {
-    w.archive.archiveTasks(ids.tasks as never);
+    archiveTasks(w.scope, ids.tasks as never);
   }).catch((error) => ({ failed: (error as Error).message }));
   report('archive.archiveTasks: 200 tasks', trashTasks as never);
   const restoreTasks = await time(1, async () => {
-    w.archive.restoreMany({ taskIds: ids.tasks as never, projectIds: [], noteIds: [] });
+    restoreMany(w.scope, { taskIds: ids.tasks as never, projectIds: [], noteIds: [] });
     await Promise.all(started.splice(0));
   }).catch((error) => ({ failed: (error as Error).message }));
   report('archive.restoreMany: those 200 tasks', restoreTasks as never);
@@ -529,14 +536,14 @@ async function main() {
       .get(ids.project) as { n: number }
   ).n;
   const trashProject = await time(1, async () => {
-    w.archive.archiveProject(ids.project as never);
+    archiveProject(w.scope, ids.project as never);
   }).catch((error) => ({ failed: (error as Error).message }));
   report(`archive.archiveProject: a project of ${projectTasks} tasks`, trashProject as never);
-  const restoreProject = await time(1, async () => {
-    w.archive.restoreProject(ids.project as never);
+  const restoredProject = await time(1, async () => {
+    restoreProject(w.scope, ids.project as never);
     await Promise.all(started.splice(0));
   }).catch((error) => ({ failed: (error as Error).message }));
-  report('archive.restoreProject: it and its tasks', restoreProject as never);
+  report('archive.restoreProject: it and its tasks', restoredProject as never);
 
   // put the rows back as they were (the search entries the writes replaced hold the same text)
   const restore = sqlite.prepare(`UPDATE tasks SET status = ?, completed_at = ? WHERE id = ?`);

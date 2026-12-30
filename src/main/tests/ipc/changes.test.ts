@@ -1,3 +1,4 @@
+import { archiveTask } from '@main/core/archive';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -11,7 +12,6 @@ import { setTaskFavorite } from '@main/core/favorites';
 import { getSetting, setSetting } from '@main/core/settings';
 import {
   ChangeTracker,
-  entitiesOfArchiveChange,
   entitiesOfChange,
   entitiesOfEventChange,
   entitiesOfIntegrationChange,
@@ -120,7 +120,7 @@ describe('a mutation', () => {
     await afterBackgroundBatchSent();
     sendToWindows.mockReset();
 
-    const result = await act((ws) => ws.archive.archiveTask(task.id), 'window-a');
+    const result = await act((ws) => archiveTask(ws.scope, task.id), 'window-a');
 
     expect(result).toMatchObject({ ok: true });
     expect([...result.changed].sort()).toEqual(['note', 'task']);
@@ -353,10 +353,11 @@ describe('the entities of each change', () => {
 
   it('names what an archive cascaded to', () => {
     expect(
-      entitiesOfArchiveChange({ type: 'archived', ...none, taskIds: ['tsk_1' as never] }),
+      entitiesOfChange({ area: 'archive', type: 'archived', ...none, taskIds: ['tsk_1' as never] }),
     ).toEqual(['task']);
     expect(
-      entitiesOfArchiveChange({
+      entitiesOfChange({
+        area: 'archive',
         type: 'restored',
         taskIds: ['tsk_1' as never],
         projectIds: ['prj_1' as never],
@@ -366,12 +367,18 @@ describe('the entities of each change', () => {
   });
 
   it('names what emptying the trash deleted, and the kinds of rows that lost a link', () => {
-    const emptied = { type: 'emptied' as const, ...none, unlinkedTaskIds: [], unlinkedNoteIds: [] };
-    expect(entitiesOfArchiveChange(emptied)).toEqual([]);
-    expect(entitiesOfArchiveChange({ ...emptied, noteIds: ['nte_1' as never] })).toEqual(['note']);
+    const emptied = {
+      area: 'archive' as const,
+      type: 'emptied' as const,
+      ...none,
+      unlinkedTaskIds: [],
+      unlinkedNoteIds: [],
+    };
+    expect(entitiesOfChange(emptied)).toEqual([]);
+    expect(entitiesOfChange({ ...emptied, noteIds: ['nte_1' as never] })).toEqual(['note']);
     // a project that went leaves its tasks and notes without one
     expect(
-      entitiesOfArchiveChange({
+      entitiesOfChange({
         ...emptied,
         projectIds: ['prj_1' as never],
         unlinkedTaskIds: ['tsk_1' as never],

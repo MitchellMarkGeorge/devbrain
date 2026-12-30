@@ -7,7 +7,7 @@ import { EventService } from '../../events/service';
 import { createTask, getTask } from '../../tasks';
 import { InvalidInputError } from '../../shared/errors';
 import { createDb, testScope } from '../utils';
-import { ArchiveService } from '../../archive/service';
+import { archiveNote } from '../../archive';
 import { listCalendars, setCalendarVisible } from '../../calendars';
 import { parseDateString } from '@common/dates';
 import { createNote, getNote } from '../../notes';
@@ -237,7 +237,7 @@ describe('listMeetings', () => {
     await createNote(scope, { linkedEventId: oneOff.id });
     // one in the trash leaves its meeting free
     const trashed = await createNote(scope, link(2));
-    new ArchiveService(db).archiveNote(trashed.id);
+    archiveNote(scope, trashed.id);
 
     expect(await listed({ linkedFrom: ['note'] })).toEqual({
       [series.id]: [2, 3, 4].map((n) => ({ originalStart: week(n), startAt: week(n) })),

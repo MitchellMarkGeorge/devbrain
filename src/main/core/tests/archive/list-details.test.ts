@@ -16,7 +16,7 @@ import {
   type ArchivedEntity,
 } from '@common/types';
 import { createDb, testScope } from '../utils';
-import { ArchiveService } from '../../archive/service';
+import { archiveNote, archiveProject, archiveTask, listArchived } from '../../archive';
 import { ProjectService } from '../../projects/service';
 import { createTask } from '../../tasks';
 import { AlreadyArchivedError, NotFoundError } from '../../shared/errors';
@@ -31,7 +31,6 @@ const TOMORROW = toDateString(new Date(Date.now() + 24 * 60 * 60 * 1000));
 const SYNCED_AT = new Date('2026-10-01T12:00:00Z');
 
 let db: BetterSQLite3Database;
-let archive: ArchiveService;
 let scope: ReturnType<typeof testScope>;
 let projects: ProjectService;
 let workspacePath: string;
@@ -41,7 +40,6 @@ beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-trash-rows-'));
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
-  archive = new ArchiveService(db);
   scope = testScope(db, path.join(workspacePath, 'notes'));
   projects = new ProjectService(scope);
 
@@ -88,7 +86,7 @@ function byId(items: ArchivedEntity[]): Map<string, ArchivedEntity> {
   return new Map(items.map((item) => [item.id as string, item]));
 }
 
-describe("ArchiveService.listArchived — each kind's fields", () => {
+describe("listArchived — each kind's fields", () => {
   it('gives a task its status, project and link; a project its status, colour and link; a note its preview and project', async () => {
     const project = projects.createProject({ title: 'Gateway', color: '#f59e0b' });
     const summary = { id: project.id, title: 'Gateway', color: '#f59e0b' };
@@ -108,12 +106,12 @@ describe("ArchiveService.listArchived — each kind's fields", () => {
     link({ projectId: other.id }, 'PRJ-7');
     const loose = createTask(scope, { title: 'Loose', dueDate: TOMORROW });
 
-    archive.archiveTask(task.id);
-    archive.archiveNote(note.id);
-    archive.archiveProject(other.id);
-    archive.archiveTask(loose.id);
+    archiveTask(scope, task.id);
+    archiveNote(scope, note.id);
+    archiveProject(scope, other.id);
+    archiveTask(scope, loose.id);
 
-    const rows = byId(archive.listArchived().items);
+    const rows = byId(listArchived(db).items);
     expect(rows.get(task.id)).toEqual({
       id: task.id,
       entityType: 'tasks',
@@ -152,9 +150,9 @@ describe("ArchiveService.listArchived — each kind's fields", () => {
     const project = projects.createProject({ title: 'Gateway', color: '#f59e0b' });
     const task = createTask(scope, { title: 'Set up', dueDate: TOMORROW, projectId: project.id });
     const note = await createNote(scope, { title: 'Plan', projectId: project.id });
-    archive.archiveProject(project.id);
+    archiveProject(scope, project.id);
 
-    const rows = byId(archive.listArchived().items);
+    const rows = byId(listArchived(db).items);
     const summary = { id: project.id, title: 'Gateway', color: '#f59e0b' };
     expect(rows.get(task.id)).toMatchObject({ project: summary });
     expect(rows.get(note.id)).toMatchObject({ project: summary });
@@ -162,18 +160,18 @@ describe("ArchiveService.listArchived — each kind's fields", () => {
 
   it("fills one kind's list, and every page of a paged one", async () => {
     const project = projects.createProject({ title: 'P', color: '#22c55e' });
-    archive.archiveProject(project.id);
+    archiveProject(scope, project.id);
     for (let i = 0; i < 3; i++) {
-      archive.archiveTask(createTask(scope, { title: `T${i}`, dueDate: TOMORROW }).id);
+      archiveTask(scope, createTask(scope, { title: `T${i}`, dueDate: TOMORROW }).id);
     }
 
-    expect(archive.listArchived({ entityType: 'projects' }).items).toEqual([
+    expect(listArchived(db, { entityType: 'projects' }).items).toEqual([
       expect.objectContaining({ id: project.id, color: '#22c55e', status: project.status }),
     ]);
     let cursor: string | undefined;
     const seen: ArchivedEntity[] = [];
     do {
-      const page = archive.listArchived({}, { limit: 2, cursor });
+      const page = listArchived(db, {}, { limit: 2, cursor });
       seen.push(...page.items);
       cursor = page.nextCursor ?? undefined;
     } while (cursor);
@@ -202,15 +200,15 @@ describe("ArchiveService.listArchived — each kind's fields", () => {
         });
         link({ taskId: task.id }, `ENG-${count}-${i}`);
         await createNote(scope, { title: `N${i}`, projectId: project.id });
-        archive.archiveProject(project.id);
+        archiveProject(scope, project.id);
       }
     };
 
     await trashSome(1);
-    const few = countQueries(() => archive.listArchived({}, { limit: 100 }));
+    const few = countQueries(() => listArchived(db, {}, { limit: 100 }));
     await trashSome(10);
-    const many = countQueries(() => archive.listArchived({}, { limit: 100 }));
-    expect(archive.listArchived({}, { limit: 100 }).items).toHaveLength(33);
+    const many = countQueries(() => listArchived(db, {}, { limit: 100 }));
+    expect(listArchived(db, {}, { limit: 100 }).items).toHaveLength(33);
     expect(many).toBe(few);
   });
 });
@@ -218,7 +216,7 @@ describe("ArchiveService.listArchived — each kind's fields", () => {
 describe('a trashed project and note, read by id', () => {
   it('finds a trashed project only with includeArchived', () => {
     const project = projects.createProject({ title: 'Gone' });
-    archive.archiveProject(project.id);
+    archiveProject(scope, project.id);
 
     expect(() => projects.getById(project.id)).toThrow(NotFoundError);
     expect(projects.getById(project.id, { includeArchived: true })).toMatchObject({
@@ -232,7 +230,7 @@ describe('a trashed project and note, read by id', () => {
 
   it('finds a trashed note and reads its file only with includeArchived', async () => {
     const note = await createNote(scope, { title: 'Gone', content: 'Body text' });
-    archive.archiveNote(note.id);
+    archiveNote(scope, note.id);
 
     expect(() => getNote(scope.db, note.id)).toThrow(NotFoundError);
     expect(getNote(scope.db, note.id, { includeArchived: true })).toMatchObject({

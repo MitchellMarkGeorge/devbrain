@@ -8,6 +8,7 @@ import { occurrenceToOpen } from '@common/occurrences';
 import { formatOriginalStart } from '@common/original-starts';
 import { defaultWorkspaceSettings, type WorkspaceInfo } from '@common/types';
 import { mentions, occurrenceMentions } from '@main/db/schema/mentions';
+import { archiveTask, emptyTrash } from '../../archive';
 import { Workspace } from '../../workspace/workspace';
 import { instanceOf } from '../../events/refs';
 import { WORKSPACE_OPTIONS } from '../utils';
@@ -313,8 +314,8 @@ describe('mentions stay as written when their occurrence changes', () => {
 
     workspace.events.deleteEvent(series.id);
     expect(rowsOf(note.id)).toEqual([]);
-    workspace.archive.archiveTask(task.id);
-    await workspace.archive.emptyTrash();
+    archiveTask(workspace.scope, task.id);
+    await emptyTrash(workspace.scope);
     expect(sourcesOf(other.id, day(1))).toEqual([]);
     expect(
       db()

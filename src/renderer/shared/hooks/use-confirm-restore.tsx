@@ -34,7 +34,7 @@ export function restoreDetachDescription(removed: readonly RestoreEntry[], total
 
 /**
  * Asks before restoring items sync moved to the trash (an issue deleted in Linear, or one that
- * left what DevBrain syncs): core restores them detached (`ArchiveService`'s
+ * left what DevBrain syncs): core restores them detached (`core/archive`'s
  * `detachRemovedLinks`), so they stop following their provider. Resolves `true` at once when none
  * of `items` is one; otherwise always asks, whatever the settings, as Detach does, and resolves with
  * the answer. Trash's Restore (one or several) and the trash bar on a task's or project's page.

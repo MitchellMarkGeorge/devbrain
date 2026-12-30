@@ -5,7 +5,7 @@ import { generateId, type TaskId } from '@common/ids';
 import { LinkState, TaskStatus } from '@common/types';
 import { externalLinks } from '@main/db/schema/integrations';
 import { timeBlocks } from '@main/db/schema/time-blocks';
-import { ArchiveService } from '../../archive/service';
+import { archiveTask, restoreTask } from '../../archive';
 import { AlreadyArchivedError, InvalidInputError, NotFoundError } from '../../shared/errors';
 import {
   createSubtask,
@@ -32,13 +32,11 @@ const at = (day: number, hour: number, minute = 0) =>
   new Date(Date.UTC(2026, 10, day, hour, minute));
 
 let db: BetterSQLite3Database;
-let archive: ArchiveService;
 let scope: ReturnType<typeof testScope>;
 let taskId: TaskId;
 
 beforeEach(() => {
   db = createDb();
-  archive = new ArchiveService(db);
   scope = testScope(db);
   taskId = createTask(scope, { title: 'Refresh token rotation' }).id;
 });
@@ -102,7 +100,7 @@ describe('Time blocks — create', () => {
       NotFoundError,
     );
 
-    archive.archiveTask(taskId);
+    archiveTask(scope, taskId);
     expect(() => createTimeBlock(scope, { taskId, ...times })).toThrow(AlreadyArchivedError);
     expect(storedIds()).toEqual([]);
   });
@@ -230,7 +228,7 @@ describe('Time blocks — a block follows its task', () => {
   it('hides the blocks of a task in the trash, and shows them again when it is restored', () => {
     const block = createTimeBlock(scope, { taskId, startAt: at(23, 10), endAt: at(23, 12) });
 
-    archive.archiveTask(taskId);
+    archiveTask(scope, taskId);
 
     expect(listTimeBlocksBetween(db, at(23, 0), at(24, 0))).toEqual([]);
     expect(listTimeBlocksForTask(db, taskId)).toEqual([]);
@@ -240,7 +238,7 @@ describe('Time blocks — a block follows its task', () => {
     // kept, for the restore
     expect(storedIds()).toEqual([block.id]);
 
-    archive.restoreTask(taskId);
+    restoreTask(scope, taskId);
 
     expect(listTimeBlocksBetween(db, at(23, 0), at(24, 0)).map((b) => b.id)).toEqual([block.id]);
   });
@@ -249,10 +247,10 @@ describe('Time blocks — a block follows its task', () => {
     const subtask = createSubtask(scope, taskId, { title: 'Write the tests' });
     createTimeBlock(scope, { taskId: subtask.id, startAt: at(23, 10), endAt: at(23, 12) });
 
-    archive.archiveTask(taskId);
+    archiveTask(scope, taskId);
     expect(listTimeBlocksBetween(db, at(23, 0), at(24, 0))).toEqual([]);
 
-    archive.restoreTask(taskId);
+    restoreTask(scope, taskId);
     expect(listTimeBlocksBetween(db, at(23, 0), at(24, 0))).toHaveLength(1);
   });
 
@@ -267,7 +265,7 @@ describe('Time blocks — a block follows its task', () => {
       endAt: at(23, 15),
     });
 
-    archive.archiveTask(taskId);
+    archiveTask(scope, taskId);
     deleteTask(scope, taskId);
 
     expect(storedIds()).toEqual([other.id]);

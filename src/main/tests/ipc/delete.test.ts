@@ -1,3 +1,10 @@
+import {
+  archiveNote,
+  archiveProject,
+  archiveTask,
+  listArchived,
+  restoreTask,
+} from '@main/core/archive';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DevBrain, Workspace } from '@main/core';
 import { ChangeTracker } from '@main/ipc/changes';
@@ -45,7 +52,7 @@ describe('tasks.delete', () => {
     const task = createTask(workspace().scope, { title: 'Ship', dueDate: DUE });
     const sub = createSubtask(workspace().scope, task.id, { title: 'Part' });
     const note = await createNote(workspace().scope, { title: 'Notes', linkedTaskId: task.id });
-    workspace().archive.archiveTask(task.id);
+    archiveTask(workspace().scope, task.id);
 
     expect(await mutate('tasks.delete', { id: task.id })).toMatchObject({
       ok: true,
@@ -53,11 +60,7 @@ describe('tasks.delete', () => {
       changed: ['task', 'note'],
     });
     // only the note is left in the trash
-    expect(
-      workspace()
-        .archive.listArchived()
-        .items.map((item) => item.id),
-    ).toEqual([note.id]);
+    expect(listArchived(workspace().scope.db).items.map((item) => item.id)).toEqual([note.id]);
   });
 
   it('refuses an active task with not_archived, reporting no change', async () => {
@@ -86,7 +89,7 @@ describe('projects.delete', () => {
     });
     const note = await createNote(workspace().scope, { title: 'Plan', projectId: project.id });
     expect(code(await mutate('projects.delete', { id: project.id }))).toBe('not_archived');
-    workspace().archive.archiveProject(project.id);
+    archiveProject(workspace().scope, project.id);
 
     const result = await mutate('projects.delete', { id: project.id });
 
@@ -95,7 +98,7 @@ describe('projects.delete', () => {
       data: { projectId: project.id, unfiledTaskIds: [task.id], unfiledNoteIds: [note.id] },
     });
     expect([...result.changed].sort()).toEqual(['note', 'project', 'task']);
-    expect(workspace().archive.restoreTask(task.id).projectId).toBeNull();
+    expect(restoreTask(workspace().scope, task.id).projectId).toBeNull();
     expect(code(await mutate('projects.delete', { id: project.id }))).toBe('not_found');
   });
 });
@@ -109,7 +112,7 @@ describe('notes.delete', () => {
       linkedNoteId: note.id,
     });
     expect(code(await mutate('notes.delete', { id: note.id }))).toBe('not_archived');
-    workspace().archive.archiveNote(note.id);
+    archiveNote(workspace().scope, note.id);
 
     expect(await mutate('notes.delete', { id: note.id })).toMatchObject({
       ok: true,
@@ -122,7 +125,7 @@ describe('notes.delete', () => {
   it("names a task note's task, which refetches tasks", async () => {
     const task = createTask(workspace().scope, { title: 'Ship', dueDate: DUE });
     const note = await createNote(workspace().scope, { title: 'Notes', linkedTaskId: task.id });
-    workspace().archive.archiveNote(note.id);
+    archiveNote(workspace().scope, note.id);
 
     expect(await mutate('notes.delete', { id: note.id })).toMatchObject({
       ok: true,

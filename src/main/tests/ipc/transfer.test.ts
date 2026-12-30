@@ -1,3 +1,4 @@
+import { archiveNote } from '@main/core/archive';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -122,7 +123,7 @@ describe('Show in Finder', () => {
       path.join(workspace.info.path, 'notes', `${note.id}.md`),
     );
 
-    workspace.archive.archiveNote(note.id);
+    archiveNote(workspace.scope, note.id);
     expect(code(await call('notes.showInFolder', { id: note.id }, 'mutation'))).toBe('not_found');
     expect(code(await call('notes.showInFolder', { id: 'tsk_1' }, 'mutation'))).toBe(
       'invalid_input',

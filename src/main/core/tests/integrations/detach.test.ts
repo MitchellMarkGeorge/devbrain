@@ -41,7 +41,7 @@ import {
   updateTaskLinks,
   updateTaskStatus,
 } from '../../tasks';
-import { ArchiveService } from '../../archive/service';
+import { archiveTask, listArchived, restoreTask } from '../../archive';
 import { projects as projectsTable } from '@main/db/schema/projects';
 import {
   AlreadyArchivedError,
@@ -65,7 +65,6 @@ let engine: SyncEngine;
 let reconciler: TaskReconciler;
 let detach: DetachService;
 let scope: ReturnType<typeof testScope>;
-let archive: ArchiveService;
 let integrationId: IntegrationId;
 let sourceId: ExternalSourceId;
 let changes: TaskLinkChange[];
@@ -196,7 +195,6 @@ beforeEach(async () => {
   });
   detach = new DetachService(db, reconciler);
   scope = testScope(db, path.join(workspacePath, 'notes'));
-  archive = new ArchiveService(db);
 
   const integration = await service.connectWithApiKey(ProviderId.LINEAR, FAKE_API_KEY);
   integrationId = integration.id;
@@ -275,7 +273,7 @@ describe('DetachService — detach', () => {
     detach.detachTask(idOf(item));
     expect(() => detach.detachTask(idOf(item))).toThrow(/already detached/);
 
-    archive.archiveTask(idOf(item));
+    archiveTask(scope, idOf(item));
     expect(() => detach.detachTask(idOf(item))).toThrow(AlreadyArchivedError);
     expect(changes).toHaveLength(1);
   });
@@ -686,20 +684,18 @@ describe('DetachService — archive', () => {
     detach.detachTask(idOf(root));
     const note = await createNote(scope, { title: 'Leaf note', linkedTaskId: idOf(grandchild) });
 
-    archive.archiveTask(idOf(root));
+    archiveTask(scope, idOf(root));
 
     for (const item of [root, child, grandchild]) {
       expect(taskOf(item.externalId).archivedAt).not.toBeNull();
     }
-    expect(archive.listArchived({ entityType: 'notes' }).items.map((row) => row.id)).toEqual([
-      note.id,
-    ]);
+    expect(listArchived(db, { entityType: 'notes' }).items.map((row) => row.id)).toEqual([note.id]);
 
-    archive.restoreTask(idOf(root));
+    restoreTask(scope, idOf(root));
 
     for (const item of [root, child, grandchild]) {
       expect(taskOf(item.externalId).archivedAt).toBeNull();
     }
-    expect(archive.listArchived().items).toEqual([]);
+    expect(listArchived(db).items).toEqual([]);
   });
 });

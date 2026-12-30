@@ -10,7 +10,7 @@ import { externalLinks, externalSources, integrations } from '@main/db/schema/in
 import { createDb, MIGRATIONS_PATH, testScope } from '../utils';
 import type { Change } from '../../scope';
 import { listRecents, recordView } from '../../recents';
-import { ArchiveService } from '../../archive/service';
+import { archiveProject, restoreProject } from '../../archive';
 import { EventService } from '../../events/service';
 import { listFavorites, setTaskFavorite } from '../../favorites';
 import { ProjectService } from '../../projects/service';
@@ -33,7 +33,6 @@ const TOMORROW_DAY = toDateString(TOMORROW);
 
 let db: BetterSQLite3Database;
 let scope: ReturnType<typeof testScope>;
-let archive: ArchiveService;
 let projects: ProjectService;
 let events: EventService;
 let workspacePath: string;
@@ -44,7 +43,6 @@ beforeEach(async () => {
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
 
   scope = testScope(db, path.join(workspacePath, 'notes'));
-  archive = new ArchiveService(db);
   projects = new ProjectService(scope);
   events = new EventService(db);
 });
@@ -222,11 +220,11 @@ describe('recents — listRecents', () => {
     const task = createTask(scope, { title: 'T', dueDate: TOMORROW_DAY, projectId: project.id });
     recordView(scope, task.id);
 
-    archive.archiveProject(project.id);
+    archiveProject(scope, project.id);
     expect(listRecents(db).items).toEqual([]);
     expect(listRecents(db, { entityType: 'tasks' }).items).toEqual([]);
 
-    archive.restoreProject(project.id);
+    restoreProject(scope, project.id);
     expect(listRecents(db).items.map((e) => e.entity.id)).toEqual([task.id]);
   });
 

@@ -45,7 +45,7 @@ export const projects = sqliteTable(
     index('idx_projects_updated_at_id')
       .on(table.updatedAt, table.id)
       .where(isNull(table.archivedAt)),
-    // keyset pagination in ArchiveService.listArchived: the inverse of the partial indexes above,
+    // keyset pagination in listArchived (core/archive): the inverse of the partial indexes above,
     // covering only archived rows. `where` must match the query's archived filter.
     index('idx_projects_archived_at_id')
       .on(table.archivedAt, table.id)

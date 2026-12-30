@@ -200,8 +200,8 @@ export function deleteNote(ws: NoteWrite, id: NoteId): Promise<NoteDeleteResult>
 }
 
 /**
- * Removes the markdown files of notes whose rows were deleted (ArchiveService.emptyTrash), each after
- * the content saves already queued for it, as deleteNote does. Resolves with the ids whose file
+ * Removes the markdown files of notes whose rows were deleted (emptyTrash and deleteMany,
+ * core/archive), each after the content saves already queued for it, as deleteNote does. Resolves with the ids whose file
  * could not be removed, each failure logged by its error class; the file stays in the notes
  * folder, which nothing reads without a row. A note that still has a row is left alone, and a
  * file already missing counts as removed.

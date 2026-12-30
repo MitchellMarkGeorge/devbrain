@@ -1,4 +1,5 @@
 import type { WorkspaceInfo } from '@common/types';
+import type { ArchiveChange } from './archive/types';
 import type { CalendarChange } from './calendars/types';
 import type { FavoriteChange } from './favorites/types';
 import type { MentionChange } from './mentions/types';
@@ -39,6 +40,7 @@ export interface AppScope {
  * here, and stops having an `onChange` of its own (docs/core/redesign.md, "Changes").
  */
 export type Change =
+  | ({ area: 'archive' } & ArchiveChange)
   | ({ area: 'calendar' } & CalendarChange)
   | ({ area: 'favorite' } & FavoriteChange)
   | ({ area: 'mention' } & MentionChange)

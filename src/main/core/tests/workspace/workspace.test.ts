@@ -1,4 +1,14 @@
 import { defaultWorkspaceSettings } from '@common/types';
+import {
+  archiveNote,
+  archiveProject,
+  archiveTask,
+  emptyTrash,
+  listArchived,
+  restoreNote,
+  restoreProject,
+  restoreTask,
+} from '../../archive';
 import { createGoogleCalendarProvider } from '../../integrations/providers/google-calendar';
 import { deferred, holdNoteReads } from '../utils';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -488,7 +498,7 @@ describe('Workspace — search', () => {
     try {
       const note = await createNote(workspace.scope, { title: 'Minutes', content: 'first' });
       const save = updateNoteContent(workspace.scope, note.id, 'zebra crossing');
-      workspace.archive.archiveNote(note.id);
+      archiveNote(workspace.scope, note.id);
       await save.catch(() => undefined);
 
       expect(searchCounts(workspace.scope.db, 'zebra').note).toBe(0);
@@ -681,7 +691,7 @@ describe('Workspace — permanent delete', () => {
       expect(searchIds(workspace, 'Doomed')).toEqual([task.id, sub.id, kept.id].sort());
       // deleting is only from the trash
       expect(() => deleteTask(workspace.scope, task.id)).toThrow(/not archived/);
-      workspace.archive.archiveTask(task.id);
+      archiveTask(workspace.scope, task.id);
 
       deleteTask(workspace.scope, task.id);
       await rebuildSearch(workspace.scope);
@@ -689,7 +699,7 @@ describe('Workspace — permanent delete', () => {
       expect(searchIds(workspace, 'Doomed')).toEqual([kept.id]);
       // the workspace's connection enforces foreign keys: the note's link was set null; it went to
       // the trash with the task and comes back on its own
-      workspace.archive.restoreNote(note.id);
+      restoreNote(workspace.scope, note.id);
       expect(getNote(workspace.scope.db, note.id).linkedTaskId).toBeNull();
     } finally {
       await workspace.close();
@@ -707,10 +717,10 @@ describe('Workspace — permanent delete', () => {
         projectId: project.id,
       });
 
-      workspace.archive.archiveProject(project.id);
+      archiveProject(workspace.scope, project.id);
 
       workspace.projects.deleteProject(project.id);
-      workspace.archive.restoreTask(task.id);
+      restoreTask(workspace.scope, task.id);
 
       expect(searchIds(workspace, 'Doomed')).toEqual([task.id]);
       expect(getTask(workspace.scope.db, task.id).projectId).toBeNull();
@@ -725,7 +735,7 @@ describe('Workspace — permanent delete', () => {
       const note = await createNote(workspace.scope, { title: 'Doomed note' });
       await updateNoteContent(workspace.scope, note.id, 'secret body');
       expect(searchIds(workspace, 'secret')).toEqual([note.id]);
-      workspace.archive.archiveNote(note.id);
+      archiveNote(workspace.scope, note.id);
 
       await deleteNote(workspace.scope, note.id);
 
@@ -754,18 +764,17 @@ describe('Workspace — permanent delete', () => {
         projectId: project.id,
       });
       const keptNote = await createNote(workspace.scope, { title: 'Kept', linkedTaskId: task.id });
-      workspace.archive.archiveProject(project.id);
-      workspace.archive.archiveTask(task.id);
-      workspace.archive.archiveNote(note.id);
+      archiveProject(workspace.scope, project.id);
+      archiveTask(workspace.scope, task.id);
+      archiveNote(workspace.scope, note.id);
       // they went to the trash with the project and the task; restored, they stay
-      workspace.archive.restoreTask(kept.id);
-      workspace.archive.restoreNote(keptNote.id);
+      restoreTask(workspace.scope, kept.id);
+      restoreNote(workspace.scope, keptNote.id);
       const changes: string[] = [];
       workspace.projects.onChange((change) => changes.push(`project ${change.type}`));
       workspace.scope.changes.add((change) => changes.push(`${change.area} ${change.type}`));
-      workspace.archive.onChange((change) => changes.push(`archive ${change.type}`));
 
-      const result = await workspace.archive.emptyTrash();
+      const result = await emptyTrash(workspace.scope);
 
       expect({ ...result, taskIds: result.taskIds.sort() }).toEqual({
         taskIds: [task.id, sub.id].sort(),
@@ -776,14 +785,14 @@ describe('Workspace — permanent delete', () => {
       });
       // one change, from the archive
       expect(changes).toEqual(['archive emptied']);
-      expect(workspace.archive.listArchived().items).toEqual([]);
+      expect(listArchived(workspace.scope.db).items).toEqual([]);
       expect(searchIds(workspace, 'Doomed')).toEqual([kept.id]);
       expect(getTask(workspace.scope.db, kept.id).projectId).toBeNull();
       expect(getNote(workspace.scope.db, keptNote.id).linkedTaskId).toBeNull();
       expect(await fs.readdir(path.join(tmpDir, 'notes'))).toEqual([`${keptNote.id}.md`]);
 
       // an empty trash deletes nothing and says nothing
-      expect(await workspace.archive.emptyTrash()).toEqual({
+      expect(await emptyTrash(workspace.scope)).toEqual({
         taskIds: [],
         projectIds: [],
         noteIds: [],
@@ -803,9 +812,9 @@ describe('Workspace — permanent delete', () => {
       const task = createTask(workspace.scope, { title: 'Doomed task', dueDate });
       const stuck = await createNote(workspace.scope, { title: 'Stuck' });
       const gone = await createNote(workspace.scope, { title: 'Gone' });
-      workspace.archive.archiveTask(task.id);
-      workspace.archive.archiveNote(stuck.id);
-      workspace.archive.archiveNote(gone.id);
+      archiveTask(workspace.scope, task.id);
+      archiveNote(workspace.scope, stuck.id);
+      archiveNote(workspace.scope, gone.id);
 
       // a non-empty folder where the file was: removing it fails
       const stuckFile = path.join(tmpDir, 'notes', `${stuck.id}.md`);
@@ -813,11 +822,11 @@ describe('Workspace — permanent delete', () => {
       await fs.mkdir(stuckFile);
       await fs.writeFile(path.join(stuckFile, 'x'), '');
 
-      expect(await workspace.archive.emptyTrash()).toMatchObject({
+      expect(await emptyTrash(workspace.scope)).toMatchObject({
         taskIds: [task.id],
         filesNotRemoved: [stuck.id],
       });
-      expect(workspace.archive.listArchived().items).toEqual([]);
+      expect(listArchived(workspace.scope.db).items).toEqual([]);
       expect(fsSync.existsSync(path.join(tmpDir, 'notes', `${gone.id}.md`))).toBe(false);
     } finally {
       await workspace.close();
@@ -844,9 +853,9 @@ describe('Workspace — permanent delete', () => {
       const [{ id }] = listTasks(workspace.scope.db).items;
 
       // a synced task can't be put in the trash; detached, it can
-      expect(() => workspace.archive.archiveTask(id)).toThrow(/read-only/);
+      expect(() => archiveTask(workspace.scope, id)).toThrow(/read-only/);
       workspace.detach.detachTask(id);
-      workspace.archive.archiveTask(id);
+      archiveTask(workspace.scope, id);
       deleteTask(workspace.scope, id);
 
       // still assigned, and edited in Linear since
@@ -899,11 +908,11 @@ describe('Workspace — search of archived and restored rows', () => {
       const all = [project.id, task.id, subtask.id, projectNote.id, taskNote.id, other.id].sort();
       expect(searchIds(workspace, 'Apollo')).toEqual(all);
 
-      workspace.archive.archiveProject(project.id);
+      archiveProject(workspace.scope, project.id);
       expect(searchIds(workspace, 'Apollo')).toEqual([other.id]);
       expect(searchIds(workspace, 'telemetry')).toEqual([]);
 
-      workspace.archive.restoreProject(project.id);
+      restoreProject(workspace.scope, project.id);
       // tasks and projects are back at once; notes once their files are read
       expect(searchIds(workspace, 'Apollo')).toEqual(
         [project.id, task.id, subtask.id, other.id].sort(),
@@ -934,10 +943,10 @@ describe('Workspace — search of archived and restored rows', () => {
       const all = [task.id, subtask.id, note.id, other.id].sort();
       expect(searchIds(workspace, 'Draft')).toEqual(all);
 
-      workspace.archive.archiveTask(task.id);
+      archiveTask(workspace.scope, task.id);
       expect(searchIds(workspace, 'Draft')).toEqual([other.id]);
 
-      workspace.archive.restoreTask(task.id);
+      restoreTask(workspace.scope, task.id);
       expect(searchIds(workspace, 'Draft')).toEqual([task.id, subtask.id, other.id].sort());
       await vi.waitFor(() => expect(searchIds(workspace, 'Draft')).toEqual(all));
     } finally {
@@ -954,11 +963,11 @@ describe('Workspace — search of archived and restored rows', () => {
       updateNote(workspace.scope, note.id, { title: 'Agenda' });
       expect(searchIds(workspace, 'quarterly')).toEqual([note.id]);
 
-      workspace.archive.archiveNote(note.id);
+      archiveNote(workspace.scope, note.id);
       expect(searchIds(workspace, 'quarterly')).toEqual([]);
       expect(searchIds(workspace, 'Agenda')).toEqual([]);
 
-      workspace.archive.restoreNote(note.id);
+      restoreNote(workspace.scope, note.id);
       await vi.waitFor(() => expect(searchIds(workspace, 'quarterly')).toEqual([note.id]));
       expect(searchIds(workspace, 'Agenda')).toEqual([note.id]);
       expect(searchIds(workspace, 'Minutes')).toEqual([]);
@@ -978,8 +987,8 @@ describe('Workspace — search of archived and restored rows', () => {
         title: 'Draft',
         dueDate: toDateString(new Date()),
       });
-      workspace.archive.archiveProject(project.id);
-      workspace.archive.archiveTask(task.id);
+      archiveProject(workspace.scope, project.id);
+      archiveTask(workspace.scope, task.id);
 
       expect(() => workspace.projects.updateProject(project.id, { description: 'lunar' })).toThrow(
         AlreadyArchivedError,
@@ -989,8 +998,8 @@ describe('Workspace — search of archived and restored rows', () => {
       );
 
       expect(searchIds(workspace, 'lunar')).toEqual([]);
-      workspace.archive.restoreProject(project.id);
-      workspace.archive.restoreTask(task.id);
+      restoreProject(workspace.scope, project.id);
+      restoreTask(workspace.scope, task.id);
       workspace.projects.updateProject(project.id, { description: 'lunar' });
       updateTask(workspace.scope, task.id, { description: 'lunar' });
       expect(searchIds(workspace, 'lunar')).toEqual([project.id, task.id].sort());
@@ -1003,10 +1012,10 @@ describe('Workspace — search of archived and restored rows', () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
       const note = await createNote(workspace.scope, { title: 'Minutes' });
-      workspace.archive.archiveNote(note.id);
+      archiveNote(workspace.scope, note.id);
 
-      workspace.archive.restoreNote(note.id);
-      workspace.archive.archiveNote(note.id);
+      restoreNote(workspace.scope, note.id);
+      archiveNote(workspace.scope, note.id);
       await workspace.close();
 
       const reopened = await Workspace.open(makeInfo(tmpDir), OPTIONS);
@@ -1044,11 +1053,11 @@ describe('Workspace — search of archived and restored rows', () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
       const note = await createNote(workspace.scope, { title: 'Minutes', content: 'quarterly' });
-      workspace.archive.archiveNote(note.id);
+      archiveNote(workspace.scope, note.id);
 
       // the rename finds no entry to change, so the read has to index the note
       const files = holdNoteReads();
-      workspace.archive.restoreNote(note.id);
+      restoreNote(workspace.scope, note.id);
       updateNote(workspace.scope, note.id, { title: 'Agenda' });
       expect(searchIds(workspace, 'quarterly')).toEqual([]);
       files.release();
@@ -1064,8 +1073,8 @@ describe('Workspace — search of archived and restored rows', () => {
   it('closing waits for restored notes to be indexed', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     const note = await createNote(workspace.scope, { title: 'Minutes' });
-    workspace.archive.archiveNote(note.id);
-    workspace.archive.restoreNote(note.id);
+    archiveNote(workspace.scope, note.id);
+    restoreNote(workspace.scope, note.id);
     await workspace.close();
 
     const reopened = await Workspace.open(makeInfo(tmpDir), OPTIONS);
@@ -1085,15 +1094,16 @@ describe('Workspace — search of archived and restored rows', () => {
         title: 'Draft',
         dueDate: toDateString(new Date()),
       });
-      // Heard inside the transaction, after the workspace's own listener has written the index.
+      // Heard inside the transaction, after the command has written the index.
       // Recorded rather than asserted there: a listener's error is logged, not thrown
       const calls: [string, boolean, string[]][] = [];
-      workspace.archive.onChange(({ type }) =>
-        calls.push([type, sqlite.inTransaction, searchIds(workspace, 'Draft')]),
-      );
+      workspace.scope.changes.add(({ area, type }) => {
+        if (area !== 'archive') return;
+        calls.push([type, sqlite.inTransaction, searchIds(workspace, 'Draft')]);
+      });
 
-      workspace.archive.archiveTask(task.id);
-      workspace.archive.restoreTask(task.id);
+      archiveTask(workspace.scope, task.id);
+      restoreTask(workspace.scope, task.id);
 
       expect(calls).toEqual([
         ['archived', true, []],
@@ -1130,8 +1140,8 @@ describe('Workspace — search rebuild', () => {
         dueDate: toDateString(new Date()),
       });
       const archivedNote = await createNote(workspace.scope, { title: 'Apollo old' });
-      workspace.archive.archiveTask(archivedTask.id);
-      workspace.archive.archiveNote(archivedNote.id);
+      archiveTask(workspace.scope, archivedTask.id);
+      archiveNote(workspace.scope, archivedNote.id);
       const expected = [project.id, task.id, note.id, event.id].sort();
       expect(searchIds(workspace, 'Apollo')).toEqual(expected);
 
@@ -1279,7 +1289,7 @@ describe('Workspace — search rebuild', () => {
       const note = await createNote(workspace.scope, { title: 'Minutes' });
 
       const rebuilding = rebuildSearch(workspace.scope);
-      workspace.archive.archiveNote(note.id);
+      archiveNote(workspace.scope, note.id);
       await rebuilding;
 
       expect(searchIds(workspace, 'Minutes')).toEqual([]);
@@ -1792,11 +1802,11 @@ describe('Workspace — jobs', () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     const trashed = await createNote(workspace.scope, { title: 'Minutes' });
     const other = await createNote(workspace.scope, { title: 'Other' });
-    workspace.archive.archiveNote(trashed.id);
+    archiveNote(workspace.scope, trashed.id);
 
     const save = updateNoteContent(workspace.scope, other.id, 'saved');
     const closing = workspace.close();
-    workspace.archive.restoreNote(trashed.id);
+    restoreNote(workspace.scope, trashed.id);
     await Promise.all([save, closing]);
 
     const reopened = await Workspace.open(makeInfo(tmpDir), OPTIONS);

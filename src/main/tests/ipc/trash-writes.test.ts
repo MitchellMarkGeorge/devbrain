@@ -1,3 +1,4 @@
+import { archiveProject, archiveTask, restoreProject } from '@main/core/archive';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DevBrain, Workspace } from '@main/core';
 import { TaskStatus } from '@common/types';
@@ -42,7 +43,7 @@ const code = (result: { ok: boolean }) =>
 describe('projects.update', () => {
   it('refuses a project in the trash with already_archived, reporting no change', async () => {
     const project = workspace().projects.createProject({ title: 'Launch', color: '#ff0000' });
-    workspace().archive.archiveProject(project.id);
+    archiveProject(workspace().scope, project.id);
 
     const result = await mutate('projects.update', {
       id: project.id,
@@ -54,7 +55,7 @@ describe('projects.update', () => {
     expect(result.ok).toBe(false);
     expect(code(result)).toBe('already_archived');
     expect(result.changed).toEqual([]);
-    workspace().archive.restoreProject(project.id);
+    restoreProject(workspace().scope, project.id);
     expect(workspace().projects.getById(project.id)).toMatchObject({
       title: 'Launch',
       color: '#ff0000',
@@ -64,8 +65,8 @@ describe('projects.update', () => {
 
   it('updates the project again once it is restored', async () => {
     const project = workspace().projects.createProject({ title: 'Launch' });
-    workspace().archive.archiveProject(project.id);
-    workspace().archive.restoreProject(project.id);
+    archiveProject(workspace().scope, project.id);
+    restoreProject(workspace().scope, project.id);
 
     expect(await mutate('projects.update', { id: project.id, title: 'Renamed' })).toMatchObject({
       ok: true,
@@ -78,7 +79,7 @@ describe('projects.update', () => {
 describe('tasks.update', () => {
   it('refuses a task in the trash with already_archived, reporting no change', async () => {
     const task = createTask(workspace().scope, { title: 'Ship' });
-    workspace().archive.archiveTask(task.id);
+    archiveTask(workspace().scope, task.id);
 
     const result = await mutate('tasks.update', { id: task.id, title: 'Renamed', dueDate: DUE });
 
@@ -93,7 +94,7 @@ describe('tasks.update', () => {
 
   it('refuses the status and favourite routes the same way', async () => {
     const task = createTask(workspace().scope, { title: 'Ship' });
-    workspace().archive.archiveTask(task.id);
+    archiveTask(workspace().scope, task.id);
 
     const status = await mutate('tasks.updateStatus', {
       id: task.id,
@@ -111,7 +112,7 @@ describe('tasks.update', () => {
 
   it('still answers not_found for an unknown task', async () => {
     const task = createTask(workspace().scope, { title: 'Ship' });
-    workspace().archive.archiveTask(task.id);
+    archiveTask(workspace().scope, task.id);
     await mutate('tasks.delete', { id: task.id });
 
     expect(code(await mutate('tasks.update', { id: task.id, title: 'Renamed' }))).toBe('not_found');

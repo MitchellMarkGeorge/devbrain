@@ -179,7 +179,7 @@ describe('pagination index — tasks.listSubtasks', () => {
 });
 
 describe('pagination index — archive.listArchived', () => {
-  // mirrors the UNION ALL in ArchiveService.listArchived: each branch should use its own
+  // mirrors the UNION ALL in listArchived (core/archive): each branch should use its own
   // (archived_at, id) index. On the first page the branches are merged with no sort step; with
   // a cursor sqlite plans the keyset OR as a multi-index OR, so each branch sorts the archived
   // rows past the cursor (accepted: see the note on listArchived)
