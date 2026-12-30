@@ -87,7 +87,7 @@ and sends no change. Restoring the item makes it writable again.
   description, dates, colour) and `updateStatus`. Notes: `updateNote` (title, project, links) and
   `updateNoteContent`. Favourites: favoriting and unfavoriting any of the three; a favorite the item
   had is kept, and it shows again once restored.
-- **What it leaves alone.** `SyncWriter` writes the rows it mirrors whatever their state (it
+- **What it leaves alone.** Sync writes the rows it mirrors whatever their state (it
   archives a removed item and restores it when it comes back), and the archive's own archive,
   restore, delete and empty-trash paths are the way into and out of the trash. Neither calls it.
   Reads that already ask for an active item (`duplicateTask`, `taskToMarkdown`, `readContent`, …) keep

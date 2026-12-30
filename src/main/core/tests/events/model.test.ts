@@ -59,7 +59,7 @@ function hoursAfter(date: Date, hours: number): Date {
   return new Date(date.getTime() + hours * 60 * 60 * 1000);
 }
 
-// a calendar synced from a provider, as SyncWriter.applyCalendarList stores one
+// a calendar synced from a provider, as sync's applyCalendarList stores one
 function syncedCalendar(overrides: Partial<typeof calendars.$inferInsert> = {}): CalendarId {
   const integrationId = db
     .insert(integrations)

@@ -51,7 +51,7 @@ import { PageOptions } from '../../shared/pagination';
 import { toDateString } from '@common/dates';
 
 // The `external` field on read models and the `origin` filter. Nothing writes links yet
-// (SyncWriter does, later), so these tests insert link rows directly.
+// (a sync run does), so these tests insert link rows directly.
 
 const TOMORROW = new Date(Date.now() + 86_400_000);
 const TOMORROW_DAY = toDateString(TOMORROW);

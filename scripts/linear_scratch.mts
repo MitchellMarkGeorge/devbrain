@@ -1,6 +1,6 @@
 /**
  * Prints the normalised tasks and projects for a real Linear account, through the same task source
- * the sync engine uses, asked the question an initial sync asks. It checks the hand-written query shapes and fixtures against the live API
+ * a sync run uses, asked the question an initial sync asks. It checks the hand-written query shapes and fixtures against the live API
  * (feature 8's "done when").
  *
  * Usage:

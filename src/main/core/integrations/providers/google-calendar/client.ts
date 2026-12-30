@@ -32,7 +32,7 @@ import {
 } from './schema';
 
 // A small JSON-over-fetch client for the Calendar API. It maps transport and auth failures to the
-// shared error classes so the engine can react without knowing anything about Google, and a 410
+// shared error classes so a sync run can react without knowing anything about Google, and a 410
 // (Google no longer accepts a calendar's sync token or page token) to ChangeTokenExpiredError,
 // which EventSyncer handles by walking that calendar again.
 

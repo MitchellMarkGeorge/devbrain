@@ -50,7 +50,7 @@ import { toDateString } from '@common/dates';
 import { createNote } from '../../notes';
 
 // Read-only guards on synced rows, and local tasks in mirrored projects. Nothing writes links yet
-// (SyncWriter does, later), so these tests insert link rows directly.
+// (a sync run does), so these tests insert link rows directly.
 
 const TOMORROW = new Date(Date.now() + 86_400_000);
 const TOMORROW_DAY = toDateString(TOMORROW);
@@ -103,7 +103,7 @@ function setState(id: LinkedId, state: LinkState) {
     .run();
 }
 
-// a child row the way SyncWriter will write one: straight into the table, at any depth
+// a child row the way sync writes one: straight into the table, at any depth
 function insertChild(parentTaskId: TaskId, title: string): TaskId {
   return db
     .insert(tasksTable)

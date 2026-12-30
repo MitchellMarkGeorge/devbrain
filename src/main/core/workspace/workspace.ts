@@ -6,11 +6,7 @@ import { indexMentions, isMentionsBuilt, rebuildMentions } from '../mentions';
 import { isSearchBuilt, rebuildSearch } from '../search';
 import { createIntegrationAccess } from '../integrations';
 import { DetachService } from '../integrations/detach';
-import { SyncEngine } from '../sync/engine';
-import { SyncScheduler } from '../sync/scheduler';
-import { SyncStateManager } from '../sync/sync-state';
-import { SyncWriter } from '../sync/writer';
-import { TaskReconciler } from '../sync/task-reconciler';
+import { SyncScheduler } from '../sync';
 import type { WorkspaceInfo } from '@common/types';
 import type { WorkspaceOptions } from './types';
 import path from 'node:path';
@@ -41,12 +37,12 @@ function isNotADatabase(error: unknown): boolean {
 export class Workspace {
   private readonly closing = new AbortController();
   private closePromise: Promise<void> | null = null;
-  // What the areas written as functions work with (all but detach and sync):
+  // What the areas written as functions work with, and what detach and the scheduler are built on:
   // `listCalendars(scope.db)`, `setCalendarVisible(scope, …)`. Their changes come on `scope.changes`.
   readonly scope: WorkspaceScope;
   // detachTask and reattachTask for external tasks, and onChange
   readonly detach: DetachService;
-  // syncNow, getStatus and onProgress for the app; trigger for focus and resume. Started by
+  // syncNow, getStatus and onRunStarted for the app; trigger for focus and resume. Started by
   // WorkspaceService.open, stopped by close()
   readonly sync: SyncScheduler;
   // Fetches older history of synced calendars, for a calendar read that reaches before what sync
@@ -59,37 +55,25 @@ export class Workspace {
     readonly info: WorkspaceInfo,
     options: WorkspaceOptions,
   ) {
-    const scopeLogger = options.logger ?? consoleLogger;
+    const logger = options.logger ?? consoleLogger;
     this.scope = {
       app: options.app,
       info,
       db,
       notesPath: path.join(info.path, 'notes'),
-      changes: new ChangeListeners<Change>('Workspace', { logger: scopeLogger }),
-      jobs: new Jobs(scopeLogger),
-      logger: scopeLogger,
+      changes: new ChangeListeners<Change>('Workspace', { logger }),
+      jobs: new Jobs(logger),
+      logger,
       now: () => new Date(),
       integrations: createIntegrationAccess(options),
     };
     const ws = this.scope;
-    const { logger } = options;
-    const syncState = new SyncStateManager(db, { logger });
-    const writer = new SyncWriter(db);
-    const eventFetcher = new EventFetcher({
-      db,
-      ws,
-      writer,
-      signal: this.closing.signal,
-      logger,
-    });
+    const eventFetcher = new EventFetcher({ ws, signal: this.closing.signal });
     this.fetchHistory = (from, calendarIds) => eventFetcher.fetchHistory(from, calendarIds);
-    const engine = new SyncEngine(db, { ws, syncState, writer, logger });
-    // a reattach writes through SyncWriter, which indexes it, and a detach changes no indexed field;
-    // edits to a detached task go through the task commands like any other
-    this.detach = new DetachService(db, new TaskReconciler({ db, ws, writer, logger }), {
-      logger,
-    });
-    this.sync = new SyncScheduler({ engine, ws, syncState, logger });
+    // a reattach writes through sync's applyReattach, which indexes it, and a detach changes no
+    // indexed field; edits to a detached task go through the task commands like any other
+    this.detach = new DetachService(ws);
+    this.sync = new SyncScheduler({ ws });
     // detaching makes a task the user's own, so its description can mention; reattaching makes it
     // Linear's again, so it mentions nothing. Either way it is indexed as it now is
     this.detach.onChange((change) => {

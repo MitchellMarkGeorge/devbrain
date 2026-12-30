@@ -1,11 +1,18 @@
-import type { EventId, ExternalLinkId, ExternalSourceId, ProjectId, TaskId } from '@common/ids';
+import type {
+  EventId,
+  ExternalLinkId,
+  ExternalSourceId,
+  IntegrationId,
+  ProjectId,
+  TaskId,
+} from '@common/ids';
 import type { LinkState, Provider, SyncEntityType } from '@common/types';
 import type { ExternalEvent, ExternalProject, ExternalTask } from '../integrations/types';
 import type { EventCursor } from './event-cursor';
 import type { TaskCursor } from './task-cursor';
 
 /**
- * An external link as SyncWriter reads and writes it: every column, as it finds a link to update or
+ * An external link as sync's writes (write/) read and write it: every column, as it finds a link to update or
  * builds a new one. It maps a local task, project or event (exactly one id is set) to the provider
  * item it mirrors.
  */
@@ -30,7 +37,7 @@ export interface StoredLink {
   settledAt: Date | null;
 }
 
-// a source's cursor, as its syncer stores it on external_sources; opaque to the engine
+// a source's cursor, as its syncer stores it on external_sources; opaque to the run
 export type SyncCursor = TaskCursor | EventCursor;
 
 // what every page of a run has, whatever its type
@@ -77,10 +84,10 @@ export interface FullPass {
   last: boolean;
 }
 
-// what SyncWriter.applyTaskPage takes: the items of a pulled page, or of resolved tasks
+// what applyTaskPage takes: the items of a pulled page, or of resolved tasks
 export type TaskPageItems = Pick<TaskSyncPage, 'projects' | 'tasks' | 'removedIds'>;
 
-// what SyncWriter.applyReconcile takes: what a reconcile pass resolved, empty when it resolved
+// what applyReconcile takes: what a reconcile pass resolved, empty when it resolved
 // nothing
 export interface ReconcileItems {
   // a task with assignedToViewer false has been reassigned and should be removed
@@ -93,7 +100,7 @@ export interface ReconcileItems {
   goneProjects: string[];
 }
 
-// What a reconcile pass looks up, from TaskReconciler's planReconcile. It compares the provider's
+// What a reconcile pass looks up, from planReconcile (reconcile.ts). It compares the provider's
 // snapshot of open items assigned to the user with the source's links. Every entry is an external
 // id (`external_links.externalId`, the provider's own id), not a DevBrain id or a display key.
 export interface ReconcilePlan {
@@ -109,13 +116,13 @@ export interface ReconcilePlan {
   projectIds: string[];
 }
 
-// what SyncWriter.applyEventPage takes: the items of a pulled page, and the full pass it is part of
+// what applyEventPage takes: the items of a pulled page, and the full pass it is part of
 export type EventPageItems = Pick<
   EventSyncPage,
   'events' | 'cancelledIds' | 'skippedIds' | 'fullPass'
 >;
 
-// what one writer call did; the engine passes it to its progress callback
+// what one write did; a run sends it with the page's `progress`
 export interface SyncSummary {
   // new entities, each with a new link
   inserted: number;
@@ -136,19 +143,37 @@ export enum SyncMode {
   RECONCILE = 'reconcile',
 }
 
-// sent after each committed page, so the renderer can refetch what changed
+// a page a run committed, sent as the `progress` change
 export interface SyncProgress {
   sourceId: ExternalSourceId;
   phase: SyncMode;
   // pages committed so far in this run, this one included
   pages: number;
-  // this page's writer summary
+  // what this page wrote
   summary: SyncSummary;
   // inserted, updated and removed so far in this run
   itemsApplied: number;
 }
 
-export type SyncProgressListener = (progress: SyncProgress) => void;
+// A sync run ended and recorded its outcome on its source. A delta, like IntegrationChange: ids,
+// whether the run succeeded, and the times it set. The error text is not on it, as it can quote a
+// provider's response; getIntegration (core/integrations) or sync.status has it.
+export interface SyncStatusChange {
+  type: 'status_changed';
+  integrationId: IntegrationId;
+  sourceId: ExternalSourceId;
+  ok: boolean;
+  // the source's last successful run, this one when ok
+  lastSyncedAt: Date | null;
+  // when a rate-limited provider can be asked again; null unless this run was rate limited
+  retryAt: Date | null;
+}
+
+/**
+ * What sync's runs report on the workspace's changes: each page once it has committed, so the
+ * renderer can refetch what it wrote, and how the run ended once its source says so.
+ */
+export type SyncChange = ({ type: 'progress' } & SyncProgress) | SyncStatusChange;
 
 // why a run did nothing
 export enum SyncSkipReason {
@@ -192,7 +217,7 @@ export interface SyncRunResult {
   retryAt?: Date;
 }
 
-// why TaskReconciler.reattachTasks wrote nothing, beyond the reasons a run is skipped for
+// why reattachTasks wrote nothing, beyond the reasons a run is skipped for
 export enum ReattachRefusal {
   // the issue no longer resolves, or resolves to a trashed (deleted) one
   GONE = 'gone',
@@ -207,7 +232,7 @@ export enum ReattachRefusal {
   CHANGED = 'changed',
 }
 
-// what SyncWriter.reattachTasks did
+// what applyReattach did
 export interface ReattachSummary extends SyncSummary {
   // tasks whose links went back to synced and were refreshed
   reattached: TaskId[];
@@ -215,7 +240,7 @@ export interface ReattachSummary extends SyncSummary {
   promoted: TaskId[];
 }
 
-// what TaskReconciler.reattachTasks did; nothing is written unless ok
+// what reattachTasks did; nothing is written unless ok
 export type ReattachResult =
   | { ok: true; summary: ReattachSummary }
   | { ok: false; reason: SyncSkipReason | ReattachRefusal };

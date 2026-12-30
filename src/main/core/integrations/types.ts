@@ -21,7 +21,7 @@ import {
 } from './schema';
 import type { DisconnectedItems } from './disconnect';
 
-// Normalised items: what a provider adapter returns. Adapters map into these; SyncWriter only
+// Normalised items: what a provider adapter returns. Adapters map into these; sync's writes only
 // ever sees these.
 
 export interface ExternalTask {
@@ -72,7 +72,7 @@ export interface ExternalEvent {
   url: string;
   title: string;
   description: string | null; // Markdown, converted from HTML
-  // instants; for an all-day event, its dates' local midnights, which SyncWriter does not store
+  // instants; for an all-day event, its dates' local midnights, which sync does not store
   startAt: Date;
   endAt: Date;
   allDay: boolean;

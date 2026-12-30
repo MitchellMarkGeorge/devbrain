@@ -30,7 +30,7 @@ import {
 } from '../../favorites';
 import { createProject, deleteProject } from '../../projects';
 import { listRecents, recordView } from '../../recents';
-import { SyncWriter } from '../../sync/writer';
+import { applyTaskPage } from '../../sync/write/apply';
 import { TaskPageItems } from '../../sync/types';
 import type { Change, WorkspaceScope } from '../../scope';
 import { createSubtask, createTask, deleteTask, getTask } from '../../tasks';
@@ -67,7 +67,6 @@ const V2 = new Date('2026-10-02T12:00:00Z');
 let db: BetterSQLite3Database;
 let workspacePath: string;
 let scope: ReturnType<typeof testScope>;
-let writer: SyncWriter;
 let sourceId: ExternalSourceId;
 let itemCount = 0;
 
@@ -76,7 +75,6 @@ beforeEach(async () => {
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-delete-'));
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
   scope = testScope(db, { notesPath: path.join(workspacePath, 'notes') });
-  writer = new SyncWriter(db);
   const integrationId = db
     .insert(integrations)
     .values({
@@ -347,7 +345,7 @@ describe('deleteTask — synced tasks', () => {
   it('refuses a synced task, which is never in the trash, changing nothing', () => {
     const parent = issue();
     const child = issue({ parentExternalId: parent.externalId });
-    writer.applyTaskPage(sourceId, page({ tasks: [parent, child] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [parent, child] }));
     const taskId = linkOf(parent.externalId)!.taskId!;
 
     expect(() => deleteTask(scope, taskId)).toThrow(NotArchivedError);
@@ -360,9 +358,9 @@ describe('deleteTask — synced tasks', () => {
   it('deletes a removed task whose sub-issue stayed, which sync made top-level', () => {
     const parent = issue();
     const child = issue({ parentExternalId: parent.externalId });
-    writer.applyTaskPage(sourceId, page({ tasks: [parent, child] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [parent, child] }));
     // sync archives the parent alone, and its sub-issue that stays leaves it
-    writer.applyTaskPage(sourceId, page({ removedIds: [parent.externalId] }));
+    applyTaskPage(scope, sourceId, page({ removedIds: [parent.externalId] }));
     const taskId = linkOf(parent.externalId)!.taskId!;
     const childId = linkOf(child.externalId)!.taskId!;
     expect(taskRow(childId)).toMatchObject({ parentTaskId: null, archivedAt: null });
@@ -374,8 +372,8 @@ describe('deleteTask — synced tasks', () => {
   it('refuses a removed task while a synced task is still live under it', () => {
     const parent = issue();
     const child = issue({ parentExternalId: parent.externalId });
-    writer.applyTaskPage(sourceId, page({ tasks: [parent, child] }));
-    writer.applyTaskPage(sourceId, page({ removedIds: [parent.externalId] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [parent, child] }));
+    applyTaskPage(scope, sourceId, page({ removedIds: [parent.externalId] }));
     const taskId = linkOf(parent.externalId)!.taskId!;
     const childId = linkOf(child.externalId)!.taskId!;
     // sync no longer leaves one there; the guard holds for one that is, however it got there
@@ -388,7 +386,7 @@ describe('deleteTask — synced tasks', () => {
   it('deletes a detached task and its detached subtree, with their links', () => {
     const parent = issue();
     const child = issue({ parentExternalId: parent.externalId });
-    writer.applyTaskPage(sourceId, page({ tasks: [parent, child] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [parent, child] }));
     // what DetachService.detachTask does to the subtree
     setLinkState(parent.externalId, LinkState.DETACHED);
     setLinkState(child.externalId, LinkState.DETACHED);
@@ -403,14 +401,14 @@ describe('deleteTask — synced tasks', () => {
 
   it("only deletes the user's copy: if Linear sends the issue again, it syncs back as a new task", () => {
     const item = issue();
-    writer.applyTaskPage(sourceId, page({ tasks: [item] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [item] }));
     setLinkState(item.externalId, LinkState.DETACHED);
     const taskId = linkOf(item.externalId)!.taskId!;
     archiveTask(scope, taskId);
     deleteTask(scope, taskId);
 
     // still assigned, and changed in Linear since
-    const summary = writer.applyTaskPage(sourceId, page({ tasks: [{ ...item, updatedAt: V2 }] }));
+    const summary = applyTaskPage(scope, sourceId, page({ tasks: [{ ...item, updatedAt: V2 }] }));
 
     expect(summary.inserted).toBe(1);
     const link = linkOf(item.externalId)!;
@@ -421,8 +419,8 @@ describe('deleteTask — synced tasks', () => {
 
   it('deletes a removed task (archived by sync); it comes back new if assigned again', async () => {
     const item = issue();
-    writer.applyTaskPage(sourceId, page({ tasks: [item] }));
-    writer.applyTaskPage(sourceId, page({ removedIds: [item.externalId] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [item] }));
+    applyTaskPage(scope, sourceId, page({ removedIds: [item.externalId] }));
     const taskId = linkOf(item.externalId)!.taskId!;
     expect(taskRow(taskId)?.archivedAt).not.toBeNull();
     const taskNote = await createNote(scope, { title: 'Kept', linkedTaskId: taskId });
@@ -432,14 +430,14 @@ describe('deleteTask — synced tasks', () => {
       unlinkedNoteIds: [taskNote.id],
     });
 
-    writer.applyTaskPage(sourceId, page({ tasks: [{ ...item, updatedAt: V2 }] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [{ ...item, updatedAt: V2 }] }));
     expect(linkOf(item.externalId)).toMatchObject({ state: LinkState.SYNCED });
     expect(linkOf(item.externalId)!.taskId).not.toBe(taskId);
   });
 
   it('deletes a local subtask of a detached task, leaving the detached task alone', () => {
     const item = issue();
-    writer.applyTaskPage(sourceId, page({ tasks: [item] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [item] }));
     setLinkState(item.externalId, LinkState.DETACHED);
     const taskId = linkOf(item.externalId)!.taskId!;
     const local = createSubtask(scope, taskId, { title: 'Mine', dueDate: TOMORROW });
@@ -508,7 +506,8 @@ describe('deleteProject', () => {
 
   it('refuses a synced project, which is never in the trash', () => {
     const proj = project();
-    writer.applyTaskPage(
+    applyTaskPage(
+      scope,
       sourceId,
       page({ projects: [proj], tasks: [issue({ projectExternalId: proj.externalId })] }),
     );
@@ -522,11 +521,11 @@ describe('deleteProject', () => {
   it('deletes a detached project; it comes back as a new one only when Linear brings it back', () => {
     const proj = project();
     const item = issue({ projectExternalId: proj.externalId });
-    writer.applyTaskPage(sourceId, page({ projects: [proj], tasks: [item] }));
+    applyTaskPage(scope, sourceId, page({ projects: [proj], tasks: [item] }));
     const projectId = linkOf(proj.externalId)!.projectId!;
     // what sync does to a project left holding only the user's tasks
     setLinkState(proj.externalId, LinkState.DETACHED);
-    writer.applyTaskPage(sourceId, page({ removedIds: [item.externalId] }));
+    applyTaskPage(scope, sourceId, page({ removedIds: [item.externalId] }));
     const local = createTask(scope, { title: 'Mine', dueDate: TOMORROW, projectId });
     archiveProject(scope, projectId);
 
@@ -535,7 +534,8 @@ describe('deleteProject', () => {
     );
     expect(linkOf(proj.externalId)).toBeUndefined();
 
-    writer.applyTaskPage(
+    applyTaskPage(
+      scope,
       sourceId,
       page({ projects: [{ ...proj, updatedAt: V2 }], tasks: [{ ...item, updatedAt: V2 }] }),
     );
@@ -798,8 +798,8 @@ describe('emptyTrash', () => {
   it('keeps an archived task with a live synced task below it', async () => {
     const parent = issue();
     const child = issue({ parentExternalId: parent.externalId });
-    writer.applyTaskPage(sourceId, page({ tasks: [parent, child] }));
-    writer.applyTaskPage(sourceId, page({ removedIds: [parent.externalId] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [parent, child] }));
+    applyTaskPage(scope, sourceId, page({ removedIds: [parent.externalId] }));
     const taskId = linkOf(parent.externalId)!.taskId!;
     const childId = linkOf(child.externalId)!.taskId!;
     // sync makes the sub-issue that stays top-level; the guard holds for one left under it anyway

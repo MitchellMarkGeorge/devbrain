@@ -7,7 +7,7 @@ import { InvalidInputError, NotFoundError } from '../shared/errors';
 import { getCalendar } from './queries';
 
 // What the user changes on a calendar. These write the calendars table only: synced calendars'
-// rows come from their provider through the sync engine (SyncWriter.applyCalendarList); here the
+// rows come from their provider through a sync run (applyCalendarList); here the
 // user shows or hides any calendar and chooses which synced ones sync.
 
 // what a calendar command works with

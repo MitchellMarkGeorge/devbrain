@@ -16,7 +16,12 @@ import { eventExceptions, events as eventsTable } from '@main/db/schema/events';
 import { createDb, testScope, noHistory } from '../utils';
 import type { OriginalStart } from '@common/types';
 import { instanceOf, resolve } from '../../events/refs';
-import { SyncWriter } from '../../sync/writer';
+import {
+  applyCalendarList,
+  applyEventPage,
+  removeCalendarEvents,
+  removeDeselectedCalendars,
+} from '../../sync/write/apply';
 import { EventPageItems } from '../../sync/types';
 import { rebuildSearch, search } from '../../search';
 import {
@@ -67,7 +72,6 @@ const WEEKLY = 'RRULE:FREQ=WEEKLY;BYDAY=MO';
 const RANGE: [Date, Date] = [new Date('2026-01-01T00:00:00Z'), new Date('2027-01-01T00:00:00Z')];
 
 let db: BetterSQLite3Database;
-let writer: SyncWriter;
 let scope: ReturnType<typeof testScope>;
 let workspacePath: string;
 let sourceId: ExternalSourceId;
@@ -201,7 +205,6 @@ async function visibleTitles(): Promise<string[]> {
 beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-event-writer-'));
-  writer = new SyncWriter(db);
   scope = testScope(db, { notesPath: path.join(workspacePath, 'notes') });
   const integrationId = db
     .insert(integrations)
@@ -231,7 +234,7 @@ afterEach(async () => {
   await fs.rm(workspacePath, { recursive: true, force: true });
 });
 
-describe('SyncWriter events — insert and update', () => {
+describe('Sync writes, events — insert and update', () => {
   it('inserts an event into its calendar, with every column, its link and its search entry', () => {
     const item = event({
       title: 'Design review',
@@ -244,7 +247,7 @@ describe('SyncWriter events — insert and update', () => {
       kind: EventKind.FOCUS_TIME,
     });
 
-    const summary = writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
+    const summary = applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [item] }));
 
     expect(summary).toEqual({
       inserted: 1,
@@ -287,7 +290,7 @@ describe('SyncWriter events — insert and update', () => {
 
   it("leaves the calendar's row alone: the run's listing keeps it current", () => {
     const before = calendarRow(CALENDAR.id);
-    writer.applyEventPage(sourceId, calendarId, page({ events: [event()] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [event()] }));
     expect(calendarRow(CALENDAR.id)).toEqual(before);
   });
 
@@ -299,7 +302,7 @@ describe('SyncWriter events — insert and update', () => {
       startAt: new Date(2026, 9, 14),
       endAt: new Date(2026, 9, 15),
     });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [item] }));
     expect(eventRow(item.externalId)).toMatchObject({
       allDay: true,
       startDate: '2026-10-14',
@@ -315,7 +318,7 @@ describe('SyncWriter events — insert and update', () => {
       startAt: new Date(2026, 9, 14),
       endAt: new Date(2026, 9, 15),
     });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [item] }));
     expect(eventRow(item.externalId)).toMatchObject({
       startDate: '2026-10-14',
       endDate: '2026-10-15',
@@ -324,12 +327,13 @@ describe('SyncWriter events — insert and update', () => {
 
   it('only touches an unchanged event', () => {
     const item = event();
-    writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [item] }));
     const before = eventRow(item.externalId);
 
-    const summary = writer.applyEventPage(
+    const summary = applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [{ ...item, title: 'Stale' }] }),
     );
 
@@ -339,12 +343,13 @@ describe('SyncWriter events — insert and update', () => {
 
   it('writes a changed answer to the invitation even when updatedAt did not move', () => {
     const item = event({ response: EventResponse.ACCEPTED });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [item] }));
 
     // Google's `updated` may leave out an attendee's answer (to confirm against the live API)
-    const summary = writer.applyEventPage(
+    const summary = applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [{ ...item, response: EventResponse.DECLINED }] }),
     );
 
@@ -354,11 +359,12 @@ describe('SyncWriter events — insert and update', () => {
 
   it('updates a changed event and re-indexes it', () => {
     const item = event({ title: 'Planning' });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [item] }));
 
-    const summary = writer.applyEventPage(
+    const summary = applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({
         events: [{ ...item, title: 'Retro', response: EventResponse.ACCEPTED, updatedAt: V2 }],
       }),
@@ -376,12 +382,13 @@ describe('SyncWriter events — insert and update', () => {
 
   it('leaves the fields DevBrain owns alone: a note linked to the event stays linked', async () => {
     const item = event();
-    writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [item] }));
     const note = await createNote(scope, { linkedEventId: eventIdOf(item.externalId) });
 
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [{ ...item, title: 'New', updatedAt: V2 }] }),
     );
 
@@ -390,14 +397,15 @@ describe('SyncWriter events — insert and update', () => {
 
   it("keeps a one-off's original start, and its links, when the provider moves it", async () => {
     const item = event();
-    writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [item] }));
     const eventId = eventIdOf(item.externalId);
     const note = await createNote(scope, { linkedEventId: eventId });
     const later = new Date(item.startAt.getTime() + 24 * 60 * 60_000);
 
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [{ ...item, startAt: later, endAt: later, updatedAt: V2 }] }),
     );
 
@@ -413,14 +421,15 @@ describe('SyncWriter events — insert and update', () => {
       startAt: SERIES_START,
       endAt: new Date(SERIES_START.getTime() + 30 * 60_000),
     });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [item] }));
     const eventId = eventIdOf(item.externalId);
     const note = await createNote(scope, { linkedEventId: eventId });
     const task = createTask(scope, { title: 'Follow up', linkedEventId: eventId });
 
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [{ ...item, recurrenceRule: WEEKLY, updatedAt: V2 }] }),
     );
 
@@ -439,13 +448,14 @@ describe('SyncWriter events — insert and update', () => {
       startAt: new Date(SERIES_START.getTime() - 60 * 60_000),
       endAt: SERIES_START,
     });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [item] }));
     const eventId = eventIdOf(item.externalId);
     const note = await createNote(scope, { linkedEventId: eventId });
 
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({
         events: [
           {
@@ -464,16 +474,16 @@ describe('SyncWriter events — insert and update', () => {
 
   it('fails on an unknown source and writes nothing', () => {
     expect(() =>
-      writer.applyEventPage(generateId('externalSource'), calendarId, page({ events: [event()] })),
+      applyEventPage(scope, generateId('externalSource'), CALENDAR.id, page({ events: [event()] })),
     ).toThrow(NotFoundError);
     expect(count(eventsTable)).toBe(0);
   });
 });
 
-describe('SyncWriter events — read-only', () => {
+describe('Sync writes, events — read-only', () => {
   it('lets the service neither update nor delete a synced event', async () => {
     const item = event();
-    writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [item] }));
     const id = eventIdOf(item.externalId);
 
     expect(() => updateEvent(scope, id, { title: 'Mine now' })).toThrow(ExternalReadOnlyError);
@@ -481,20 +491,21 @@ describe('SyncWriter events — read-only', () => {
   });
 });
 
-describe('SyncWriter events — recurring series', () => {
+describe('Sync writes, events — recurring series', () => {
   it('stores a series rule exactly as the provider sent it', () => {
     const series = seriesItem({ recurrenceRule: `${WEEKLY}\nRDATE:20261231T140000Z` });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [series] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [series] }));
     expect(eventRow(series.externalId).recurrenceRule).toBe(`${WEEKLY}\nRDATE:20261231T140000Z`);
   });
 
   it('records a cancelled occurrence against its series, leaving the rule alone', async () => {
     const series = seriesItem();
-    writer.applyEventPage(sourceId, calendarId, page({ events: [series] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [series] }));
 
-    const summary = writer.applyEventPage(
+    const summary = applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [occurrenceOf(series, OCCURRENCE_3, { cancelled: true })] }),
     );
 
@@ -512,8 +523,8 @@ describe('SyncWriter events — recurring series', () => {
       endAt: new Date('2026-10-13T14:30:00Z'),
     });
 
-    writer.applyEventPage(sourceId, calendarId, page({ events: [series] }));
-    writer.applyEventPage(sourceId, calendarId, page({ events: [moved] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [series] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [moved] }));
 
     expect(eventRow(moved.externalId)).toMatchObject({
       title: 'Weekly sync (moved)',
@@ -532,15 +543,16 @@ describe('SyncWriter events — recurring series', () => {
   it('parks what arrives before its series, and hands it over when the series arrives', async () => {
     const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2);
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [occurrenceOf(series, OCCURRENCE_3, { cancelled: true }), moved] }),
     );
     expect(count(externalEventExceptions)).toBe(1);
     expect(eventRow(moved.externalId).seriesId).toBeNull();
 
-    writer.applyEventPage(sourceId, calendarId, page({ events: [series] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [series] }));
 
     expect(count(externalEventExceptions)).toBe(0);
     expect(eventRow(moved.externalId).seriesId).toBe(eventIdOf(series.externalId));
@@ -550,18 +562,19 @@ describe('SyncWriter events — recurring series', () => {
   it('puts an occurrence listed before its series in the same page into it', () => {
     const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2);
-    writer.applyEventPage(sourceId, calendarId, page({ events: [moved, series] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [moved, series] }));
     expect(eventRow(moved.externalId).seriesId).toBe(eventIdOf(series.externalId));
   });
 
   it('a changed occurrence moves into a series that is new in the same page', () => {
     const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2);
-    writer.applyEventPage(sourceId, calendarId, page({ events: [moved] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [moved] }));
 
-    const summary = writer.applyEventPage(
+    const summary = applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [{ ...moved, title: 'Moved again', updatedAt: V2 }, series] }),
     );
 
@@ -582,10 +595,10 @@ describe('SyncWriter events — recurring series', () => {
       occurrenceOf(second, OCCURRENCE_2, { cancelled: true }),
       occurrenceOf(second, OCCURRENCE_3),
     ];
-    writer.applyEventPage(sourceId, calendarId, page({ events: waiting }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: waiting }));
     expect(count(externalEventExceptions)).toBe(2);
 
-    writer.applyEventPage(sourceId, calendarId, page({ events: [first, second] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [first, second] }));
 
     expect(count(externalEventExceptions)).toBe(0);
     expect(eventRow(waiting[0].externalId).seriesId).toBe(eventIdOf(first.externalId));
@@ -596,15 +609,17 @@ describe('SyncWriter events — recurring series', () => {
 
   it('keeps what a series no longer has when its rule changes', async () => {
     const series = seriesItem();
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [series, occurrenceOf(series, OCCURRENCE_3, { cancelled: true })] }),
     );
 
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [{ ...series, recurrenceRule: `${WEEKLY};COUNT=10`, updatedAt: V2 }] }),
     );
 
@@ -619,9 +634,9 @@ describe('SyncWriter events — recurring series', () => {
       occurrenceOf(series, OCCURRENCE_2),
       occurrenceOf(series, OCCURRENCE_3, { cancelled: true }),
     ];
-    writer.applyEventPage(sourceId, calendarId, page({ events: items }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: items }));
 
-    const summary = writer.applyEventPage(sourceId, calendarId, page({ events: items }));
+    const summary = applyEventPage(scope, sourceId, CALENDAR.id, page({ events: items }));
 
     expect(summary).toEqual({ inserted: 0, updated: 0, removed: 0, changed: [] });
     expect(count(eventExceptions)).toBe(1);
@@ -631,9 +646,9 @@ describe('SyncWriter events — recurring series', () => {
   it('removes a moved occurrence that is then cancelled, keeping it out of the series', async () => {
     const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2);
-    writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [series, moved] }));
 
-    writer.applyEventPage(sourceId, calendarId, page({ events: [{ ...moved, cancelled: true }] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [{ ...moved, cancelled: true }] }));
 
     expect(linkOf(moved.externalId)).toBeUndefined();
     expect(await exdatesOf(series.externalId)).toEqual([OCCURRENCE_2]);
@@ -641,9 +656,10 @@ describe('SyncWriter events — recurring series', () => {
 
   it('removes a cancelled series with its overrides and what it recorded', () => {
     const series = seriesItem();
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({
         events: [
           series,
@@ -653,9 +669,10 @@ describe('SyncWriter events — recurring series', () => {
       }),
     );
 
-    const summary = writer.applyEventPage(
+    const summary = applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ cancelledIds: [series.externalId] }),
     );
 
@@ -666,12 +683,13 @@ describe('SyncWriter events — recurring series', () => {
 
   it('forgets what was parked for a series that is cancelled before it arrives', () => {
     const series = seriesItem();
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [occurrenceOf(series, OCCURRENCE_3, { cancelled: true })] }),
     );
-    writer.applyEventPage(sourceId, calendarId, page({ cancelledIds: [series.externalId] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ cancelledIds: [series.externalId] }));
     expect(count(externalEventExceptions)).toBe(0);
   });
 
@@ -679,7 +697,7 @@ describe('SyncWriter events — recurring series', () => {
     const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2);
     const other = occurrenceOf(series, OCCURRENCE_3);
-    writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved, other] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [series, moved, other] }));
     // linked from the occurrence's row, so stored as its series and original start
     const note = await createNote(scope, { linkedEventId: eventIdOf(moved.externalId) });
     expect(getNote(scope.db, note.id)).toMatchObject({
@@ -687,7 +705,7 @@ describe('SyncWriter events — recurring series', () => {
       linkedEventOriginalStart: OCCURRENCE_2,
     });
 
-    writer.applyEventPage(sourceId, calendarId, page({ cancelledIds: [series.externalId] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ cancelledIds: [series.externalId] }));
 
     // the series is what the note names, and the row is its occurrence: both kept, as removed
     expect(linkOf(series.externalId)!.state).toBe(LinkState.REMOVED);
@@ -698,11 +716,11 @@ describe('SyncWriter events — recurring series', () => {
 
 // docs/calendar/occurrence-links.md, "Keeping refs on their occurrence": sync moves a link with its
 // occurrence, and never drops one
-describe('SyncWriter events — keeping links on their occurrence', () => {
+describe('Sync writes, events — keeping links on their occurrence', () => {
   it('moves the links to a row that arrived before its series onto the series, at the same start', async () => {
     const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2);
-    writer.applyEventPage(sourceId, calendarId, page({ events: [moved] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [moved] }));
     // a one-off until its series arrives, so linked by itself
     const rowId = eventIdOf(moved.externalId);
     const note = await createNote(scope, { linkedEventId: rowId });
@@ -712,7 +730,7 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
       linkedEventOriginalStart: OCCURRENCE_2,
     });
 
-    const summary = writer.applyEventPage(sourceId, calendarId, page({ events: [series] }));
+    const summary = applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [series] }));
 
     const seriesId = eventIdOf(series.externalId);
     for (const link of [getNote(scope.db, note.id), getTask(db, task.id)]) {
@@ -728,7 +746,7 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
   it('keeps the links to an occurrence the provider cancels', async () => {
     const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2);
-    writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [series, moved] }));
     const seriesId = eventIdOf(series.externalId);
     const onRow = await createNote(scope, { linkedEventId: eventIdOf(moved.externalId) });
     const expanded = createTask(scope, {
@@ -737,9 +755,10 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
       linkedEventOriginalStart: OCCURRENCE_3,
     });
 
-    const summary = writer.applyEventPage(
+    const summary = applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({
         events: [
           occurrenceOf(series, OCCURRENCE_2, { cancelled: true }),
@@ -766,7 +785,7 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
     const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2);
     const cancelled = occurrenceOf(series, OCCURRENCE_3, { cancelled: true });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved, cancelled] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [series, moved, cancelled] }));
     const seriesId = eventIdOf(series.externalId);
     const first = await createNote(scope, {
       linkedEventId: seriesId,
@@ -783,9 +802,10 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
     });
 
     // Google discards every exception: the override comes back as a cancelled id
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({
         events: [{ ...series, recurrenceRule: null, updatedAt: V2 }],
         cancelledIds: [moved.externalId, cancelled.externalId],
@@ -818,7 +838,7 @@ describe('SyncWriter events — keeping links on their occurrence', () => {
   });
 });
 
-describe('SyncWriter events — a series whose time changes in Google', () => {
+describe('Sync writes, events — a series whose time changes in Google', () => {
   // Google discards every exception of a series whose time changes, and sends each back cancelled
   // under its old id with neither its series nor its original start, which the mapper passes on as
   // a cancelled id (checked against the live API; the recorded run is in event-engine.test.ts)
@@ -829,7 +849,7 @@ describe('SyncWriter events — a series whose time changes in Google', () => {
     const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2);
     const cancelled = occurrenceOf(series, OCCURRENCE_3, { cancelled: true });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved, cancelled] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [series, moved, cancelled] }));
     return { series, moved, cancelled, seriesId: eventIdOf(series.externalId) };
   }
 
@@ -851,9 +871,10 @@ describe('SyncWriter events — a series whose time changes in Google', () => {
       linkedEventOriginalStart: OCCURRENCE_4,
     });
 
-    const summary = writer.applyEventPage(
+    const summary = applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({
         events: [movedSeries(series)],
         cancelledIds: [moved.externalId, cancelled.externalId],
@@ -887,11 +908,11 @@ describe('SyncWriter events — a series whose time changes in Google', () => {
     const note = await createNote(scope, { linkedEventId: eventIdOf(moved.externalId) });
 
     // a cancelled id for an override: Google discarded it, so it goes though a note links to it
-    writer.applyEventPage(sourceId, calendarId, page({ cancelledIds: [moved.externalId] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ cancelledIds: [moved.externalId] }));
     expect(linkOf(moved.externalId)).toBeUndefined();
     expect(getNote(scope.db, note.id).linkedEventOriginalStart).toEqual(OCCURRENCE_2);
 
-    writer.applyEventPage(sourceId, calendarId, page({ events: [movedSeries(series)] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [movedSeries(series)] }));
 
     expect(getNote(scope.db, note.id).linkedEventOriginalStart).toEqual(later(OCCURRENCE_2));
     expect(count(eventsTable)).toBe(1);
@@ -906,9 +927,10 @@ describe('SyncWriter events — a series whose time changes in Google', () => {
       linkedEventOriginalStart: OCCURRENCE_4,
     });
 
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({
         events: [{ ...series, title: 'Weekly 1:1', endAt: later(series.endAt), updatedAt: V2 }],
       }),
@@ -920,7 +942,7 @@ describe('SyncWriter events — a series whose time changes in Google', () => {
   });
 });
 
-describe('SyncWriter events — a series whose zone or start moves in Google', () => {
+describe('Sync writes, events — a series whose zone or start moves in Google', () => {
   // Google keeps each exception whose original start the series still has (checked against the
   // live API; the recorded runs are in event-engine.test.ts)
   const OCCURRENCE_4 = new Date(OCCURRENCE_3.getTime() + 7 * 86_400_000);
@@ -929,7 +951,7 @@ describe('SyncWriter events — a series whose zone or start moves in Google', (
     const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2);
     const cancelled = occurrenceOf(series, OCCURRENCE_3, { cancelled: true });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved, cancelled] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [series, moved, cancelled] }));
     const seriesId = eventIdOf(series.externalId);
     const task = createTask(scope, {
       title: 'Agenda',
@@ -938,9 +960,10 @@ describe('SyncWriter events — a series whose zone or start moves in Google', (
     });
 
     // New York to Toronto: the same instants
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [{ ...series, timeZone: 'America/Toronto', updatedAt: V2 }] }),
     );
 
@@ -955,7 +978,7 @@ describe('SyncWriter events — a series whose zone or start moves in Google', (
     const series = seriesItem();
     const cancelled = occurrenceOf(series, OCCURRENCE_2, { cancelled: true });
     const edited = occurrenceOf(series, OCCURRENCE_4, { title: 'Edited' });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [series, cancelled, edited] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [series, cancelled, edited] }));
     const seriesId = eventIdOf(series.externalId);
     const onFirst = await createNote(scope, {
       linkedEventId: seriesId,
@@ -964,9 +987,10 @@ describe('SyncWriter events — a series whose zone or start moves in Google', (
     const onEdited = await createNote(scope, { linkedEventId: eventIdOf(edited.externalId) });
 
     // from Oct 19 instead of Oct 5: Oct 5 and Oct 12 are gone, Oct 26 is still a meeting
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({
         events: [
           {
@@ -993,14 +1017,14 @@ describe('SyncWriter events — a series whose zone or start moves in Google', (
   });
 });
 
-describe('SyncWriter events — a series whose rule changes in Google', () => {
+describe('Sync writes, events — a series whose rule changes in Google', () => {
   const OCCURRENCE_4 = new Date(OCCURRENCE_3.getTime() + 7 * 86_400_000);
 
   function seriesWithExceptions() {
     const series = seriesItem();
     const edited = occurrenceOf(series, OCCURRENCE_2);
     const cancelled = occurrenceOf(series, OCCURRENCE_3, { cancelled: true });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [series, edited, cancelled] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [series, edited, cancelled] }));
     return { series, edited, cancelled, seriesId: eventIdOf(series.externalId) };
   }
 
@@ -1010,9 +1034,10 @@ describe('SyncWriter events — a series whose rule changes in Google', () => {
 
     // every other Monday from Oct 5: Oct 19 (cancelled) is still a meeting, Oct 12 (edited) isn't.
     // Google keeps the cancellation, sending it again, and discards the override
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({
         events: [
           { ...series, recurrenceRule: 'RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO', updatedAt: V2 },
@@ -1040,9 +1065,10 @@ describe('SyncWriter events — a series whose rule changes in Google', () => {
     const note = await createNote(scope, { linkedEventId: eventIdOf(edited.externalId) });
 
     // Mondays and Wednesdays now: Google discards nothing
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({
         events: [{ ...series, recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE', updatedAt: V2 }],
       }),
@@ -1066,9 +1092,10 @@ describe('SyncWriter events — a series whose rule changes in Google', () => {
     });
 
     // every other Monday from Oct 5: Oct 26 is no longer one
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({
         events: [
           { ...series, recurrenceRule: 'RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO', updatedAt: V2 },
@@ -1086,12 +1113,13 @@ describe('SyncWriter events — a series whose rule changes in Google', () => {
   it('keeps the exceptions when only its end changes, and drops an override past the new end', async () => {
     const { series, edited } = seriesWithExceptions();
     const past = occurrenceOf(series, OCCURRENCE_4, { title: 'Past the end' });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [past] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [past] }));
 
     // ends before Oct 26: Google discards that override and keeps the rest
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({
         events: [{ ...series, recurrenceRule: `${WEEKLY};UNTIL=20261025T235959Z`, updatedAt: V2 }],
         cancelledIds: [past.externalId],
@@ -1104,7 +1132,7 @@ describe('SyncWriter events — a series whose rule changes in Google', () => {
   });
 });
 
-describe('SyncWriter events — a series split in two', () => {
+describe('Sync writes, events — a series split in two', () => {
   // "This and following" from Oct 19: the old series ends before it, and a new one starts there
   // and takes the later exceptions. Ids are opaque: nothing ties the new one's to the old one's
   const OCCURRENCE_4 = new Date(OCCURRENCE_3.getTime() + 7 * 86_400_000);
@@ -1128,7 +1156,7 @@ describe('SyncWriter events — a series split in two', () => {
   // the series, and a task linked to its fourth occurrence (Oct 26)
   function seriesWithTask() {
     const series = seriesItem();
-    writer.applyEventPage(sourceId, calendarId, page({ events: [series] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [series] }));
     const oldId = eventIdOf(series.externalId);
     const task = createTask(scope, {
       title: 'Agenda',
@@ -1142,7 +1170,7 @@ describe('SyncWriter events — a series split in two', () => {
     const series = seriesItem();
     const before = occurrenceOf(series, OCCURRENCE_2, { title: 'Before' });
     const after = occurrenceOf(series, OCCURRENCE_4, { title: 'After' });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [series, before, after] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [series, before, after] }));
     const oldId = eventIdOf(series.externalId);
     const onBefore = await createNote(scope, { linkedEventId: eventIdOf(before.externalId) });
     const onAfter = await createNote(scope, { linkedEventId: eventIdOf(after.externalId) });
@@ -1153,9 +1181,10 @@ describe('SyncWriter events — a series split in two', () => {
     });
 
     const split = newSeries();
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({
         events: [
           { ...series, recurrenceRule: CUT, updatedAt: V2 },
@@ -1195,9 +1224,10 @@ describe('SyncWriter events — a series split in two', () => {
     const { series, task } = seriesWithTask();
     // from Oct 19 at 15:00 instead of 14:00
     const split = newSeries({ startAt: at(OCCURRENCE_3, 60) });
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [{ ...series, recurrenceRule: CUT, updatedAt: V2 }, split] }),
     );
 
@@ -1210,10 +1240,11 @@ describe('SyncWriter events — a series split in two', () => {
   it('finds the split when an app sends the new series in an earlier run than the cut', () => {
     const { series, task } = seriesWithTask();
     const split = newSeries({ updatedAt: at(V2, 1) });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [split] }));
-    writer.applyEventPage(
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [split] }));
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [{ ...series, recurrenceRule: CUT, updatedAt: at(V2, 2) }] }),
     );
 
@@ -1225,13 +1256,14 @@ describe('SyncWriter events — a series split in two', () => {
 
   it('finds the split when the cut comes in an earlier run than the new series', () => {
     const { series, task } = seriesWithTask();
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [{ ...series, recurrenceRule: CUT, updatedAt: V2 }] }),
     );
     const split = newSeries({ updatedAt: at(V2, 3) });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [split] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [split] }));
 
     expect(getTask(db, task.id)).toMatchObject({
       linkedEventId: eventIdOf(split.externalId),
@@ -1240,14 +1272,16 @@ describe('SyncWriter events — a series split in two', () => {
 
   it('leaves the links on a series ended long before the new one was made', () => {
     const { series, oldId, task } = seriesWithTask();
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [{ ...series, recurrenceRule: CUT, updatedAt: V2 }] }),
     );
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [newSeries({ updatedAt: at(V2, 11) })] }),
     );
 
@@ -1263,9 +1297,10 @@ describe('SyncWriter events — a series split in two', () => {
       startAt: at(OCCURRENCE_3, 24 * 60),
       recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=TU',
     });
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [{ ...series, recurrenceRule: CUT, updatedAt: V2 }, split] }),
     );
 
@@ -1282,9 +1317,10 @@ describe('SyncWriter events — a series split in two', () => {
       startAt: at(OCCURRENCE_3, -24 * 60),
       recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=SU',
     });
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [{ ...series, recurrenceRule: CUT, updatedAt: V2 }, split] }),
     );
 
@@ -1296,9 +1332,10 @@ describe('SyncWriter events — a series split in two', () => {
 
   it("leaves the links when the new series starts on or before the old one's last meeting", () => {
     const { series, oldId, task } = seriesWithTask();
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({
         events: [
           { ...series, recurrenceRule: CUT, updatedAt: V2 },
@@ -1323,7 +1360,7 @@ describe('SyncWriter events — a series split in two', () => {
       endAt: at(SUNDAY, 30),
       recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=SU',
     });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [other] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [other] }));
     const otherHalf = newSeries({
       externalId: `${CALENDAR.id}:sunday0split`,
       title: 'Sunday review',
@@ -1332,9 +1369,10 @@ describe('SyncWriter events — a series split in two', () => {
     });
 
     // the Sunday one split, then the Monday series ended minutes later, in the next run
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({
         events: [
           {
@@ -1346,9 +1384,10 @@ describe('SyncWriter events — a series split in two', () => {
         ],
       }),
     );
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [{ ...series, recurrenceRule: CUT, updatedAt: at(V2, 3) }] }),
     );
 
@@ -1358,9 +1397,10 @@ describe('SyncWriter events — a series split in two', () => {
 
   it('leaves the links when the new series starts a week or more after the old one stopped', () => {
     const { series, oldId, task } = seriesWithTask();
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({
         events: [
           { ...series, recurrenceRule: CUT, updatedAt: V2 },
@@ -1375,9 +1415,10 @@ describe('SyncWriter events — a series split in two', () => {
 
   it('leaves the links when two new series could continue the old one', () => {
     const { series, oldId, task } = seriesWithTask();
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({
         events: [
           { ...series, recurrenceRule: CUT, updatedAt: V2 },
@@ -1394,7 +1435,7 @@ describe('SyncWriter events — a series split in two', () => {
     const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2, { title: 'Moved' });
     const other = newSeries({ externalId: `${CALENDAR.id}:other0series`, updatedAt: V1 });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved, other] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [series, moved, other] }));
     const note = await createNote(scope, { linkedEventId: eventIdOf(moved.externalId) });
     const task = createTask(scope, {
       title: 'Agenda',
@@ -1402,9 +1443,10 @@ describe('SyncWriter events — a series split in two', () => {
       linkedEventOriginalStart: OCCURRENCE_3,
     });
 
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({
         events: [{ ...moved, recurringEventExternalId: other.externalId, updatedAt: V2 }],
       }),
@@ -1423,18 +1465,19 @@ describe('SyncWriter events — a series split in two', () => {
   it('keeps the links of an override moved to a series that arrives later', async () => {
     const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_4, { title: 'Moved' });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [series, moved] }));
     const note = await createNote(scope, { linkedEventId: eventIdOf(moved.externalId) });
 
     const split = newSeries({ updatedAt: at(V2, 30) });
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({
         events: [{ ...moved, recurringEventExternalId: split.externalId, updatedAt: V2 }],
       }),
     );
-    writer.applyEventPage(sourceId, calendarId, page({ events: [split] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [split] }));
 
     expect(getNote(scope.db, note.id)).toMatchObject({
       linkedEventId: eventIdOf(split.externalId),
@@ -1443,7 +1486,7 @@ describe('SyncWriter events — a series split in two', () => {
   });
 });
 
-describe('SyncWriter events — search rebuild', () => {
+describe('Sync writes, events — search rebuild', () => {
   it('rebuilding gives the index sync left: live, updated, cancelled and kept-for-a-note', async () => {
     const live = event({ title: 'Design review', description: 'Agenda' });
     const updated = event({ title: 'Standup' });
@@ -1451,15 +1494,17 @@ describe('SyncWriter events — search rebuild', () => {
     const linked = event({ title: 'Interview' });
     const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2);
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [live, updated, cancelled, linked, series, moved] }),
     );
     await createNote(scope, { linkedEventId: eventIdOf(linked.externalId) });
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({
         events: [{ ...updated, title: 'Standup moved', updatedAt: V2 }],
         cancelledIds: [cancelled.externalId, linked.externalId],
@@ -1476,20 +1521,21 @@ describe('SyncWriter events — search rebuild', () => {
   });
 });
 
-describe('SyncWriter events — search of a repeating event', () => {
+describe('Sync writes, events — search of a repeating event', () => {
   it('indexes an occurrence Google sends only while its text differs from its series', async () => {
     const series = seriesItem();
     // moved, with the series' text, and renamed
     const moved = occurrenceOf(series, OCCURRENCE_2, { title: series.title });
     const renamed = occurrenceOf(series, OCCURRENCE_3, { title: 'Weekly sync – planning' });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved, renamed] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [series, moved, renamed] }));
     const [seriesId, renamedId] = [eventIdOf(series.externalId), eventIdOf(renamed.externalId)];
     expect(searchIds('Weekly').sort()).toEqual([seriesId, renamedId].sort());
 
     // the series renamed in a later page: the moved occurrence, still "Weekly sync", now differs
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [{ ...series, title: 'Team sync', updatedAt: V2 }] }),
     );
     const movedId = eventIdOf(moved.externalId);
@@ -1497,9 +1543,10 @@ describe('SyncWriter events — search of a repeating event', () => {
     expect(searchIds('Weekly').sort()).toEqual([movedId, renamedId].sort());
 
     // the moved occurrence renamed to match: it leaves search, alone in its page
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [{ ...moved, title: 'Team sync', updatedAt: V2 }] }),
     );
     expect(searchIds('Team')).toEqual([seriesId]);
@@ -1514,7 +1561,7 @@ describe('SyncWriter events — search of a repeating event', () => {
 // A disconnect keeps some events as the user's own copies: their links are detached and, with the
 // source gone, name no source. Connecting the account again lists them, and they go back to
 // syncing, as the provider has them.
-describe('SyncWriter events — copies a disconnect kept, connected again', () => {
+describe('Sync writes, events — copies a disconnect kept, connected again', () => {
   // what a disconnect that keeps copies leaves, then a new source for the same account
   function disconnectAndConnectAgain() {
     db.update(externalLinks).set({ state: LinkState.DETACHED }).run();
@@ -1528,26 +1575,27 @@ describe('SyncWriter events — copies a disconnect kept, connected again', () =
       .values({ integrationId, sourceType: SourceType.EVENTS })
       .returning()
       .get().id;
-    writer.applyCalendarList(sourceId, [CALENDAR]);
+    applyCalendarList(scope, sourceId, [CALENDAR]);
   }
 
   it('takes a kept event back as synced, as the provider has it, without a second copy', () => {
     const meeting = event({ title: 'Planning' });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [meeting] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [meeting] }));
     const id = eventIdOf(meeting.externalId);
     disconnectAndConnectAgain();
     // changed while it was the user's own
     db.update(eventsTable).set({ title: 'Mine now' }).where(eq(eventsTable.id, id)).run();
 
-    writer.applyEventPage(sourceId, calendarId, page({ events: [meeting] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [meeting] }));
 
     expect(count(eventsTable)).toBe(1);
     expect(linkOf(meeting.externalId)).toMatchObject({ state: LinkState.SYNCED, eventId: id });
     expect(eventRow(meeting.externalId).title).toBe('Planning');
     // and it follows the provider from then on
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [{ ...meeting, title: 'Planning, moved', updatedAt: V2 }] }),
     );
     expect(eventRow(meeting.externalId).title).toBe('Planning, moved');
@@ -1556,7 +1604,7 @@ describe('SyncWriter events — copies a disconnect kept, connected again', () =
   it('takes a kept series back with its occurrences, whichever is listed first', async () => {
     const series = seriesItem();
     const moved = occurrenceOf(series, OCCURRENCE_2);
-    writer.applyEventPage(sourceId, calendarId, page({ events: [series, moved] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [series, moved] }));
     const seriesId = eventIdOf(series.externalId);
     const note = await createNote(scope, {
       title: 'On the moved meeting',
@@ -1566,10 +1614,11 @@ describe('SyncWriter events — copies a disconnect kept, connected again', () =
     disconnectAndConnectAgain();
 
     // the changed occurrence on a page before its series, then the series with one cancelled
-    writer.applyEventPage(sourceId, calendarId, page({ events: [moved] }));
-    writer.applyEventPage(
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [moved] }));
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({
         events: [
           { ...series, title: 'Renamed in Google', updatedAt: V2 },
@@ -1596,7 +1645,7 @@ describe('SyncWriter events — copies a disconnect kept, connected again', () =
       startAt: SERIES_START,
       endAt: new Date(SERIES_START.getTime() + 3_600_000),
     });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [meeting] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [meeting] }));
     const id = eventIdOf(meeting.externalId);
     disconnectAndConnectAgain();
     // made weekly, with one meeting changed and one cancelled
@@ -1606,10 +1655,10 @@ describe('SyncWriter events — copies a disconnect kept, connected again', () =
       title: 'Changed by me',
     });
     deleteOccurrence(scope, { seriesId: id, originalStartAt: OCCURRENCE_3 }, 'this');
-    writer.applyCalendarList(sourceId, [CALENDAR]);
+    applyCalendarList(scope, sourceId, [CALENDAR]);
 
     // Google still has the one meeting
-    writer.applyEventPage(sourceId, calendarId, page({ events: [meeting] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [meeting] }));
 
     expect(await visibleTitles()).toEqual(['Planning']);
     expect(count(eventsTable)).toBe(1);
@@ -1620,18 +1669,19 @@ describe('SyncWriter events — copies a disconnect kept, connected again', () =
 
   it("keeps the provider's cancelled occurrence listed before its kept series", () => {
     const series = seriesItem();
-    writer.applyEventPage(sourceId, calendarId, page({ events: [series] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [series] }));
     const seriesId = eventIdOf(series.externalId);
     disconnectAndConnectAgain();
     // cancelled by the user while it was theirs
     db.insert(eventExceptions).values({ seriesId, originalStartAt: OCCURRENCE_2 }).run();
 
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [occurrenceOf(series, OCCURRENCE_3, { cancelled: true })] }),
     );
-    writer.applyEventPage(sourceId, calendarId, page({ events: [series] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [series] }));
 
     expect(
       db
@@ -1643,14 +1693,15 @@ describe('SyncWriter events — copies a disconnect kept, connected again', () =
   });
 });
 
-describe('SyncWriter events — removal', () => {
+describe('Sync writes, events — removal', () => {
   it('deletes a cancelled event nothing links to, and drops it from search', () => {
     const item = event({ title: 'Lunch' });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [item] }));
 
-    const summary = writer.applyEventPage(
+    const summary = applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ cancelledIds: [item.externalId] }),
     );
 
@@ -1662,11 +1713,11 @@ describe('SyncWriter events — removal', () => {
 
   it('keeps a cancelled event a note links to: hidden from the calendar, resolvable by id', async () => {
     const item = event({ title: 'Kickoff' });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [item] }));
     const id = eventIdOf(item.externalId);
     const note = await createNote(scope, { title: 'Kickoff notes', linkedEventId: id });
 
-    writer.applyEventPage(sourceId, calendarId, page({ cancelledIds: [item.externalId] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ cancelledIds: [item.externalId] }));
 
     expect(linkOf(item.externalId)).toMatchObject({ state: LinkState.REMOVED });
     expect(linkOf(item.externalId)!.removedAt).not.toBeNull();
@@ -1682,26 +1733,26 @@ describe('SyncWriter events — removal', () => {
 
   it('keeps a cancelled event a task links to', async () => {
     const item = event();
-    writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [item] }));
     createTask(scope, {
       title: 'Follow up',
       dueDate: parseDateString('2026-10-20'),
       linkedEventId: eventIdOf(item.externalId),
     });
 
-    writer.applyEventPage(sourceId, calendarId, page({ cancelledIds: [item.externalId] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ cancelledIds: [item.externalId] }));
 
     expect(linkOf(item.externalId)!.state).toBe(LinkState.REMOVED);
   });
 
   it('restores a kept event that comes back', async () => {
     const item = event({ title: 'Kickoff' });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [item] }));
     await createNote(scope, { linkedEventId: eventIdOf(item.externalId) });
-    writer.applyEventPage(sourceId, calendarId, page({ cancelledIds: [item.externalId] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ cancelledIds: [item.externalId] }));
 
     // the same updatedAt: a removed link is restored whatever the time says
-    const summary = writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
+    const summary = applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [item] }));
 
     expect(summary).toMatchObject({ updated: 1 });
     expect(linkOf(item.externalId)).toMatchObject({ state: LinkState.SYNCED, removedAt: null });
@@ -1710,13 +1761,14 @@ describe('SyncWriter events — removal', () => {
 
   it('ignores ids it does not mirror, and ones already removed', async () => {
     const item = event();
-    writer.applyEventPage(sourceId, calendarId, page({ events: [item] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [item] }));
     await createNote(scope, { linkedEventId: eventIdOf(item.externalId) });
-    writer.applyEventPage(sourceId, calendarId, page({ cancelledIds: [item.externalId] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ cancelledIds: [item.externalId] }));
 
-    const summary = writer.applyEventPage(
+    const summary = applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ cancelledIds: [item.externalId, `${CALENDAR.id}:never-seen`] }),
     );
 
@@ -1726,43 +1778,45 @@ describe('SyncWriter events — removal', () => {
 
 // SQLite refuses a statement with more than 32,766 bound parameters. A deselected calendar's
 // clean-up runs with the first page of every run, so failing on it stopped the account syncing.
-describe("SyncWriter events — past SQLite's parameter limit", () => {
+describe("Sync writes, events — past SQLite's parameter limit", () => {
   const MANY = 33_000;
   function seed() {
     const items = Array.from({ length: MANY }, () => event());
     for (let i = 0; i < MANY; i += 500) {
-      writer.applyEventPage(sourceId, calendarId, page({ events: items.slice(i, i + 500) }));
+      applyEventPage(scope, sourceId, CALENDAR.id, page({ events: items.slice(i, i + 500) }));
     }
     expect(count(eventsTable)).toBe(MANY);
   }
 
   it('removes the events of a deselected calendar', () => {
     seed();
-    writer.removeCalendarEvents(sourceId, calendarId);
+    removeCalendarEvents(scope, sourceId, calendarId);
     expect(count(eventsTable)).toBe(0);
   }, 240_000);
 
   it('sweeps the events a full pass no longer lists', () => {
     seed();
     const startedAt = new Date(Date.now() + 60_000);
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ fullPass: { startedAt, from: new Date('2026-09-01T00:00:00Z'), last: true } }),
     );
     expect(count(eventsTable)).toBe(0);
   }, 240_000);
 });
 
-describe('SyncWriter events — removeCalendarEvents', () => {
+describe('Sync writes, events — removeCalendarEvents', () => {
   it("removes one calendar's events by the removal rule, and forgets what was parked for it", async () => {
     const lunch = event({ title: 'Lunch' });
     const kickoff = event({ title: 'Kickoff' });
     const series = seriesItem();
     const standup = event({ calendarId: OTHER_CALENDAR.id, title: 'Standup' });
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({
         events: [
           lunch,
@@ -1772,16 +1826,14 @@ describe('SyncWriter events — removeCalendarEvents', () => {
         ],
       }),
     );
-    const otherId = db
-      .insert(calendars)
+    db.insert(calendars)
       .values({ sourceId, externalId: OTHER_CALENDAR.id, name: OTHER_CALENDAR.name })
-      .returning()
-      .get().id;
-    writer.applyEventPage(sourceId, otherId, page({ events: [standup] }));
+      .run();
+    applyEventPage(scope, sourceId, OTHER_CALENDAR.id, page({ events: [standup] }));
     await createNote(scope, { linkedEventId: eventIdOf(kickoff.externalId) });
     expect(count(externalEventExceptions)).toBe(1);
 
-    const summary = writer.removeCalendarEvents(sourceId, calendarId);
+    const summary = removeCalendarEvents(scope, sourceId, calendarId);
 
     expect(summary).toEqual({ inserted: 0, updated: 0, removed: 3, changed: ['event'] });
     expect(linkOf(lunch.externalId)).toBeUndefined();
@@ -1793,20 +1845,20 @@ describe('SyncWriter events — removeCalendarEvents', () => {
   });
 
   it("refuses a calendar that is not this source's", () => {
-    expect(() => writer.removeCalendarEvents(sourceId, 'cal_default' as CalendarId)).toThrow(
+    expect(() => removeCalendarEvents(scope, sourceId, 'cal_default' as CalendarId)).toThrow(
       NotFoundError,
     );
   });
 });
 
-describe('SyncWriter events — applyCalendarList', () => {
+describe('Sync writes, events — applyCalendarList', () => {
   it("brings the source's rows up to date, keeping selection and visibility", () => {
     db.update(calendars)
       .set({ name: 'Old name', visible: false })
       .where(eq(calendars.id, calendarId))
       .run();
 
-    const summary = writer.applyCalendarList(sourceId, [CALENDAR]);
+    const summary = applyCalendarList(scope, sourceId, [CALENDAR]);
 
     expect(summary).toEqual({ inserted: 0, updated: 0, removed: 0, changed: ['calendar'] });
     expect(calendarRow(CALENDAR.id)).toMatchObject({
@@ -1818,11 +1870,11 @@ describe('SyncWriter events — applyCalendarList', () => {
       visible: false,
     });
     // unchanged: nothing to tell the renderer
-    expect(writer.applyCalendarList(sourceId, [CALENDAR]).changed).toEqual([]);
+    expect(applyCalendarList(scope, sourceId, [CALENDAR]).changed).toEqual([]);
   });
 
   it('inserts a calendar it has not seen unselected, and keeps one no longer listed', () => {
-    writer.applyCalendarList(sourceId, [OTHER_CALENDAR]);
+    applyCalendarList(scope, sourceId, [OTHER_CALENDAR]);
 
     expect(calendarRow(OTHER_CALENDAR.id)).toMatchObject({
       name: 'Team',
@@ -1838,33 +1890,31 @@ describe('SyncWriter events — applyCalendarList', () => {
   it("selects the primary calendar on a source's first listing only", () => {
     db.delete(calendars).where(eq(calendars.sourceId, sourceId)).run();
 
-    writer.applyCalendarList(sourceId, [CALENDAR, OTHER_CALENDAR]);
+    applyCalendarList(scope, sourceId, [CALENDAR, OTHER_CALENDAR]);
     expect(calendarRow(CALENDAR.id)!.selected).toBe(true);
     expect(calendarRow(OTHER_CALENDAR.id)!.selected).toBe(false);
 
     // a primary calendar that appears later starts unselected, like any other
     const another = { ...CALENDAR, id: 'grace@example.com' };
-    writer.applyCalendarList(sourceId, [CALENDAR, OTHER_CALENDAR, another]);
+    applyCalendarList(scope, sourceId, [CALENDAR, OTHER_CALENDAR, another]);
     expect(calendarRow(another.id)!.selected).toBe(false);
   });
 });
 
-describe('SyncWriter events — removeDeselectedCalendars', () => {
+describe('Sync writes, events — removeDeselectedCalendars', () => {
   it('removes the events of every unselected calendar still in use', async () => {
-    const otherId = db
-      .insert(calendars)
+    db.insert(calendars)
       .values({ sourceId, externalId: OTHER_CALENDAR.id, name: OTHER_CALENDAR.name })
-      .returning()
-      .get().id;
+      .run();
     const lunch = event({ title: 'Lunch' });
     const kickoff = event({ title: 'Kickoff' });
     const standup = event({ calendarId: OTHER_CALENDAR.id, title: 'Standup' });
-    writer.applyEventPage(sourceId, calendarId, page({ events: [lunch, kickoff] }));
-    writer.applyEventPage(sourceId, otherId, page({ events: [standup] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [lunch, kickoff] }));
+    applyEventPage(scope, sourceId, OTHER_CALENDAR.id, page({ events: [standup] }));
     await createNote(scope, { linkedEventId: eventIdOf(kickoff.externalId) });
     db.update(calendars).set({ selected: false }).where(eq(calendars.id, calendarId)).run();
 
-    const removed = writer.removeDeselectedCalendars(sourceId);
+    const removed = removeDeselectedCalendars(scope, sourceId);
 
     expect(removed).toEqual({ inserted: 0, updated: 0, removed: 2, changed: ['event'] });
     expect(linkOf(lunch.externalId)).toBeUndefined();
@@ -1873,18 +1923,18 @@ describe('SyncWriter events — removeDeselectedCalendars', () => {
     expect(linkOf(standup.externalId)!.state).toBe(LinkState.SYNCED);
 
     // done: the kept event's link is removed, so there is nothing left to remove
-    expect(writer.removeDeselectedCalendars(sourceId).removed).toBe(0);
+    expect(removeDeselectedCalendars(scope, sourceId).removed).toBe(0);
   });
 
   it("forgets how far back a removed calendar's history was fetched", () => {
-    writer.applyEventPage(sourceId, calendarId, page({ events: [event()] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [event()] }));
     const loaded = new Date('2024-01-01T00:00:00.000Z');
     db.update(calendars)
       .set({ selected: false, historyLoadedFrom: loaded })
       .where(eq(calendars.id, calendarId))
       .run();
 
-    writer.removeDeselectedCalendars(sourceId);
+    removeDeselectedCalendars(scope, sourceId);
 
     const row = db.select().from(calendars).where(eq(calendars.id, calendarId)).get()!;
     expect(row.historyLoadedFrom).toBeNull();
@@ -1892,25 +1942,26 @@ describe('SyncWriter events — removeDeselectedCalendars', () => {
 
   it('forgets what is parked for an unselected calendar with no events', () => {
     const series = seriesItem();
-    writer.applyEventPage(
+    applyEventPage(
+      scope,
       sourceId,
-      calendarId,
+      CALENDAR.id,
       page({ events: [occurrenceOf(series, OCCURRENCE_2, { cancelled: true })] }),
     );
     expect(count(externalEventExceptions)).toBe(1);
     db.update(calendars).set({ selected: false }).where(eq(calendars.id, calendarId)).run();
 
-    writer.removeDeselectedCalendars(sourceId);
+    removeDeselectedCalendars(scope, sourceId);
     expect(count(externalEventExceptions)).toBe(0);
   });
 
   it('leaves selected calendars, and unselected ones with nothing to remove, alone', () => {
-    writer.applyEventPage(sourceId, calendarId, page({ events: [event()] }));
+    applyEventPage(scope, sourceId, CALENDAR.id, page({ events: [event()] }));
     db.insert(calendars)
       .values({ sourceId, externalId: OTHER_CALENDAR.id, name: 'Team', selected: false })
       .run();
 
-    expect(writer.removeDeselectedCalendars(sourceId)).toEqual({
+    expect(removeDeselectedCalendars(scope, sourceId)).toEqual({
       inserted: 0,
       updated: 0,
       removed: 0,

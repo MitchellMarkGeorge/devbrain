@@ -2,8 +2,6 @@ import { ExternalSourceId, IntegrationId, TaskId } from '@common/ids';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
 import { tasks } from '@main/db/schema/tasks';
 import { and, asc, count, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
-import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
-import { ReattachGroup, TaskReconciler } from '../sync/task-reconciler';
 import {
   type KeptCopies,
   LinkState,
@@ -11,12 +9,20 @@ import {
   SyncEntityType,
   Task,
 } from '@common/types';
-import { ReattachRefusal, ReattachSummary, SyncSkipReason } from '../sync/types';
+import {
+  reattachGroups,
+  type ReattachGroup,
+  ReattachRefusal,
+  type ReattachSummary,
+  reattachTasks,
+  SyncSkipReason,
+} from '../sync';
 import { subtreeOf } from '../tasks';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
-import type { Logger } from '../shared/logger';
+import type { Db } from '../shared/db';
 import { DetachError, NotFoundError } from '../shared/errors';
 import { assertRowNotTrashed } from '../shared/trash';
+import type { ProviderAccess } from './gate';
 import { withExternalRef } from './refs';
 import { KEPT_BY_DISCONNECT } from './schema';
 
@@ -76,7 +82,7 @@ const FINAL_REFUSALS = new Set<SyncSkipReason | ReattachRefusal>([
  * them from it.
  *
  * This service owns the rules about the task tree and the messages the user sees. Talking to the
- * provider and writing the refreshed rows is sync's job, through TaskReconciler.reattachTasks.
+ * provider and writing the refreshed rows is sync's job, through reattachTasks (core/sync/reconcile.ts).
  *
  * A reattach whose credentials are rejected throws IntegrationAuthError, having moved the
  * integration to needs_reauth, as a sync run's rejected credentials would (withSource, gate.ts).
@@ -84,13 +90,11 @@ const FINAL_REFUSALS = new Set<SyncSkipReason | ReattachRefusal>([
 export class DetachService {
   // the change is already committed, so a failing listener must not fail the call or the others
   private readonly changes: ChangeListeners<TaskLinkChange>;
+  private readonly db: Db;
 
-  constructor(
-    private readonly db: BetterSQLite3Database,
-    private readonly reconciler: TaskReconciler,
-    options: { logger?: Pick<Logger, 'error'> } = {},
-  ) {
-    this.changes = new ChangeListeners<TaskLinkChange>('Task link', options);
+  constructor(private readonly ws: ProviderAccess) {
+    this.db = ws.db;
+    this.changes = new ChangeListeners<TaskLinkChange>('Task link', { logger: ws.logger });
   }
 
   /**
@@ -135,7 +139,7 @@ export class DetachService {
    *    task never has local children, and sync archives a removed task on its own, which would
    *    leave such children live under an archived row.
    * 2. Its source must still exist; a disconnect nulls it.
-   * 3. TaskReconciler.reattachTasks does the rest: it checks the source and integration, resolves
+   * 3. reattachTasks does the rest: it checks the source and integration, resolves
    *    the task and its detached descendants, and refreshes those still assigned. Provider-owned
    *    fields are overwritten; links, the task note and `favoritedAt` are kept. Descendants that
    *    are gone or reassigned stay detached and become top-level. When it refuses, the task stays
@@ -150,7 +154,8 @@ export class DetachService {
     const { sourceId, key, group } = this.prepareReattach(id);
 
     // 3. the provider's copy, written by sync
-    const result = await this.reconciler.reattachTasks(
+    const result = await reattachTasks(
+      this.ws,
       sourceId,
       group.rootExternalId,
       group.descendantExternalIds,
@@ -244,7 +249,7 @@ export class DetachService {
    *
    * 1. Check each root as reattachTask does (prepareReattach); one it refuses (holding local
    *    subtasks) goes to `failed` with the reason.
-   * 2. Hand the rest to TaskReconciler.reattachGroups, one call per source (an integration has one
+   * 2. Hand the rest to reattachGroups, one call per source (an integration has one
    *    tasks source): a single provider lookup for all of them, then a write per root.
    * 3. A root the reconciler refuses stays a local copy and goes to `failed`; each one reattached
    *    sends `reattached`. One refused for good, its issue gone or assigned to someone else, is no
@@ -285,7 +290,8 @@ export class DetachService {
     const refusedForGood = new Map<ExternalSourceId, string[]>();
     for (const [sourceId, sourceRoots] of bySource) {
       // 2.
-      const results = await this.reconciler.reattachGroups(
+      const results = await reattachGroups(
+        this.ws,
         sourceId,
         sourceRoots.map((root) => root.group),
       );

@@ -55,11 +55,11 @@ never imports `db`, or `runtime` but for the update service its routes call
 
 Core is functions over a scope, moved to it from service classes an area at a time
 (`docs/core/redesign.md`, "Order of work"). Every area of a workspace's content is in this shape, as
-are integrations, and `settings` over the app's scope. Still classes are detaching
-(`DetachService`), the history fetch (`EventFetcher`) and sync, which the rest of step 4 there moves
-(`docs/core/integrations-sync.md`), and `WorkspaceService`, `DevBrain` and `Workspace`, which step 5
-does. Write a new area this way, and leave those in the shape they have unless the change is their
-move:
+are integrations and sync's runs, state and writes, and `settings` over the app's scope. Still
+classes are detaching (`DetachService`), the history fetch (`EventFetcher`) and `SyncScheduler`: the
+rest of step 4 there moves the first two (`docs/core/integrations-sync.md`), and the scheduler's runs
+onto `ws.jobs`; and `WorkspaceService`, `DevBrain` and `Workspace`, which step 5 does. Write a new
+area this way, and leave those in the shape they have unless the change is their move:
 
 - `queries.ts`: reads, as functions taking a `Db` (`listCalendars(db)`).
 - `commands.ts`: writes, as functions taking the slice of the workspace's scope they use
@@ -113,11 +113,10 @@ listener set or a callback option of its own:
   must happen because of a write is a direct call in the command, such as removing deleted items
   from search in the same transaction.
 - A listener that throws is logged by its error class only and never fails the call.
-- What is still a class exposes listeners of its own until it is moved: `DetachService.onChange`, the
-  sync classes (`SyncScheduler.onProgress`, `onStatus`, `onRunStarted`), and
-  `WorkspaceService.onChange`. Each is a `ChangeListeners` too, subscribed to where the services are
-  built (`Workspace`); `{ logger }` sends a throwing listener's line to the service's logger, and
-  `{ report }` replaces it with one that adds context (see `SyncEngine`).
+- What is still a class exposes listeners of its own until it is moved: `DetachService.onChange`,
+  `SyncScheduler.onRunStarted` and `WorkspaceService.onChange`. Each is a `ChangeListeners` too,
+  subscribed to where the services are built (`Workspace`); `{ logger }` sends a throwing listener's
+  line to the service's logger, and `{ report }` replaces it with one that adds context.
 
 ## Design system
 

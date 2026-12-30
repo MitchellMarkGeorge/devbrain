@@ -79,7 +79,7 @@ function hasLinkIn(db: Db, id: LinkedEntityId, states: LinkState[]): boolean {
  * id with no row behind it, so callers keep their own not-found handling.
  *
  * Services call this before any edit a user makes. A delete calls `assertNotSynced` instead: a
- * removed row can be deleted. `SyncWriter` writes synced rows through its own path and skips both.
+ * removed row can be deleted. Sync writes synced rows through its own path (core/sync/write) and skips both.
  * Synchronous, so it also runs inside a transaction (`db` can be one).
  */
 export function assertEditable(db: Db, id: LinkedEntityId): void {

@@ -25,10 +25,7 @@ import {
   FAKE_API_KEY,
   FAKE_REFRESH_TOKEN,
 } from '../sync/fake-provider';
-import { SyncEngine } from '../../sync/engine';
-import { SyncStateManager } from '../../sync/sync-state';
-import { SyncWriter } from '../../sync/writer';
-import { TaskReconciler } from '../../sync/task-reconciler';
+import { runSource } from '../../sync/run';
 import { SyncRunOutcome, SyncSkipReason } from '../../sync/types';
 import { CURSOR_OVERLAP_MS, REVOKE_TIMEOUT_MS } from '../../sync/constants';
 import { DetachService, TaskLinkChange } from '../../integrations/detach';
@@ -89,7 +86,6 @@ let oauth: {
   refresh: ReturnType<typeof vi.fn<OAuthClient['refresh']>>;
   revoke: ReturnType<typeof vi.fn<OAuthClient['revoke']>>;
 };
-let engine: SyncEngine;
 let detach: DetachService;
 let scope: ReturnType<typeof testScope>;
 let itemCount = 0;
@@ -181,7 +177,7 @@ async function connectCalendar(): Promise<{ id: IntegrationId; sourceId: Externa
   return { id: integration.id, sourceId: integration.sources[0].id };
 }
 
-// mirrors the issues and projects by running the engine against the fake provider
+// mirrors the issues and projects by running a sync against the fake provider
 async function syncTasks(
   sourceId: ExternalSourceId,
   items: ExternalTask[],
@@ -189,14 +185,14 @@ async function syncTasks(
   removedIds: string[] = [],
 ) {
   linear.tasks.script({ tasks: items, projects: projectItems, removedIds });
-  const result = await engine.runSource(sourceId);
+  const result = await runSource(scope, sourceId);
   expect(result.outcome).toBe(SyncRunOutcome.COMPLETED);
 }
 
 // mirrors the events of the primary calendar
 async function syncEvents(sourceId: ExternalSourceId, items: ExternalEvent[]) {
   google.calendars.events.set(CALENDAR, items);
-  const result = await engine.runSource(sourceId);
+  const result = await runSource(scope, sourceId);
   expect(result.outcome).toBe(SyncRunOutcome.COMPLETED);
 }
 
@@ -286,12 +282,9 @@ beforeEach(async () => {
   scope = testScope(db, {
     notesPath: path.join(workspacePath, 'notes'),
     integrations: { providers, oauth, cipher: new FakeCipher() },
+    logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
   });
-  const writer = new SyncWriter(db);
-  const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-  const syncState = new SyncStateManager(db);
-  engine = new SyncEngine(db, { ws: scope, syncState, writer, logger });
-  detach = new DetachService(db, new TaskReconciler({ db, ws: scope, writer, logger }));
+  detach = new DetachService(scope);
 });
 
 afterEach(async () => {
@@ -308,7 +301,7 @@ describe('Integrations — disable and enable', () => {
     const before = snapshot();
 
     setSourceEnabled(scope, sourceId, false);
-    const skipped = await engine.runSource(sourceId);
+    const skipped = await runSource(scope, sourceId);
 
     expect(skipped).toMatchObject({
       outcome: SyncRunOutcome.SKIPPED,
@@ -333,7 +326,7 @@ describe('Integrations — disable and enable', () => {
     const before = snapshot();
 
     setIntegrationEnabled(scope, id, false);
-    const skipped = await engine.runSource(sourceId);
+    const skipped = await runSource(scope, sourceId);
 
     expect(skipped.outcome).toBe(SyncRunOutcome.SKIPPED);
     expect(snapshot().tasks).toEqual(before.tasks);
@@ -351,7 +344,7 @@ describe('Integrations — disable and enable', () => {
       enableSources: [],
     });
 
-    const result = await engine.runSource(integration.sources[0].id);
+    const result = await runSource(scope, integration.sources[0].id);
 
     expect(integration.status).toBe(IntegrationStatus.CONNECTED);
     expect(result.skipReason).toBe(SyncSkipReason.SOURCE_DISABLED);
@@ -772,7 +765,7 @@ describe('Integrations — disconnect, the disconnected change', () => {
 
   it('a listener that throws does not stop the disconnect', async () => {
     const { id } = await connectLinear();
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const error = vi.spyOn(scope.logger, 'error').mockImplementation(() => undefined);
     scope.changes.add(() => {
       throw new Error('listener failed');
     });
@@ -813,7 +806,7 @@ describe('Integrations — disconnect, revoking credentials', () => {
 
   it('a revoke that never answers is given up on after the timeout', async () => {
     const { id } = await connectCalendar();
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const warn = vi.spyOn(scope.logger, 'warn').mockImplementation(() => undefined);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       // ignores the signal, so only the timeout ends the wait
@@ -837,7 +830,7 @@ describe('Integrations — disconnect, revoking credentials', () => {
     const { id, sourceId } = await connectCalendar();
     const item = event();
     await syncEvents(sourceId, [item]);
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const warn = vi.spyOn(scope.logger, 'warn').mockImplementation(() => undefined);
     oauth.revoke.mockRejectedValueOnce(new ProviderUnavailableError('provider is down'));
 
     const result = await disconnect(scope, id, { keepLocalCopies: false });
@@ -1326,7 +1319,7 @@ describe('Integrations — reconnect', () => {
     linear.getAccount = () => account.promise;
     const changes = recordIntegrationChanges(scope);
 
-    // connected when read; the sync engine finds the old key rejected meanwhile
+    // connected when read; a sync run finds the old key rejected meanwhile
     const reconnecting = reconnect(scope, id, { type: AuthType.API_KEY, apiKey: 'new_api_key' });
     await vi.waitFor(() => expect(isReconnecting(scope, id)).toBe(true));
     markNeedsReauth(scope, id);

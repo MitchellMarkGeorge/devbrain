@@ -230,7 +230,7 @@ export function createProject(ws: ProjectWrite, options: CreateProjectOptions): 
 ```
 
 **A command keeps search and mentions in step itself**, by calling `indexTask(tx, task)` and its
-like in its own transaction. This is what `SyncWriter` does today, made the one way: the user's
+like in its own transaction. This is what sync's writes do today, made the one way: the user's
 writes, sync's, an import's and a restore's all index by the same call. The cost is that a command
 must remember the call. With the spine it is one `indexItem(tx, id)` for every type.
 
@@ -460,25 +460,25 @@ editor is read. It is what [workspaces used in place](../follow-ups.md) would st
 
 ## What each part of core becomes
 
-| Today                                                                  | Becomes                                                                                                      |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `DevBrain`, `WorkspaceService`                                         | `openApp(options): AppScope`; `openWorkspace`, `closeWorkspace`, `createWorkspace`, … over `AppScope`        |
-| `Workspace`                                                            | `OpenWorkspace`: built by `openWorkspace`, with no listeners to wire                                         |
-| `SettingsService`                                                      | `getSetting`, `setSetting`, `resetSettings` over `AppScope` (done)                                           |
-| `TaskService`, `ProjectService`, `CalendarService`, `TimeBlockService` | `queries.ts` and `commands.ts` in each area                                                                  |
-| `EventService`                                                         | the same (done); its `fetchHistory` argument becomes a direct call at step 4                                 |
-| `NoteService`                                                          | queries and commands, its save queue `jobs.inOrder` (done); and `reconcile.ts`                               |
-| `ArchiveService`, `FavoritesService`, `RecentsService`                 | functions (done); with the spine, one `items` area                                                           |
-| `SearchService`, `MentionService`                                      | `search(db, …)`, `listMentions(db, …)` and `index*(tx, …)`; a rebuild is a job                               |
-| `TransferService`                                                      | functions; an import is a use case over the areas' commands (done)                                           |
-| `IntegrationService`                                                   | four files: `queries.ts`, `commands.ts`, `connect.ts` (the sign-in flows), `gate.ts` (`withSource`) (done)   |
-| `CredentialStore`                                                      | `getAuth(ws, integrationId)`; a refresh is `jobs.shared` (done)                                              |
-| `DetachService`, `TaskReconciler`                                      | functions; a reattach is a job                                                                               |
-| `SyncWriter`, `SyncStateManager`                                       | functions over a transaction (`applyTaskPage(ws, sourceId, page)`); `PageWrite` stays, a tally for one write |
-| `SyncEngine`                                                           | `runSource(ws, sourceId)`, `reconcileSource(ws, sourceId)`, the syncers in a lookup table                    |
-| `EventFetcher`                                                         | a function, run as a job                                                                                     |
-| `SyncScheduler`                                                        | stays a class, in `OpenWorkspace`                                                                            |
-| `ChangeListeners`, the provider registry, the OAuth loopback, errors   | as they are                                                                                                  |
+| Today                                                                  | Becomes                                                                                                             |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `DevBrain`, `WorkspaceService`                                         | `openApp(options): AppScope`; `openWorkspace`, `closeWorkspace`, `createWorkspace`, … over `AppScope`               |
+| `Workspace`                                                            | `OpenWorkspace`: built by `openWorkspace`, with no listeners to wire                                                |
+| `SettingsService`                                                      | `getSetting`, `setSetting`, `resetSettings` over `AppScope` (done)                                                  |
+| `TaskService`, `ProjectService`, `CalendarService`, `TimeBlockService` | `queries.ts` and `commands.ts` in each area                                                                         |
+| `EventService`                                                         | the same (done); its `fetchHistory` argument becomes a direct call at step 4                                        |
+| `NoteService`                                                          | queries and commands, its save queue `jobs.inOrder` (done); and `reconcile.ts`                                      |
+| `ArchiveService`, `FavoritesService`, `RecentsService`                 | functions (done); with the spine, one `items` area                                                                  |
+| `SearchService`, `MentionService`                                      | `search(db, …)`, `listMentions(db, …)` and `index*(tx, …)`; a rebuild is a job                                      |
+| `TransferService`                                                      | functions; an import is a use case over the areas' commands (done)                                                  |
+| `IntegrationService`                                                   | four files: `queries.ts`, `commands.ts`, `connect.ts` (the sign-in flows), `gate.ts` (`withSource`) (done)          |
+| `CredentialStore`                                                      | `getAuth(ws, integrationId)`; a refresh is `jobs.shared` (done)                                                     |
+| `DetachService`, `TaskReconciler`                                      | functions; a reattach is a job (`TaskReconciler` done, as `sync/reconcile.ts`)                                      |
+| `SyncWriter`, `SyncStateManager`                                       | functions over a transaction (`applyTaskPage(ws, sourceId, page)`); `PageWrite` stays, a tally for one write (done) |
+| `SyncEngine`                                                           | `runSource(ws, sourceId)`, `reconcileSource(ws, sourceId)`, the syncers in a lookup table (done)                    |
+| `EventFetcher`                                                         | a function, run as a job                                                                                            |
+| `SyncScheduler`                                                        | stays a class, in `OpenWorkspace`                                                                                   |
+| `ChangeListeners`, the provider registry, the OAuth loopback, errors   | as they are                                                                                                         |
 
 ## In IPC
 
@@ -522,7 +522,7 @@ Considered in the same discussion, and left out as more abstract than what they 
 - **A unit of work with a recorded change set and projectors.** Every write would run in
   `store.write(uow => …)`, record facts, and have search and mentions updated from them at commit.
   It makes forgetting an index call impossible. A direct call in the command is plainer, and is
-  what `SyncWriter` already does.
+  what sync's writes already do.
 - **Invalidation by item id.** It follows from the change set; by kind of row is enough.
 - **Core in a `utilityProcess`.** Nothing in [performance.md](../performance.md) says the main
   process is short of time at a realistic size. What the runtime hands core (`ws.integrations`, the desktop) keeps it possible.
@@ -559,8 +559,8 @@ Each step leaves the app working and changes no behaviour, but the last two.
    search, mentions, transfer, archive. As each went, its listeners in `Workspace` became index calls in
    its commands, and its `onChange` became `ws.changes`. As built: recents, favorites
    (`setTaskFavorite` and its like, one a type until the spine), time blocks, search and mentions
-   (`Workspace`'s listener still calls mentions' for a detach, until step 4 is done; `SyncWriter`
-   calls search's on its transaction); settings, over `AppScope`; events, whose
+   (`Workspace`'s listener still calls mentions' for a detach, until step 4 is done; sync's
+   writes call search's on their transaction); settings, over `AppScope`; events, whose
    calendar reads are passed the history fetch (`Workspace.fetchHistory`) until step 4; tasks, which
    read `getSetting(ws.app, 'settings.tasks')` themselves; notes, without the reconciler (step 6);
    projects; transfer, whose imports are use cases over the task and note commands and send no
@@ -572,8 +572,10 @@ Each step leaves the app working and changes no behaviour, but the last two.
    index write that waits on note files (search's and mentions' rebuilds, the notes read after a
    restore) is a job; so is every write of a note's file but a create's, in its note's order
    (`inNoteOrder`, `core/notes/order.ts`); `close()` calls `jobs.shutdown()` last before SQLite.
-   Token refreshes and sign-ins followed with step 4's first pull request. **Left:** the history
-   fetch and sync runs, at step 4. Each takes its wait out of `close()`, and `shutdown` then moves up to right after `sync.stop()`.
+   Token refreshes and sign-ins followed with step 4's first pull request, and each sync run with its
+   second. **Left:** the history fetch, and the scheduler starting its runs through `ws.jobs` itself,
+   at step 4's third. Each takes its wait out of `close()`, and `shutdown` then moves up to right
+   after `sync.stop()`.
 4. **Integrations and sync**, as [integrations-sync.md](integrations-sync.md) sets out, in three
    pull requests: the gate, the split of `IntegrationService` and credentials; then the writer and
    the run as functions; then detach, the history fetch and the scheduler onto the scope.
@@ -582,9 +584,11 @@ Each step leaves the app working and changes no behaviour, but the last two.
    its callers pass. **Done, the first:** `now` and `integrations` on the scope, `Jobs.isRunning`,
    and the integrations area as functions: `queries.ts`, `commands.ts`, `connect.ts`, `gate.ts` and
    `credentials.ts`, its changes on `ws.changes` and its refreshes and sign-ins jobs; the link
-   opener is `Desktop.openUrl`, in the IPC layer. **Left:** the sync classes, `DetachService` and
-   `EventFetcher`, which are built with the scope and call the gate; `Workspace`'s `closing` signal
-   and its last listeners go with them.
+   opener is `Desktop.openUrl`, in the IPC layer. **Done, the second:** sync's state, writes,
+   reconcile and runs as functions (`core/sync`: `state.ts`, `write/apply.ts`, `reconcile.ts`,
+   `run.ts`), a run a job of its source's key, and sync's changes on `ws.changes`. **Left:**
+   `DetachService`, `EventFetcher` and the scheduler's own tracking of its runs; `Workspace`'s
+   `closing` signal and its last listeners go with them.
 5. **The workspace named by the call**, and `DevBrain`, `WorkspaceService` and `Workspace` as
    `openApp` and `openWorkspace`.
 6. **The notes reconciler**, once what the file holds is decided.

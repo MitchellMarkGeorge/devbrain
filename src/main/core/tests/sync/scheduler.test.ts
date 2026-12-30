@@ -10,11 +10,10 @@ import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { createDb, testScope, type TestScope } from '../utils';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import { createFakeProvider, FAKE_API_KEY, FakeProvider } from './fake-provider';
-import { BaseSyncEngine, SyncEngine, RunOptions } from '../../sync/engine';
-import { SyncWriter } from '../../sync/writer';
-import { SyncStateManager } from '../../sync/sync-state';
+import { reconcileSource, runSource, type RunOptions } from '../../sync/run';
+import { readSyncTarget, recordSyncOutcome, saveCursor } from '../../sync/state';
 import { backoffDelay, SyncScheduler } from '../../sync/scheduler';
-import { SyncProgressListener, SyncRunOutcome, SyncRunResult } from '../../sync/types';
+import { SyncRunOutcome, SyncRunResult, SyncStatusChange } from '../../sync/types';
 import {
   INCREMENTAL_INTERVAL_MS,
   MIN_TRIGGER_GAP_MS,
@@ -35,16 +34,20 @@ import {
   disconnect,
   listIntegrations,
   markNeedsReauth,
+  type ProviderAccess,
   reconnect as reconnectIntegration,
   setIntegrationEnabled,
   setSourceEnabled,
 } from '../../integrations';
 
+// the runs themselves, which most tests here replace with FakeRuns
+vi.mock(import('../../sync/run'), { spy: true });
+
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const START = new Date('2026-10-09T12:00:00Z');
 
-interface EngineCall {
+interface RunCall {
   sourceId: ExternalSourceId;
   pass: 'run' | 'reconcile';
   // minutes since START, on the fake clock
@@ -53,13 +56,12 @@ interface EngineCall {
 }
 
 /**
- * Stands in for SyncEngine's runSource and reconcileSource. Each run takes `durationMs` on the fake
- * clock and records its outcome on the source through the real SyncStateManager, as the engine
+ * Stands in for runSource and reconcileSource. Each run takes `durationMs` on the fake clock and
+ * records its outcome on the source through the real recordSyncOutcome, as a real one
  * does, so the scheduler reads real failure counts, retry times and whether a first sync finished.
  */
-class FakeEngine implements BaseSyncEngine {
-  readonly calls: EngineCall[] = [];
-  readonly listeners = new Set<SyncProgressListener>();
+class FakeRuns {
+  readonly calls: RunCall[] = [];
   durationMs = 0;
   outcome: SyncRunOutcome = SyncRunOutcome.COMPLETED;
   retryAt: Date | null = null;
@@ -67,9 +69,11 @@ class FakeEngine implements BaseSyncEngine {
   overlapped = false;
   private readonly inFlight = new Set<ExternalSourceId>();
 
-  constructor(private readonly syncState: SyncStateManager) {}
-
-  async runSource(sourceId: ExternalSourceId, options: RunOptions = {}): Promise<SyncRunResult> {
+  async runSource(
+    ws: ProviderAccess,
+    sourceId: ExternalSourceId,
+    options: RunOptions = {},
+  ): Promise<SyncRunResult> {
     this.calls.push({ sourceId, pass: 'run', at: minutesSinceStart(), signal: options.signal });
     if (this.inFlight.has(sourceId)) this.overlapped = true;
     this.inFlight.add(sourceId);
@@ -79,20 +83,20 @@ class FakeEngine implements BaseSyncEngine {
       switch (this.outcome) {
         case SyncRunOutcome.COMPLETED:
           // a source's first completed run is its full pass
-          if (!this.syncState.getSyncTarget(sourceId).initialSyncCompletedAt) {
-            this.syncState.saveCursor(sourceId, {}, { initialSyncCompletedAt: new Date() });
+          if (!readSyncTarget(ws.db, sourceId).initialSyncCompletedAt) {
+            saveCursor(ws, sourceId, {}, { initialSyncCompletedAt: new Date() });
           }
-          this.syncState.recordSyncOutcome(sourceId, { ok: true, at: new Date() });
+          recordSyncOutcome(ws, sourceId, { ok: true, at: new Date() });
           break;
         case SyncRunOutcome.FAILED:
-          this.syncState.recordSyncOutcome(sourceId, {
+          recordSyncOutcome(ws, sourceId, {
             ok: false,
             error: 'down',
             countsAsFailure: true,
           });
           break;
         case SyncRunOutcome.RATE_LIMITED:
-          this.syncState.recordSyncOutcome(sourceId, {
+          recordSyncOutcome(ws, sourceId, {
             ok: false,
             error: 'slow down',
             countsAsFailure: false,
@@ -107,6 +111,7 @@ class FakeEngine implements BaseSyncEngine {
   }
 
   async reconcileSource(
+    _ws: ProviderAccess,
     sourceId: ExternalSourceId,
     options: RunOptions = {},
   ): Promise<SyncRunResult> {
@@ -119,21 +124,11 @@ class FakeEngine implements BaseSyncEngine {
     return result(sourceId, SyncRunOutcome.COMPLETED);
   }
 
-  // as SyncEngine: only tasks sources have a reconcile pass
-  hasReconcile(sourceType: SourceType): boolean {
-    return sourceType === SourceType.TASKS;
-  }
-
-  onProgress(listener: SyncProgressListener): () => void {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  }
-
-  runs(sourceId: ExternalSourceId = linearSourceId): EngineCall[] {
+  runs(sourceId: ExternalSourceId = linearSourceId): RunCall[] {
     return this.calls.filter((call) => call.sourceId === sourceId && call.pass === 'run');
   }
 
-  reconciles(sourceId: ExternalSourceId = linearSourceId): EngineCall[] {
+  reconciles(sourceId: ExternalSourceId = linearSourceId): RunCall[] {
     return this.calls.filter((call) => call.sourceId === sourceId && call.pass === 'reconcile');
   }
 }
@@ -173,8 +168,7 @@ let db: BetterSQLite3Database;
 let provider: FakeProvider;
 let registry: ProviderRegistry;
 let ws: TestScope;
-let syncState: SyncStateManager;
-let engine: FakeEngine;
+let fake: FakeRuns;
 let scheduler: SyncScheduler;
 let logger: ReturnType<typeof quietLogger>;
 let linearId: IntegrationId;
@@ -190,7 +184,11 @@ beforeEach(async () => {
     [provider.id, provider],
     [ProviderId.GOOGLE_CALENDAR, createFakeCalendarProvider()],
   ]);
-  ws = testScope(db, { integrations: { providers: registry, cipher: new FakeCipher() } });
+  logger = quietLogger();
+  ws = testScope(db, {
+    integrations: { providers: registry, cipher: new FakeCipher() },
+    logger,
+  });
   // connected before the scheduler exists, so neither connect starts a run
   const linear = await connectWithApiKey(ws, ProviderId.LINEAR, FAKE_API_KEY);
   linearId = linear.id;
@@ -201,10 +199,10 @@ beforeEach(async () => {
   calendarId = calendar.id;
   calendarSourceId = calendar.sources[0].id;
 
-  syncState = new SyncStateManager(db);
-  engine = new FakeEngine(syncState);
-  logger = quietLogger();
-  scheduler = new SyncScheduler({ engine, ws, syncState, logger });
+  fake = new FakeRuns();
+  vi.mocked(runSource).mockImplementation((...args) => fake.runSource(...args));
+  vi.mocked(reconcileSource).mockImplementation((...args) => fake.reconcileSource(...args));
+  scheduler = new SyncScheduler({ ws });
 });
 
 afterEach(async () => {
@@ -225,6 +223,13 @@ async function start() {
   await vi.advanceTimersByTimeAsync(0);
 }
 
+// hears how each run ended, as the change tracker does; returns the function that unsubscribes
+function onStatus(listener: (change: SyncStatusChange) => void): () => void {
+  return ws.changes.add((change) => {
+    if (change.area === 'sync' && change.type === 'status_changed') listener(change);
+  });
+}
+
 function source(sourceId: ExternalSourceId = linearSourceId) {
   return db.select().from(externalSources).where(eq(externalSources.id, sourceId)).get()!;
 }
@@ -233,13 +238,13 @@ describe('SyncScheduler — start', () => {
   it('runs each enabled source once, with the reconcile pass; a disabled source never runs', async () => {
     await start();
 
-    expect(engine.runs()).toHaveLength(1);
-    expect(engine.reconciles()).toHaveLength(1);
-    expect(engine.runs(calendarSourceId)).toEqual([]);
+    expect(fake.runs()).toHaveLength(1);
+    expect(fake.reconciles()).toHaveLength(1);
+    expect(fake.runs(calendarSourceId)).toEqual([]);
 
     await vi.advanceTimersByTimeAsync(RECONCILE_INTERVAL_MS);
-    expect(engine.runs(calendarSourceId)).toEqual([]);
-    expect(engine.reconciles(calendarSourceId)).toEqual([]);
+    expect(fake.runs(calendarSourceId)).toEqual([]);
+    expect(fake.reconciles(calendarSourceId)).toEqual([]);
   });
 
   // a status UI shows "Syncing…" from this: until it, nothing said a run was under way
@@ -260,7 +265,7 @@ describe('SyncScheduler — start', () => {
     setIntegrationEnabled(ws, linearId, false);
     await start();
 
-    expect(engine.calls).toEqual([]);
+    expect(fake.calls).toEqual([]);
   });
 
   it('runs nothing until the next turn of the event loop, so a stop straight after start sends nothing', async () => {
@@ -269,14 +274,14 @@ describe('SyncScheduler — start', () => {
     await scheduler.stop();
     await vi.advanceTimersByTimeAsync(RECONCILE_INTERVAL_MS);
 
-    expect(engine.calls).toEqual([]);
+    expect(fake.calls).toEqual([]);
     // the pass was cancelled before it began, not just stopped before it ran anything
     expect(read).not.toHaveBeenCalled();
   });
 
   it("a listener added after the caller's own awaits still sees a first run that fails at once", async () => {
     // the run fails without waiting on anything, as with credentials that fail to decrypt
-    engine.outcome = SyncRunOutcome.FAILED;
+    fake.outcome = SyncRunOutcome.FAILED;
     scheduler.start();
 
     // the caller carries on through awaits that need no I/O before it subscribes, e.g. reading the
@@ -284,10 +289,10 @@ describe('SyncScheduler — start', () => {
     listIntegrations(ws.db);
     for (let step = 0; step < 20; step++) await Promise.resolve();
     const outcomes: boolean[] = [];
-    syncState.onChange((change) => outcomes.push(change.ok));
+    onStatus((change) => outcomes.push(change.ok));
 
     await vi.advanceTimersByTimeAsync(0);
-    expect(engine.runs()).toHaveLength(1);
+    expect(fake.runs()).toHaveLength(1);
     expect(outcomes).toEqual([false]);
   });
 
@@ -296,13 +301,13 @@ describe('SyncScheduler — start', () => {
     scheduler.start();
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(engine.runs()).toHaveLength(1);
+    expect(fake.runs()).toHaveLength(1);
   });
 
   it('triggers before start do nothing', async () => {
     await scheduler.trigger('manual');
 
-    expect(engine.calls).toEqual([]);
+    expect(fake.calls).toEqual([]);
   });
 });
 
@@ -316,11 +321,11 @@ describe('SyncScheduler — listing failures', () => {
     });
 
     await start();
-    expect(engine.calls).toEqual([]);
+    expect(fake.calls).toEqual([]);
     expect(logger.error).toHaveBeenCalledWith('Listing sources to sync threw error=Error');
 
     await vi.advanceTimersByTimeAsync(INCREMENTAL_INTERVAL_MS);
-    expect(engine.runs().map((call) => call.at)).toEqual([5]);
+    expect(fake.runs().map((call) => call.at)).toEqual([5]);
   });
 
   it('logs a failure to list the sources on a tick, and the next tick syncs as usual', async () => {
@@ -331,11 +336,11 @@ describe('SyncScheduler — listing failures', () => {
     });
 
     await vi.advanceTimersByTimeAsync(INCREMENTAL_INTERVAL_MS);
-    expect(engine.runs().map((call) => call.at)).toEqual([0]);
+    expect(fake.runs().map((call) => call.at)).toEqual([0]);
     expect(logger.error).toHaveBeenCalledOnce();
 
     await vi.advanceTimersByTimeAsync(INCREMENTAL_INTERVAL_MS);
-    expect(engine.runs().map((call) => call.at)).toEqual([0, 10]);
+    expect(fake.runs().map((call) => call.at)).toEqual([0, 10]);
   });
 });
 
@@ -344,41 +349,41 @@ describe('SyncScheduler — intervals', () => {
     await start();
 
     await vi.advanceTimersByTimeAsync(INCREMENTAL_INTERVAL_MS - 1);
-    expect(engine.runs()).toHaveLength(1);
+    expect(fake.runs()).toHaveLength(1);
     await vi.advanceTimersByTimeAsync(1);
-    expect(engine.runs().map((call) => call.at)).toEqual([0, 5]);
-    expect(engine.reconciles()).toHaveLength(1);
+    expect(fake.runs().map((call) => call.at)).toEqual([0, 5]);
+    expect(fake.reconciles()).toHaveLength(1);
 
     await vi.advanceTimersByTimeAsync(RECONCILE_INTERVAL_MS - INCREMENTAL_INTERVAL_MS);
     // one run per 5-minute mark; the 30-minute one also reconciles, without a second run
-    expect(engine.runs().map((call) => call.at)).toEqual([0, 5, 10, 15, 20, 25, 30]);
-    expect(engine.reconciles().map((call) => call.at)).toEqual([0, 30]);
+    expect(fake.runs().map((call) => call.at)).toEqual([0, 5, 10, 15, 20, 25, 30]);
+    expect(fake.reconciles().map((call) => call.at)).toEqual([0, 30]);
 
     await vi.advanceTimersByTimeAsync(RECONCILE_INTERVAL_MS);
-    expect(engine.reconciles().map((call) => call.at)).toEqual([0, 30, 60]);
+    expect(fake.reconciles().map((call) => call.at)).toEqual([0, 30, 60]);
   });
 
   // an NTP correction, or a manual change: every wait was measured from a time now in the future
   it('goes on syncing on each tick, and on focus, after the system clock is set back', async () => {
     await start();
-    expect(engine.runs()).toHaveLength(1);
+    expect(fake.runs()).toHaveLength(1);
 
     vi.setSystemTime(new Date(START.getTime() - 120 * MINUTE));
     await vi.advanceTimersByTimeAsync(2 * MINUTE);
     await scheduler.trigger('focus');
-    expect(engine.runs()).toHaveLength(2);
+    expect(fake.runs()).toHaveLength(2);
 
     await vi.advanceTimersByTimeAsync(3 * INCREMENTAL_INTERVAL_MS);
-    expect(engine.runs()).toHaveLength(5);
+    expect(fake.runs()).toHaveLength(5);
   });
 
   it('a tick while the source is running starts no second run', async () => {
-    engine.durationMs = 7 * MINUTE;
+    fake.durationMs = 7 * MINUTE;
     await start();
 
     await vi.advanceTimersByTimeAsync(INCREMENTAL_INTERVAL_MS);
-    expect(engine.runs()).toHaveLength(1);
-    expect(engine.overlapped).toBe(false);
+    expect(fake.runs()).toHaveLength(1);
+    expect(fake.overlapped).toBe(false);
   });
 });
 
@@ -392,24 +397,24 @@ describe('SyncScheduler — triggers', () => {
     await vi.advanceTimersByTimeAsync(30 * SECOND);
     await scheduler.trigger('focus');
 
-    expect(engine.runs().map((call) => call.at)).toEqual([0, 2]);
+    expect(fake.runs().map((call) => call.at)).toEqual([0, 2]);
     // an incremental run; only the open pass reconciled
-    expect(engine.reconciles()).toHaveLength(1);
+    expect(fake.reconciles()).toHaveLength(1);
   });
 
   it('focus and resume share the gap, measured from when the last run finished', async () => {
-    engine.durationMs = 2 * MINUTE;
+    fake.durationMs = 2 * MINUTE;
     await start();
     await vi.advanceTimersByTimeAsync(2 * MINUTE + 30 * SECOND);
 
     // the open pass started at 0 but finished at 2 minutes, 30 seconds ago
     await scheduler.trigger('resume');
-    expect(engine.runs()).toHaveLength(1);
+    expect(fake.runs()).toHaveLength(1);
 
     await vi.advanceTimersByTimeAsync(MIN_TRIGGER_GAP_MS);
     scheduler.trigger('resume');
     await vi.advanceTimersByTimeAsync(0);
-    expect(engine.runs()).toHaveLength(2);
+    expect(fake.runs()).toHaveLength(2);
   });
 
   it('a manual sync always runs, inside the gap, and includes the reconcile pass', async () => {
@@ -417,8 +422,8 @@ describe('SyncScheduler — triggers', () => {
 
     await scheduler.syncNow();
 
-    expect(engine.runs().map((call) => call.at)).toEqual([0, 0]);
-    expect(engine.reconciles()).toHaveLength(2);
+    expect(fake.runs().map((call) => call.at)).toEqual([0, 0]);
+    expect(fake.reconciles()).toHaveLength(2);
   });
 
   it('a manual sync of one source runs only that source', async () => {
@@ -427,8 +432,8 @@ describe('SyncScheduler — triggers', () => {
 
     await scheduler.syncNow(calendarSourceId);
 
-    expect(engine.runs(calendarSourceId)).toHaveLength(2);
-    expect(engine.runs()).toHaveLength(1);
+    expect(fake.runs(calendarSourceId)).toHaveLength(2);
+    expect(fake.runs()).toHaveLength(1);
   });
 
   it('never asks a source without a reconcile pass for one', async () => {
@@ -440,16 +445,16 @@ describe('SyncScheduler — triggers', () => {
     await scheduler.trigger('connected', calendarSourceId);
     await vi.advanceTimersByTimeAsync(RECONCILE_INTERVAL_MS);
 
-    expect(engine.runs(calendarSourceId).length).toBeGreaterThan(3);
-    expect(engine.reconciles(calendarSourceId)).toEqual([]);
+    expect(fake.runs(calendarSourceId).length).toBeGreaterThan(3);
+    expect(fake.reconciles(calendarSourceId)).toEqual([]);
     // the tasks source still reconciles: at start and on the tick
-    expect(engine.reconciles().map((call) => call.at)).toEqual([0, 30]);
+    expect(fake.reconciles().map((call) => call.at)).toEqual([0, 30]);
   });
 
   it('triggers during a run cause exactly one follow-up run', async () => {
-    engine.durationMs = 10 * SECOND;
+    fake.durationMs = 10 * SECOND;
     await start();
-    expect(engine.runs()).toHaveLength(1);
+    expect(fake.runs()).toHaveLength(1);
 
     const triggers = [
       scheduler.syncNow(),
@@ -457,15 +462,15 @@ describe('SyncScheduler — triggers', () => {
       scheduler.syncNow(),
     ];
     await vi.advanceTimersByTimeAsync(10 * SECOND);
-    expect(engine.runs()).toHaveLength(2);
+    expect(fake.runs()).toHaveLength(2);
     await vi.advanceTimersByTimeAsync(10 * SECOND);
     await Promise.all(triggers);
 
     await vi.advanceTimersByTimeAsync(MINUTE);
-    expect(engine.runs()).toHaveLength(2);
-    expect(engine.overlapped).toBe(false);
+    expect(fake.runs()).toHaveLength(2);
+    expect(fake.overlapped).toBe(false);
     // the follow-up reconciles, because a manual sync asked for it
-    expect(engine.reconciles()).toHaveLength(2);
+    expect(fake.reconciles()).toHaveLength(2);
   });
 
   it('connecting a source while started syncs it at once, without reconciling its first sync', async () => {
@@ -474,8 +479,8 @@ describe('SyncScheduler — triggers', () => {
     setSourceEnabled(ws, calendarSourceId, true);
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(engine.runs(calendarSourceId)).toHaveLength(1);
-    expect(engine.reconciles(calendarSourceId)).toHaveLength(0);
+    expect(fake.runs(calendarSourceId)).toHaveLength(1);
+    expect(fake.reconciles(calendarSourceId)).toHaveLength(0);
   });
 
   it('a source switched back on after its first sync resumes with the reconcile pass', async () => {
@@ -486,14 +491,14 @@ describe('SyncScheduler — triggers', () => {
     setSourceEnabled(ws, linearSourceId, true);
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(engine.runs().map((call) => call.at)).toEqual([0, 2]);
-    expect(engine.reconciles().map((call) => call.at)).toEqual([0, 2]);
+    expect(fake.runs().map((call) => call.at)).toEqual([0, 2]);
+    expect(fake.reconciles().map((call) => call.at)).toEqual([0, 2]);
   });
 
   it('switching a source off aborts its run', async () => {
-    engine.durationMs = MINUTE;
+    fake.durationMs = MINUTE;
     await start();
-    const [run] = engine.runs();
+    const [run] = fake.runs();
 
     setSourceEnabled(ws, linearSourceId, false);
 
@@ -504,31 +509,31 @@ describe('SyncScheduler — triggers', () => {
   });
 
   it('a source switched off and straight back on syncs again once the aborted run settles', async () => {
-    engine.durationMs = MINUTE;
+    fake.durationMs = MINUTE;
     await start();
 
     setSourceEnabled(ws, linearSourceId, false);
     setSourceEnabled(ws, linearSourceId, true);
-    expect(engine.runs()).toHaveLength(1);
+    expect(fake.runs()).toHaveLength(1);
 
     await vi.advanceTimersByTimeAsync(MINUTE);
-    expect(engine.runs()).toHaveLength(2);
-    expect(engine.overlapped).toBe(false);
+    expect(fake.runs()).toHaveLength(2);
+    expect(fake.overlapped).toBe(false);
     await vi.advanceTimersByTimeAsync(MINUTE);
     expect(source().lastSyncedAt).not.toBeNull();
   });
 
   it('disabling the integration aborts its runs, and needs_reauth stops scheduling them', async () => {
-    engine.durationMs = MINUTE;
+    fake.durationMs = MINUTE;
     await start();
-    const [run] = engine.runs();
+    const [run] = fake.runs();
 
     markNeedsReauth(ws, linearId);
     expect(run.signal?.aborted).toBe(true);
 
     await vi.advanceTimersByTimeAsync(RECONCILE_INTERVAL_MS);
     await scheduler.trigger('focus');
-    expect(engine.runs()).toHaveLength(1);
+    expect(fake.runs()).toHaveLength(1);
   });
 });
 
@@ -540,18 +545,18 @@ describe('SyncScheduler — backoff', () => {
   });
 
   it('skips interval ticks while failures in a row say wait', async () => {
-    engine.outcome = SyncRunOutcome.FAILED;
+    fake.outcome = SyncRunOutcome.FAILED;
     await start();
 
     await vi.advanceTimersByTimeAsync(80 * MINUTE);
 
     // waits of 1, 2 and 4 minutes fit inside a tick; then 8, 16 and 30 skip ticks
-    expect(engine.runs().map((call) => call.at)).toEqual([0, 5, 10, 15, 25, 45, 75]);
+    expect(fake.runs().map((call) => call.at)).toEqual([0, 5, 10, 15, 25, 45, 75]);
     expect(source().consecutiveFailures).toBe(7);
   });
 
   it('backoff applies to focus too', async () => {
-    engine.outcome = SyncRunOutcome.FAILED;
+    fake.outcome = SyncRunOutcome.FAILED;
     await start();
     await vi.advanceTimersByTimeAsync(15 * MINUTE);
     // four failures: the next run waits 8 minutes from 15
@@ -559,59 +564,59 @@ describe('SyncScheduler — backoff', () => {
 
     await vi.advanceTimersByTimeAsync(2 * MINUTE);
     await scheduler.trigger('focus');
-    expect(engine.runs()).toHaveLength(4);
+    expect(fake.runs()).toHaveLength(4);
   });
 
   it('a manual sync ignores the backoff and restarts it', async () => {
-    engine.outcome = SyncRunOutcome.FAILED;
+    fake.outcome = SyncRunOutcome.FAILED;
     await start();
     await vi.advanceTimersByTimeAsync(16 * MINUTE);
     expect(source().consecutiveFailures).toBe(4);
 
     // inside the 8-minute wait
     await scheduler.syncNow();
-    expect(engine.runs().map((call) => call.at)).toEqual([0, 5, 10, 15, 16]);
+    expect(fake.runs().map((call) => call.at)).toEqual([0, 5, 10, 15, 16]);
 
     // failed again, but the wait starts over at 1 minute, so the 20-minute tick runs
     await vi.advanceTimersByTimeAsync(4 * MINUTE);
-    expect(engine.runs().map((call) => call.at)).toEqual([0, 5, 10, 15, 16, 20]);
+    expect(fake.runs().map((call) => call.at)).toEqual([0, 5, 10, 15, 16, 20]);
 
     // a success clears the count; the ticks after it run as usual
-    engine.outcome = SyncRunOutcome.COMPLETED;
+    fake.outcome = SyncRunOutcome.COMPLETED;
     await vi.advanceTimersByTimeAsync(5 * MINUTE);
     await vi.advanceTimersByTimeAsync(10 * MINUTE);
-    expect(engine.runs().map((call) => call.at)).toEqual([0, 5, 10, 15, 16, 20, 25, 30, 35]);
+    expect(fake.runs().map((call) => call.at)).toEqual([0, 5, 10, 15, 16, 20, 25, 30, 35]);
     expect(source().consecutiveFailures).toBe(0);
   });
 
   it('after a rate limit, no automatic run starts before the retry time', async () => {
-    engine.outcome = SyncRunOutcome.RATE_LIMITED;
-    engine.retryAt = new Date(START.getTime() + 12 * MINUTE);
+    fake.outcome = SyncRunOutcome.RATE_LIMITED;
+    fake.retryAt = new Date(START.getTime() + 12 * MINUTE);
     await start();
-    engine.outcome = SyncRunOutcome.COMPLETED;
+    fake.outcome = SyncRunOutcome.COMPLETED;
 
     await vi.advanceTimersByTimeAsync(10 * MINUTE);
     await scheduler.trigger('focus');
-    expect(engine.runs().map((call) => call.at)).toEqual([0]);
+    expect(fake.runs().map((call) => call.at)).toEqual([0]);
     // a rate limit is not a failure, so no backoff follows it
     expect(source().consecutiveFailures).toBe(0);
 
     await vi.advanceTimersByTimeAsync(5 * MINUTE);
-    expect(engine.runs().map((call) => call.at)).toEqual([0, 15]);
+    expect(fake.runs().map((call) => call.at)).toEqual([0, 15]);
   });
 
-  it('leaves a manual sync during a rate limit to the engine, which skips it', async () => {
-    engine.outcome = SyncRunOutcome.RATE_LIMITED;
-    engine.retryAt = new Date(START.getTime() + 12 * MINUTE);
+  it('leaves a manual sync during a rate limit to the run, which skips it', async () => {
+    fake.outcome = SyncRunOutcome.RATE_LIMITED;
+    fake.retryAt = new Date(START.getTime() + 12 * MINUTE);
     await start();
 
     await vi.advanceTimersByTimeAsync(5 * MINUTE);
     await scheduler.syncNow();
 
-    // The scheduler asks for the run; this fake engine has no gate. The real one skips it before
-    // the retry time (engine.test.ts, "stores retryAt on a rate limit and does not pull again
+    // The scheduler asks for the run; the fake one has no gate. The real one skips it before
+    // the retry time (runs.test.ts, "stores retryAt on a rate limit and does not pull again
     // before it").
-    expect(engine.runs().map((call) => call.at)).toEqual([0, 5]);
+    expect(fake.runs().map((call) => call.at)).toEqual([0, 5]);
   });
 });
 
@@ -628,11 +633,11 @@ describe('SyncScheduler — reconnect', () => {
     await reconnect(linearId);
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(engine.runs().map((call) => call.at)).toEqual([0, 2]);
-    expect(engine.reconciles().map((call) => call.at)).toEqual([0, 2]);
+    expect(fake.runs().map((call) => call.at)).toEqual([0, 2]);
+    expect(fake.reconciles().map((call) => call.at)).toEqual([0, 2]);
     // no follow-up: the next run is the 5-minute tick
     await vi.advanceTimersByTimeAsync(2 * MINUTE);
-    expect(engine.runs().map((call) => call.at)).toEqual([0, 2]);
+    expect(fake.runs().map((call) => call.at)).toEqual([0, 2]);
   });
 
   it("runs neither a disabled source nor another integration's", async () => {
@@ -643,12 +648,12 @@ describe('SyncScheduler — reconnect', () => {
     await reconnect(calendarId, 'key');
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(engine.runs(calendarSourceId)).toHaveLength(0);
-    expect(engine.runs()).toHaveLength(1);
+    expect(fake.runs(calendarSourceId)).toHaveLength(0);
+    expect(fake.runs()).toHaveLength(1);
   });
 
   it('ignores the backoff and restarts it', async () => {
-    engine.outcome = SyncRunOutcome.FAILED;
+    fake.outcome = SyncRunOutcome.FAILED;
     await start();
     await vi.advanceTimersByTimeAsync(16 * MINUTE);
     expect(source().consecutiveFailures).toBe(4);
@@ -657,28 +662,28 @@ describe('SyncScheduler — reconnect', () => {
     // inside the 8-minute wait
     await reconnect(linearId);
     await vi.advanceTimersByTimeAsync(0);
-    expect(engine.runs().map((call) => call.at)).toEqual([0, 5, 10, 15, 16]);
+    expect(fake.runs().map((call) => call.at)).toEqual([0, 5, 10, 15, 16]);
 
     // failed again, but the wait starts over at 1 minute, so the 20-minute tick runs
     await vi.advanceTimersByTimeAsync(4 * MINUTE);
-    expect(engine.runs().map((call) => call.at)).toEqual([0, 5, 10, 15, 16, 20]);
+    expect(fake.runs().map((call) => call.at)).toEqual([0, 5, 10, 15, 16, 20]);
   });
 
   it("waits for the provider's retry time", async () => {
-    engine.outcome = SyncRunOutcome.RATE_LIMITED;
-    engine.retryAt = new Date(START.getTime() + 12 * MINUTE);
+    fake.outcome = SyncRunOutcome.RATE_LIMITED;
+    fake.retryAt = new Date(START.getTime() + 12 * MINUTE);
     await start();
-    engine.outcome = SyncRunOutcome.COMPLETED;
+    fake.outcome = SyncRunOutcome.COMPLETED;
     await vi.advanceTimersByTimeAsync(2 * MINUTE);
     markNeedsReauth(ws, linearId);
 
     await reconnect(linearId);
     await vi.advanceTimersByTimeAsync(0);
-    expect(engine.runs().map((call) => call.at)).toEqual([0]);
+    expect(fake.runs().map((call) => call.at)).toEqual([0]);
 
     // the first tick after the retry time runs it
     await vi.advanceTimersByTimeAsync(13 * MINUTE);
-    expect(engine.runs().map((call) => call.at)).toEqual([0, 15]);
+    expect(fake.runs().map((call) => call.at)).toEqual([0, 15]);
   });
 
   it('enabling a disabled integration runs each source it switches on once', async () => {
@@ -689,17 +694,17 @@ describe('SyncScheduler — reconnect', () => {
     setIntegrationEnabled(ws, linearId, true);
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(engine.runs().map((call) => call.at)).toEqual([0, 2]);
-    expect(engine.reconciles().map((call) => call.at)).toEqual([0, 2]);
+    expect(fake.runs().map((call) => call.at)).toEqual([0, 2]);
+    expect(fake.reconciles().map((call) => call.at)).toEqual([0, 2]);
     await vi.advanceTimersByTimeAsync(2 * MINUTE);
-    expect(engine.runs().map((call) => call.at)).toEqual([0, 2]);
-    expect(engine.overlapped).toBe(false);
+    expect(fake.runs().map((call) => call.at)).toEqual([0, 2]);
+    expect(fake.overlapped).toBe(false);
   });
 });
 
 describe('SyncScheduler — status and progress', () => {
   it('getStatus lists every source with whether it is running', async () => {
-    engine.durationMs = MINUTE;
+    fake.durationMs = MINUTE;
     await start();
 
     const status = scheduler.getStatus();
@@ -722,22 +727,15 @@ describe('SyncScheduler — status and progress', () => {
     expect(linear.lastSyncedAt).toEqual(new Date(START.getTime() + MINUTE));
   });
 
-  it('onProgress subscribes to the engine', () => {
+  it("a listener receives each run's recorded outcome, and nothing once unsubscribed", async () => {
     const listener = vi.fn();
-    const unsubscribe = scheduler.onProgress(listener);
-    expect(engine.listeners.has(listener)).toBe(true);
-    unsubscribe();
-    expect(engine.listeners.has(listener)).toBe(false);
-  });
-
-  it("onStatus receives each run's recorded outcome, and nothing once unsubscribed", async () => {
-    const listener = vi.fn();
-    const unsubscribe = scheduler.onStatus(listener);
+    const unsubscribe = onStatus(listener);
     await start();
 
     expect(listener).toHaveBeenCalledOnce();
     expect(listener).toHaveBeenCalledWith({
-      type: 'sync_status_changed',
+      area: 'sync',
+      type: 'status_changed',
       integrationId: linearId,
       sourceId: linearSourceId,
       ok: true,
@@ -747,30 +745,30 @@ describe('SyncScheduler — status and progress', () => {
 
     unsubscribe();
     await scheduler.syncNow(linearSourceId);
-    expect(engine.runs()).toHaveLength(2);
+    expect(fake.runs()).toHaveLength(2);
     expect(listener).toHaveBeenCalledOnce();
   });
 
   it('a status listener that throws fails neither the run nor the other listeners', async () => {
-    scheduler.onStatus(() => {
+    onStatus(() => {
       throw new Error('listener failed');
     });
     const listener = vi.fn();
-    scheduler.onStatus(listener);
+    onStatus(listener);
     await start();
 
     expect(listener).toHaveBeenCalledOnce();
     expect(source().lastSyncedAt).toEqual(START);
     // the run went on to its reconcile pass
-    expect(engine.reconciles()).toHaveLength(1);
+    expect(fake.reconciles()).toHaveLength(1);
   });
 });
 
 describe('SyncScheduler — stop', () => {
   it('resolves only once the run in flight has settled, and leaves no timers', async () => {
-    engine.durationMs = 10 * SECOND;
+    fake.durationMs = 10 * SECOND;
     await start();
-    const [run] = engine.runs();
+    const [run] = fake.runs();
 
     let stopped = false;
     const stopping = scheduler.stop().then(() => {
@@ -794,8 +792,8 @@ describe('SyncScheduler — stop', () => {
     await scheduler.syncNow();
     await vi.advanceTimersByTimeAsync(RECONCILE_INTERVAL_MS);
 
-    expect(engine.runs()).toHaveLength(1);
-    expect(engine.runs(calendarSourceId)).toEqual([]);
+    expect(fake.runs()).toHaveLength(1);
+    expect(fake.runs(calendarSourceId)).toEqual([]);
   });
 
   it('can be started again after a stop', async () => {
@@ -803,26 +801,26 @@ describe('SyncScheduler — stop', () => {
     await scheduler.stop();
     await start();
 
-    expect(engine.runs()).toHaveLength(2);
+    expect(fake.runs()).toHaveLength(2);
   });
 });
 
 describe('SyncScheduler — disconnect', () => {
   it("aborts the integration's runs, and its sources never run again", async () => {
-    engine.durationMs = MINUTE;
+    fake.durationMs = MINUTE;
     await start();
-    const [run] = engine.runs();
+    const [run] = fake.runs();
 
     await disconnect(ws, linearId, { keepLocalCopies: true });
 
     expect(run.signal?.aborted).toBe(true);
     await vi.advanceTimersByTimeAsync(MINUTE);
-    expect(engine.overlapped).toBe(false);
+    expect(fake.overlapped).toBe(false);
 
     // not even when asked for by id
     await scheduler.syncNow(linearSourceId);
     await vi.advanceTimersByTimeAsync(RECONCILE_INTERVAL_MS);
-    expect(engine.runs()).toHaveLength(1);
+    expect(fake.runs()).toHaveLength(1);
   });
 
   it("leaves other integrations' sources running", async () => {
@@ -832,27 +830,17 @@ describe('SyncScheduler — disconnect', () => {
     await disconnect(ws, linearId, { keepLocalCopies: false });
     await vi.advanceTimersByTimeAsync(INCREMENTAL_INTERVAL_MS);
 
-    expect(engine.runs(calendarSourceId).length).toBeGreaterThan(1);
+    expect(fake.runs(calendarSourceId).length).toBeGreaterThan(1);
   });
 });
 
-describe('SyncScheduler — stop with the real engine', () => {
+describe('SyncScheduler — with real runs', () => {
   let workspacePath: string;
 
   beforeEach(async () => {
     workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-sync-scheduler-'));
-    const realEngine = new SyncEngine(db, {
-      ws,
-      syncState,
-      writer: new SyncWriter(db),
-      logger: quietLogger(),
-    });
-    scheduler = new SyncScheduler({
-      engine: realEngine,
-      ws,
-      syncState,
-      logger: quietLogger(),
-    });
+    vi.mocked(runSource).mockReset();
+    vi.mocked(reconcileSource).mockReset();
   });
 
   afterEach(async () => {
@@ -881,6 +869,45 @@ describe('SyncScheduler — stop with the real engine', () => {
     await vi.advanceTimersByTimeAsync(RECONCILE_INTERVAL_MS);
     expect(provider.tasks.pulls).toHaveLength(1);
   });
+
+  // the run's own job key and the scheduler's bookkeeping agree: a follow-up, and a run after an
+  // aborted one, start once the run before has let go of the key, so neither is skipped
+  it('a trigger during a run gets a follow-up that syncs, not one skipped as already running', async () => {
+    provider.tasks.script({ tasks: [issue()], delayMs: 10 * SECOND }, { tasks: [] });
+    provider.tasks.assigned = [];
+    provider.tasks.respondToLookup = () => ({});
+    await start();
+
+    const followUp = scheduler.syncNow(linearSourceId);
+    expect(provider.tasks.pulls).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(10 * SECOND);
+    await followUp;
+
+    expect(provider.tasks.pulls).toHaveLength(2);
+    const lines = logger.info.mock.calls.map(([line]) => String(line));
+    // the run and the follow-up, each with its reconcile pass (the follow-up is a manual sync)
+    expect(lines.map((line) => /outcome=\w+/.exec(line)![0])).toEqual(
+      Array(4).fill('outcome=completed'),
+    );
+  });
+
+  it('a source switched off and on mid-run syncs again once the aborted run settles', async () => {
+    provider.tasks.script({ tasks: [issue()], delayMs: 10 * SECOND }, { tasks: [issue()] });
+    await start();
+
+    setSourceEnabled(ws, linearSourceId, false);
+    setSourceEnabled(ws, linearSourceId, true);
+    await vi.advanceTimersByTimeAsync(10 * SECOND);
+
+    expect(provider.tasks.pulls).toHaveLength(2);
+    expect(db.select().from(tasksTable).all()).toHaveLength(1);
+    const lines = logger.info.mock.calls.map(([line]) => String(line));
+    expect(lines.map((line) => /outcome=\w+/.exec(line)![0])).toEqual([
+      'outcome=aborted',
+      'outcome=completed',
+    ]);
+  });
+
   it('a disconnect during a pull waits for the run, and nothing is written after it', async () => {
     provider.tasks.script({ tasks: [issue()], delayMs: 10 * SECOND });
     await start();

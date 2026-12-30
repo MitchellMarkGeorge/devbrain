@@ -11,7 +11,7 @@ import { hasLinkInState } from '../../integrations/refs';
 import { indexProjects, removeFromIndex } from '../../search';
 import { PageWrite, resynced, isNewer, entityId } from './page-write';
 
-// What SyncWriter writes for a page's projects: upserts by link state, and retiring a project that
+// What sync writes for a page's projects: upserts by link state, and retiring a project that
 // left the provider or holds no synced task any more.
 
 /**

@@ -1,24 +1,56 @@
-import { CalendarId } from '@common/ids';
+import { CalendarId, ExternalSourceId } from '@common/ids';
 import { externalEventExceptions, externalLinks } from '@main/db/schema/integrations';
 import { calendars } from '@main/db/schema/calendars';
 import { events } from '@main/db/schema/events';
 import { and, eq, exists, inArray, isNull, or } from 'drizzle-orm';
 import { LinkState, SyncEntityType } from '@common/types';
 import { ExternalCalendar } from '../../integrations/types';
+import type { Db } from '../../shared/db';
 import { NotFoundError } from '../../shared/errors';
+import { selectedOnFirstListing, type StoredSelections } from '../calendar-selection';
 
 import { PageWrite } from './page-write';
 import { removeEventLinks } from './events';
 
-// What SyncWriter writes for a source's calendars: the rows a listing brings, and removing the
-// events of one that is no longer synced.
+// What sync writes for a source's calendars, and reads of them for a run: which are selected, the
+// rows a listing brings, and removing the events of one that is no longer synced.
 
-// whether a calendar is selected when its source's calendars are first listed: the account's own
-export function selectedOnFirstListing(calendar: ExternalCalendar): boolean {
-  return calendar.primary;
+/** The stored selections of the calendars a provider listed, for calendarsToSync. */
+export function readSelections(
+  db: Db,
+  sourceId: ExternalSourceId,
+  listed: ExternalCalendar[],
+): StoredSelections {
+  const columns = { externalId: calendars.externalId, selected: calendars.selected };
+  const ofSource = db.select(columns).from(calendars).where(eq(calendars.sourceId, sourceId)).all();
+  const stored = new Set(ofSource.map((row) => row.externalId));
+  const unstored = listed.map(({ id }) => id).filter((id) => !stored.has(id));
+  const kept =
+    unstored.length === 0
+      ? []
+      : db
+          .select(columns)
+          .from(calendars)
+          .where(and(isNull(calendars.sourceId), inArray(calendars.externalId, unstored)))
+          .all();
+  return { ofSource, kept };
 }
 
-// the source's calendar rows from a provider listing; see SyncWriter.applyCalendarList
+/**
+ * The row of one of the source's calendars, by the provider's id. Throws when it has none: a run
+ * and a history fetch only ask for pages of calendars that are stored.
+ */
+export function calendarRowId(write: PageWrite, externalId: string): CalendarId {
+  const row = write.tx
+    .select({ id: calendars.id })
+    .from(calendars)
+    .where(and(eq(calendars.sourceId, write.sourceId), eq(calendars.externalId, externalId)))
+    .get();
+  if (!row) throw new Error('The page is of a calendar its source does not have');
+  return row.id;
+}
+
+// the source's calendar rows from a provider listing; see applyCalendarList
 export function storeCalendars(write: PageWrite, listed: ExternalCalendar[]): void {
   const existing = new Map(
     write.tx

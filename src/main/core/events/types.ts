@@ -74,7 +74,7 @@ export type FetchHistory = (from: Date, calendarIds?: CalendarId[]) => Promise<C
 // What a write changed, sent on the workspace's changes once its rows are written: the IPC layer
 // tells the renderer. `deleted` carries every row the delete removed: the event, and a series'
 // overrides. `events_fetched` names the synced calendars whose older events a read fetched and saved
-// (see listEventsForCalendar); SyncWriter indexed them as it saved them. `links_changed` names the
+// (see listEventsForCalendar); applyEventPage indexed them as it saved them. `links_changed` names the
 // notes and tasks whose event link a write moved to another event or start, or cleared, to keep it
 // on its occurrence (docs/calendar/occurrence-links.md, "Keeping refs on their occurrence"), as a
 // deleted task names the notes it unlinked: the ChangeTracker refetches notes and tasks for it. It

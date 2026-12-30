@@ -7,7 +7,7 @@ import type { Db } from '../../shared/db';
 import { NotFoundError } from '../../shared/errors';
 import { StoredLink, SyncSummary } from '../types';
 
-// One SyncWriter call: its transaction, source and tally, and the link reads every part shares.
+// One write of sync's (apply.ts): its transaction, source and tally, and the link reads every part shares.
 // The parts are functions taking it, one file per kind of row (tasks.ts, projects.ts, events.ts,
 // event-links.ts, calendars.ts).
 

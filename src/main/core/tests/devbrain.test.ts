@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import type { WorkspaceId } from '@common/ids';
-import { WORKSPACE_OPTIONS } from './utils';
+import { recordSyncProgress, WORKSPACE_OPTIONS } from './utils';
 import { FakeCipher } from './__mocks__/fake-cipher';
 import { createFakeProvider, FAKE_API_KEY, fakeRegistry, FakeProvider } from './sync/fake-provider';
 import { scriptedFetch } from './integrations/linear/fake-fetch';
@@ -13,7 +13,6 @@ import page1Fixture from './integrations/fixtures/linear/assigned-issues-page-1.
 import page2Fixture from './integrations/fixtures/linear/assigned-issues-page-2.json';
 import { LinkState, Provider, TaskPriority, TaskStatus } from '@common/types';
 import { ExternalTask } from '../integrations/types';
-import { SyncProgress } from '../sync/types';
 
 import { openMemorySettingsStore } from './__mocks__/memory-settings-store';
 
@@ -117,8 +116,7 @@ describe('DevBrain — connect, sync and close', () => {
     });
     const { id } = await createWorkspace('Work');
     const workspace = await openWorkspace(id);
-    const progress: SyncProgress[] = [];
-    workspace.sync.onProgress((event) => progress.push(event));
+    const progress = recordSyncProgress(workspace.scope);
 
     // connecting starts the first sync of its tasks source
     const integration = await connectWithApiKey(workspace.scope, Provider.LINEAR, 'lin_api_test');

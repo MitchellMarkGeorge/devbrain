@@ -404,7 +404,7 @@ describe('recents — listRecents cursor pagination', () => {
   });
 });
 
-// A link row, as SyncWriter would write it; nothing else writes links in these tests
+// A link row, as sync would write it; nothing else writes links in these tests
 let linkCount = 0;
 
 function link(entity: { taskId: TaskId } | { eventId: EventId }, state: LinkState): void {

@@ -1,7 +1,7 @@
 import { Auth } from '../integrations/auth';
 import { AssignedTasksQuery, TaskSource } from '../integrations/providers/provider';
 import { CLOSED_ISSUE_WINDOW_MS, CURSOR_OVERLAP_MS } from './constants';
-import { SyncWriter } from './writer';
+import { reconcileTasks } from './reconcile';
 import {
   ActiveSync,
   PendingReconcile,
@@ -10,12 +10,12 @@ import {
   RunContext,
 } from './syncer';
 import { TaskCursor, taskCursorSchema } from './task-cursor';
-import { TaskReconciler } from './task-reconciler';
 import { SyncCursor, TaskSyncPage } from './types';
+import { applyTaskPage, type SyncWrite } from './write/apply';
 
 /**
  * A tasks source's run: pages of the viewer's assigned tasks from the provider's TaskSource,
- * applied by SyncWriter.applyTaskPage, with the cursor that says where the next page starts.
+ * applied by applyTaskPage (write/apply.ts), with the cursor that says where the next page starts.
  *
  * Two modes, both walking tasks in the order they last changed:
  *
@@ -31,29 +31,33 @@ import { SyncCursor, TaskSyncPage } from './types';
  * initial walk that found nothing starts incremental from now.
  *
  * The reconcile pass (what pages cannot see: reassignments, deletions, restores) is
- * TaskReconciler's.
+ * reconcileTasks (reconcile.ts).
  */
 export class TaskSyncer implements ReconcilableSyncer {
   readonly cursorSchema = taskCursorSchema;
 
   constructor(
-    private readonly writer: SyncWriter,
     private readonly tasks: TaskSource,
-    private readonly reconciler: TaskReconciler,
-    private readonly now: () => Date = () => new Date(),
+    private readonly now: () => Date,
   ) {}
 
-  async start({ sourceId, auth, cursor, signal }: RunContext): Promise<ActiveSync<TaskSyncPage>> {
+  async start(
+    _ws: SyncWrite,
+    { sourceId, auth, cursor, signal }: RunContext,
+  ): Promise<ActiveSync<TaskSyncPage>> {
     return {
       cursor,
       pull: (current, pageAuth = auth) => this.pull(pageAuth, current, signal),
       // the walk's last page retires the projects its pages left empty
-      apply: (page) => this.writer.applyTaskPage(sourceId, page, { last: page.done }),
+      apply: (ws, page) => applyTaskPage(ws, sourceId, page, { last: page.done }),
     };
   }
 
-  reconcile({ sourceId, auth, signal }: ReconcileContext): Promise<PendingReconcile | null> {
-    return this.reconciler.reconcile(sourceId, this.tasks, auth, signal);
+  reconcile(
+    ws: SyncWrite,
+    { sourceId, auth, signal }: ReconcileContext,
+  ): Promise<PendingReconcile | null> {
+    return reconcileTasks(ws, sourceId, this.tasks, auth, signal);
   }
 
   // one page from the source, and the cursor after it

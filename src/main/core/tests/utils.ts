@@ -87,6 +87,15 @@ export function recordIntegrationChanges(scope: Pick<WorkspaceScope, 'changes'>)
   return changes;
 }
 
+/** Records the pages sync runs commit on `scope` from now on, in order. */
+export function recordSyncProgress(scope: Pick<WorkspaceScope, 'changes'>) {
+  const progress: Extract<Change, { area: 'sync'; type: 'progress' }>[] = [];
+  scope.changes.add((change) => {
+    if (change.area === 'sync' && change.type === 'progress') progress.push(change);
+  });
+  return progress;
+}
+
 // the history fetch of a calendar read that has no provider to ask, for tests of the database alone
 export const noHistory: FetchHistory = async () => [];
 

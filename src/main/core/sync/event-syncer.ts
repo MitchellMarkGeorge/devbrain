@@ -1,7 +1,3 @@
-import { CalendarId, ExternalSourceId } from '@common/ids';
-import { calendars } from '@main/db/schema/calendars';
-import { and, eq, inArray, isNull } from 'drizzle-orm';
-import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { Auth } from '../integrations/auth';
 import {
   CalendarEventPage,
@@ -10,12 +6,18 @@ import {
   EventsQuery,
 } from '../integrations/providers/provider';
 import { ExternalCalendar } from '../integrations/types';
+import { calendarsToSync } from './calendar-selection';
 import { EVENT_HISTORY_WINDOW_MS } from './constants';
 import { CalendarSyncState, EventCursor, eventCursorSchema } from './event-cursor';
-import { SyncWriter } from './writer';
-import { selectedOnFirstListing } from './write/calendars';
 import { ActiveSync, combineSummaries, NOTHING_APPLIED, RunContext, Syncer } from './syncer';
 import { EventSyncPage, FullPass, SyncCursor } from './types';
+import {
+  applyCalendarList,
+  applyEventPage,
+  removeDeselectedCalendars,
+  type SyncWrite,
+} from './write/apply';
+import { readSelections } from './write/calendars';
 
 const FRESH: CalendarSyncState = { syncToken: null, pageToken: null };
 
@@ -31,7 +33,7 @@ const FRESH: CalendarSyncState = { syncToken: null, pageToken: null };
  *
  * How a run goes
  *
- * Each pull fetches one page of one calendar (CalendarSource.getEventPage), and the engine hands
+ * Each pull fetches one page of one calendar (CalendarSource.getEventPage), and the page loop hands
  * each page's nextCursor to the next pull until a page says done. The calendars are walked in the
  * order toSync gives, each one to the end of its pass before the next starts, and the run is done
  * after the last page of the last calendar. A run with A (two pages) and B (one page):
@@ -60,7 +62,7 @@ const FRESH: CalendarSyncState = { syncToken: null, pageToken: null };
  *
  * Why one page per pull, rather than a whole calendar or every calendar at once
  *
- * - The engine commits each page together with the cursor after it, in one transaction. A run
+ * - The page loop commits each page together with the cursor after it, in one transaction. A run
  *   cut short (the app closing, an abort, a failure) loses at most the page in flight and the
  *   next run resumes from there, even mid-calendar. Full passes are the long ones, and the ones
  *   most likely to be cut short, e.g. by closing the app during a first sync.
@@ -69,7 +71,7 @@ const FRESH: CalendarSyncState = { syncToken: null, pageToken: null };
  *   250 new events, flat as the table grows, against a budget of 75 ms (see "Database
  *   concurrency" in docs/integrations/tech-design.md). A whole calendar's first sync could be
  *   thousands of rows and hold the main process for seconds. Memory stays bounded the same way.
- * - The engine checks its abort signal and MAX_PAGES_PER_RUN between pulls and reports progress
+ * - The page loop checks its abort signal and MAX_PAGES_PER_RUN between pulls and reports progress
  *   after each one, so an abort is seen, the cap counts, and progress moves page by page rather
  *   than calendar by calendar.
  * - It is the same unit as a tasks run's page, so one page loop serves both kinds of source.
@@ -78,8 +80,7 @@ const FRESH: CalendarSyncState = { syncToken: null, pageToken: null };
  * stops between calendars resumes at the calendar it was on.
  *
  * The price is that a pass spans pulls, so an override or a cancelled occurrence can arrive a
- * page before its series. SyncWriter records each as it comes, which covers that; see
- * applyEventPage.
+ * page before its series. applyEventPage records each as it comes, which covers that.
  *
  * Only the run's calendars keep progress
  *
@@ -99,7 +100,7 @@ const FRESH: CalendarSyncState = { syncToken: null, pageToken: null };
  *
  * When the source throws ChangeTokenExpiredError (Google's 410: the sync token or page token is no
  * longer accepted), that calendar alone starts a full pass, in the same pull; the others keep their
- * tokens. A second one in a row is not caught, and fails the run. SyncWriter matches events by
+ * tokens. A second one in a row is not caught, and fails the run. applyEventPage matches events by
  * external id, so the full pass duplicates nothing and linked notes stay linked.
  *
  * What a full pass removes
@@ -108,7 +109,7 @@ const FRESH: CalendarSyncState = { syncToken: null, pageToken: null };
  * deletion in it, so an event deleted while a change token went stale would otherwise stay. Each
  * full pass records when it started (startedAt, in the cursor). Applying a page moves lastSyncedAt
  * on the links of every event it lists, unchanged ones included, to the pass's start or later
- * (SyncWriter.applyEventPage). That commits with the page, so a pass resumed after a restart still
+ * (applyEventPage). That commits with the page, so a pass resumed after a restart still
  * has it for its earlier pages. Its last page then removes the calendar's synced events in the
  * window whose links are still older than the start: no page listed them.
  *
@@ -127,10 +128,10 @@ const FRESH: CalendarSyncState = { syncToken: null, pageToken: null };
  *    removal rule. Their progress goes with them: the page's next cursor, saved in this
  *    transaction, keeps none for calendars outside the run, so selecting one again is a full pass
  *    that brings its events back.
- * 2. Store the listing as calendar rows (SyncWriter.applyCalendarList), keeping names, colours and
+ * 2. Store the listing as calendar rows (applyCalendarList), keeping names, colours and
  *    zones current. A source's first listing selects its primary calendar.
  *
- * Every page is then applied to its calendar's row by SyncWriter.applyEventPage. A run that fails
+ * Every page is then applied to its calendar's row by applyEventPage. A run that fails
  * before its first page is applied writes nothing, so a deselected calendar keeps its events, and
  * its progress, until a run gets that far.
  *
@@ -148,41 +149,38 @@ export class EventSyncer implements Syncer {
   readonly cursorSchema = eventCursorSchema;
 
   constructor(
-    // Subject to change: for the two calendar reads at the bottom of this class. Syncers should
-    // not hold a database handle; the reads are expected to move to a sync-side reader (see
-    // docs/follow-ups.md).
-    private readonly db: BetterSQLite3Database,
-    private readonly writer: SyncWriter,
     private readonly calendars: CalendarSource,
-    private readonly now: () => Date = () => new Date(),
+    private readonly now: () => Date,
   ) {}
 
-  async start({ sourceId, auth, cursor, signal }: RunContext): Promise<ActiveSync<EventSyncPage>> {
+  async start(
+    ws: SyncWrite,
+    { sourceId, auth, cursor, signal }: RunContext,
+  ): Promise<ActiveSync<EventSyncPage>> {
     const listed = await this.calendars.listCalendars(auth, { signal });
-    const calendarsToSync = this.calendarsToSync(sourceId, listed);
+    const calendars = calendarsToSync(listed, readSelections(ws.db, sourceId, listed));
     let calendarWorkDone = false;
 
     return {
-      cursor: resumeAfterOthers(cursor, calendarsToSync),
-      pull: (current, pageAuth = auth) => this.pull(pageAuth, current, calendarsToSync, signal),
-      apply: (page) => {
+      cursor: resumeAfterOthers(cursor, calendars),
+      pull: (current, pageAuth = auth) => this.pull(pageAuth, current, calendars, signal),
+      apply: (ws, page) => {
         let summary = NOTHING_APPLIED;
         if (!calendarWorkDone) {
           // 1-2, once per run, with its first page
           summary = combineSummaries(
-            this.writer.removeDeselectedCalendars(sourceId),
-            this.writer.applyCalendarList(sourceId, listed),
+            removeDeselectedCalendars(ws, sourceId),
+            applyCalendarList(ws, sourceId, listed),
           );
           calendarWorkDone = true;
         }
 
         // nothing was fetched, e.g. no calendar is selected: only the cursor is saved
         if (page.calendarExternalId === null) return summary;
-        const calendarId = this.rowIdOf(sourceId, page.calendarExternalId);
-        if (calendarId === undefined) {
-          throw new Error('The run fetched a page of a calendar it does not sync');
-        }
-        return combineSummaries(summary, this.writer.applyEventPage(sourceId, calendarId, page));
+        return combineSummaries(
+          summary,
+          applyEventPage(ws, sourceId, page.calendarExternalId, page),
+        );
       },
     };
   }
@@ -298,67 +296,6 @@ export class EventSyncer implements Syncer {
     const now = this.now();
     const timeMin = new Date(now.getTime() - EVENT_HISTORY_WINDOW_MS).toISOString();
     return { ...state, timeMin, startedAt: now.toISOString() };
-  }
-
-  // The two calendar reads below are subject to change: they are here for now, and are expected
-  // to move out of the syncer so it holds no database handle (see docs/follow-ups.md).
-
-  /**
-   * The calendars a run syncs, as the provider listed them, in the order it visits them: primary
-   * first, then by name. A listed calendar with a row syncs when the row is selected; one without
-   * a row syncs when the source has no rows yet and its first listing, stored with the run's first
-   * page, will select it (its primary calendar). A calendar a disconnect left without a source is
-   * this source's again from that first page (SyncWriter.applyCalendarList), selected or not as it
-   * was, so it syncs by that: connecting an account again syncs every calendar it had selected,
-   * in its first run. A selected calendar the account no longer lists keeps its row but is left
-   * out, so it cannot fail the run.
-   */
-  private calendarsToSync(
-    sourceId: ExternalSourceId,
-    listed: ExternalCalendar[],
-  ): ExternalCalendar[] {
-    const rows = new Map(
-      this.db
-        .select({ externalId: calendars.externalId, selected: calendars.selected })
-        .from(calendars)
-        .where(eq(calendars.sourceId, sourceId))
-        .all()
-        .map((row) => [row.externalId, row.selected]),
-    );
-    const firstListing = rows.size === 0;
-    const unlisted = listed.filter((calendar) => !rows.has(calendar.id)).map(({ id }) => id);
-    const kept = new Map(
-      unlisted.length === 0
-        ? []
-        : this.db
-            .select({ externalId: calendars.externalId, selected: calendars.selected })
-            .from(calendars)
-            .where(and(isNull(calendars.sourceId), inArray(calendars.externalId, unlisted)))
-            .all()
-            .map((row) => [row.externalId, row.selected]),
-    );
-    return listed
-      .filter(
-        (calendar) =>
-          rows.get(calendar.id) ??
-          kept.get(calendar.id) ??
-          (firstListing && selectedOnFirstListing(calendar)),
-      )
-      .sort(
-        (a, b) =>
-          Number(b.primary) - Number(a.primary) ||
-          a.name.localeCompare(b.name) ||
-          a.id.localeCompare(b.id),
-      );
-  }
-
-  // a calendar's row id, by the provider's id
-  private rowIdOf(sourceId: ExternalSourceId, externalId: string): CalendarId | undefined {
-    return this.db
-      .select({ id: calendars.id })
-      .from(calendars)
-      .where(and(eq(calendars.sourceId, sourceId), eq(calendars.externalId, externalId)))
-      .get()?.id;
   }
 }
 

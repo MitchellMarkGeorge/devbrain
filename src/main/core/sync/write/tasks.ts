@@ -13,7 +13,7 @@ import { chunks } from '../../shared/collections';
 import { indexTasks, removeFromIndex } from '../../search';
 import { syncedProjectIds } from './projects';
 
-// What SyncWriter writes for a page's tasks: upserts by link state, removals, settling closed
+// What sync writes for a page's tasks: upserts by link state, removals, settling closed
 // issues, and giving children their parents.
 
 type TaskFields = ReturnType<typeof taskFields>;

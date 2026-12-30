@@ -1,4 +1,3 @@
-import { SyncStateManager } from '../../sync/sync-state';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import fs from 'node:fs/promises';
@@ -63,8 +62,8 @@ import {
 import { createTask, getTask } from '../../tasks';
 import { instanceOf } from '../../events/refs';
 import { eventExceptions } from '@main/db/schema/events';
-import { SyncEngine } from '../../sync/engine';
-import { SyncWriter } from '../../sync/writer';
+import { hasReconcile, reconcileSource, runSource } from '../../sync/run';
+import { applyCalendarList } from '../../sync/write/apply';
 import { SyncMode, SyncRunOutcome, SyncSkipReason } from '../../sync/types';
 import { EVENT_HISTORY_WINDOW_MS } from '../../sync/constants';
 import { OAuthClient } from '../../integrations/oauth/types';
@@ -96,16 +95,12 @@ const LOGGER = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 let db: BetterSQLite3Database;
 let workspacePath: string;
 let fetch: ReturnType<typeof scriptedFetch>;
-let engine: SyncEngine;
-// the time the provider, the writer and the engine read; NOW unless a test moves it
+// the time the provider and a run read; NOW unless a test moves it
 let clock: Date;
 const now = () => clock;
-// what engine was built with, so a test can build one with a lower page cap
-let engineOptions: ConstructorParameters<typeof SyncEngine>[1];
 let scope: ReturnType<typeof testScope>;
 let integrationId: IntegrationId;
 let sourceId: ExternalSourceId;
-let writer: SyncWriter;
 // what connecting alone asked Google for and stored, before setup lists the calendars
 let connectRequests: string[];
 let calendarsAfterConnect: number;
@@ -141,26 +136,20 @@ async function setup() {
     client: { clientId: 'id', clientSecret: 'secret' },
   });
   const providers: ProviderRegistry = new Map<ProviderId, Provider>([[provider.id, provider]]);
-  writer = new SyncWriter(db, now);
   scope = testScope(db, {
     notesPath: path.join(workspacePath, 'notes'),
     integrations: { providers, oauth, cipher: new FakeCipher() },
-  });
-  engineOptions = {
-    ws: scope,
-    syncState: new SyncStateManager(db),
-    writer,
-    logger: LOGGER,
     now,
-  };
-  engine = new SyncEngine(db, engineOptions);
+    logger: LOGGER,
+  });
 
   const integration = await connectWithOAuth(scope, ProviderId.GOOGLE_CALENDAR);
   integrationId = integration.id;
   sourceId = integration.sources[0].id;
   connectRequests = fetch.requests.map((request) => request.url.pathname);
   calendarsAfterConnect = calendarRows().length;
-  writer.applyCalendarList(
+  applyCalendarList(
+    scope,
     sourceId,
     await provider.calendars!.listCalendars({ authorization: 'Bearer access-1' }),
   );
@@ -303,7 +292,7 @@ describe('Google Calendar sync — initial and incremental', () => {
     // one listing, at the start of the run, stores the calendars and gives the run its own
     script(CALENDARS, { body: eventsPage([timedFixture], { nextSyncToken: 'sync-1' }) });
 
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
 
     expect(result).toMatchObject({
       outcome: SyncRunOutcome.COMPLETED,
@@ -328,7 +317,7 @@ describe('Google Calendar sync — initial and incremental', () => {
       }),
     });
 
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
 
     expect(result).toMatchObject({
       outcome: SyncRunOutcome.COMPLETED,
@@ -369,7 +358,7 @@ describe('Google Calendar sync — initial and incremental', () => {
 
   it('sends only the sync token on the next run', async () => {
     script(CALENDARS, { body: eventsPage([timedFixture], { nextSyncToken: 'sync-1' }) });
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
 
     script(CALENDARS, {
       body: eventsPage(
@@ -379,7 +368,7 @@ describe('Google Calendar sync — initial and incremental', () => {
         },
       ),
     });
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
 
     expect(result).toMatchObject({ mode: SyncMode.INCREMENTAL, updated: 1 });
     expect(eventRequests()).toEqual([
@@ -397,12 +386,12 @@ describe('Google Calendar sync — initial and incremental', () => {
       { body: eventsPage([timedFixture], { nextPageToken: 'page-2' }) },
       { error: new TypeError('fetch failed') },
     );
-    const failed = await engine.runSource(sourceId);
+    const failed = await runSource(scope, sourceId);
     expect(failed).toMatchObject({ outcome: SyncRunOutcome.FAILED, pages: 1, inserted: 1 });
 
     // every run lists the calendars afresh, a resumed one too, then picks up the page token
     script(CALENDARS, { body: eventsPage([allDayFixture], { nextSyncToken: 'sync-1' }) });
-    const resumed = await engine.runSource(sourceId);
+    const resumed = await runSource(scope, sourceId);
 
     expect(resumed).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, mode: SyncMode.INITIAL });
     expect(fetch.requests).toHaveLength(2);
@@ -416,7 +405,7 @@ describe('Google Calendar sync — initial and incremental', () => {
         nextSyncToken: 'sync-1',
       }),
     });
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
     const eventId = linkOf(PRIMARY, timedFixture.id)!.eventId!;
     const note = await createNote(scope, { title: 'Review notes', linkedEventId: eventId });
     const series = getEvent(db, linkOf(PRIMARY, seriesFixture.id)!.eventId!);
@@ -430,7 +419,7 @@ describe('Google Calendar sync — initial and incremental', () => {
         }),
       },
     );
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, inserted: 0 });
     expect(eventRequests()).toEqual([
@@ -459,7 +448,7 @@ describe('Google Calendar sync — what a full pass no longer lists', () => {
   // the calendar starts a full pass again; returns the next run's steps after the 410
   async function syncThenExpire(...items: unknown[]) {
     script(CALENDARS, { body: eventsPage(items, { nextSyncToken: 'sync-1' }) });
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
     clock = LATER;
     return (...pages: Parameters<typeof scriptedFetch>[0]) =>
       script(CALENDARS, { status: 410, body: expiredFixture }, ...pages);
@@ -470,7 +459,7 @@ describe('Google Calendar sync — what a full pass no longer lists', () => {
 
     // timedFixture is unchanged, so only its link's lastSyncedAt moves, on the pass's last page
     expire({ body: eventsPage([timedFixture], { nextSyncToken: 'sync-fresh' }) });
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, removed: 1 });
     expect(linkOf(PRIMARY, declinedFixture.id)).toBeUndefined();
@@ -492,7 +481,7 @@ describe('Google Calendar sync — what a full pass no longer lists', () => {
     // listed with no end time, so it fails validation and is skipped
     const unreadable = { ...declinedFixture, summary: 'Renamed', end: undefined };
     expire({ body: eventsPage([timedFixture, unreadable], { nextSyncToken: 'sync-fresh' }) });
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, skipped: 1, removed: 0 });
     expect(linkOf(PRIMARY, declinedFixture.id)).toMatchObject({
@@ -508,7 +497,7 @@ describe('Google Calendar sync — what a full pass no longer lists', () => {
     const note = await createNote(scope, { title: 'Review notes', linkedEventId: eventId });
 
     expire({ body: eventsPage([], { nextSyncToken: 'sync-fresh' }) });
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, removed: 1 });
     expect(await visible()).toEqual([]);
@@ -527,7 +516,7 @@ describe('Google Calendar sync — what a full pass no longer lists', () => {
       { body: eventsPage([meetFixture], { nextPageToken: 'page-3' }) },
       { body: eventsPage([], { nextSyncToken: 'sync-fresh' }) },
     );
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, pages: 3, removed: 2 });
     expect(linkOf(PRIMARY, declinedFixture.id)).toBeUndefined();
@@ -543,7 +532,7 @@ describe('Google Calendar sync — what a full pass no longer lists', () => {
       { body: eventsPage([timedFixture], { nextPageToken: 'page-2' }) },
       { error: new TypeError('fetch failed') },
     );
-    const failed = await engine.runSource(sourceId);
+    const failed = await runSource(scope, sourceId);
     expect(failed).toMatchObject({ outcome: SyncRunOutcome.FAILED, pages: 1, removed: 0 });
     expect(eventCount()).toBe(3);
     // the pass's start is kept for the run that resumes it
@@ -562,7 +551,7 @@ describe('Google Calendar sync — what a full pass no longer lists', () => {
     // the next run, a day later, resumes the same pass; what its first page listed counts as listed
     clock = new Date(LATER.getTime() + 24 * 60 * 60 * 1000);
     script(CALENDARS, { body: eventsPage([allDayFixture], { nextSyncToken: 'sync-fresh' }) });
-    const resumed = await engine.runSource(sourceId);
+    const resumed = await runSource(scope, sourceId);
 
     expect(eventRequests()[0].params).toEqual({
       ...FULL,
@@ -581,12 +570,12 @@ describe('Google Calendar sync — what a full pass no longer lists', () => {
       { body: eventsPage([timedFixture], { nextPageToken: 'page-2' }) },
       { error: new TypeError('fetch failed') },
     );
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
 
     // set back half an hour: before the pass started, though after the first sync
     clock = new Date(LATER.getTime() - 30 * 60 * 1000);
     script(CALENDARS, { body: eventsPage([allDayFixture], { nextSyncToken: 'sync-fresh' }) });
-    const resumed = await engine.runSource(sourceId);
+    const resumed = await runSource(scope, sourceId);
 
     expect(resumed).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, removed: 1 });
     expect(linkOf(PRIMARY, declinedFixture.id)).toBeUndefined();
@@ -599,10 +588,9 @@ describe('Google Calendar sync — what a full pass no longer lists', () => {
 
   it('removes nothing when a run stops at the page cap part-way through a full pass', async () => {
     const expire = await syncThenExpire(timedFixture, declinedFixture);
-    const capped = new SyncEngine(db, { ...engineOptions, maxPagesPerRun: 1 });
 
     expire({ body: eventsPage([timedFixture], { nextPageToken: 'page-2' }) });
-    const result = await capped.runSource(sourceId);
+    const result = await runSource(scope, sourceId, { maxPages: 1 });
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.FAILED, pages: 1, removed: 0 });
     expect(linkOf(PRIMARY, declinedFixture.id)!.state).toBe(LinkState.SYNCED);
@@ -620,7 +608,7 @@ describe('Google Calendar sync — what a full pass no longer lists', () => {
     const expire = await syncThenExpire(old, timedFixture);
 
     expire({ body: eventsPage([], { nextSyncToken: 'sync-fresh' }) });
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, removed: 1 });
     expect(linkOf(PRIMARY, old.id)!.state).toBe(LinkState.SYNCED);
@@ -644,7 +632,7 @@ describe('Google Calendar sync — what a full pass no longer lists', () => {
 
     // the moved occurrence was put back while the stale token kept Google from saying so
     expire({ body: eventsPage([seriesFixture], { nextSyncToken: 'sync-fresh' }) });
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, removed: 1 });
     expect(linkOf(PRIMARY, modifiedInstanceFixture.id)).toBeUndefined();
@@ -663,7 +651,7 @@ describe('Google Calendar sync — a weekly series', () => {
         nextSyncToken: 'sync-1',
       }),
     });
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
 
     // what FullCalendar gets: the rule as Google sent it, and the two occurrences it no longer has
     expect(await visible()).toEqual([
@@ -682,19 +670,19 @@ describe('Google Calendar sync — a weekly series', () => {
 
   it('excludes an occurrence cancelled later, and one moved later, which also gets a row', async () => {
     script(CALENDARS, { body: eventsPage([seriesFixture], { nextSyncToken: 'sync-1' }) });
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
 
     script(CALENDARS, {
       body: eventsPage([cancelledInstanceFixture], { nextSyncToken: 'sync-2' }),
     });
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
     expect((await visible())[0]).toMatchObject({
       recurrenceRule: SERIES_RULE,
       exdates: [CANCELLED_OCCURRENCE],
     });
 
     script(CALENDARS, { body: eventsPage([modifiedInstanceFixture], { nextSyncToken: 'sync-3' }) });
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
     expect(eventCount()).toBe(2);
     expect((await visible())[0]).toMatchObject({
       recurrenceRule: SERIES_RULE,
@@ -712,7 +700,7 @@ describe('Google Calendar sync — a weekly series', () => {
       },
       { body: eventsPage([seriesFixture], { nextSyncToken: 'sync-1' }) },
     );
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
 
     expect((await visible())[0]).toMatchObject({
       recurrenceRule: SERIES_RULE,
@@ -730,7 +718,7 @@ describe('Google Calendar sync — a series whose time changes (recorded)', () =
 
   it('keeps each note and task on its meeting at 11:00, and mirrors the reset series', async () => {
     script(CALENDARS, { body: eventsPage(recordedBefore.items, { nextSyncToken: 'sync-1' }) });
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
     const seriesId = linkOf(PRIMARY, '1on1series0abcdefghijklmno')!.eventId!;
     expect(eventCount()).toBe(4);
     expect(getEvent(db, seriesId).exdates).toHaveLength(4);
@@ -747,7 +735,7 @@ describe('Google Calendar sync — a series whose time changes (recorded)', () =
     });
 
     script(CALENDARS, { body: eventsPage(recordedAfter.items, { nextSyncToken: 'sync-2' }) });
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
 
     expect(getNote(scope.db, note.id).linkedEventOriginalStart).toEqual(at('2026-12-15T16:00:00Z'));
     expect(getTask(db, task.id).linkedEventOriginalStart).toEqual(at('2026-12-08T16:00:00Z'));
@@ -773,13 +761,13 @@ describe('Google Calendar sync — what Google keeps of a changed series (record
 
   async function before(items: unknown[], externalId: string) {
     script(CALENDARS, { body: eventsPage(items, { nextSyncToken: 'sync-1' }) });
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
     return linkOf(PRIMARY, externalId)!.eventId!;
   }
 
   async function after(items: unknown[]) {
     script(CALENDARS, { body: eventsPage(items, { nextSyncToken: 'sync-2' }) });
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
   }
 
   it('keeps everything when only the zone changes, the times staying the same', async () => {
@@ -987,7 +975,7 @@ describe('Google Calendar sync — a series split or cut short (recorded)', () =
       // a weekly 1:1, Tuesdays 10:30 Toronto (15:30Z): Dec 15 retitled, Dec 22 deleted, Jan 5
       // retitled, Jan 12 deleted; then Dec 29 retitled "1:1 (new)" with "This and following"
       script(CALENDARS, { body: eventsPage(splitBefore.items, { nextSyncToken: 'sync-1' }) });
-      await engine.runSource(sourceId);
+      await runSource(scope, sourceId);
       const oldId = linkOf(PRIMARY, SPLIT)!.eventId!;
       const ref = (iso: string) => ({ linkedEventId: oldId, linkedEventOriginalStart: at(iso) });
       const before = await createNote(scope, ref('2026-12-15T15:30:00Z'));
@@ -1000,7 +988,7 @@ describe('Google Calendar sync — a series split or cut short (recorded)', () =
       script(CALENDARS, {
         body: eventsPage(withNewId(splitAfter.items, newExternalId), { nextSyncToken: 'sync-2' }),
       });
-      await engine.runSource(sourceId);
+      await runSource(scope, sourceId);
 
       const newId = linkOf(PRIMARY, newExternalId)!.eventId!;
       expect(getNote(scope.db, before.id)).toMatchObject({ linkedEventId: oldId });
@@ -1030,7 +1018,7 @@ describe('Google Calendar sync — a series split or cut short (recorded)', () =
     // a weekly standup, Wednesdays 9:00 Toronto (14:00Z): Dec 16 retitled, Dec 23 deleted, Jan 6
     // retitled; then its repeat set to end on Dec 29
     script(CALENDARS, { body: eventsPage(shortenedBefore.items, { nextSyncToken: 'sync-1' }) });
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
     const standupId = linkOf(PRIMARY, 'standup0shortabcdefghijkl')!.eventId!;
     const task = createTask(testScope(db), {
       title: 'Retro notes',
@@ -1039,7 +1027,7 @@ describe('Google Calendar sync — a series split or cut short (recorded)', () =
     });
 
     script(CALENDARS, { body: eventsPage(shortenedAfter.items, { nextSyncToken: 'sync-2' }) });
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
 
     expect(getEvent(db, standupId).exdates).toEqual([
       at('2026-12-16T14:00:00Z'),
@@ -1060,7 +1048,7 @@ describe('Google Calendar sync — removal and read-only', () => {
     script(CALENDARS, {
       body: eventsPage([timedFixture, declinedFixture], { nextSyncToken: 'sync-1' }),
     });
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
     const eventId = linkOf(PRIMARY, timedFixture.id)!.eventId!;
     await createNote(scope, { linkedEventId: eventId });
 
@@ -1073,7 +1061,7 @@ describe('Google Calendar sync — removal and read-only', () => {
         { nextSyncToken: 'sync-2' },
       ),
     });
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
 
     expect(result).toMatchObject({ removed: 2 });
     expect(await visible()).toEqual([]);
@@ -1088,7 +1076,7 @@ describe('Google Calendar sync — removal and read-only', () => {
 
   it('refuses updateEvent and deleteEvent on a synced event', async () => {
     script(CALENDARS, { body: eventsPage([timedFixture], { nextSyncToken: 'sync-1' }) });
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
     const eventId = linkOf(PRIMARY, timedFixture.id)!.eventId!;
 
     expect(() => updateEvent(scope, eventId, { title: 'Mine' })).toThrow(ExternalReadOnlyError);
@@ -1104,7 +1092,7 @@ describe('Google Calendar sync — calendar selection', () => {
       { body: eventsPage([timedFixture], { nextSyncToken: 'primary-1' }) },
       { status: 403, body: forbiddenFixture },
     );
-    expect(await engine.runSource(sourceId)).toMatchObject({ outcome: SyncRunOutcome.FAILED });
+    expect(await runSource(scope, sourceId)).toMatchObject({ outcome: SyncRunOutcome.FAILED });
 
     // the team calendar is still refused, and the primary one has a change waiting
     script(
@@ -1112,7 +1100,7 @@ describe('Google Calendar sync — calendar selection', () => {
       { body: eventsPage([meetFixture], { nextSyncToken: 'primary-2' }) },
       { status: 403, body: forbiddenFixture },
     );
-    const again = await engine.runSource(sourceId);
+    const again = await runSource(scope, sourceId);
 
     expect(eventRequests().map((request) => request.calendarId)).toEqual([PRIMARY, TEAM]);
     expect(again).toMatchObject({ outcome: SyncRunOutcome.FAILED, inserted: 1 });
@@ -1124,7 +1112,7 @@ describe('Google Calendar sync — calendar selection', () => {
       { body: eventsPage([timedFixture], { nextPageToken: 'page-2' }) },
       { error: new TypeError('fetch failed') },
     );
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
     await choose(PRIMARY, TEAM);
 
     script(
@@ -1132,7 +1120,7 @@ describe('Google Calendar sync — calendar selection', () => {
       { body: eventsPage([meetFixture], { nextSyncToken: 'team-1' }) },
       { body: eventsPage([allDayFixture], { nextSyncToken: 'primary-1' }) },
     );
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
 
     expect(result.outcome).toBe(SyncRunOutcome.COMPLETED);
     expect(eventRequests().map((request) => request.calendarId)).toEqual([TEAM, PRIMARY]);
@@ -1140,7 +1128,7 @@ describe('Google Calendar sync — calendar selection', () => {
 
   it('refreshes the calendar rows at the start of each run, saying so only when one changed', async () => {
     script(CALENDARS, { body: eventsPage([], { nextSyncToken: 'sync-1' }) });
-    const unchanged = await engine.runSource(sourceId);
+    const unchanged = await runSource(scope, sourceId);
     expect(unchanged.changed).toEqual([]);
 
     // recoloured in Google since the last run
@@ -1153,7 +1141,7 @@ describe('Google Calendar sync — calendar selection', () => {
       },
     };
     script(recoloured, { body: eventsPage([], { nextSyncToken: 'sync-2' }) });
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
 
     expect(result.changed).toEqual(['calendar']);
     expect(
@@ -1175,7 +1163,7 @@ describe('Google Calendar sync — calendar selection', () => {
     };
     script(withoutTeam, { body: eventsPage([timedFixture], { nextSyncToken: 'sync-1' }) });
 
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, inserted: 1 });
     expect(eventRequests().map((request) => request.calendarId)).toEqual([PRIMARY]);
@@ -1186,7 +1174,7 @@ describe('Google Calendar sync — calendar selection', () => {
     db.update(calendars).set({ name: 'Stale name' }).where(eq(calendars.externalId, TEAM)).run();
     script(CALENDARS, { body: eventsPage([], { nextSyncToken: 'sync-1' }) });
 
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
     const listed = listCalendars(db).filter((calendar) => calendar.sourceId === sourceId);
 
     expect(
@@ -1205,7 +1193,7 @@ describe('Google Calendar sync — calendar selection', () => {
 
   it('syncs only an added calendar fully', async () => {
     script(CALENDARS, { body: eventsPage([timedFixture], { nextSyncToken: 'primary-1' }) });
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
 
     await choose(PRIMARY, TEAM);
     expect(selected()).toEqual([PRIMARY, TEAM]);
@@ -1215,7 +1203,7 @@ describe('Google Calendar sync — calendar selection', () => {
       { body: eventsPage([], { nextSyncToken: 'primary-2' }) },
       { body: eventsPage([meetFixture], { nextSyncToken: 'team-1' }) },
     );
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, pages: 2, inserted: 1 });
     expect(eventRequests()).toEqual([
@@ -1234,7 +1222,7 @@ describe('Google Calendar sync — calendar selection', () => {
       { body: eventsPage([timedFixture], { nextSyncToken: 'primary-1' }) },
       { body: eventsPage([meetFixture, declinedFixture], { nextSyncToken: 'team-1' }) },
     );
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
     const linked = linkOf(TEAM, meetFixture.id)!.eventId!;
     await createNote(scope, { linkedEventId: linked });
 
@@ -1244,7 +1232,7 @@ describe('Google Calendar sync — calendar selection', () => {
     expect(linkOf(TEAM, declinedFixture.id)!.state).toBe(LinkState.SYNCED);
 
     script(CALENDARS, { body: eventsPage([], { nextSyncToken: 'primary-2' }) });
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, removed: 2 });
     expect(linkOf(TEAM, declinedFixture.id)).toBeUndefined();
@@ -1264,7 +1252,7 @@ describe('Google Calendar sync — calendar selection', () => {
       { body: eventsPage([], { nextSyncToken: 'primary-3' }) },
       { body: eventsPage([meetFixture], { nextSyncToken: 'team-2' }) },
     );
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
 
     expect(eventRequests()[1]).toEqual({
       calendarId: TEAM,
@@ -1283,13 +1271,13 @@ describe('Google Calendar sync — calendar selection', () => {
       { body: eventsPage([timedFixture], { nextSyncToken: 'primary-1' }) },
       { body: eventsPage([meetFixture], { nextSyncToken: 'team-1' }) },
     );
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
     await choose(PRIMARY);
     const before = sourceRow().cursor;
 
     // offline: the calendar listing fails, before any page
     script({ error: new TypeError('fetch failed') });
-    const failed = await engine.runSource(sourceId);
+    const failed = await runSource(scope, sourceId);
 
     // nothing written: the events and the calendar's progress stay together
     expect(failed).toMatchObject({ outcome: SyncRunOutcome.FAILED, removed: 0 });
@@ -1298,7 +1286,7 @@ describe('Google Calendar sync — calendar selection', () => {
 
     // the next run that gets a page applies it, removal and dropped progress in one transaction
     script(CALENDARS, { body: eventsPage([], { nextSyncToken: 'primary-2' }) });
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, removed: 1 });
     expect(linkOf(TEAM, meetFixture.id)).toBeUndefined();
@@ -1309,7 +1297,7 @@ describe('Google Calendar sync — calendar selection', () => {
 
   it('moves the integration to needs_reauth when listing calendars is refused', async () => {
     script({ status: 401, body: { error: { code: 401 } } });
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
     expect(result).toMatchObject({ outcome: SyncRunOutcome.FAILED });
     expect(getIntegration(scope.db, integrationId).status).toBe(IntegrationStatus.NEEDS_REAUTH);
   });
@@ -1318,12 +1306,12 @@ describe('Google Calendar sync — calendar selection', () => {
   // connection made before DevBrain checked the granted scopes
   it('moves the integration to needs_reauth when Google says the token lacks a scope', async () => {
     script(CALENDARS, { status: 403, body: insufficientScopeFixture });
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
     expect(result).toMatchObject({ outcome: SyncRunOutcome.FAILED });
     expect(result.error).toBeInstanceOf(IntegrationAuthError);
     expect(getIntegration(scope.db, integrationId).status).toBe(IntegrationStatus.NEEDS_REAUTH);
     // so the next run waits for a reconnect instead of backing off and failing again
-    expect(await engine.runSource(sourceId)).toMatchObject({
+    expect(await runSource(scope, sourceId)).toMatchObject({
       outcome: SyncRunOutcome.SKIPPED,
       skipReason: SyncSkipReason.NEEDS_REAUTH,
     });
@@ -1331,14 +1319,14 @@ describe('Google Calendar sync — calendar selection', () => {
 
   it('keeps a rate-limited 403 a rate limit, and any other 403 a failure, staying connected', async () => {
     script(CALENDARS, { status: 403, body: rateLimitedFixture });
-    expect(await engine.runSource(sourceId)).toMatchObject({
+    expect(await runSource(scope, sourceId)).toMatchObject({
       outcome: SyncRunOutcome.RATE_LIMITED,
     });
     expect(getIntegration(scope.db, integrationId).status).toBe(IntegrationStatus.CONNECTED);
 
     clock = new Date(NOW.getTime() + 60 * 60_000);
     script(CALENDARS, { status: 403, body: forbiddenFixture });
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
     expect(result).toMatchObject({ outcome: SyncRunOutcome.FAILED });
     expect(result.error).toBeInstanceOf(GoogleApiError);
     expect(getIntegration(scope.db, integrationId).status).toBe(IntegrationStatus.CONNECTED);
@@ -1347,8 +1335,8 @@ describe('Google Calendar sync — calendar selection', () => {
 
 describe('Google Calendar sync — unsupported', () => {
   it('has no reconcile pass, and says so to the scheduler', async () => {
-    expect(engine.hasReconcile(SourceType.EVENTS)).toBe(false);
-    const result = await engine.reconcileSource(sourceId);
+    expect(hasReconcile(SourceType.EVENTS)).toBe(false);
+    const result = await reconcileSource(scope, sourceId);
     expect(result).toMatchObject({
       outcome: SyncRunOutcome.SKIPPED,
       skipReason: SyncSkipReason.UNSUPPORTED,
@@ -1357,14 +1345,12 @@ describe('Google Calendar sync — unsupported', () => {
 
   it('skips an events source whose provider serves no calendars', async () => {
     const bare = { ...createGoogleCalendarProvider({ fetch, client: null }), calendars: undefined };
-    const other = new SyncEngine(db, {
-      // the same rows, through a registry whose provider serves no calendars
-      ws: testScope(db, { integrations: { providers: new Map([[bare.id, bare]]) } }),
-      syncState: new SyncStateManager(db),
-      writer,
+    // the same rows, through a registry whose provider serves no calendars
+    const other = testScope(db, {
+      integrations: { providers: new Map([[bare.id, bare]]) },
       logger: LOGGER,
     });
-    const result = await other.runSource(sourceId);
+    const result = await runSource(other, sourceId);
     expect(result).toMatchObject({
       outcome: SyncRunOutcome.SKIPPED,
       skipReason: SyncSkipReason.UNSUPPORTED,
@@ -1378,7 +1364,7 @@ describe('Google Calendar sync — abort', () => {
     const before = sourceRow();
     const controller = new AbortController();
 
-    const running = engine.runSource(sourceId, { signal: controller.signal });
+    const running = runSource(scope, sourceId, { signal: controller.signal });
     await vi.waitFor(() => expect(fetch.requests).toHaveLength(1));
     controller.abort();
 
@@ -1393,7 +1379,7 @@ describe('Google Calendar sync — abort', () => {
     const before = sourceRow();
     const controller = new AbortController();
 
-    const running = engine.runSource(sourceId, { signal: controller.signal });
+    const running = runSource(scope, sourceId, { signal: controller.signal });
     await vi.waitFor(() => expect(fetch.requests).toHaveLength(2));
     controller.abort();
 
@@ -1404,7 +1390,7 @@ describe('Google Calendar sync — abort', () => {
   });
 });
 
-// The whole path, through the integrations area and the engine: a disconnect that keeps copies, then
+// The whole path, through the integrations area and a run: a disconnect that keeps copies, then
 // the same account connected again and its first run. The kept events are Google's again.
 describe('Google Calendar sync — copies a disconnect kept, connected again', () => {
   const LISTED = [timedFixture, seriesFixture, modifiedInstanceFixture, cancelledInstanceFixture];
@@ -1412,7 +1398,7 @@ describe('Google Calendar sync — copies a disconnect kept, connected again', (
 
   it('syncs the kept events again, as Google has them, with their links', async () => {
     script(CALENDARS, { body: eventsPage(LISTED, { nextSyncToken: 'sync-1' }) });
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
     const timedId = linkOf(PRIMARY, timedFixture.id)!.eventId!;
     const seriesId = linkOf(PRIMARY, seriesFixture.id)!.eventId!;
     const calendarId = calendarIdOf(PRIMARY);
@@ -1447,7 +1433,7 @@ describe('Google Calendar sync — copies a disconnect kept, connected again', (
     integrationId = again.id;
     sourceId = again.sources[0].id;
     script(CALENDARS, { body: eventsPage(LISTED, { nextSyncToken: 'sync-2' }) });
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, inserted: 0 });
     // the same rows, in the same calendar, synced again
@@ -1501,7 +1487,7 @@ describe('Google Calendar sync — copies a disconnect kept, connected again', (
 
   it('syncs a kept all-day event again, on the days Google has it', async () => {
     script(CALENDARS, { body: eventsPage([allDayFixture], { nextSyncToken: 'sync-1' }) });
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
     const id = linkOf(PRIMARY, allDayFixture.id)!.eventId!;
     const note = await createNote(scope, { title: 'Offsite plan', linkedEventId: id });
     const synced = getEvent(db, id);
@@ -1518,7 +1504,7 @@ describe('Google Calendar sync — copies a disconnect kept, connected again', (
 
     await connectAgain();
     script(CALENDARS, { body: eventsPage([allDayFixture], { nextSyncToken: 'sync-2' }) });
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, inserted: 0 });
     expect(eventCount()).toBe(1);
@@ -1541,7 +1527,7 @@ describe('Google Calendar sync — copies a disconnect kept, connected again', (
     const GRACE = 'grace@example.com';
     await choose(TEAM);
     script(CALENDARS, { body: eventsPage([timedFixture], { nextSyncToken: 'team-1' }) });
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
     const id = linkOf(TEAM, timedFixture.id)!.eventId!;
     const teamCalendar = calendarIdOf(TEAM);
     const note = await createNote(scope, { title: 'Review notes', linkedEventId: id });
@@ -1569,7 +1555,7 @@ describe('Google Calendar sync — copies a disconnect kept, connected again', (
     };
     // the first run syncs her primary calendar and the shared one, selected as it was kept
     script(listing, page, page);
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, inserted: 0 });
     expect(eventRequests().map((request) => request.calendarId)).toEqual([GRACE, TEAM]);
@@ -1585,7 +1571,7 @@ describe('Google Calendar sync — copies a disconnect kept, connected again', (
   // not listed, so nothing matches it: it stays the user's own.
   it('leaves a kept event older than the first run asks for as a local copy', async () => {
     script(CALENDARS, { body: eventsPage([timedFixture], { nextSyncToken: 'sync-1' }) });
-    await engine.runSource(sourceId);
+    await runSource(scope, sourceId);
     const id = linkOf(PRIMARY, timedFixture.id)!.eventId!;
     const note = await createNote(scope, { title: 'Review notes', linkedEventId: id });
 
@@ -1596,7 +1582,7 @@ describe('Google Calendar sync — copies a disconnect kept, connected again', (
     clock = new Date(NOW.getTime() + 60 * 24 * 60 * 60 * 1000);
     await connectAgain();
     script(CALENDARS, { body: eventsPage([], { nextSyncToken: 'sync-2' }) });
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(scope, sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED });
     const asked = new Date(eventRequests()[0].params.timeMin);

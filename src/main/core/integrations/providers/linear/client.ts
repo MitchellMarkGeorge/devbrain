@@ -11,7 +11,7 @@ import {
 } from '../../../shared/errors';
 
 // A minimal GraphQL-over-fetch helper for Linear's API. It maps transport and auth failures to the
-// shared error classes so the engine can react without knowing anything about Linear.
+// shared error classes so a sync run can react without knowing anything about Linear.
 
 export const LINEAR_GRAPHQL_URL = 'https://api.linear.app/graphql';
 

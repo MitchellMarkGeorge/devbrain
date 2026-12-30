@@ -373,7 +373,7 @@ describe('Favorites — listFavorites cursor pagination', () => {
   });
 });
 
-// A link row, as SyncWriter would write it; nothing else writes links in these tests
+// A link row, as sync would write it; nothing else writes links in these tests
 let sourceId: ExternalSourceId | undefined;
 let linkCount = 0;
 

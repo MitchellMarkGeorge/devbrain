@@ -9,7 +9,7 @@ import { integrations, externalSources, externalLinks } from '@main/db/schema/in
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { projects as projectsTable } from '@main/db/schema/projects';
 import { createDb, testScope } from '../utils';
-import { SyncWriter } from '../../sync/writer';
+import { applyReconcile, applyTaskPage, removeSyncedTasks } from '../../sync/write/apply';
 import { TaskPageItems } from '../../sync/types';
 import { indexTasks, rebuildSearch, search } from '../../search';
 import { createTask, getTask, listTasks, updateTaskLinks } from '../../tasks';
@@ -39,7 +39,6 @@ const V1 = new Date('2026-10-01T12:00:00Z');
 const V2 = new Date('2026-10-02T12:00:00Z');
 
 let db: BetterSQLite3Database;
-let writer: SyncWriter;
 let scope: ReturnType<typeof testScope>;
 let workspacePath: string;
 let sourceId: ExternalSourceId;
@@ -164,7 +163,6 @@ function syncedEntries() {
 beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-sync-writer-'));
-  writer = new SyncWriter(db);
   scope = testScope(db, { notesPath: path.join(workspacePath, 'notes') });
   const integrationId = db
     .insert(integrations)
@@ -188,7 +186,7 @@ afterEach(async () => {
   await fs.rm(workspacePath, { recursive: true, force: true });
 });
 
-describe('SyncWriter — no link: insert', () => {
+describe('Sync writes — no link: insert', () => {
   it('inserts the task and a synced link, with provider-owned fields and createdAt', async () => {
     const item = issue({
       title: 'Fix login redirect',
@@ -201,7 +199,7 @@ describe('SyncWriter — no link: insert', () => {
       dueDate: parseDateString('2026-10-09'),
     });
 
-    const summary = writer.applyTaskPage(sourceId, page({ tasks: [item] }));
+    const summary = applyTaskPage(scope, sourceId, page({ tasks: [item] }));
 
     expect(summary).toEqual({ inserted: 1, updated: 0, removed: 0, changed: ['task'] });
     const task = getTask(db, taskIdOf(item.externalId));
@@ -236,7 +234,7 @@ describe('SyncWriter — no link: insert', () => {
   it("writes an issue with no priority as NONE, and Linear's label with it", () => {
     const item = issue({ priority: TaskPriority.NONE, priorityLabel: 'No priority' });
 
-    writer.applyTaskPage(sourceId, page({ tasks: [item] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [item] }));
 
     const task = getTask(db, taskIdOf(item.externalId));
     expect(task.priority).toBe(TaskPriority.NONE);
@@ -247,7 +245,7 @@ describe('SyncWriter — no link: insert', () => {
     const proj = project({ title: 'Checkout revamp', dueDate: null });
     const item = issue({ projectExternalId: proj.externalId });
 
-    const summary = writer.applyTaskPage(sourceId, page({ projects: [proj], tasks: [item] }));
+    const summary = applyTaskPage(scope, sourceId, page({ projects: [proj], tasks: [item] }));
 
     expect(summary).toEqual({
       inserted: 2,
@@ -271,7 +269,7 @@ describe('SyncWriter — no link: insert', () => {
     const done = issue({ status: TaskStatus.COMPLETED, completedAt: V1 });
     const cancelled = issue({ status: TaskStatus.CANCELLED });
 
-    writer.applyTaskPage(sourceId, page({ tasks: [done, cancelled] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [done, cancelled] }));
 
     expect(taskRow(done.externalId).completedAt).toEqual(V1);
     expect(taskRow(cancelled.externalId)).toMatchObject({
@@ -284,7 +282,7 @@ describe('SyncWriter — no link: insert', () => {
     const proj = project({ title: 'Observability rollout' });
     const item = issue({ title: 'Wire tracing exporter', projectExternalId: proj.externalId });
 
-    writer.applyTaskPage(sourceId, page({ projects: [proj], tasks: [item] }));
+    applyTaskPage(scope, sourceId, page({ projects: [proj], tasks: [item] }));
 
     expect(searchIds('tracing')).toEqual([taskIdOf(item.externalId)]);
     expect(searchIds('Observability')).toEqual([projectIdOf(proj.externalId)]);
@@ -292,24 +290,24 @@ describe('SyncWriter — no link: insert', () => {
 
   it('throws NotFoundError for an unknown source and writes nothing', () => {
     expect(() =>
-      writer.applyTaskPage(generateId('externalSource'), page({ tasks: [issue()] })),
+      applyTaskPage(scope, generateId('externalSource'), page({ tasks: [issue()] })),
     ).toThrow(NotFoundError);
     expect(count(tasksTable)).toBe(0);
   });
 });
 
-describe('SyncWriter — synced, remote unchanged', () => {
+describe('Sync writes — synced, remote unchanged', () => {
   it('re-applying the same page writes nothing but lastSyncedAt', async () => {
     const proj = project();
     const item = issue({ projectExternalId: proj.externalId });
-    writer.applyTaskPage(sourceId, page({ projects: [proj], tasks: [item] }));
+    applyTaskPage(scope, sourceId, page({ projects: [proj], tasks: [item] }));
     const taskBefore = taskRow(item.externalId);
     const projectBefore = projectRow(projectIdOf(proj.externalId));
     const linkBefore = linkOf(item.externalId)!;
 
     vi.useFakeTimers({ now: new Date('2026-10-05T08:00:00Z'), toFake: ['Date'] });
     try {
-      const summary = writer.applyTaskPage(sourceId, page({ projects: [proj], tasks: [item] }));
+      const summary = applyTaskPage(scope, sourceId, page({ projects: [proj], tasks: [item] }));
       expect(summary).toEqual({ inserted: 0, updated: 0, removed: 0, changed: [] });
     } finally {
       vi.useRealTimers();
@@ -330,9 +328,10 @@ describe('SyncWriter — synced, remote unchanged', () => {
 
   it('an older copy (from the cursor overlap) does not overwrite a newer one', () => {
     const item = issue({ title: 'Newer', updatedAt: V2 });
-    writer.applyTaskPage(sourceId, page({ tasks: [item] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [item] }));
 
-    const summary = writer.applyTaskPage(
+    const summary = applyTaskPage(
+      scope,
       sourceId,
       page({ tasks: [{ ...item, title: 'Older', updatedAt: V1 }] }),
     );
@@ -342,10 +341,10 @@ describe('SyncWriter — synced, remote unchanged', () => {
   });
 });
 
-describe('SyncWriter — synced, remote changed', () => {
+describe('Sync writes — synced, remote changed', () => {
   it('updates provider-owned fields; a linked note and favourite survive', async () => {
     const item = issue({ title: 'Draft spec' });
-    writer.applyTaskPage(sourceId, page({ tasks: [item] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [item] }));
     const taskId = taskIdOf(item.externalId);
     // DevBrain-owned fields, set the way the user would
     const note = await createNote(scope, { title: 'Spec notes' });
@@ -353,7 +352,8 @@ describe('SyncWriter — synced, remote changed', () => {
     const favoritedAt = new Date('2026-10-01T15:00:00Z');
     db.update(tasksTable).set({ favoritedAt }).where(eq(tasksTable.id, taskId)).run();
 
-    const summary = writer.applyTaskPage(
+    const summary = applyTaskPage(
+      scope,
       sourceId,
       page({
         tasks: [
@@ -387,9 +387,10 @@ describe('SyncWriter — synced, remote changed', () => {
 
   it('re-indexes the changed title', () => {
     const item = issue({ title: 'Rotate signing keys' });
-    writer.applyTaskPage(sourceId, page({ tasks: [item] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [item] }));
 
-    writer.applyTaskPage(
+    applyTaskPage(
+      scope,
       sourceId,
       page({ tasks: [{ ...item, title: 'Rotate webhook secrets', updatedAt: V2 }] }),
     );
@@ -400,13 +401,14 @@ describe('SyncWriter — synced, remote changed', () => {
 
   it('clears settledAt when a settled issue is reopened', () => {
     const item = issue({ status: TaskStatus.COMPLETED, completedAt: V1 });
-    writer.applyTaskPage(sourceId, page({ tasks: [item] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [item] }));
     db.update(externalLinks)
       .set({ settledAt: V1 })
       .where(eq(externalLinks.externalId, item.externalId))
       .run();
 
-    writer.applyTaskPage(
+    applyTaskPage(
+      scope,
       sourceId,
       page({
         tasks: [{ ...item, status: TaskStatus.IN_PROGRESS, completedAt: null, updatedAt: V2 }],
@@ -424,9 +426,10 @@ describe('SyncWriter — synced, remote changed', () => {
     const proj = project({ title: 'Q3 launch' });
     // a provider reports a project for an issue in it
     const inIt = issue({ projectExternalId: proj.externalId });
-    writer.applyTaskPage(sourceId, page({ projects: [proj], tasks: [inIt] }));
+    applyTaskPage(scope, sourceId, page({ projects: [proj], tasks: [inIt] }));
 
-    const summary = writer.applyTaskPage(
+    const summary = applyTaskPage(
+      scope,
       sourceId,
       page({
         projects: [
@@ -454,11 +457,12 @@ describe('SyncWriter — synced, remote changed', () => {
 
   it('an orphan issue that gains a project: the project is created and the task moves', async () => {
     const item = issue();
-    writer.applyTaskPage(sourceId, page({ tasks: [item] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [item] }));
     expect(taskRow(item.externalId).projectId).toBeNull();
 
     const proj = project({ title: 'Billing' });
-    writer.applyTaskPage(
+    applyTaskPage(
+      scope,
       sourceId,
       page({
         projects: [proj],
@@ -474,9 +478,10 @@ describe('SyncWriter — synced, remote changed', () => {
   it('an issue taken out of its project loses it', () => {
     const proj = project();
     const item = issue({ projectExternalId: proj.externalId });
-    writer.applyTaskPage(sourceId, page({ projects: [proj], tasks: [item] }));
+    applyTaskPage(scope, sourceId, page({ projects: [proj], tasks: [item] }));
 
-    writer.applyTaskPage(
+    applyTaskPage(
+      scope,
       sourceId,
       page({ tasks: [{ ...item, projectExternalId: null, updatedAt: V2 }] }),
     );
@@ -485,15 +490,16 @@ describe('SyncWriter — synced, remote changed', () => {
   });
 });
 
-describe('SyncWriter — detached', () => {
+describe('Sync writes — detached', () => {
   it('skips a detached task entirely', () => {
     const item = issue({ title: 'Mine now' });
-    writer.applyTaskPage(sourceId, page({ tasks: [item] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [item] }));
     setLinkState(item.externalId, LinkState.DETACHED);
     const taskBefore = taskRow(item.externalId);
     const linkBefore = linkOf(item.externalId);
 
-    const summary = writer.applyTaskPage(
+    const summary = applyTaskPage(
+      scope,
       sourceId,
       page({ tasks: [{ ...item, title: 'Changed in Linear', updatedAt: V2 }] }),
     );
@@ -507,12 +513,13 @@ describe('SyncWriter — detached', () => {
   it('reattaches a detached project that returns, refreshed, with its tasks', () => {
     const proj = project({ title: 'Kept locally' });
     const before = issue({ projectExternalId: proj.externalId });
-    writer.applyTaskPage(sourceId, page({ projects: [proj], tasks: [before] }));
+    applyTaskPage(scope, sourceId, page({ projects: [proj], tasks: [before] }));
     setLinkState(proj.externalId, LinkState.DETACHED);
     const item = issue({ projectExternalId: proj.externalId });
 
     // a project is only ever detached by sync, so its return reattaches it
-    const summary = writer.applyTaskPage(
+    const summary = applyTaskPage(
+      scope,
       sourceId,
       page({ projects: [{ ...proj, title: 'Renamed', updatedAt: V2 }], tasks: [item] }),
     );
@@ -526,10 +533,10 @@ describe('SyncWriter — detached', () => {
 
   it('removal leaves a detached task alone', () => {
     const item = issue();
-    writer.applyTaskPage(sourceId, page({ tasks: [item] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [item] }));
     setLinkState(item.externalId, LinkState.DETACHED);
 
-    const summary = writer.removeTasks(sourceId, [item.externalId]);
+    const summary = removeSyncedTasks(scope, sourceId, [item.externalId]);
 
     expect(summary.removed).toBe(0);
     expect(taskRow(item.externalId).archivedAt).toBeNull();
@@ -537,13 +544,13 @@ describe('SyncWriter — detached', () => {
   });
 });
 
-describe('SyncWriter — removed', () => {
+describe('Sync writes — removed', () => {
   it('removeTasks archives the task, marks the link removed and drops it from search', () => {
     const item = issue({ title: 'Migrate cron jobs' });
-    writer.applyTaskPage(sourceId, page({ tasks: [item] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [item] }));
     expect(searchIds('cron')).toEqual([taskIdOf(item.externalId)]);
 
-    const summary = writer.removeTasks(sourceId, [item.externalId, 'never-mirrored']);
+    const summary = removeSyncedTasks(scope, sourceId, [item.externalId, 'never-mirrored']);
 
     expect(summary).toEqual({ inserted: 0, updated: 0, removed: 1, changed: ['task'] });
     expect(taskRow(item.externalId).archivedAt).toBeInstanceOf(Date);
@@ -556,9 +563,10 @@ describe('SyncWriter — removed', () => {
     const trashed = issue();
     const reassigned = issue();
     const kept = issue();
-    writer.applyTaskPage(sourceId, page({ tasks: [trashed, reassigned, kept] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [trashed, reassigned, kept] }));
 
-    const summary = writer.applyTaskPage(
+    const summary = applyTaskPage(
+      scope,
       sourceId,
       page({
         tasks: [{ ...reassigned, assignedToViewer: false, updatedAt: V2 }],
@@ -580,9 +588,10 @@ describe('SyncWriter — removed', () => {
       status: TaskStatus.COMPLETED,
       completedAt: V1,
     });
-    writer.applyTaskPage(sourceId, page({ tasks: [open, done] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [open, done] }));
 
-    const summary = writer.applyTaskPage(
+    const summary = applyTaskPage(
+      scope,
       sourceId,
       page({
         tasks: [
@@ -602,7 +611,7 @@ describe('SyncWriter — removed', () => {
   it('never mirrors an open task first seen hidden', () => {
     const item = issue({ hidden: true });
 
-    const summary = writer.applyTaskPage(sourceId, page({ tasks: [item] }));
+    const summary = applyTaskPage(scope, sourceId, page({ tasks: [item] }));
 
     expect(summary).toMatchObject({ inserted: 0, removed: 0 });
     expect(linkOf(item.externalId)).toBeUndefined();
@@ -610,11 +619,12 @@ describe('SyncWriter — removed', () => {
 
   it('a removed task that reappears is restored: synced, unarchived, updated, re-indexed', () => {
     const item = issue({ title: 'Flaky upload test' });
-    writer.applyTaskPage(sourceId, page({ tasks: [item] }));
-    writer.removeTasks(sourceId, [item.externalId]);
+    applyTaskPage(scope, sourceId, page({ tasks: [item] }));
+    removeSyncedTasks(scope, sourceId, [item.externalId]);
 
     // restoring from the trash leaves updatedAt as it was, so the restore cannot wait for a change
-    const summary = writer.applyTaskPage(
+    const summary = applyTaskPage(
+      scope,
       sourceId,
       page({ tasks: [{ ...item, title: 'Flaky upload test, again' }] }),
     );
@@ -631,7 +641,8 @@ describe('SyncWriter — removed', () => {
 
   it('a removed project that reappears is restored and unarchived', () => {
     const proj = project();
-    writer.applyTaskPage(
+    applyTaskPage(
+      scope,
       sourceId,
       page({ projects: [proj], tasks: [issue({ projectExternalId: proj.externalId })] }),
     );
@@ -641,7 +652,7 @@ describe('SyncWriter — removed', () => {
     setLinkState(proj.externalId, LinkState.REMOVED);
 
     const item = issue({ projectExternalId: proj.externalId });
-    writer.applyTaskPage(sourceId, page({ projects: [proj], tasks: [item] }));
+    applyTaskPage(scope, sourceId, page({ projects: [proj], tasks: [item] }));
 
     expect(linkOf(proj.externalId)!.state).toBe(LinkState.SYNCED);
     expect(projectRow(projectId).archivedAt).toBeNull();
@@ -649,7 +660,7 @@ describe('SyncWriter — removed', () => {
   });
 });
 
-describe('SyncWriter — projects emptied by a run', () => {
+describe('Sync writes — projects emptied by a run', () => {
   // Deleting a project in Linear archives its open issues and drops the project from them
   function deleteInLinear(issues: ExternalTask[]): TaskPageItems {
     return page({
@@ -666,11 +677,11 @@ describe('SyncWriter — projects emptied by a run', () => {
     const proj = project();
     const a = issue({ projectExternalId: proj.externalId });
     const b = issue({ projectExternalId: proj.externalId });
-    writer.applyTaskPage(sourceId, page({ projects: [proj], tasks: [a, b] }));
+    applyTaskPage(scope, sourceId, page({ projects: [proj], tasks: [a, b] }));
     const projectId = projectIdOf(proj.externalId);
     const mine = createTask(scope, { title: 'Mine', projectId });
 
-    const summary = writer.applyTaskPage(sourceId, deleteInLinear([a, b]), { last: true });
+    const summary = applyTaskPage(scope, sourceId, deleteInLinear([a, b]), { last: true });
 
     expect(summary).toMatchObject({ removed: 2, changed: ['task', 'project'] });
     expect([a, b].map((item) => linkOf(item.externalId)!.state)).toEqual([
@@ -685,9 +696,9 @@ describe('SyncWriter — projects emptied by a run', () => {
   it('archives an emptied project with nothing of yours in it', () => {
     const proj = project();
     const a = issue({ projectExternalId: proj.externalId });
-    writer.applyTaskPage(sourceId, page({ projects: [proj], tasks: [a] }));
+    applyTaskPage(scope, sourceId, page({ projects: [proj], tasks: [a] }));
 
-    writer.applyTaskPage(sourceId, deleteInLinear([a]), { last: true });
+    applyTaskPage(scope, sourceId, deleteInLinear([a]), { last: true });
 
     expect(linkOf(proj.externalId)!.state).toBe(LinkState.REMOVED);
     expect(projectRow(projectIdOf(proj.externalId)).archivedAt).toBeInstanceOf(Date);
@@ -696,16 +707,16 @@ describe('SyncWriter — projects emptied by a run', () => {
   it("leaves an emptied project alone until the walk's last page", () => {
     const proj = project();
     const a = issue({ projectExternalId: proj.externalId });
-    writer.applyTaskPage(sourceId, page({ projects: [proj], tasks: [a] }));
+    applyTaskPage(scope, sourceId, page({ projects: [proj], tasks: [a] }));
 
     // a middle page: the project looks empty, but a later page may move a task back into it
-    writer.applyTaskPage(sourceId, deleteInLinear([a]));
+    applyTaskPage(scope, sourceId, deleteInLinear([a]));
 
     expect(linkOf(proj.externalId)!.state).toBe(LinkState.SYNCED);
   });
 });
 
-describe('SyncWriter — projects mirrored for the tasks kept', () => {
+describe('Sync writes — projects mirrored for the tasks kept', () => {
   // Linear's archived issues of a deleted project still name the project
   const hiddenIn = (proj: ExternalProject) =>
     issue({ projectExternalId: proj.externalId, hidden: true });
@@ -713,7 +724,8 @@ describe('SyncWriter — projects mirrored for the tasks kept', () => {
   it('brings in neither the task nor the project of a page whose only issue is hidden and open', () => {
     const proj = project({ title: 'Deleted in Linear' });
 
-    const summary = writer.applyTaskPage(
+    const summary = applyTaskPage(
+      scope,
       sourceId,
       page({ projects: [proj], tasks: [hiddenIn(proj)] }),
       { last: true },
@@ -727,10 +739,11 @@ describe('SyncWriter — projects mirrored for the tasks kept', () => {
   it('leaves a detached project detached when only a hidden issue names it', () => {
     const proj = project();
     const a = issue({ projectExternalId: proj.externalId });
-    writer.applyTaskPage(sourceId, page({ projects: [proj], tasks: [a] }));
+    applyTaskPage(scope, sourceId, page({ projects: [proj], tasks: [a] }));
     setLinkState(proj.externalId, LinkState.DETACHED);
 
-    writer.applyTaskPage(
+    applyTaskPage(
+      scope,
       sourceId,
       page({ projects: [{ ...proj, updatedAt: V2 }], tasks: [hiddenIn(proj)] }),
     );
@@ -741,9 +754,10 @@ describe('SyncWriter — projects mirrored for the tasks kept', () => {
   it('still refreshes a synced project a hidden issue brings', () => {
     const proj = project({ title: 'Launch' });
     const a = issue({ projectExternalId: proj.externalId });
-    writer.applyTaskPage(sourceId, page({ projects: [proj], tasks: [a] }));
+    applyTaskPage(scope, sourceId, page({ projects: [proj], tasks: [a] }));
 
-    writer.applyTaskPage(
+    applyTaskPage(
+      scope,
       sourceId,
       page({ projects: [{ ...proj, title: 'Renamed', updatedAt: V2 }], tasks: [hiddenIn(proj)] }),
     );
@@ -753,7 +767,7 @@ describe('SyncWriter — projects mirrored for the tasks kept', () => {
   });
 });
 
-describe('SyncWriter — search rebuild', () => {
+describe('Sync writes — search rebuild', () => {
   it('rebuilding gives the index sync left: inserted, updated, removed, restored and retired', () => {
     const kept = project({ title: 'Platform' });
     const retired = project({ title: 'Legacy' });
@@ -761,17 +775,20 @@ describe('SyncWriter — search rebuild', () => {
     const child = childOf(parent, { title: 'Child', description: 'nested **body**' });
     const removed = issue({ title: 'Trashed', projectExternalId: retired.externalId });
     const restored = issue({ title: 'Back again' });
-    writer.applyTaskPage(
+    applyTaskPage(
+      scope,
       sourceId,
       page({ projects: [kept, retired], tasks: [parent, child, removed, restored] }),
     );
-    writer.applyTaskPage(
+    applyTaskPage(
+      scope,
       sourceId,
       page({ tasks: [{ ...parent, title: 'Parent renamed', updatedAt: V2 }] }),
     );
-    writer.removeTasks(sourceId, [restored.externalId]);
-    writer.applyTaskPage(sourceId, page({ tasks: [restored], removedIds: [removed.externalId] }));
-    writer.applyReconcile(
+    removeSyncedTasks(scope, sourceId, [restored.externalId]);
+    applyTaskPage(scope, sourceId, page({ tasks: [restored], removedIds: [removed.externalId] }));
+    applyReconcile(
+      scope,
       sourceId,
       { tasks: [], projects: [], gone: [], goneProjects: [retired.externalId] },
       { settleBefore: CREATED },
@@ -787,12 +804,12 @@ describe('SyncWriter — search rebuild', () => {
   });
 });
 
-describe('SyncWriter — subtasks', () => {
+describe('Sync writes — subtasks', () => {
   it('a child before its parent in one page ends up nested', () => {
     const parent = issue();
     const child = childOf(parent);
 
-    writer.applyTaskPage(sourceId, page({ tasks: [child, parent] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [child, parent] }));
 
     expect(taskRow(child.externalId).parentTaskId).toBe(taskIdOf(parent.externalId));
     expect(taskRow(parent.externalId).parentTaskId).toBeNull();
@@ -803,7 +820,7 @@ describe('SyncWriter — subtasks', () => {
     const middle = childOf(root);
     const leaf = childOf(middle);
 
-    writer.applyTaskPage(sourceId, page({ tasks: [leaf, middle, root] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [leaf, middle, root] }));
 
     expect(taskRow(leaf.externalId).parentTaskId).toBe(taskIdOf(middle.externalId));
     expect(taskRow(middle.externalId).parentTaskId).toBe(taskIdOf(root.externalId));
@@ -814,7 +831,7 @@ describe('SyncWriter — subtasks', () => {
     const parent = issue({ key: 'ENG-900', title: "Someone else's epic" });
     const child = childOf(parent);
 
-    writer.applyTaskPage(sourceId, page({ tasks: [child] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [child] }));
 
     expect(taskRow(child.externalId).parentTaskId).toBeNull();
     expect(linkOf(child.externalId)!.metadata).toMatchObject({
@@ -831,11 +848,11 @@ describe('SyncWriter — subtasks', () => {
     const parent = issue();
     const child = childOf(parent);
     const grandchild = childOf(child);
-    writer.applyTaskPage(sourceId, page({ tasks: [child, grandchild] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [child, grandchild] }));
     expect(taskRow(child.externalId).parentTaskId).toBeNull();
     expect(taskRow(grandchild.externalId).parentTaskId).toBe(taskIdOf(child.externalId));
 
-    const summary = writer.applyTaskPage(sourceId, page({ tasks: [parent] }));
+    const summary = applyTaskPage(scope, sourceId, page({ tasks: [parent] }));
 
     expect(summary).toEqual({ inserted: 1, updated: 1, removed: 0, changed: ['task'] });
     expect(taskRow(child.externalId).parentTaskId).toBe(taskIdOf(parent.externalId));
@@ -844,13 +861,13 @@ describe('SyncWriter — subtasks', () => {
 
   it('a restored parent adopts children that arrived while it was removed', () => {
     const parent = issue();
-    writer.applyTaskPage(sourceId, page({ tasks: [parent] }));
-    writer.removeTasks(sourceId, [parent.externalId]);
+    applyTaskPage(scope, sourceId, page({ tasks: [parent] }));
+    removeSyncedTasks(scope, sourceId, [parent.externalId]);
     const child = childOf(parent);
-    writer.applyTaskPage(sourceId, page({ tasks: [child] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [child] }));
     expect(taskRow(child.externalId).parentTaskId).toBeNull();
 
-    writer.applyTaskPage(sourceId, page({ tasks: [parent] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [parent] }));
 
     expect(taskRow(child.externalId).parentTaskId).toBe(taskIdOf(parent.externalId));
   });
@@ -860,10 +877,10 @@ describe('SyncWriter — subtasks', () => {
     const stays = childOf(parent);
     const leaves = childOf(parent);
     const grandchild = childOf(stays);
-    writer.applyTaskPage(sourceId, page({ tasks: [parent, stays, leaves, grandchild] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [parent, stays, leaves, grandchild] }));
 
     // Linear's parent reassigned away, or GitHub's deleted: the parent goes, one sub-issue with it
-    const summary = writer.removeTasks(sourceId, [parent.externalId, leaves.externalId]);
+    const summary = removeSyncedTasks(scope, sourceId, [parent.externalId, leaves.externalId]);
 
     expect(summary).toEqual({ inserted: 0, updated: 1, removed: 2, changed: ['task'] });
     expect(taskRow(stays.externalId)).toMatchObject({ parentTaskId: null, archivedAt: null });
@@ -883,11 +900,11 @@ describe('SyncWriter — subtasks', () => {
   it('a parent that comes back adopts its sub-issues again, though they did not change', () => {
     const parent = issue();
     const child = childOf(parent);
-    writer.applyTaskPage(sourceId, page({ tasks: [parent, child] }));
-    writer.removeTasks(sourceId, [parent.externalId]);
+    applyTaskPage(scope, sourceId, page({ tasks: [parent, child] }));
+    removeSyncedTasks(scope, sourceId, [parent.externalId]);
     expect(taskRow(child.externalId).parentTaskId).toBeNull();
 
-    writer.applyTaskPage(sourceId, page({ tasks: [parent, child] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [parent, child] }));
 
     expect(taskRow(child.externalId).parentTaskId).toBe(taskIdOf(parent.externalId));
   });
@@ -895,9 +912,10 @@ describe('SyncWriter — subtasks', () => {
   it('a sub-issue moved to the top level loses its parent', () => {
     const parent = issue();
     const child = childOf(parent);
-    writer.applyTaskPage(sourceId, page({ tasks: [parent, child] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [parent, child] }));
 
-    writer.applyTaskPage(
+    applyTaskPage(
+      scope,
       sourceId,
       page({
         tasks: [
@@ -913,9 +931,10 @@ describe('SyncWriter — subtasks', () => {
   it('a changed child moves under a parent that is new in the same page', () => {
     const parent = issue();
     const child = childOf(parent);
-    writer.applyTaskPage(sourceId, page({ tasks: [child] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [child] }));
 
-    const summary = writer.applyTaskPage(
+    const summary = applyTaskPage(
+      scope,
       sourceId,
       page({ tasks: [{ ...child, title: 'Renamed', updatedAt: V2 }, parent] }),
     );
@@ -933,7 +952,7 @@ describe('SyncWriter — subtasks', () => {
     const chain = [issue()];
     for (let i = 1; i < 1_200; i++) chain.push(childOf(chain[i - 1]));
 
-    const summary = writer.applyTaskPage(sourceId, page({ tasks: [...chain].reverse() }));
+    const summary = applyTaskPage(scope, sourceId, page({ tasks: [...chain].reverse() }));
 
     expect(summary).toMatchObject({ inserted: 1_200, updated: 0 });
     for (const i of [1, 499, 500, 501, 1_199]) {
@@ -945,9 +964,9 @@ describe('SyncWriter — subtasks', () => {
   it('children waiting for parents from more than one adoption statement are all adopted', () => {
     const parents = Array.from({ length: 600 }, () => issue());
     const children = parents.map((parent) => childOf(parent));
-    writer.applyTaskPage(sourceId, page({ tasks: children }));
+    applyTaskPage(scope, sourceId, page({ tasks: children }));
 
-    const summary = writer.applyTaskPage(sourceId, page({ tasks: parents }));
+    const summary = applyTaskPage(scope, sourceId, page({ tasks: parents }));
 
     expect(summary).toMatchObject({ inserted: 600, updated: 600 });
     for (const i of [0, 499, 500, 599]) {
@@ -956,7 +975,7 @@ describe('SyncWriter — subtasks', () => {
   });
 });
 
-describe('SyncWriter — transactions', () => {
+describe('Sync writes — transactions', () => {
   it('a database failure midway through a page rolls the whole page back', () => {
     const proj = project({ title: 'Doomed project' });
     const first = issue({ title: 'Doomed first', projectExternalId: proj.externalId });
@@ -964,7 +983,7 @@ describe('SyncWriter — transactions', () => {
     const broken = issue({ title: null as unknown as string });
 
     expect(() =>
-      writer.applyTaskPage(sourceId, page({ projects: [proj], tasks: [first, broken] })),
+      applyTaskPage(scope, sourceId, page({ projects: [proj], tasks: [first, broken] })),
     ).toThrow();
 
     expect(count(projectsTable)).toBe(0);
@@ -975,7 +994,7 @@ describe('SyncWriter — transactions', () => {
 
   it('a failure after search writes rolls the index back with the rows', () => {
     const item = issue({ title: 'Indexed then undone' });
-    writer.applyTaskPage(sourceId, page({ tasks: [item] }));
+    applyTaskPage(scope, sourceId, page({ tasks: [item] }));
     const proj = project({ title: 'Unlucky' });
     // projects and their index entries are written before the tasks fail
     vi.mocked(indexTasks).mockImplementationOnce(() => {
@@ -983,7 +1002,8 @@ describe('SyncWriter — transactions', () => {
     });
 
     expect(() =>
-      writer.applyTaskPage(
+      applyTaskPage(
+        scope,
         sourceId,
         page({
           projects: [proj],
@@ -999,12 +1019,12 @@ describe('SyncWriter — transactions', () => {
     expect(linkOf(item.externalId)!.externalUpdatedAt).toEqual(V1);
   });
 
-  it("nests inside a caller's transaction, so the engine can save its cursor with the page", () => {
+  it("nests inside a caller's transaction, so a run can save its cursor with the page", () => {
     const item = issue();
 
     expect(() =>
-      db.transaction(() => {
-        writer.applyTaskPage(sourceId, page({ tasks: [item] }));
+      db.transaction((tx) => {
+        applyTaskPage({ ...scope, db: tx }, sourceId, page({ tasks: [item] }));
         throw new Error('cursor save failed');
       }),
     ).toThrow('cursor save failed');

@@ -64,7 +64,7 @@ export const externalSources = sqliteTable(
     enabled: boolean().notNull().default(true),
     // JSON, validated with core/integrations/schema on read
     config: text({ mode: 'json' }).notNull().$type<unknown>().default({}),
-    // JSON, opaque to the engine; null until the first page is committed
+    // JSON, opaque to the run; null until the first page is committed
     cursor: text({ mode: 'json' }).$type<unknown>(),
     initialSyncCompletedAt: date(), // null until the first full pass finishes
     lastSyncedAt: date(),
@@ -114,7 +114,7 @@ export const externalLinks = sqliteTable(
     // keptByDisconnect, outside its schema (KEPT_BY_DISCONNECT there says where it is cleared)
     metadata: text({ mode: 'json' }).notNull().$type<unknown>().default({}),
     // when sync last wrote or saw the item, whether or not it changed. A calendar's full pass
-    // removes the synced events it leaves older than its start (SyncWriter.sweepCalendar), so every
+    // removes the synced events it leaves older than its start (sweepCalendar, core/sync/write/events.ts), so every
     // write of an item a provider listed must move it
     lastSyncedAt: date().notNull(),
     removedAt: date(),

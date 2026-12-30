@@ -1,6 +1,6 @@
 # Core: integrations and sync as functions
 
-The plan for step 4 of [the redesign](redesign.md), with sample code. **The first of its three pull requests is built; the code here is a sketch from before it, and was never compiled.** It uses the names the codebase had, so each sample can be read against the class it replaces. The four decisions it needed are made, and are written in below.
+The plan for step 4 of [the redesign](redesign.md), with sample code. **The first two of its three pull requests are built; the code here is a sketch from before them, and was never compiled.** It uses the names the codebase had, so each sample can be read against the class it replaces. The four decisions it needed are made, and are written in below.
 
 Where the first pull request differs from its sketch, the code is right:
 
@@ -8,6 +8,24 @@ Where the first pull request differs from its sketch, the code is right:
 - **What a sign-in waits on outside is raced with its signal** (`untilAborted`, `core/shared/abort.ts`), so a provider or keychain that ignores cancellation doesn't hold up a close.
 - **Only a refresh the provider rejected calls `markNeedsReauth`** in `getAuth`. Credentials that can't be read are reported to the caller, and the gate and a run mark those.
 - **`reconnect` reads its row inside its job**, so a call after the workspace closed rejects before it reads.
+
+Where the second differs:
+
+- **`runSource` takes its source's key itself** (`sync:<sourceId>`, `startRun` in `core/sync/run.ts`): it is skipped as `already_running` when the key is held, else runs as that job. The sketch of a run has no such check, which the table of what each piece of state becomes asks for. `SyncScheduler` still tracks its own runs, and starts a source's next one only after the last has settled, so it never meets a held key.
+- **A run's signal is the caller's and its job's together**, so the scheduler still stops one, and closing the workspace would too.
+- **A syncer is given the scope at each call** (`start(ws, …)`, `apply(ws, page)`), not when it is made as in the sketch, so it holds no database and a page is applied with the run's transaction as `db`. It is made with the provider's source and the clock.
+- **A write takes `db` and `now`** (`SyncWrite`), not a transaction. A write's own functions, one per kind of row, take its `PageWrite`.
+- **`applyEventPage` takes the provider's calendar id** and finds the row itself. Which calendars a run syncs is a pure function, `calendarsToSync` (`core/sync/calendar-selection.ts`), over what `readSelections` reads.
+- **The writer's `reattachTasks` is `applyReattach`**, as the reconciler had a `reattachTasks` too, and its `removeTasks` is `removeSyncedTasks`.
+- **How a run ended is `status_changed`**, as the area says it is sync's.
+- **A page's listener that throws is logged by the workspace's stream**, in one line for every area, so it no longer names the source.
+- **A run that throws is logged twice**, by its job and by the scheduler: only for a source that is gone, or a database that can't be written.
+
+Left for the third:
+
+- `DetachService`, `EventFetcher` and `readCalendarRange`, and `Workspace`'s `closing` signal and last listeners.
+- **`SyncScheduler` onto `ws.jobs`.** The sketch below has it run `runSource` inside `inOrder('sync:<sourceId>', …)`, the key `runSource` now takes: as sketched, every run would be skipped as already running. One of the two has to own the key, or the scheduler's has to be another.
+- **The sketch's job covers a run and its reconcile pass.** Today each is a job of its own.
 
 ## The plan in brief
 

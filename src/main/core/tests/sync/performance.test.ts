@@ -1,16 +1,16 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { performance } from 'node:perf_hooks';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { CalendarId, ExternalSourceId, IntegrationId } from '@common/ids';
+import { ExternalSourceId, IntegrationId } from '@common/ids';
 import { calendars } from '@main/db/schema/calendars';
 import { externalSources, integrations as integrationsTable } from '@main/db/schema/integrations';
 import { createDb, testScope } from '../utils';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import { createFakeProvider, FakeProvider, fakeRegistry, FAKE_API_KEY } from './fake-provider';
-import { SyncWriter } from '../../sync/writer';
-import { TaskReconciler } from '../../sync/task-reconciler';
+import { applyEventPage, applyTaskPage } from '../../sync/write/apply';
+import { reconcileTasks } from '../../sync/reconcile';
 import { Auth } from '../../integrations/auth';
 import {
   AuthType,
@@ -191,17 +191,9 @@ async function workspace() {
   const linear: FakeProvider = createFakeProvider();
   const providers = fakeRegistry(linear);
   const scope = testScope(db, { integrations: { providers, cipher: new FakeCipher() } });
-  const writer = new SyncWriter(db);
-  const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-  const reconciler = new TaskReconciler({
-    db,
-    ws: scope,
-    writer,
-    logger,
-  });
   const integration = await connectWithApiKey(scope, Provider.LINEAR, FAKE_API_KEY);
   const cleanup = () => fs.rm(workspacePath, { recursive: true, force: true });
-  // an events source with its calendar, written directly: the writer is all an events page uses
+  // an events source with its calendar, written directly: the writes are all an events page uses
   const calendarSource = () => {
     const integrationId = db
       .insert(integrationsTable)
@@ -219,16 +211,13 @@ async function workspace() {
       .values({ integrationId, sourceType: SourceType.EVENTS })
       .returning()
       .get().id;
-    const calendarId: CalendarId = db
-      .insert(calendars)
-      .values({ sourceId, externalId: 'ada@example.com', name: 'Ada', isPrimary: true })
-      .returning()
-      .get().id;
-    return { sourceId, calendarId };
+    const calendarExternalId = 'ada@example.com';
+    db.insert(calendars)
+      .values({ sourceId, externalId: calendarExternalId, name: 'Ada', isPrimary: true })
+      .run();
+    return { sourceId, calendarExternalId };
   };
   return {
-    writer,
-    reconciler,
     calendarSource,
     scope,
     linear,
@@ -269,7 +258,7 @@ async function imported() {
   const ws = await workspace();
   const data = dataset();
   // a first page warms the statement cache, as the app's first run would
-  const times = data.pages.map((page) => time(() => ws.writer.applyTaskPage(ws.sourceId, page)).ms);
+  const times = data.pages.map((page) => time(() => applyTaskPage(ws.scope, ws.sourceId, page)).ms);
   return { ...ws, data, times };
 }
 
@@ -286,7 +275,7 @@ describe.skipIf(!RUN)('sync performance — 5,000 items', () => {
 
   it('incremental page and reconcile at 5,000 tasks', async () => {
     const ws = await imported();
-    const { data, writer, reconciler, linear, sourceId } = ws;
+    const { data, scope, linear, sourceId } = ws;
     const auth: Auth = { authorization: FAKE_API_KEY };
 
     // incremental pages of 50 changed issues each, ten of them; the median is reported
@@ -297,7 +286,7 @@ describe.skipIf(!RUN)('sync performance — 5,000 items', () => {
         updatedAt: new Date(task.updatedAt.getTime() + 60_000),
       }));
       return time(() =>
-        writer.applyTaskPage(sourceId, { tasks: changed, projects: [], removedIds: [] }),
+        applyTaskPage(scope, sourceId, { tasks: changed, projects: [], removedIds: [] }),
       ).ms;
     }).sort((a, b) => a - b);
     const incremental = incrementalTimes[5];
@@ -305,8 +294,8 @@ describe.skipIf(!RUN)('sync performance — 5,000 items', () => {
     // a quiet reconcile: the snapshot matches, so nothing is resolved
     linear.tasks.assigned = data.tasks.map((task) => task.externalId);
     linear.tasks.respondToLookup = () => ({});
-    const quietPlan = await timeAsync(() => reconciler.reconcile(sourceId, linear.tasks, auth));
-    const quietApply = time(() => quietPlan.result!.apply()).ms;
+    const quietPlan = await timeAsync(() => reconcileTasks(scope, sourceId, linear.tasks, auth));
+    const quietApply = time(() => quietPlan.result!.apply(scope)).ms;
 
     // a busy one: 200 issues left the snapshot; half are gone, half come back completed
     const left = data.tasks.slice(1_000, 1_200);
@@ -328,8 +317,8 @@ describe.skipIf(!RUN)('sync performance — 5,000 items', () => {
         .filter((id) => externalIds.includes(id)),
       projects: data.projects.filter((project) => projectIds.includes(project.externalId)),
     });
-    const busyPlan = await timeAsync(() => reconciler.reconcile(sourceId, linear.tasks, auth));
-    const busyApply = time(() => busyPlan.result!.apply()).ms;
+    const busyPlan = await timeAsync(() => reconcileTasks(scope, sourceId, linear.tasks, auth));
+    const busyApply = time(() => busyPlan.result!.apply(scope)).ms;
 
     const results = {
       'incremental page, 50 changed (median of 10)': round(incremental),
@@ -369,10 +358,10 @@ describe.skipIf(!RUN)('sync performance — 5,000 items', () => {
 
   it('event import: page time stays flat as the table grows, and a cancelled series', async () => {
     const ws = await workspace();
-    const { sourceId, calendarId } = ws.calendarSource();
+    const { sourceId, calendarExternalId } = ws.calendarSource();
     const { pages, seriesItems } = eventDataset();
     const times = pages.map(
-      (page) => time(() => ws.writer.applyEventPage(sourceId, calendarId, page)).ms,
+      (page) => time(() => applyEventPage(ws.scope, sourceId, calendarExternalId, page)).ms,
     );
     const stats = pageStats(times);
     // cancelling a tenth of the series takes their occurrence rows with them
@@ -380,7 +369,7 @@ describe.skipIf(!RUN)('sync performance — 5,000 items', () => {
       .slice(0, Math.ceil(seriesItems.length / 10))
       .map((m) => m.externalId);
     const removal = time(() =>
-      ws.writer.applyEventPage(sourceId, calendarId, {
+      applyEventPage(ws.scope, sourceId, calendarExternalId, {
         events: [],
         cancelledIds: cancelled,
         skippedIds: [],

@@ -9,7 +9,7 @@ import type { TaskLinkChange } from '@main/core/integrations/detach';
 import type { IntegrationChange } from '@main/core/integrations';
 import type { ProjectChange } from '@main/core/projects';
 import type { TaskChange } from '@main/core/tasks';
-import type { SyncProgress } from '@main/core/sync/types';
+import type { SyncChange, SyncProgress } from '@main/core/sync';
 
 // Sends an event to the app's windows, skipping `skipWindow` when given: the window a mutation came
 // from, which has these changes in its response already. The tracker never sees a window:
@@ -179,20 +179,11 @@ export class ChangeTracker {
       workspace.scope.changes.add((change) => {
         this.recordChange(...entitiesOfChange(change));
         if (change.area === 'integration') this.sendIntegrationStatus(change);
+        if (change.area === 'sync') this.sendSyncStatus(change);
       }),
       workspace.detach.onChange((change) => this.recordChange(...entitiesOfTaskLinkChange(change))),
-      // each committed page, with what it wrote
-      sync.onProgress((progress) => {
-        this.recordChange(...progress.summary.changed);
-        this.sendToWindows('sync.progress', syncProgressEvent(progress));
-      }),
       // a source's run started: its status now says it is running
       sync.onRunStarted(({ sourceId }) => {
-        this.recordChange('externalSource');
-        this.sendToWindows('sources.changed', { sourceId });
-      }),
-      // how a source's run ended: its last sync, error and retry time
-      sync.onStatus(({ sourceId }) => {
         this.recordChange('externalSource');
         this.sendToWindows('sources.changed', { sourceId });
       }),
@@ -207,6 +198,16 @@ export class ChangeTracker {
     const { integrationId, type } = change;
     this.sendToWindows('integrations.changed', { integrationId, type });
     if (change.type === 'source_changed') {
+      this.sendToWindows('sources.changed', { sourceId: change.sourceId });
+    }
+  }
+
+  // a run's status deltas, sent as sendIntegrationStatus does: how far it has got after each page it
+  // committed, and that its source's last sync, error or retry time changed when it ended
+  private sendSyncStatus(change: SyncChange): void {
+    if (change.type === 'progress') {
+      this.sendToWindows('sync.progress', syncProgressEvent(change));
+    } else {
       this.sendToWindows('sources.changed', { sourceId: change.sourceId });
     }
   }
@@ -265,6 +266,9 @@ export function entitiesOfChange(change: Change): ChangedEntity[] {
       return entitiesOfProjectChange(change);
     case 'recent':
       return ['recent'];
+    case 'sync':
+      // a page's own rows, or the source's: how its last run went
+      return change.type === 'progress' ? change.summary.changed : ['externalSource'];
     case 'task':
       return entitiesOfTaskChange(change);
     case 'timeBlock':

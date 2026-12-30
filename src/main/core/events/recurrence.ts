@@ -128,7 +128,7 @@ export function isOccurrence(rule: string, series: SeriesTiming, at: OriginalSta
 /**
  * Whether a series has a meeting starting at `at`: its rule makes one there (isOccurrence). Used
  * after an edit, to tell which of its overrides, cancellations and links the series still has (an
- * "All events" edit in updateEvent, a synced series' change in SyncWriter), and whether a link
+ * "All events" edit in updateEvent, a synced series' change in core/sync/write), and whether a link
  * names a meeting it no longer has ("Unscheduled", instanceOf). A series with no rule has none. A
  * rule that can't be read is taken to have the meeting, so nothing is dropped, moved or marked on
  * a guess.
@@ -284,7 +284,7 @@ function parseRule(rule: string) {
  * Whether a series' rule changed only in where it ends (its RRULE's UNTIL or COUNT), everything
  * else as it was: true for that, false for any other change, null when either rule can't be read
  * (more than one RRULE, or lines other than RRULE and EXDATE). Google keeps a series' exceptions
- * when only its end changes, and discards them for any other change (SyncWriter).
+ * when only its end changes, and discards them for any other change (core/sync/write).
  */
 export function onlyEndChanged(before: string, after: string): boolean | null {
   let a: ReturnType<typeof parseRule>;
@@ -310,7 +310,7 @@ export function onlyEndChanged(before: string, after: string): boolean | null {
  * Where a series cut short stopped: its last start (`last`, null when it makes none), the first
  * start its rule would make past its end (its RRULE's UNTIL or COUNT) as if it had none (`at`), and
  * the one after that (`then`). Null when the rule has no end, makes nothing past it, or can't be
- * read (parseRule). SyncWriter matches them with the start of a series made at the same time, to
+ * read (parseRule). Sync matches them with the start of a series made at the same time, to
  * tell a split (followSplits).
  *
  * Example: `FREQ=WEEKLY;UNTIL=20261229T045959Z` from Tuesday 8 December at 10:30 Toronto time last
