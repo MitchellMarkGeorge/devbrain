@@ -7,7 +7,7 @@
  * against non-trivial data, and query performance can be meaningfully
  * measured.
  *
- * It goes through the same public layer the app uses (Workspace → ProjectService, core/tasks,
+ * It goes through the same public layer the app uses (Workspace → core/projects, core/tasks,
  * core/notes, EventService) rather than inserting
  * rows directly, so every business rule (completedAt consistency, the
  * note/task "one link" checks, subtask inheritance, etc.) is enforced the
@@ -78,6 +78,7 @@ import { createTimeBlock } from '@main/core/time-blocks';
 import type { Workspace } from '@main/core/workspace/workspace';
 import { createNote, getNote, updateNoteContent } from '@main/core/notes';
 import { createSubtask, createTask, getTask, updateTask } from '@main/core/tasks';
+import { createProject, getProject } from '@main/core/projects';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '..');
@@ -917,7 +918,7 @@ async function seedProjects(workspace: Workspace): Promise<Project[]> {
         dueDate = addDays(now, randomInt(60, 150));
     }
 
-    const project = await workspace.projects.createProject({
+    const project = await createProject(workspace.scope, {
       title,
       description,
       startDate: startDate && toDateString(startDate),
@@ -1387,7 +1388,7 @@ async function seedLargeExtras(
   const liveTasks = tasks.filter((task) => isLive(() => getTask(workspace.scope.db, task.id)));
   const liveNotes = notes.filter((note) => isLive(() => getNote(workspace.scope.db, note.id)));
   const liveProjects = projects.filter((project) =>
-    isLive(() => workspace.projects.getById(project.id)),
+    isLive(() => getProject(workspace.scope.db, project.id)),
   );
   const archived =
     tasks.length -

@@ -28,7 +28,13 @@ import {
   taskToMarkdown,
   updateTask,
 } from '../../tasks';
-import { ProjectChange, ProjectService } from '../../projects/service';
+import {
+  createProject,
+  getProject,
+  getProjectStats,
+  listProjects,
+  projectToMarkdown,
+} from '../../projects';
 import type { Change } from '../../scope';
 import { ArchiveService } from '../../archive/service';
 import { setTaskFavorite } from '../../favorites';
@@ -55,7 +61,6 @@ const DUE = new Date(2026, 10, 9);
 const DUE_DAY = toDateString(DUE);
 
 let db: BetterSQLite3Database;
-let projects: ProjectService;
 let archive: ArchiveService;
 let scope: ReturnType<typeof testScope>;
 let workspacePath: string;
@@ -88,7 +93,6 @@ beforeEach(async () => {
   archive = new ArchiveService(db);
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-convert-'));
   scope = testScope(db, path.join(workspacePath, 'notes'));
-  projects = new ProjectService(scope);
   const integrationId = db
     .insert(integrations)
     .values({
@@ -113,7 +117,7 @@ afterEach(async () => {
 
 describe('convertTaskToProject', () => {
   it('makes a project from the task, moves its subtasks and note, and archives it', async () => {
-    const home = projects.createProject({ title: 'Home', color: '#ff0000' });
+    const home = createProject(scope, { title: 'Home', color: '#ff0000' });
     const event = new EventService(db).createEvent({
       title: 'Kickoff',
       startAt: START,
@@ -153,7 +157,7 @@ describe('convertTaskToProject', () => {
     });
     // the favorite moved to the project
     expect(project.favoritedAt).not.toBeNull();
-    expect(projects.getById(project.id).favoritedAt).toEqual(project.favoritedAt);
+    expect(getProject(db, project.id).favoritedAt).toEqual(project.favoritedAt);
 
     // the subtasks are top-level tasks of the project, keeping the link they took from the task;
     // theirs stay under them
@@ -230,7 +234,7 @@ describe('convertTaskToProject', () => {
     const fresh = createTask(scope, { title: 'Fresh' });
     const project = convertTaskToProject(scope, fresh.id);
     expect(project).toMatchObject({ status: ProjectStatus.NOT_STARTED, completedAt: null });
-    expect(projects.getProjectStats(project.id).totalTasks).toBe(0);
+    expect(getProjectStats(db, project.id).totalTasks).toBe(0);
   });
 
   it('converts a subtask, which leaves its parent', () => {
@@ -246,7 +250,7 @@ describe('convertTaskToProject', () => {
     linkTask(synced.id);
     expect(() => convertTaskToProject(scope, synced.id)).toThrow(ExternalReadOnlyError);
     expect(row(synced.id).archivedAt).toBeNull();
-    expect(projects.listProjects().items).toEqual([]);
+    expect(listProjects(db).items).toEqual([]);
 
     const detached = createTask(scope, { title: 'Detached' });
     linkTask(detached.id, LinkState.DETACHED);
@@ -263,7 +267,7 @@ describe('convertTaskToProject', () => {
 
 describe('duplicateTask', () => {
   it('copies the task and its active subtree, titling only the copy', () => {
-    const project = projects.createProject({ title: 'Project' });
+    const project = createProject(scope, { title: 'Project' });
     const task = createTask(scope, {
       title: 'Write docs',
       description: 'All of them',
@@ -364,7 +368,7 @@ describe('duplicateTask', () => {
 
 describe('duplicateNote', () => {
   it('copies the row and the file, keeping the project but not the event link', async () => {
-    const project = projects.createProject({ title: 'Project' });
+    const project = createProject(scope, { title: 'Project' });
     const event = new EventService(db).createEvent({
       title: 'Standup',
       startAt: START,
@@ -426,7 +430,7 @@ describe('duplicateNote', () => {
 
 describe('toMarkdown', () => {
   it('writes a task with its properties and its subtasks as a checklist', () => {
-    const project = projects.createProject({ title: 'Auth' });
+    const project = createProject(scope, { title: 'Auth' });
     const task = createTask(scope, {
       title: 'Ship PKCE',
       description: 'Use **S256**.\n',
@@ -477,7 +481,7 @@ describe('toMarkdown', () => {
   });
 
   it('writes a project with its tasks grouped by status', () => {
-    const project = projects.createProject({
+    const project = createProject(scope, {
       title: 'Launch',
       description: 'The **v1** launch',
       status: ProjectStatus.ACTIVE,
@@ -496,7 +500,7 @@ describe('toMarkdown', () => {
     archive.archiveTask(trashed.id);
     createTask(scope, { title: 'Elsewhere' });
 
-    expect(projects.toMarkdown(project.id)).toBe(
+    expect(projectToMarkdown(db, project.id)).toBe(
       [
         '# Launch',
         '',
@@ -534,20 +538,19 @@ describe('toMarkdown', () => {
 
   it('throws NotFoundError for an archived or unknown entity, and changes nothing', async () => {
     const task = createTask(scope, { title: 'Task' });
-    const project = projects.createProject({ title: 'Project' });
+    const project = createProject(scope, { title: 'Project' });
     const note = await createNote(scope, { title: 'Note' });
-    const changes: (Change | ProjectChange)[] = [];
+    const changes: Change[] = [];
     scope.changes.add((change) => changes.push(change));
-    projects.onChange((change) => changes.push(change));
     taskToMarkdown(db, task.id);
-    projects.toMarkdown(project.id);
+    projectToMarkdown(db, project.id);
     await noteToMarkdown(scope, note.id);
     expect(changes).toEqual([]);
 
     archive.archiveTask(task.id);
     archive.archiveProject(project.id);
     expect(() => taskToMarkdown(db, task.id)).toThrow(NotFoundError);
-    expect(() => projects.toMarkdown(project.id)).toThrow(NotFoundError);
+    expect(() => projectToMarkdown(db, project.id)).toThrow(NotFoundError);
     await expect(noteToMarkdown(scope, 'nte_missing' as never)).rejects.toThrow(NotFoundError);
   });
 });

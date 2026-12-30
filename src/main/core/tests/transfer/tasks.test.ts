@@ -7,7 +7,7 @@ import type { ProjectId, TaskId } from '@common/ids';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { createDb, testScope } from '../utils';
-import { ProjectService } from '../../projects/service';
+import { createProject, getProject } from '../../projects';
 import type { Change } from '../../scope';
 import type { Db } from '../../shared/db';
 import { createSubtask, createTask, createTaskTrees, listTasks } from '../../tasks';
@@ -42,20 +42,13 @@ const day = (month: number, date: number) => toDateString(new Date(2026, month -
 let db: BetterSQLite3Database;
 let dir: string;
 let scope: ReturnType<typeof testScope>;
-let projects: ProjectService;
 let transfer: TransferService;
 
-function transferOver(scope: ReturnType<typeof testScope>): {
-  projects: ProjectService;
-  transfer: TransferService;
-} {
-  const projects = new ProjectService(scope);
-  const transfer = new TransferService({
+function transferOver(scope: ReturnType<typeof testScope>): TransferService {
+  return new TransferService({
     ws: scope,
-    projects,
     now: () => NOW,
   });
-  return { projects, transfer };
 }
 
 // changes what the task settings say, leaving the rest at their defaults
@@ -70,7 +63,7 @@ beforeEach(async () => {
   dir = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-transfer-tasks-'));
   db = createDb();
   scope = testScope(db);
-  ({ projects, transfer } = transferOver(scope));
+  transfer = transferOver(scope);
 });
 
 afterEach(async () => {
@@ -97,7 +90,7 @@ function shape(all: Task[], projectTitle: (task: Task) => string | null = () => 
 }
 
 function seed() {
-  const website = projects.createProject({ title: 'Website', dueDate: day(12, 1) });
+  const website = createProject(scope, { title: 'Website', dueDate: day(12, 1) });
   const launch = createTask(scope, {
     title: 'Launch, "v2"',
     description: 'Line one\nLine two, with a comma',
@@ -121,15 +114,16 @@ describe.each(['csv', 'json'] as const)('a %s export', (format) => {
     expect(count).toBe(4);
 
     const otherDb = createDb();
-    const other = transferOver(testScope(otherDb));
-    other.projects.createProject({ title: 'website', dueDate: day(12, 1) });
-    const summary = other.transfer.importTasks(content, format);
+    const otherScope = testScope(otherDb);
+    const other = transferOver(otherScope);
+    createProject(otherScope, { title: 'website', dueDate: day(12, 1) });
+    const summary = other.importTasks(content, format);
 
     expect(summary).toEqual({ created: 4, skipped: [], errors: [], warnings: [] });
-    const titleOf = (all: Task[], ps: ProjectService) => (task: Task) =>
-      task.projectId ? ps.getById(task.projectId).title.toLowerCase() : null;
-    expect(shape(allTasks(otherDb), titleOf(allTasks(otherDb), other.projects))).toEqual(
-      shape(allTasks(db), titleOf(allTasks(db), projects)),
+    const titleOf = (all: Task[], from: Db) => (task: Task) =>
+      task.projectId ? getProject(from, task.projectId).title.toLowerCase() : null;
+    expect(shape(allTasks(otherDb), titleOf(allTasks(otherDb), otherDb))).toEqual(
+      shape(allTasks(db), titleOf(allTasks(db), db)),
     );
   });
 
@@ -165,7 +159,7 @@ describe('the export', () => {
     const detached = createTask(scope, { title: 'Detached from Linear', dueDate: day(11, 2) });
     linkToLinear(detached.id, 'ENG-125', LinkState.DETACHED);
     // a task of the user's own stays theirs inside a project synced from Linear
-    const linearProject = projects.createProject({ title: 'Roadmap', dueDate: day(12, 1) });
+    const linearProject = createProject(scope, { title: 'Roadmap', dueDate: day(12, 1) });
     linkToLinear(linearProject.id, 'PRJ-1');
     const mine = createTask(scope, {
       title: 'Mine',
@@ -282,10 +276,10 @@ describe('importing rows', () => {
   });
 
   it('matches projects by title, ignoring case, and warns when none or several match', () => {
-    const site = projects.createProject({ title: 'Website', dueDate: day(12, 1) });
-    const solo = projects.createProject({ title: 'Solo', dueDate: day(12, 1) });
-    projects.createProject({ title: 'Twice', dueDate: day(12, 1) });
-    projects.createProject({ title: 'twice', dueDate: day(12, 1) });
+    const site = createProject(scope, { title: 'Website', dueDate: day(12, 1) });
+    const solo = createProject(scope, { title: 'Solo', dueDate: day(12, 1) });
+    createProject(scope, { title: 'Twice', dueDate: day(12, 1) });
+    createProject(scope, { title: 'twice', dueDate: day(12, 1) });
     const json = JSON.stringify({
       tasks: [
         {

@@ -8,6 +8,7 @@ import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 import { search } from '@main/core/search';
 import { listTasks, updateTaskStatus } from '@main/core/tasks';
+import { listProjects } from '@main/core/projects';
 
 // The projects router end to end, through the transport, over a real DevBrain folder. The change
 // tracker fills each mutation's `changed`.
@@ -71,7 +72,7 @@ describe('projects.create', () => {
     const result = await mutate('projects.create', { title: 'Launch', tasks: [{ title: ' ' }] });
     expect(result.ok).toBe(false);
     expect(code(result)).toBe('invalid_input');
-    expect(workspace().projects.listProjects().items).toEqual([]);
+    expect(listProjects(workspace().scope.db).items).toEqual([]);
   });
 });
 

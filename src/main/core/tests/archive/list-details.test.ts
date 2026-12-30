@@ -17,7 +17,7 @@ import {
 } from '@common/types';
 import { createDb, testScope } from '../utils';
 import { ArchiveService } from '../../archive/service';
-import { ProjectService } from '../../projects/service';
+import { createProject, getProject, getProjectStats } from '../../projects';
 import { createTask } from '../../tasks';
 import { AlreadyArchivedError, NotFoundError } from '../../shared/errors';
 import { toDateString } from '@common/dates';
@@ -33,7 +33,6 @@ const SYNCED_AT = new Date('2026-10-01T12:00:00Z');
 let db: BetterSQLite3Database;
 let archive: ArchiveService;
 let scope: ReturnType<typeof testScope>;
-let projects: ProjectService;
 let workspacePath: string;
 let sourceId: ExternalSourceId;
 
@@ -43,7 +42,6 @@ beforeEach(async () => {
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
   archive = new ArchiveService(db);
   scope = testScope(db, path.join(workspacePath, 'notes'));
-  projects = new ProjectService(scope);
 
   const integrationId = db
     .insert(integrations)
@@ -90,7 +88,7 @@ function byId(items: ArchivedEntity[]): Map<string, ArchivedEntity> {
 
 describe("ArchiveService.listArchived — each kind's fields", () => {
   it('gives a task its status, project and link; a project its status, colour and link; a note its preview and project', async () => {
-    const project = projects.createProject({ title: 'Gateway', color: '#f59e0b' });
+    const project = createProject(scope, { title: 'Gateway', color: '#f59e0b' });
     const summary = { id: project.id, title: 'Gateway', color: '#f59e0b' };
     const task = createTask(scope, {
       title: 'Set up',
@@ -104,7 +102,7 @@ describe("ArchiveService.listArchived — each kind's fields", () => {
       projectId: project.id,
       content: 'What went well.\n\nAnd what to change.',
     });
-    const other = projects.createProject({ title: 'Other', status: ProjectStatus.ON_HOLD });
+    const other = createProject(scope, { title: 'Other', status: ProjectStatus.ON_HOLD });
     link({ projectId: other.id }, 'PRJ-7');
     const loose = createTask(scope, { title: 'Loose', dueDate: TOMORROW });
 
@@ -149,7 +147,7 @@ describe("ArchiveService.listArchived — each kind's fields", () => {
   });
 
   it('names the project of a task and a note trashed with it', async () => {
-    const project = projects.createProject({ title: 'Gateway', color: '#f59e0b' });
+    const project = createProject(scope, { title: 'Gateway', color: '#f59e0b' });
     const task = createTask(scope, { title: 'Set up', dueDate: TOMORROW, projectId: project.id });
     const note = await createNote(scope, { title: 'Plan', projectId: project.id });
     archive.archiveProject(project.id);
@@ -161,7 +159,7 @@ describe("ArchiveService.listArchived — each kind's fields", () => {
   });
 
   it("fills one kind's list, and every page of a paged one", async () => {
-    const project = projects.createProject({ title: 'P', color: '#22c55e' });
+    const project = createProject(scope, { title: 'P', color: '#22c55e' });
     archive.archiveProject(project.id);
     for (let i = 0; i < 3; i++) {
       archive.archiveTask(createTask(scope, { title: `T${i}`, dueDate: TOMORROW }).id);
@@ -194,7 +192,7 @@ describe("ArchiveService.listArchived — each kind's fields", () => {
     };
     const trashSome = async (count: number) => {
       for (let i = 0; i < count; i++) {
-        const project = projects.createProject({ title: `P${i}` });
+        const project = createProject(scope, { title: `P${i}` });
         const task = createTask(scope, {
           title: `T${i}`,
           dueDate: TOMORROW,
@@ -217,17 +215,17 @@ describe("ArchiveService.listArchived — each kind's fields", () => {
 
 describe('a trashed project and note, read by id', () => {
   it('finds a trashed project only with includeArchived', () => {
-    const project = projects.createProject({ title: 'Gone' });
+    const project = createProject(scope, { title: 'Gone' });
     archive.archiveProject(project.id);
 
-    expect(() => projects.getById(project.id)).toThrow(NotFoundError);
-    expect(projects.getById(project.id, { includeArchived: true })).toMatchObject({
+    expect(() => getProject(db, project.id)).toThrow(NotFoundError);
+    expect(getProject(db, project.id, { includeArchived: true })).toMatchObject({
       id: project.id,
       archivedAt: expect.any(Date),
       external: null,
     });
     // writes still refuse it, so its page stays read-only
-    expect(() => projects.getProjectStats(project.id)).toThrow(NotFoundError);
+    expect(() => getProjectStats(db, project.id)).toThrow(NotFoundError);
   });
 
   it('finds a trashed note and reads its file only with includeArchived', async () => {
@@ -249,7 +247,7 @@ describe('a trashed project and note, read by id', () => {
   });
 
   it('still refuses an unknown id with includeArchived', async () => {
-    expect(() => projects.getById('prj_missing' as ProjectId, { includeArchived: true })).toThrow(
+    expect(() => getProject(db, 'prj_missing' as ProjectId, { includeArchived: true })).toThrow(
       NotFoundError,
     );
     await expect(

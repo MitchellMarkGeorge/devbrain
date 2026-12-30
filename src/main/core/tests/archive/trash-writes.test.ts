@@ -8,7 +8,7 @@ import { ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
 import { createDb, testScope } from '../utils';
 import { ArchiveService } from '../../archive/service';
 import { setNoteFavorite, setProjectFavorite, setTaskFavorite } from '../../favorites';
-import { ProjectService } from '../../projects/service';
+import { createProject, getProject, updateProject, updateProjectStatus } from '../../projects';
 import {
   convertTaskToProject,
   createSubtask,
@@ -37,7 +37,6 @@ const DUE = parseDateString('2026-12-01');
 
 let db: BetterSQLite3Database;
 let workspacePath: string;
-let projects: ProjectService;
 let archive: ArchiveService;
 let scope: ReturnType<typeof testScope>;
 let sent: Mock<(change: unknown) => void>;
@@ -47,10 +46,8 @@ beforeEach(async () => {
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-trash-writes-'));
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
   scope = testScope(db, path.join(workspacePath, 'notes'));
-  projects = new ProjectService(scope);
   archive = new ArchiveService(db);
   sent = vi.fn();
-  projects.onChange(sent);
   scope.changes.add(sent);
 });
 
@@ -82,7 +79,7 @@ describe('tasks in the trash', () => {
   it('refuses every write with AlreadyArchivedError, changing nothing', () => {
     const task = trashedTask();
     const active = createTask(scope, { title: 'Other' });
-    const project = projects.createProject({ title: 'Launch' });
+    const project = createProject(scope, { title: 'Launch' });
     sent.mockClear();
 
     const writes: [string, () => unknown][] = [
@@ -158,15 +155,15 @@ describe('tasks in the trash', () => {
 
 describe('projects in the trash', () => {
   it('refuses updates, status, dates, colour and favourites, changing nothing', () => {
-    const created = projects.createProject({ title: 'Launch', color: '#ff0000' });
+    const created = createProject(scope, { title: 'Launch', color: '#ff0000' });
     archive.archiveProject(created.id);
     sent.mockClear();
 
     const writes: [string, () => unknown][] = [
-      ['title', () => projects.updateProject(created.id, { title: 'Renamed' })],
-      ['dates', () => projects.updateProject(created.id, { dueDate: DUE, startDate: DUE })],
-      ['colour', () => projects.updateProject(created.id, { color: '#00ff00' })],
-      ['status', () => projects.updateStatus(created.id, ProjectStatus.COMPLETED)],
+      ['title', () => updateProject(scope, created.id, { title: 'Renamed' })],
+      ['dates', () => updateProject(scope, created.id, { dueDate: DUE, startDate: DUE })],
+      ['colour', () => updateProject(scope, created.id, { color: '#00ff00' })],
+      ['status', () => updateProjectStatus(scope, created.id, ProjectStatus.COMPLETED)],
       ['favorite', () => setProjectFavorite(scope, created.id, true)],
       ['unfavorite', () => setProjectFavorite(scope, created.id, false)],
     ];
@@ -176,19 +173,19 @@ describe('projects in the trash', () => {
     expect(sent).not.toHaveBeenCalled();
 
     archive.restoreProject(created.id);
-    expect(projects.getById(created.id)).toMatchObject({
+    expect(getProject(db, created.id)).toMatchObject({
       title: 'Launch',
       color: '#ff0000',
       status: ProjectStatus.NOT_STARTED,
       dueDate: null,
       favoritedAt: null,
     });
-    expect(projects.updateProject(created.id, { color: '#00ff00' }).color).toBe('#00ff00');
+    expect(updateProject(scope, created.id, { color: '#00ff00' }).color).toBe('#00ff00');
   });
 
   it('refuses a write to a task archived with its project', () => {
     // a task archived with its project is in the trash too
-    const project = projects.createProject({ title: 'Launch', tasks: [{ title: 'Ship' }] });
+    const project = createProject(scope, { title: 'Launch', tasks: [{ title: 'Ship' }] });
     const [task] = listTasks(db, { projectId: project.id }).items;
     archive.archiveProject(project.id);
 

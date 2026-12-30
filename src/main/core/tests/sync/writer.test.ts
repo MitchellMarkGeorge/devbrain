@@ -13,7 +13,7 @@ import { SyncWriter } from '../../sync/writer';
 import { TaskPageItems } from '../../sync/types';
 import { indexTasks, rebuildSearch, search } from '../../search';
 import { createTask, getTask, listTasks, updateTaskLinks } from '../../tasks';
-import { ProjectService } from '../../projects/service';
+import { getProject } from '../../projects';
 import {
   AuthType,
   LinkState,
@@ -41,7 +41,6 @@ const V2 = new Date('2026-10-02T12:00:00Z');
 let db: BetterSQLite3Database;
 let writer: SyncWriter;
 let scope: ReturnType<typeof testScope>;
-let projects: ProjectService;
 let workspacePath: string;
 let sourceId: ExternalSourceId;
 let itemCount = 0;
@@ -167,7 +166,6 @@ beforeEach(async () => {
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-sync-writer-'));
   writer = new SyncWriter(db);
   scope = testScope(db, path.join(workspacePath, 'notes'));
-  projects = new ProjectService(scope);
   const integrationId = db
     .insert(integrations)
     .values({
@@ -257,7 +255,7 @@ describe('SyncWriter — no link: insert', () => {
       removed: 0,
       changed: ['project', 'task'],
     });
-    const created = projects.getById(projectIdOf(proj.externalId));
+    const created = getProject(db, projectIdOf(proj.externalId));
     expect(created).toMatchObject({
       title: 'Checkout revamp',
       status: ProjectStatus.ACTIVE,
@@ -445,7 +443,7 @@ describe('SyncWriter — synced, remote changed', () => {
     );
 
     expect(summary).toEqual({ inserted: 0, updated: 1, removed: 0, changed: ['project'] });
-    const updated = projects.getById(projectIdOf(proj.externalId));
+    const updated = getProject(db, projectIdOf(proj.externalId));
     expect(updated).toMatchObject({
       title: 'Q4 launch',
       status: ProjectStatus.COMPLETED,
@@ -469,7 +467,7 @@ describe('SyncWriter — synced, remote changed', () => {
     );
 
     const projectId = projectIdOf(proj.externalId);
-    expect(projects.getById(projectId).title).toBe('Billing');
+    expect(getProject(db, projectId).title).toBe('Billing');
     expect(taskRow(item.externalId).projectId).toBe(projectId);
   });
 

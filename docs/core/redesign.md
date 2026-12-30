@@ -549,10 +549,9 @@ Each step leaves the app working and changes no behaviour, but the last two.
    (`setTaskFavorite` and its like, one a type until the spine), time blocks, search and mentions
    (`Workspace`'s listeners call their functions for the services left, until each area's commands
    do; `SyncWriter` calls search's on its transaction); settings, over `AppScope`; tasks, which
-   read `getSetting(ws.app, 'settings.tasks')` themselves; and notes, without the reconciler
-   (step 6). `ProjectService` and `TransferService` are still classes, built with the scope to call
-   the task commands, and the note commands for transfer. The workspace's own
-   settings (its manifest) go with `WorkspaceService`, at step 5.
+   read `getSetting(ws.app, 'settings.tasks')` themselves; notes, without the reconciler (step 6);
+   and projects. `TransferService` is still a class, built with the scope to call the task and note
+   commands. The workspace's own settings (its manifest) go with `WorkspaceService`, at step 5.
 3. **Jobs**, then note saves, index rebuilds and the history fetch onto it, and `Workspace.close()`
    onto `jobs.shutdown()`. **Done so far:** `Jobs` (`core/shared/jobs.ts`), on the scope; every
    index write that waits on note files (search's and mentions' rebuilds, the notes read after a

@@ -6,9 +6,9 @@ import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { notes as notesTable } from '@main/db/schema/notes';
 import { createDb, testScope } from '../utils';
 import { ArchiveService } from '../../archive/service';
+import { createProject } from '../../projects';
 import type { Change } from '../../scope';
 import type { Db } from '../../shared/db';
-import { ProjectService } from '../../projects/service';
 
 import { ImportFileError } from '../../shared/errors';
 import { MAX_NOTE_FILE_BYTES, MAX_NOTE_FILES } from '../../transfer/limits';
@@ -31,25 +31,22 @@ let dir: string;
 let files: string;
 let db: BetterSQLite3Database;
 let scope: ReturnType<typeof testScope>;
-let projects: ProjectService;
 let transfer: TransferService;
 
 function workspaceAt(workspacePath: string, database = createDb()) {
   const scope = testScope(database, path.join(workspacePath, 'notes'));
-  const p = new ProjectService(scope);
   const service = new TransferService({
     ws: scope,
-    projects: p,
     now: () => NOW,
   });
-  return { db: database, scope, projects: p, transfer: service };
+  return { db: database, scope, transfer: service };
 }
 
 beforeEach(async () => {
   dir = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-transfer-notes-'));
   files = path.join(dir, 'chosen');
   await fs.mkdir(files);
-  ({ db, scope, projects, transfer } = workspaceAt(path.join(dir, 'workspace')));
+  ({ db, scope, transfer } = workspaceAt(path.join(dir, 'workspace')));
 });
 
 afterEach(async () => {
@@ -64,7 +61,7 @@ async function write(name: string, content: string | Buffer): Promise<string> {
 
 describe('importing Markdown files', () => {
   it('takes the title from the front matter, or else from the file name', async () => {
-    const site = projects.createProject({ title: 'Website', dueDate: DUE });
+    const site = createProject(scope, { title: 'Website', dueDate: DUE });
     const summary = await transfer.importNotesFromFiles([
       await write('with-front-matter.md', '---\ntitle: Kickoff\nproject: website\n---\n# Agenda\n'),
       await write('Plain notes.markdown', '# Heading\n\nNo front matter here.\n\n---\n\nA rule.\n'),
@@ -168,7 +165,7 @@ describe('exporting notes', () => {
   });
 
   it('writes a new folder of .md files that imports back as it was', async () => {
-    const site = projects.createProject({ title: 'Website', dueDate: DUE });
+    const site = createProject(scope, { title: 'Website', dueDate: DUE });
     const kickoff = await createNote(scope, { title: 'Kickoff: "v2"', projectId: site.id });
     await updateNoteContent(scope, kickoff.id, '# Agenda\n\n- one\n');
     await createNote(scope, { title: 'Kickoff: "v2"' });
@@ -207,7 +204,7 @@ describe('exporting notes', () => {
 
     // into another one: the same notes
     const other = workspaceAt(path.join(dir, 'other'));
-    other.projects.createProject({ title: 'Website', dueDate: DUE });
+    createProject(other.scope, { title: 'Website', dueDate: DUE });
     expect((await other.transfer.importNotesFromFiles(paths)).created).toBe(4);
     const imported = allNotes(other.db).find(
       (note) => note.title === 'Kickoff: "v2"' && note.projectId,
