@@ -7,9 +7,8 @@
  * against non-trivial data, and query performance can be meaningfully
  * measured.
  *
- * It goes through the same public layer the app uses (Workspace → core/projects, core/tasks,
- * core/notes, EventService) rather than inserting
- * rows directly, so every business rule (completedAt consistency, the
+ * It goes through the same core code the app uses (the areas' commands, over the
+ * workspace's scope) rather than inserting rows directly, so every business rule (completedAt consistency, the
  * note/task "one link" checks, subtask inheritance, etc.) is enforced the
  * same way it would be for real user data.
  *
@@ -59,6 +58,7 @@ import {
   setProjectFavorite,
   setTaskFavorite,
 } from '@main/core/favorites';
+import { createEvent } from '@main/core/events';
 import { recordView } from '@main/core/recents';
 import { openElectronSettingsStore } from '@main/runtime/settings-store';
 import { devCipher } from '@main/runtime/dev-cipher';
@@ -944,7 +944,7 @@ async function seedEvents(workspace: Workspace): Promise<Event[]> {
       startAt.setHours(series.hour + (variant % 3), series.minute, 0, 0);
       const endAt = addMinutes(startAt, series.durationMinutes);
 
-      const event = await workspace.events.createEvent({
+      const event = createEvent(workspace.scope, {
         title: variant === 0 ? series.title : `${series.title} (${TEAMS[variant - 1]})`,
         description: series.description,
         startAt,
@@ -982,7 +982,7 @@ async function seedEvents(workspace: Workspace): Promise<Event[]> {
       endAt = addMinutes(startAt, pick([15, 30, 30, 45, 60, 60, 90]));
     }
 
-    const event = await workspace.events.createEvent({
+    const event = createEvent(workspace.scope, {
       title,
       description: chance(0.5) ? capitalize(pick(FILLER_SENTENCES)) : undefined,
       startAt,

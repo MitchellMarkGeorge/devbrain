@@ -12,6 +12,17 @@ import {
   EventStatus,
   SEARCH_LINK_SOURCES,
 } from '@common/types';
+import {
+  createEvent,
+  deleteEvent,
+  deleteOccurrence,
+  getEvent,
+  getEventInstance,
+  listEventsForCalendar,
+  listMeetings,
+  updateEvent,
+  updateOccurrence,
+} from '@main/core/events';
 import { setEventFavorite } from '@main/core/favorites';
 import { wsProcedure } from '../procedures';
 import { t } from '../trpc';
@@ -46,7 +57,7 @@ const fields = {
 export const eventsRouter = t.router({
   // every event of the visible calendars that may occur in [start, end], unpaged: a series once,
   // with its rule and exdates, for FullCalendar to expand. A range before what synced calendars
-  // mirror has its older events fetched from their sources first (see listForCalendar)
+  // mirror has its older events fetched from their sources first (see listEventsForCalendar)
   listForCalendar: wsProcedure
     .input(
       z.object({
@@ -58,7 +69,7 @@ export const eventsRouter = t.router({
     )
     .query(
       ({ ctx, input: { start, end, ...options } }): Promise<Event[]> =>
-        ctx.workspace.events.listForCalendar(start, end, options),
+        listEventsForCalendar(ctx.ws, ctx.workspace.fetchHistory, start, end, options),
     ),
 
   // the visible calendars' events of the last week and the next four, each with its meetings then,
@@ -74,19 +85,17 @@ export const eventsRouter = t.router({
     )
     .query(
       ({ ctx, input }): Promise<EventMeetings[]> =>
-        ctx.workspace.events.listMeetings(input.exclude),
+        listMeetings(ctx.ws, ctx.workspace.fetchHistory, input.exclude),
     ),
 
-  get: wsProcedure
-    .input(byId)
-    .query(({ ctx, input }): Event => ctx.workspace.events.getById(input.id)),
+  get: wsProcedure.input(byId).query(({ ctx, input }): Event => getEvent(ctx.ws.db, input.id)),
 
   // what a note's or task's event link names (an EventRef), as it is now: an override, or the
   // series at that occurrence, or a one-off; and whether it is cancelled. `originalStart` may be left
   // out for a one-off or an override
   getInstance: wsProcedure
     .input(z.object({ eventId: zId('event'), originalStart: originalStartSchema.optional() }))
-    .query(({ ctx, input }): EventInstance => ctx.workspace.events.getInstance(input)),
+    .query(({ ctx, input }): EventInstance => getEventInstance(ctx.ws.db, input)),
 
   // on the default local calendar when no calendarId is given
   create: wsProcedure
@@ -101,7 +110,7 @@ export const eventsRouter = t.router({
         meetingUrl: safeUrlSchema.optional(),
       }),
     )
-    .mutation(({ ctx, input }): Event => ctx.workspace.events.createEvent(input)),
+    .mutation(({ ctx, input }): Event => createEvent(ctx.ws, input)),
 
   // a null recurrenceRule makes a series a one-off; a null color falls back to the calendar's; a
   // null meetingUrl removes the link
@@ -118,14 +127,10 @@ export const eventsRouter = t.router({
         meetingUrl: safeUrlSchema.nullable().optional(),
       }),
     )
-    .mutation(
-      ({ ctx, input: { id, ...updates } }): Event => ctx.workspace.events.updateEvent(id, updates),
-    ),
+    .mutation(({ ctx, input: { id, ...updates } }): Event => updateEvent(ctx.ws, id, updates)),
 
   // a hard delete; a series takes its moved and edited occurrences with it
-  delete: wsProcedure
-    .input(byId)
-    .mutation(({ ctx, input }): void => ctx.workspace.events.deleteEvent(input.id)),
+  delete: wsProcedure.input(byId).mutation(({ ctx, input }): void => deleteEvent(ctx.ws, input.id)),
 
   // One occurrence of a series ("this") or it and every later one ("following"); the whole series
   // goes through update. Returns the occurrence's own row for "this", and the series starting at the
@@ -145,16 +150,14 @@ export const eventsRouter = t.router({
     )
     .mutation(
       ({ ctx, input: { seriesId, originalStartAt, scope, ...updates } }): Event =>
-        ctx.workspace.events.updateOccurrence({ seriesId, originalStartAt }, scope, updates),
+        updateOccurrence(ctx.ws, { seriesId, originalStartAt }, scope, updates),
     ),
 
   // "this" cancels the occurrence; "following" ends the series before it. The whole series goes
   // through delete.
   deleteOccurrence: wsProcedure
     .input(occurrence)
-    .mutation(({ ctx, input: { scope, ...ref } }): void =>
-      ctx.workspace.events.deleteOccurrence(ref, scope),
-    ),
+    .mutation(({ ctx, input: { scope, ...ref } }): void => deleteOccurrence(ctx.ws, ref, scope)),
 
   // the state wanted, not a toggle: a repeat changes nothing. A synced event can be favorited.
   setFavorite: wsProcedure

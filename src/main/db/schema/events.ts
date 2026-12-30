@@ -58,7 +58,7 @@ export const events = sqliteTable(
     ...timesamps,
   },
   (table) => [
-    // the calendar views' range read (EventService.listForCalendar): a timed event by its start,
+    // the calendar views' range read (listEventsForCalendar): a timed event by its start,
     // an all-day one by its first day. Each side of the read's OR is a range scan of one of them
     index('idx_events_start_at_id').on(table.startAt, table.id),
     index('idx_events_start_date_id')

@@ -30,6 +30,7 @@ import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 import { toDateString } from '@common/dates';
 import { search } from '@main/core/search';
+import { createEvent, getEvent } from '@main/core/events';
 import { createTask, updateTaskStatus } from '@main/core/tasks';
 import { createProject } from '@main/core/projects';
 import { createNote } from '@main/core/notes';
@@ -471,7 +472,7 @@ describe('events', () => {
   });
 
   it('removes a meeting link given null, and still refuses one that could not be opened', async () => {
-    const event = workspace().events.createEvent({
+    const event = createEvent(workspace().scope, {
       title: 'Standup',
       startAt: NINE,
       endAt: TEN,
@@ -485,10 +486,10 @@ describe('events', () => {
       data: { meetingUrl: null },
       changed: ['event'],
     });
-    expect(workspace().events.getById(event.id).meetingUrl).toBeNull();
+    expect(getEvent(workspace().scope.db, event.id).meetingUrl).toBeNull();
 
     // and from one meeting of a series, on that meeting's own row
-    const series = workspace().events.createEvent({
+    const series = createEvent(workspace().scope, {
       title: 'Weekly',
       startAt: NINE,
       endAt: TEN,
@@ -503,11 +504,13 @@ describe('events', () => {
         meetingUrl: null,
       }),
     ).toMatchObject({ ok: true, data: { seriesId: series.id, meetingUrl: null } });
-    expect(workspace().events.getById(series.id).meetingUrl).toBe('https://meet.example/weekly');
+    expect(getEvent(workspace().scope.db, series.id).meetingUrl).toBe(
+      'https://meet.example/weekly',
+    );
   });
 
   it('edits and deletes single occurrences and the ones after them', async () => {
-    const series = workspace().events.createEvent({
+    const series = createEvent(workspace().scope, {
       title: 'Standup',
       startAt: NINE,
       endAt: TEN,
@@ -565,7 +568,7 @@ describe('events', () => {
   });
 
   it('sets the favorite wanted, reporting nothing when it already was', async () => {
-    const event = workspace().events.createEvent({ title: 'Standup', startAt: NINE, endAt: TEN });
+    const event = createEvent(workspace().scope, { title: 'Standup', startAt: NINE, endAt: TEN });
 
     expect(await mutate('events.setFavorite', { id: event.id, favorite: true })).toMatchObject({
       ok: true,
@@ -627,7 +630,7 @@ describe('recents', () => {
     const ws = workspace();
     const task = createTask(ws.scope, { title: 'Ship', dueDate: DUE_DAY });
     const note = await createNote(ws.scope, { title: 'Plan' });
-    const event = ws.events.createEvent({ title: 'Standup', startAt: NINE, endAt: TEN });
+    const event = createEvent(ws.scope, { title: 'Standup', startAt: NINE, endAt: TEN });
 
     expect(await mutate('recents.recordView', { id: task.id })).toMatchObject({
       ok: true,

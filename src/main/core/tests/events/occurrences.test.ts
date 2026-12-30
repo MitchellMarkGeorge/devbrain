@@ -2,7 +2,14 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { eq } from 'drizzle-orm';
 import type { EventId, NoteId, TaskId } from '@common/ids';
-import { EventChange, EventService } from '../../events/service';
+import {
+  createEvent,
+  deleteEvent,
+  deleteOccurrence,
+  getEvent,
+  updateEvent,
+  updateOccurrence,
+} from '../../events';
 import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events } from '@main/db/schema/events';
 import { notes } from '@main/db/schema/notes';
@@ -11,7 +18,8 @@ import { InvalidInputError, NotFoundError } from '../../shared/errors';
 import { fromDateString } from '../../shared/dates';
 import { instanceOf, normalize, refOf, resolve } from '../../events/refs';
 import type { OriginalStart } from '@common/types';
-import { createDb } from '../utils';
+import type { Change } from '../../scope';
+import { createDb, testScope } from '../utils';
 import { parseDateString } from '@common/dates';
 
 // Editing and deleting one occurrence of a series ("this") or it and every later one ("following").
@@ -22,15 +30,15 @@ const DAY = 24 * HOUR;
 const day = (n: number) => new Date(START.getTime() + n * DAY);
 
 let db: BetterSQLite3Database;
-let service: EventService;
+let scope: ReturnType<typeof testScope>;
 
 beforeEach(() => {
   db = createDb();
-  service = new EventService(db);
+  scope = testScope(db);
 });
 
 function dailySeries(rule = 'RRULE:FREQ=DAILY') {
-  return service.createEvent({
+  return createEvent(scope, {
     title: 'Standup',
     location: 'Room 1',
     startAt: START,
@@ -45,8 +53,8 @@ function occurrenceRows(seriesId: EventId) {
 }
 
 function record() {
-  const changes: EventChange[] = [];
-  service.onChange((change) => changes.push(change));
+  const changes: Change[] = [];
+  scope.changes.add((change) => changes.push(change));
   return changes;
 }
 
@@ -54,7 +62,7 @@ describe('updateOccurrence — this', () => {
   it("makes the occurrence's own row from the series, and lists its start among the exdates", () => {
     const series = dailySeries();
 
-    const row = service.updateOccurrence({ seriesId: series.id, originalStartAt: day(2) }, 'this', {
+    const row = updateOccurrence(scope, { seriesId: series.id, originalStartAt: day(2) }, 'this', {
       title: 'Standup, moved',
       startAt: new Date(day(2).getTime() + HOUR),
       endAt: new Date(day(2).getTime() + 2 * HOUR),
@@ -70,13 +78,13 @@ describe('updateOccurrence — this', () => {
       startAt: new Date(day(2).getTime() + HOUR),
       endAt: new Date(day(2).getTime() + 2 * HOUR),
     });
-    expect(service.getById(series.id).exdates).toEqual([day(2)]);
+    expect(getEvent(db, series.id).exdates).toEqual([day(2)]);
   });
 
   it("gives an occurrence edited without timing the series' length at its start", () => {
     const series = dailySeries();
 
-    const row = service.updateOccurrence({ seriesId: series.id, originalStartAt: day(2) }, 'this', {
+    const row = updateOccurrence(scope, { seriesId: series.id, originalStartAt: day(2) }, 'this', {
       title: 'Renamed',
     });
 
@@ -87,15 +95,15 @@ describe('updateOccurrence — this', () => {
     const series = dailySeries();
     const ref = { seriesId: series.id, originalStartAt: day(2) };
 
-    const first = service.updateOccurrence(ref, 'this', { title: 'One' });
-    const second = service.updateOccurrence(ref, 'this', { location: 'Room 2' });
+    const first = updateOccurrence(scope, ref, 'this', { title: 'One' });
+    const second = updateOccurrence(scope, ref, 'this', { location: 'Room 2' });
 
     expect(second).toMatchObject({ id: first.id, title: 'One', location: 'Room 2' });
     expect(occurrenceRows(series.id)).toHaveLength(1);
   });
 
   it('keeps an all-day occurrence on whole days', () => {
-    const series = service.createEvent({
+    const series = createEvent(scope, {
       title: 'Offsite',
       startAt: fromDateString(parseDateString('2026-06-01')),
       endAt: fromDateString(parseDateString('2026-06-03')),
@@ -105,7 +113,8 @@ describe('updateOccurrence — this', () => {
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
 
-    const row = service.updateOccurrence(
+    const row = updateOccurrence(
+      scope,
       { seriesId: series.id, originalStartAt: parseDateString('2026-06-08') },
       'this',
       { title: 'Offsite, renamed' },
@@ -123,13 +132,13 @@ describe('updateOccurrence — this', () => {
     const series = dailySeries();
     const changes = record();
 
-    const row = service.updateOccurrence({ seriesId: series.id, originalStartAt: day(1) }, 'this', {
+    const row = updateOccurrence(scope, { seriesId: series.id, originalStartAt: day(1) }, 'this', {
       title: 'X',
     });
 
     expect(changes).toEqual([
-      { type: 'created', event: row },
-      { type: 'updated', event: service.getById(series.id) },
+      { area: 'event', type: 'created', event: row },
+      { area: 'event', type: 'updated', event: getEvent(db, series.id) },
     ]);
   });
 
@@ -143,19 +152,19 @@ describe('updateOccurrence — this', () => {
       .get().id;
 
     expect(() =>
-      service.updateOccurrence(ref, 'this', { recurrenceRule: 'RRULE:FREQ=WEEKLY' }),
+      updateOccurrence(scope, ref, 'this', { recurrenceRule: 'RRULE:FREQ=WEEKLY' }),
     ).toThrow(InvalidInputError);
-    expect(() => service.updateOccurrence(ref, 'this', { calendarId })).toThrow(InvalidInputError);
+    expect(() => updateOccurrence(scope, ref, 'this', { calendarId })).toThrow(InvalidInputError);
 
-    service.deleteOccurrence(ref, 'this');
-    expect(() => service.updateOccurrence(ref, 'this', { title: 'X' })).toThrow(InvalidInputError);
+    deleteOccurrence(scope, ref, 'this');
+    expect(() => updateOccurrence(scope, ref, 'this', { title: 'X' })).toThrow(InvalidInputError);
 
-    const oneOff = service.createEvent({ title: 'Once', startAt: START, endAt: day(0) });
+    const oneOff = createEvent(scope, { title: 'Once', startAt: START, endAt: day(0) });
     expect(() =>
-      service.updateOccurrence({ seriesId: oneOff.id, originalStartAt: START }, 'this', {}),
+      updateOccurrence(scope, { seriesId: oneOff.id, originalStartAt: START }, 'this', {}),
     ).toThrow(InvalidInputError);
     expect(() =>
-      service.updateOccurrence({ seriesId: series.id, originalStartAt: day(-1) }, 'this', {
+      updateOccurrence(scope, { seriesId: series.id, originalStartAt: day(-1) }, 'this', {
         title: 'X',
       }),
     ).toThrow(InvalidInputError);
@@ -168,65 +177,67 @@ describe('deleteOccurrence — this', () => {
     const series = dailySeries();
     const changes = record();
 
-    service.deleteOccurrence({ seriesId: series.id, originalStartAt: day(3) }, 'this');
+    deleteOccurrence(scope, { seriesId: series.id, originalStartAt: day(3) }, 'this');
 
-    expect(service.getById(series.id).exdates).toEqual([day(3)]);
-    expect(changes).toEqual([{ type: 'updated', event: service.getById(series.id) }]);
+    expect(getEvent(db, series.id).exdates).toEqual([day(3)]);
+    expect(changes).toEqual([{ area: 'event', type: 'updated', event: getEvent(db, series.id) }]);
   });
 
   it("deletes an edited occurrence's row and keeps its start cancelled", () => {
     const series = dailySeries();
     const ref = { seriesId: series.id, originalStartAt: day(3) };
-    const row = service.updateOccurrence(ref, 'this', { title: 'X' });
+    const row = updateOccurrence(scope, ref, 'this', { title: 'X' });
     const changes = record();
 
-    service.deleteOccurrence(ref, 'this');
+    deleteOccurrence(scope, ref, 'this');
 
-    expect(() => service.getById(row.id)).toThrow(NotFoundError);
-    expect(service.getById(series.id).exdates).toEqual([day(3)]);
-    expect(changes[0]).toEqual({ type: 'deleted', eventIds: [row.id] });
+    expect(() => getEvent(db, row.id)).toThrow(NotFoundError);
+    expect(getEvent(db, series.id).exdates).toEqual([day(3)]);
+    expect(changes[0]).toEqual({ area: 'event', type: 'deleted', eventIds: [row.id] });
   });
 });
 
 describe('deleteOccurrence — following', () => {
   it('ends the series before the occurrence, deleting the later rows and cancellations', () => {
     const series = dailySeries('RRULE:FREQ=DAILY;COUNT=10');
-    const earlier = service.updateOccurrence(
+    const earlier = updateOccurrence(
+      scope,
       { seriesId: series.id, originalStartAt: day(1) },
       'this',
       { title: 'Kept' },
     );
-    const later = service.updateOccurrence(
+    const later = updateOccurrence(
+      scope,
       { seriesId: series.id, originalStartAt: day(5) },
       'this',
       { title: 'Gone' },
     );
-    service.deleteOccurrence({ seriesId: series.id, originalStartAt: day(6) }, 'this');
+    deleteOccurrence(scope, { seriesId: series.id, originalStartAt: day(6) }, 'this');
     const changes = record();
 
-    service.deleteOccurrence({ seriesId: series.id, originalStartAt: day(4) }, 'following');
+    deleteOccurrence(scope, { seriesId: series.id, originalStartAt: day(4) }, 'following');
 
-    const ended = service.getById(series.id);
+    const ended = getEvent(db, series.id);
     expect(ended.recurrenceRule).toBe('RRULE:FREQ=DAILY;UNTIL=20260605T085959Z');
     expect(ended.exdates).toEqual([day(1)]);
     expect(occurrenceRows(series.id).map((row) => row.id)).toEqual([earlier.id]);
-    expect(() => service.getById(later.id)).toThrow(NotFoundError);
+    expect(() => getEvent(db, later.id)).toThrow(NotFoundError);
     expect(changes).toEqual([
-      { type: 'deleted', eventIds: [later.id] },
-      { type: 'updated', event: ended },
+      { area: 'event', type: 'deleted', eventIds: [later.id] },
+      { area: 'event', type: 'updated', event: ended },
     ]);
   });
 
   it('deletes the whole series from its first occurrence', () => {
     const series = dailySeries();
 
-    service.deleteOccurrence({ seriesId: series.id, originalStartAt: START }, 'following');
+    deleteOccurrence(scope, { seriesId: series.id, originalStartAt: START }, 'following');
 
-    expect(() => service.getById(series.id)).toThrow(NotFoundError);
+    expect(() => getEvent(db, series.id)).toThrow(NotFoundError);
   });
 
   it('ends an all-day series on the day before', () => {
-    const series = service.createEvent({
+    const series = createEvent(scope, {
       title: 'Holiday',
       startAt: fromDateString(parseDateString('2026-06-01')),
       endAt: fromDateString(parseDateString('2026-06-02')),
@@ -234,12 +245,13 @@ describe('deleteOccurrence — following', () => {
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
 
-    service.deleteOccurrence(
+    deleteOccurrence(
+      scope,
       { seriesId: series.id, originalStartAt: parseDateString('2026-06-15') },
       'following',
     );
 
-    expect(service.getById(series.id).recurrenceRule).toBe('RRULE:FREQ=WEEKLY;UNTIL=20260614');
+    expect(getEvent(db, series.id).recurrenceRule).toBe('RRULE:FREQ=WEEKLY;UNTIL=20260614');
   });
 
   it('refuses a rule it cannot split, writing nothing', () => {
@@ -247,29 +259,32 @@ describe('deleteOccurrence — following', () => {
     const series = dailySeries(rule);
 
     expect(() =>
-      service.deleteOccurrence({ seriesId: series.id, originalStartAt: day(3) }, 'following'),
+      deleteOccurrence(scope, { seriesId: series.id, originalStartAt: day(3) }, 'following'),
     ).toThrow(InvalidInputError);
-    expect(service.getById(series.id).recurrenceRule).toBe(rule);
+    expect(getEvent(db, series.id).recurrenceRule).toBe(rule);
   });
 });
 
 describe('updateOccurrence — following', () => {
   it('splits the series, dropping the later rows and cancellations whose times it moved', () => {
     const series = dailySeries('RRULE:FREQ=DAILY;COUNT=10\nEXDATE:20260620T090000Z');
-    const earlier = service.updateOccurrence(
+    const earlier = updateOccurrence(
+      scope,
       { seriesId: series.id, originalStartAt: day(1) },
       'this',
       { title: 'Earlier' },
     );
-    const later = service.updateOccurrence(
+    const later = updateOccurrence(
+      scope,
       { seriesId: series.id, originalStartAt: day(6) },
       'this',
       { title: 'Later' },
     );
-    service.deleteOccurrence({ seriesId: series.id, originalStartAt: day(7) }, 'this');
+    deleteOccurrence(scope, { seriesId: series.id, originalStartAt: day(7) }, 'this');
 
     // from the fifth occurrence on, an hour later and renamed
-    const next = service.updateOccurrence(
+    const next = updateOccurrence(
+      scope,
       { seriesId: series.id, originalStartAt: day(4) },
       'following',
       {
@@ -290,24 +305,25 @@ describe('updateOccurrence — following', () => {
       // as Google Calendar does: none of their starts is one of the new series'
       exdates: [],
     });
-    expect(() => service.getById(later.id)).toThrow(NotFoundError);
+    expect(() => getEvent(db, later.id)).toThrow(NotFoundError);
 
-    const old = service.getById(series.id);
+    const old = getEvent(db, series.id);
     expect(old.recurrenceRule).toBe(
       'RRULE:FREQ=DAILY;UNTIL=20260605T085959Z\nEXDATE:20260620T090000Z',
     );
     expect(old.exdates).toEqual([day(1)]);
-    expect(service.getById(earlier.id).seriesId).toBe(series.id);
+    expect(getEvent(db, earlier.id).seriesId).toBe(series.id);
     expect(db.select().from(eventExceptions).all()).toHaveLength(0);
   });
 
   it('updates the series itself from its first occurrence', () => {
     const series = dailySeries();
-    const row = service.updateOccurrence({ seriesId: series.id, originalStartAt: day(2) }, 'this', {
+    const row = updateOccurrence(scope, { seriesId: series.id, originalStartAt: day(2) }, 'this', {
       title: 'Moved',
     });
 
-    const updated = service.updateOccurrence(
+    const updated = updateOccurrence(
+      scope,
       { seriesId: series.id, originalStartAt: START },
       'following',
       {
@@ -323,32 +339,34 @@ describe('updateOccurrence — following', () => {
       exdates: [],
     });
     // its row's start is no longer one of the series', so it goes, as for "All events"
-    expect(() => service.getById(row.id)).toThrow(NotFoundError);
+    expect(() => getEvent(db, row.id)).toThrow(NotFoundError);
   });
 
   it('a null rule makes the occurrence a one-off and deletes the later rows', () => {
     const series = dailySeries();
-    const later = service.updateOccurrence(
+    const later = updateOccurrence(
+      scope,
       { seriesId: series.id, originalStartAt: day(6) },
       'this',
       { title: 'Later' },
     );
     const changes = record();
 
-    const oneOff = service.updateOccurrence(
+    const oneOff = updateOccurrence(
+      scope,
       { seriesId: series.id, originalStartAt: day(4) },
       'following',
       { recurrenceRule: null },
     );
 
     expect(oneOff).toMatchObject({ recurrenceRule: null, startAt: day(4), exdates: [] });
-    expect(() => service.getById(later.id)).toThrow(NotFoundError);
+    expect(() => getEvent(db, later.id)).toThrow(NotFoundError);
     expect(changes.map((change) => change.type)).toEqual(['updated', 'created', 'deleted']);
   });
 
   it("counts a COUNT rule's earlier occurrences in the series' zone, across a DST change", () => {
     // 9:00 in New York every day from Friday 30 October 2026; DST ends on Sunday 1 November
-    const series = service.createEvent({
+    const series = createEvent(scope, {
       title: 'Standup',
       startAt: new Date('2026-10-30T13:00:00.000Z'),
       endAt: new Date('2026-10-30T13:30:00.000Z'),
@@ -357,7 +375,8 @@ describe('updateOccurrence — following', () => {
     });
 
     // Monday 2 November, still 9:00 in New York
-    const next = service.updateOccurrence(
+    const next = updateOccurrence(
+      scope,
       { seriesId: series.id, originalStartAt: new Date('2026-11-02T14:00:00.000Z') },
       'following',
       { title: 'Standup v2' },
@@ -370,18 +389,18 @@ describe('updateOccurrence — following', () => {
     const series = dailySeries('RRULE:FREQ=DAILY;COUNT=3');
 
     expect(() =>
-      service.updateOccurrence({ seriesId: series.id, originalStartAt: day(5) }, 'following', {
+      updateOccurrence(scope, { seriesId: series.id, originalStartAt: day(5) }, 'following', {
         title: 'X',
       }),
     ).toThrow(InvalidInputError);
-    expect(service.getById(series.id).recurrenceRule).toBe('RRULE:FREQ=DAILY;COUNT=3');
+    expect(getEvent(db, series.id).recurrenceRule).toBe('RRULE:FREQ=DAILY;COUNT=3');
   });
 });
 
 describe('removing a series deletes its overrides, linked or not', () => {
   function rows(seriesId: EventId) {
     return [day(5), day(6), day(7)].map((at) =>
-      service.updateOccurrence({ seriesId, originalStartAt: at }, 'this', { title: 'Edited' }),
+      updateOccurrence(scope, { seriesId, originalStartAt: at }, 'this', { title: 'Edited' }),
     );
   }
 
@@ -390,24 +409,26 @@ describe('removing a series deletes its overrides, linked or not', () => {
     const [a, b, c] = rows(series.id);
     const changes = record();
 
-    service.deleteEvent(series.id);
+    deleteEvent(scope, series.id);
 
-    for (const row of [a, b, c]) expect(() => service.getById(row.id)).toThrow(NotFoundError);
-    expect(changes).toEqual([{ type: 'deleted', eventIds: [series.id, a.id, b.id, c.id] }]);
+    for (const row of [a, b, c]) expect(() => getEvent(db, row.id)).toThrow(NotFoundError);
+    expect(changes).toEqual([
+      { area: 'event', type: 'deleted', eventIds: [series.id, a.id, b.id, c.id] },
+    ]);
   });
 
   it('so do deleting the following occurrences and making them a one-off', () => {
     const series = dailySeries();
     const [a, b] = rows(series.id);
-    service.deleteOccurrence({ seriesId: series.id, originalStartAt: day(4) }, 'following');
-    for (const row of [a, b]) expect(() => service.getById(row.id)).toThrow(NotFoundError);
+    deleteOccurrence(scope, { seriesId: series.id, originalStartAt: day(4) }, 'following');
+    for (const row of [a, b]) expect(() => getEvent(db, row.id)).toThrow(NotFoundError);
 
     const other = dailySeries();
     const [c] = rows(other.id);
-    service.updateOccurrence({ seriesId: other.id, originalStartAt: day(4) }, 'following', {
+    updateOccurrence(scope, { seriesId: other.id, originalStartAt: day(4) }, 'following', {
       recurrenceRule: null,
     });
-    expect(() => service.getById(c.id)).toThrow(NotFoundError);
+    expect(() => getEvent(db, c.id)).toThrow(NotFoundError);
   });
 });
 
@@ -456,9 +477,9 @@ describe('keeping note and task links on their occurrence', () => {
     linkedEventOriginalStart: start,
   });
   const edit = (seriesId: EventId, at: Date) =>
-    service.updateOccurrence({ seriesId, originalStartAt: at }, 'this', { title: 'Edited' });
+    updateOccurrence(scope, { seriesId, originalStartAt: at }, 'this', { title: 'Edited' });
   const later = (at: Date, ms: number) => new Date(at.getTime() + ms);
-  const linksChanged = (changes: EventChange[]) =>
+  const linksChanged = (changes: Change[]) =>
     changes.filter((change) => change.type === 'links_changed');
 
   describe('"This event" delete', () => {
@@ -470,15 +491,15 @@ describe('keeping note and task links on their occurrence', () => {
       const other = noteOn(series.id, day(4));
       const changes = record();
 
-      service.deleteOccurrence({ seriesId: series.id, originalStartAt: day(2) }, 'this');
-      service.deleteOccurrence({ seriesId: series.id, originalStartAt: day(3) }, 'this');
+      deleteOccurrence(scope, { seriesId: series.id, originalStartAt: day(2) }, 'this');
+      deleteOccurrence(scope, { seriesId: series.id, originalStartAt: day(3) }, 'this');
 
       expect(linkOfNote(expanded.id)).toEqual(link(null, null));
       expect(linkOfTask(edited.id)).toEqual(link(null, null));
       expect(linkOfNote(other.id)).toEqual(link(series.id, day(4)));
       expect(linksChanged(changes)).toEqual([
-        { type: 'links_changed', noteIds: [expanded.id], taskIds: [] },
-        { type: 'links_changed', noteIds: [], taskIds: [edited.id] },
+        { area: 'event', type: 'links_changed', noteIds: [expanded.id], taskIds: [] },
+        { area: 'event', type: 'links_changed', noteIds: [], taskIds: [edited.id] },
       ]);
     });
   });
@@ -494,7 +515,8 @@ describe('keeping note and task links on their occurrence', () => {
       const changes = record();
 
       // from the fifth occurrence on, an hour later
-      const next = service.updateOccurrence(
+      const next = updateOccurrence(
+        scope,
         { seriesId: series.id, originalStartAt: day(4) },
         'following',
         { startAt: later(day(4), HOUR), endAt: later(day(4), HOUR + HOUR / 2) },
@@ -504,7 +526,7 @@ describe('keeping note and task links on their occurrence', () => {
       expect(linkOfNote(atSplit.id)).toEqual(link(next.id, later(day(4), HOUR)));
       expect(linkOfTask(task.id)).toEqual(link(next.id, later(day(8), HOUR)));
       // its row is gone, the new series' meeting there in its place
-      expect(() => service.getById(row.id)).toThrow(NotFoundError);
+      expect(() => getEvent(db, row.id)).toThrow(NotFoundError);
       expect(linkOfNote(onRow.id)).toEqual(link(next.id, later(day(6), HOUR)));
       expect(resolve(db, refOf(linkOfNote(onRow.id))!).event.id).toBe(next.id);
       // each an occurrence of the new series, as a link must name
@@ -513,6 +535,7 @@ describe('keeping note and task links on their occurrence', () => {
       }
       expect(linksChanged(changes)).toEqual([
         {
+          area: 'event',
           type: 'links_changed',
           noteIds: expect.toSatisfy(
             (ids: NoteId[]) => [...ids].sort().join() === [atSplit.id, onRow.id].sort().join(),
@@ -530,7 +553,7 @@ describe('keeping note and task links on their occurrence', () => {
       const task = taskOn(series.id, day(1));
 
       // a day later: every meeting but the first is still one
-      service.updateOccurrence({ seriesId: series.id, originalStartAt: START }, 'following', {
+      updateOccurrence(scope, { seriesId: series.id, originalStartAt: START }, 'following', {
         startAt: day(1),
         endAt: later(day(1), HOUR / 2),
       });
@@ -542,7 +565,7 @@ describe('keeping note and task links on their occurrence', () => {
       expect(instanceOf(db, { eventId: series.id, originalStart: START }).notInSeries).toBe(true);
 
       // a day earlier: every meeting is still one
-      service.updateOccurrence({ seriesId: series.id, originalStartAt: day(1) }, 'following', {
+      updateOccurrence(scope, { seriesId: series.id, originalStartAt: day(1) }, 'following', {
         startAt: START,
         endAt: later(START, HOUR / 2),
       });
@@ -560,7 +583,8 @@ describe('keeping note and task links on their occurrence', () => {
       const rowless = taskOn(series.id, day(8));
       const changes = record();
 
-      const oneOff = service.updateOccurrence(
+      const oneOff = updateOccurrence(
+        scope,
         { seriesId: series.id, originalStartAt: day(4) },
         'following',
         { recurrenceRule: null },
@@ -570,13 +594,14 @@ describe('keeping note and task links on their occurrence', () => {
       expect(linkOfNote(atSplit.id)).toEqual(link(oneOff.id, day(4)));
       expect(linkOfTask(task.id)).toEqual(link(oneOff.id, day(4)));
       // the one-off is that occurrence now, in place of its row
-      expect(() => service.getById(row.id)).toThrow(NotFoundError);
+      expect(() => getEvent(db, row.id)).toThrow(NotFoundError);
       expect(linkOfNote(before.id)).toEqual(link(series.id, day(1)));
       // the later occurrences are gone, with or without a row, and so are their links
       expect(linkOfNote(laterOne.id)).toEqual(link(null, null));
       expect(linkOfTask(rowless.id)).toEqual(link(null, null));
       expect(occurrenceRows(series.id)).toEqual([]);
       expect(changes.at(-1)).toEqual({
+        area: 'event',
         type: 'links_changed',
         noteIds: [laterOne.id, atSplit.id],
         taskIds: [rowless.id, task.id],
@@ -589,7 +614,8 @@ describe('keeping note and task links on their occurrence', () => {
       const first = noteOn(series.id, START);
       const laterOne = taskOn(series.id, day(2));
 
-      const oneOff = service.updateOccurrence(
+      const oneOff = updateOccurrence(
+        scope,
         { seriesId: series.id, originalStartAt: START },
         'following',
         { recurrenceRule: null },
@@ -612,17 +638,22 @@ describe('keeping note and task links on their occurrence', () => {
       const onRow = noteOn(series.id, day(6));
       const changes = record();
 
-      service.deleteOccurrence({ seriesId: series.id, originalStartAt: day(4) }, 'following');
+      deleteOccurrence(scope, { seriesId: series.id, originalStartAt: day(4) }, 'following');
 
       expect(linkOfNote(rowless.id)).toEqual(link(null, null));
       expect(linkOfTask(task.id)).toEqual(link(null, null));
       expect(linkOfNote(onRow.id)).toEqual(link(null, null));
-      expect(() => service.getById(row.id)).toThrow(NotFoundError);
+      expect(() => getEvent(db, row.id)).toThrow(NotFoundError);
       expect(linkOfNote(before.id)).toEqual(link(series.id, day(1)));
       expect(changes).toEqual([
-        { type: 'deleted', eventIds: [row.id] },
-        { type: 'updated', event: service.getById(series.id) },
-        { type: 'links_changed', noteIds: [rowless.id, onRow.id], taskIds: [task.id] },
+        { area: 'event', type: 'deleted', eventIds: [row.id] },
+        { area: 'event', type: 'updated', event: getEvent(db, series.id) },
+        {
+          area: 'event',
+          type: 'links_changed',
+          noteIds: [rowless.id, onRow.id],
+          taskIds: [task.id],
+        },
       ]);
     });
 
@@ -633,21 +664,21 @@ describe('keeping note and task links on their occurrence', () => {
       const onRow = taskOn(series.id, day(3));
       const changes = record();
 
-      service.deleteEvent(series.id);
+      deleteEvent(scope, series.id);
 
       expect(linkOfNote(first.id)).toEqual(link(null, null));
       expect(linkOfTask(onRow.id)).toEqual(link(null, null));
       expect(linksChanged(changes)).toEqual([
-        { type: 'links_changed', noteIds: [first.id], taskIds: [onRow.id] },
+        { area: 'event', type: 'links_changed', noteIds: [first.id], taskIds: [onRow.id] },
       ]);
     });
     it('also unlinks a link left on a removed row, which the foreign key would break', () => {
       // moveRefs leaves a note on a row when it can't move it (adoptSeries); a series synced
       // then disconnected is local, and can be deleted
       for (const remove of [
-        (seriesId: EventId) => service.deleteEvent(seriesId),
+        (seriesId: EventId) => deleteEvent(scope, seriesId),
         (seriesId: EventId) =>
-          service.deleteOccurrence({ seriesId, originalStartAt: day(4) }, 'following'),
+          deleteOccurrence(scope, { seriesId, originalStartAt: day(4) }, 'following'),
       ]) {
         const series = dailySeries();
         const row = edit(series.id, day(5));
@@ -656,7 +687,7 @@ describe('keeping note and task links on their occurrence', () => {
         remove(series.id);
 
         expect(linkOfNote(onRow.id)).toEqual(link(null, null));
-        expect(() => service.getById(row.id)).toThrow(NotFoundError);
+        expect(() => getEvent(db, row.id)).toThrow(NotFoundError);
       }
     });
   });
@@ -669,30 +700,30 @@ describe('keeping note and task links on their occurrence', () => {
       const rowless = noteOn(series.id, day(3));
       const row = edit(series.id, day(5));
       const task = taskOn(series.id, day(5));
-      service.deleteOccurrence({ seriesId: series.id, originalStartAt: day(7) }, 'this');
+      deleteOccurrence(scope, { seriesId: series.id, originalStartAt: day(7) }, 'this');
       const changes = record();
 
-      const event = service.updateEvent(series.id, { recurrenceRule: null });
+      const event = updateEvent(scope, series.id, { recurrenceRule: null });
 
       expect(event).toMatchObject({ recurrenceRule: null, originalStartAt: START });
       expect(linkOfNote(first.id)).toEqual(link(series.id, START));
       // the event is that occurrence now, in place of its row; the other occurrences are gone
       for (const gone of [firstRow, row]) {
-        expect(() => service.getById(gone.id)).toThrow(NotFoundError);
+        expect(() => getEvent(db, gone.id)).toThrow(NotFoundError);
       }
       expect(linkOfNote(rowless.id)).toEqual(link(null, null));
       expect(linkOfTask(task.id)).toEqual(link(null, null));
       expect(db.select().from(eventExceptions).all()).toEqual([]);
       expect(changes).toEqual([
-        { type: 'deleted', eventIds: [firstRow.id, row.id] },
-        { type: 'updated', event: service.getById(series.id) },
-        { type: 'links_changed', noteIds: [rowless.id], taskIds: [task.id] },
+        { area: 'event', type: 'deleted', eventIds: [firstRow.id, row.id] },
+        { area: 'event', type: 'updated', event: getEvent(db, series.id) },
+        { area: 'event', type: 'links_changed', noteIds: [rowless.id], taskIds: [task.id] },
       ]);
     });
 
     it("moves its first occurrence's links to its start when the rule skipped it", () => {
       // a Tuesday, repeating on Mondays: the first occurrence is the Monday after
-      const series = service.createEvent({
+      const series = createEvent(scope, {
         title: 'Planning',
         startAt: day(1),
         endAt: later(day(1), HOUR),
@@ -701,7 +732,7 @@ describe('keeping note and task links on their occurrence', () => {
       });
       const note = noteOn(series.id, day(7));
 
-      const event = service.updateEvent(series.id, { recurrenceRule: null });
+      const event = updateEvent(scope, series.id, { recurrenceRule: null });
 
       expect(event.originalStartAt).toEqual(day(1));
       expect(linkOfNote(note.id)).toEqual(link(series.id, day(1)));
@@ -716,7 +747,7 @@ describe('an occurrence is one the series has', () => {
   const monday = (week: number) => new Date(Date.UTC(2026, 5, 8 + 7 * week, 9));
 
   function mondays(rule = 'RRULE:FREQ=WEEKLY;BYDAY=MO') {
-    return service.createEvent({
+    return createEvent(scope, {
       title: 'Planning',
       startAt: WEDNESDAY,
       endAt: new Date(WEDNESDAY.getTime() + HOUR),
@@ -729,19 +760,19 @@ describe('an occurrence is one the series has', () => {
     const series = dailySeries();
     const offRule = new Date(day(2).getTime() + HOUR / 2);
 
-    for (const scope of ['this', 'following'] as const) {
+    for (const which of ['this', 'following'] as const) {
       expect(() =>
-        service.updateOccurrence({ seriesId: series.id, originalStartAt: offRule }, scope, {
+        updateOccurrence(scope, { seriesId: series.id, originalStartAt: offRule }, which, {
           title: 'X',
         }),
       ).toThrow(InvalidInputError);
       expect(() =>
-        service.deleteOccurrence({ seriesId: series.id, originalStartAt: offRule }, scope),
+        deleteOccurrence(scope, { seriesId: series.id, originalStartAt: offRule }, which),
       ).toThrow(InvalidInputError);
     }
     expect(occurrenceRows(series.id)).toEqual([]);
-    expect(service.getById(series.id)).toMatchObject({ recurrenceRule: 'RRULE:FREQ=DAILY' });
-    expect(service.getById(series.id).exdates).toEqual([]);
+    expect(getEvent(db, series.id)).toMatchObject({ recurrenceRule: 'RRULE:FREQ=DAILY' });
+    expect(getEvent(db, series.id).exdates).toEqual([]);
   });
 
   it("refuses an occurrence after an UNTIL, rather than moving the series' end", () => {
@@ -749,14 +780,14 @@ describe('an occurrence is one the series has', () => {
     const series = dailySeries(rule);
 
     expect(() =>
-      service.deleteOccurrence({ seriesId: series.id, originalStartAt: day(10) }, 'following'),
+      deleteOccurrence(scope, { seriesId: series.id, originalStartAt: day(10) }, 'following'),
     ).toThrow(InvalidInputError);
     expect(() =>
-      service.updateOccurrence({ seriesId: series.id, originalStartAt: day(10) }, 'following', {
+      updateOccurrence(scope, { seriesId: series.id, originalStartAt: day(10) }, 'following', {
         title: 'X',
       }),
     ).toThrow(InvalidInputError);
-    expect(service.getById(series.id).recurrenceRule).toBe(rule);
+    expect(getEvent(db, series.id).recurrenceRule).toBe(rule);
     expect(db.select().from(events).all()).toHaveLength(1);
   });
 
@@ -765,16 +796,16 @@ describe('an occurrence is one the series has', () => {
     const series = dailySeries(rule);
 
     expect(() =>
-      service.deleteOccurrence({ seriesId: series.id, originalStartAt: day(5) }, 'following'),
+      deleteOccurrence(scope, { seriesId: series.id, originalStartAt: day(5) }, 'following'),
     ).toThrow(InvalidInputError);
-    expect(service.getById(series.id).recurrenceRule).toBe(rule);
+    expect(getEvent(db, series.id).recurrenceRule).toBe(rule);
   });
 
   it("refuses the start of a series the rule skips, as FullCalendar doesn't draw it", () => {
     const series = mondays();
 
     expect(() =>
-      service.updateOccurrence({ seriesId: series.id, originalStartAt: WEDNESDAY }, 'this', {
+      updateOccurrence(scope, { seriesId: series.id, originalStartAt: WEDNESDAY }, 'this', {
         title: 'X',
       }),
     ).toThrow(InvalidInputError);
@@ -783,15 +814,16 @@ describe('an occurrence is one the series has', () => {
   it('deletes the whole series from its first drawn occurrence when its start is skipped', () => {
     const series = mondays();
 
-    service.deleteOccurrence({ seriesId: series.id, originalStartAt: monday(0) }, 'following');
+    deleteOccurrence(scope, { seriesId: series.id, originalStartAt: monday(0) }, 'following');
 
-    expect(() => service.getById(series.id)).toThrow(NotFoundError);
+    expect(() => getEvent(db, series.id)).toThrow(NotFoundError);
   });
 
   it('updates the series itself from its first drawn occurrence, moving its start there', () => {
     const series = mondays('RRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=3');
 
-    const updated = service.updateOccurrence(
+    const updated = updateOccurrence(
+      scope,
       { seriesId: series.id, originalStartAt: monday(0) },
       'following',
       { title: 'Planning v2' },
@@ -809,7 +841,8 @@ describe('an occurrence is one the series has', () => {
   it('counts a COUNT from the first drawn occurrence when the start is skipped', () => {
     const series = mondays('RRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=3');
 
-    const next = service.updateOccurrence(
+    const next = updateOccurrence(
+      scope,
       { seriesId: series.id, originalStartAt: monday(1) },
       'following',
       { title: 'Planning v2' },
@@ -823,14 +856,15 @@ describe('an occurrence is one the series has', () => {
       'RRULE:FREQ=DAILY;COUNT=3\nRDATE:20260620T150000Z\nEXDATE:20260602T090000Z',
     );
 
-    const extra = service.updateOccurrence(
+    const extra = updateOccurrence(
+      scope,
       { seriesId: series.id, originalStartAt: new Date('2026-06-20T15:00:00.000Z') },
       'this',
       { title: 'Extra' },
     );
     expect(extra.title).toBe('Extra');
     expect(() =>
-      service.updateOccurrence({ seriesId: series.id, originalStartAt: day(1) }, 'this', {
+      updateOccurrence(scope, { seriesId: series.id, originalStartAt: day(1) }, 'this', {
         title: 'X',
       }),
     ).toThrow(InvalidInputError);
@@ -838,7 +872,7 @@ describe('an occurrence is one the series has', () => {
 
   it('accepts an override whose slot the rule no longer makes', () => {
     const series = dailySeries();
-    const row = service.updateOccurrence({ seriesId: series.id, originalStartAt: day(3) }, 'this', {
+    const row = updateOccurrence(scope, { seriesId: series.id, originalStartAt: day(3) }, 'this', {
       title: 'Moved',
     });
     // as stored before a rule change dropped the overrides it no longer has (updateEvent now does)
@@ -847,13 +881,13 @@ describe('an occurrence is one the series has', () => {
       .where(eq(events.id, series.id))
       .run();
 
-    service.deleteOccurrence({ seriesId: series.id, originalStartAt: day(3) }, 'this');
+    deleteOccurrence(scope, { seriesId: series.id, originalStartAt: day(3) }, 'this');
 
-    expect(() => service.getById(row.id)).toThrow(NotFoundError);
+    expect(() => getEvent(db, row.id)).toThrow(NotFoundError);
   });
 
   it('refuses an all-day time that is not the start of its day', () => {
-    const series = service.createEvent({
+    const series = createEvent(scope, {
       title: 'Offsite',
       startAt: fromDateString(parseDateString('2026-06-01')),
       endAt: fromDateString(parseDateString('2026-06-02')),
@@ -863,7 +897,8 @@ describe('an occurrence is one the series has', () => {
     const ref = (at: OriginalStart) => ({ seriesId: series.id, originalStartAt: at });
 
     expect(() =>
-      service.updateOccurrence(
+      updateOccurrence(
+        scope,
         ref(new Date(fromDateString(parseDateString('2026-06-08')).getTime() + HOUR)),
         'this',
         { title: 'X' },
@@ -871,12 +906,12 @@ describe('an occurrence is one the series has', () => {
     ).toThrow(InvalidInputError);
     // nor by its midnight: an all-day occurrence is identified by its day
     expect(() =>
-      service.updateOccurrence(ref(fromDateString(parseDateString('2026-06-08'))), 'this', {
+      updateOccurrence(scope, ref(fromDateString(parseDateString('2026-06-08'))), 'this', {
         title: 'X',
       }),
     ).toThrow(InvalidInputError);
     expect(
-      service.updateOccurrence(ref(parseDateString('2026-06-08')), 'this', { title: 'Y' }).title,
+      updateOccurrence(scope, ref(parseDateString('2026-06-08')), 'this', { title: 'Y' }).title,
     ).toBe('Y');
   });
 
@@ -888,7 +923,7 @@ describe('an occurrence is one the series has', () => {
       .run();
 
     expect(() =>
-      service.deleteOccurrence({ seriesId: series.id, originalStartAt: day(1) }, 'this'),
+      deleteOccurrence(scope, { seriesId: series.id, originalStartAt: day(1) }, 'this'),
     ).toThrow(InvalidInputError);
   });
 });
@@ -897,7 +932,7 @@ describe('daylight saving time', () => {
   // daily at the given New York time from the given start
   function newYork(startAt: string, minutes = 15) {
     const start = new Date(startAt);
-    return service.createEvent({
+    return createEvent(scope, {
       title: 'Standup',
       startAt: start,
       endAt: new Date(start.getTime() + minutes * 60 * 1000),
@@ -909,7 +944,8 @@ describe('daylight saving time', () => {
   it('moves the later links by local time when a "following" edit crosses a change', () => {
     // 9:00 from Wednesday 28 October 2026; DST ends on Sunday 1 November
     const series = newYork('2026-10-28T13:00:00.000Z');
-    const row = service.updateOccurrence(
+    const row = updateOccurrence(
+      scope,
       // Thursday 5 November, 9:00 EST
       { seriesId: series.id, originalStartAt: new Date('2026-11-05T14:00:00.000Z') },
       'this',
@@ -926,14 +962,16 @@ describe('daylight saving time', () => {
       .returning()
       .get();
     // Friday 6 November, 9:00 EST
-    service.deleteOccurrence(
+    deleteOccurrence(
+      scope,
       { seriesId: series.id, originalStartAt: new Date('2026-11-06T14:00:00.000Z') },
       'this',
     );
 
     // Friday 30 October, 9:00 EDT, moved to Monday 2 November, 10:00 EST: three days and an hour
     // of local time, two hours of instants
-    const next = service.updateOccurrence(
+    const next = updateOccurrence(
+      scope,
       { seriesId: series.id, originalStartAt: new Date('2026-10-30T13:00:00.000Z') },
       'following',
       {
@@ -944,8 +982,8 @@ describe('daylight saving time', () => {
 
     // the later row and cancellation go, as their times moved; the row's note moves to Sunday 8
     // November at 10:00 EST, where the new series has its occurrences, not an hour after
-    expect(() => service.getById(row.id)).toThrow(NotFoundError);
-    expect(service.getById(next.id).exdates).toEqual([]);
+    expect(() => getEvent(db, row.id)).toThrow(NotFoundError);
+    expect(getEvent(db, next.id).exdates).toEqual([]);
     expect(
       db
         .select({ at: notes.linkedEventOriginalStart })
@@ -960,7 +998,8 @@ describe('daylight saving time', () => {
     const series = newYork('2026-03-01T07:30:00.000Z');
 
     // 2:30 does not exist on 8 March, so that occurrence is at 3:30 EDT
-    const row = service.updateOccurrence(
+    const row = updateOccurrence(
+      scope,
       { seriesId: series.id, originalStartAt: new Date('2026-03-08T07:30:00.000Z') },
       'this',
       { title: 'Moved by DST' },
@@ -968,7 +1007,8 @@ describe('daylight saving time', () => {
     expect(row.title).toBe('Moved by DST');
     // and the day after, 2:30 EDT
     expect(() =>
-      service.updateOccurrence(
+      updateOccurrence(
+        scope,
         { seriesId: series.id, originalStartAt: new Date('2026-03-09T06:30:00.000Z') },
         'this',
         { title: 'Next day' },
@@ -976,7 +1016,8 @@ describe('daylight saving time', () => {
     ).not.toThrow();
     // 1:30 EST on 8 March is not an occurrence
     expect(() =>
-      service.updateOccurrence(
+      updateOccurrence(
+        scope,
         { seriesId: series.id, originalStartAt: new Date('2026-03-08T06:30:00.000Z') },
         'this',
         { title: 'X' },
@@ -990,24 +1031,22 @@ describe('daylight saving time', () => {
     const at = (iso: string) => ({ seriesId: series.id, originalStartAt: new Date(iso) });
 
     // from Friday 30 October, 9:00 EDT: UNTIL is 12:59:59Z that day, which is 8:59:59 in New York
-    service.deleteOccurrence(at('2026-10-30T13:00:00.000Z'), 'following');
-    expect(service.getById(series.id).recurrenceRule).toBe(
-      'RRULE:FREQ=DAILY;UNTIL=20261030T125959Z',
-    );
+    deleteOccurrence(scope, at('2026-10-30T13:00:00.000Z'), 'following');
+    expect(getEvent(db, series.id).recurrenceRule).toBe('RRULE:FREQ=DAILY;UNTIL=20261030T125959Z');
 
     // Thursday is still an occurrence; Friday is not, though 9:00 is before 12:59:59 read as UTC
     expect(
-      service.updateOccurrence(at('2026-10-29T13:00:00.000Z'), 'this', { title: 'Kept' }).title,
+      updateOccurrence(scope, at('2026-10-29T13:00:00.000Z'), 'this', { title: 'Kept' }).title,
     ).toBe('Kept');
     expect(() =>
-      service.updateOccurrence(at('2026-10-30T13:00:00.000Z'), 'this', { title: 'X' }),
+      updateOccurrence(scope, at('2026-10-30T13:00:00.000Z'), 'this', { title: 'X' }),
     ).toThrow(InvalidInputError);
   });
 
   it("keeps a provider's UTC UNTIL east of UTC as an instant, last occurrence included", () => {
     // 9:00 Tokyo daily, until 00:00Z on 28 October: 9:00 that day in Tokyo, the last occurrence
     const start = new Date('2026-10-26T00:00:00.000Z');
-    const series = service.createEvent({
+    const series = createEvent(scope, {
       title: 'Standup',
       startAt: start,
       endAt: new Date(start.getTime() + HOUR / 4),
@@ -1017,10 +1056,10 @@ describe('daylight saving time', () => {
     const at = (iso: string) => ({ seriesId: series.id, originalStartAt: new Date(iso) });
 
     expect(
-      service.updateOccurrence(at('2026-10-28T00:00:00.000Z'), 'this', { title: 'Last' }).title,
+      updateOccurrence(scope, at('2026-10-28T00:00:00.000Z'), 'this', { title: 'Last' }).title,
     ).toBe('Last');
     expect(() =>
-      service.updateOccurrence(at('2026-10-29T00:00:00.000Z'), 'this', { title: 'X' }),
+      updateOccurrence(scope, at('2026-10-29T00:00:00.000Z'), 'this', { title: 'X' }),
     ).toThrow(InvalidInputError);
   });
 
@@ -1031,11 +1070,11 @@ describe('daylight saving time', () => {
 
     // 1:30 EDT
     expect(
-      service.updateOccurrence(ref('2026-11-01T05:30:00.000Z'), 'this', { title: 'First' }).title,
+      updateOccurrence(scope, ref('2026-11-01T05:30:00.000Z'), 'this', { title: 'First' }).title,
     ).toBe('First');
     // 1:30 EST, an hour later
     expect(() =>
-      service.updateOccurrence(ref('2026-11-01T06:30:00.000Z'), 'this', { title: 'X' }),
+      updateOccurrence(scope, ref('2026-11-01T06:30:00.000Z'), 'this', { title: 'X' }),
     ).toThrow(InvalidInputError);
   });
 });

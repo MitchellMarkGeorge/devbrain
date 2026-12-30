@@ -52,7 +52,7 @@ export type StoredEvent = AllDayDates & {
 
 /**
  * A synced series that no longer repeats (the provider dropped its rule) is its first occurrence
- * now, a one-off named by its start (instanceStart), as EventService makes one that loses its
+ * now, a one-off named by its start (instanceStart), as updateEvent makes one that loses its
  * rule. Google discards every exception of a series that loses its rule, as of any change after
  * which their starts are no longer occurrences (followSeriesChange): its overrides arrive as
  * cancelled ids (discardOverrides). Unlike a local series, whose other occurrences the user

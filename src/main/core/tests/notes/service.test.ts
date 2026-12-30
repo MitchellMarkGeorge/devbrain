@@ -8,7 +8,7 @@ import path from 'node:path';
 import { generateId, NoteId, ProjectId, EventId, TaskId } from '@common/ids';
 import { ArchiveService } from '../../archive/service';
 import { createProject, updateProjectStatus } from '../../projects';
-import { EventService } from '../../events/service';
+import { createEvent } from '../../events';
 import { createTask } from '../../tasks';
 import { ProjectStatus, TaskStatus } from '@common/types';
 import { AlreadyArchivedError, NotArchivedError, NotFoundError } from '../../shared/errors';
@@ -55,8 +55,6 @@ beforeEach(async () => {
   scope = testScope(db, path.join(workspacePath, 'notes'));
   archive = new ArchiveService(db);
 
-  const eventService = new EventService(db);
-
   FAKE_PROJECT_ID = createProject(scope, {
     title: 'Fake Project',
     dueDate: TOMORROW_DAY,
@@ -65,7 +63,7 @@ beforeEach(async () => {
     title: 'Fake Other Project',
     dueDate: TOMORROW_DAY,
   }).id;
-  FAKE_EVENT_ID = eventService.createEvent({
+  FAKE_EVENT_ID = createEvent(scope, {
     title: 'Fake Event',
     startAt: TOMORROW,
     endAt: TOMORROW,
@@ -484,7 +482,7 @@ describe('notes — list row details', () => {
   });
 
   it("gives a note its linked event, in the event's own colour", async () => {
-    const event = new EventService(db).createEvent({
+    const event = createEvent(testScope(db), {
       title: 'Mitchell/Jesse 1:1',
       startAt: TOMORROW,
       endAt: TOMORROW,

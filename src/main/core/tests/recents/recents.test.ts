@@ -11,7 +11,7 @@ import { createDb, MIGRATIONS_PATH, testScope } from '../utils';
 import type { Change } from '../../scope';
 import { listRecents, recordView } from '../../recents';
 import { ArchiveService } from '../../archive/service';
-import { EventService } from '../../events/service';
+import { createEvent, deleteEvent, getEvent } from '../../events';
 import { listFavorites, setTaskFavorite } from '../../favorites';
 import { createProject, getProject } from '../../projects';
 import { createTask, getTask, getTasksByIds, updateTask } from '../../tasks';
@@ -34,7 +34,6 @@ const TOMORROW_DAY = toDateString(TOMORROW);
 let db: BetterSQLite3Database;
 let scope: ReturnType<typeof testScope>;
 let archive: ArchiveService;
-let events: EventService;
 let workspacePath: string;
 
 beforeEach(async () => {
@@ -44,7 +43,6 @@ beforeEach(async () => {
 
   scope = testScope(db, path.join(workspacePath, 'notes'));
   archive = new ArchiveService(db);
-  events = new EventService(db);
 });
 
 afterEach(async () => {
@@ -54,9 +52,9 @@ afterEach(async () => {
 // viewedAt is stamped with Date.now(), so views are spread out for a deterministic order
 const tick = () => new Promise((resolve) => setTimeout(resolve, 2));
 
-function createEvent(title: string) {
+function makeEvent(title: string) {
   const startAt = new Date(TOMORROW);
-  return events.createEvent({
+  return createEvent(scope, {
     title,
     startAt,
     endAt: new Date(startAt.getTime() + 60 * 60 * 1000),
@@ -68,7 +66,7 @@ async function oneOfEach(suffix = '') {
   const task = createTask(scope, { title: `T${suffix}`, dueDate: TOMORROW_DAY });
   const project = createProject(scope, { title: `P${suffix}`, dueDate: TOMORROW_DAY });
   const note = await createNote(scope, { title: `N${suffix}` });
-  const event = createEvent(`E${suffix}`);
+  const event = makeEvent(`E${suffix}`);
   return [
     { id: task.id, entityType: 'tasks', title: task.title },
     { id: project.id, entityType: 'projects', title: project.title },
@@ -85,7 +83,7 @@ describe('recents — recordView', () => {
       [task, () => getTasksByIds(db, [task.id])[0]],
       [project, () => getProject(db, project.id)],
       [note, () => getNotesByIds(scope.db, [note.id])[0]],
-      [event, () => events.getById(event.id)],
+      [event, () => getEvent(db, event.id)],
     ] as const;
 
     for (const [created, read] of cases) {
@@ -102,7 +100,7 @@ describe('recents — recordView', () => {
   it('leaves updatedAt and favoritedAt as they were', async () => {
     const task = createTask(scope, { title: 'T', dueDate: TOMORROW_DAY });
     const note = await createNote(scope, { title: 'N' });
-    const event = createEvent('E');
+    const event = makeEvent('E');
     await tick();
 
     recordView(scope, task.id);
@@ -111,7 +109,7 @@ describe('recents — recordView', () => {
 
     expect(getTask(db, task.id)).toMatchObject({ updatedAt: task.updatedAt, favoritedAt: null });
     expect(getNote(scope.db, note.id).updatedAt).toEqual(note.updatedAt);
-    expect(events.getById(event.id).updatedAt).toEqual(event.updatedAt);
+    expect(getEvent(db, event.id).updatedAt).toEqual(event.updatedAt);
     expect(listFavorites(db).items).toEqual([]);
   });
 
@@ -229,12 +227,12 @@ describe('recents — listRecents', () => {
   });
 
   it('leaves out events whose provider item was removed, and deleted ones', () => {
-    const kept = createEvent('Kept');
-    const removed = createEvent('Removed');
-    const deleted = createEvent('Deleted');
+    const kept = makeEvent('Kept');
+    const removed = makeEvent('Removed');
+    const deleted = makeEvent('Deleted');
     for (const event of [kept, removed, deleted]) recordView(scope, event.id);
     link({ eventId: removed.id }, LinkState.REMOVED);
-    events.deleteEvent(deleted.id);
+    deleteEvent(scope, deleted.id);
 
     expect(listRecents(db).items.map((e) => e.entity.id)).toEqual([kept.id]);
     expect(listRecents(db, { entityType: 'events' }).items.map((e) => e.entity.id)).toEqual([
@@ -283,7 +281,7 @@ describe('recents — what an entry carries', () => {
       dueDate: TOMORROW_DAY,
       color: 'blue',
     });
-    const event = events.createEvent({
+    const event = createEvent(scope, {
       title: 'Standup',
       startAt: TOMORROW,
       endAt: new Date(TOMORROW.getTime() + 60 * 60 * 1000),
@@ -324,7 +322,6 @@ describe('recents — what an entry carries', () => {
     });
     runMigrations(sqlite, counted, MIGRATIONS_PATH);
     const countedScope = testScope(counted, path.join(workspacePath, 'notes'));
-    const countedEvents = new EventService(counted);
 
     // ten of each type, viewed in turn so every page holds all four; the events are series, so
     // their exdates are read too
@@ -333,7 +330,7 @@ describe('recents — what an entry carries', () => {
         createTask(countedScope, { title: `T${i}`, dueDate: TOMORROW_DAY }).id,
         createProject(countedScope, { title: `P${i}`, dueDate: TOMORROW_DAY }).id,
         (await createNote(countedScope, { title: `N${i}` })).id,
-        countedEvents.createEvent({
+        createEvent(countedScope, {
           title: `E${i}`,
           startAt: TOMORROW,
           endAt: new Date(TOMORROW.getTime() + 60 * 60 * 1000),

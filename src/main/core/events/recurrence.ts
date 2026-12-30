@@ -21,8 +21,8 @@ import { fromDateString, toDateString } from '../shared/dates';
 
 export { daysBetween } from '@common/recurrence';
 
-// A series' recurrence rule, for EventService's occurrence edits. A rule is RFC 5545 lines joined
-// with \n (see Event.recurrenceRule), without DTSTART: the series' startAt is its start. This
+// A series' recurrence rule, for the occurrence edits (commands.ts). A rule is RFC 5545 lines
+// joined with \n (see Event.recurrenceRule), without DTSTART: the series' startAt is its start. This
 // module does three things with one:
 //
 // 1. Checks it (checkRule), when an event is created or updated with one, so every stored local
@@ -45,8 +45,8 @@ const DATE_VALUE = /^\d{8}(T\d{6}Z?)?$/;
 
 /**
  * Refuses, with InvalidInputError, a rule FullCalendar could not expand or occurrence edits could
- * not read, and returns any other as it was, unchanged. EventService calls it on createEvent,
- * updateEvent and a "following" edit's new rule, and again on a stored rule before an occurrence
+ * not read, and returns any other as it was, unchanged. createEvent, updateEvent and a
+ * "following" edit call it on their new rule, and again on a stored rule before an occurrence
  * edit reads it (one stored before rules were checked may not pass).
  *
  * 1. Every line must be `NAME…:VALUE` (ruleLines), named RRULE, EXRULE, RDATE or EXDATE. DTSTART is
@@ -105,7 +105,7 @@ function checkRRule(line: RuleLine): void {
 
 /**
  * Whether the series' rule has an occurrence starting exactly at `at`, as FullCalendar draws it.
- * EventService.getSeries uses it to refuse an occurrence edit for a time the calendar does not
+ * getSeries (commands.ts) uses it to refuse an occurrence edit for a time the calendar does not
  * show, which would otherwise make a phantom override, or move an ended series' UNTIL later
  * and bring occurrences back.
  *
@@ -128,7 +128,7 @@ export function isOccurrence(rule: string, series: SeriesTiming, at: OriginalSta
 /**
  * Whether a series has a meeting starting at `at`: its rule makes one there (isOccurrence). Used
  * after an edit, to tell which of its overrides, cancellations and links the series still has (an
- * "All events" edit in EventService, a synced series' change in SyncWriter), and whether a link
+ * "All events" edit in updateEvent, a synced series' change in SyncWriter), and whether a link
  * names a meeting it no longer has ("Unscheduled", instanceOf). A series with no rule has none. A
  * rule that can't be read is taken to have the meeting, so nothing is dropped, moved or marked on
  * a guess.
@@ -147,7 +147,7 @@ export function seriesHasStart(
 
 /**
  * Whether an RRULE or RDATE line of the series makes an occurrence before `at`: false means `at`
- * is the series' first occurrence. EventService uses it rather than comparing with startAt,
+ * is the series' first occurrence. The occurrence edits use it rather than comparing with startAt,
  * because the two differ when the rule skips the start's day (a series created on a Wednesday
  * with BYDAY=MO starts drawing on the Monday after). A "following" edit or delete at the first
  * occurrence then updates or deletes the series itself instead of splitting off an empty part.

@@ -196,7 +196,7 @@ export class SyncWriter {
    * clock has been set back since the pass started, so what it lists can never look unlisted.
    *
    * No rule text is edited: a series' rule stays as the provider wrote it, and what it no longer
-   * has is in event_exceptions and its overrides (EventService reads it as exdates).
+   * has is in event_exceptions and its overrides (withEventDetails reads it as exdates).
    */
   applyEventPage(
     sourceId: ExternalSourceId,
