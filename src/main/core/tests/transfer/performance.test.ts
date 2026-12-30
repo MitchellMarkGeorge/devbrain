@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { openDevBrain } from '../../index';
 import { openMemorySettingsStore } from '../__mocks__/memory-settings-store';
 import { WORKSPACE_OPTIONS } from '../utils';
+import { exportTasks, importTasks } from '../../transfer';
 import { MAX_TASK_ROWS } from '../../transfer/limits';
 import { search } from '../../search';
 
@@ -41,7 +42,7 @@ async function timeImport(rows: number): Promise<number> {
     const workspace = await devBrain.workspaces.open(id);
     const text = csv(rows);
     const started = performance.now();
-    const { created } = workspace.transfer.importTasks(text, 'csv');
+    const { created } = importTasks(workspace.scope, text, 'csv');
     const took = performance.now() - started;
     expect(created).toBe(rows);
     expect(
@@ -50,7 +51,7 @@ async function timeImport(rows: number): Promise<number> {
     console.log(`import of ${rows} tasks: ${Math.round(took)} ms`);
     // the export reads them back a page at a time, with each page's project and link lookups
     const exportStarted = performance.now();
-    expect(workspace.transfer.exportTasks('csv').count).toBe(rows);
+    expect(exportTasks(workspace.scope.db, 'csv').count).toBe(rows);
     const exportTook = performance.now() - exportStarted;
     console.log(`export of ${rows} tasks: ${Math.round(exportTook)} ms`);
     expect(exportTook).toBeLessThan(5_000);

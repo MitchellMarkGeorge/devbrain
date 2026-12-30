@@ -5,21 +5,22 @@ screen: import tasks from CSV or JSON, import notes from Markdown, export tasks 
 export notes as a folder of Markdown files. The "Import Tasks" button on the empty home screen is
 the same task import, and so are the app menu's File › Import and File › Export.
 
-| Piece                                                                  | Where                               |
-| ---------------------------------------------------------------------- | ----------------------------------- |
-| `TransferService` (`workspace.transfer`): reads, checks and writes     | `src/main/core/transfer/service.ts` |
-| The formats: parse and write CSV, JSON and Markdown                    | `task-format.ts`, `note-format.ts`  |
-| The import rules for task rows                                         | `task-import.ts`                    |
-| Limits                                                                 | `limits.ts`                         |
-| Reading untrusted files, safe file names                               | `files.ts`                          |
-| IPC routes: the dialogs, then core                                     | `src/main/ipc/routers/transfer.ts`  |
-| The dialogs and the file manager, over Electron's `dialog` and `shell` | `src/main/runtime/desktop.ts`       |
+| Piece                                                                  | Where                                |
+| ---------------------------------------------------------------------- | ------------------------------------ |
+| Imports: read and check the files, then create                         | `src/main/core/transfer/commands.ts` |
+| Exports: read the workspace, then write the files                      | `src/main/core/transfer/queries.ts`  |
+| The formats: parse and write CSV, JSON and Markdown                    | `task-format.ts`, `note-format.ts`   |
+| The import rules for task rows                                         | `task-import.ts`                     |
+| Limits                                                                 | `limits.ts`                          |
+| Reading untrusted files, safe file names                               | `files.ts`                           |
+| IPC routes: the dialogs, then core                                     | `src/main/ipc/routers/transfer.ts`   |
+| The dialogs and the file manager, over Electron's `dialog` and `shell` | `src/main/runtime/desktop.ts`        |
 
 Core never opens a dialog and never imports Electron. A route asks the user for a file or folder
 through `ctx.desktop` (the `Desktop` in `src/main/ipc/desktop.ts`), then passes the path it got to
-`TransferService`. The renderer never names a path to read or write: every import and export
-route takes no input but the export format. Each resolves with `null` when the user cancels the
-dialog.
+`core/transfer`'s functions. The renderer never names a path to read or write: every import and
+export route takes no input but the export format. Each resolves with `null` when the user cancels
+the dialog.
 
 ## Routes
 
@@ -129,7 +130,7 @@ One row per task, with a header. The columns an export writes, in order:
 | Case                                                            | What happens                                                                                                                                                         |
 | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | No due date                                                     | the `tasks.defaultDueDate` setting (today, tomorrow, a week from today); a subtask takes its parent's where `tasks.subtaskInheritanceRules.dueDate` is on, else none |
-| A subtask with no project                                       | its parent's where `tasks.subtaskInheritanceRules.project` is on, else none; one naming a project has its own                                                        |
+| A subtask with no project                                       | its parent's where `tasks.subtaskInheritanceRules.project` is on, else none; one naming a project has its own, or none when its title matches none or several        |
 | No priority                                                     | the `tasks.defaultPriority` setting                                                                                                                                  |
 | No status                                                       | not started                                                                                                                                                          |
 | Unknown status or priority                                      | **error** for the row                                                                                                                                                |
@@ -138,7 +139,6 @@ One row per task, with a header. The columns an export writes, in order:
 | No title; title over 500 or description over 100,000 characters | **error** for the row                                                                                                                                                |
 | Project title that matches one project                          | the task goes in it (trimmed, ignoring case; archived projects don't count)                                                                                          |
 | Project title that matches none, or several                     | imported without a project, with a **warning**                                                                                                                       |
-| Project on a subtask                                            | ignored: a subtask takes its top-level task's project                                                                                                                |
 | `id` of a task already in the workspace                         | **skipped**, so importing an export twice adds nothing                                                                                                               |
 | Subtask of a row not imported                                   | **skipped**                                                                                                                                                          |
 | CSV `parent_id` that names no row                               | imported as a top-level task, with a **warning**                                                                                                                     |
