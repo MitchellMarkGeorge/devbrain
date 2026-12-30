@@ -14,7 +14,7 @@ import { ArchiveService } from '../../archive/service';
 import { EventService } from '../../events/service';
 import { listFavorites, setTaskFavorite } from '../../favorites';
 import { NoteService } from '../../notes/service';
-import { ProjectService } from '../../projects/service';
+import { createProject, getProject } from '../../projects';
 import { createTask, getTask, getTasksByIds, updateTask } from '../../tasks';
 import {
   AuthType,
@@ -34,7 +34,6 @@ const TOMORROW_DAY = toDateString(TOMORROW);
 let db: BetterSQLite3Database;
 let scope: ReturnType<typeof testScope>;
 let archive: ArchiveService;
-let projects: ProjectService;
 let notesService: NoteService;
 let events: EventService;
 let workspacePath: string;
@@ -46,7 +45,6 @@ beforeEach(async () => {
 
   scope = testScope(db);
   archive = new ArchiveService(db);
-  projects = new ProjectService(scope);
   notesService = new NoteService(db, workspacePath);
   events = new EventService(db);
 });
@@ -70,7 +68,7 @@ function createEvent(title: string) {
 // one entity of each type, in the order the list's types are tested in
 async function oneOfEach(suffix = '') {
   const task = createTask(scope, { title: `T${suffix}`, dueDate: TOMORROW_DAY });
-  const project = projects.createProject({ title: `P${suffix}`, dueDate: TOMORROW_DAY });
+  const project = createProject(scope, { title: `P${suffix}`, dueDate: TOMORROW_DAY });
   const note = await notesService.createNote({ title: `N${suffix}` });
   const event = createEvent(`E${suffix}`);
   return [
@@ -87,7 +85,7 @@ describe('recents — recordView', () => {
     const cases = [
       // a task's and a note's row, as getByIds reads it (getById adds the list's details)
       [task, () => getTasksByIds(db, [task.id])[0]],
-      [project, () => projects.getById(project.id)],
+      [project, () => getProject(db, project.id)],
       [note, () => notesService.getByIds([note.id])[0]],
       [event, () => events.getById(event.id)],
     ] as const;
@@ -220,7 +218,7 @@ describe('recents — listRecents', () => {
   });
 
   it('leaves out archived entities until they are restored', async () => {
-    const project = projects.createProject({ title: 'P', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'P', dueDate: TOMORROW_DAY });
     const task = createTask(scope, { title: 'T', dueDate: TOMORROW_DAY, projectId: project.id });
     recordView(scope, task.id);
 
@@ -282,7 +280,7 @@ describe('recents — what an entry carries', () => {
       status: TaskStatus.IN_PROGRESS,
     });
     link({ taskId: task.id }, LinkState.SYNCED);
-    const project = projects.createProject({
+    const project = createProject(scope, {
       title: 'Launch',
       dueDate: TOMORROW_DAY,
       color: 'blue',
@@ -328,7 +326,6 @@ describe('recents — what an entry carries', () => {
     });
     runMigrations(sqlite, counted, MIGRATIONS_PATH);
     const countedScope = testScope(counted);
-    const countedProjects = new ProjectService(countedScope);
     const countedNotes = new NoteService(counted, workspacePath);
     const countedEvents = new EventService(counted);
 
@@ -337,7 +334,7 @@ describe('recents — what an entry carries', () => {
     for (let i = 0; i < 10; i++) {
       const ids = [
         createTask(countedScope, { title: `T${i}`, dueDate: TOMORROW_DAY }).id,
-        countedProjects.createProject({ title: `P${i}`, dueDate: TOMORROW_DAY }).id,
+        createProject(countedScope, { title: `P${i}`, dueDate: TOMORROW_DAY }).id,
         (await countedNotes.createNote({ title: `N${i}` })).id,
         countedEvents.createEvent({
           title: `E${i}`,

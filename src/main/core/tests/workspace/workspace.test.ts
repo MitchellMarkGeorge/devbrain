@@ -36,6 +36,7 @@ import { parseDateString, toDateString } from '@common/dates';
 import { indexNoteFiles, isSearchBuilt, rebuildSearch, search, searchCounts } from '../../search';
 import { countMentions, isMentionsBuilt } from '../../mentions';
 import { createSubtask, createTask, deleteTask, getTask, listTasks, updateTask } from '../../tasks';
+import { createProject, deleteProject, getProject, updateProject } from '../../projects';
 
 const OPTIONS: WorkspaceOptions = WORKSPACE_OPTIONS;
 
@@ -498,7 +499,7 @@ describe('Workspace — search', () => {
           ({ entity }) => entity.id,
         );
 
-      const project = workspace.projects.createProject({
+      const project = createProject(workspace.scope, {
         title: 'Apollo',
         dueDate: toDateString(new Date()),
       });
@@ -511,7 +512,7 @@ describe('Workspace — search', () => {
       expect(found('Apollo')).toEqual([project.id]);
       expect(found('Draft')).toEqual([task.id]);
 
-      workspace.projects.updateProject(project.id, { description: 'lunar' });
+      updateProject(workspace.scope, project.id, { description: 'lunar' });
       updateTask(workspace.scope, task.id, { title: 'Final' });
       await workspace.notes.updateNoteContent(note.id, 'first');
       await workspace.notes.updateNoteContent(note.id, 'second **bold**');
@@ -692,7 +693,7 @@ describe('Workspace — permanent delete', () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
       const dueDate = parseDateString('2026-12-01');
-      const project = workspace.projects.createProject({ title: 'Doomed project', dueDate });
+      const project = createProject(workspace.scope, { title: 'Doomed project', dueDate });
       const task = createTask(workspace.scope, {
         title: 'Doomed task',
         dueDate,
@@ -701,7 +702,7 @@ describe('Workspace — permanent delete', () => {
 
       workspace.archive.archiveProject(project.id);
 
-      workspace.projects.deleteProject(project.id);
+      deleteProject(workspace.scope, project.id);
       workspace.archive.restoreTask(task.id);
 
       expect(searchIds(workspace, 'Doomed')).toEqual([task.id]);
@@ -736,7 +737,7 @@ describe('Workspace — permanent delete', () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
       const dueDate = parseDateString('2026-12-01');
-      const project = workspace.projects.createProject({ title: 'Doomed project', dueDate });
+      const project = createProject(workspace.scope, { title: 'Doomed project', dueDate });
       const task = createTask(workspace.scope, { title: 'Doomed task', dueDate });
       const sub = createSubtask(workspace.scope, task.id, { title: 'Doomed sub' });
       const note = await workspace.notes.createNote({ title: 'Doomed note' });
@@ -754,7 +755,6 @@ describe('Workspace — permanent delete', () => {
       workspace.archive.restoreNote(keptNote.id);
       const changes: string[] = [];
       workspace.scope.changes.add((change) => changes.push(`${change.area} ${change.type}`));
-      workspace.projects.onChange((change) => changes.push(`project ${change.type}`));
       workspace.notes.onChange((change) => changes.push(`note ${change.type}`));
       workspace.archive.onChange((change) => changes.push(`archive ${change.type}`));
 
@@ -866,7 +866,7 @@ describe('Workspace — search of archived and restored rows', () => {
   it('archiving drops a project, its tasks and their notes; restoring brings them back', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const project = workspace.projects.createProject({
+      const project = createProject(workspace.scope, {
         title: 'Apollo',
         dueDate: toDateString(new Date()),
       });
@@ -963,7 +963,7 @@ describe('Workspace — search of archived and restored rows', () => {
   it('a write to an archived task or project is refused, and lands in search once restored', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const project = workspace.projects.createProject({
+      const project = createProject(workspace.scope, {
         title: 'Apollo',
         dueDate: toDateString(new Date()),
       });
@@ -974,7 +974,7 @@ describe('Workspace — search of archived and restored rows', () => {
       workspace.archive.archiveProject(project.id);
       workspace.archive.archiveTask(task.id);
 
-      expect(() => workspace.projects.updateProject(project.id, { description: 'lunar' })).toThrow(
+      expect(() => updateProject(workspace.scope, project.id, { description: 'lunar' })).toThrow(
         AlreadyArchivedError,
       );
       expect(() => updateTask(workspace.scope, task.id, { description: 'lunar' })).toThrow(
@@ -984,7 +984,7 @@ describe('Workspace — search of archived and restored rows', () => {
       expect(searchIds(workspace, 'lunar')).toEqual([]);
       workspace.archive.restoreProject(project.id);
       workspace.archive.restoreTask(task.id);
-      workspace.projects.updateProject(project.id, { description: 'lunar' });
+      updateProject(workspace.scope, project.id, { description: 'lunar' });
       updateTask(workspace.scope, task.id, { description: 'lunar' });
       expect(searchIds(workspace, 'lunar')).toEqual([project.id, task.id].sort());
     } finally {
@@ -1102,7 +1102,7 @@ describe('Workspace — search rebuild', () => {
   it('rebuilds a drifted index from the current rows and note files', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const project = workspace.projects.createProject({
+      const project = createProject(workspace.scope, {
         title: 'Apollo',
         dueDate: toDateString(new Date()),
       });
@@ -1293,7 +1293,7 @@ describe('Workspace.open — failed migrations', () => {
     await fs.mkdir(workspaceDir);
     info = makeInfo(workspaceDir);
     const created = await Workspace.create(info, OPTIONS);
-    projectId = created.projects.createProject({
+    projectId = createProject(created.scope, {
       title: 'Kept',
       dueDate: toDateString(new Date()),
     }).id;
@@ -1352,7 +1352,7 @@ describe('Workspace.open — failed migrations', () => {
 
     // with the bad migration gone, the restored workspace opens normally
     const opened = await Workspace.open(info, OPTIONS);
-    expect(opened.projects.getById(projectId as never).title).toBe('Kept');
+    expect(getProject(opened.scope.db, projectId as never).title).toBe('Kept');
     await opened.close();
   });
 
@@ -1515,7 +1515,7 @@ describe('Workspace — integration cancellation', () => {
       expect(getAccount).toHaveBeenCalledOnce();
       // An unrelated operation can finish while the provider call is outstanding.
       expect(
-        workspace.projects.createProject({
+        createProject(workspace.scope, {
           title: 'Concurrent',
           dueDate: toDateString(new Date()),
         }),

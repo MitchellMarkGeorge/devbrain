@@ -2,6 +2,7 @@ import type { WorkspaceInfo } from '@common/types';
 import type { CalendarChange } from './calendars/types';
 import type { FavoriteChange } from './favorites/types';
 import type { MentionChange } from './mentions/types';
+import type { ProjectChange } from './projects/types';
 import type { RecentChange } from './recents/types';
 import type { SettingsStore } from './settings/store';
 import type { SettingsChange } from './settings/types';
@@ -41,6 +42,7 @@ export type Change =
   | ({ area: 'calendar' } & CalendarChange)
   | ({ area: 'favorite' } & FavoriteChange)
   | ({ area: 'mention' } & MentionChange)
+  | ({ area: 'project' } & ProjectChange)
   | ({ area: 'recent' } & RecentChange)
   | ({ area: 'task' } & TaskChange)
   | ({ area: 'timeBlock' } & TimeBlockChange);

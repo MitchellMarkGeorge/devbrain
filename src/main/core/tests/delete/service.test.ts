@@ -19,7 +19,7 @@ import {
   setTaskFavorite,
 } from '../../favorites';
 import { NoteChange, NoteService } from '../../notes/service';
-import { ProjectChange, ProjectService } from '../../projects/service';
+import { createProject, deleteProject } from '../../projects';
 import { listRecents, recordView } from '../../recents';
 import { SyncWriter } from '../../sync/writer';
 import { TaskPageItems } from '../../sync/types';
@@ -39,7 +39,7 @@ import { ExternalReadOnlyError, NotArchivedError, NotFoundError } from '../../sh
 import { toDateString } from '@common/dates';
 
 // Permanent deletion of tasks, projects and notes (deleteTask,
-// ProjectService.deleteProject, NoteService.deleteNote), only from the trash: an item must be
+// deleteProject, NoteService.deleteNote), only from the trash: an item must be
 // archived first. Search is kept in step by the workspace, which tests/workspace covers.
 
 const TOMORROW = toDateString(new Date(Date.now() + 86_400_000));
@@ -49,7 +49,6 @@ const V2 = new Date('2026-10-02T12:00:00Z');
 
 let db: BetterSQLite3Database;
 let workspacePath: string;
-let projects: ProjectService;
 let notes: NoteService;
 let archive: ArchiveService;
 let scope: ReturnType<typeof testScope>;
@@ -62,7 +61,6 @@ beforeEach(async () => {
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-delete-'));
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
   scope = testScope(db);
-  projects = new ProjectService(scope);
   notes = new NoteService(db, workspacePath);
   archive = new ArchiveService(db);
   writer = new SyncWriter(db);
@@ -439,13 +437,13 @@ describe('deleteTask — synced tasks', () => {
   });
 });
 
-describe('ProjectService.deleteProject', () => {
+describe('deleteProject', () => {
   it('deletes the project and keeps its tasks and notes, without it', async () => {
-    const proj = projects.createProject({ title: 'Launch', dueDate: TOMORROW });
+    const proj = createProject(scope, { title: 'Launch', dueDate: TOMORROW });
     const task = createTask(scope, { title: 'Task', dueDate: TOMORROW, projectId: proj.id });
     const sub = createSubtask(scope, task.id, { title: 'Child' });
     const note = await notes.createNote({ title: 'Plan', projectId: proj.id });
-    const otherProject = projects.createProject({ title: 'Other', dueDate: TOMORROW });
+    const otherProject = createProject(scope, { title: 'Other', dueDate: TOMORROW });
     const otherTask = createTask(scope, {
       title: 'Elsewhere',
       dueDate: TOMORROW,
@@ -454,7 +452,7 @@ describe('ProjectService.deleteProject', () => {
     // its tasks and notes go to the trash with it
     archive.archiveProject(proj.id);
 
-    const result = projects.deleteProject(proj.id);
+    const result = deleteProject(scope, proj.id);
 
     expect(result.projectId).toBe(proj.id);
     expect([...result.unfiledTaskIds].sort()).toEqual([task.id, sub.id].sort());
@@ -476,21 +474,21 @@ describe('ProjectService.deleteProject', () => {
   });
 
   it('refuses an active project with not_archived', () => {
-    const proj = projects.createProject({ title: 'Launch', dueDate: TOMORROW });
+    const proj = createProject(scope, { title: 'Launch', dueDate: TOMORROW });
     const task = createTask(scope, { title: 'Task', dueDate: TOMORROW, projectId: proj.id });
 
-    expect(() => projects.deleteProject(proj.id)).toThrow(NotArchivedError);
+    expect(() => deleteProject(scope, proj.id)).toThrow(NotArchivedError);
     expect(projectRow(proj.id)).toBeDefined();
     expect(taskRow(task.id)).toMatchObject({ projectId: proj.id });
   });
 
   it('takes the project out of favorites and recents', () => {
-    const proj = projects.createProject({ title: 'Launch', dueDate: TOMORROW });
+    const proj = createProject(scope, { title: 'Launch', dueDate: TOMORROW });
     setProjectFavorite(scope, proj.id, true);
     recordView(scope, proj.id);
     archive.archiveProject(proj.id);
 
-    projects.deleteProject(proj.id);
+    deleteProject(scope, proj.id);
 
     expect(listFavorites(db).items).toEqual([]);
     expect(listRecents(db).items).toEqual([]);
@@ -504,7 +502,7 @@ describe('ProjectService.deleteProject', () => {
     );
     const projectId = linkOf(proj.externalId)!.projectId!;
 
-    expect(() => projects.deleteProject(projectId)).toThrow(NotArchivedError);
+    expect(() => deleteProject(scope, projectId)).toThrow(NotArchivedError);
     expect(() => archive.archiveProject(projectId)).toThrow(ExternalReadOnlyError);
     expect(projectRow(projectId)).toBeDefined();
   });
@@ -520,7 +518,7 @@ describe('ProjectService.deleteProject', () => {
     const local = createTask(scope, { title: 'Mine', dueDate: TOMORROW, projectId });
     archive.archiveProject(projectId);
 
-    expect(projects.deleteProject(projectId).unfiledTaskIds.sort()).toEqual(
+    expect(deleteProject(scope, projectId).unfiledTaskIds.sort()).toEqual(
       [local.id, linkOf(item.externalId)!.taskId!].sort(),
     );
     expect(linkOf(proj.externalId)).toBeUndefined();
@@ -533,20 +531,21 @@ describe('ProjectService.deleteProject', () => {
   });
 
   it('throws NotFoundError for an unknown project', () => {
-    expect(() => projects.deleteProject('prj_unknown' as ProjectId)).toThrow(NotFoundError);
+    expect(() => deleteProject(scope, 'prj_unknown' as ProjectId)).toThrow(NotFoundError);
   });
 
   it('sends what it changed, as the last step of its transaction', () => {
-    const proj = projects.createProject({ title: 'Launch', dueDate: TOMORROW });
+    const proj = createProject(scope, { title: 'Launch', dueDate: TOMORROW });
     const task = createTask(scope, { title: 'Task', dueDate: TOMORROW, projectId: proj.id });
     archive.archiveProject(proj.id);
-    const changes: (ProjectChange & { inTransaction: boolean })[] = [];
-    projects.onChange((change) => changes.push({ ...change, inTransaction: inTransaction() }));
+    const changes: (Change & { inTransaction: boolean })[] = [];
+    scope.changes.add((change) => changes.push({ ...change, inTransaction: inTransaction() }));
 
-    projects.deleteProject(proj.id);
+    deleteProject(scope, proj.id);
 
     expect(changes).toEqual([
       {
+        area: 'project',
         type: 'deleted',
         projectId: proj.id,
         unfiledTaskIds: [task.id],
@@ -719,7 +718,7 @@ describe('ArchiveService.emptyTrash', () => {
   });
 
   it('deletes every archived item in one change, keeping what lost a link to it', async () => {
-    const proj = projects.createProject({ title: 'Old', dueDate: TOMORROW });
+    const proj = createProject(scope, { title: 'Old', dueDate: TOMORROW });
     const task = createTask(scope, { title: 'Parent', dueDate: TOMORROW });
     const sub = createSubtask(scope, task.id, { title: 'Child' });
     const filed = createTask(scope, { title: 'Filed', dueDate: TOMORROW, projectId: proj.id });

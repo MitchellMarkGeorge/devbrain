@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 import { openDevBrain } from '@main/core';
 import { listFavorites } from '@main/core/favorites';
+import { listProjects } from '@main/core/projects';
 import { listRecents } from '@main/core/recents';
 import { search, searchCounts } from '@main/core/search';
 import { openElectronSettingsStore } from '@main/runtime/settings-store';
@@ -371,12 +372,13 @@ async function main() {
     ['tasks.subtasks', async () => listSubtasks(w.scope.db, ids.tasks[0] as never, { limit: 100 })],
     [
       'projects.list: 200, open (sidebar menus, group view)',
-      async () => w.projects.listProjects({ excludeCompleted: true }, undefined, { limit: 200 }),
+      async () => listProjects(w.scope.db, { excludeCompleted: true }, undefined, { limit: 200 }),
     ],
     [
       'projects.list: Projects, active, by due date',
       async () =>
-        w.projects.listProjects(
+        listProjects(
+          w.scope.db,
           { status: 3 },
           { sortBy: 'dueDate', direction: 'asc' },
           { limit: 100 },

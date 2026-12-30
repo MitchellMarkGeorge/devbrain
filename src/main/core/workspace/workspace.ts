@@ -4,14 +4,12 @@ import { ArchiveChange, ArchiveService } from '../archive/service';
 import { EventService } from '../events/service';
 import { EventFetcher } from '../events/fetcher';
 import { NoteService } from '../notes/service';
-import { ProjectService } from '../projects/service';
 import { indexMentions, isMentionsBuilt, rebuildMentions, removeMentionItems } from '../mentions';
 import {
   indexCreatedNote,
   indexEvent,
   indexNoteContent,
   indexNoteFiles,
-  indexProject,
   indexProjects,
   indexTasks,
   isSearchBuilt,
@@ -67,11 +65,10 @@ export class Workspace {
   private readonly closing = new AbortController();
   private closePromise: Promise<void> | null = null;
   readonly notes: NoteService;
-  readonly projects: ProjectService;
   readonly events: EventService;
-  // What the areas written as functions work with (calendars, favorites, mentions, recents, search,
-  // tasks and time blocks so far): `listCalendars(scope.db)`, `setCalendarVisible(scope, …)`. Their
-  // changes come on `scope.changes`.
+  // What the areas written as functions work with (calendars, favorites, mentions, projects,
+  // recents, search, tasks and time blocks so far): `listCalendars(scope.db)`,
+  // `setCalendarVisible(scope, …)`. Their changes come on `scope.changes`.
   readonly scope: WorkspaceScope;
   readonly archive: ArchiveService;
   // importing tasks and notes from files, and exporting them (docs/import-export.md)
@@ -115,22 +112,16 @@ export class Workspace {
       jobs: new Jobs(scopeLogger),
       logger: scopeLogger,
     };
-    this.projects = new ProjectService(this.scope);
     // emptying the trash removes the deleted notes' files through the note service
     this.archive = new ArchiveService(db, this.notes);
     // imports create through each area, so search and the change events follow them
     this.transfer = new TransferService({
       ws: this.scope,
       notes: this.notes,
-      projects: this.projects,
     });
     // the user's own writes; SyncWriter indexes what sync writes. An archived row stays out of
     // search when it is written; restoring it brings it back. A delete drops every row it removed,
     // in its transaction.
-    this.projects.onChange((change) => {
-      if (change.type === 'deleted') removeFromIndex(this.scope.db, [change.projectId]);
-      else if (change.project.archivedAt === null) indexProject(this.scope.db, change.project);
-    });
     this.notes.onChange((change) => {
       if (change.type === 'deleted') removeFromIndex(this.scope.db, [change.noteId]);
       else if (change.type === 'created')
@@ -157,10 +148,6 @@ export class Workspace {
     // changed (re-indexing unchanged text announces nothing), and a deleted item's rows go with
     // it. A trashed item keeps its rows, which lists leave out until it is restored. A synced
     // item mentions nothing (indexMentions), and sync's own writes aren't indexed.
-    this.projects.onChange((change) => {
-      if (change.type === 'deleted') removeMentionItems(this.scope, [change.projectId]);
-      else indexMentions(this.scope, change.project.id, change.project.description);
-    });
     this.notes.onChange((change) => {
       if (change.type === 'deleted') removeMentionItems(this.scope, [change.noteId]);
       // a change without content (a rename, a move to a project) leaves the links as they were

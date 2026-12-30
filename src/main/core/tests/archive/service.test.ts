@@ -7,7 +7,7 @@ import Database from 'better-sqlite3';
 import { createDb, testScope } from '../utils';
 import { ArchiveChange, ArchiveService } from '../../archive/service';
 import { NoteService } from '../../notes/service';
-import { ProjectService } from '../../projects/service';
+import { createProject, getProject } from '../../projects';
 import {
   createSubtask,
   createTask,
@@ -27,7 +27,6 @@ const TOMORROW = toDateString(new Date(Date.now() + 24 * 60 * 60 * 1000));
 let db: BetterSQLite3Database;
 let archive: ArchiveService;
 let scope: ReturnType<typeof testScope>;
-let projects: ProjectService;
 let notesService: NoteService;
 let workspacePath: string;
 
@@ -38,7 +37,6 @@ beforeEach(async () => {
 
   archive = new ArchiveService(db);
   scope = testScope(db);
-  projects = new ProjectService(scope);
   notesService = new NoteService(db, workspacePath);
 });
 
@@ -98,12 +96,12 @@ describe('ArchiveService — onChange', () => {
 
   // a restored note would otherwise read "Edited just now" and jump to the top of its list
   it('leaves updatedAt as it was through a move to the trash and back', async () => {
-    const project = projects.createProject({ title: 'P' });
+    const project = createProject(scope, { title: 'P' });
     const task = createTask(scope, { title: 'T', projectId: project.id });
     const note = await notesService.createNote({ title: 'N', projectId: project.id });
     const lone = await notesService.createNote({ title: 'Lone' });
     const edited = () => [
-      projects.getById(project.id, { includeArchived: true }).updatedAt,
+      getProject(db, project.id, { includeArchived: true }).updatedAt,
       getTask(db, task.id, { includeArchived: true }).updatedAt,
       notesService.getById(note.id, { includeArchived: true }).updatedAt,
       notesService.getById(lone.id, { includeArchived: true }).updatedAt,
@@ -122,7 +120,7 @@ describe('ArchiveService — onChange', () => {
 
   // a subtask's project is its own: it may be in none, or another
   it("takes the subtasks of a project's tasks to the trash and back, whatever their project", () => {
-    const project = projects.createProject({ title: 'P' });
+    const project = createProject(scope, { title: 'P' });
     const parent = createTask(scope, { title: 'Parent', projectId: project.id });
     const child = createSubtask(scope, parent.id, { title: 'Child', projectId: null });
 
@@ -141,7 +139,7 @@ describe('ArchiveService — onChange', () => {
   });
 
   it('archiving and restoring a project sends its tasks and notes', async () => {
-    const project = projects.createProject({ title: 'Apollo', dueDate: TOMORROW });
+    const project = createProject(scope, { title: 'Apollo', dueDate: TOMORROW });
     const task = createTask(scope, {
       title: 'In project',
       dueDate: TOMORROW,
@@ -230,7 +228,7 @@ describe('ArchiveService — onChange', () => {
 describe('ArchiveService — listArchived', () => {
   it('returns an empty list when nothing is archived', async () => {
     createTask(scope, { title: 'Active', dueDate: TOMORROW });
-    projects.createProject({ title: 'Active', dueDate: TOMORROW });
+    createProject(scope, { title: 'Active', dueDate: TOMORROW });
     await notesService.createNote({ title: 'Active' });
 
     expect(archive.listArchived().items).toEqual([]);
@@ -238,7 +236,7 @@ describe('ArchiveService — listArchived', () => {
 
   it('returns archived tasks, projects and notes in one list', async () => {
     const task = createTask(scope, { title: 'Archived task', dueDate: TOMORROW });
-    const project = projects.createProject({
+    const project = createProject(scope, {
       title: 'Archived project',
       dueDate: TOMORROW,
     });
@@ -255,7 +253,7 @@ describe('ArchiveService — listArchived', () => {
 
   it('tags each row with its entity type', async () => {
     const task = createTask(scope, { title: 'T', dueDate: TOMORROW });
-    const project = projects.createProject({ title: 'P', dueDate: TOMORROW });
+    const project = createProject(scope, { title: 'P', dueDate: TOMORROW });
     const note = await notesService.createNote({ title: 'N' });
 
     archive.archiveTask(task.id);
@@ -286,7 +284,7 @@ describe('ArchiveService — listArchived', () => {
   });
 
   it('sorts most recently archived first, across entity types', async () => {
-    const project = projects.createProject({ title: 'First', dueDate: TOMORROW });
+    const project = createProject(scope, { title: 'First', dueDate: TOMORROW });
     const task = createTask(scope, { title: 'Second', dueDate: TOMORROW });
     const note = await notesService.createNote({ title: 'Third' });
 
@@ -314,7 +312,7 @@ describe('ArchiveService — listArchived', () => {
   });
 
   it('lists cascade-archived children alongside the entity that triggered them', async () => {
-    const project = projects.createProject({ title: 'Parent project', dueDate: TOMORROW });
+    const project = createProject(scope, { title: 'Parent project', dueDate: TOMORROW });
     const task = createTask(scope, {
       title: 'Task in project',
       dueDate: TOMORROW,
@@ -358,7 +356,7 @@ describe('ArchiveService — listArchived cursor pagination', () => {
     // each project cascade stamps the project, its task and the task's note with
     // the same archivedAt, so pages have to break ties on id across all three tables
     for (let i = 0; i < 3; i++) {
-      const project = projects.createProject({ title: `P${i}`, dueDate: TOMORROW });
+      const project = createProject(scope, { title: `P${i}`, dueDate: TOMORROW });
       const task = createTask(scope, {
         title: `T${i}`,
         dueDate: TOMORROW,
@@ -402,7 +400,7 @@ describe('ArchiveService — listArchived entity type filter', () => {
     const created: { id: string; entityType: 'tasks' | 'projects' | 'notes' }[] = [];
     for (let i = 0; i < 2; i++) {
       const task = createTask(scope, { title: `T${i}`, dueDate: TOMORROW });
-      const project = projects.createProject({ title: `P${i}`, dueDate: TOMORROW });
+      const project = createProject(scope, { title: `P${i}`, dueDate: TOMORROW });
       const note = await notesService.createNote({ title: `N${i}` });
       for (const [id, entityType, archiveIt] of [
         [task.id, 'tasks', () => archive.archiveTask(task.id)],
@@ -455,7 +453,7 @@ describe('ArchiveService — listArchived entity type filter', () => {
   });
 
   it('includes cascade-archived children under their own type', async () => {
-    const project = projects.createProject({ title: 'Parent', dueDate: TOMORROW });
+    const project = createProject(scope, { title: 'Parent', dueDate: TOMORROW });
     const task = createTask(scope, {
       title: 'Child',
       dueDate: TOMORROW,

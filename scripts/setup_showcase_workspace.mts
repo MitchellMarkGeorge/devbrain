@@ -19,6 +19,7 @@ import { createTimeBlock } from '@main/core/time-blocks';
 import type { Workspace } from '@main/core/workspace/workspace';
 import { entityUrl, escapeLinkLabel, type EntityLinkType } from '@common/entity-links';
 import { createSubtask, createTask } from '@main/core/tasks';
+import { createProject } from '@main/core/projects';
 
 /**
  * Makes a small, hand-written workspace for the website's screenshots of the app
@@ -92,7 +93,7 @@ function seedProjects(workspace: Workspace) {
     start: number,
     due: number,
   ): Project =>
-    workspace.projects.createProject({
+    createProject(workspace.scope, {
       title,
       description,
       color,

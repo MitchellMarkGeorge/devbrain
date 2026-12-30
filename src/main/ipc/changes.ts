@@ -9,7 +9,7 @@ import type { FavoriteChange } from '@main/core/favorites';
 import type { TaskLinkChange } from '@main/core/integrations/detach';
 import type { IntegrationChange } from '@main/core/integrations/service';
 import type { NoteChange } from '@main/core/notes/service';
-import type { ProjectChange } from '@main/core/projects/service';
+import type { ProjectChange } from '@main/core/projects';
 import type { TaskChange } from '@main/core/tasks';
 import type { SyncProgress } from '@main/core/sync/types';
 
@@ -176,9 +176,6 @@ export class ChangeTracker {
   private listenToWorkspace(workspace: Workspace): () => void {
     const { sync } = workspace;
     const unsubscribes = [
-      workspace.projects.onChange((change) =>
-        this.recordChange(...entitiesOfProjectChange(change)),
-      ),
       workspace.notes.onChange((change) => this.recordChange(...entitiesOfNoteChange(change))),
       workspace.events.onChange((change) => this.recordChange(...entitiesOfEventChange(change))),
       // the areas that are functions send their changes on the scope
@@ -247,6 +244,8 @@ export function entitiesOfChange(change: Change): ChangedEntity[] {
     case 'mention':
       // what links to the targets changed; their rows themselves didn't
       return change.targetIds.length > 0 ? ['mention'] : [];
+    case 'project':
+      return entitiesOfProjectChange(change);
     case 'recent':
       return ['recent'];
     case 'task':
@@ -277,7 +276,7 @@ export function entitiesOfEventChange(change: EventChange): ChangedEntity[] {
   return entities;
 }
 
-export function entitiesOfProjectChange(change: ProjectChange): ChangedEntity[] {
+function entitiesOfProjectChange(change: ProjectChange): ChangedEntity[] {
   const entities: ChangedEntity[] = ['project'];
   if (change.type !== 'deleted') return entities;
   if (change.unfiledTaskIds.length > 0) entities.push('task');

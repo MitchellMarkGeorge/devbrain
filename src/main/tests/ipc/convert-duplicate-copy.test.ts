@@ -18,6 +18,7 @@ import { attachRouter } from '@main/ipc/server';
 import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 import { createSubtask, createTask, listSubtasks } from '@main/core/tasks';
+import { createProject } from '@main/core/projects';
 
 // Convert to project, duplicate and copy as Markdown (C1–C3) end to end, through the transport and
 // the change tracker, over a real DevBrain folder.
@@ -175,7 +176,7 @@ describe('notes.duplicate', () => {
 describe('toMarkdown', () => {
   it('returns each entity as Markdown and changes nothing', async () => {
     const ws = workspace();
-    const project = ws.projects.createProject({ title: 'Launch' });
+    const project = createProject(ws.scope, { title: 'Launch' });
     const task = createTask(ws.scope, { title: 'Ship', projectId: project.id });
     createSubtask(ws.scope, task.id, { title: 'Tag' });
     const note = await ws.notes.createNote({ title: 'Minutes', content: 'Done' });

@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { isId, type ProjectId, type TaskId } from '@common/ids';
 import type { NoteService } from '../notes/service';
-import type { ProjectService } from '../projects/service';
+import { listProjects } from '../projects';
 import {
   createTaskTrees,
   getTasksByIds,
@@ -53,11 +53,10 @@ import type {
 export const NOTE_EXTENSIONS = ['md', 'markdown', 'txt'];
 
 export interface TransferServiceOptions {
-  // the workspace's scope, for its tasks, and for the task settings an import fills missing values
-  // from, read at each import so a changed setting applies to the next one
+  // the workspace's scope, for its tasks and projects, and for the task settings an import fills
+  // missing values from, read at each import so a changed setting applies to the next one
   ws: SubtaskWrite;
   notes: NoteService;
-  projects: ProjectService;
   // the clock defaults and export names follow; tests pass a fixed one
   now?: () => Date;
 }
@@ -71,13 +70,11 @@ export interface TransferServiceOptions {
 export class TransferService {
   private readonly ws: SubtaskWrite;
   private readonly notes: NoteService;
-  private readonly projects: ProjectService;
   private readonly now: () => Date;
 
   constructor(options: TransferServiceOptions) {
     this.ws = options.ws;
     this.notes = options.notes;
-    this.projects = options.projects;
     this.now = options.now ?? (() => new Date());
   }
 
@@ -270,7 +267,7 @@ export class TransferService {
   // the active projects by matchKey(title); a title several projects share maps to all of them
   private projectsByTitle(): Map<string, ProjectId[]> {
     const byTitle = new Map<string, ProjectId[]>();
-    const active = collectPages((page) => this.projects.listProjects({}, undefined, page));
+    const active = collectPages((page) => listProjects(this.ws.db, {}, undefined, page));
     for (const { id, title } of active) {
       const key = matchKey(title);
       byTitle.set(key, [...(byTitle.get(key) ?? []), id]);

@@ -7,6 +7,7 @@ import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 import { parseDateString } from '@common/dates';
 import { createSubtask, createTask, getTask } from '@main/core/tasks';
+import { createProject } from '@main/core/projects';
 
 // tasks.delete, projects.delete and notes.delete end to end, through the transport, over a real
 // DevBrain folder. Only an archived (trashed) item can be deleted. Each mutation's `changed` names
@@ -77,7 +78,7 @@ describe('tasks.delete', () => {
 
 describe('projects.delete', () => {
   it('deletes a project, keeping its tasks and notes without it', async () => {
-    const project = workspace().projects.createProject({ title: 'App', dueDate: DUE });
+    const project = createProject(workspace().scope, { title: 'App', dueDate: DUE });
     const task = createTask(workspace().scope, {
       title: 'In',
       dueDate: DUE,

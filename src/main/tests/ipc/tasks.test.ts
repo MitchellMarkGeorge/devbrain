@@ -25,6 +25,7 @@ import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 import { parseDateString } from '@common/dates';
 import { createSubtask, createTask, getTask, listTasks } from '@main/core/tasks';
+import { createProject, updateProjectStatus } from '@main/core/projects';
 
 // The tasks router end to end, through the transport, over a real DevBrain folder whose workspace
 // syncs through a fake Linear. The change tracker fills each mutation's `changed`.
@@ -179,8 +180,8 @@ describe('tasks', () => {
 
   it('reads a task with its list details: its project, though completed, and its parent', async () => {
     const ws = devBrain.currentWorkspace!;
-    const project = ws.projects.createProject({ title: 'Shipped', dueDate: DUE });
-    ws.projects.updateStatus(project.id, ProjectStatus.COMPLETED);
+    const project = createProject(ws.scope, { title: 'Shipped', dueDate: DUE });
+    updateProjectStatus(ws.scope, project.id, ProjectStatus.COMPLETED);
     const parent = createTask(ws.scope, { title: 'Parent', dueDate: DUE, projectId: project.id });
     const child = createSubtask(ws.scope, parent.id, { title: 'Child' });
 
@@ -267,7 +268,7 @@ describe('tasks', () => {
       changed: ['task'],
     });
 
-    const project = workspace().projects.createProject({ title: 'App', dueDate: DUE });
+    const project = createProject(workspace().scope, { title: 'App', dueDate: DUE });
     expect(await mutate('tasks.updateProject', { id, projectId: project.id })).toMatchObject({
       ok: true,
       data: { projectId: project.id },
@@ -315,8 +316,8 @@ describe('tasks', () => {
 
   it('gives a new subtask what the settings say it takes from its parent, and what it is sent', async () => {
     const ws = workspace();
-    const project = ws.projects.createProject({ title: 'Launch', dueDate: DUE });
-    const other = ws.projects.createProject({ title: 'Other', dueDate: DUE });
+    const project = createProject(ws.scope, { title: 'Launch', dueDate: DUE });
+    const other = createProject(ws.scope, { title: 'Other', dueDate: DUE });
     const note = await ws.notes.createNote({ title: 'Plan' });
     const parent = createTask(ws.scope, {
       title: 'Parent',
@@ -484,7 +485,7 @@ describe('clearing fields and undated tasks', () => {
 
 describe('bulk task updates', () => {
   it('updates every selected task in one call, returning task in changed', async () => {
-    const project = workspace().projects.createProject({ title: 'App' });
+    const project = createProject(workspace().scope, { title: 'App' });
     const a = createTask(workspace().scope, { title: 'A', dueDate: DUE });
     const b = createTask(workspace().scope, { title: 'B' });
 

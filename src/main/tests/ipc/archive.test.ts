@@ -8,6 +8,7 @@ import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 import { parseDateString } from '@common/dates';
 import { createSubtask, createTask, listTasks } from '@main/core/tasks';
+import { createProject } from '@main/core/projects';
 
 // The archive router end to end, through the transport, over a real DevBrain folder. The change
 // tracker fills each mutation's `changed` with what the archive cascaded to.
@@ -90,7 +91,7 @@ describe('archive', () => {
   });
 
   it('archives a project with its tasks, and restores them', async () => {
-    const project = workspace().projects.createProject({ title: 'App', dueDate: DUE });
+    const project = createProject(workspace().scope, { title: 'App', dueDate: DUE });
     createTask(workspace().scope, { title: 'In the app', dueDate: DUE, projectId: project.id });
 
     const result = await mutate('archive.archiveProject', { id: project.id });
@@ -144,7 +145,7 @@ describe('archive', () => {
   });
 
   it("lists what each row draws: a task's status and project, a project's colour, a note's preview", async () => {
-    const project = workspace().projects.createProject({ title: 'Gateway', color: '#f59e0b' });
+    const project = createProject(workspace().scope, { title: 'Gateway', color: '#f59e0b' });
     const task = createTask(workspace().scope, {
       title: 'Set up',
       dueDate: DUE,
@@ -182,7 +183,7 @@ describe('archive', () => {
   });
 
   it("gets a trashed project and note, and the note's markdown, for their read-only pages", async () => {
-    const project = workspace().projects.createProject({ title: 'Gone' });
+    const project = createProject(workspace().scope, { title: 'Gone' });
     const note = await workspace().notes.createNote({ title: 'Gone too', content: 'Kept body' });
     await mutate('archive.archiveProject', { id: project.id });
     await mutate('archive.archiveNote', { id: note.id });
@@ -207,7 +208,7 @@ describe('archive', () => {
   });
 
   it('restores several rows at once, a task its chosen project brings back counted once', async () => {
-    const project = workspace().projects.createProject({ title: 'Gateway' });
+    const project = createProject(workspace().scope, { title: 'Gateway' });
     const task = createTask(workspace().scope, {
       title: 'In it',
       dueDate: DUE,
@@ -231,7 +232,7 @@ describe('archive', () => {
   });
 
   it('deletes several rows at once for good, with what lost a link to them', async () => {
-    const project = workspace().projects.createProject({ title: 'Gateway' });
+    const project = createProject(workspace().scope, { title: 'Gateway' });
     // stays in the trash, without its project
     createTask(workspace().scope, {
       title: 'Kept',
