@@ -571,7 +571,8 @@ Each step leaves the app working and changes no behaviour, but the last two.
    (`inNoteOrder`, `core/notes/order.ts`); `close()` calls `jobs.shutdown()` last before SQLite.
    **Left:** the history fetch, token refreshes and sync runs, at step 4. Each takes
    its wait out of `close()`, and `shutdown` then moves up to right after `sync.stop()`.
-4. **Integrations and sync**: the gate, the split of `IntegrationService`, credentials, the writer
+4. **Integrations and sync** ([the proposal](integrations-sync.md), not yet agreed): the gate, the
+   split of `IntegrationService`, credentials, the writer
    and the engine as functions, the scheduler onto the scope. `EventFetcher` becomes a function with
    them, which `listEventsForCalendar` calls directly, in place of the `fetchHistory` argument its
    callers pass.
