@@ -22,7 +22,7 @@ import {
 import { archiveNote } from '../../archive';
 import { createSubtask, createTask, updateTaskStatus } from '../../tasks';
 import type { CreateTaskOptions } from '../../tasks/types';
-import { ProjectService } from '../../projects/service';
+import { createProject } from '../../projects';
 import { EventService } from '../../events/service';
 import { listCalendars, setCalendarVisible } from '../../calendars';
 import { type EventId, type ExternalSourceId, generateId } from '@common/ids';
@@ -49,14 +49,12 @@ const TOMORROW_DAY = toDateString(TOMORROW);
 let db: BetterSQLite3Database;
 let workspacePath: string;
 let scope: ReturnType<typeof testScope>;
-let projectService: ProjectService;
 let eventService: EventService;
 
 beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-search-service-'));
   scope = testScope(db, path.join(workspacePath, 'notes'));
-  projectService = new ProjectService(scope);
   eventService = new EventService(db);
 });
 
@@ -220,7 +218,7 @@ describe('search — task keys', () => {
   it('gives a null key for an entry with none', () => {
     const task = createTask(scope, { title: 'Local work', dueDate: TOMORROW_DAY });
     indexTask(db, task);
-    indexProject(db, projectService.createProject({ title: 'Local plan' }));
+    indexProject(db, createProject(scope, { title: 'Local plan' }));
 
     expect(search(db, { query: 'local', entityType: [] }).map(({ key }) => key)).toEqual([
       null,
@@ -263,7 +261,7 @@ describe('search — task keys', () => {
 
 describe('search — indexProject', () => {
   it('indexes a project so it is findable by title and description', async () => {
-    const project = projectService.createProject({
+    const project = createProject(scope, {
       title: 'Q3 Roadmap',
       description: 'Plan the migration to the new billing provider',
       dueDate: TOMORROW_DAY,
@@ -277,7 +275,7 @@ describe('search — indexProject', () => {
   });
 
   it('indexes with an empty body when description is null', async () => {
-    const project = projectService.createProject({
+    const project = createProject(scope, {
       title: 'Untitled project',
       dueDate: TOMORROW_DAY,
     });
@@ -288,7 +286,7 @@ describe('search — indexProject', () => {
   });
 
   it('re-indexing replaces the previous entry instead of duplicating it', async () => {
-    const project = projectService.createProject({ title: 'Alpha', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Alpha', dueDate: TOMORROW_DAY });
     indexProject(db, project);
     indexProject(db, { ...project, title: 'Beta' });
 
@@ -301,7 +299,7 @@ describe('search — removeFromIndex', () => {
   it('removes only the given entities, across entity types', async () => {
     const kept = createTask(scope, { title: 'Deploy kept', dueDate: TOMORROW_DAY });
     const task = createTask(scope, { title: 'Deploy removed', dueDate: TOMORROW_DAY });
-    const project = projectService.createProject({
+    const project = createProject(scope, {
       title: 'Deploy project',
       dueDate: TOMORROW_DAY,
     });
@@ -523,7 +521,7 @@ describe('search — search', () => {
     });
     indexTask(db, task);
 
-    const project = projectService.createProject({
+    const project = createProject(scope, {
       title: 'Widget launch',
       dueDate: TOMORROW_DAY,
     });
@@ -575,7 +573,7 @@ describe('search — search', () => {
 
 describe('search — the entities found', () => {
   it('gives a task as the task list returns it, as it is now', () => {
-    const project = projectService.createProject({ title: 'Launch', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Launch', dueDate: TOMORROW_DAY });
     // a subtask takes its parent's project
     const parent = createTask(scope, {
       title: 'Parent',
@@ -602,7 +600,7 @@ describe('search — the entities found', () => {
   });
 
   it('gives a project with its colour and task counts, as the projects list does', () => {
-    const coloured = projectService.createProject({
+    const coloured = createProject(scope, {
       title: 'Widget red',
       dueDate: TOMORROW_DAY,
       color: '#ff0000',
@@ -700,7 +698,7 @@ describe('search — the entities found', () => {
       description: 'about the widget',
       dueDate: TOMORROW_DAY,
     });
-    const inTitle = projectService.createProject({ title: 'Widget', dueDate: TOMORROW_DAY });
+    const inTitle = createProject(scope, { title: 'Widget', dueDate: TOMORROW_DAY });
     indexTask(db, inBody);
     indexProject(db, inTitle);
 
@@ -1010,7 +1008,7 @@ describe('search — counts', () => {
       createTask(scope, { title: `Widget ${i}`, dueDate: TOMORROW_DAY }),
     );
     indexTasks(db, created);
-    indexProject(db, projectService.createProject({ title: 'Widget', dueDate: TOMORROW_DAY }));
+    indexProject(db, createProject(scope, { title: 'Widget', dueDate: TOMORROW_DAY }));
     const note = await createNote(scope, { title: 'Widget notes' });
     indexNoteContent(db, note, 'about the widget');
     indexTask(db, createTask(scope, { title: 'Other', dueDate: TOMORROW_DAY }));
@@ -1065,7 +1063,7 @@ describe('search — search highlighting', () => {
   });
 
   it('highlights every occurrence of the matched term in the title', async () => {
-    const project = projectService.createProject({
+    const project = createProject(scope, {
       title: 'Widget planning for the widget launch',
       dueDate: TOMORROW_DAY,
     });
@@ -1104,7 +1102,7 @@ describe('search — search highlighting', () => {
     words.splice(20, 0, 'gizmo');
     const description = words.join(' ');
 
-    const project = projectService.createProject({
+    const project = createProject(scope, {
       title: 'Long body project',
       description,
       dueDate: TOMORROW_DAY,
@@ -1144,7 +1142,7 @@ describe('search — special characters', () => {
   });
 
   it('finds and highlights a title containing "#" (e.g. C#)', async () => {
-    const project = projectService.createProject({
+    const project = createProject(scope, {
       title: 'C# style guide',
       dueDate: TOMORROW_DAY,
     });

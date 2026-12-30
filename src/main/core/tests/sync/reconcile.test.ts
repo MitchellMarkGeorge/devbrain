@@ -35,7 +35,7 @@ import {
 import { ExternalProject, ExternalTask } from '../../integrations/types';
 import { createTask, deleteTask, getTask } from '../../tasks';
 import { archiveTask } from '../../archive';
-import { ProjectService } from '../../projects/service';
+import { getProject, updateProject } from '../../projects';
 import { ProviderUnavailableError } from '../../shared/errors';
 import { parseDateString } from '@common/dates';
 
@@ -541,9 +541,8 @@ describe('SyncEngine reconcile — project lifecycle', () => {
     expect(linkOf(withLocal.externalId).state).toBe(LinkState.DETACHED);
     expect(projectOf(withLocal.externalId).archivedAt).toBeNull();
     // a normal local project now: editable, and the local task keeps its home
-    const projects = new ProjectService(testScope(db));
-    projects.updateProject(withLocalId, { title: 'Mine now' });
-    expect(projects.getById(withLocalId).title).toBe('Mine now');
+    updateProject(testScope(db), withLocalId, { title: 'Mine now' });
+    expect(getProject(db, withLocalId).title).toBe('Mine now');
     expect(getTask(db, local).projectId).toBe(withLocalId);
 
     expect(linkOf(empty.externalId)).toMatchObject({ state: LinkState.REMOVED });

@@ -1,4 +1,4 @@
-import type { DateString, ProjectStatus } from '@common/types';
+import type { DateString, Project, ProjectDeleteResult, ProjectStatus } from '@common/types';
 import type { CreateTaskOptions, TaskFilterOptions } from '../tasks';
 
 export interface CreateProjectOptions {
@@ -49,3 +49,10 @@ export interface ProjectSortOptions {
   sortBy: 'dueDate' | 'createdAt' | 'updatedAt' | 'status';
   direction?: 'asc' | 'desc';
 }
+
+// What a project command changed, sent on the workspace's changes once its rows are written, with
+// the row as written: the IPC layer tells the renderer.
+export type ProjectChange =
+  | { type: 'created'; project: Project }
+  | { type: 'updated'; project: Project }
+  | ({ type: 'deleted' } & ProjectDeleteResult);

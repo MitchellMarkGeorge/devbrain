@@ -31,6 +31,7 @@ import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 import { toDateString } from '@common/dates';
 import { search } from '@main/core/search';
 import { createTask, updateTaskStatus } from '@main/core/tasks';
+import { createProject } from '@main/core/projects';
 import { createNote } from '@main/core/notes';
 
 // The notes, projects, events, favorites, recents, search and mentions routes end to end, through the transport and
@@ -96,7 +97,7 @@ function source(provider: Provider, sourceType: SourceType) {
 // a project mirrored from Linear
 function syncedProject(): ProjectId {
   const ws = workspace();
-  const { id } = ws.projects.createProject({ title: 'Mirrored', dueDate: DUE_DAY });
+  const { id } = createProject(ws.scope, { title: 'Mirrored', dueDate: DUE_DAY });
   dbOf(ws)
     .insert(externalLinks)
     .values({
@@ -288,7 +289,7 @@ describe('projects', () => {
       data: { dueDate: null },
       changed: ['project'],
     });
-    const { id } = workspace().projects.createProject({
+    const { id } = createProject(workspace().scope, {
       title: 'Full',
       description: 'About',
       startDate: DUE_DAY,
@@ -582,7 +583,7 @@ describe('favorites', () => {
   it('lists the favorites, most recent first, a page at a time and by entity type', async () => {
     const ws = workspace();
     const note = await createNote(ws.scope, { title: 'Plan' });
-    const project = ws.projects.createProject({ title: 'Launch', dueDate: DUE_DAY });
+    const project = createProject(ws.scope, { title: 'Launch', dueDate: DUE_DAY });
     await mutate('notes.setFavorite', { id: note.id, favorite: true });
     // favoritedAt is stored to the millisecond
     await new Promise((resolve) => setTimeout(resolve, 5));
@@ -664,7 +665,7 @@ describe('recents', () => {
   it('lists the recents, most recent first, a page at a time and by entity type', async () => {
     const ws = workspace();
     const note = await createNote(ws.scope, { title: 'Plan' });
-    const project = ws.projects.createProject({ title: 'Launch', dueDate: DUE_DAY });
+    const project = createProject(ws.scope, { title: 'Launch', dueDate: DUE_DAY });
     await mutate('recents.recordView', { id: note.id });
     // viewedAt is stored to the millisecond
     await new Promise((resolve) => setTimeout(resolve, 5));
@@ -706,7 +707,7 @@ describe('search', () => {
   it('returns matches with their text escaped and the matches alone in <b>', async () => {
     const ws = workspace();
     const note = await createNote(ws.scope, { title: '<img src=x onerror=alert(1)> roadmap' });
-    ws.projects.createProject({ title: 'Roadmap review', dueDate: DUE_DAY });
+    createProject(ws.scope, { title: 'Roadmap review', dueDate: DUE_DAY });
 
     const results = await data<SearchResult[]>('search.search', { query: 'roadmap' });
     expect(results).toHaveLength(2);
@@ -724,7 +725,7 @@ describe('search', () => {
     const ws = workspace();
     const task = createTask(ws.scope, { title: 'Launch checklist', dueDate: DUE_DAY });
     updateTaskStatus(ws.scope, task.id, TaskStatus.COMPLETED);
-    const project = ws.projects.createProject({
+    const project = createProject(ws.scope, {
       title: 'Launch',
       dueDate: DUE_DAY,
       color: '#123456',
@@ -755,8 +756,8 @@ describe('search', () => {
   it('counts the matches of each type', async () => {
     const ws = workspace();
     await createNote(ws.scope, { title: 'Roadmap notes' });
-    ws.projects.createProject({ title: 'Roadmap review', dueDate: DUE_DAY });
-    ws.projects.createProject({ title: 'Roadmap two', dueDate: DUE_DAY });
+    createProject(ws.scope, { title: 'Roadmap review', dueDate: DUE_DAY });
+    createProject(ws.scope, { title: 'Roadmap two', dueDate: DUE_DAY });
 
     expect(await data<SearchCounts>('search.counts', { query: 'roadmap' })).toEqual({
       task: 0,
@@ -786,7 +787,7 @@ describe('mentions', () => {
       title: 'ADR',
       content: `See ${link('task', task.id)}`,
     });
-    const project = ws.projects.createProject({
+    const project = createProject(ws.scope, {
       title: 'Auth',
       dueDate: DUE_DAY,
       description: link('task', task.id),

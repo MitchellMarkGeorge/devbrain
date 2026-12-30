@@ -28,7 +28,7 @@ export const projects = sqliteTable(
       .on(table.status, table.dueDate)
       .where(isNull(table.archivedAt)),
 
-    // keyset pagination in ProjectService.listProjects: (sort column, id), either direction
+    // keyset pagination in listProjects: (sort column, id), either direction
     // (sqlite can scan an index backwards). `where` must match the query's archived filter.
     index('idx_projects_due_date_id').on(table.dueDate, table.id).where(isNull(table.archivedAt)),
     // the due-date sort puts undated rows last (keyset's `isSortValueNullable`): descending order

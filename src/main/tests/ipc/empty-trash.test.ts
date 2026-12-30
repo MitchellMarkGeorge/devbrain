@@ -16,6 +16,7 @@ import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 import { parseDateString } from '@common/dates';
 import { createSubtask, createTask, getTask } from '@main/core/tasks';
+import { createProject } from '@main/core/projects';
 import { createNote } from '@main/core/notes';
 
 // archive.emptyTrash end to end, through the transport and a real ChangeTracker, over a real
@@ -50,7 +51,7 @@ const code = (result: { ok: boolean }) =>
 describe('archive.emptyTrash', () => {
   it('deletes every archived item and its files, returning the ids removed', async () => {
     const workspace = await open();
-    const project = workspace.projects.createProject({ title: 'Old', dueDate: DUE });
+    const project = createProject(workspace.scope, { title: 'Old', dueDate: DUE });
     const task = createTask(workspace.scope, { title: 'Old', dueDate: DUE });
     const sub = createSubtask(workspace.scope, task.id, { title: 'Part' });
     const note = await createNote(workspace.scope, { title: 'Old' });

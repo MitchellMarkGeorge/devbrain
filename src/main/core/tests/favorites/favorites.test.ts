@@ -16,7 +16,7 @@ import {
 import type { Change } from '../../scope';
 import { archiveProject, archiveTask, listArchived, restoreProject } from '../../archive';
 import { EventService } from '../../events/service';
-import { ProjectService } from '../../projects/service';
+import { createProject } from '../../projects';
 import { createSubtask, createTask, getTask } from '../../tasks';
 import {
   AuthType,
@@ -35,7 +35,6 @@ const TOMORROW_DAY = toDateString(TOMORROW);
 
 let db: BetterSQLite3Database;
 let scope: ReturnType<typeof testScope>;
-let projects: ProjectService;
 let events: EventService;
 let workspacePath: string;
 
@@ -45,7 +44,6 @@ beforeEach(async () => {
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
 
   scope = testScope(db, path.join(workspacePath, 'notes'));
-  projects = new ProjectService(scope);
   events = new EventService(db);
 });
 
@@ -68,7 +66,7 @@ function createEvent(title: string) {
 // one entity of each type, with a function that favorites it
 async function oneOfEach(suffix = '') {
   const task = createTask(scope, { title: `T${suffix}`, dueDate: TOMORROW_DAY });
-  const project = projects.createProject({ title: `P${suffix}`, dueDate: TOMORROW_DAY });
+  const project = createProject(scope, { title: `P${suffix}`, dueDate: TOMORROW_DAY });
   const note = await createNote(scope, { title: `N${suffix}` });
   const event = createEvent(`E${suffix}`);
   return [
@@ -86,7 +84,7 @@ async function oneOfEach(suffix = '') {
 describe('Favorites — favorite and unfavorite', () => {
   it('stamps and clears favoritedAt on each entity type', async () => {
     const task = createTask(scope, { title: 'T', dueDate: TOMORROW_DAY });
-    const project = projects.createProject({ title: 'P', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'P', dueDate: TOMORROW_DAY });
     const note = await createNote(scope, { title: 'N' });
     const event = createEvent('E');
 
@@ -150,7 +148,7 @@ describe('Favorites — favorite and unfavorite', () => {
   });
 
   it('changes only the entity named, with no cascade', async () => {
-    const project = projects.createProject({ title: 'P', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'P', dueDate: TOMORROW_DAY });
     const task = createTask(scope, { title: 'T', dueDate: TOMORROW_DAY, projectId: project.id });
     const subtask = createSubtask(scope, task.id, { title: 'S', dueDate: TOMORROW_DAY });
 
@@ -271,7 +269,7 @@ describe('Favorites — listFavorites', () => {
   });
 
   it('leaves out archived entities until they are restored', async () => {
-    const project = projects.createProject({ title: 'P', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'P', dueDate: TOMORROW_DAY });
     const task = createTask(scope, { title: 'T', dueDate: TOMORROW_DAY, projectId: project.id });
     setTaskFavorite(scope, task.id, true);
 

@@ -19,7 +19,14 @@ import {
   updateTaskProject,
   updateTaskStatus,
 } from '../../tasks';
-import { ProjectService } from '../../projects/service';
+import {
+  createProject,
+  getProject,
+  getProjectsByIds,
+  listProjects,
+  updateProject,
+  updateProjectStatus,
+} from '../../projects';
 import { EventService } from '../../events/service';
 import { archiveProject, archiveTask, restoreProject, restoreTask } from '../../archive';
 import {
@@ -46,7 +53,6 @@ const SYNCED_AT = new Date('2026-10-01T12:00:00Z');
 
 let db: BetterSQLite3Database;
 let scope: ReturnType<typeof testScope>;
-let projects: ProjectService;
 let events: EventService;
 let sourceId: ExternalSourceId;
 let linkCount = 0;
@@ -86,7 +92,6 @@ const ids = (rows: { id: string }[]) => rows.map((r) => r.id).sort();
 beforeEach(() => {
   db = createDb();
   scope = testScope(db);
-  projects = new ProjectService(scope);
   events = new EventService(db);
   const integrationId = db
     .insert(integrations)
@@ -189,8 +194,8 @@ describe('refs — tasks', () => {
 
 describe('refs — projects', () => {
   it('getById, getByIds and listProjects return the ref, with the status label only', async () => {
-    const synced = projects.createProject({ title: 'Synced', dueDate: TOMORROW_DAY });
-    const local = projects.createProject({ title: 'Local', dueDate: TOMORROW_DAY });
+    const synced = createProject(scope, { title: 'Synced', dueDate: TOMORROW_DAY });
+    const local = createProject(scope, { title: 'Local', dueDate: TOMORROW_DAY });
     link(
       { projectId: synced.id },
       { externalKey: null, metadata: { statusLabel: 'Planned', priorityLabel: 'Ignored' } },
@@ -205,16 +210,16 @@ describe('refs — projects', () => {
       lastSyncedAt: SYNCED_AT,
     };
 
-    expect(projects.getById(synced.id).external).toEqual(expectedRef);
-    expect(projects.getById(local.id).external).toBeNull();
+    expect(getProject(db, synced.id).external).toEqual(expectedRef);
+    expect(getProject(db, local.id).external).toBeNull();
 
     const fromIds = new Map(
-      projects.getByIds([synced.id, local.id]).map((r) => [r.id, r.external]),
+      getProjectsByIds(db, [synced.id, local.id]).map((r) => [r.id, r.external]),
     );
     expect(fromIds.get(synced.id)).toEqual(expectedRef);
     expect(fromIds.get(local.id)).toBeNull();
 
-    const fromList = new Map(projects.listProjects().items.map((r) => [r.id, r.external]));
+    const fromList = new Map(listProjects(db).items.map((r) => [r.id, r.external]));
     expect(fromList.get(synced.id)).toEqual(expectedRef);
     expect(fromList.get(local.id)).toBeNull();
   });
@@ -281,7 +286,7 @@ describe('refs — getRefs', () => {
 
   it('rejects ids of different entity types', async () => {
     const task = createTask(scope, { title: 'Task', dueDate: TOMORROW_DAY });
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
     expect(() => getRefs<TaskId | ProjectId>(db, [task.id, project.id])).toThrow(
       'one entity type at a time',
     );
@@ -377,12 +382,12 @@ describe('tasks — listTasks origin filter pagination', () => {
   });
 });
 
-describe('ProjectService — listProjects origin filter', () => {
+describe('projects — listProjects origin filter', () => {
   it('returns each side; a detached project counts as local; pages stay stable', async () => {
     const synced: ProjectId[] = [];
     const local: ProjectId[] = [];
     for (let i = 0; i < 7; i++) {
-      const project = projects.createProject({ title: `Project ${i}`, dueDate: TOMORROW_DAY });
+      const project = createProject(scope, { title: `Project ${i}`, dueDate: TOMORROW_DAY });
       if (i % 2 === 0) {
         link({ projectId: project.id });
         synced.push(project.id);
@@ -399,7 +404,8 @@ describe('ProjectService — listProjects origin filter', () => {
       const paged: string[] = [];
       let cursor: string | undefined;
       do {
-        const page = projects.listProjects(
+        const page = listProjects(
+          db,
           { origin },
           { sortBy: 'createdAt' },
           {
@@ -449,20 +455,17 @@ describe('refs — mutation results', () => {
   });
 
   it('every project mutation returns external, null for a local project', async () => {
-    const project = projects.createProject({ title: 'Local', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Local', dueDate: TOMORROW_DAY });
     expect(project).toHaveProperty('external', null);
-    expect(projects.updateProject(project.id, { title: 'Renamed' })).toHaveProperty(
-      'external',
-      null,
-    );
-    expect(projects.updateStatus(project.id, ProjectStatus.ACTIVE)).toHaveProperty(
+    expect(updateProject(scope, project.id, { title: 'Renamed' })).toHaveProperty('external', null);
+    expect(updateProjectStatus(scope, project.id, ProjectStatus.ACTIVE)).toHaveProperty(
       'external',
       null,
     );
 
-    const detached = projects.createProject({ title: 'Detached', dueDate: TOMORROW_DAY });
+    const detached = createProject(scope, { title: 'Detached', dueDate: TOMORROW_DAY });
     link({ projectId: detached.id }, { state: LinkState.DETACHED });
-    expect(projects.updateProject(detached.id, { title: 'Edited' }).external?.state).toBe(
+    expect(updateProject(scope, detached.id, { title: 'Edited' }).external?.state).toBe(
       LinkState.DETACHED,
     );
   });
@@ -477,7 +480,7 @@ describe('refs — mutation results', () => {
     const task = createTask(scope, { title: 'Local', dueDate: TOMORROW_DAY });
     const detached = createTask(scope, { title: 'Detached', dueDate: TOMORROW_DAY });
     link({ taskId: detached.id }, { state: LinkState.DETACHED });
-    const project = projects.createProject({ title: 'Local', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Local', dueDate: TOMORROW_DAY });
 
     expect(archiveTask(scope, task.id)).toHaveProperty('external', null);
     expect(restoreTask(scope, task.id)).toHaveProperty('external', null);

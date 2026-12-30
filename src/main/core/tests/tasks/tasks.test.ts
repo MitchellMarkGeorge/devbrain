@@ -32,7 +32,7 @@ import { search } from '../../search';
 import { setSetting } from '../../settings';
 import { createTimeBlock } from '../../time-blocks';
 import { archiveNote, archiveProject, archiveTask, restoreTask } from '../../archive';
-import { ProjectService } from '../../projects/service';
+import { createProject, updateProjectStatus } from '../../projects';
 import { EventService } from '../../events/service';
 import {
   type DateString,
@@ -81,10 +81,9 @@ beforeEach(async () => {
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-tasks-service-'));
   scope = testScope(db, path.join(workspacePath, 'notes'));
 
-  const projectService = new ProjectService(scope);
   const eventService = new EventService(db);
 
-  FAKE_PROJECT_ID = projectService.createProject({
+  FAKE_PROJECT_ID = createProject(scope, {
     title: 'Fake Project',
     dueDate: TOMORROW_DAY,
   }).id;
@@ -291,7 +290,7 @@ describe('tasks — createSubtask', () => {
   });
 
   it("takes a project and a link of its own, or none, over its parent's", async () => {
-    const other = new ProjectService(scope).createProject({ title: 'Other' });
+    const other = createProject(scope, { title: 'Other' });
     const parent = createTask(scope, {
       title: 'Parent',
       projectId: FAKE_PROJECT_ID,
@@ -413,13 +412,12 @@ describe('tasks — getTask', () => {
   });
 
   it('returns the task with its list details: its project, whatever its status, and its parent', () => {
-    const projects = new ProjectService(scope);
-    const project = projects.createProject({
+    const project = createProject(scope, {
       title: 'Shipped',
       dueDate: TOMORROW_DAY,
       color: '#123456',
     });
-    projects.updateStatus(project.id, ProjectStatus.COMPLETED);
+    updateProjectStatus(scope, project.id, ProjectStatus.COMPLETED);
     const parent = createTask(scope, {
       title: 'Parent',
       dueDate: TOMORROW_DAY,
@@ -720,7 +718,7 @@ describe('tasks — listTasks', () => {
   });
 
   it('filter.projectId takes a list, null among them being the tasks in no project', () => {
-    const other = new ProjectService(scope).createProject({ title: 'Other' }).id;
+    const other = createProject(scope, { title: 'Other' }).id;
     const inFake = createTask(scope, {
       title: 'Fake',
       dueDate: TOMORROW_DAY,
@@ -1286,7 +1284,7 @@ describe('tasks — updateTaskProject', () => {
     const sub = createSubtask(scope, parent.id, { title: 'Sub' });
     expect(sub.projectId).toBe(FAKE_PROJECT_ID);
 
-    const other = new ProjectService(scope).createProject({
+    const other = createProject(scope, {
       title: 'Other',
       dueDate: TOMORROW_DAY,
     });
@@ -1479,7 +1477,7 @@ describe('tasks — demoteTask', () => {
   });
 
   it("keeps a demoted task's own project and link", async () => {
-    const other = new ProjectService(scope).createProject({ title: 'Other' });
+    const other = createProject(scope, { title: 'Other' });
     const task = createTask(scope, {
       title: 'Future child',
       projectId: other.id,
@@ -2408,8 +2406,7 @@ describe('tasks — updateTasks', () => {
 
   it('refuses a project that does not exist or is archived', () => {
     const a = createTask(scope, { title: 'A', dueDate: TOMORROW_DAY });
-    const projectService = new ProjectService(scope);
-    const gone = projectService.createProject({ title: 'Gone' });
+    const gone = createProject(scope, { title: 'Gone' });
     archiveProject(scope, gone.id);
 
     expect(() => updateTasks(scope, [a.id], { projectId: generateId('project') })).toThrow(

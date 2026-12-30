@@ -8,6 +8,7 @@ import { attachRouter } from '@main/ipc/server';
 import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 import { createTask, getTask } from '@main/core/tasks';
+import { createProject, getProject } from '@main/core/projects';
 
 // Writes to items in the trash, end to end, through the transport, over a real DevBrain folder:
 // core refuses them with already_archived, so the read-only rule holds whatever the renderer
@@ -42,7 +43,7 @@ const code = (result: { ok: boolean }) =>
 
 describe('projects.update', () => {
   it('refuses a project in the trash with already_archived, reporting no change', async () => {
-    const project = workspace().projects.createProject({ title: 'Launch', color: '#ff0000' });
+    const project = createProject(workspace().scope, { title: 'Launch', color: '#ff0000' });
     archiveProject(workspace().scope, project.id);
 
     const result = await mutate('projects.update', {
@@ -56,7 +57,7 @@ describe('projects.update', () => {
     expect(code(result)).toBe('already_archived');
     expect(result.changed).toEqual([]);
     restoreProject(workspace().scope, project.id);
-    expect(workspace().projects.getById(project.id)).toMatchObject({
+    expect(getProject(workspace().scope.db, project.id)).toMatchObject({
       title: 'Launch',
       color: '#ff0000',
       dueDate: null,
@@ -64,7 +65,7 @@ describe('projects.update', () => {
   });
 
   it('updates the project again once it is restored', async () => {
-    const project = workspace().projects.createProject({ title: 'Launch' });
+    const project = createProject(workspace().scope, { title: 'Launch' });
     archiveProject(workspace().scope, project.id);
     restoreProject(workspace().scope, project.id);
 

@@ -20,7 +20,7 @@ import {
   restoreMany,
 } from '../../archive';
 import type { Change } from '../../scope';
-import { ProjectService } from '../../projects/service';
+import { createProject } from '../../projects';
 import { createSubtask, createTask, getTask } from '../../tasks';
 import { NotArchivedError, NotFoundError } from '../../shared/errors';
 import { toDateString } from '@common/dates';
@@ -33,7 +33,6 @@ const TOMORROW = toDateString(new Date(Date.now() + 24 * 60 * 60 * 1000));
 
 let db: BetterSQLite3Database;
 let scope: ReturnType<typeof testScope>;
-let projects: ProjectService;
 let workspacePath: string;
 let changes: (Extract<Change, { area: 'archive' }> & { inTransaction: boolean })[];
 
@@ -42,7 +41,6 @@ beforeEach(async () => {
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-trash-many-'));
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
   scope = testScope(db, path.join(workspacePath, 'notes'));
-  projects = new ProjectService(scope);
   changes = [];
   const client = (db as typeof db & { $client: Database.Database }).$client;
   scope.changes.add((change) => {
@@ -68,7 +66,7 @@ const sorted = <T extends string>(ids: T[]) => [...ids].sort();
 // a trashed project with a task (and its note) in it, a trashed task with a subtask and a note,
 // and a trashed note on its own
 async function trashSome() {
-  const project = projects.createProject({ title: 'Gateway' });
+  const project = createProject(scope, { title: 'Gateway' });
   const projectTask = createTask(scope, {
     title: 'In it',
     dueDate: TOMORROW,
@@ -126,7 +124,7 @@ describe('restoreMany', () => {
   });
 
   it('brings back only what went to the trash with each chosen project', async () => {
-    const project = projects.createProject({ title: 'Gateway' });
+    const project = createProject(scope, { title: 'Gateway' });
     const earlier = createTask(scope, {
       title: 'Trashed first',
       dueDate: TOMORROW,
@@ -137,7 +135,7 @@ describe('restoreMany', () => {
       dueDate: TOMORROW,
       projectId: project.id,
     });
-    const other = projects.createProject({ title: 'Billing' });
+    const other = createProject(scope, { title: 'Billing' });
     const otherTask = createTask(scope, {
       title: 'Billing task',
       dueDate: TOMORROW,
@@ -320,7 +318,7 @@ describe('previewArchive', () => {
     const trashedNote = await createNote(scope, { title: 'Gone', linkedTaskId: kept.id });
     archiveTask(scope, trashed.id);
     archiveNote(scope, trashedNote.id);
-    const project = projects.createProject({ title: 'Gateway' });
+    const project = createProject(scope, { title: 'Gateway' });
     const projectTask = createTask(scope, {
       title: 'In it',
       dueDate: TOMORROW,

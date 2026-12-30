@@ -11,6 +11,16 @@ import {
   settablePrioritySchema,
 } from '@common/types';
 import { setProjectFavorite } from '@main/core/favorites';
+import {
+  createProject,
+  deleteProject,
+  getProject,
+  getProjectStats,
+  listProjects,
+  projectToMarkdown,
+  updateProject,
+  updateProjectStatus,
+} from '@main/core/projects';
 import { wsProcedure } from '../procedures';
 import { t } from '../trpc';
 import { zId, zPageFields } from '../zod';
@@ -52,17 +62,14 @@ export const projectsRouter = t.router({
     )
     .query(
       ({ ctx, input: { filter, sort, ...page } }): Page<ProjectListItem> =>
-        ctx.workspace.projects.listProjects(filter, sort, page),
+        listProjects(ctx.ws.db, filter, sort, page),
     ),
 
   // a project, in the trash too (its `archivedAt` set): Trash opens it, and its page shows it
   // read-only until it is restored
   get: wsProcedure
     .input(byId)
-    .query(
-      ({ ctx, input }): Project =>
-        ctx.workspace.projects.getById(input.id, { includeArchived: true }),
-    ),
+    .query(({ ctx, input }): Project => getProject(ctx.ws.db, input.id, { includeArchived: true })),
 
   create: wsProcedure
     .input(
@@ -88,7 +95,7 @@ export const projectsRouter = t.router({
           .optional(),
       }),
     )
-    .mutation(({ ctx, input }): Project => ctx.workspace.projects.createProject(input)),
+    .mutation(({ ctx, input }): Project => createProject(ctx.ws, input)),
 
   // everything but the status, which goes through updateStatus so completedAt follows it. A field
   // left out is kept; null clears the description, dates and colour
@@ -102,16 +109,11 @@ export const projectsRouter = t.router({
         color: hexColorSchema.nullable().optional(),
       }),
     )
-    .mutation(
-      ({ ctx, input: { id, ...updates } }): Project =>
-        ctx.workspace.projects.updateProject(id, updates),
-    ),
+    .mutation(({ ctx, input: { id, ...updates } }): Project => updateProject(ctx.ws, id, updates)),
 
   updateStatus: wsProcedure
     .input(byId.extend({ status }))
-    .mutation(
-      ({ ctx, input }): Project => ctx.workspace.projects.updateStatus(input.id, input.status),
-    ),
+    .mutation(({ ctx, input }): Project => updateProjectStatus(ctx.ws, input.id, input.status)),
 
   // Deletes an archived (trashed) project for good; an active one fails with not_archived (a synced
   // project is never archived). Its tasks and notes are the user's own work and are kept, only
@@ -119,19 +121,17 @@ export const projectsRouter = t.router({
   // Deleting them too is a separate delete of each.
   delete: wsProcedure
     .input(byId)
-    .mutation(
-      ({ ctx, input }): ProjectDeleteResult => ctx.workspace.projects.deleteProject(input.id),
-    ),
+    .mutation(({ ctx, input }): ProjectDeleteResult => deleteProject(ctx.ws, input.id)),
 
   // counts of the project's active tasks by status
   stats: wsProcedure
     .input(byId)
-    .query(({ ctx, input }): ProjectStats => ctx.workspace.projects.getProjectStats(input.id)),
+    .query(({ ctx, input }): ProjectStats => getProjectStats(ctx.ws.db, input.id)),
 
   // the project with its tasks grouped by status as Markdown, for the clipboard
   toMarkdown: wsProcedure
     .input(byId)
-    .query(({ ctx, input }): string => ctx.workspace.projects.toMarkdown(input.id)),
+    .query(({ ctx, input }): string => projectToMarkdown(ctx.ws.db, input.id)),
 
   // the state wanted, not a toggle: a repeat changes nothing. A synced project can be favorited.
   setFavorite: wsProcedure

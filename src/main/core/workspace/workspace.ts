@@ -2,9 +2,8 @@ import { drizzle, BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import Database from 'better-sqlite3';
 import { EventService } from '../events/service';
 import { EventFetcher } from '../events/fetcher';
-import { ProjectService } from '../projects/service';
 import { indexMentions, isMentionsBuilt, rebuildMentions, removeMentionItems } from '../mentions';
-import { indexEvent, indexProject, isSearchBuilt, rebuildSearch, removeFromIndex } from '../search';
+import { indexEvent, isSearchBuilt, rebuildSearch, removeFromIndex } from '../search';
 import { TransferService } from '../transfer/service';
 import { DetachService } from '../integrations/detach';
 import { IntegrationService } from '../integrations/service';
@@ -51,10 +50,9 @@ function isNotADatabase(error: unknown): boolean {
 export class Workspace {
   private readonly closing = new AbortController();
   private closePromise: Promise<void> | null = null;
-  readonly projects: ProjectService;
   readonly events: EventService;
-  // What the areas written as functions work with (archive, calendars, favorites,
-  // mentions, notes, recents, search, tasks and time blocks so far): `listCalendars(scope.db)`,
+  // What the areas written as functions work with (archive, calendars, favorites, mentions, notes,
+  // projects, recents, search, tasks and time blocks so far): `listCalendars(scope.db)`,
   // `setCalendarVisible(scope, …)`. Their changes come on `scope.changes`.
   readonly scope: WorkspaceScope;
   // importing tasks and notes from files, and exporting them (docs/import-export.md)
@@ -97,19 +95,13 @@ export class Workspace {
       jobs: new Jobs(scopeLogger),
       logger: scopeLogger,
     };
-    this.projects = new ProjectService(this.scope);
     // imports create through each area, so search and the change events follow them
     this.transfer = new TransferService({
       ws: this.scope,
-      projects: this.projects,
     });
     // the user's own writes; SyncWriter indexes what sync writes. An archived row stays out of
     // search when it is written; restoring it brings it back. A delete drops every row it removed,
     // in its transaction.
-    this.projects.onChange((change) => {
-      if (change.type === 'deleted') removeFromIndex(this.scope.db, [change.projectId]);
-      else if (change.project.archivedAt === null) indexProject(this.scope.db, change.project);
-    });
     this.events.onChange((change) => {
       // SyncWriter indexed a fetch's events as it saved them; a note's or task's event link is in
       // neither index
@@ -122,10 +114,6 @@ export class Workspace {
     // changed (re-indexing unchanged text announces nothing), and a deleted item's rows go with
     // it. A trashed item keeps its rows, which lists leave out until it is restored. A synced
     // item mentions nothing (indexMentions), and sync's own writes aren't indexed.
-    this.projects.onChange((change) => {
-      if (change.type === 'deleted') removeMentionItems(this.scope, [change.projectId]);
-      else indexMentions(this.scope, change.project.id, change.project.description);
-    });
     this.events.onChange((change) => {
       // a fetch writes synced events, whose descriptions are Google's; a moved link changes no text
       if (change.type === 'events_fetched' || change.type === 'links_changed') return;

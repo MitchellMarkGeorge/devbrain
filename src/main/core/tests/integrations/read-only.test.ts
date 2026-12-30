@@ -23,7 +23,7 @@ import {
   updateTaskStatus,
   updateTasks,
 } from '../../tasks';
-import { ProjectService } from '../../projects/service';
+import { createProject, getProjectStats, updateProject, updateProjectStatus } from '../../projects';
 import { EventService } from '../../events/service';
 import {
   archiveProject,
@@ -59,7 +59,6 @@ const SYNCED_AT = new Date('2026-10-01T12:00:00Z');
 
 let db: BetterSQLite3Database;
 let scope: ReturnType<typeof testScope>;
-let projects: ProjectService;
 let events: EventService;
 let workspacePath: string;
 let sourceId: ExternalSourceId;
@@ -119,7 +118,6 @@ beforeEach(async () => {
   events = new EventService(db);
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-read-only-'));
   scope = testScope(db, path.join(workspacePath, 'notes'));
-  projects = new ProjectService(scope);
   const integrationId = db
     .insert(integrations)
     .values({
@@ -160,7 +158,7 @@ describe('read-only guards — guarded methods', () => {
       task: createTask(scope, { title: 'Task', dueDate: TOMORROW_DAY }),
       other: createTask(scope, { title: 'Other', dueDate: TOMORROW_DAY }),
       subtask: createSubtask(scope, parent.id, { title: 'Subtask' }),
-      project: projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY }),
+      project: createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY }),
       event: events.createEvent({ title: 'Event', startAt: TOMORROW, endAt: NEXT_WEEK }),
     };
   });
@@ -226,19 +224,19 @@ describe('read-only guards — guarded methods', () => {
       run: (f) => archiveTasks(scope, [f.other.id, f.task.id]),
     },
     {
-      method: 'ProjectService.updateProject',
+      method: 'updateProject',
       target: (f) => f.project.id,
-      run: (f) => projects.updateProject(f.project.id, { title: 'Edited' }),
+      run: (f) => updateProject(scope, f.project.id, { title: 'Edited' }),
     },
     {
-      method: 'ProjectService.updateProject (clearing a field)',
+      method: 'updateProject (clearing a field)',
       target: (f) => f.project.id,
-      run: (f) => projects.updateProject(f.project.id, { dueDate: null }),
+      run: (f) => updateProject(scope, f.project.id, { dueDate: null }),
     },
     {
-      method: 'ProjectService.updateStatus',
+      method: 'updateProjectStatus',
       target: (f) => f.project.id,
-      run: (f) => projects.updateStatus(f.project.id, ProjectStatus.ACTIVE),
+      run: (f) => updateProjectStatus(scope, f.project.id, ProjectStatus.ACTIVE),
     },
     {
       method: 'archiveProject',
@@ -377,7 +375,7 @@ describe('restoring a row its provider removed', () => {
   });
 
   it('detaches a restored project, and leaves the removed tasks sync trashed before it', () => {
-    const project = projects.createProject({ title: 'Retired in Linear' });
+    const project = createProject(scope, { title: 'Retired in Linear' });
     link(project.id, LinkState.REMOVED);
     // an issue deleted in Linear earlier: sync moved it to the trash on its own
     const task = removedTask('Its issue');
@@ -438,7 +436,7 @@ describe('read-only guards — local tasks in mirrored projects', () => {
   let mirrored: Project;
 
   beforeEach(async () => {
-    mirrored = projects.createProject({ title: 'Mirrored', dueDate: TOMORROW_DAY });
+    mirrored = createProject(scope, { title: 'Mirrored', dueDate: TOMORROW_DAY });
     link(mirrored.id);
   });
 
@@ -450,7 +448,7 @@ describe('read-only guards — local tasks in mirrored projects', () => {
     });
     expect(task.projectId).toBe(mirrored.id);
 
-    const stats = projects.getProjectStats(mirrored.id);
+    const stats = getProjectStats(db, mirrored.id);
     expect(stats.totalTasks).toBe(1);
     expect(stats.numOfNotStarted).toBe(1);
   });
@@ -461,7 +459,7 @@ describe('read-only guards — local tasks in mirrored projects', () => {
     expect(moved.projectId).toBe(mirrored.id);
 
     updateTaskStatus(scope, task.id, TaskStatus.COMPLETED);
-    const stats = projects.getProjectStats(mirrored.id);
+    const stats = getProjectStats(db, mirrored.id);
     expect(stats.numOfCompleted).toBe(1);
     expect(stats.totalTasks).toBe(1);
   });
