@@ -6,20 +6,16 @@ import { EventFetcher } from '../events/fetcher';
 import { ProjectService } from '../projects/service';
 import { indexMentions, isMentionsBuilt, rebuildMentions, removeMentionItems } from '../mentions';
 import {
-  indexCreatedTask,
   indexEvent,
   indexNoteFiles,
   indexProject,
   indexProjects,
-  indexTask,
   indexTasks,
   isSearchBuilt,
   rebuildSearch,
   removeFromIndex,
 } from '../search';
-import { TaskService } from '../tasks/service';
 import { TransferService } from '../transfer/service';
-import { FALLBACK_TASK_DEFAULTS } from '../tasks/defaults';
 import { DetachService } from '../integrations/detach';
 import { IntegrationService } from '../integrations/service';
 import { createIntegrationServices } from '../integrations/setup';
@@ -66,11 +62,10 @@ function isNotADatabase(error: unknown): boolean {
 export class Workspace {
   private readonly closing = new AbortController();
   private closePromise: Promise<void> | null = null;
-  readonly tasks: TaskService;
   readonly projects: ProjectService;
   readonly events: EventService;
   // What the areas written as functions work with (calendars, favorites, mentions, notes, recents,
-  // search and time blocks so far): `listCalendars(scope.db)`, `setCalendarVisible(scope, …)`. Their
+  // search, tasks and time blocks so far): `listCalendars(scope.db)`, `setCalendarVisible(scope, …)`. Their
   // changes come on `scope.changes`.
   readonly scope: WorkspaceScope;
   readonly archive: ArchiveService;
@@ -99,9 +94,6 @@ export class Workspace {
     readonly info: WorkspaceInfo,
     options: WorkspaceOptions,
   ) {
-    const taskDefaults = options.taskDefaults ?? (() => FALLBACK_TASK_DEFAULTS);
-    this.tasks = new TaskService(db, () => taskDefaults().subtaskInheritanceRules);
-    this.projects = new ProjectService(db, this.tasks);
     // a read of a range before what synced calendars mirror fetches it first; eventFetcher is
     // built with the integration services below, before any read can run
     this.events = new EventService(db, (from, calendarIds) =>
@@ -117,30 +109,17 @@ export class Workspace {
       jobs: new Jobs(scopeLogger),
       logger: scopeLogger,
     };
+    this.projects = new ProjectService(this.scope);
     // emptying the trash removes the deleted notes' files, which takes the scope
     this.archive = new ArchiveService(db, this.scope);
-    // imports create as the user's own writes do, so search and the change events follow them
+    // imports create through each area, so search and the change events follow them
     this.transfer = new TransferService({
-      tasks: this.tasks,
-      scope: this.scope,
+      ws: this.scope,
       projects: this.projects,
-      taskDefaults,
     });
     // the user's own writes; SyncWriter indexes what sync writes. An archived row stays out of
     // search when it is written; restoring it brings it back. A delete drops every row it removed,
     // in its transaction.
-    this.tasks.onChange((change) => {
-      if (change.type === 'deleted') removeFromIndex(this.scope.db, change.taskIds);
-      else if (change.type === 'converted') {
-        // the task went to the trash and its project took its place; nothing searched for in the
-        // moved tasks or the note changed
-        removeFromIndex(this.scope.db, [change.task.id]);
-        indexProject(this.scope.db, change.project);
-      }
-      // a new row has no entry to replace: inserting alone keeps an import linear
-      else if (change.type === 'created') indexCreatedTask(this.scope.db, change.task);
-      else if (change.task.archivedAt === null) indexTask(this.scope.db, change.task);
-    });
     this.projects.onChange((change) => {
       if (change.type === 'deleted') removeFromIndex(this.scope.db, [change.projectId]);
       else if (change.project.archivedAt === null) indexProject(this.scope.db, change.project);
@@ -159,13 +138,6 @@ export class Workspace {
     // changed (re-indexing unchanged text announces nothing), and a deleted item's rows go with
     // it. A trashed item keeps its rows, which lists leave out until it is restored. A synced
     // item mentions nothing (indexMentions), and sync's own writes aren't indexed.
-    this.tasks.onChange((change) => {
-      if (change.type === 'deleted') removeMentionItems(this.scope, change.taskIds);
-      // the task went to the trash and its project, with its description, took its place
-      else if (change.type === 'converted') {
-        indexMentions(this.scope, change.project.id, change.project.description);
-      } else indexMentions(this.scope, change.task.id, change.task.description);
-    });
     this.projects.onChange((change) => {
       if (change.type === 'deleted') removeMentionItems(this.scope, [change.projectId]);
       else indexMentions(this.scope, change.project.id, change.project.description);
@@ -207,7 +179,7 @@ export class Workspace {
     });
     const engine = new SyncEngine(db, { integrations, syncState, writer, logger });
     // a reattach writes through SyncWriter, which indexes it, and a detach changes no indexed field;
-    // edits to a detached task go through TaskService like any other
+    // edits to a detached task go through the task commands like any other
     this.detach = new DetachService(db, new TaskReconciler({ db, integrations, writer, logger }), {
       logger,
     });

@@ -25,6 +25,18 @@ import type { Workspace } from '@main/core/workspace/workspace';
 import { toDateString } from '@common/dates';
 import { meetingRange } from '@common/occurrences';
 import { listNotes, readNoteContent } from '@main/core/notes';
+import {
+  countTasks,
+  getTask,
+  listSubtasks,
+  listSubtree,
+  listTaskTree,
+  listTasks,
+  listTasksDueBetween,
+  updateTask,
+  updateTaskStatus,
+  updateTasks,
+} from '@main/core/tasks';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -201,12 +213,14 @@ async function main() {
   const reads: Array<[string, Call]> = [
     [
       'tasks.list: Tasks, by priority, 100',
-      async () => w.tasks.listTasks({}, { sortBy: 'priority', direction: 'desc' }, { limit: 100 }),
+      async () =>
+        listTasks(w.scope.db, {}, { sortBy: 'priority', direction: 'desc' }, { limit: 100 }),
     ],
     [
       'tasks.list: open, by due date, 100',
       async () =>
-        w.tasks.listTasks(
+        listTasks(
+          w.scope.db,
           { excludeClosed: true },
           { sortBy: 'dueDate', direction: 'asc' },
           { limit: 100 },
@@ -215,7 +229,8 @@ async function main() {
     [
       'tasks.list: a board column (status 2), 100',
       async () =>
-        w.tasks.listTasks(
+        listTasks(
+          w.scope.db,
           { excludeSubtasks: true, status: 2 },
           { sortBy: 'priority', direction: 'desc' },
           { limit: 100 },
@@ -224,7 +239,8 @@ async function main() {
     [
       'tasks.list: a project group, 100',
       async () =>
-        w.tasks.listTasks(
+        listTasks(
+          w.scope.db,
           { projectId: ids.project as never },
           { sortBy: 'priority', direction: 'desc' },
           { limit: 100 },
@@ -233,7 +249,8 @@ async function main() {
     [
       'tasks.list: Home, due today, 100',
       async () =>
-        w.tasks.listTasks(
+        listTasks(
+          w.scope.db,
           { dueBefore: toDateString(day(1)), excludeClosed: true },
           { sortBy: 'dueDate', direction: 'asc' },
           { limit: 100 },
@@ -242,7 +259,8 @@ async function main() {
     [
       "tasks.list: a note's tasks",
       async () =>
-        w.tasks.listTasks(
+        listTasks(
+          w.scope.db,
           { noteId: ids.note as never },
           { sortBy: 'createdAt', direction: 'asc' },
           { limit: 100 },
@@ -251,12 +269,13 @@ async function main() {
     [
       'tasks.tree: Tasks, by priority, 100 roots',
       async () =>
-        w.tasks.listTaskTree({}, { sortBy: 'priority', direction: 'desc' }, { limit: 100 }),
+        listTaskTree(w.scope.db, {}, { sortBy: 'priority', direction: 'desc' }, { limit: 100 }),
     ],
     [
       'tasks.tree: open, by due date, 100 roots',
       async () =>
-        w.tasks.listTaskTree(
+        listTaskTree(
+          w.scope.db,
           { excludeClosed: true },
           { sortBy: 'dueDate', direction: 'asc' },
           { limit: 100 },
@@ -265,7 +284,8 @@ async function main() {
     [
       'tasks.tree: a project group, 100 roots',
       async () =>
-        w.tasks.listTaskTree(
+        listTaskTree(
+          w.scope.db,
           { projectId: ids.project as never },
           { sortBy: 'priority', direction: 'desc' },
           { limit: 100 },
@@ -275,7 +295,8 @@ async function main() {
     ...(['inProgress', 'todo', 'overdue', 'completed'] as const).map((bucket): [string, Call] => [
       `tasks.tree: Focus, ${bucket}, next 7 days, 100 roots`,
       async () =>
-        w.tasks.listTaskTree(
+        listTaskTree(
+          w.scope.db,
           { focus: { ...focusPeriod(6), bucket } },
           { sortBy: 'priority', direction: 'desc' },
           { limit: 100 },
@@ -284,7 +305,8 @@ async function main() {
     [
       'tasks.tree: Focus, the whole set, next 14 days, 100 roots',
       async () =>
-        w.tasks.listTaskTree(
+        listTaskTree(
+          w.scope.db,
           { focus: focusPeriod(13) },
           { sortBy: 'dueDate', direction: 'asc' },
           { limit: 100 },
@@ -293,7 +315,8 @@ async function main() {
     [
       'tasks.list: Focus, a board column (status 2), 100',
       async () =>
-        w.tasks.listTasks(
+        listTasks(
+          w.scope.db,
           { excludeSubtasks: true, status: 2, focus: focusPeriod(6) },
           { sortBy: 'priority', direction: 'desc' },
           { limit: 100 },
@@ -302,13 +325,19 @@ async function main() {
     [
       'tasks.subtree: the parent with 1,000 subtasks',
       async () =>
-        w.tasks.listSubtree(ids.bigParent as never, {}, { sortBy: 'priority', direction: 'desc' }),
+        listSubtree(
+          w.scope.db,
+          ids.bigParent as never,
+          {},
+          { sortBy: 'priority', direction: 'desc' },
+        ),
     ],
     // what a task page loads for its pickers before one opens (usePickerCandidates)
     [
       "tasks.list: a task's Make subtask of (open local roots, last changed, 100)",
       async () =>
-        w.tasks.listTasks(
+        listTasks(
+          w.scope.db,
           { excludeSubtasks: true, excludeClosed: true, origin: 'local' },
           { sortBy: 'updatedAt', direction: 'desc' },
           { limit: 100 },
@@ -322,20 +351,26 @@ async function main() {
     // the calendar's tasks: every task due in the range, unpaged
     [
       'tasks.listDueBetween: a week',
-      async () => w.tasks.listDueBetween(toDateString(day(-7)), toDateString(day(0))),
+      async () => listTasksDueBetween(w.scope.db, toDateString(day(-7)), toDateString(day(0))),
     ],
     [
       'tasks.listDueBetween: a month grid (6 weeks)',
-      async () => w.tasks.listDueBetween(toDateString(day(-21)), toDateString(day(21))),
+      async () => listTasksDueBetween(w.scope.db, toDateString(day(-21)), toDateString(day(21))),
     ],
     // the sidebar's and Home's figures
     [
       'tasks.count: due today, open',
-      async () => w.tasks.countTasks({ dueBefore: toDateString(day(1)), excludeClosed: true }),
+      async () => countTasks(w.scope.db, { dueBefore: toDateString(day(1)), excludeClosed: true }),
     ],
-    ['tasks.count: Focus, next 7 days', async () => w.tasks.countTasks({ focus: focusPeriod(6) })],
-    ['tasks.get', async () => w.tasks.getById(ids.tasks[0] as never, { includeArchived: true })],
-    ['tasks.subtasks', async () => w.tasks.listSubtasks(ids.tasks[0] as never, { limit: 100 })],
+    [
+      'tasks.count: Focus, next 7 days',
+      async () => countTasks(w.scope.db, { focus: focusPeriod(6) }),
+    ],
+    [
+      'tasks.get',
+      async () => getTask(w.scope.db, ids.tasks[0] as never, { includeArchived: true }),
+    ],
+    ['tasks.subtasks', async () => listSubtasks(w.scope.db, ids.tasks[0] as never, { limit: 100 })],
     [
       'projects.list: 200, open (sidebar menus, group view)',
       async () => w.projects.listProjects({ excludeCompleted: true }, undefined, { limit: 200 }),
@@ -451,7 +486,7 @@ async function main() {
   for (const size of BULK_SIZES) {
     const chosen = ids.tasks.slice(0, size);
     const bulk = await time(Math.min(RUNS, 9), async () => {
-      w.tasks.updateTasks(chosen as never, { status: 2 });
+      updateTasks(w.scope, chosen as never, { status: 2 });
     });
     report(`tasks.updateMany: status of ${chosen.length} tasks`, bulk);
   }
@@ -460,13 +495,13 @@ async function main() {
     title: string;
   };
   const rename = await time(RUNS, async () => {
-    w.tasks.updateTask(ids.tasks[0] as never, { title: `${titled.title} (renamed)` });
-    w.tasks.updateTask(ids.tasks[0] as never, { title: titled.title });
+    updateTask(w.scope, ids.tasks[0] as never, { title: `${titled.title} (renamed)` });
+    updateTask(w.scope, ids.tasks[0] as never, { title: titled.title });
   });
   report('tasks.update: a title (x2)', rename);
   const single = await time(RUNS, async () => {
-    w.tasks.updateStatus(ids.tasks[0] as never, 3);
-    w.tasks.updateStatus(ids.tasks[0] as never, 2);
+    updateTaskStatus(w.scope, ids.tasks[0] as never, 3);
+    updateTaskStatus(w.scope, ids.tasks[0] as never, 2);
   });
   report('tasks.updateStatus (x2)', single);
   // what a restore starts in the background (indexing its notes from their files), to wait for

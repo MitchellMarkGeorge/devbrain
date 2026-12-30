@@ -30,7 +30,7 @@ import {
   withExternalRef,
   withExternalRefs,
 } from '../integrations/refs';
-import { subtreeOf, subtreeOfAll } from '../tasks/subtree';
+import { subtreeOf, subtreeOfAll } from '../tasks';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { removeDeletedNoteFiles, type NoteFileRemoval } from '../notes';
 import type { ArchiveFilterOptions } from './types';
@@ -359,7 +359,7 @@ export class ArchiveService {
    * What goes and what stays follows the one-item deletes (docs/deleting.md): foreign keys take a
    * task's subtasks and links along, and clear the project or link of the tasks and notes left.
    * An archived task with an active or synced task anywhere below it is kept (`keptTaskIds`), as
-   * TaskService.deleteTask refuses it, a guard: sync makes a removed task's sub-issues that stay
+   * deleteTask (core/tasks) refuses it, a guard: sync makes a removed task's sub-issues that stay
    * top-level (SyncWriter's removeTasks), so it leaves none live under it. A synced project is
    * never archived; one would be kept too.
    *

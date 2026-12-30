@@ -4,12 +4,12 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { generateId } from '@common/ids';
-import { createNote, getNote, listNotes, updateNote } from '../../notes';
 import { ArchiveService } from '../../archive/service';
-import { TaskService } from '../../tasks/service';
+import { createTask } from '../../tasks';
 import { EventService } from '../../events/service';
 import { AlreadyHasNoteError, InvalidInputError, NotFoundError } from '../../shared/errors';
 import { createDb, testScope } from '../utils';
+import { createNote, getNote, listNotes, updateNote } from '../../notes';
 
 // A note linked to one instance of an event (an EventRef: the event and the instance's original
 // start), stored in normal form; see docs/calendar/occurrence-links.md.
@@ -88,7 +88,9 @@ describe('notes — meeting links', () => {
 
     const third = await createNote(scope, { title: 'Linked later' });
     const changed: string[] = [];
-    scope.changes.add((change) => changed.push('note' in change ? change.note.id : ''));
+    scope.changes.add((change) =>
+      changed.push('note' in change && change.note ? change.note.id : ''),
+    );
     expect(updateNote(scope, third.id, link)).toMatchObject(link);
     expect(changed).toEqual([second.id, third.id]);
 
@@ -137,7 +139,7 @@ describe('notes — meeting links', () => {
 
   it('refuses to link a note to an event or a task that has another, but not its own again', async () => {
     const event = events.createEvent({ title: 'Demo', startAt: START, endAt: START });
-    const task = new TaskService(db).createTask({ title: 'Task' });
+    const task = createTask(testScope(db), { title: 'Task' });
     const eventNote = await createNote(scope, { linkedEventId: event.id });
     await createNote(scope, { linkedTaskId: task.id });
     const other = await createNote(scope, { title: 'Other' });

@@ -33,6 +33,7 @@ import { fromDateString, toDateString } from '../../shared/dates';
 import { WORKSPACE_OPTIONS, createDb } from '../utils';
 import { parseDateString } from '@common/dates';
 import { listMentions } from '../../mentions';
+import { createTask, getTask, listTasks } from '../../tasks';
 import { createNote, getNote, listNotes } from '../../notes';
 
 // An all-day occurrence is identified by its day, a DateString (OriginalStart,
@@ -176,7 +177,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
       ),
     ).toThrow(InvalidInputError);
     expect(() =>
-      workspace.tasks.createTask({
+      createTask(workspace.scope, {
         title: 'X',
         linkedEventId: series.id,
         linkedEventOriginalStart: fromDateString(parseDateString('2026-06-04')),
@@ -226,14 +227,14 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
       linkedEventOriginalStart: parseDateString('2026-06-02'),
     });
     // linked from the override's sheet, by the row
-    const task = workspace.tasks.createTask({ title: 'Follow up', linkedEventId: renamed.id });
+    const task = createTask(workspace.scope, { title: 'Follow up', linkedEventId: renamed.id });
     expect(task.linkedEventOriginalStart).toBe('2026-06-05');
 
     inZone(read);
     const noteLink = getNote(workspace.scope.db, note.id).link;
     expect(noteLink).toMatchObject({ id: series.id, originalStart: parseDateString('2026-06-02') });
     expect(noteLink?.type === 'event' && toDateString(noteLink.startAt)).toBe('2026-06-02');
-    const taskLink = workspace.tasks.getById(task.id).link;
+    const taskLink = getTask(workspace.scope.db, task.id).link;
     expect(taskLink).toMatchObject({ id: renamed.id, title: 'Renamed' });
     expect(taskLink?.type === 'event' && toDateString(taskLink.startAt)).toBe('2026-06-05');
 
@@ -255,13 +256,14 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
       }).items.map((item) => item.id),
     ).toEqual([note.id]);
     expect(
-      workspace.tasks
-        .listTasks({ eventId: series.id, eventOriginalStart: parseDateString('2026-06-05') })
-        .items.map((item) => item.id),
+      listTasks(workspace.scope.db, {
+        eventId: series.id,
+        eventOriginalStart: parseDateString('2026-06-05'),
+      }).items.map((item) => item.id),
     ).toEqual([task.id]);
     // an instant identifies none of them
     expect(
-      workspace.tasks.listTasks({
+      listTasks(workspace.scope.db, {
         eventId: series.id,
         eventOriginalStart: fromDateString(parseDateString('2026-06-05')),
       }).items,
@@ -274,7 +276,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
       linkedEventId: series.id,
       linkedEventOriginalStart: parseDateString('2026-06-02'),
     });
-    const task = workspace.tasks.createTask({
+    const task = createTask(workspace.scope, {
       title: 'On the 6th',
       linkedEventId: series.id,
       linkedEventOriginalStart: parseDateString('2026-06-06'),
@@ -294,7 +296,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
       linkedEventId: series.id,
       linkedEventOriginalStart: parseDateString('2026-06-02'),
     });
-    expect(workspace.tasks.getById(task.id)).toMatchObject({
+    expect(getTask(workspace.scope.db, task.id)).toMatchObject({
       linkedEventId: later.id,
       linkedEventOriginalStart: parseDateString('2026-06-06'),
     });
@@ -318,7 +320,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
 
   it('moves an occurrence a day with "This and following", its later days with it', async () => {
     const { series } = standupDays();
-    const task = workspace.tasks.createTask({
+    const task = createTask(workspace.scope, {
       title: 'On the 7th',
       linkedEventId: series.id,
       linkedEventOriginalStart: parseDateString('2026-06-07'),
@@ -333,7 +335,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
         endDate: parseDateString('2026-06-08'),
       },
     );
-    expect(workspace.tasks.getById(task.id)).toMatchObject({
+    expect(getTask(workspace.scope.db, task.id)).toMatchObject({
       linkedEventId: later.id,
       linkedEventOriginalStart: parseDateString('2026-06-08'),
     });

@@ -10,6 +10,7 @@ import type { ChangeListeners } from './shared/changes';
 import type { Db } from './shared/db';
 import type { Jobs } from './shared/jobs';
 import type { Logger } from './shared/logger';
+import type { TaskChange } from './tasks/types';
 import type { TimeBlockChange } from './time-blocks/types';
 
 /**
@@ -43,6 +44,7 @@ export type Change =
   | ({ area: 'mention' } & MentionChange)
   | ({ area: 'note' } & NoteChange)
   | ({ area: 'recent' } & RecentChange)
+  | ({ area: 'task' } & TaskChange)
   | ({ area: 'timeBlock' } & TimeBlockChange);
 
 /**

@@ -8,7 +8,9 @@ import { externalLinks, externalSources, integrations } from '@main/db/schema/in
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { createDb, testScope } from '../utils';
 import { ProjectService } from '../../projects/service';
-import { TaskChange, TaskService } from '../../tasks/service';
+import type { Change } from '../../scope';
+import type { Db } from '../../shared/db';
+import { createSubtask, createTask, createTaskTrees, listTasks } from '../../tasks';
 import {
   AuthType,
   LinkState,
@@ -19,17 +21,16 @@ import {
   TaskStatus,
 } from '@common/types';
 import { ImportFileError, InvalidInputError } from '../../shared/errors';
-import type { TaskDefaults } from '../../tasks/defaults';
+import { getSetting, setSetting } from '../../settings';
+import type { AppSettings } from '@common/types';
 import { MAX_TASK_FILE_BYTES, MAX_TASK_DEPTH } from '../../transfer/limits';
 import { TransferService } from '../../transfer/service';
 import { collectPages } from '../../shared/pagination';
 import { toDateString } from '@common/dates';
 
 // every active task, oldest first, as the export reads them
-function allTasks(service: TaskService) {
-  return collectPages((page) =>
-    service.listTasks({}, { sortBy: 'createdAt', direction: 'asc' }, page),
-  );
+function allTasks(db: Db) {
+  return collectPages((page) => listTasks(db, {}, { sortBy: 'createdAt', direction: 'asc' }, page));
 }
 
 // Importing and exporting tasks through TransferService, over real services and a database.
@@ -40,37 +41,36 @@ const day = (month: number, date: number) => toDateString(new Date(2026, month -
 
 let db: BetterSQLite3Database;
 let dir: string;
-let tasks: TaskService;
+let scope: ReturnType<typeof testScope>;
 let projects: ProjectService;
-let defaults: TaskDefaults;
 let transfer: TransferService;
 
-function serviceOver(database: BetterSQLite3Database): {
-  tasks: TaskService;
+function transferOver(scope: ReturnType<typeof testScope>): {
   projects: ProjectService;
   transfer: TransferService;
 } {
-  const t = new TaskService(database);
-  const p = new ProjectService(database, new TaskService(database));
-  const service = new TransferService({
-    tasks: t,
-    scope: testScope(database, path.join(dir, 'notes')),
-    projects: p,
-    taskDefaults: () => defaults,
+  const projects = new ProjectService(scope);
+  const transfer = new TransferService({
+    ws: scope,
+    projects,
     now: () => NOW,
   });
-  return { tasks: t, projects: p, transfer: service };
+  return { projects, transfer };
+}
+
+// changes what the task settings say, leaving the rest at their defaults
+function setTaskSettings(values: Partial<AppSettings['tasks']>) {
+  setSetting(scope.app, 'settings.tasks', {
+    ...getSetting(scope.app, 'settings.tasks'),
+    ...values,
+  });
 }
 
 beforeEach(async () => {
   dir = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-transfer-tasks-'));
   db = createDb();
-  defaults = {
-    defaultDueDate: 'today',
-    defaultPriority: TaskPriority.LOW,
-    subtaskInheritanceRules: { project: true, link: true, dueDate: true },
-  };
-  ({ tasks, projects, transfer } = serviceOver(db));
+  scope = testScope(db);
+  ({ projects, transfer } = transferOver(scope));
 });
 
 afterEach(async () => {
@@ -98,7 +98,7 @@ function shape(all: Task[], projectTitle: (task: Task) => string | null = () => 
 
 function seed() {
   const website = projects.createProject({ title: 'Website', dueDate: day(12, 1) });
-  const launch = tasks.createTask({
+  const launch = createTask(scope, {
     title: 'Launch, "v2"',
     description: 'Line one\nLine two, with a comma',
     status: TaskStatus.IN_PROGRESS,
@@ -108,9 +108,9 @@ function seed() {
     projectId: website.id,
     pullRequestUrl: 'https://github.com/acme/site/pull/12',
   });
-  const copy = tasks.createSubtask(launch.id, { title: '=Write copy', dueDate: day(11, 3) });
-  tasks.createSubtask(copy.id, { title: 'Proofread', status: TaskStatus.COMPLETED });
-  tasks.createTask({ title: 'Canceled idea', status: TaskStatus.CANCELLED, dueDate: day(11, 9) });
+  const copy = createSubtask(scope, launch.id, { title: '=Write copy', dueDate: day(11, 3) });
+  createSubtask(scope, copy.id, { title: 'Proofread', status: TaskStatus.COMPLETED });
+  createTask(scope, { title: 'Canceled idea', status: TaskStatus.CANCELLED, dueDate: day(11, 9) });
   return { website, launch };
 }
 
@@ -120,15 +120,16 @@ describe.each(['csv', 'json'] as const)('a %s export', (format) => {
     const { content, count } = transfer.exportTasks(format);
     expect(count).toBe(4);
 
-    const other = serviceOver(createDb());
+    const otherDb = createDb();
+    const other = transferOver(testScope(otherDb));
     other.projects.createProject({ title: 'website', dueDate: day(12, 1) });
     const summary = other.transfer.importTasks(content, format);
 
     expect(summary).toEqual({ created: 4, skipped: [], errors: [], warnings: [] });
     const titleOf = (all: Task[], ps: ProjectService) => (task: Task) =>
       task.projectId ? ps.getById(task.projectId).title.toLowerCase() : null;
-    expect(shape(allTasks(other.tasks), titleOf(allTasks(other.tasks), other.projects))).toEqual(
-      shape(allTasks(tasks), titleOf(allTasks(tasks), projects)),
+    expect(shape(allTasks(otherDb), titleOf(allTasks(otherDb), other.projects))).toEqual(
+      shape(allTasks(db), titleOf(allTasks(db), projects)),
     );
   });
 
@@ -157,16 +158,16 @@ describe.each(['csv', 'json'] as const)('a %s export', (format) => {
 
 describe('the export', () => {
   it('holds only tasks made in DevBrain: never archived, synced or detached ones', () => {
-    const archived = tasks.createTask({ title: 'Archived', dueDate: day(11, 1) });
+    const archived = createTask(scope, { title: 'Archived', dueDate: day(11, 1) });
     db.update(tasksTable).set({ archivedAt: NOW }).run();
-    const synced = tasks.createTask({ title: 'From Linear', dueDate: day(11, 2) });
+    const synced = createTask(scope, { title: 'From Linear', dueDate: day(11, 2) });
     linkToLinear(synced.id, 'ENG-124');
-    const detached = tasks.createTask({ title: 'Detached from Linear', dueDate: day(11, 2) });
+    const detached = createTask(scope, { title: 'Detached from Linear', dueDate: day(11, 2) });
     linkToLinear(detached.id, 'ENG-125', LinkState.DETACHED);
     // a task of the user's own stays theirs inside a project synced from Linear
     const linearProject = projects.createProject({ title: 'Roadmap', dueDate: day(12, 1) });
     linkToLinear(linearProject.id, 'PRJ-1');
-    const mine = tasks.createTask({
+    const mine = createTask(scope, {
       title: 'Mine',
       dueDate: day(11, 3),
       projectId: linearProject.id,
@@ -189,9 +190,9 @@ describe('the export', () => {
   });
 
   it("writes a local subtask of a task that isn't exported as a top-level task", () => {
-    const detached = tasks.createTask({ title: 'Detached parent', dueDate: day(11, 2) });
+    const detached = createTask(scope, { title: 'Detached parent', dueDate: day(11, 2) });
     linkToLinear(detached.id, 'ENG-126', LinkState.DETACHED);
-    const sub = tasks.createSubtask(detached.id, { title: 'My subtask' });
+    const sub = createSubtask(scope, detached.id, { title: 'My subtask' });
 
     const exported = JSON.parse(transfer.exportTasks('json').content);
     expect(exported.tasks).toEqual([expect.objectContaining({ id: sub.id, subtasks: [] })]);
@@ -203,20 +204,12 @@ describe('importing rows', () => {
   it('fills a missing due date from the default due date setting, and a subtask from its parent', () => {
     const csv = 'id,parent_id,title,due_date\na,,Today,\nb,a,Sub,\nc,,Dated,2026-12-24\n';
     transfer.importTasks(csv, 'csv');
-    defaults = {
-      defaultDueDate: 'tomorrow',
-      defaultPriority: TaskPriority.HIGH,
-      subtaskInheritanceRules: { project: true, link: true, dueDate: true },
-    };
+    setTaskSettings({ defaultDueDate: 'tomorrow', defaultPriority: TaskPriority.HIGH });
     transfer.importTasks('title\nTomorrow\n', 'csv');
-    defaults = {
-      defaultDueDate: 'nextWeek',
-      defaultPriority: TaskPriority.MEDIUM,
-      subtaskInheritanceRules: { project: true, link: true, dueDate: true },
-    };
+    setTaskSettings({ defaultDueDate: 'nextWeek', defaultPriority: TaskPriority.MEDIUM });
     transfer.importTasks('[{"title": "Next week"}]', 'json');
 
-    const byTitle = new Map(allTasks(tasks).map((task) => [task.title, task]));
+    const byTitle = new Map(allTasks(db).map((task) => [task.title, task]));
     expect(byTitle.get('Today')).toMatchObject({
       dueDate: day(10, 31),
       priority: TaskPriority.LOW,
@@ -235,29 +228,21 @@ describe('importing rows', () => {
   });
 
   it('leaves a missing due date empty when the setting is "none", a subtask too', () => {
-    defaults = {
-      defaultDueDate: 'none',
-      defaultPriority: TaskPriority.LOW,
-      subtaskInheritanceRules: { project: true, link: true, dueDate: true },
-    };
+    setTaskSettings({ defaultDueDate: 'none', defaultPriority: TaskPriority.LOW });
     const csv = 'id,parent_id,title,due_date\na,,Undated,\nb,a,Sub,\nc,,Dated,2026-12-24\n';
     transfer.importTasks(csv, 'csv');
 
-    const byTitle = new Map(allTasks(tasks).map((task) => [task.title, task]));
+    const byTitle = new Map(allTasks(db).map((task) => [task.title, task]));
     expect(byTitle.get('Undated')!.dueDate).toBeNull();
     expect(byTitle.get('Sub')!.dueDate).toBeNull();
     expect(byTitle.get('Dated')).toMatchObject({ dueDate: day(12, 24) });
   });
 
   it('imports "none" (a synced task exported with no priority) with the default priority', () => {
-    defaults = {
-      defaultDueDate: 'today',
-      defaultPriority: TaskPriority.MEDIUM,
-      subtaskInheritanceRules: { project: true, link: true, dueDate: true },
-    };
+    setTaskSettings({ defaultDueDate: 'today', defaultPriority: TaskPriority.MEDIUM });
     transfer.importTasks('title,priority\nFrom Linear,none\nWorded,No priority\n', 'csv');
 
-    const byTitle = new Map(allTasks(tasks).map((task) => [task.title, task]));
+    const byTitle = new Map(allTasks(db).map((task) => [task.title, task]));
     expect(byTitle.get('From Linear')!.priority).toBe(TaskPriority.MEDIUM);
     expect(byTitle.get('Worded')!.priority).toBe(TaskPriority.MEDIUM);
   });
@@ -289,11 +274,11 @@ describe('importing rows', () => {
       { row: 6, title: 'Child of bad', message: expect.stringContaining('(row 5)') },
     ]);
     // the blank row 3 is no row at all, and a title of spaces is none
-    expect(allTasks(tasks).map(({ title, status }) => [title, status])).toEqual([
+    expect(allTasks(db).map(({ title, status }) => [title, status])).toEqual([
       ['Good', TaskStatus.IN_PROGRESS],
       ['Done', TaskStatus.COMPLETED],
     ]);
-    expect(allTasks(tasks)[1].completedAt).not.toBeNull();
+    expect(allTasks(db)[1].completedAt).not.toBeNull();
   });
 
   it('matches projects by title, ignoring case, and warns when none or several match', () => {
@@ -336,7 +321,7 @@ describe('importing rows', () => {
         message: '2 projects are named "Twice"; imported without a project',
       },
     ]);
-    const byTitle = new Map(allTasks(tasks).map((task) => [task.title, task]));
+    const byTitle = new Map(allTasks(db).map((task) => [task.title, task]));
     expect(byTitle.get('In site')!.projectId).toBe(site.id);
     // a subtask without a project takes its parent's; one naming a project has its own, or none
     // when no project has that name
@@ -362,7 +347,7 @@ describe('importing rows', () => {
       // a number where a status goes is read as text, and "42" is no status
       { row: 8, title: 'Third', message: expect.stringContaining('Unknown status "42"') },
     ]);
-    const all = allTasks(tasks);
+    const all = allTasks(db);
     const id = (title: string) => all.find((task) => task.title === title)!.id;
     expect(all.find((task) => task.title === 'A1')!.parentTaskId).toBe(id('A'));
     expect(all.find((task) => task.title === 'A')!.parentTaskId).toBe(id('Root'));
@@ -400,9 +385,9 @@ describe('importing rows', () => {
   });
 
   it('creates every row in one transaction, sending created as its last step', () => {
-    const seen: TaskChange[] = [];
+    const seen: Change[] = [];
     let rowsWhenSent = -1;
-    tasks.onChange((change) => {
+    scope.changes.add((change) => {
       seen.push(change);
       if (rowsWhenSent < 0) rowsWhenSent = db.select().from(tasksTable).all().length;
     });
@@ -417,7 +402,7 @@ describe('importing rows', () => {
 
   it('createTaskTrees creates nothing when one tree is refused', () => {
     expect(() =>
-      tasks.createTaskTrees([
+      createTaskTrees(scope, [
         { title: 'Fine', dueDate: day(10, 31), subtasks: [{ title: 'Fine too' }] },
         {
           title: 'Both links',
@@ -427,7 +412,7 @@ describe('importing rows', () => {
         },
       ]),
     ).toThrow(InvalidInputError);
-    expect(allTasks(tasks)).toEqual([]);
+    expect(allTasks(db)).toEqual([]);
   });
 });
 
@@ -450,7 +435,7 @@ describe('import files', () => {
     const error = await transfer.importTasksFromFile(big).catch((e) => e);
     expect(error).toBeInstanceOf(ImportFileError);
     expect(error).toMatchObject({ reason: 'too_large', fileName: 'big.csv' });
-    expect(allTasks(tasks)).toEqual([]);
+    expect(allTasks(db)).toEqual([]);
   });
 
   it('that do not parse fail as a whole', () => {

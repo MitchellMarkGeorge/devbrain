@@ -9,7 +9,7 @@ import type { FavoriteChange } from '@main/core/favorites';
 import type { TaskLinkChange } from '@main/core/integrations/detach';
 import type { IntegrationChange } from '@main/core/integrations/service';
 import type { ProjectChange } from '@main/core/projects/service';
-import type { TaskChange } from '@main/core/tasks/service';
+import type { TaskChange } from '@main/core/tasks';
 import type { SyncProgress } from '@main/core/sync/types';
 
 // Sends an event to the app's windows, skipping `skipWindow` when given: the window a mutation came
@@ -175,7 +175,6 @@ export class ChangeTracker {
   private listenToWorkspace(workspace: Workspace): () => void {
     const { sync } = workspace;
     const unsubscribes = [
-      workspace.tasks.onChange((change) => this.recordChange(...entitiesOfTaskChange(change))),
       workspace.projects.onChange((change) =>
         this.recordChange(...entitiesOfProjectChange(change)),
       ),
@@ -254,6 +253,8 @@ export function entitiesOfChange(change: Change): ChangedEntity[] {
     }
     case 'recent':
       return ['recent'];
+    case 'task':
+      return entitiesOfTaskChange(change);
     case 'timeBlock':
       return ['timeBlock'];
   }
@@ -262,7 +263,7 @@ export function entitiesOfChange(change: Change): ChangedEntity[] {
 // A delete also changes the rows that pointed at what it removed: a deleted task's notes lose their
 // link, a deleted project's tasks and notes their project, a deleted note's tasks their link (or
 // their task note).
-export function entitiesOfTaskChange(change: TaskChange): ChangedEntity[] {
+function entitiesOfTaskChange(change: TaskChange): ChangedEntity[] {
   // a conversion made a project and may have moved the task's note to it
   if (change.type === 'converted')
     return change.note ? ['task', 'project', 'note'] : ['task', 'project'];

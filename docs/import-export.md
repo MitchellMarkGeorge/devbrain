@@ -160,7 +160,7 @@ completed is completed as of the import.
 **Bad rows are skipped, the rest imported.** A file from another tool often has a few rows DevBrain
 can't read; failing the whole file for them would make the user fix every row before importing
 any. Every row is checked before anything is written, then all the good rows are created in one
-transaction (`TaskService.createTaskTrees`), so an import adds everything it reports or nothing.
+transaction (`createTaskTrees`, `core/tasks`), so an import adds everything it reports or nothing.
 The summary lists every row left out, by row number and with the reason, so the user can fix those
 rows and import them on their own. Because a row with the `id` of an existing task is skipped,
 importing the corrected export again only adds what was missing.
@@ -273,9 +273,9 @@ Imported files are untrusted input, like synced content
 
 ## Change events, search and recents
 
-Imports go through `TaskService.createTaskTrees` and the notes' `createNotes`, which send a
-`created` change for each task or note, inside the transaction. Search indexes them in the same
-transaction, the IPC layer reports `changed: ['task']` or `['note']`, and the renderer
+Imports go through `createTaskTrees` (`core/tasks`) and `createNotes` (`core/notes`), which index
+each task or note for search and mentions in their own transaction. Both send a `created` change
+for each, so the IPC layer reports `changed: ['task']` or `['note']`, and the renderer
 refetches, exactly as for items created by hand. Imported items are not marked as viewed, so they
 don't appear in Recents until opened, like any new item.
 
@@ -289,7 +289,7 @@ the app runs meanwhile, so the cost is kept small and in proportion to the rows:
   streaming parser that yields between chunks.
 - **Rows go in a few hundred per statement.** `createTaskTrees` builds every row first, with its id,
   so a subtask can name its parent before anything is written, then inserts them 500 at a time.
-- **Search only inserts.** A created task or note has no entry yet, so the workspace indexes it with
+- **Search only inserts.** A created task or note has no entry yet, so it is indexed with
   `indexCreatedTask` / `indexCreatedNote`, which insert without deleting first. Replacing an entry
   deletes by `entity_id`, which the FTS5 table can't index, so that delete reads the whole index;
   done per row, it made an import's cost grow with the square of its rows.

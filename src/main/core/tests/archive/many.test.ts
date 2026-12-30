@@ -10,11 +10,11 @@ import { eq } from 'drizzle-orm';
 import { tasks as tasksSchema } from '@main/db/schema/tasks';
 import { createDb, testScope } from '../utils';
 import { ArchiveService, type ArchiveChange } from '../../archive/service';
-import { createNote, getNote } from '../../notes';
 import { ProjectService } from '../../projects/service';
-import { TaskService } from '../../tasks/service';
+import { createSubtask, createTask, getTask } from '../../tasks';
 import { NotArchivedError, NotFoundError } from '../../shared/errors';
 import { toDateString } from '@common/dates';
+import { createNote, getNote } from '../../notes';
 
 // Restoring and deleting rows chosen in Trash together (archive.restoreMany, archive.deleteMany):
 // all or nothing, one change, and a row another one's cascade already handled counted once.
@@ -23,9 +23,8 @@ const TOMORROW = toDateString(new Date(Date.now() + 24 * 60 * 60 * 1000));
 
 let db: BetterSQLite3Database;
 let archive: ArchiveService;
-let tasks: TaskService;
-let projects: ProjectService;
 let scope: ReturnType<typeof testScope>;
+let projects: ProjectService;
 let workspacePath: string;
 let changes: (ArchiveChange & { inTransaction: boolean })[];
 
@@ -33,9 +32,8 @@ beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-trash-many-'));
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
-  tasks = new TaskService(db);
-  projects = new ProjectService(db, new TaskService(db));
   scope = testScope(db, path.join(workspacePath, 'notes'));
+  projects = new ProjectService(scope);
   archive = new ArchiveService(db, scope);
   changes = [];
   const client = (db as typeof db & { $client: Database.Database }).$client;
@@ -60,7 +58,7 @@ const sorted = <T extends string>(ids: T[]) => [...ids].sort();
 // and a trashed note on its own
 async function trashSome() {
   const project = projects.createProject({ title: 'Gateway' });
-  const projectTask = tasks.createTask({
+  const projectTask = createTask(scope, {
     title: 'In it',
     dueDate: TOMORROW,
     projectId: project.id,
@@ -69,8 +67,8 @@ async function trashSome() {
     title: 'Its note',
     linkedTaskId: projectTask.id,
   });
-  const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
-  const child = tasks.createSubtask(parent.id, { title: 'Child', dueDate: TOMORROW });
+  const parent = createTask(scope, { title: 'Parent', dueDate: TOMORROW });
+  const child = createSubtask(scope, parent.id, { title: 'Child', dueDate: TOMORROW });
   const childNote = await createNote(scope, { title: 'On child', linkedTaskId: child.id });
   const loose = await createNote(scope, { title: 'Loose' });
   archive.archiveProject(project.id);
@@ -105,7 +103,7 @@ describe('ArchiveService.restoreMany', () => {
     );
 
     expect(result.taskIds).toEqual([t.projectTask.id]);
-    expect(tasks.getById(t.projectTask.id).archivedAt).toBeNull();
+    expect(getTask(db, t.projectTask.id).archivedAt).toBeNull();
     // the rest stays in the trash
     expect(sorted(trashedIds())).toEqual(
       sorted([t.parent.id, t.child.id, t.childNote.id, t.loose.id]),
@@ -114,18 +112,18 @@ describe('ArchiveService.restoreMany', () => {
 
   it('brings back only what went to the trash with each chosen project', async () => {
     const project = projects.createProject({ title: 'Gateway' });
-    const earlier = tasks.createTask({
+    const earlier = createTask(scope, {
       title: 'Trashed first',
       dueDate: TOMORROW,
       projectId: project.id,
     });
-    const withIt = tasks.createTask({
+    const withIt = createTask(scope, {
       title: 'Went with it',
       dueDate: TOMORROW,
       projectId: project.id,
     });
     const other = projects.createProject({ title: 'Billing' });
-    const otherTask = tasks.createTask({
+    const otherTask = createTask(scope, {
       title: 'Billing task',
       dueDate: TOMORROW,
       projectId: other.id,
@@ -146,9 +144,9 @@ describe('ArchiveService.restoreMany', () => {
   });
 
   it('restores a chosen subtask trashed before its chosen parent, and each with what went with it', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
-    const earlier = tasks.createSubtask(parent.id, { title: 'Trashed first', dueDate: TOMORROW });
-    const other = tasks.createSubtask(parent.id, {
+    const parent = createTask(scope, { title: 'Parent', dueDate: TOMORROW });
+    const earlier = createSubtask(scope, parent.id, { title: 'Trashed first', dueDate: TOMORROW });
+    const other = createSubtask(scope, parent.id, {
       title: 'Also trashed first',
       dueDate: TOMORROW,
     });
@@ -172,7 +170,7 @@ describe('ArchiveService.restoreMany', () => {
 
   it('restores nothing when one row is missing or not in the trash', async () => {
     const t = await trashSome();
-    const live = tasks.createTask({ title: 'Live', dueDate: TOMORROW });
+    const live = createTask(scope, { title: 'Live', dueDate: TOMORROW });
     const before = sorted(trashedIds());
 
     expect(() =>
@@ -208,7 +206,7 @@ describe('ArchiveService.deleteMany', () => {
       filesNotRemoved: [],
     });
     expect(result.taskIds).toHaveLength(2);
-    expect(() => tasks.getById(t.child.id, { includeArchived: true })).toThrow(NotFoundError);
+    expect(() => getTask(db, t.child.id, { includeArchived: true })).toThrow(NotFoundError);
     await expect(
       fs.access(path.join(workspacePath, 'notes', `${t.loose.id}.md`)),
     ).rejects.toThrow();
@@ -228,7 +226,7 @@ describe('ArchiveService.deleteMany', () => {
     const result = await archive.deleteMany(select({ projectIds: [t.project.id] }));
 
     expect(result.projectIds).toEqual([t.project.id]);
-    expect(tasks.getById(t.projectTask.id, { includeArchived: true }).projectId).toBeNull();
+    expect(getTask(db, t.projectTask.id, { includeArchived: true }).projectId).toBeNull();
     expect(changes).toEqual([
       expect.objectContaining({
         type: 'emptied',
@@ -239,8 +237,8 @@ describe('ArchiveService.deleteMany', () => {
   });
 
   it('keeps a task with a live subtask, as emptyTrash does', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
-    const child = tasks.createSubtask(parent.id, { title: 'Child', dueDate: TOMORROW });
+    const parent = createTask(scope, { title: 'Parent', dueDate: TOMORROW });
+    const child = createSubtask(scope, parent.id, { title: 'Child', dueDate: TOMORROW });
     archive.archiveTask(parent.id);
     changes.length = 0;
     // as sync can leave it: the parent archived, its subtask live
@@ -283,9 +281,9 @@ describe('ArchiveService.deleteMany', () => {
 
 describe('ArchiveService.previewArchive', () => {
   it('lists the subtasks and notes a task takes along, and leaves out the rows chosen', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
-    const b = tasks.createSubtask(parent.id, { title: 'B child', dueDate: TOMORROW });
-    const a = tasks.createSubtask(parent.id, { title: 'A child', dueDate: TOMORROW });
+    const parent = createTask(scope, { title: 'Parent', dueDate: TOMORROW });
+    const b = createSubtask(scope, parent.id, { title: 'B child', dueDate: TOMORROW });
+    const a = createSubtask(scope, parent.id, { title: 'A child', dueDate: TOMORROW });
     const parentNote = await createNote(scope, { title: 'On parent', linkedTaskId: parent.id });
     const childNote = await createNote(scope, { title: 'On child', linkedTaskId: a.id });
     await createNote(scope, { title: 'Unrelated' });
@@ -300,14 +298,14 @@ describe('ArchiveService.previewArchive', () => {
   });
 
   it('lists what the archive would stamp, and nothing already in the trash', async () => {
-    const parent = tasks.createTask({ title: 'Parent', dueDate: TOMORROW });
-    const trashed = tasks.createSubtask(parent.id, { title: 'Trashed', dueDate: TOMORROW });
-    const kept = tasks.createSubtask(parent.id, { title: 'Kept', dueDate: TOMORROW });
+    const parent = createTask(scope, { title: 'Parent', dueDate: TOMORROW });
+    const trashed = createSubtask(scope, parent.id, { title: 'Trashed', dueDate: TOMORROW });
+    const kept = createSubtask(scope, parent.id, { title: 'Kept', dueDate: TOMORROW });
     const trashedNote = await createNote(scope, { title: 'Gone', linkedTaskId: kept.id });
     archive.archiveTask(trashed.id);
     archive.archiveNote(trashedNote.id);
     const project = projects.createProject({ title: 'Gateway' });
-    const projectTask = tasks.createTask({
+    const projectTask = createTask(scope, {
       title: 'In it',
       dueDate: TOMORROW,
       projectId: project.id,
@@ -323,7 +321,7 @@ describe('ArchiveService.previewArchive', () => {
   });
 
   it('takes nothing along for notes alone', async () => {
-    const task = tasks.createTask({ title: 'Task', dueDate: TOMORROW });
+    const task = createTask(scope, { title: 'Task', dueDate: TOMORROW });
     const note = await createNote(scope, { title: 'Note', linkedTaskId: task.id });
     expect(archive.previewArchive(select({ noteIds: [note.id] }))).toEqual({
       tasks: [],

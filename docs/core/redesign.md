@@ -548,10 +548,10 @@ Each step leaves the app working and changes no behaviour, but the last two.
    its commands, and its `onChange` becomes `ws.changes`. **Done:** recents, favorites
    (`setTaskFavorite` and its like, one a type until the spine), time blocks, search and mentions
    (`Workspace`'s listeners call their functions for the services left, until each area's commands
-   do; `SyncWriter` calls search's on its transaction); notes, without the reconciler (step 6); and
-   settings, over `AppScope`. **Left by settings:** the `taskDefaults` closure, which `DevBrain` still passes down to `TaskService` and
-   `TransferService`, now reading through `getSetting`. It goes when tasks and transfer are
-   converted and read `getSetting(ws.app, 'settings.tasks')` themselves. The workspace's own
+   do; `SyncWriter` calls search's on its transaction); settings, over `AppScope`; tasks, which
+   read `getSetting(ws.app, 'settings.tasks')` themselves; and notes, without the reconciler
+   (step 6). `ProjectService` and `TransferService` are still classes, built with the scope to call
+   the task commands, and the note commands for transfer. The workspace's own
    settings (its manifest) go with `WorkspaceService`, at step 5.
 3. **Jobs**, then note saves, index rebuilds and the history fetch onto it, and `Workspace.close()`
    onto `jobs.shutdown()`. **Done so far:** `Jobs` (`core/shared/jobs.ts`), on the scope; every

@@ -25,7 +25,7 @@ import {
 import { errorClass } from '../shared/logger';
 import { stripMarkdown } from '../shared/markdown';
 import { assertNotTrashed } from '../shared/trash';
-import { copyTitle } from '../tasks/utils';
+import { copyTitle } from '../tasks';
 import { inNoteOrder } from './order';
 import { findNote, readLatestNote } from './queries';
 import type { CreateNoteOptions, UpdateNoteOptions } from './types';

@@ -17,11 +17,11 @@ import {
 } from '@common/types';
 import { createDb, testScope } from '../utils';
 import { ArchiveService } from '../../archive/service';
-import { createNote, getNote, readNoteContent, updateNoteContent } from '../../notes';
 import { ProjectService } from '../../projects/service';
-import { TaskService } from '../../tasks/service';
+import { createTask } from '../../tasks';
 import { AlreadyArchivedError, NotFoundError } from '../../shared/errors';
 import { toDateString } from '@common/dates';
+import { createNote, getNote, readNoteContent, updateNoteContent } from '../../notes';
 
 // What each Trash row carries beyond the trash's own columns (archive.listArchived): a task's
 // status, project and link, a project's status, colour and link, a note's preview and project;
@@ -32,9 +32,8 @@ const SYNCED_AT = new Date('2026-10-01T12:00:00Z');
 
 let db: BetterSQLite3Database;
 let archive: ArchiveService;
-let tasks: TaskService;
-let projects: ProjectService;
 let scope: ReturnType<typeof testScope>;
+let projects: ProjectService;
 let workspacePath: string;
 let sourceId: ExternalSourceId;
 
@@ -43,9 +42,8 @@ beforeEach(async () => {
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-trash-rows-'));
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
   archive = new ArchiveService(db);
-  tasks = new TaskService(db);
-  projects = new ProjectService(db, new TaskService(db));
   scope = testScope(db, path.join(workspacePath, 'notes'));
+  projects = new ProjectService(scope);
 
   const integrationId = db
     .insert(integrations)
@@ -94,7 +92,7 @@ describe("ArchiveService.listArchived — each kind's fields", () => {
   it('gives a task its status, project and link; a project its status, colour and link; a note its preview and project', async () => {
     const project = projects.createProject({ title: 'Gateway', color: '#f59e0b' });
     const summary = { id: project.id, title: 'Gateway', color: '#f59e0b' };
-    const task = tasks.createTask({
+    const task = createTask(scope, {
       title: 'Set up',
       dueDate: TOMORROW,
       projectId: project.id,
@@ -108,7 +106,7 @@ describe("ArchiveService.listArchived — each kind's fields", () => {
     });
     const other = projects.createProject({ title: 'Other', status: ProjectStatus.ON_HOLD });
     link({ projectId: other.id }, 'PRJ-7');
-    const loose = tasks.createTask({ title: 'Loose', dueDate: TOMORROW });
+    const loose = createTask(scope, { title: 'Loose', dueDate: TOMORROW });
 
     archive.archiveTask(task.id);
     archive.archiveNote(note.id);
@@ -152,7 +150,7 @@ describe("ArchiveService.listArchived — each kind's fields", () => {
 
   it('names the project of a task and a note trashed with it', async () => {
     const project = projects.createProject({ title: 'Gateway', color: '#f59e0b' });
-    const task = tasks.createTask({ title: 'Set up', dueDate: TOMORROW, projectId: project.id });
+    const task = createTask(scope, { title: 'Set up', dueDate: TOMORROW, projectId: project.id });
     const note = await createNote(scope, { title: 'Plan', projectId: project.id });
     archive.archiveProject(project.id);
 
@@ -166,7 +164,7 @@ describe("ArchiveService.listArchived — each kind's fields", () => {
     const project = projects.createProject({ title: 'P', color: '#22c55e' });
     archive.archiveProject(project.id);
     for (let i = 0; i < 3; i++) {
-      archive.archiveTask(tasks.createTask({ title: `T${i}`, dueDate: TOMORROW }).id);
+      archive.archiveTask(createTask(scope, { title: `T${i}`, dueDate: TOMORROW }).id);
     }
 
     expect(archive.listArchived({ entityType: 'projects' }).items).toEqual([
@@ -197,7 +195,11 @@ describe("ArchiveService.listArchived — each kind's fields", () => {
     const trashSome = async (count: number) => {
       for (let i = 0; i < count; i++) {
         const project = projects.createProject({ title: `P${i}` });
-        const task = tasks.createTask({ title: `T${i}`, dueDate: TOMORROW, projectId: project.id });
+        const task = createTask(scope, {
+          title: `T${i}`,
+          dueDate: TOMORROW,
+          projectId: project.id,
+        });
         link({ taskId: task.id }, `ENG-${count}-${i}`);
         await createNote(scope, { title: `N${i}`, projectId: project.id });
         archive.archiveProject(project.id);

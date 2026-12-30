@@ -1,6 +1,6 @@
 import nodePath from 'node:path';
 import type { AppChange, AppScope } from './scope';
-import { getSetting, openSettingsFile, type OpenSettingsStore } from './settings';
+import { openSettingsFile, type OpenSettingsStore } from './settings';
 import { WorkspaceService } from './workspace/service';
 import type { WorkspaceOptions } from './workspace/types';
 import { devBrainFolderState, validateDevBrainFolderStructure } from './local/validate';
@@ -50,19 +50,7 @@ export class DevBrain {
       logger,
     };
     this.app = app;
-    this.workspaces = new WorkspaceService(rootPath, {
-      ...options,
-      app,
-      // what imports fill missing values from and what a new subtask takes from its parent, read
-      // at each write
-      taskDefaults: () => {
-        const { defaultDueDate, defaultPriority, subtaskInheritanceRules } = getSetting(
-          app,
-          'settings.tasks',
-        );
-        return { defaultDueDate, defaultPriority, subtaskInheritanceRules };
-      },
-    });
+    this.workspaces = new WorkspaceService(rootPath, { ...options, app });
   }
 
   /**

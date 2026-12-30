@@ -20,8 +20,8 @@ import {
   updateIndexedTitle,
 } from '../../search';
 import { ArchiveService } from '../../archive/service';
-import { createNote, getNote, updateNoteContent } from '../../notes';
-import { TaskService } from '../../tasks/service';
+import { createSubtask, createTask, updateTaskStatus } from '../../tasks';
+import type { CreateTaskOptions } from '../../tasks/types';
 import { ProjectService } from '../../projects/service';
 import { EventService } from '../../events/service';
 import { listCalendars, setCalendarVisible } from '../../calendars';
@@ -41,6 +41,7 @@ import { tasks } from '@main/db/schema/tasks';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
 import { createDb, testScope } from '../utils';
 import { fromDateString, parseDateString, toDateString } from '@common/dates';
+import { createNote, getNote, updateNoteContent } from '../../notes';
 
 const TOMORROW = new Date(Date.now() + 86_400_000);
 const TOMORROW_DAY = toDateString(TOMORROW);
@@ -48,7 +49,6 @@ const TOMORROW_DAY = toDateString(TOMORROW);
 let db: BetterSQLite3Database;
 let workspacePath: string;
 let scope: ReturnType<typeof testScope>;
-let taskService: TaskService;
 let projectService: ProjectService;
 let eventService: EventService;
 
@@ -56,8 +56,7 @@ beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-search-service-'));
   scope = testScope(db, path.join(workspacePath, 'notes'));
-  taskService = new TaskService(db);
-  projectService = new ProjectService(db, new TaskService(db));
+  projectService = new ProjectService(scope);
   eventService = new EventService(db);
 });
 
@@ -67,7 +66,7 @@ afterEach(async () => {
 
 describe('search — untrusted text', () => {
   it('returns titles and bodies escaped, with only its own <b> tags', async () => {
-    const task = taskService.createTask({
+    const task = createTask(scope, {
       title: '<img src=x onerror=alert(1)> widget & "co"',
       description: 'Body with <script>alert(1)</script> and a widget',
       dueDate: TOMORROW_DAY,
@@ -82,7 +81,7 @@ describe('search — untrusted text', () => {
   });
 
   it('keeps text that holds the marker characters itself to escaped text and <b> tags', async () => {
-    const task = taskService.createTask({
+    const task = createTask(scope, {
       title: '\u0002<i>odd</i>\u0003 widget',
       dueDate: TOMORROW_DAY,
     });
@@ -95,7 +94,7 @@ describe('search — untrusted text', () => {
 
 describe('search — indexTask', () => {
   it('indexes a task so it is findable by title', async () => {
-    const task = taskService.createTask({
+    const task = createTask(scope, {
       title: 'Refactor payment pipeline',
       dueDate: TOMORROW_DAY,
     });
@@ -113,7 +112,7 @@ describe('search — indexTask', () => {
   });
 
   it('indexes a task so it is findable by description', async () => {
-    const task = taskService.createTask({
+    const task = createTask(scope, {
       title: 'Ship release',
       description: 'Coordinate with the infrastructure team on rollout',
       dueDate: TOMORROW_DAY,
@@ -126,7 +125,7 @@ describe('search — indexTask', () => {
   });
 
   it('indexes with an empty body when description is null', async () => {
-    const task = taskService.createTask({ title: 'Untitled work item', dueDate: TOMORROW_DAY });
+    const task = createTask(scope, { title: 'Untitled work item', dueDate: TOMORROW_DAY });
     indexTask(db, task);
 
     const results = search(db, { query: 'Untitled', entityType: [] });
@@ -135,7 +134,7 @@ describe('search — indexTask', () => {
   });
 
   it('re-indexing replaces the previous entry instead of duplicating it', async () => {
-    const task = taskService.createTask({ title: 'Original title', dueDate: TOMORROW_DAY });
+    const task = createTask(scope, { title: 'Original title', dueDate: TOMORROW_DAY });
     indexTask(db, task);
     indexTask(db, { ...task, title: 'Updated title' });
 
@@ -170,7 +169,7 @@ describe('search — task keys', () => {
 
   // a task linked to a Linear issue with this key, as sync leaves it
   function linkedTask(title: string, key: string, state = LinkState.SYNCED) {
-    const task = taskService.createTask({ title, dueDate: TOMORROW_DAY });
+    const task = createTask(scope, { title, dueDate: TOMORROW_DAY });
     db.insert(externalLinks)
       .values({
         sourceId,
@@ -219,7 +218,7 @@ describe('search — task keys', () => {
   });
 
   it('gives a null key for an entry with none', () => {
-    const task = taskService.createTask({ title: 'Local work', dueDate: TOMORROW_DAY });
+    const task = createTask(scope, { title: 'Local work', dueDate: TOMORROW_DAY });
     indexTask(db, task);
     indexProject(db, projectService.createProject({ title: 'Local plan' }));
 
@@ -231,7 +230,7 @@ describe('search — task keys', () => {
 
   it('finds a detached task by the key it still shows, and no local task by one', () => {
     const detached = linkedTask('Detached work', 'ENG-7', LinkState.DETACHED);
-    const local = taskService.createTask({ title: 'ENG work', dueDate: TOMORROW_DAY });
+    const local = createTask(scope, { title: 'ENG work', dueDate: TOMORROW_DAY });
     indexTasks(db, [detached, local]);
 
     expect(ids('ENG-7')).toEqual([detached.id]);
@@ -300,8 +299,8 @@ describe('search — indexProject', () => {
 
 describe('search — removeFromIndex', () => {
   it('removes only the given entities, across entity types', async () => {
-    const kept = taskService.createTask({ title: 'Deploy kept', dueDate: TOMORROW_DAY });
-    const task = taskService.createTask({ title: 'Deploy removed', dueDate: TOMORROW_DAY });
+    const kept = createTask(scope, { title: 'Deploy kept', dueDate: TOMORROW_DAY });
+    const task = createTask(scope, { title: 'Deploy removed', dueDate: TOMORROW_DAY });
     const project = projectService.createProject({
       title: 'Deploy project',
       dueDate: TOMORROW_DAY,
@@ -316,7 +315,7 @@ describe('search — removeFromIndex', () => {
   });
 
   it('ignores ids with no entry and an empty list', async () => {
-    const task = taskService.createTask({ title: 'Still here', dueDate: TOMORROW_DAY });
+    const task = createTask(scope, { title: 'Still here', dueDate: TOMORROW_DAY });
     indexTask(db, task);
 
     removeFromIndex(db, []);
@@ -326,7 +325,7 @@ describe('search — removeFromIndex', () => {
   });
 
   it('an entity removed and indexed again is findable again', async () => {
-    const task = taskService.createTask({ title: 'Boomerang', dueDate: TOMORROW_DAY });
+    const task = createTask(scope, { title: 'Boomerang', dueDate: TOMORROW_DAY });
     indexTask(db, task);
     removeFromIndex(db, [task.id]);
     expect(search(db, { query: 'Boomerang', entityType: [] })).toHaveLength(0);
@@ -474,7 +473,7 @@ describe('search — indexNoteContent', () => {
 
 describe('search — indexCreatedTask and indexCreatedNote', () => {
   it('index a new row, and a later edit replaces that entry rather than adding one', async () => {
-    const task = taskService.createTask({ title: 'Quarterly report', dueDate: TOMORROW_DAY });
+    const task = createTask(scope, { title: 'Quarterly report', dueDate: TOMORROW_DAY });
     indexCreatedTask(db, task);
     indexTask(db, { ...task, description: 'revenue figures' });
     expect(search(db, { query: 'Quarterly', entityType: ['task'] })).toEqual([
@@ -518,7 +517,7 @@ describe('search — updateIndexedTitle', () => {
 
 describe('search — search', () => {
   beforeEach(async () => {
-    const task = taskService.createTask({
+    const task = createTask(scope, {
       title: 'Widget sprint planning',
       dueDate: TOMORROW_DAY,
     });
@@ -578,14 +577,14 @@ describe('search — the entities found', () => {
   it('gives a task as the task list returns it, as it is now', () => {
     const project = projectService.createProject({ title: 'Launch', dueDate: TOMORROW_DAY });
     // a subtask takes its parent's project
-    const parent = taskService.createTask({
+    const parent = createTask(scope, {
       title: 'Parent',
       dueDate: TOMORROW_DAY,
       projectId: project.id,
     });
-    const task = taskService.createSubtask(parent.id, { title: 'Widget task' });
+    const task = createSubtask(scope, parent.id, { title: 'Widget task' });
     indexTask(db, task);
-    taskService.updateStatus(task.id, TaskStatus.IN_PROGRESS);
+    updateTaskStatus(scope, task.id, TaskStatus.IN_PROGRESS);
 
     expect(search(db, { query: 'widget', entityType: [] })).toMatchObject([
       {
@@ -608,7 +607,7 @@ describe('search — the entities found', () => {
       dueDate: TOMORROW_DAY,
       color: '#ff0000',
     });
-    taskService.createTask({ title: 'Its task', dueDate: TOMORROW_DAY, projectId: coloured.id });
+    createTask(scope, { title: 'Its task', dueDate: TOMORROW_DAY, projectId: coloured.id });
     indexProjects(db, [coloured]);
 
     expect(search(db, { query: 'widget', entityType: ['project'] })).toMatchObject([
@@ -641,9 +640,9 @@ describe('search — the entities found', () => {
 
   it('leaves out an entry whose row is gone or archived', () => {
     // deleted without its entry: this service alone doesn't hear of the delete
-    const gone = taskService.createTask({ title: 'Widget gone', dueDate: TOMORROW_DAY });
-    const archived = taskService.createTask({ title: 'Widget archived', dueDate: TOMORROW_DAY });
-    const kept = taskService.createTask({ title: 'Widget kept', dueDate: TOMORROW_DAY });
+    const gone = createTask(scope, { title: 'Widget gone', dueDate: TOMORROW_DAY });
+    const archived = createTask(scope, { title: 'Widget archived', dueDate: TOMORROW_DAY });
+    const kept = createTask(scope, { title: 'Widget kept', dueDate: TOMORROW_DAY });
     indexTasks(db, [gone, archived, kept]);
     db.delete(tasks).where(eq(tasks.id, gone.id)).run();
     db.update(tasks).set({ archivedAt: new Date() }).where(eq(tasks.id, archived.id)).run();
@@ -654,8 +653,8 @@ describe('search — the entities found', () => {
   });
 
   it("gives a synced task's provider link, and null for a local one", () => {
-    const synced = taskService.createTask({ title: 'Widget synced', dueDate: TOMORROW_DAY });
-    const local = taskService.createTask({ title: 'Widget local', dueDate: TOMORROW_DAY });
+    const synced = createTask(scope, { title: 'Widget synced', dueDate: TOMORROW_DAY });
+    const local = createTask(scope, { title: 'Widget local', dueDate: TOMORROW_DAY });
     indexTasks(db, [synced, local]);
     const integrationId = db
       .insert(integrations)
@@ -696,7 +695,7 @@ describe('search — the entities found', () => {
   });
 
   it('keeps the best-first order across types, and the limit', () => {
-    const inBody = taskService.createTask({
+    const inBody = createTask(scope, {
       title: 'Body match',
       description: 'about the widget',
       dueDate: TOMORROW_DAY,
@@ -717,10 +716,10 @@ describe('search — the entities found', () => {
 
   it('reads many matches of a type at once', () => {
     const created = Array.from({ length: 600 }, (_, i) =>
-      taskService.createTask({ title: `Widget ${i}`, dueDate: TOMORROW_DAY }),
+      createTask(scope, { title: `Widget ${i}`, dueDate: TOMORROW_DAY }),
     );
     indexTasks(db, created);
-    taskService.updateStatus(created[599].id, TaskStatus.COMPLETED);
+    updateTaskStatus(scope, created[599].id, TaskStatus.COMPLETED);
 
     const results = search(db, { query: 'widget', entityType: ['task'] });
     expect(results).toHaveLength(600);
@@ -749,8 +748,8 @@ describe('search — what a picker leaves out', () => {
     indexEvent(db, made);
     return made;
   };
-  const task = (options: Parameters<TaskService['createTask']>[0]) => {
-    const made = taskService.createTask(options);
+  const task = (options: CreateTaskOptions) => {
+    const made = createTask(scope, options);
     indexTask(db, made);
     return made;
   };
@@ -1008,19 +1007,19 @@ describe('search — the meetings of a series', () => {
 describe('search — counts', () => {
   it('counts every match of each type, past any limit search would apply', async () => {
     const created = Array.from({ length: 250 }, (_, i) =>
-      taskService.createTask({ title: `Widget ${i}`, dueDate: TOMORROW_DAY }),
+      createTask(scope, { title: `Widget ${i}`, dueDate: TOMORROW_DAY }),
     );
     indexTasks(db, created);
     indexProject(db, projectService.createProject({ title: 'Widget', dueDate: TOMORROW_DAY }));
     const note = await createNote(scope, { title: 'Widget notes' });
     indexNoteContent(db, note, 'about the widget');
-    indexTask(db, taskService.createTask({ title: 'Other', dueDate: TOMORROW_DAY }));
+    indexTask(db, createTask(scope, { title: 'Other', dueDate: TOMORROW_DAY }));
 
     expect(searchCounts(db, 'widget')).toEqual({ task: 250, note: 1, project: 1, event: 0 });
   });
 
   it('agrees with what search returns with no limit', () => {
-    indexTask(db, taskService.createTask({ title: 'Widget a', dueDate: TOMORROW_DAY }));
+    indexTask(db, createTask(scope, { title: 'Widget a', dueDate: TOMORROW_DAY }));
     indexEvent(
       db,
       eventService.createEvent({ title: 'Widget b', startAt: TOMORROW, endAt: TOMORROW }),
@@ -1032,7 +1031,7 @@ describe('search — counts', () => {
   });
 
   it('counts nothing for a blank query or one with no matches', () => {
-    indexTask(db, taskService.createTask({ title: 'Widget', dueDate: TOMORROW_DAY }));
+    indexTask(db, createTask(scope, { title: 'Widget', dueDate: TOMORROW_DAY }));
     const none = { task: 0, note: 0, project: 0, event: 0 };
     expect(searchCounts(db, '   ')).toEqual(none);
     expect(searchCounts(db, 'nonexistentterm')).toEqual(none);
@@ -1041,7 +1040,7 @@ describe('search — counts', () => {
 
 describe('search — search highlighting', () => {
   it('highlights the matched term found in the body', async () => {
-    const task = taskService.createTask({
+    const task = createTask(scope, {
       title: 'Task with a description',
       description: 'This paragraph mentions gadget somewhere in the middle of it.',
       dueDate: TOMORROW_DAY,
@@ -1054,7 +1053,7 @@ describe('search — search highlighting', () => {
   });
 
   it('highlights the matched term found in the title', async () => {
-    const task = taskService.createTask({
+    const task = createTask(scope, {
       title: 'Investigate the gadget recall',
       dueDate: TOMORROW_DAY,
     });
@@ -1136,7 +1135,7 @@ describe('search — search highlighting', () => {
 
 describe('search — special characters', () => {
   it('finds and highlights a title containing "++" (e.g. C++)', async () => {
-    const task = taskService.createTask({ title: 'Learn C++ properly', dueDate: TOMORROW_DAY });
+    const task = createTask(scope, { title: 'Learn C++ properly', dueDate: TOMORROW_DAY });
     indexTask(db, task);
 
     const results = search(db, { query: 'C++', entityType: ['task'] });
@@ -1157,7 +1156,7 @@ describe('search — special characters', () => {
   });
 
   it('finds and highlights a body containing an underscored identifier', async () => {
-    const task = taskService.createTask({
+    const task = createTask(scope, {
       title: 'Rename a variable',
       description: 'Rename snake_case to camelCase throughout the module.',
       dueDate: TOMORROW_DAY,
@@ -1170,8 +1169,8 @@ describe('search — special characters', () => {
   });
 
   it('does not conflate two different symbol-suffixed terms (C++ vs C#)', async () => {
-    const cpp = taskService.createTask({ title: 'Learn C++', dueDate: TOMORROW_DAY });
-    const csharp = taskService.createTask({ title: 'Learn C#', dueDate: TOMORROW_DAY });
+    const cpp = createTask(scope, { title: 'Learn C++', dueDate: TOMORROW_DAY });
+    const csharp = createTask(scope, { title: 'Learn C#', dueDate: TOMORROW_DAY });
     indexTasks(db, [cpp, csharp]);
 
     const results = search(db, { query: 'C++', entityType: ['task'] });

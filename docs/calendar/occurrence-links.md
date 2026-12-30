@@ -313,14 +313,14 @@ unlinked. The notes and tasks are named by id, and the renderer refetches notes 
   `changed` when it moves a link.
 - **A calendar read that fetches older history** announces only `events_fetched`, mapped to `event`.
   The note and task lists read `event` too, so they refetch with it.
-- `TaskService` and the notes' commands send nothing for a moved link: they didn't write the rows, and
+- `core/notes` and `core/tasks` send nothing for a moved link: they didn't write the rows, and
   nothing they keep in step (search, mentions) reads a link.
 - Mentions don't move (see "Mentions are static"), so nothing is announced for them.
 
 ## Note and task links
 
-- Creating and updating a note or a task (`core/notes`, `TaskService`) takes a ref (`linkedEventId`, and
-  `linkedEventOriginalStart` for a series) and stores it normalized, in the write's transaction, so
+- Creating and updating a note or a task (`core/notes`, `core/tasks`) takes a ref (`linkedEventId`,
+  and `linkedEventOriginalStart` for a series) and stores it normalized, in the write's transaction, so
   the occurrence can't get an override or be cancelled in between. `notes.list` and `tasks.list`
   filter by a ref, normalized as it is stored.
 - A Google series is linked like a local one: a link doesn't edit the event.

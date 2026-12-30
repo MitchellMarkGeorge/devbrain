@@ -31,6 +31,7 @@ import {
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import { MIGRATIONS_PATH, WORKSPACE_OPTIONS } from '../utils';
 import { toDateString } from '@common/dates';
+import { createTask, listTasks } from '../../tasks';
 import { createNote, getNote, updateNoteContent } from '../../notes';
 
 // Moving a workspace between computers: `here` and `there` are two DevBrain folders, each as its
@@ -76,7 +77,7 @@ async function carryWorkspace(folderName = 'My workspace'): Promise<{
 }> {
   const original = await there.create({ name: 'Acme', color: '#3b82f6' });
   const workspace = await there.open(original.id);
-  workspace.tasks.createTask({ title: 'Ship the importer', dueDate: toDateString(new Date()) });
+  createTask(workspace.scope, { title: 'Ship the importer', dueDate: toDateString(new Date()) });
   const note = await createNote(workspace.scope, { title: 'Plan' });
   await updateNoteContent(workspace.scope, note.id, 'Bring the folder over');
   await there.close();
@@ -120,7 +121,7 @@ describe('WorkspaceService.import — success', () => {
     expect(changes).toEqual([{ type: 'imported', workspace: info }]);
 
     const workspace = await here.open(info.id);
-    expect(workspace.tasks.listTasks().items.map((task) => task.title)).toEqual([
+    expect(listTasks(workspace.scope.db).items.map((task) => task.title)).toEqual([
       'Ship the importer',
     ]);
     // notes are read from the new folder, not from the path they were written at

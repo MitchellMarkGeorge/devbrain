@@ -6,17 +6,16 @@ import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { notes as notesTable } from '@main/db/schema/notes';
 import { createDb, testScope } from '../utils';
 import { ArchiveService } from '../../archive/service';
-import { createNote, listNotes, readNoteContent, updateNoteContent } from '../../notes';
 import type { Change } from '../../scope';
 import type { Db } from '../../shared/db';
 import { ProjectService } from '../../projects/service';
-import { TaskService } from '../../tasks/service';
-import { TaskPriority } from '@common/types';
+
 import { ImportFileError } from '../../shared/errors';
 import { MAX_NOTE_FILE_BYTES, MAX_NOTE_FILES } from '../../transfer/limits';
 import { TransferService } from '../../transfer/service';
 import { collectPages } from '../../shared/pagination';
 import { parseDateString } from '@common/dates';
+import { createNote, listNotes, readNoteContent, updateNoteContent } from '../../notes';
 
 // every active note, oldest first, as the export reads them
 function allNotes(db: Db) {
@@ -36,20 +35,14 @@ let projects: ProjectService;
 let transfer: TransferService;
 
 function workspaceAt(workspacePath: string, database = createDb()) {
-  const s = testScope(database, path.join(workspacePath, 'notes'));
-  const p = new ProjectService(database, new TaskService(database));
+  const scope = testScope(database, path.join(workspacePath, 'notes'));
+  const p = new ProjectService(scope);
   const service = new TransferService({
-    tasks: new TaskService(database),
-    scope: s,
+    ws: scope,
     projects: p,
-    taskDefaults: () => ({
-      defaultDueDate: 'today',
-      defaultPriority: TaskPriority.LOW,
-      subtaskInheritanceRules: { project: true, link: true, dueDate: true },
-    }),
     now: () => NOW,
   });
-  return { db: database, scope: s, projects: p, transfer: service };
+  return { db: database, scope, projects: p, transfer: service };
 }
 
 beforeEach(async () => {

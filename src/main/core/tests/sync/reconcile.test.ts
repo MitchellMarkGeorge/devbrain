@@ -9,7 +9,7 @@ import { ExternalSourceId, ProjectId, TaskId } from '@common/ids';
 import { externalLinks, externalSources } from '@main/db/schema/integrations';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { projects as projectsTable } from '@main/db/schema/projects';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import {
   createFakeProvider,
@@ -33,7 +33,7 @@ import {
   TaskStatus,
 } from '@common/types';
 import { ExternalProject, ExternalTask } from '../../integrations/types';
-import { TaskService } from '../../tasks/service';
+import { createTask, deleteTask, getTask } from '../../tasks';
 import { ArchiveService } from '../../archive/service';
 import { ProjectService } from '../../projects/service';
 import { ProviderUnavailableError } from '../../shared/errors';
@@ -183,7 +183,7 @@ function setLinkState(externalId: string, state: LinkState) {
 }
 
 async function localTaskIn(projectId: ProjectId): Promise<TaskId> {
-  const task = new TaskService(db).createTask({
+  const task = createTask(testScope(db), {
     title: 'Mine',
     dueDate: parseDateString('2026-10-09'),
     projectId,
@@ -340,7 +340,7 @@ describe('SyncEngine reconcile — returning issues', () => {
     setLinkState(deleted.externalId, LinkState.DETACHED);
     const taskId = linkOf(deleted.externalId).taskId!;
     new ArchiveService(db).archiveTask(taskId);
-    new TaskService(db).deleteTask(taskId);
+    deleteTask(testScope(db), taskId);
 
     // still assigned in Linear, with no link here: the user deleted only their copy
     await reconcile();
@@ -541,10 +541,10 @@ describe('SyncEngine reconcile — project lifecycle', () => {
     expect(linkOf(withLocal.externalId).state).toBe(LinkState.DETACHED);
     expect(projectOf(withLocal.externalId).archivedAt).toBeNull();
     // a normal local project now: editable, and the local task keeps its home
-    const projects = new ProjectService(db, new TaskService(db));
+    const projects = new ProjectService(testScope(db));
     projects.updateProject(withLocalId, { title: 'Mine now' });
     expect(projects.getById(withLocalId).title).toBe('Mine now');
-    expect(new TaskService(db).getById(local).projectId).toBe(withLocalId);
+    expect(getTask(db, local).projectId).toBe(withLocalId);
 
     expect(linkOf(empty.externalId)).toMatchObject({ state: LinkState.REMOVED });
     expect(linkOf(empty.externalId).removedAt).toEqual(expect.any(Date));
@@ -631,7 +631,7 @@ describe('SyncEngine reconcile — project lifecycle', () => {
     expect(linkOf(deleted.externalId).state).toBe(LinkState.DETACHED);
     // a synced task cannot live in a local project; the local one stays
     expect(taskOf(inDeleted.externalId).projectId).toBeNull();
-    expect(new TaskService(db).getById(local).projectId).toBe(deletedId);
+    expect(getTask(db, local).projectId).toBe(deletedId);
   });
 
   it('reattaches a detached project when its Linear project returns, with no duplicate', async () => {
@@ -654,7 +654,7 @@ describe('SyncEngine reconcile — project lifecycle', () => {
     expect(linkOf(proj.externalId).state).toBe(LinkState.SYNCED);
     expect(projectOf(proj.externalId).title).toBe('Platform v2');
     expect(taskOf(arriving.externalId).projectId).toBe(projectId);
-    expect(new TaskService(db).getById(local).projectId).toBe(projectId);
+    expect(getTask(db, local).projectId).toBe(projectId);
 
     // and it stays: the next reconcile finds a synced task in it
     remoteTasks.set(arriving.externalId, arriving);

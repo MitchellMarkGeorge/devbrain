@@ -6,6 +6,7 @@ import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
 import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
+import { createTask, getTask } from '@main/core/tasks';
 
 // Writes to items in the trash, end to end, through the transport, over a real DevBrain folder:
 // core refuses them with already_archived, so the read-only rule holds whatever the renderer
@@ -76,7 +77,7 @@ describe('projects.update', () => {
 
 describe('tasks.update', () => {
   it('refuses a task in the trash with already_archived, reporting no change', async () => {
-    const task = workspace().tasks.createTask({ title: 'Ship' });
+    const task = createTask(workspace().scope, { title: 'Ship' });
     workspace().archive.archiveTask(task.id);
 
     const result = await mutate('tasks.update', { id: task.id, title: 'Renamed', dueDate: DUE });
@@ -84,14 +85,14 @@ describe('tasks.update', () => {
     expect(result.ok).toBe(false);
     expect(code(result)).toBe('already_archived');
     expect(result.changed).toEqual([]);
-    expect(workspace().tasks.getById(task.id, { includeArchived: true })).toMatchObject({
+    expect(getTask(workspace().scope.db, task.id, { includeArchived: true })).toMatchObject({
       title: 'Ship',
       dueDate: null,
     });
   });
 
   it('refuses the status and favourite routes the same way', async () => {
-    const task = workspace().tasks.createTask({ title: 'Ship' });
+    const task = createTask(workspace().scope, { title: 'Ship' });
     workspace().archive.archiveTask(task.id);
 
     const status = await mutate('tasks.updateStatus', {
@@ -102,14 +103,14 @@ describe('tasks.update', () => {
 
     expect(code(status)).toBe('already_archived');
     expect(code(favorite)).toBe('already_archived');
-    expect(workspace().tasks.getById(task.id, { includeArchived: true })).toMatchObject({
+    expect(getTask(workspace().scope.db, task.id, { includeArchived: true })).toMatchObject({
       status: TaskStatus.NOT_STARTED,
       favoritedAt: null,
     });
   });
 
   it('still answers not_found for an unknown task', async () => {
-    const task = workspace().tasks.createTask({ title: 'Ship' });
+    const task = createTask(workspace().scope, { title: 'Ship' });
     workspace().archive.archiveTask(task.id);
     await mutate('tasks.delete', { id: task.id });
 

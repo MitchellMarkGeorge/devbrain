@@ -12,9 +12,8 @@ import { createDb, testScope } from '../utils';
 import { SyncWriter } from '../../sync/writer';
 import { TaskPageItems } from '../../sync/types';
 import { indexTasks, rebuildSearch, search } from '../../search';
-import { TaskService } from '../../tasks/service';
+import { createTask, getTask, listTasks, updateTaskLinks } from '../../tasks';
 import { ProjectService } from '../../projects/service';
-import { createNote } from '../../notes';
 import {
   AuthType,
   LinkState,
@@ -27,6 +26,7 @@ import {
 import { ExternalProject, ExternalTask } from '../../integrations/types';
 import { NotFoundError } from '../../shared/errors';
 import { parseDateString } from '@common/dates';
+import { createNote } from '../../notes';
 
 // as it is, but a test can make one call fail
 vi.mock('../../search', async (importOriginal) => {
@@ -40,9 +40,8 @@ const V2 = new Date('2026-10-02T12:00:00Z');
 
 let db: BetterSQLite3Database;
 let writer: SyncWriter;
-let tasks: TaskService;
-let projects: ProjectService;
 let scope: ReturnType<typeof testScope>;
+let projects: ProjectService;
 let workspacePath: string;
 let sourceId: ExternalSourceId;
 let itemCount = 0;
@@ -167,9 +166,8 @@ beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-sync-writer-'));
   writer = new SyncWriter(db);
-  tasks = new TaskService(db);
-  projects = new ProjectService(db, new TaskService(db));
   scope = testScope(db, path.join(workspacePath, 'notes'));
+  projects = new ProjectService(scope);
   const integrationId = db
     .insert(integrations)
     .values({
@@ -208,7 +206,7 @@ describe('SyncWriter — no link: insert', () => {
     const summary = writer.applyTaskPage(sourceId, page({ tasks: [item] }));
 
     expect(summary).toEqual({ inserted: 1, updated: 0, removed: 0, changed: ['task'] });
-    const task = tasks.getById(taskIdOf(item.externalId));
+    const task = getTask(db, taskIdOf(item.externalId));
     expect(task).toMatchObject({
       title: 'Fix login redirect',
       description: 'Users land on **404**',
@@ -242,7 +240,7 @@ describe('SyncWriter — no link: insert', () => {
 
     writer.applyTaskPage(sourceId, page({ tasks: [item] }));
 
-    const task = tasks.getById(taskIdOf(item.externalId));
+    const task = getTask(db, taskIdOf(item.externalId));
     expect(task.priority).toBe(TaskPriority.NONE);
     expect(task.external?.priorityLabel).toBe('No priority');
   });
@@ -268,7 +266,7 @@ describe('SyncWriter — no link: insert', () => {
       createdAt: CREATED,
     });
     expect(created.external).toMatchObject({ state: LinkState.SYNCED, statusLabel: 'Started' });
-    expect(tasks.getById(taskIdOf(item.externalId)).projectId).toBe(created.id);
+    expect(getTask(db, taskIdOf(item.externalId)).projectId).toBe(created.id);
   });
 
   it('keeps completedAt for completed issues and leaves it null for cancelled ones', async () => {
@@ -353,7 +351,7 @@ describe('SyncWriter — synced, remote changed', () => {
     const taskId = taskIdOf(item.externalId);
     // DevBrain-owned fields, set the way the user would
     const note = await createNote(scope, { title: 'Spec notes' });
-    tasks.updateLinks(taskId, { linkedNoteId: note.id });
+    updateTaskLinks(scope, taskId, { linkedNoteId: note.id });
     const favoritedAt = new Date('2026-10-01T15:00:00Z');
     db.update(tasksTable).set({ favoritedAt }).where(eq(tasksTable.id, taskId)).run();
 
@@ -375,7 +373,7 @@ describe('SyncWriter — synced, remote changed', () => {
     );
 
     expect(summary).toEqual({ inserted: 0, updated: 1, removed: 0, changed: ['task'] });
-    const task = tasks.getById(taskId);
+    const task = getTask(db, taskId);
     expect(task).toMatchObject({
       title: 'Final spec',
       status: TaskStatus.COMPLETED,
@@ -672,7 +670,7 @@ describe('SyncWriter — projects emptied by a run', () => {
     const b = issue({ projectExternalId: proj.externalId });
     writer.applyTaskPage(sourceId, page({ projects: [proj], tasks: [a, b] }));
     const projectId = projectIdOf(proj.externalId);
-    const mine = tasks.createTask({ title: 'Mine', projectId });
+    const mine = createTask(scope, { title: 'Mine', projectId });
 
     const summary = writer.applyTaskPage(sourceId, deleteInLinear([a, b]), { last: true });
 
@@ -683,7 +681,7 @@ describe('SyncWriter — projects emptied by a run', () => {
     ]);
     expect(linkOf(proj.externalId)!.state).toBe(LinkState.DETACHED);
     expect(projectRow(projectId).archivedAt).toBeNull();
-    expect(tasks.getById(mine.id).projectId).toBe(projectId);
+    expect(getTask(db, mine.id).projectId).toBe(projectId);
   });
 
   it('archives an emptied project with nothing of yours in it', () => {
@@ -827,7 +825,7 @@ describe('SyncWriter — subtasks', () => {
       parentTitle: "Someone else's epic",
     });
     // listed as an ordinary top-level task
-    const page1 = tasks.listTasks({ excludeSubtasks: true });
+    const page1 = listTasks(db, { excludeSubtasks: true });
     expect(page1.items.map((task) => task.id)).toEqual([taskIdOf(child.externalId)]);
   });
 
@@ -880,7 +878,7 @@ describe('SyncWriter — subtasks', () => {
     // the rest of the tree is untouched
     expect(taskRow(grandchild.externalId).parentTaskId).toBe(taskIdOf(stays.externalId));
     // on the board, which shows top-level tasks only
-    const board = tasks.listTasks({ excludeSubtasks: true }).items.map((task) => task.id);
+    const board = listTasks(db, { excludeSubtasks: true }).items.map((task) => task.id);
     expect(board).toEqual([taskIdOf(stays.externalId)]);
   });
 

@@ -7,6 +7,7 @@ import { attachRouter } from '@main/ipc/server';
 import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 import { search } from '@main/core/search';
+import { listTasks, updateTaskStatus } from '@main/core/tasks';
 
 // The projects router end to end, through the transport, over a real DevBrain folder. The change
 // tracker fills each mutation's `changed`.
@@ -59,7 +60,7 @@ describe('projects.create', () => {
     expect(result).toMatchObject({ ok: true, changed: ['project', 'task'] });
     const project = dataOf(result);
 
-    const tasks = workspace().tasks.listTasks({ projectId: project.id }).items;
+    const tasks = listTasks(workspace().scope.db, { projectId: project.id }).items;
     expect(tasks.map((task) => task.title).sort()).toEqual(['Plan', 'Ship']);
     // the tasks are in search, as any created task is
     const hits = search(workspace().scope.db, { query: 'Ship', entityType: ['task'] });
@@ -82,8 +83,8 @@ describe('projects.list', () => {
         tasks: [{ title: 'Plan' }, { title: 'Ship' }],
       }),
     );
-    const [plan] = workspace().tasks.listTasks({ projectId: project.id }).items;
-    workspace().tasks.updateStatus(plan.id, TaskStatus.COMPLETED);
+    const [plan] = listTasks(workspace().scope.db, { projectId: project.id }).items;
+    updateTaskStatus(workspace().scope, plan.id, TaskStatus.COMPLETED);
     dataOf(await mutate<Project>('projects.create', { title: 'Empty' }));
 
     const page = dataOf(await call<Page<ProjectListItem>>('projects.list', {}));

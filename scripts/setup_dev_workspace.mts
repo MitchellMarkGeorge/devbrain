@@ -7,8 +7,8 @@
  * against non-trivial data, and query performance can be meaningfully
  * measured.
  *
- * It goes through the same public layer the app uses (Workspace → ProjectService, TaskService and
- * EventService, and the notes' commands) rather than inserting
+ * It goes through the same public layer the app uses (Workspace → ProjectService, core/tasks,
+ * core/notes, EventService) rather than inserting
  * rows directly, so every business rule (completedAt consistency, the
  * note/task "one link" checks, subtask inheritance, etc.) is enforced the
  * same way it would be for real user data.
@@ -77,6 +77,7 @@ import {
 import { createTimeBlock } from '@main/core/time-blocks';
 import type { Workspace } from '@main/core/workspace/workspace';
 import { createNote, getNote, updateNoteContent } from '@main/core/notes';
+import { createSubtask, createTask, getTask, updateTask } from '@main/core/tasks';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '..');
@@ -1062,7 +1063,7 @@ async function seedRegularTasks(workspace: Workspace, projects: Project[]): Prom
     const status = pickTaskStatus(dueDate);
     const startDate = !undated && chance(0.6) ? addDays(dueDate, -randomInt(3, 21)) : undefined;
 
-    const task = await workspace.tasks.createTask({
+    const task = await createTask(workspace.scope, {
       title: taskTitle(),
       description: chance(0.6) ? pick(TASK_DESCRIPTIONS) : undefined,
       priority: pickTaskPriority(),
@@ -1076,7 +1077,7 @@ async function seedRegularTasks(workspace: Workspace, projects: Project[]): Prom
       const repoSlug = project
         ? project.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')
         : 'devbrain';
-      await workspace.tasks.updateTask(task.id, {
+      await updateTask(workspace.scope, task.id, {
         pullRequestUrl: `https://github.com/devteam/${repoSlug}/pull/${randomInt(101, 987)}`,
       });
     }
@@ -1147,7 +1148,7 @@ async function seedEventFollowups(
     const followupCount = randomInt(1, 3);
     for (let i = 0; i < followupCount; i++) {
       const dueDate = addDays(event.startAt, randomInt(1, 10));
-      const task = await workspace.tasks.createTask({
+      const task = await createTask(workspace.scope, {
         title: `${pick(TASK_VERBS)} ${pick(TASK_OBJECTS)}`,
         description: `Follow-up from "${event.title}".`,
         priority: pickTaskPriority(),
@@ -1202,7 +1203,7 @@ async function seedNoteDerivedTasks(workspace: Workspace, notes: Note[]): Promis
   for (const note of candidates) {
     const count = randomInt(1, 2);
     for (let i = 0; i < count; i++) {
-      const task = await workspace.tasks.createTask({
+      const task = await createTask(workspace.scope, {
         title: `${pick(TASK_VERBS)} ${pick(TASK_OBJECTS)}`,
         description: `Extracted from "${note.title}".`,
         priority: pickTaskPriority(),
@@ -1251,7 +1252,7 @@ async function seedSubtasks(workspace: Workspace, tasks: Task[]): Promise<Task[]
               [TaskStatus.COMPLETED, 0.2],
             ]);
 
-      const subtask = await workspace.tasks.createSubtask(parent.id, {
+      const subtask = await createSubtask(workspace.scope, parent.id, {
         title: pick(SUBTASK_FRAGMENTS),
         status,
         // a seeded parent is local, so it has one; NONE only comes from sync
@@ -1330,14 +1331,14 @@ async function seedLargeExtras(
 ): Promise<{ veryLongNote: Note; favorites: number; recents: number; archived: number }> {
   // the parent docs/performance.md expands: High, so it is on the task list's first page, with a
   // hundred subtasks and nine under each of those
-  const bigParent = workspace.tasks.createTask({
+  const bigParent = createTask(workspace.scope, {
     title: BIG_PARENT_TITLE,
     priority: TaskPriority.HIGH,
   });
   let firstLevel: Task | null = null;
   for (let i = 0; i < BIG_PARENT_SUBTASKS; i++) {
     const under = i % 10 === 0 || !firstLevel ? bigParent : firstLevel;
-    const subtask = workspace.tasks.createSubtask(under.id, {
+    const subtask = createSubtask(workspace.scope, under.id, {
       title: `Move endpoint ${i + 1} to v2`,
       priority: TaskPriority.HIGH,
       // a third of the deeper ones done, so a filter that hides closed tasks leaves out some
@@ -1383,7 +1384,7 @@ async function seedLargeExtras(
       return false;
     }
   };
-  const liveTasks = tasks.filter((task) => isLive(() => workspace.tasks.getById(task.id)));
+  const liveTasks = tasks.filter((task) => isLive(() => getTask(workspace.scope.db, task.id)));
   const liveNotes = notes.filter((note) => isLive(() => getNote(workspace.scope.db, note.id)));
   const liveProjects = projects.filter((project) =>
     isLive(() => workspace.projects.getById(project.id)),

@@ -7,7 +7,7 @@ Home, a note's or an event's tasks and search keep the flat `tasks.list`.
 
 ## What a page holds
 
-For the page's filter **F** and sort **S** (`TaskService.listTaskTree`, `src/main/core/tasks`):
+For the page's filter **F** and sort **S** (`listTaskTree`, `src/main/core/tasks`):
 
 - **Roots** are the tasks matching F whose parent is missing or doesn't match F. A top-level task
   is a root; so is a subtask whose parent is filtered out (closed, in another project, in the
@@ -68,7 +68,7 @@ none of its members is a root and the list leaves all of them out. The walks sti
 in the walk down, place-once in `inTreeOrder`), so nothing loops. That is fine while a cycle can't
 happen:
 
-- **Locally**, "Make subtask of…" (`TaskService.demoteTask`) refuses to put a task under itself or
+- **Locally**, "Make subtask of…" (`demoteTask`) refuses to put a task under itself or
   under one of its own subtasks.
 - **From providers**, Jira (its issue-type hierarchy), Asana and Azure DevOps (documented: tree
   topology) refuse a cycle; Linear and GitHub's sub-issues are taken to as well, though that wasn't

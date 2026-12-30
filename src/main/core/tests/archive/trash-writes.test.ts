@@ -8,12 +8,25 @@ import { ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
 import { createDb, testScope } from '../utils';
 import { ArchiveService } from '../../archive/service';
 import { setNoteFavorite, setProjectFavorite, setTaskFavorite } from '../../favorites';
-import { createNote, getNote, readNoteContent, updateNote, updateNoteContent } from '../../notes';
 import { ProjectService } from '../../projects/service';
-import { TaskService } from '../../tasks/service';
+import {
+  convertTaskToProject,
+  createSubtask,
+  createTask,
+  demoteTask,
+  getTask,
+  listTasks,
+  promoteSubtask,
+  updateTask,
+  updateTaskLinks,
+  updateTaskProject,
+  updateTaskStatus,
+  updateTasks,
+} from '../../tasks';
 import { AlreadyArchivedError, NotFoundError } from '../../shared/errors';
 import { assertNotTrashed } from '../../shared/trash';
 import { parseDateString } from '@common/dates';
+import { createNote, getNote, readNoteContent, updateNote, updateNoteContent } from '../../notes';
 
 // A task, project or note in the trash opens read-only, and core holds that rule: every write a
 // user makes to one throws AlreadyArchivedError, changes nothing and sends no change. Restoring it
@@ -24,7 +37,6 @@ const DUE = parseDateString('2026-12-01');
 
 let db: BetterSQLite3Database;
 let workspacePath: string;
-let tasks: TaskService;
 let projects: ProjectService;
 let archive: ArchiveService;
 let scope: ReturnType<typeof testScope>;
@@ -34,12 +46,10 @@ beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-trash-writes-'));
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
-  tasks = new TaskService(db);
-  projects = new ProjectService(db, tasks);
-  archive = new ArchiveService(db);
   scope = testScope(db, path.join(workspacePath, 'notes'));
+  projects = new ProjectService(scope);
+  archive = new ArchiveService(db);
   sent = vi.fn();
-  tasks.onChange(sent);
   projects.onChange(sent);
   scope.changes.add(sent);
 });
@@ -50,15 +60,15 @@ afterEach(async () => {
 
 // a task in the trash, and its row as archived
 function trashedTask() {
-  const task = tasks.createTask({ title: 'Ship', dueDate: DUE });
+  const task = createTask(scope, { title: 'Ship', dueDate: DUE });
   archive.archiveTask(task.id);
   sent.mockClear();
-  return tasks.getById(task.id, { includeArchived: true });
+  return getTask(db, task.id, { includeArchived: true });
 }
 
 describe('assertNotTrashed', () => {
   it('passes an active row, and refuses one in the trash or with no row', () => {
-    const task = tasks.createTask({ title: 'Ship' });
+    const task = createTask(scope, { title: 'Ship' });
     expect(() => assertNotTrashed(db, task.id)).not.toThrow();
     archive.archiveTask(task.id);
     expect(() => assertNotTrashed(db, task.id)).toThrow(AlreadyArchivedError);
@@ -71,20 +81,20 @@ describe('assertNotTrashed', () => {
 describe('tasks in the trash', () => {
   it('refuses every write with AlreadyArchivedError, changing nothing', () => {
     const task = trashedTask();
-    const active = tasks.createTask({ title: 'Other' });
+    const active = createTask(scope, { title: 'Other' });
     const project = projects.createProject({ title: 'Launch' });
     sent.mockClear();
 
     const writes: [string, () => unknown][] = [
-      ['update', () => tasks.updateTask(task.id, { title: 'Renamed', dueDate: null })],
-      ['status', () => tasks.updateStatus(task.id, TaskStatus.COMPLETED)],
-      ['project', () => tasks.updateProject(task.id, project.id)],
-      ['links', () => tasks.updateLinks(task.id, { linkedNoteId: null, linkedEventId: null })],
-      ['promote', () => tasks.promoteSubtask(task.id)],
-      ['demote', () => tasks.demoteTask(task.id, active.id)],
-      ['demote under it', () => tasks.demoteTask(active.id, task.id)],
-      ['subtask', () => tasks.createSubtask(task.id, { title: 'Part' })],
-      ['convert', () => tasks.convertToProject(task.id)],
+      ['update', () => updateTask(scope, task.id, { title: 'Renamed', dueDate: null })],
+      ['status', () => updateTaskStatus(scope, task.id, TaskStatus.COMPLETED)],
+      ['project', () => updateTaskProject(scope, task.id, project.id)],
+      ['links', () => updateTaskLinks(scope, task.id, { linkedNoteId: null, linkedEventId: null })],
+      ['promote', () => promoteSubtask(scope, task.id)],
+      ['demote', () => demoteTask(scope, task.id, active.id)],
+      ['demote under it', () => demoteTask(scope, active.id, task.id)],
+      ['subtask', () => createSubtask(scope, task.id, { title: 'Part' })],
+      ['convert', () => convertTaskToProject(scope, task.id)],
       ['favorite', () => setTaskFavorite(scope, task.id, true)],
       ['unfavorite', () => setTaskFavorite(scope, task.id, false)],
     ];
@@ -92,52 +102,56 @@ describe('tasks in the trash', () => {
       expect(write, name).toThrow(AlreadyArchivedError);
     }
 
-    expect(tasks.getById(task.id, { includeArchived: true })).toEqual(task);
-    expect(tasks.getById(active.id).parentTaskId).toBeNull();
+    expect(getTask(db, task.id, { includeArchived: true })).toEqual(task);
+    expect(getTask(db, active.id).parentTaskId).toBeNull();
     expect(sent).not.toHaveBeenCalled();
   });
 
   it('refuses a bulk update holding one, changing none of the tasks', () => {
     const task = trashedTask();
-    const active = tasks.createTask({ title: 'Other' });
+    const active = createTask(scope, { title: 'Other' });
     sent.mockClear();
 
-    expect(() => tasks.updateTasks([active.id, task.id], { priority: TaskPriority.HIGH })).toThrow(
+    expect(() => updateTasks(scope, [active.id, task.id], { priority: TaskPriority.HIGH })).toThrow(
       AlreadyArchivedError,
     );
 
-    expect(tasks.getById(active.id).priority).toBe(TaskPriority.LOW);
+    expect(getTask(db, active.id).priority).toBe(TaskPriority.LOW);
     expect(sent).not.toHaveBeenCalled();
   });
 
   it('refuses a subtask archived with its parent', () => {
-    const parent = tasks.createTask({ title: 'Ship' });
-    const sub = tasks.createSubtask(parent.id, { title: 'Part' });
+    const parent = createTask(scope, { title: 'Ship' });
+    const sub = createSubtask(scope, parent.id, { title: 'Part' });
     archive.archiveTask(parent.id);
 
-    expect(() => tasks.updateTask(sub.id, { title: 'Renamed' })).toThrow(AlreadyArchivedError);
-    expect(() => tasks.updateStatus(sub.id, TaskStatus.COMPLETED)).toThrow(AlreadyArchivedError);
+    expect(() => updateTask(scope, sub.id, { title: 'Renamed' })).toThrow(AlreadyArchivedError);
+    expect(() => updateTaskStatus(scope, sub.id, TaskStatus.COMPLETED)).toThrow(
+      AlreadyArchivedError,
+    );
   });
 
   it('keeps a favorite it had, and takes writes again once restored', () => {
-    const task = tasks.createTask({ title: 'Ship' });
+    const task = createTask(scope, { title: 'Ship' });
     setTaskFavorite(scope, task.id, true);
     archive.archiveTask(task.id);
 
     expect(() => setTaskFavorite(scope, task.id, false)).toThrow(AlreadyArchivedError);
-    expect(tasks.getById(task.id, { includeArchived: true }).favoritedAt).not.toBeNull();
+    expect(getTask(db, task.id, { includeArchived: true }).favoritedAt).not.toBeNull();
 
     archive.restoreTask(task.id);
-    expect(tasks.updateTask(task.id, { title: 'Renamed' }).title).toBe('Renamed');
-    expect(tasks.updateStatus(task.id, TaskStatus.COMPLETED).status).toBe(TaskStatus.COMPLETED);
+    expect(updateTask(scope, task.id, { title: 'Renamed' }).title).toBe('Renamed');
+    expect(updateTaskStatus(scope, task.id, TaskStatus.COMPLETED).status).toBe(
+      TaskStatus.COMPLETED,
+    );
     expect(setTaskFavorite(scope, task.id, false).favoritedAt).toBeNull();
   });
 
   it('still refuses an unknown task with NotFoundError', () => {
     const id = generateId('task');
-    expect(() => tasks.updateTask(id, { title: 'x' })).toThrow(NotFoundError);
-    expect(() => tasks.updateStatus(id, TaskStatus.COMPLETED)).toThrow(NotFoundError);
-    expect(() => tasks.updateLinks(id, {})).toThrow(NotFoundError);
+    expect(() => updateTask(scope, id, { title: 'x' })).toThrow(NotFoundError);
+    expect(() => updateTaskStatus(scope, id, TaskStatus.COMPLETED)).toThrow(NotFoundError);
+    expect(() => updateTaskLinks(scope, id, {})).toThrow(NotFoundError);
     expect(() => setTaskFavorite(scope, id, true)).toThrow(NotFoundError);
   });
 });
@@ -175,17 +189,17 @@ describe('projects in the trash', () => {
   it('refuses a write to a task archived with its project', () => {
     // a task archived with its project is in the trash too
     const project = projects.createProject({ title: 'Launch', tasks: [{ title: 'Ship' }] });
-    const [task] = tasks.listTasks({ projectId: project.id }).items;
+    const [task] = listTasks(db, { projectId: project.id }).items;
     archive.archiveProject(project.id);
 
-    expect(() => tasks.updateProject(task.id, null)).toThrow(AlreadyArchivedError);
+    expect(() => updateTaskProject(scope, task.id, null)).toThrow(AlreadyArchivedError);
   });
 });
 
 describe('notes in the trash', () => {
   it('refuses a rename, new links, content and favourites, changing nothing', async () => {
     const note = await createNote(scope, { title: 'Plan', content: 'First' });
-    const task = tasks.createTask({ title: 'Ship' });
+    const task = createTask(scope, { title: 'Ship' });
     archive.archiveNote(note.id);
     sent.mockClear();
 
