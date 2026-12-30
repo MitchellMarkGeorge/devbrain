@@ -4,8 +4,6 @@ import { toAuth } from '../../integrations/auth';
 import { createLinearProvider } from '../../integrations/providers/linear';
 import { TaskSyncer } from '../../sync/task-syncer';
 import { TaskCursor } from '../../sync/task-cursor';
-import { TaskReconciler } from '../../sync/task-reconciler';
-import { SyncWriter } from '../../sync/writer';
 import { SyncCursor } from '../../sync/types';
 import { CLOSED_ISSUE_WINDOW_MS } from '../../sync/constants';
 import { scriptedFetch } from '../integrations/linear/fake-fetch';
@@ -14,7 +12,7 @@ import page1Fixture from '../integrations/fixtures/linear/assigned-issues-page-1
 import page2Fixture from '../integrations/fixtures/linear/assigned-issues-page-2.json';
 
 // TaskSyncer's cursor and modes, through the real Linear source and a scripted fetch, so each
-// cursor is checked against the request it makes. Applying pages is covered by the engine tests.
+// cursor is checked against the request it makes. Applying pages is covered by engine.test.ts.
 
 const AUTH = toAuth({ type: AuthType.API_KEY, apiKey: 'lin_api_test' });
 const VIEWER_ID = 'a1b2c3d4-0000-4000-8000-000000000001';
@@ -23,7 +21,7 @@ const NOW = new Date('2026-10-07T12:00:00.000Z');
 // pulls only: nothing here applies a page or reconciles
 function syncer(fetch: ReturnType<typeof scriptedFetch>): TaskSyncer {
   const tasks = createLinearProvider({ fetch, now: () => NOW }).tasks!;
-  return new TaskSyncer({} as SyncWriter, tasks, {} as TaskReconciler, () => NOW);
+  return new TaskSyncer(tasks, () => NOW);
 }
 
 function pull(fetch: ReturnType<typeof scriptedFetch>, cursor: SyncCursor | null) {

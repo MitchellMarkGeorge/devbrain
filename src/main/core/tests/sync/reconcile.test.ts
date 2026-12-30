@@ -1,4 +1,3 @@
-import { SyncStateManager } from '../../sync/sync-state';
 import { describe, it, expect, beforeEach, afterEach, vi, Mock } from 'vitest';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import fs from 'node:fs/promises';
@@ -9,7 +8,7 @@ import { ExternalSourceId, ProjectId, TaskId } from '@common/ids';
 import { externalLinks, externalSources } from '@main/db/schema/integrations';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { projects as projectsTable } from '@main/db/schema/projects';
-import { createDb, testScope, type TestScope } from '../utils';
+import { createDb, recordSyncProgress, testScope, type TestScope } from '../utils';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import {
   createFakeProvider,
@@ -18,9 +17,8 @@ import {
   FakeProvider,
   fakeRegistry,
 } from './fake-provider';
-import { SyncEngine } from '../../sync/engine';
-import { SyncWriter } from '../../sync/writer';
-import { SyncMode, SyncProgress, SyncRunOutcome, SyncSkipReason } from '../../sync/types';
+import { hasReconcile, reconcileSource, runSource } from '../../sync/run';
+import { SyncMode, SyncRunOutcome, SyncSkipReason } from '../../sync/types';
 import { CLOSED_ISSUE_WINDOW_MS } from '../../sync/constants';
 import {
   LinkState,
@@ -50,10 +48,9 @@ let db: BetterSQLite3Database;
 let workspacePath: string;
 let provider: FakeProvider;
 let ws: TestScope;
-let engine: SyncEngine;
 type LogFn = (...params: unknown[]) => void;
 let logger: { info: Mock<LogFn>; warn: Mock<LogFn>; error: Mock<LogFn> };
-let progress: SyncProgress[];
+let progress: ReturnType<typeof recordSyncProgress>;
 let sourceId: ExternalSourceId;
 let itemCount = 0;
 
@@ -133,7 +130,7 @@ async function seed(tasks: ExternalTask[], projects: ExternalProject[] = []) {
   tasks.forEach((task) => remoteTasks.set(task.externalId, task));
   projects.forEach((proj) => remoteProjects.set(proj.externalId, proj));
   provider.tasks.script({ tasks, projects });
-  const result = await engine.runSource(sourceId);
+  const result = await runSource(ws, sourceId);
   expect(result.outcome).toBe(SyncRunOutcome.COMPLETED);
 }
 
@@ -152,7 +149,7 @@ function assignNow() {
 
 async function reconcile() {
   assignNow();
-  return engine.reconcileSource(sourceId);
+  return reconcileSource(ws, sourceId);
 }
 
 function linkOf(externalId: string) {
@@ -194,21 +191,15 @@ beforeEach(async () => {
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-sync-reconcile-'));
   db = createDb();
   provider = createFakeProvider();
+  logger = { info: vi.fn<LogFn>(), warn: vi.fn<LogFn>(), error: vi.fn<LogFn>() };
   ws = testScope(db, {
     integrations: { providers: fakeRegistry(provider), cipher: new FakeCipher() },
-  });
-  logger = { info: vi.fn<LogFn>(), warn: vi.fn<LogFn>(), error: vi.fn<LogFn>() };
-  engine = new SyncEngine(db, {
-    ws,
-    syncState: new SyncStateManager(db),
-    writer: new SyncWriter(db),
-    logger,
     now: () => NOW,
+    logger,
   });
   const integration = await connectWithApiKey(ws, ProviderId.LINEAR, 'fake_api_key');
   sourceId = integration.sources[0].id;
-  progress = [];
-  engine.onProgress((event) => progress.push(event));
+  progress = recordSyncProgress(ws);
   remoteTasks = new Map();
   remoteProjects = new Map();
   provider.tasks.respondToLookup = lookupFromRemote;
@@ -218,7 +209,7 @@ afterEach(async () => {
   await fs.rm(workspacePath, { recursive: true, force: true });
 });
 
-describe('SyncEngine reconcile — removals', () => {
+describe('reconcileSource — removals', () => {
   it('removes a reassigned issue: archived, link removed', async () => {
     const kept = issue();
     const reassigned = issue();
@@ -304,13 +295,13 @@ describe('SyncEngine reconcile — removals', () => {
   });
 });
 
-describe('SyncEngine reconcile — returning issues', () => {
+describe('reconcileSource — returning issues', () => {
   it('restores an issue restored from the trash with updatedAt unchanged', async () => {
     const trashed = issue({ title: 'Back again' });
     await seed([trashed]);
     // trashing comes through the incremental pull as a removal
     provider.tasks.script({ removedIds: [trashed.externalId] });
-    await engine.runSource(sourceId);
+    await runSource(ws, sourceId);
     expect(linkOf(trashed.externalId).state).toBe(LinkState.REMOVED);
 
     // restored: back in the snapshot, with the same updatedAt, so no pull would see it
@@ -392,7 +383,7 @@ describe('SyncEngine reconcile — returning issues', () => {
   });
 });
 
-describe('SyncEngine reconcile — project changes', () => {
+describe('reconcileSource — project changes', () => {
   it('picks up a project edited in Linear while its issues stay the same', async () => {
     const proj = project({ title: 'Platform' });
     await seed([issue({ projectExternalId: proj.externalId })], [proj]);
@@ -446,7 +437,7 @@ describe('SyncEngine reconcile — project changes', () => {
     };
     assignNow();
 
-    const result = await engine.reconcileSource(sourceId, { signal: controller.signal });
+    const result = await reconcileSource(ws, sourceId, { signal: controller.signal });
 
     expect(result.outcome).toBe(SyncRunOutcome.ABORTED);
     expect(projectOf(proj.externalId).title).toBe(proj.title);
@@ -454,7 +445,7 @@ describe('SyncEngine reconcile — project changes', () => {
   });
 });
 
-describe('SyncEngine reconcile — settling', () => {
+describe('reconcileSource — settling', () => {
   it('settles issues closed before the window, and no longer watches them', async () => {
     const oldDone = issue({
       status: TaskStatus.COMPLETED,
@@ -505,7 +496,7 @@ describe('SyncEngine reconcile — settling', () => {
       updatedAt: V2,
     };
     provider.tasks.script({ tasks: [reopened] });
-    await engine.runSource(sourceId);
+    await runSource(ws, sourceId);
 
     expect(linkOf(settled.externalId).settledAt).toBeNull();
     expect(taskOf(settled.externalId)).toMatchObject({
@@ -520,7 +511,7 @@ describe('SyncEngine reconcile — settling', () => {
   });
 });
 
-describe('SyncEngine reconcile — project lifecycle', () => {
+describe('reconcileSource — project lifecycle', () => {
   it('detaches a project left with only a local task, and archives one left empty', async () => {
     const withLocal = project();
     const empty = project();
@@ -569,7 +560,7 @@ describe('SyncEngine reconcile — project lifecycle', () => {
     await seed([trashed], [proj]);
     // trashing comes through the incremental pull; its last page retires the emptied project
     provider.tasks.script({ removedIds: [trashed.externalId] });
-    const run = await engine.runSource(sourceId);
+    const run = await runSource(ws, sourceId);
     remoteTasks.delete(trashed.externalId);
 
     expect(run).toMatchObject({ removed: 2, changed: ['task', 'project'] });
@@ -647,7 +638,7 @@ describe('SyncEngine reconcile — project lifecycle', () => {
     const arriving = issue({ projectExternalId: proj.externalId });
     const renamed = { ...proj, title: 'Platform v2', updatedAt: V2 };
     provider.tasks.script({ tasks: [arriving], projects: [renamed] });
-    await engine.runSource(sourceId);
+    await runSource(ws, sourceId);
 
     expect(db.select().from(projectsTable).all()).toHaveLength(1);
     expect(linkOf(proj.externalId).state).toBe(LinkState.SYNCED);
@@ -662,15 +653,15 @@ describe('SyncEngine reconcile — project lifecycle', () => {
   });
 });
 
-describe('SyncEngine reconcile — runs', () => {
+describe('reconcileSource — runs', () => {
   it('is a pass tasks sources have, and says so to the scheduler', () => {
-    expect(engine.hasReconcile(SourceType.TASKS)).toBe(true);
+    expect(hasReconcile(SourceType.TASKS)).toBe(true);
   });
 
   it('waits for the initial sync to finish', async () => {
     provider.tasks.assigned = ['issue-x'];
 
-    const result = await engine.reconcileSource(sourceId);
+    const result = await reconcileSource(ws, sourceId);
 
     expect(result).toMatchObject({
       outcome: SyncRunOutcome.SKIPPED,
@@ -684,7 +675,7 @@ describe('SyncEngine reconcile — runs', () => {
     await seed([issue()]);
     provider.tasks.assigned = { error: new ProviderUnavailableError('down') };
 
-    const result = await engine.reconcileSource(sourceId);
+    const result = await reconcileSource(ws, sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.FAILED, mode: SyncMode.RECONCILE });
     expect(sourceRow()).toMatchObject({
@@ -712,7 +703,7 @@ describe('SyncEngine reconcile — runs', () => {
     };
     assignNow();
 
-    const result = await engine.reconcileSource(sourceId, { signal: controller.signal });
+    const result = await reconcileSource(ws, sourceId, { signal: controller.signal });
 
     expect(result.outcome).toBe(SyncRunOutcome.ABORTED);
     expect(linkOf(gone.externalId).state).toBe(LinkState.SYNCED);
@@ -722,13 +713,15 @@ describe('SyncEngine reconcile — runs', () => {
   it('reports one page with phase reconcile, and logs the run', async () => {
     const gone = issue();
     await seed([gone]);
-    progress = [];
+    progress.length = 0;
     remoteTasks.delete(gone.externalId);
 
     await reconcile();
 
     expect(progress).toEqual([
       {
+        area: 'sync',
+        type: 'progress',
         sourceId,
         phase: SyncMode.RECONCILE,
         pages: 1,

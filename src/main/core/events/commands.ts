@@ -61,7 +61,7 @@ import type {
 
 // What the user changes on the calendar's events, and on the occurrences of a series
 // (docs/calendar/glossary.md). A synced event is its provider's, so each refuses one
-// (ExternalReadOnlyError); its rows are SyncWriter's.
+// (ExternalReadOnlyError); its rows are written by core/sync/write.
 //
 // Each command writes its rows, then indexes them for search and mentions and sends what changed
 // (recordSaved, recordRemoved), all in one transaction. A series' edit sends its changes in the

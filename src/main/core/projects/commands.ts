@@ -13,7 +13,7 @@ import { assertNotTrashed } from '../shared/trash';
 import { createTaskTrees, type SubtaskWrite } from '../tasks';
 import type { CreateProjectOptions, UpdateProjectOptions } from './types';
 
-// The user's writes of projects; sync's are SyncWriter's, and a task becomes one in
+// The user's writes of projects; sync's are in core/sync/write, and a task becomes one in
 // convertTaskToProject (core/tasks). Each checks what it is given, then writes the row, its search
 // entry and what its description mentions in one transaction: all of it commits, or none does.
 // Given a scope whose `db` is a transaction, it runs inside it.

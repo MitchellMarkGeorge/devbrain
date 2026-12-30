@@ -8,19 +8,19 @@ import { ExternalSourceId, IntegrationId } from '@common/ids';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { projects as projectsTable } from '@main/db/schema/projects';
-import { createDb, testScope, type TestScope } from '../utils';
+import { createDb, recordSyncProgress, testScope, type TestScope } from '../utils';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import { scriptedFetch } from '../integrations/linear/fake-fetch';
 import viewerFixture from '../integrations/fixtures/linear/viewer.json';
 import issueFixture from '../integrations/fixtures/linear/issue.json';
 import { createFakeProvider, FAKE_API_KEY, FakeProvider, fakeRegistry } from './fake-provider';
-import { SyncEngine } from '../../sync/engine';
-import { SyncWriter } from '../../sync/writer';
-import { SyncMode, SyncProgress, SyncRunOutcome, SyncSkipReason } from '../../sync/types';
+import { reconcileSource, runSource } from '../../sync/run';
+import { saveCursor } from '../../sync/state';
+import { applyTaskPage } from '../../sync/write/apply';
+import { SyncMode, SyncRunOutcome, SyncSkipReason } from '../../sync/types';
 import { CLOSED_ISSUE_WINDOW_MS, CURSOR_OVERLAP_MS } from '../../sync/constants';
 import type { OAuthClient, OAuthConfig } from '../../integrations/oauth/types';
 import type { Change } from '../../scope';
-import { SyncStateManager, SyncStatusChange } from '../../sync/sync-state';
 import { Provider } from '../../integrations/providers/provider';
 import { createLinearProvider } from '../../integrations/providers/linear';
 import {
@@ -42,6 +42,10 @@ import {
 import { connectWithApiKey, setIntegrationEnabled, setSourceEnabled } from '../../integrations';
 import { saveCredentials, sealCredentials } from '../../integrations/credentials';
 
+// the real functions, watched: what each page was saved with, and what applying one returned
+vi.mock(import('../../sync/state'), { spy: true });
+vi.mock(import('../../sync/write/apply'), { spy: true });
+
 const CREATED = new Date('2026-01-15T09:00:00Z');
 const V1 = new Date('2026-10-01T12:00:00Z');
 const V2 = new Date('2026-10-02T12:00:00Z');
@@ -55,15 +59,12 @@ let workspacePath: string;
 let provider: FakeProvider;
 let ws: TestScope;
 let cipher: FakeCipher;
-let writer: SyncWriter;
-let syncState: SyncStateManager;
-let engine: SyncEngine;
 type LogFn = (...params: unknown[]) => void;
 let logger: { info: Mock<LogFn>; warn: Mock<LogFn>; error: Mock<LogFn> };
 let clock: Date;
-// what the integrations area and SyncStateManager told their listeners, in order
-let changes: (Change | SyncStatusChange)[];
-let progress: SyncProgress[];
+// what was sent on the workspace's changes, in order: its pages in `progress`, the rest in `changes`
+let changes: Change[];
+let progress: ReturnType<typeof recordSyncProgress>;
 let integrationId: IntegrationId;
 let sourceId: ExternalSourceId;
 let itemCount = 0;
@@ -122,35 +123,26 @@ const oauth: OAuthClient = {
   revoke: async () => {},
 };
 
-// builds the services around `registryProvider` and connects through connectWithApiKey
-async function setup(registryProvider: Provider, apiKey = FAKE_API_KEY, maxPagesPerRun?: number) {
+// builds the scope around `registryProvider` and connects through connectWithApiKey
+async function setup(registryProvider: Provider, apiKey = FAKE_API_KEY) {
   db = createDb();
   cipher = new FakeCipher();
-  // the engine and the gate share the test's clock
+  logger = { info: vi.fn<LogFn>(), warn: vi.fn<LogFn>(), error: vi.fn<LogFn>() };
+  // a run and the gate share the test's clock
   ws = testScope(db, {
     integrations: { providers: fakeRegistry(registryProvider), oauth, cipher },
     now: () => clock,
-  });
-  writer = new SyncWriter(db);
-  syncState = new SyncStateManager(db);
-  logger = { info: vi.fn<LogFn>(), warn: vi.fn<LogFn>(), error: vi.fn<LogFn>() };
-  clock = NOW;
-  engine = new SyncEngine(db, {
-    ws,
-    syncState,
-    writer,
     logger,
-    now: () => clock,
-    maxPagesPerRun,
   });
+  clock = NOW;
   const integration = await connectWithApiKey(ws, ProviderId.LINEAR, apiKey);
   integrationId = integration.id;
   sourceId = integration.sources[0].id;
   changes = [];
-  ws.changes.add((change) => changes.push(change));
-  syncState.onChange((change) => changes.push(change));
-  progress = [];
-  engine.onProgress((event) => progress.push(event));
+  ws.changes.add((change) => {
+    if (change.area !== 'sync' || change.type !== 'progress') changes.push(change);
+  });
+  progress = recordSyncProgress(ws);
 }
 
 function sourceRow() {
@@ -190,6 +182,7 @@ function logLines(): string[] {
 }
 
 beforeEach(async () => {
+  vi.clearAllMocks();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-sync-engine-'));
   refreshTokens = vi
     .fn<OAuthClient['refresh']>()
@@ -202,7 +195,7 @@ afterEach(async () => {
   await fs.rm(workspacePath, { recursive: true, force: true });
 });
 
-describe('SyncEngine — initial sync', () => {
+describe('runSource — initial sync', () => {
   it('mirrors a three-page initial sync and ends in incremental mode', async () => {
     const proj = project();
     // the highest updatedAt is on the first page, so it must be carried across the walk
@@ -216,9 +209,7 @@ describe('SyncEngine — initial sync', () => {
       { tasks: pages[1], done: false },
       { tasks: pages[2] },
     );
-    const saved = vi.spyOn(syncState, 'saveCursor');
-
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(ws, sourceId);
 
     expect(result).toMatchObject({
       outcome: SyncRunOutcome.COMPLETED,
@@ -234,7 +225,7 @@ describe('SyncEngine — initial sync', () => {
     expect(db.select().from(projectsTable).all()).toHaveLength(1);
 
     // each page was committed with the cursor after it, and each pull resumed from that cursor
-    expect(saved.mock.calls.map((call) => call[1])).toEqual([
+    expect(vi.mocked(saveCursor).mock.calls.map((call) => call[2])).toEqual([
       { mode: 'initial', after: 'page-1', maxUpdatedAt: V3.toISOString() },
       { mode: 'initial', after: 'page-2', maxUpdatedAt: V3.toISOString() },
       {
@@ -261,7 +252,7 @@ describe('SyncEngine — initial sync', () => {
   });
 
   it('tracks the highest updatedAt across every page of a real Linear walk', async () => {
-    // the cursor carries the latest change across pages; the engine stores what TaskSyncer builds
+    // the cursor carries the latest change across pages; the run stores what TaskSyncer builds
     const page = (nodes: unknown[], endCursor: string | null) => ({
       body: {
         data: {
@@ -280,7 +271,7 @@ describe('SyncEngine — initial sync', () => {
     ]);
     await setup(createLinearProvider({ fetch, now: () => NOW }), 'lin_api_test');
 
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(ws, sourceId);
 
     expect(result).toMatchObject({
       outcome: SyncRunOutcome.COMPLETED,
@@ -303,7 +294,7 @@ describe('SyncEngine — initial sync', () => {
       { tasks: [issue()], skipped: 1 },
     );
 
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(ws, sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, inserted: 2, skipped: 3 });
     expect(logLines()[0]).toMatch(/skipped=3/);
@@ -313,7 +304,7 @@ describe('SyncEngine — initial sync', () => {
     storeCursor({ mode: 'sideways', page: 7 });
     provider.tasks.script({ tasks: [issue({ title: 'Fresh' })] });
 
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(ws, sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, mode: SyncMode.INITIAL });
     expect(provider.tasks.pulls[0].query).toEqual({ closedSince: CLOSED_SINCE });
@@ -321,16 +312,18 @@ describe('SyncEngine — initial sync', () => {
     expect(taskTitles()).toEqual(['Fresh']);
   });
 
-  it('emits progress after each committed page with the writer summary', async () => {
+  it('emits progress after each committed page with what it wrote', async () => {
     provider.tasks.script(
       { tasks: [issue(), issue()], done: false },
       { tasks: [issue()], removedIds: ['never-mirrored'] },
     );
 
-    await engine.runSource(sourceId);
+    await runSource(ws, sourceId);
 
     expect(progress).toEqual([
       {
+        area: 'sync',
+        type: 'progress',
         sourceId,
         phase: SyncMode.INITIAL,
         pages: 1,
@@ -338,6 +331,8 @@ describe('SyncEngine — initial sync', () => {
         itemsApplied: 2,
       },
       {
+        area: 'sync',
+        type: 'progress',
         sourceId,
         phase: SyncMode.INITIAL,
         pages: 2,
@@ -348,32 +343,33 @@ describe('SyncEngine — initial sync', () => {
   });
 
   it('keeps running when a progress listener throws, and logs it', async () => {
-    engine.onProgress(() => {
+    ws.changes.add((change) => {
+      if (change.area !== 'sync' || change.type !== 'progress') return;
       throw new TypeError('listener bug with "Secret title"');
     });
     provider.tasks.script({ tasks: [issue()], done: false }, { tasks: [issue()] });
 
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(ws, sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, pages: 2 });
     // once per page, by error class only
     expect(logger.error.mock.calls).toEqual([
-      [`Sync progress listener threw source=${sourceId} error=TypeError`],
-      [`Sync progress listener threw source=${sourceId} error=TypeError`],
+      ['Test change listener threw error=TypeError'],
+      ['Test change listener threw error=TypeError'],
     ]);
     // the other listener still heard about both pages
     expect(progress).toHaveLength(2);
   });
 });
 
-describe('SyncEngine — resume and transactions', () => {
+describe('runSource — resume and transactions', () => {
   it('keeps page one and its cursor when page two throws, and resumes at page two', async () => {
     provider.tasks.script(
       { tasks: [issue({ title: 'First' })], done: false },
       { error: new ProviderUnavailableError('Linear is down') },
     );
 
-    const failed = await engine.runSource(sourceId);
+    const failed = await runSource(ws, sourceId);
 
     expect(failed).toMatchObject({
       outcome: SyncRunOutcome.FAILED,
@@ -392,7 +388,7 @@ describe('SyncEngine — resume and transactions', () => {
     });
 
     provider.tasks.script({ tasks: [issue({ title: 'Second' })] });
-    const resumed = await engine.runSource(sourceId);
+    const resumed = await runSource(ws, sourceId);
 
     expect(resumed).toMatchObject({
       outcome: SyncRunOutcome.COMPLETED,
@@ -413,20 +409,19 @@ describe('SyncEngine — resume and transactions', () => {
   });
 
   it('rolls back the page when saving its cursor fails after the page was applied', async () => {
-    vi.spyOn(syncState, 'saveCursor').mockImplementationOnce(() => {
+    vi.mocked(saveCursor).mockImplementationOnce(() => {
       throw new Error('disk full');
     });
-    const applied = vi.spyOn(writer, 'applyTaskPage');
     const proj = project();
     provider.tasks.script({
       tasks: [issue({ title: 'Undone', projectExternalId: proj.externalId })],
       projects: [proj],
     });
 
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(ws, sourceId);
 
-    // the writer's transaction committed as a savepoint, then the outer one rolled it back
-    expect(applied).toHaveReturnedWith(expect.objectContaining({ inserted: 2 }));
+    // the write's transaction committed as a savepoint, then the outer one rolled it back
+    expect(applyTaskPage).toHaveReturnedWith(expect.objectContaining({ inserted: 2 }));
     expect(result).toMatchObject({ outcome: SyncRunOutcome.FAILED, pages: 0, inserted: 0 });
     expect(db.select().from(tasksTable).all()).toEqual([]);
     expect(db.select().from(projectsTable).all()).toEqual([]);
@@ -437,11 +432,11 @@ describe('SyncEngine — resume and transactions', () => {
   it('fails the run on a database error while applying a page', async () => {
     provider.tasks.script(
       { tasks: [issue({ title: 'Kept' })], done: false },
-      // title is NOT NULL, so the page fails inside the writer
+      // title is NOT NULL, so the page fails inside its write
       { tasks: [issue({ title: null as unknown as string })] },
     );
 
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(ws, sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.FAILED, pages: 1 });
     expect(taskTitles()).toEqual(['Kept']);
@@ -452,12 +447,12 @@ describe('SyncEngine — resume and transactions', () => {
   });
 });
 
-describe('SyncEngine — incremental sync', () => {
+describe('runSource — incremental sync', () => {
   const since = new Date(V2.getTime() - CURSOR_OVERLAP_MS).toISOString();
 
   beforeEach(async () => {
     provider.tasks.script({ tasks: [issue({ externalId: 'kept', title: 'Kept', updatedAt: V2 })] });
-    await engine.runSource(sourceId);
+    await runSource(ws, sourceId);
     clock = new Date(NOW.getTime() + 5 * 60_000);
   });
 
@@ -467,7 +462,7 @@ describe('SyncEngine — incremental sync', () => {
     const before = sourceRow();
     provider.tasks.script({ tasks: [] });
 
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(ws, sourceId);
 
     expect(result).toMatchObject({
       outcome: SyncRunOutcome.COMPLETED,
@@ -483,14 +478,12 @@ describe('SyncEngine — incremental sync', () => {
   it('re-reading an unchanged item in the overlap moves only its link lastSyncedAt', async () => {
     const tasksBefore = db.select().from(tasksTable).all();
     const seenBefore = linkOf('kept')!.lastSyncedAt;
-    await new Promise((resolve) => setTimeout(resolve, 5));
     provider.tasks.script({ tasks: [issue({ externalId: 'kept', title: 'Kept', updatedAt: V2 })] });
 
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(ws, sourceId);
 
     expect(result).toMatchObject({ inserted: 0, updated: 0, removed: 0 });
     expect(db.select().from(tasksTable).all()).toEqual(tasksBefore);
-    // the writer stamps links with its own clock
     expect(linkOf('kept')!.lastSyncedAt.getTime()).toBeGreaterThan(seenBefore.getTime());
     // the cursor never moves backwards past the overlap
     expect(sourceRow().cursor).toEqual({ mode: 'incremental', updatedSince: since });
@@ -504,7 +497,7 @@ describe('SyncEngine — incremental sync', () => {
     });
     provider.tasks.script({ tasks: [], removedIds: ['kept'] });
 
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(ws, sourceId);
 
     expect(result).toMatchObject({
       outcome: SyncRunOutcome.COMPLETED,
@@ -524,11 +517,11 @@ describe('SyncEngine — incremental sync', () => {
   });
 });
 
-describe('SyncEngine — failures', () => {
+describe('runSource — failures', () => {
   it('moves the integration to needs_reauth on rejected credentials; the next run skips', async () => {
     provider.tasks.script({ error: new IntegrationAuthError('Linear rejected the API key') });
 
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(ws, sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.FAILED });
     expect(result.error).toBeInstanceOf(IntegrationAuthError);
@@ -546,7 +539,7 @@ describe('SyncEngine — failures', () => {
       previous: IntegrationStatus.CONNECTED,
     });
 
-    const next = await engine.runSource(sourceId);
+    const next = await runSource(ws, sourceId);
 
     expect(next).toMatchObject({
       outcome: SyncRunOutcome.SKIPPED,
@@ -583,11 +576,11 @@ describe('SyncEngine — failures', () => {
       { tasks: [issue({ title: 'One' })], done: false },
       { tasks: [issue({ title: 'Two' })] },
     );
-    engine.onProgress(() => {
+    ws.changes.add(() => {
       clock = new Date(NOW.getTime() + 3 * MINUTE);
     });
 
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(ws, sourceId);
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, pages: 2 });
     expect(refreshTokens).toHaveBeenCalledExactlyOnceWith(expect.anything(), 'refresh-1');
@@ -604,7 +597,7 @@ describe('SyncEngine — failures', () => {
       .where(eq(integrations.id, integrationId))
       .run();
 
-    const result = await engine.runSource(sourceId);
+    const result = await runSource(ws, sourceId);
 
     expect(result.error).toBeInstanceOf(IntegrationAuthError);
     expect(integrationStatus()).toBe(IntegrationStatus.NEEDS_REAUTH);
@@ -615,7 +608,7 @@ describe('SyncEngine — failures', () => {
     const retryAt = new Date(NOW.getTime() + 10 * 60_000);
     provider.tasks.script({ error: new RateLimitError(retryAt) });
 
-    const limited = await engine.runSource(sourceId);
+    const limited = await runSource(ws, sourceId);
 
     expect(limited).toMatchObject({ outcome: SyncRunOutcome.RATE_LIMITED, retryAt });
     expect(sourceRow()).toMatchObject({ retryAt, consecutiveFailures: 0 });
@@ -623,7 +616,7 @@ describe('SyncEngine — failures', () => {
     expect(integrationStatus()).toBe(IntegrationStatus.CONNECTED);
 
     clock = new Date(retryAt.getTime() - 1);
-    expect(await engine.runSource(sourceId)).toMatchObject({
+    expect(await runSource(ws, sourceId)).toMatchObject({
       outcome: SyncRunOutcome.SKIPPED,
       skipReason: SyncSkipReason.RATE_LIMITED,
     });
@@ -631,20 +624,20 @@ describe('SyncEngine — failures', () => {
 
     clock = retryAt;
     provider.tasks.script({ tasks: [issue()] });
-    expect(await engine.runSource(sourceId)).toMatchObject({ outcome: SyncRunOutcome.COMPLETED });
+    expect(await runSource(ws, sourceId)).toMatchObject({ outcome: SyncRunOutcome.COMPLETED });
     expect(sourceRow()).toMatchObject({ retryAt: null, lastError: null });
   });
 
   it('fails a run that reaches the page cap, keeping its pages for the next run', async () => {
     provider = createFakeProvider();
-    await setup(provider, FAKE_API_KEY, 2);
+    await setup(provider);
     provider.tasks.script(
       { tasks: [issue({ title: 'One' })], done: false },
       { tasks: [issue({ title: 'Two' })], done: false },
       { tasks: [issue({ title: 'Three' })] },
     );
 
-    const capped = await engine.runSource(sourceId);
+    const capped = await runSource(ws, sourceId, { maxPages: 2 });
 
     expect(capped).toMatchObject({ outcome: SyncRunOutcome.FAILED, pages: 2, inserted: 2 });
     expect(capped.error).toBeInstanceOf(SyncPageLimitError);
@@ -657,7 +650,7 @@ describe('SyncEngine — failures', () => {
     });
     expect(logLines()[0]).toMatch(/outcome=failed error=SyncPageLimitError$/);
 
-    const resumed = await engine.runSource(sourceId);
+    const resumed = await runSource(ws, sourceId);
 
     expect(resumed).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, pages: 1 });
     expect(provider.tasks.pulls[2].query).toMatchObject({ pageToken: 'page-2' });
@@ -670,25 +663,25 @@ describe('SyncEngine — failures', () => {
       { error: new ProviderUnavailableError('timeout') },
       { error: new ProviderUnavailableError('timeout') },
     );
-    await engine.runSource(sourceId);
-    await engine.runSource(sourceId);
+    await runSource(ws, sourceId);
+    await runSource(ws, sourceId);
     expect(sourceRow().consecutiveFailures).toBe(2);
 
     provider.tasks.script({ tasks: [] });
-    await engine.runSource(sourceId);
+    await runSource(ws, sourceId);
     expect(sourceRow()).toMatchObject({ consecutiveFailures: 0, lastError: null });
   });
 
   it('skips a disabled source and a disabled integration without pulling', async () => {
     setSourceEnabled(ws, sourceId, false);
-    expect(await engine.runSource(sourceId)).toMatchObject({
+    expect(await runSource(ws, sourceId)).toMatchObject({
       outcome: SyncRunOutcome.SKIPPED,
       skipReason: SyncSkipReason.SOURCE_DISABLED,
     });
 
     setSourceEnabled(ws, sourceId, true);
     setIntegrationEnabled(ws, integrationId, false);
-    expect(await engine.runSource(sourceId)).toMatchObject({
+    expect(await runSource(ws, sourceId)).toMatchObject({
       outcome: SyncRunOutcome.SKIPPED,
       skipReason: SyncSkipReason.INTEGRATION_DISABLED,
     });
@@ -698,7 +691,7 @@ describe('SyncEngine — failures', () => {
   });
 });
 
-describe('SyncEngine — abort and concurrency', () => {
+describe('runSource — abort and concurrency', () => {
   it('stops between pages on abort, keeping the committed page and its cursor', async () => {
     const controller = new AbortController();
     provider.tasks.script(
@@ -708,7 +701,7 @@ describe('SyncEngine — abort and concurrency', () => {
       { tasks: [issue({ title: 'Never pulled' })] },
     );
 
-    const result = await engine.runSource(sourceId, { signal: controller.signal });
+    const result = await runSource(ws, sourceId, { signal: controller.signal });
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.ABORTED, pages: 1, inserted: 1 });
     expect(provider.tasks.pulls).toHaveLength(2);
@@ -724,7 +717,7 @@ describe('SyncEngine — abort and concurrency', () => {
     // the next run picks up at page two
     provider.tasks.pulls.length = 0;
     provider.tasks.script({ tasks: [issue({ title: 'Resumed' })] });
-    await engine.runSource(sourceId);
+    await runSource(ws, sourceId);
     expect(provider.tasks.pulls[0].query).toMatchObject({ pageToken: 'page-1' });
   });
 
@@ -733,7 +726,7 @@ describe('SyncEngine — abort and concurrency', () => {
     await setup(createLinearProvider({ fetch, now: () => NOW }), 'lin_api_test');
     const controller = new AbortController();
 
-    const running = engine.runSource(sourceId, { signal: controller.signal });
+    const running = runSource(ws, sourceId, { signal: controller.signal });
     await vi.waitFor(() => expect(fetch.requests).toHaveLength(2));
     controller.abort();
 
@@ -756,10 +749,10 @@ describe('SyncEngine — abort and concurrency', () => {
     };
     const fetch = scriptedFetch([{ body: viewerFixture }, emptyPage, { hang: true }]);
     await setup(createLinearProvider({ fetch, now: () => NOW }), 'lin_api_test');
-    await engine.runSource(sourceId);
+    await runSource(ws, sourceId);
     const controller = new AbortController();
 
-    const running = engine.reconcileSource(sourceId, { signal: controller.signal });
+    const running = reconcileSource(ws, sourceId, { signal: controller.signal });
     await vi.waitFor(() => expect(fetch.requests).toHaveLength(3));
     controller.abort();
 
@@ -775,7 +768,7 @@ describe('SyncEngine — abort and concurrency', () => {
     const before = sourceRow();
     provider.tasks.script({ tasks: [issue()] });
 
-    const result = await engine.runSource(sourceId, { signal: controller.signal });
+    const result = await runSource(ws, sourceId, { signal: controller.signal });
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.ABORTED, mode: null, pages: 0 });
     expect(decrypt).not.toHaveBeenCalled();
@@ -789,7 +782,7 @@ describe('SyncEngine — abort and concurrency', () => {
     const controller = new AbortController();
     controller.abort();
 
-    const result = await engine.runSource(sourceId, { signal: controller.signal });
+    const result = await runSource(ws, sourceId, { signal: controller.signal });
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.ABORTED });
     expect(result.skipReason).toBeUndefined();
@@ -805,7 +798,7 @@ describe('SyncEngine — abort and concurrency', () => {
     const before = sourceRow();
     provider.tasks.script({ tasks: [issue()] });
 
-    const result = await engine.runSource(sourceId, { signal: controller.signal });
+    const result = await runSource(ws, sourceId, { signal: controller.signal });
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.ABORTED, pages: 0 });
     expect(provider.tasks.pulls).toHaveLength(0);
@@ -821,7 +814,7 @@ describe('SyncEngine — abort and concurrency', () => {
     });
     const before = sourceRow();
 
-    const result = await engine.runSource(sourceId, { signal: controller.signal });
+    const result = await runSource(ws, sourceId, { signal: controller.signal });
 
     expect(result).toMatchObject({ outcome: SyncRunOutcome.ABORTED });
     expect(result.error).toBeUndefined();
@@ -833,10 +826,7 @@ describe('SyncEngine — abort and concurrency', () => {
   it('skips a second run for a source while one is in flight', async () => {
     provider.tasks.script({ tasks: [issue()], delayMs: 20 });
 
-    const [first, second] = await Promise.all([
-      engine.runSource(sourceId),
-      engine.runSource(sourceId),
-    ]);
+    const [first, second] = await Promise.all([runSource(ws, sourceId), runSource(ws, sourceId)]);
 
     expect(first).toMatchObject({ outcome: SyncRunOutcome.COMPLETED });
     expect(second).toMatchObject({
@@ -847,14 +837,14 @@ describe('SyncEngine — abort and concurrency', () => {
   });
 });
 
-describe('SyncEngine — logging and change events', () => {
+describe('runSource — logging and change events', () => {
   it('logs one line per run with counts and no titles, descriptions or credentials', async () => {
     provider.tasks.script(
       { tasks: [issue({ title: 'Secret title', description: 'Secret body' })], done: false },
       { tasks: [issue()], skipped: 1 },
     );
 
-    await engine.runSource(sourceId);
+    await runSource(ws, sourceId);
 
     expect(logger.info).toHaveBeenCalledTimes(1);
     const [line] = logLines();
@@ -872,7 +862,7 @@ describe('SyncEngine — logging and change events', () => {
       error: new ProviderUnavailableError('Issue "Secret title" timed out'),
     });
 
-    await engine.runSource(sourceId);
+    await runSource(ws, sourceId);
 
     expect(logger.warn).toHaveBeenCalledTimes(1);
     const [line] = logLines();
@@ -880,14 +870,15 @@ describe('SyncEngine — logging and change events', () => {
     expect(line).not.toMatch(/Secret/);
   });
 
-  it('emits the recorded source status through SyncStateManager', async () => {
+  it("emits the recorded source status on the workspace's changes", async () => {
     provider.tasks.script({ tasks: [issue()] });
 
-    await engine.runSource(sourceId);
+    await runSource(ws, sourceId);
 
     expect(changes).toEqual([
       {
-        type: 'sync_status_changed',
+        area: 'sync',
+        type: 'status_changed',
         integrationId,
         sourceId,
         ok: true,

@@ -27,7 +27,7 @@ function archivedAtOf(db: Db, id: TrashableId): Date | null | undefined {
  * to items in the trash"). Throws NotFoundError for an id with no row, and AlreadyArchivedError
  * for one in the trash.
  *
- * Services call this before any write a user makes, next to `assertEditable`. `SyncWriter` and the
+ * Services call this before any write a user makes, next to `assertEditable`. Sync's writes and the
  * archive service write archived rows through their own paths and skip it. Synchronous, so it also
  * runs inside a transaction (`db` can be one).
  */

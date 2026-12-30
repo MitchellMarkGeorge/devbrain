@@ -15,7 +15,7 @@ const nullableString = () => z.string().nullable().default(null);
 // Cleared:
 // - explicitly, with json_remove, by DetachService: keepKeptLocal (Keep Local), and stopOffering
 //   for tasks Reattach All refused for good (gone, or assigned to someone else);
-// - by a reattach (SyncWriter.reattachTasks): the upsert writes the link's whole metadata from
+// - by a reattach (applyReattach, core/sync/write/apply.ts): the upsert writes the link's whole metadata from
 //   taskLinkMetadataSchema, which drops it. A write that merged into the metadata instead would
 //   keep it, and the task would be offered again.
 export const KEPT_BY_DISCONNECT = 'keptByDisconnect';

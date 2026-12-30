@@ -5,13 +5,13 @@ import { and, eq } from 'drizzle-orm';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { CalendarId, ExternalSourceId } from '@common/ids';
+import { ExternalSourceId } from '@common/ids';
 import { calendars } from '@main/db/schema/calendars';
 import { events as eventsTable } from '@main/db/schema/events';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
-import { createDb } from '../utils';
-import { SyncWriter } from '../../sync/writer';
+import { createDb, testScope, type TestScope } from '../utils';
+import { applyEventPage, applyTaskPage } from '../../sync/write/apply';
 import {
   AuthType,
   EventKind,
@@ -23,18 +23,19 @@ import {
 } from '@common/types';
 import { ExternalEvent, ExternalTask } from '../../integrations/types';
 
-// The plans of the statements SyncWriter really runs to adopt the items waiting for a parent or a
+// The plans of the statements sync's writes really run to adopt the items waiting for a parent or a
 // series: each is captured as it executes, with its parameters, and explained. A page adopts
 // in one statement, which reads the source's links once (the parent id is in the metadata JSON,
 // which no index covers) and finds each one's parent link and row by a key. One read per page, not
 // one per new item, is what keeps a page's cost from growing with the table.
 
 const AT = new Date('2026-10-01T12:00:00Z');
+const CALENDAR_ID = 'ada@example.com';
 
 let db: BetterSQLite3Database;
 let client: Database.Database;
 let workspacePath: string;
-let writer: SyncWriter;
+let scope: TestScope;
 
 interface Executed {
   sql: string;
@@ -156,7 +157,7 @@ beforeEach(async () => {
   db = createDb();
   client = (db as typeof db & { $client: Database.Database }).$client;
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-sync-adoption-'));
-  writer = new SyncWriter(db);
+  scope = testScope(db);
 });
 
 afterEach(async () => {
@@ -167,7 +168,7 @@ describe('sync adoption plans — children', () => {
   it('adopts every waiting child of a page in one statement, reading the links once', () => {
     const sourceId = source(Provider.LINEAR, SourceType.TASKS);
     // children of two parents that are not mirrored yet, and filler so the table is not tiny
-    writer.applyTaskPage(sourceId, {
+    applyTaskPage(scope, sourceId, {
       tasks: [
         issue('a1', 'a'),
         issue('a2', 'a'),
@@ -179,7 +180,7 @@ describe('sync adoption plans — children', () => {
     });
 
     const executed = captured(() =>
-      writer.applyTaskPage(sourceId, {
+      applyTaskPage(scope, sourceId, {
         tasks: [issue('a'), issue('b'), issue('c')],
         projects: [],
         removedIds: [],
@@ -207,17 +208,14 @@ describe('sync adoption plans — children', () => {
 
 describe('sync adoption plans — series', () => {
   let sourceId: ExternalSourceId;
-  let calendarId: CalendarId;
 
   beforeEach(() => {
     sourceId = source(Provider.GOOGLE_CALENDAR, SourceType.EVENTS);
-    calendarId = db
-      .insert(calendars)
-      .values({ sourceId, externalId: 'ada@example.com', name: 'Ada', isPrimary: true })
-      .returning()
-      .get().id;
+    db.insert(calendars)
+      .values({ sourceId, externalId: CALENDAR_ID, name: 'Ada', isPrimary: true })
+      .run();
     // overrides of a series that comes in a later page, and filler
-    writer.applyEventPage(sourceId, calendarId, {
+    applyEventPage(scope, sourceId, CALENDAR_ID, {
       events: [
         event('m_1', { recurringEventExternalId: 'm', originalStartAt: AT }),
         event('m_2', {
@@ -234,7 +232,7 @@ describe('sync adoption plans — series', () => {
 
   it('a series that arrives adopts its overrides in one statement, reading the links once', () => {
     const executed = captured(() =>
-      writer.applyEventPage(sourceId, calendarId, {
+      applyEventPage(scope, sourceId, CALENDAR_ID, {
         events: [event('m', { recurrenceRule: 'RRULE:FREQ=WEEKLY' })],
         cancelledIds: [],
         skippedIds: [],

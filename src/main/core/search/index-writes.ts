@@ -112,7 +112,7 @@ export function indexNoteContent(db: Db, note: Note, content: string): void {
 export function removeFromIndex(db: Db, entityIds: IndexEntity['entityId'][]): void {
   if (entityIds.length === 0) return;
 
-  // one parameter however many ids: sync drops a whole calendar's events at once (SyncWriter's
+  // one parameter however many ids: sync drops a whole calendar's events at once (its
   // removeEventLinks and sweepCalendar), which can pass SQLite's limit of 32,766 parameters
   db.run(sql`DELETE FROM search_index WHERE entity_id IN ${jsonList(entityIds)}`);
 }

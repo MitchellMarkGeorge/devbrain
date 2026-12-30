@@ -230,8 +230,8 @@ value: '24' }`), or one group (`settings.calendar`), checking the value against 
 
 [`ChangeTracker`](../../src/main/ipc/changes.ts) listens to the open workspace's
 `scope.changes`, where the areas that are functions send theirs (`tasks`, `notes`, `events`,
-`integrations`, …), to what is still a class (`detach`, and the sync scheduler's `onProgress` and
-`onStatus`), and to `devBrain.workspaces.onChange`. It maps each change to `ChangedEntity[]` and decides where those go:
+`integrations`, `sync`, …), to what is still a class (`detach`, and the sync scheduler's
+`onRunStarted`), and to `devBrain.workspaces.onChange`. It maps each change to `ChangedEntity[]` and decides where those go:
 
 ```
             a core service emits a change
@@ -268,20 +268,20 @@ The rules that shape it:
   commit.
 - **Over-reporting is safe.** It only costs a refetch, so a mapping returns more when in doubt.
 
-| Core change                                 | `ChangedEntity[]`                                                                                                                                    |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TaskChange`, `NoteChange`, `ProjectChange` | `task`, `note`, `project`; a `deleted` one also names the kinds that lost a link to it (a task's notes, a project's tasks and notes, a note's tasks) |
-| `EventChange`, `CalendarChange`             | `event`, `calendar`; an event's `links_changed`, `note` and `task`, each when it has ids                                                             |
-| `ArchiveChange`                             | each of `task`, `project`, `note` whose id list is not empty; for `emptied`, also those of the rows that lost a link                                 |
-| `FavoriteChange`                            | the favorited entity's type                                                                                                                          |
-| `RecentChange` (a view recorded)            | `recent`                                                                                                                                             |
-| `MentionChange` (what links to items)       | `mention`, when its `targetIds` is not empty                                                                                                         |
-| `TaskLinkChange` (detach, reattach)         | `task` plus its `changed`                                                                                                                            |
-| `IntegrationChange`                         | `integration`, `externalSource`, plus `changed` on `disconnected`                                                                                    |
-| `SyncProgress` (a committed page)           | its `summary.changed`                                                                                                                                |
-| `SyncStatusChange` (a run recorded its end) | `externalSource`                                                                                                                                     |
-| `WorkspaceChange`                           | `workspace`                                                                                                                                          |
-| `SettingsChange`                            | `settings`                                                                                                                                           |
+| Core change                                             | `ChangedEntity[]`                                                                                                                                    |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TaskChange`, `NoteChange`, `ProjectChange`             | `task`, `note`, `project`; a `deleted` one also names the kinds that lost a link to it (a task's notes, a project's tasks and notes, a note's tasks) |
+| `EventChange`, `CalendarChange`                         | `event`, `calendar`; an event's `links_changed`, `note` and `task`, each when it has ids                                                             |
+| `ArchiveChange`                                         | each of `task`, `project`, `note` whose id list is not empty; for `emptied`, also those of the rows that lost a link                                 |
+| `FavoriteChange`                                        | the favorited entity's type                                                                                                                          |
+| `RecentChange` (a view recorded)                        | `recent`                                                                                                                                             |
+| `MentionChange` (what links to items)                   | `mention`, when its `targetIds` is not empty                                                                                                         |
+| `TaskLinkChange` (detach, reattach)                     | `task` plus its `changed`                                                                                                                            |
+| `IntegrationChange`                                     | `integration`, `externalSource`, plus `changed` on `disconnected`                                                                                    |
+| `SyncChange`, `progress` (a committed page)             | its `summary.changed`                                                                                                                                |
+| `SyncChange`, `status_changed` (a run recorded its end) | `externalSource`                                                                                                                                     |
+| `WorkspaceChange`                                       | `workspace`                                                                                                                                          |
+| `SettingsChange`                                        | `settings`                                                                                                                                           |
 
 ### Push events
 

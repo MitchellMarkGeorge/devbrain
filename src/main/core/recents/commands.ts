@@ -5,7 +5,7 @@ import { NotFoundError } from '../shared/errors';
 import { STAMPED_TABLES, stampedEntityTypeOf, withEntities } from '../shared/stamped';
 
 // Recording what the user views. Like `favoritedAt`, `viewedAt` belongs to DevBrain, never to a
-// provider (SyncWriter leaves it alone), and stamping it leaves `updatedAt` as it was: a view is
+// provider (sync's writes leave it alone), and stamping it leaves `updatedAt` as it was: a view is
 // not an edit, and must not move the entity in the lists sorted by last update.
 
 // what a recents command works with

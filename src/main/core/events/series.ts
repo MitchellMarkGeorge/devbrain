@@ -201,7 +201,7 @@ export function followSeries(
 
 /**
  * Where an edit of a series (`before`, now `after`) leaves the note and task links to its
- * occurrences, as SyncWriter leaves a synced series': one to a start it still has stays; one to a
+ * occurrences, as sync leaves a synced series': one to a start it still has stays; one to a
  * start it no longer has moves with the series' start (movedStarts, shiftRefs in its
  * collision-safe order) when the moved start is one it has and didn't have before, so a note on
  * Dec 15 at 10:30 is on Dec 15 at 11:00; the others stay, no longer in the series (instanceOf).

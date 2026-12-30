@@ -57,7 +57,7 @@ export function archiveTask(ws: ArchiveWrite, id: TaskId): Task {
     const existing = tx.select().from(tasks).where(eq(tasks.id, id)).get();
     if (!existing) throw new NotFoundError(id);
     if (existing.archivedAt !== null) throw new AlreadyArchivedError(id);
-    // a synced task is detached before it can be archived; restore is left open for SyncWriter
+    // a synced task is detached before it can be archived; restore is left open for sync
     assertEditable(tx, id);
 
     // the task, its whole subtree (a local task's subtasks, or the deeper subtree a detached
@@ -311,7 +311,7 @@ export function restoreMany(ws: RestoreWrite, selection: TrashSelection): Restor
  * task's subtasks and links along, and clear the project or link of the tasks and notes left.
  * An archived task with an active or synced task anywhere below it is kept (`keptTaskIds`), as
  * deleteTask (core/tasks) refuses it, a guard: sync makes a removed task's sub-issues that stay
- * top-level (SyncWriter's removeTasks), so it leaves none live under it. A synced project is
+ * top-level (sync's removeTasks), so it leaves none live under it. A synced project is
  * never archived; one would be kept too.
  *
  * The files go after the commit, each behind its note's queued content saves. One that can't

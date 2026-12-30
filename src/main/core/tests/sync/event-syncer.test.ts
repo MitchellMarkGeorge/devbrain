@@ -4,8 +4,6 @@ import { ChangeTokenExpiredError } from '../../integrations/providers/provider';
 import { ExternalCalendar } from '../../integrations/types';
 import { EventSyncer } from '../../sync/event-syncer';
 import { EventCursor } from '../../sync/event-cursor';
-import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
-import { SyncWriter } from '../../sync/writer';
 import { EventSyncPage } from '../../sync/types';
 import { EVENT_HISTORY_WINDOW_MS } from '../../sync/constants';
 import { RateLimitError } from '../../shared/errors';
@@ -19,7 +17,7 @@ import rateLimitedFixture from '../integrations/fixtures/google-calendar/error-r
 
 // EventSyncer's queue of calendars, per-calendar progress and expired change tokens, through the
 // real Google source and a scripted fetch, so each cursor is checked against the requests it
-// makes. Starting a run and applying pages are covered by the engine tests.
+// makes. Starting a run and applying pages are covered by event-engine.test.ts.
 
 const AUTH = { authorization: 'Bearer access-token' };
 const PRIMARY = 'ada@example.com';
@@ -27,7 +25,7 @@ const TEAM = 'c_team0123456789@group.calendar.google.com';
 const NOW = new Date('2026-10-09T12:00:00Z');
 const TIME_MIN = new Date(NOW.getTime() - EVENT_HISTORY_WINDOW_MS).toISOString();
 
-// the calendars a run passes in, as the engine listed them
+// the calendars a run passes in, as it listed them
 const PRIMARY_CALENDAR: ExternalCalendar = {
   id: PRIMARY,
   name: PRIMARY,
@@ -47,7 +45,7 @@ const TEAM_CALENDAR: ExternalCalendar = {
 function source(steps: Parameters<typeof scriptedFetch>[0], now = () => NOW) {
   const fetch = scriptedFetch(steps);
   const calendars = createGoogleCalendarProvider({ fetch, now, client: null }).calendars!;
-  const events = new EventSyncer({} as BetterSQLite3Database, {} as SyncWriter, calendars, now);
+  const events = new EventSyncer(calendars, now);
   return { fetch, events };
 }
 

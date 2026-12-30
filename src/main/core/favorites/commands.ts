@@ -21,7 +21,7 @@ import { assertRowNotTrashed } from '../shared/trash';
 // Favoriting stamps an entity's `favoritedAt`; unfavoriting clears it. Unlike an archive nothing
 // cascades: only the entity named is changed.
 //
-// `favoritedAt` belongs to DevBrain, never to a provider (SyncWriter leaves it alone), so a synced
+// `favoritedAt` belongs to DevBrain, never to a provider (sync's writes leave it alone), so a synced
 // task, project or event can be favorited like a local one. Favoriting leaves `updatedAt` as it
 // was: it is not an edit of the entity, and must not move it in the lists sorted by last update.
 //

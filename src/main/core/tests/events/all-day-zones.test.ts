@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { eq } from 'drizzle-orm';
-import type { EventId, ExternalSourceId, CalendarId, WorkspaceId } from '@common/ids';
+import type { EventId, ExternalSourceId, WorkspaceId } from '@common/ids';
 import { occurrencesBetween } from '@common/recurrence';
 import { formatLinkStart } from '@common/entity-links';
 import {
@@ -30,7 +30,7 @@ import {
   updateOccurrence,
 } from '../../events';
 import { instanceOf } from '../../events/refs';
-import { SyncWriter } from '../../sync/writer';
+import { applyEventPage } from '../../sync/write/apply';
 import {
   toCancelledInstance,
   toExternalEvent,
@@ -537,10 +537,8 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
 describe.each(ZONES)('a synced all-day series written in %s, read in %s', (written, read) => {
   let db: BetterSQLite3Database;
   let tmpDir: string;
-  let writer: SyncWriter;
   let scope: ReturnType<typeof testScope>;
   let sourceId: ExternalSourceId;
-  let calendarId: CalendarId;
   const CALENDAR = { calendarId: 'ada@example.com', timeZone: 'Europe/London' };
   const UPDATED = '2026-05-20T12:00:00.000Z';
 
@@ -548,7 +546,6 @@ describe.each(ZONES)('a synced all-day series written in %s, read in %s', (writt
     inZone(written);
     db = createDb();
     tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-all-day-sync-'));
-    writer = new SyncWriter(db);
     scope = testScope(db);
     const integrationId = db
       .insert(integrations)
@@ -566,11 +563,9 @@ describe.each(ZONES)('a synced all-day series written in %s, read in %s', (writt
       .values({ integrationId, sourceType: SourceType.EVENTS })
       .returning()
       .get().id;
-    calendarId = db
-      .insert(calendars)
+    db.insert(calendars)
       .values({ sourceId, externalId: CALENDAR.calendarId, name: 'Ada', isPrimary: true })
-      .returning()
-      .get().id;
+      .run();
   });
 
   afterEach(async () => {
@@ -615,7 +610,7 @@ describe.each(ZONES)('a synced all-day series written in %s, read in %s', (writt
       CALENDAR,
     );
   const page = (items: ReturnType<typeof series>[]) =>
-    writer.applyEventPage(sourceId, calendarId, {
+    applyEventPage(scope, sourceId, CALENDAR.calendarId, {
       events: items,
       cancelledIds: [],
       skippedIds: [],

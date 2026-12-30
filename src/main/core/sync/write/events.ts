@@ -32,7 +32,7 @@ import {
 import { indexEvents, removeFromIndex } from '../../search';
 import { jsonList } from '../../shared/db';
 
-// What SyncWriter writes for a calendar's events: upserts of events, series and overrides,
+// What sync writes for a calendar's events: upserts of events, series and overrides,
 // cancelled occurrences, removals, and the sweep that ends a full pass.
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -81,7 +81,7 @@ export function upsertEvents(
     linkId: ExternalLinkId;
     fields: EventFields;
     link: LinkSet;
-    // a copy a disconnect kept, synced again by write write
+    // a copy a disconnect kept, synced again by this write
     reattached: boolean;
   }[] = [];
 
@@ -165,7 +165,7 @@ export function upsertEvents(
   const updated: EventRow[] = [];
   const cut: EventRow[] = [];
   const moved: [EventId, EventId][] = [];
-  // the rows write page writes: a kept series leaves its occurrences among them alone
+  // the rows this page writes: a kept series leaves its occurrences among them alone
   const inPage = new Set(changes.map((change) => change.eventId));
   for (const { eventId, linkId, fields, link, reattached } of changes) {
     const was = stored.get(eventId)!;
@@ -267,8 +267,8 @@ export function discardOverrides(write: PageWrite, externalIds: string[]): strin
 /**
  * A kept copy that syncs again is the provider's event again, so what the user did to its
  * occurrences while it was theirs goes: the ones they cancelled, and the rows of the ones they
- * changed. A changed occurrence write source has already synced (its page came before its
- * series') stays, as does one write page writes (`written`); one the provider still has and lists
+ * changed. A changed occurrence this source has already synced (its page came before its
+ * series') stays, as does one this page writes (`written`); one the provider still has and lists
  * later comes in as a new row. The note and
  * task links name the series and a start, not these rows, so they are kept.
  */

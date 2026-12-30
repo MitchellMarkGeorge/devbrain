@@ -1,4 +1,3 @@
-import { SyncStateManager } from '../../sync/sync-state';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import fs from 'node:fs/promises';
@@ -16,9 +15,8 @@ import {
   fakeRegistry,
   FAKE_API_KEY,
 } from '../sync/fake-provider';
-import { SyncEngine } from '../../sync/engine';
-import { SyncWriter } from '../../sync/writer';
-import { TaskReconciler } from '../../sync/task-reconciler';
+import { runSource } from '../../sync/run';
+import { reattachGroups, reattachTasks } from '../../sync/reconcile';
 import { DetachService, TaskLinkChange, TaskLinkStateChange } from '../../integrations/detach';
 import { ReattachRefusal, SyncSkipReason } from '../../sync/types';
 import {
@@ -65,8 +63,6 @@ const TOMORROW = toDateString(new Date(Date.now() + 24 * 60 * 60 * 1000));
 let db: BetterSQLite3Database;
 let workspacePath: string;
 let provider: FakeProvider;
-let engine: SyncEngine;
-let reconciler: TaskReconciler;
 let detach: DetachService;
 let scope: ReturnType<typeof testScope>;
 let integrationId: IntegrationId;
@@ -128,10 +124,10 @@ function tree(): [ExternalTask, ExternalTask, ExternalTask] {
   return [root, child, grandchild];
 }
 
-// mirrors the issues by running the engine against the fake provider
+// mirrors the issues by running a sync against the fake provider
 async function sync(...issues: ExternalTask[]) {
   provider.tasks.script({ tasks: issues });
-  await engine.runSource(sourceId);
+  await runSource(scope, sourceId);
 }
 
 // the next lookup answers with these; anything asked for and not listed is gone
@@ -188,18 +184,9 @@ beforeEach(async () => {
   scope = testScope(db, {
     notesPath: path.join(workspacePath, 'notes'),
     integrations: { providers, cipher: new FakeCipher() },
+    logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
   });
-  const writer = new SyncWriter(db);
-  const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-  const syncState = new SyncStateManager(db);
-  engine = new SyncEngine(db, { ws: scope, syncState, writer, logger });
-  reconciler = new TaskReconciler({
-    db,
-    ws: scope,
-    writer,
-    logger,
-  });
-  detach = new DetachService(db, reconciler);
+  detach = new DetachService(scope);
 
   const integration = await connectWithApiKey(scope, ProviderId.LINEAR, FAKE_API_KEY);
   integrationId = integration.id;
@@ -548,7 +535,7 @@ describe('DetachService — reattach', () => {
   });
 });
 
-describe('TaskReconciler — reattachTasks', () => {
+describe('Sync — reattachTasks', () => {
   it('passes rejected credentials up, moving the integration to needs_reauth and leaving the link detached', async () => {
     const item = issue();
     await sync(item);
@@ -585,7 +572,7 @@ describe('TaskReconciler — reattachTasks', () => {
     const before = db.select().from(externalSources).where(eq(externalSources.id, sourceId)).get();
 
     answerLookup([{ ...item, updatedAt: V2 }]);
-    const result = await reconciler.reattachTasks(sourceId, item.externalId, []);
+    const result = await reattachTasks(scope, sourceId, item.externalId, []);
 
     expect(result).toMatchObject({ ok: true, summary: { reattached: [idOf(item)], updated: 1 } });
     expect(db.select().from(externalSources).where(eq(externalSources.id, sourceId)).get()).toEqual(
@@ -594,7 +581,7 @@ describe('TaskReconciler — reattachTasks', () => {
   });
 });
 
-describe('TaskReconciler — reattachGroups', () => {
+describe('Sync — reattachGroups', () => {
   it('resolves every group in one lookup and writes or refuses each on its own', async () => {
     const [root, child] = [issue(), issue()];
     child.parentExternalId = root.externalId;
@@ -616,7 +603,7 @@ describe('TaskReconciler — reattachGroups', () => {
       [filed],
     );
 
-    const results = await reconciler.reattachGroups(sourceId, [
+    const results = await reattachGroups(scope, sourceId, [
       { rootExternalId: root.externalId, descendantExternalIds: [child.externalId] },
       { rootExternalId: inProject.externalId, descendantExternalIds: [] },
       { rootExternalId: gone.externalId, descendantExternalIds: [] },
@@ -664,7 +651,8 @@ describe('TaskReconciler — reattachGroups', () => {
     for (const item of items) detach.detachTask(idOf(item));
     setSourceEnabled(scope, sourceId, false);
 
-    const results = await reconciler.reattachGroups(
+    const results = await reattachGroups(
+      scope,
       sourceId,
       items.map((item) => ({ rootExternalId: item.externalId, descendantExternalIds: [] })),
     );
@@ -677,7 +665,7 @@ describe('TaskReconciler — reattachGroups', () => {
   });
 
   it('makes no request for no groups', async () => {
-    expect(await reconciler.reattachGroups(sourceId, [])).toEqual(new Map());
+    expect(await reattachGroups(scope, sourceId, [])).toEqual(new Map());
     expect(lookups()).toEqual([]);
   });
 });

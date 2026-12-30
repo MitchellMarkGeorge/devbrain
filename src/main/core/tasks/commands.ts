@@ -55,7 +55,7 @@ import {
   PROJECT_STATUS_OF_TASK,
 } from './values';
 
-// The user's writes of tasks; sync's are SyncWriter's. Each checks what it is given, then writes
+// The user's writes of tasks; sync's are in core/sync/write. Each checks what it is given, then writes
 // the rows, their search entries and what their descriptions mention in one transaction: all of it
 // commits, or none does. Given a scope whose `db` is a transaction, it runs inside it.
 //

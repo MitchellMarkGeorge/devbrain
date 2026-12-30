@@ -1,7 +1,5 @@
 import { ExternalSourceId, IntegrationId } from '@common/ids';
-import { consoleLogger, type Logger } from '../shared/logger';
-import { listIntegrations, type IntegrationChange } from '../integrations';
-import type { WorkspaceScope } from '../scope';
+import { listIntegrations, type IntegrationChange, type ProviderAccess } from '../integrations';
 import { IntegrationStatus, type SourceSyncStatus } from '@common/types';
 import {
   BACKOFF_INITIAL_MS,
@@ -10,9 +8,9 @@ import {
   MIN_TRIGGER_GAP_MS,
   RECONCILE_INTERVAL_MS,
 } from './constants';
-import type { BaseSyncEngine } from './engine';
-import { SyncStateManager, SyncStatusListener, SyncTarget } from './sync-state';
-import { SyncProgressListener, SyncRunOutcome } from './types';
+import { hasReconcile, reconcileSource, runSource } from './run';
+import { readSyncTarget, type SyncTarget } from './state';
+import { SyncRunOutcome } from './types';
 import { ChangeListeners, type ChangeListener } from '../shared/changes';
 
 // The clock and timers the scheduler runs on. Defaults to the global ones, resolved at each call,
@@ -26,13 +24,10 @@ export interface SchedulerTimers {
 }
 
 export interface SyncSchedulerOptions {
-  engine: BaseSyncEngine;
-  // which sources exist (`db`), and the integration changes that start and stop runs (`changes`)
-  ws: Pick<WorkspaceScope, 'db' | 'changes'>;
-  // each source's failure count and retry time, for backoff, and how each run ended (onStatus)
-  syncState: Pick<SyncStateManager, 'getSyncTarget' | 'onChange'>;
+  // what runs take. The scheduler itself reads which sources exist and each one's failure count and
+  // retry time (`db`), and hears the integration changes that start and stop runs (`changes`)
+  ws: ProviderAccess;
   timers?: SchedulerTimers;
-  logger?: Logger;
 }
 
 /**
@@ -43,7 +38,7 @@ export interface SyncSchedulerOptions {
  * switched on, or whose calendar selection changed, syncs at once, with the reconcile pass when it
  * resumes from a finished first sync. Reconnected runs as connected does, restarts the backoff,
  * and waits for the provider's retry time if one is ahead. No trigger gets past a rate limit:
- * SyncEngine skips every run before the provider's retry time.
+ * runSource skips every run before the provider's retry time.
  */
 // a source's run started (SyncScheduler.onRunStarted); how it ends is a SyncStatusChange
 export interface SyncRunStarted {
@@ -86,8 +81,9 @@ interface SourceRun {
 /**
  * Decides when each source syncs: once when started, on an interval, on focus and resume, on
  * demand, when a source is connected or switched on, and when its integration is reconnected.
- * Runs go through SyncEngine; this class never touches the database except to read a source's
- * sync state.
+ * Runs go through runSource and reconcileSource (run.ts), which hold a job per source; this class
+ * starts one only once the source's last has settled, so none is skipped as already running. It
+ * never touches the database except to read a source's sync state.
  *
  * - One run per source at a time. A trigger during a run asks for a follow-up run, and any
  *   number of them cause exactly one.
@@ -95,7 +91,7 @@ interface SourceRun {
  * - Failures back off: interval, focus and resume runs are skipped until BACKOFF_INITIAL_MS,
  *   doubling with each failure in a row to BACKOFF_MAX_MS, has passed since the last run finished.
  * - After a rate-limited run, no interval, focus or resume run starts before the provider's retry
- *   time. A manual or connected trigger still asks SyncEngine for a run, which skips it until then:
+ *   time. A manual or connected trigger still asks for a run, which skips it until then:
  *   nothing reaches the provider before its retry time.
  * - A reconnect (status_changed to connected from anything but disabled) runs the integration's
  *   enabled sources at once, as connecting does, and restarts their backoff as a manual sync does:
@@ -106,18 +102,15 @@ interface SourceRun {
  *   reconcile pass if it has finished a first sync. Its incremental run resumes from the cursor,
  *   which cannot show issues reassigned, trashed or deleted while it was not syncing. A source's
  *   first sync is a full pass, so a reconcile straight after it would only repeat it.
- * - Only a source whose type has a reconcile pass (SyncEngine.hasReconcile: tasks) is ever asked
+ * - Only a source whose type has a reconcile pass (hasReconcile: tasks) is ever asked
  *   for one. An events source's every trigger, the reconcile tick and Sync now included, just syncs.
  * - Disabling a source or its integration, or the integration moving to needs_reauth, aborts its
  *   runs, and so does disconnecting it; its sources never run again. stop() aborts everything and
  *   resolves once every run has settled.
  */
 export class SyncScheduler {
-  private readonly engine: BaseSyncEngine;
-  private readonly ws: Pick<WorkspaceScope, 'db' | 'changes'>;
-  private readonly syncState: Pick<SyncStateManager, 'getSyncTarget' | 'onChange'>;
+  private readonly ws: ProviderAccess;
   private readonly timers: SchedulerTimers;
-  private readonly logger: Logger;
   // each source's run now, if any; one that was aborted stays here until it settles
   private readonly currentRuns = new Map<ExternalSourceId, SourceRun>();
   // every run that has not settled, aborted ones still finishing included; stop() waits on these
@@ -139,12 +132,9 @@ export class SyncScheduler {
   private isStarted = false;
 
   constructor(options: SyncSchedulerOptions) {
-    this.engine = options.engine;
     this.ws = options.ws;
-    this.syncState = options.syncState;
     this.timers = options.timers ?? globalTimers;
-    this.logger = options.logger ?? consoleLogger;
-    this.runStarts = new ChangeListeners<SyncRunStarted>('Sync run', { logger: this.logger });
+    this.runStarts = new ChangeListeners<SyncRunStarted>('Sync run', { logger: this.ws.logger });
   }
 
   /**
@@ -244,16 +234,6 @@ export class SyncScheduler {
     );
   }
 
-  // returns a function that unsubscribes the listener
-  onProgress(listener: SyncProgressListener): () => void {
-    return this.engine.onProgress(listener);
-  }
-
-  // a run recorded how it ended on its source; returns a function that unsubscribes the listener
-  onStatus(listener: SyncStatusListener): () => void {
-    return this.syncState.onChange(listener);
-  }
-
   // A source's run started: getStatus now says it is `running`. Without it nothing said so until
   // the run's first page or its end, and a status UI never showed a run in progress. Returns a
   // function that unsubscribes the listener.
@@ -301,12 +281,12 @@ export class SyncScheduler {
   // an interval tick: every enabled source that is not backing off runs
   private runIntervalTick(reconcile: boolean): void {
     this.forEachSyncableSource((sourceId) => {
-      const reconcileSource = reconcile && this.hasReconcile(sourceId);
+      const reconciles = reconcile && this.hasReconcile(sourceId);
       const run = this.currentRuns.get(sourceId);
       // the run in flight is this tick's incremental sync; a reconcile still follows it
-      if (run && !run.controller.signal.aborted && !reconcileSource) return;
+      if (run && !run.controller.signal.aborted && !reconciles) return;
       if (!this.isDueForAutomaticRun(sourceId)) return;
-      this.requestRun(sourceId, reconcileSource);
+      this.requestRun(sourceId, reconciles);
     });
   }
 
@@ -355,14 +335,14 @@ export class SyncScheduler {
     signal: AbortSignal,
   ): Promise<void> {
     try {
-      const result = await this.engine.runSource(sourceId, { signal });
+      const result = await runSource(this.ws, sourceId, { signal });
       if (reconcile && result.outcome === SyncRunOutcome.COMPLETED && !signal.aborted) {
-        await this.engine.reconcileSource(sourceId, { signal });
+        await reconcileSource(this.ws, sourceId, { signal });
       }
     } catch (error) {
-      // the engine reports failed runs in its result; this is a source deleted mid-run or a bug
+      // a failed run is reported in its result; this is a source deleted mid-run or a bug
       const name = error instanceof Error ? error.name : typeof error;
-      this.logger.error(`Sync run threw source=${sourceId} error=${name}`);
+      this.ws.logger.error(`Sync run threw source=${sourceId} error=${name}`);
     } finally {
       // an aborted run did nothing worth waiting on: a run straight after it may go
       if (!signal.aborted) this.lastRunFinishedAt.set(sourceId, this.timers.now());
@@ -441,16 +421,16 @@ export class SyncScheduler {
     this.currentRuns.get(sourceId)?.controller.abort();
   }
 
-  // the source's stored sync state, or null when it was deleted
   // whether the source's type has a reconcile pass; false for a source that can't be read
   private hasReconcile(sourceId: ExternalSourceId): boolean {
     const target = this.readSyncTarget(sourceId);
-    return target !== null && this.engine.hasReconcile(target.sourceType);
+    return target !== null && hasReconcile(target.sourceType);
   }
 
+  // the source's stored sync state, or null when it was deleted
   private readSyncTarget(sourceId: ExternalSourceId): SyncTarget | null {
     try {
-      return this.syncState.getSyncTarget(sourceId);
+      return readSyncTarget(this.ws.db, sourceId);
     } catch {
       return null;
     }
@@ -477,7 +457,7 @@ export class SyncScheduler {
     } catch (error) {
       // the error class only, as for a run: a message could quote stored data
       const name = error instanceof Error ? error.name : typeof error;
-      this.logger.error(`Listing sources to sync threw error=${name}`);
+      this.ws.logger.error(`Listing sources to sync threw error=${name}`);
     }
   }
 }

@@ -10,7 +10,7 @@ Remove an entry once it is done or decided against, and note the decision in the
 
 _Found in feature 12 (PR #17). Narrowed when every call to a provider went through one gate._
 
-Every entry point that talks to a provider for a source now goes through the gate (`sourceProvider`, `withSource`; `src/main/core/integrations/gate.ts`): the check (`syncSkipReason`), the provider that connected the integration, auth, and `needs_reauth` on rejected credentials. A run (`SyncEngine`), a reattach (`TaskReconciler.reattachGroups`) and a history fetch (`EventFetcher`) follow the same rules. What is left is the write side:
+Every entry point that talks to a provider for a source now goes through the gate (`sourceProvider`, `withSource`; `src/main/core/integrations/gate.ts`): the check (`syncSkipReason`), the provider that connected the integration, auth, and `needs_reauth` on rejected credentials. A run (`runSource`), a reattach (`reattachGroups`) and a history fetch (`EventFetcher`) follow the same rules. What is left is the write side:
 
 - **Resolve then write:** reconcile calls `resolveTasks` and `resolveProjects` and then `writer.applyReconcile`. Reattach calls `resolveTasks` and then `writer.reattachTasks`, which moves detached links to `synced`, promotes the subtasks left detached and upserts the page.
 
@@ -30,17 +30,6 @@ Every calendar operation that needs the provider or the writer happens at the st
 - **A run that does not reach its first page does not clean up.** With the integration disabled or needing reauth, or offline, a deselected calendar's events stay stored and searchable, out of the calendar view, until a run gets that far.
 
 PR #187 built `refreshCalendars` (list the calendars only) and `deselectCalendar` (remove the events and the cursor entry at once), and was closed as more machinery than these warrant. If the picker needs fresher calendars, the cheap fix is for Choose Calendars to call `sync.now({ sourceId })` when it opens. If search showing an unticked calendar's events matters, search can filter on `selected` as the calendar view does. Note for an immediate deselect, should it come back: a run already going when the calendar is deselected must leave the calendar's remaining pages unapplied and drop it from the cursor it saves, or selecting it again resumes incrementally without the removed events.
-
-### Take the calendar reads out of `EventSyncer`
-
-_Found in the source/syncer split. Subject to change: the current placement is a stopgap._
-
-Syncers should not hold a database handle, but `EventSyncer` (`src/main/core/sync/event-syncer.ts`) takes one for two reads: which listed calendars a run syncs (`calendarsToSync`) and a calendar's row id for `SyncWriter.applyEventPage` (`rowIdOf`). They briefly lived in their own `CalendarSelection` class, which was too thin to justify on its own, and then in a `SyncReader` (PR #187, closed), which named a mechanism rather than a responsibility.
-
-Options:
-
-1. **The reads on `SyncWriter`**, which already reads constantly (links, parents, what links to an event, the sweep's own candidates) and is in practice sync's database layer. `applyEventPage` would take the calendar's external id and resolve the row itself, removing `rowIdOf`; the selection rule becomes a pure function `calendarsToSync(listed, rows)` over rows the writer hands back. About 50 test call sites pass a `CalendarId` today. Recommended.
-2. **Through the calendars area** (`core/calendars`). Not recommended: an area's functions are the public interface for IPC, and the rule works on provider shapes (`ExternalCalendar`).
 
 ### A path for provider features that are not sync
 
@@ -81,7 +70,7 @@ _Found in feature 16b._
 
 _Found in PR #35._
 
-After a 410, a calendar's full pass removes the synced events it did not list: those whose link's `lastSyncedAt` is older than the pass's start (`PageWrite.sweepCalendar` in `src/main/core/sync/writer.ts`). Canceled occurrences have no such time, so they are left as recorded, in `event_exceptions` and, for a series not mirrored yet, `external_event_exceptions`. An occurrence cancelled and then restored unchanged while the token was stale stays hidden. One restored with changes comes back as an occurrence row and shows; a parked one for a series that never arrives is invisible. How often Google restores an occurrence unchanged (an undo, the bin, an edit of the whole series) is not confirmed.
+After a 410, a calendar's full pass removes the synced events it did not list: those whose link's `lastSyncedAt` is older than the pass's start (`sweepCalendar` in `src/main/core/sync/write/events.ts`). Canceled occurrences have no such time, so they are left as recorded, in `event_exceptions` and, for a series not mirrored yet, `external_event_exceptions`. An occurrence cancelled and then restored unchanged while the token was stale stays hidden. One restored with changes comes back as an occurrence row and shows; a parked one for a series that never arrives is invisible. How often Google restores an occurrence unchanged (an undo, the bin, an edit of the whole series) is not confirmed.
 
 Options:
 
@@ -94,7 +83,7 @@ _Found in PR #35. Decided against for now: a token goes stale rarely, and an eve
 
 A full pass lists the events that end after its `timeMin`, so it cannot tell an event deleted while the token was stale from one moved to before the window: both are left unlisted, and `PageWrite.sweepCalendar` removes both. A meeting moved more than a month back is lost from history instead of moved; it comes back if edited again. An event changed while the pass pages may also be left off every page, if Google's paging does not guarantee otherwise, and comes back with the next incremental sync.
 
-Looking up each event the sweep would remove before removing it (`events.get`, one request each) would settle both: one that is deleted or cancelled goes, one that still exists is updated instead. The candidates are normally few. It needs a lookup on `CalendarSource`, the requests made before the last page is applied (pulls fetch, applies only write), and a read of the candidates in `EventSyncer`, which `Take the calendar reads out of EventSyncer` above wants to move. `TaskReconciler.resolveTasks` is the same pattern for tasks.
+Looking up each event the sweep would remove before removing it (`events.get`, one request each) would settle both: one that is deleted or cancelled goes, one that still exists is updated instead. The candidates are normally few. It needs a lookup on `CalendarSource`, the requests made before the last page is applied (pulls fetch, applies only write), and a read of the candidates beside sync's writes (`src/main/core/sync/write`), as a run's calendar selection is read (`readSelections`). `resolveTasks` in the reconcile pass is the same pattern for tasks.
 
 Whether any of this is needed rests on Google no longer reporting older deletions in a full listing with `showDeleted=true`, which its documentation implies but does not state. A live check (delete an event, then run a full listing some days later and see whether it still comes back as cancelled) would show how often a deleted event goes unreported at all.
 
@@ -103,7 +92,7 @@ Whether any of this is needed rests on Google no longer reporting older deletion
 _From working through the calendar entries. Each was checked against Google's reference (Nov 2026) and is tested with recorded responses; none against the live API. What the reference settles is marked; what is left needs a real account._
 
 - **A full listing has every cancelled occurrence of the series it lists.** Settled by the reference, which makes option 1 of "A full pass after a 410 leaves cancelled occurrences as recorded" safe: `events.list` says cancelled instances of recurring events are included even when `showDeleted` and `singleEvents` are both false (DevBrain sends `showDeleted=true` with `singleEvents=false`), and the events resource tells clients to "store these events for the lifetime of the parent recurring event", so they are not purged while the series lives.
-- **Answering an invitation and `updated`.** Not settled: `updated` is the "last modification time of the main event data", and only reminders are named as not changing it. The writer compares the calendar's own `response` as well as `updated`, so an answer is written either way. If a live check shows answering does move `updated`, the extra read (`storedResponses` in `src/main/core/sync/writer.ts`) can go.
+- **Answering an invitation and `updated`.** Not settled: `updated` is the "last modification time of the main event data", and only reminders are named as not changing it. The writer compares the calendar's own `response` as well as `updated`, so an answer is written either way. If a live check shows answering does move `updated`, the extra read (`storedEvents` in `src/main/core/sync/write/events.ts`) can go.
 - **A full listing does not keep every deletion.** Settled: deleted events "will eventually disappear", so a full pass after a 410 can miss them, as `sweepCalendar` assumes. It cannot tell those from events moved to before its window either (see "Ask the provider about events a full pass would remove").
 - **The event types filter and sync tokens.** Settled: `eventTypes` is not among the parameters refused with a `syncToken`, and "all other query parameters should be the same as for the initial synchronization to avoid undefined behavior". That is why changing the list needs a resync (see "Changing the mirrored event types needs a resync").
 
@@ -111,7 +100,7 @@ _From working through the calendar entries. Each was checked against Google's re
 
 _Found in feature 15. Done: a "reattach all" offer on the Integrations page (PR #159), below._
 
-After a disconnect that keeps local copies, connecting the same account again re-matches every link by provider and external id when the next sync sees the item (`PageWrite.findLinks` in `src/main/core/sync/writer.ts`). A project comes back synced, but a task stays detached, as it may hold edits made since. The disconnect marks the task links it detaches (`KEPT_BY_DISCONNECT` in `src/main/core/integrations/schema.ts`), and once they are matched the account's card offers to reattach them (`integrations.reattachKept`, after a confirmation that local edits are replaced: every top-level kept task with its subtasks, from one provider lookup through `TaskReconciler.reattachGroups`) or keep them local (`integrations.keepKeptLocal`). Tasks the user detached themselves are never offered. A task refused for good (its issue gone, or assigned to someone else) is no longer offered once Reattach All has reported it, as if kept local; one refused for a passing reason (its source switched off, a rate limit) stays offered.
+After a disconnect that keeps local copies, connecting the same account again re-matches every link by provider and external id when the next sync sees the item (`PageWrite.findLinks` in `src/main/core/sync/write/page-write.ts`). A project comes back synced, but a task stays detached, as it may hold edits made since. The disconnect marks the task links it detaches (`KEPT_BY_DISCONNECT` in `src/main/core/integrations/schema.ts`), and once they are matched the account's card offers to reattach them (`integrations.reattachKept`, after a confirmation that local edits are replaced: every top-level kept task with its subtasks, from one provider lookup through `reattachGroups`) or keep them local (`integrations.keepKeptLocal`). Tasks the user detached themselves are never offered. A task refused for good (its issue gone, or assigned to someone else) is no longer offered once Reattach All has reported it, as if kept local; one refused for a passing reason (its source switched off, a rate limit) stays offered.
 
 Left to do:
 
@@ -122,7 +111,7 @@ Left to do:
 
 _Found while planning the calendar UI. Done: option 2, fetch on demand, below._
 
-A Google calendar is mirrored from 30 days before its first full pass (`EVENT_HISTORY_WINDOW_MS`). When `listEventsForCalendar` (IPC `events.listForCalendar`) reads a range that starts before what a selected, visible synced calendar has (`calendars.historyLoadedFrom`, else the window), `EventFetcher.fetchHistory` (`src/main/core/events/fetcher.ts`) lists the gap from the provider's calendar source (`timeMin`/`timeMax`, no sync token), saves each page through `SyncWriter.applyEventPage`, and lowers `historyLoadedFrom`; the read waits for that and returns the events. It goes through no sync run and leaves the cursor alone, and the read announces it as `events_fetched`, so other views refetch. A fetch that fails is logged, records nothing, and is tried again by the next read. Deselecting a calendar clears `historyLoadedFrom` with its events. Local events take no part.
+A Google calendar is mirrored from 30 days before its first full pass (`EVENT_HISTORY_WINDOW_MS`). When `listEventsForCalendar` (IPC `events.listForCalendar`) reads a range that starts before what a selected, visible synced calendar has (`calendars.historyLoadedFrom`, else the window), `EventFetcher.fetchHistory` (`src/main/core/events/fetcher.ts`) lists the gap from the provider's calendar source (`timeMin`/`timeMax`, no sync token), saves each page through `applyEventPage`, and lowers `historyLoadedFrom`; the read waits for that and returns the events. It goes through no sync run and leaves the cursor alone, and the read announces it as `events_fetched`, so other views refetch. A fetch that fails is logged, records nothing, and is tried again by the next read. Deselecting a calendar clears `historyLoadedFrom` with its events. Local events take no part.
 
 Left to do:
 
@@ -143,7 +132,7 @@ _What remains after checking how Google treats a changed series against the live
   changed within 10 minutes of it or taking one of its overrides). A split made in Apple Calendar, Outlook or another
   app connected to Google hasn't been recorded; replaying one (as `series-split-*.json` were) would
   show whether its two requests land within the window.
-- **What a changed series keeps is assumed for every calendar.** `SyncWriter`
+- **What a changed series keeps is assumed for every calendar.** Sync
   (`followSeriesChange`, `followRuleDropped`) keeps a series' cancellations at the starts it still
   has and drops the others, as Google does. Before another calendar provider is added, check what
   it does, and if it differs, have the provider say so (a field on `CalendarSource` or its page)

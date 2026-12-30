@@ -325,7 +325,7 @@ first open in `perf:app` takes 77–124 ms. Why is not known.
   a cache entry. `countMentions`, which runs the whole `listMentions`, has no caller.
 - **Main's synchronous file reads** are the workspace registry and manifests (a few hundred bytes
   each), read on `workspaces.list` and `workspaces.get`, not on a page's reads.
-- **Sync writes a page in one transaction** (`SyncWriter.applyTaskPage`, `applyEventPage`); read
+- **Sync writes a page in one transaction** (`applyTaskPage`, `applyEventPage`); read
   in the code, not run, as no provider was connected. **Not measured** for the same reason: sync's
   `removeEvents` and `adoptSeries`, said to scan a source's links through `json_extract` a page.
 - **The bundle** is one 3 MB chunk, read and run in about 90 ms.

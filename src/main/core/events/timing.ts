@@ -100,7 +100,7 @@ export type SeriesTimes = Timing & { timeZone: string | null };
 /**
  * How a series' change moves its occurrences, from the series as it was (`before`) to as it is
  * now (`after`), or null when its start, all-day dates and zone are as they were: its occurrences
- * move as its start did, in local time (shiftOf). Shared with SyncWriter, for a synced series whose
+ * move as its start did, in local time (shiftOf). Shared with sync's writes, for a synced series whose
  * time changed.
  */
 export function movedStarts(

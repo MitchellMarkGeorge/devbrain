@@ -25,14 +25,13 @@ import type {
 } from '../../integrations/providers/provider';
 import { ExternalEvent } from '../../integrations/types';
 import { IntegrationAuthError } from '../../shared/errors';
-import { SyncStateManager } from '../../sync/sync-state';
-import { SyncWriter } from '../../sync/writer';
+import { readSyncTarget } from '../../sync/state';
 import { createFakeCalendarProvider } from '../sync/fake-provider';
 import { createDb, testScope } from '../utils';
 import { getIntegration } from '../../integrations';
 import { saveCredentials, sealCredentials } from '../../integrations/credentials';
 
-// EventFetcher against a real database and SyncWriter, with a scripted calendar source.
+// EventFetcher against a real database and sync's writes, with a scripted calendar source.
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = new Date('2026-11-03T12:00:00.000Z');
@@ -43,7 +42,6 @@ const CALENDAR = 'ada@example.com';
 
 let db: BetterSQLite3Database;
 let workspacePath: string;
-let syncState: SyncStateManager;
 let integrationId: IntegrationId;
 let sourceId: ExternalSourceId;
 let calendarId: CalendarId;
@@ -101,7 +99,6 @@ function titles(): string[] {
 beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-event-fetcher-'));
-  syncState = new SyncStateManager(db);
   integrationId = db
     .insert(integrations)
     .values({
@@ -146,6 +143,7 @@ beforeEach(async () => {
       cipher: new FakeCipher(),
     },
     now: () => NOW,
+    logger: { ...console, error: (line: string) => logged.push(line) },
   });
   const sealed = await sealCredentials(ws, {
     type: AuthType.OAUTH,
@@ -154,14 +152,7 @@ beforeEach(async () => {
     expiresAt: null,
   });
   saveCredentials(db, integrationId, sealed);
-  fetcher = new EventFetcher({
-    db,
-    ws,
-    writer: new SyncWriter(db),
-    signal: closing.signal,
-    logger: { ...console, error: (line: string) => logged.push(line) },
-    now: () => NOW,
-  });
+  fetcher = new EventFetcher({ ws, signal: closing.signal });
 });
 
 afterEach(async () => {
@@ -203,7 +194,7 @@ describe('EventFetcher — fetchHistory', () => {
     expect(link?.eventId).toBeDefined();
     expect(calendarRow().historyLoadedFrom).toEqual(TWO_YEARS_AGO);
     // the sync cursor is not touched
-    expect(syncState.getSyncTarget(sourceId).cursor).toBeNull();
+    expect(readSyncTarget(db, sourceId).cursor).toBeNull();
   });
 
   it('pages with the same range, and records the history only after the last page', async () => {

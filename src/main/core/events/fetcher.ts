@@ -1,15 +1,14 @@
 import { CalendarId, ExternalSourceId } from '@common/ids';
 import { calendars } from '@main/db/schema/calendars';
 import { and, eq, gt, inArray, isNotNull, isNull, or } from 'drizzle-orm';
-import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { type Calendar, SourceType } from '@common/types';
-import { consoleLogger, errorClass, Logger } from '../shared/logger';
+import { errorClass } from '../shared/logger';
 import { EVENT_HISTORY_WINDOW_MS, MAX_PAGES_PER_RUN } from '../sync/constants';
 import type { Auth } from '../integrations/auth';
 import type { CalendarSource, EventsQuery } from '../integrations/providers/provider';
 import { forEachSource, type ProviderAccess } from '../integrations';
 import { IntegrationAuthError } from '../shared/errors';
-import type { SyncWriter } from '../sync/writer';
+import { applyEventPage } from '../sync';
 
 // a synced calendar whose history is fetched: what fetchEvents reads of it
 type CalendarRow = Pick<
@@ -18,16 +17,11 @@ type CalendarRow = Pick<
 >;
 
 export interface EventFetcherOptions {
-  db: BetterSQLite3Database;
-  // whether the provider may be asked now, the provider and auth; rejected credentials stop the
-  // integration until a reconnect, as in a run
+  // for the calendars and what is saved, and the gate: whether the provider may be asked now, the
+  // provider and auth; rejected credentials stop the integration until a reconnect, as in a run
   ws: ProviderAccess;
-  // saves each page as a sync run does, so fetched events are linked, read-only and indexed
-  writer: Pick<SyncWriter, 'applyEventPage'>;
   // the workspace closing: cancels a request in flight, and nothing is saved after it
   signal?: AbortSignal;
-  logger?: Logger;
-  now?: () => Date;
 }
 
 /**
@@ -37,23 +31,17 @@ export interface EventFetcherOptions {
  * Sync mirrors a calendar from EVENT_HISTORY_WINDOW_MS back. calendars.historyLoadedFrom records
  * how far back this has fetched it; null means the window alone. For a read that starts earlier,
  * each calendar's gap, from the read's start up to what it has, is listed with a bounded query
- * (timeMin/timeMax, no change token) and saved page by page through SyncWriter.applyEventPage, as
+ * (timeMin/timeMax, no change token) and saved page by page through sync's applyEventPage, as
  * a sync run saves a page: matched by external id, linked, read-only and indexed. Once the last
  * page is saved, historyLoadedFrom is lowered to the read's start.
  *
  * It goes through no sync run and never touches the sync cursor, so a run cannot overwrite what it
  * recorded, and the change token stays the calendar's. A full pass after a 410 sweeps only its own
  * window, so it leaves what this saved alone. Deselecting a calendar clears historyLoadedFrom with
- * its events (SyncWriter's removeCalendar), so selecting it again fetches afresh.
+ * its events (removeCalendar, core/sync/write/calendars.ts), so selecting it again fetches afresh.
  */
 export class EventFetcher {
-  private readonly logger: Logger;
-  private readonly now: () => Date;
-
-  constructor(private readonly options: EventFetcherOptions) {
-    this.logger = options.logger ?? consoleLogger;
-    this.now = options.now ?? (() => new Date());
-  }
+  constructor(private readonly options: EventFetcherOptions) {}
 
   /**
    * Brings the events of the selected, visible synced calendars (only those of `calendarIds`, when
@@ -65,7 +53,7 @@ export class EventFetcher {
    * historyLoadedFrom, so the next read before it tries again.
    */
   async fetchHistory(from: Date, calendarIds?: CalendarId[]): Promise<CalendarId[]> {
-    const windowFrom = new Date(this.now().getTime() - EVENT_HISTORY_WINDOW_MS);
+    const windowFrom = new Date(this.options.ws.now().getTime() - EVENT_HISTORY_WINDOW_MS);
     if (from >= windowFrom) return [];
     const behind = new Map<ExternalSourceId, CalendarRow[]>();
     for (const calendar of this.calendarsBehind(from, calendarIds)) {
@@ -85,7 +73,7 @@ export class EventFetcher {
     return [...outcomes].flatMap(([sourceId, outcome]) => {
       if (outcome.ok) return outcome.value;
       if ('error' in outcome) {
-        this.logger.error(
+        this.options.ws.logger.error(
           `Fetching calendar history failed source=${sourceId} error=${errorClass(outcome.error)}`,
         );
       }
@@ -111,7 +99,7 @@ export class EventFetcher {
           return wrote ? [calendar.id] : [];
         } catch (error) {
           if (error instanceof IntegrationAuthError) throw error;
-          this.logger.error(
+          this.options.ws.logger.error(
             `Fetching calendar history failed calendar=${calendar.id} error=${errorClass(error)}`,
           );
           return [];
@@ -123,7 +111,7 @@ export class EventFetcher {
 
   // the selected, visible synced calendars of the read that do not reach back to `from`
   private calendarsBehind(from: Date, calendarIds?: CalendarId[]): CalendarRow[] {
-    return this.options.db
+    return this.options.ws.db
       .select({
         id: calendars.id,
         sourceId: calendars.sourceId,
@@ -157,7 +145,7 @@ export class EventFetcher {
     from: Date,
     until: Date,
   ): Promise<boolean> {
-    const { db, writer, signal } = this.options;
+    const { ws, signal } = this.options;
     const range = { from: from.toISOString(), until: until.toISOString() };
     let wrote = false;
     let pageToken: string | null = null;
@@ -166,7 +154,7 @@ export class EventFetcher {
       const page = await source.getEventPage(auth, calendar.externalId!, query, { signal });
       // nothing awaits from here to the write, so the database is still open for it
       if (signal?.aborted) return wrote;
-      const summary = writer.applyEventPage(sourceId, calendar.id, {
+      const summary = applyEventPage(ws, sourceId, calendar.externalId!, {
         // an event the provider gave no zone takes its calendar's, as in a sync run
         events: page.events.map((event) =>
           event.timeZone === null ? { ...event, timeZone: calendar.timeZone } : event,
@@ -179,7 +167,8 @@ export class EventFetcher {
       pageToken = page.nextPageToken;
       if (pageToken === null) {
         // only ever lowered: another read may have fetched further back meanwhile
-        db.update(calendars)
+        ws.db
+          .update(calendars)
           .set({ historyLoadedFrom: from })
           .where(
             and(

@@ -4,7 +4,7 @@ import { externalSources } from '@main/db/schema/integrations';
 import { eq } from 'drizzle-orm';
 import type { WorkspaceScope } from '../scope';
 import { IntegrationAuthError } from '../shared/errors';
-import { readSyncTarget, syncSkipReason, type SyncTarget } from '../sync/sync-state';
+import { readSyncTarget, syncSkipReason, type SyncTarget } from '../sync/state';
 import { SyncSkipReason } from '../sync/types';
 import type { Auth } from './auth';
 import { markNeedsReauth } from './commands';
@@ -77,7 +77,7 @@ export interface ProviderCallOptions {
  * Whether a source's provider may be asked now, without asking it: the source and its provider,
  * or why not. The source or its integration is off, the integration needs re-authentication,
  * the provider's retry time from a rate-limited run has not passed (syncSkipReason), or no
- * provider is registered for it (unsupported). Reads only. The sync engine uses it before a run,
+ * provider is registered for it (unsupported). Reads only. A sync run uses it first,
  * which handles its own failures; anything else uses the with* methods. Throws NotFoundError for
  * an unknown source.
  */

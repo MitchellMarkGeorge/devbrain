@@ -153,7 +153,7 @@ Where an original start becomes the time it is shown at, and a time shown become
   between all-day timings; a series moved between all-day and timed goes through the times it is
   shown at), and `inRange` (below). Nothing else converts.
 - **Sync:** the Google mapper takes an all-day `originalStartTime.date` as the day it is, and
-  `SyncWriter` identifies a synced all-day one-off by its start date.
+  Sync identifies a synced all-day one-off by its start date.
 - **Renderer:** a grid click gives the occurrence FullCalendar shows the day it shows it on
   (`originalStartFromDate`, the one way a time shown becomes an original start); the agenda, the
   pickers, the "@" menu and Home send `ListedOccurrence.originalStart`; the sheet reads the URL's day
@@ -259,7 +259,7 @@ CLAUDE.md sets out (add, data, constrain), with the constrain step in three part
 ## Writes that set an original start
 
 - `createEvent` (`core/events`) sets a one-off's `originalStartAt` to its start; `updateEvent` never
-  moves it. `SyncWriter` sets a synced one-off's on insert and leaves it alone on update.
+  moves it. Sync sets a synced one-off's on insert and leaves it alone on update.
 - **An event that gains a rule** (`updateEvent` with a rule, or a synced event that became a series):
   its instance becomes the series' first occurrence (`firstOccurrenceStart`: its start, or the first
   the rule makes after it). If that isn't its original start, its refs move there, and its
@@ -274,7 +274,7 @@ CLAUDE.md sets out (add, data, constrain), with the constrain step in three part
 A ref names an instance by its event and original start, so most edits leave it alone: moving a
 one-off, editing or moving one occurrence ("This event"), and Google sending an override all keep
 both. What changes a ref is a write that gives the instance to another event, or moves where the rule
-puts it. Each moves the refs in its own transaction, from the event commands or `SyncWriter`.
+puts it. Each moves the refs in its own transaction, from the event commands or sync's writes.
 
 **The rule:** an event or occurrence deleted in DevBrain, in any way, takes its links with it, as a
 deleted one-off always has. One that sync removes (Google cancelled or deleted it, a full pass didn't
@@ -436,7 +436,7 @@ Search decides which events have an entry with one rule, `searchableEvents`
 (`core/search/entries.ts`): every event but an override whose title and description (none counting
 as empty) are its series'. `indexEvents` looks again at the overrides of every series it is given, as
 stored, so renaming a series brings an override that kept the old title into search, and drops one
-that now matches. The event commands, `SyncWriter`'s pages and `rebuildSearch` all go
+that now matches. The event commands, sync's pages and `rebuildSearch` all go
 through it.
 
 ## Link pickers
@@ -564,7 +564,7 @@ and keeps only those.
 
 **Links.** The note and task links to a dropped override name its series and original start, so
 they stay (one that named the row moves to its occurrence). After the edit (`followLinks`, as
-`SyncWriter` does for a synced series), a link to a start the series still has stays. One to a
+sync does for a synced series), a link to a start the series still has stays. One to a
 start it no longer has moves with the series' start (`movedStarts`, `shiftOf`, `shiftRefs`) when
 the moved start is one it has and didn't have before: moving a weekly 1:1 from 10:30 to 11:00 keeps
 each note and task on its meeting, now at 11:00. The others stay, and show as unscheduled: the
@@ -609,7 +609,7 @@ them, so sync never reads it: ids are the provider's own and opaque. Both halves
 the same `updated` time. All-day series follow the same rules; the old half of an all-day split ends
 with `UNTIL` set to the day before.
 
-What `SyncWriter` does, in the page's transaction:
+What sync does (`core/sync/write/events.ts`, `event-links.ts`), in the page's transaction:
 
 1. **A discarded override goes** (`discardOverrides`): a cancelled id that is an override's is
    deleted, linked or not. The links to it name its series and original start, so they stay, and
@@ -654,7 +654,7 @@ old series, shown cancelled, and can be linked again from the meeting.
 
 **Other calendars.** Steps 1, 4 and 5 rest only on what every calendar has: a series, its
 overrides named by series and original start, and when each was last changed. Steps 2 and 3 follow
-Google's rule for what a changed series keeps, which `SyncWriter` assumes for every calendar it
+Google's rule for what a changed series keeps, which sync assumes for every calendar it
 syncs today; a calendar that keeps more needs its provider to say so (docs/follow-ups.md). A
 provider reports a cancelled occurrence as a cancelled instance, with its series and original
 start, and an override it dropped with its series' change as a cancelled id (`CalendarEventPage` in
