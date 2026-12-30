@@ -10,7 +10,7 @@ import { NoteChange, NoteService } from '../../notes/service';
 import { ArchiveService } from '../../archive/service';
 import { ProjectService } from '../../projects/service';
 import { EventService } from '../../events/service';
-import { TaskService } from '../../tasks/service';
+import { createTask } from '../../tasks';
 import { type Note, ProjectStatus, TaskStatus } from '@common/types';
 import { AlreadyArchivedError, NotArchivedError, NotFoundError } from '../../shared/errors';
 import { fileExists } from '../../local/utils';
@@ -18,7 +18,7 @@ import { hashNoteContent, MalformedNoteFileError, readNoteFile } from '../../loc
 import { notes as notesTable } from '@main/db/schema/notes';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { projects as projectsTable } from '@main/db/schema/projects';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 import { InvalidCursorError } from '../../shared/pagination';
 import { toDateString } from '@common/dates';
 
@@ -45,9 +45,9 @@ beforeEach(async () => {
   notesService = new NoteService(db, workspacePath);
   archive = new ArchiveService(db);
 
-  const projectService = new ProjectService(db, new TaskService(db));
+  const scope = testScope(db);
+  const projectService = new ProjectService(scope);
   const eventService = new EventService(db);
-  const taskService = new TaskService(db);
 
   FAKE_PROJECT_ID = projectService.createProject({
     title: 'Fake Project',
@@ -62,7 +62,7 @@ beforeEach(async () => {
     startAt: TOMORROW,
     endAt: TOMORROW,
   }).id;
-  FAKE_TASK_ID = taskService.createTask({ title: 'Fake Task', dueDate: TOMORROW_DAY }).id;
+  FAKE_TASK_ID = createTask(scope, { title: 'Fake Task', dueDate: TOMORROW_DAY }).id;
 });
 
 afterEach(async () => {
@@ -194,7 +194,7 @@ describe('NoteService — getById', () => {
   });
 
   it('returns the note with its list details: its project, whatever its status', async () => {
-    const projects = new ProjectService(db, new TaskService(db));
+    const projects = new ProjectService(testScope(db));
     projects.updateStatus(FAKE_PROJECT_ID, ProjectStatus.COMPLETED);
     const note = await notesService.createNote({ title: 'Plan', projectId: FAKE_PROJECT_ID });
 
@@ -348,12 +348,12 @@ describe('NoteService — listNotes', () => {
   });
 
   it('filter.hasTasks is the notes tasks were made from, one in the trash not counting', async () => {
-    const taskService = new TaskService(db);
+    const scope = testScope(db);
     const made = await notesService.createNote({ title: 'Made into a task' });
     const trashed = await notesService.createNote({ title: 'Its task is in the trash' });
     const plain = await notesService.createNote({ title: 'Plain' });
-    taskService.createTask({ title: 'From the note', linkedNoteId: made.id });
-    const gone = taskService.createTask({ title: 'Trashed', linkedNoteId: trashed.id });
+    createTask(scope, { title: 'From the note', linkedNoteId: made.id });
+    const gone = createTask(scope, { title: 'Trashed', linkedNoteId: trashed.id });
     archive.archiveTask(gone.id);
     const ids = (hasTasks: boolean) =>
       notesService

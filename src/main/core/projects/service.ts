@@ -1,5 +1,4 @@
 import { ProjectId } from '@common/ids';
-import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import {
   LinkState,
   Page,
@@ -31,17 +30,17 @@ import {
 } from '../integrations/refs';
 import { ChangeListener, ChangeListeners } from '../shared/changes';
 import { assertNotTrashed } from '../shared/trash';
-import { withListDetails } from '../tasks/details';
-import { taskFilter } from '../tasks/filter';
 import { toExportedTasks } from '../transfer/task-format';
 import { projectAsMarkdown } from '../transfer/markdown-copy';
-import type { TaskService } from '../tasks/service';
+import { createTaskTrees, type SubtaskWrite, taskFilter, withListDetails } from '../tasks';
+import type { Db } from '../shared/db';
 import { emptyStats, projectStatsOf, withProjectListDetails } from './details';
 
 // What a write changed, for in-process subscribers: the workspace keeps search in step, and the IPC
-// layer will forward them to the renderer. Sent after the write commits, with the row as written.
-// `deleted` is sent as the delete's last step, inside its transaction, so search drops the row in
-// the same commit (as an archive does).
+// layer will forward them to the renderer. Sent after the write commits, with the row as written,
+// but for two sent inside the write's transaction, so search follows in the same commit: `created`,
+// before the project's first tasks go in, and `deleted`, as the delete's last step (as an archive
+// does).
 export type ProjectChange =
   | { type: 'created'; project: Project }
   | { type: 'updated'; project: Project }
@@ -50,11 +49,13 @@ export type ProjectChange =
 export class ProjectService {
   private readonly changes = new ChangeListeners<ProjectChange>('Project');
 
-  // `tasks` creates a new project's first tasks, so their changes come from the task service
-  constructor(
-    private readonly db: BetterSQLite3Database,
-    private readonly tasks: TaskService,
-  ) {}
+  private readonly db: Db;
+
+  // the workspace's scope: a new project's first tasks are created over it, so their changes are
+  // sent on its `changes`
+  constructor(private readonly ws: SubtaskWrite) {
+    this.db = ws.db;
+  }
 
   // returns a function that unsubscribes the listener
   onChange(listener: ChangeListener<ProjectChange>): () => void {
@@ -76,8 +77,8 @@ export class ProjectService {
 
   /**
    * Creates a project, and its first tasks (`options.tasks`, in that order) with it in one
-   * transaction: both are created, or neither. The project's `created` is sent once it has
-   * committed, then each task's.
+   * transaction: both are created, or neither. The project's `created` is sent once its row is
+   * written, then each task's.
    */
   createProject(options: CreateProjectOptions): Project {
     const newProject = {
@@ -89,17 +90,15 @@ export class ProjectService {
       status: options.status ?? ProjectStatus.NOT_STARTED,
       completedAt: options.status === ProjectStatus.COMPLETED ? new Date() : null,
     };
-    const { row, emitTasksCreated } = this.db.transaction((tx) => {
+    return this.db.transaction((tx) => {
       const row = tx.insert(projects).values(newProject).returning().get();
+      // a new project is local, so it has no link
+      const project = { ...row, external: null };
+      this.changes.emit({ type: 'created', project });
       const trees = (options.tasks ?? []).map((task) => ({ ...task, projectId: row.id }));
-      const { emitCreated } = this.tasks.insertTaskTrees(tx, trees);
-      return { row, emitTasksCreated: emitCreated };
+      if (trees.length > 0) createTaskTrees({ ...this.ws, db: tx }, trees);
+      return project;
     });
-    // a new project is local, so it has no link
-    const project = { ...row, external: null };
-    this.changes.emit({ type: 'created', project });
-    emitTasksCreated();
-    return project;
   }
 
   // Throws NotFoundError for an unknown project, AlreadyArchivedError for one in the trash, and

@@ -8,11 +8,11 @@ import {
   TaskPriority,
   TaskStatus,
 } from '@common/types';
-import { type CreateSubtaskTreeOptions, type CreateTaskTreeOptions } from '../tasks/types';
+import type { CreateSubtaskTreeOptions, CreateTaskTreeOptions } from '../tasks';
 import { MAX_DESCRIPTION_LENGTH, MAX_TITLE_LENGTH } from './limits';
 import type { TaskRecord } from './task-format';
 
-// Turns the rows of a task file into the trees TaskService.createTaskTrees creates, and the rows it
+// Turns the rows of a task file into the trees createTaskTrees creates, and the rows it
 // leaves out into the import's summary. Pure: what it needs from the workspace comes in `context`.
 
 export interface TaskImportContext {
@@ -99,7 +99,7 @@ function dateField(raw: string | null, column: string): Checked<DateString | und
  * date the default due date. A project is matched by title; when no project, or more than one, has
  * that title, the task is imported without one and a warning says so. A subtask's project is its
  * own, matched the same way. A subtask without a project or a due date takes its parent's where
- * the subtask settings say a new subtask does (TaskService.createTaskTrees), else none. The
+ * the subtask settings say a new subtask does (createTaskTrees), else none. The
  * subtasks of a row that is not imported are skipped.
  */
 export function planTaskImport(roots: TaskRecord[], context: TaskImportContext): TaskImportPlan {

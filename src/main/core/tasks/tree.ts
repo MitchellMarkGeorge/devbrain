@@ -7,8 +7,8 @@ import { compareTasks, taskFilter } from './filter';
 import type { TaskFilterOptions, TaskSortOptions } from './types';
 
 /*
- * The task list as a tree (docs/renderer/task-tree.md): how `TaskService.listTaskTree` and
- * `listSubtree` lay out the rows under their roots once the roots are chosen.
+ * The task list as a tree (docs/renderer/task-tree.md): how `listTaskTree` and `listSubtree`
+ * lay out the rows under their roots once the roots are chosen.
  *
  * A root is a task matching the list's filter whose parent is missing or doesn't match it
  * (`listTaskTree` picks a page of them). Its subtree is its matching descendants at any depth:

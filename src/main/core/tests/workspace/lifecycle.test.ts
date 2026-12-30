@@ -7,6 +7,7 @@ import { Workspace } from '../../workspace/workspace';
 import { NotFoundError, WorkspaceMigrationError } from '../../shared/errors';
 import type { WorkspaceId } from '@common/ids';
 import { deferred, migrationsWithExtra, WORKSPACE_OPTIONS } from '../utils';
+import { listTasks } from '../../tasks';
 
 let root: string;
 let service: WorkspaceService;
@@ -53,8 +54,8 @@ describe('WorkspaceService — real overlapping transitions', () => {
     expect(first.info.id).toBe(ids[0]);
     expect(second.info.id).toBe(ids[1]);
     expect(service.currentWorkspace).toBe(second);
-    expect(() => first.tasks.listTasks()).toThrow();
-    expect(second.tasks.listTasks()).toMatchObject({ items: [] });
+    expect(() => listTasks(first.scope.db)).toThrow();
+    expect(listTasks(second.scope.db)).toMatchObject({ items: [] });
   });
 
   it('switches after a pending open and closes the workspace it opened', async () => {
@@ -67,7 +68,7 @@ describe('WorkspaceService — real overlapping transitions', () => {
     await opening;
     const second = await switching;
     expect(service.currentWorkspace).toBe(second);
-    expect(() => first.tasks.listTasks()).toThrow();
+    expect(() => listTasks(first.scope.db)).toThrow();
   });
 
   it('waits for opening before closing, including repeated close calls', async () => {
@@ -84,7 +85,7 @@ describe('WorkspaceService — real overlapping transitions', () => {
     gate.release();
     await Promise.all([opening, closing, again]);
     expect(service.currentWorkspace).toBeNull();
-    expect(() => workspace.tasks.listTasks()).toThrow();
+    expect(() => listTasks(workspace.scope.db)).toThrow();
   });
 
   it('deletes a workspace whose open is still pending', async () => {
@@ -97,7 +98,7 @@ describe('WorkspaceService — real overlapping transitions', () => {
     expect(service.currentWorkspace).toBeNull();
     expect(() => service.getById(ids[0])).toThrow(NotFoundError);
     await expect(fs.stat(workspace.info.path)).rejects.toMatchObject({ code: 'ENOENT' });
-    expect(() => workspace.tasks.listTasks()).toThrow();
+    expect(() => listTasks(workspace.scope.db)).toThrow();
   });
 
   it('rejects an open queued behind deletion of the same workspace', async () => {
@@ -124,6 +125,6 @@ describe('WorkspaceService — real overlapping transitions', () => {
     await failed;
     const workspace = await next;
     expect(service.currentWorkspace).toBe(workspace);
-    expect(workspace.tasks.listTasks()).toMatchObject({ items: [] });
+    expect(listTasks(workspace.scope.db)).toMatchObject({ items: [] });
   });
 });

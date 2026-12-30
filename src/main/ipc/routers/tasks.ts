@@ -11,6 +11,28 @@ import {
   TaskStatus,
 } from '@common/types';
 import { setTaskFavorite } from '@main/core/favorites';
+import {
+  convertTaskToProject,
+  countTasks,
+  createSubtask,
+  createTask,
+  deleteTask,
+  demoteTask,
+  duplicateTask,
+  getTask,
+  listSubtasks,
+  listSubtree,
+  listTasks,
+  listTasksDueBetween,
+  listTaskTree,
+  promoteSubtask,
+  taskToMarkdown,
+  updateTask,
+  updateTaskLinks,
+  updateTaskProject,
+  updateTasks,
+  updateTaskStatus,
+} from '@main/core/tasks';
 import { wsProcedure } from '../procedures';
 import { t } from '../trpc';
 import { zId, zOneOrMany, zPageFields } from '../zod';
@@ -88,27 +110,25 @@ export const tasksRouter = t.router({
   // a page of tasks; pass the previous page's nextCursor for the next
   list: wsProcedure
     .input(z.object({ filter: taskFilterSchema.optional(), sort: sort.optional(), ...zPageFields }))
-    .query(({ ctx, input: { filter, sort, ...page } }) =>
-      ctx.workspace.tasks.listTasks(filter, sort, page),
-    ),
+    .query(({ ctx, input: { filter, sort, ...page } }) => listTasks(ctx.ws.db, filter, sort, page)),
 
   // every task due from `start` up to the day before `end`, by due date, unpaged: the calendar's
   // visible range
   listDueBetween: wsProcedure
     .input(z.object({ start: dateStringSchema, end: dateStringSchema }))
-    .query(({ ctx, input }) => ctx.workspace.tasks.listDueBetween(input.start, input.end)),
+    .query(({ ctx, input }) => listTasksDueBetween(ctx.ws.db, input.start, input.end)),
 
   // how many tasks match the filter, as `list` would list them over all its pages (Home's counts)
   count: wsProcedure
     .input(z.object({ filter: taskFilterSchema.optional() }))
-    .query(({ ctx, input }) => ctx.workspace.tasks.countTasks(input.filter)),
+    .query(({ ctx, input }) => countTasks(ctx.ws.db, input.filter)),
 
   // a page of the task list as a tree (the tasks pages' list and grouped views): `limit` roots, each
   // with its matching subtasks in tree order; a root with too many comes alone, with subtreeSize
   tree: wsProcedure
     .input(z.object({ filter: taskFilterSchema.optional(), sort: sort.optional(), ...zPageFields }))
     .query(({ ctx, input: { filter, sort, ...page } }) =>
-      ctx.workspace.tasks.listTaskTree(filter, sort, page),
+      listTaskTree(ctx.ws.db, filter, sort, page),
     ),
 
   // the matching subtasks of a root `tree` sent alone, under the same filter and sort
@@ -116,23 +136,20 @@ export const tasksRouter = t.router({
     .input(
       z.object({ id: zId('task'), filter: taskFilterSchema.optional(), sort: sort.optional() }),
     )
-    .query(({ ctx, input: { id, filter, sort } }) =>
-      ctx.workspace.tasks.listSubtree(id, filter, sort),
-    ),
+    .query(({ ctx, input: { id, filter, sort } }) => listSubtree(ctx.ws.db, id, filter, sort)),
 
   // a task as the task list shows it (its project, parent and link), in the trash too (its
   // `archivedAt` set): Trash opens it, and its page shows it read-only until it is restored
   get: wsProcedure
     .input(byId)
     .query(
-      ({ ctx, input }): TaskListItem =>
-        ctx.workspace.tasks.getById(input.id, { includeArchived: true }),
+      ({ ctx, input }): TaskListItem => getTask(ctx.ws.db, input.id, { includeArchived: true }),
     ),
 
   // a page of the task's direct subtasks
   subtasks: wsProcedure
     .input(z.object({ id: zId('task'), ...zPageFields }))
-    .query(({ ctx, input: { id, ...page } }) => ctx.workspace.tasks.listSubtasks(id, page)),
+    .query(({ ctx, input: { id, ...page } }) => listSubtasks(ctx.ws.db, id, page)),
 
   // the due date is optional: left out or null, the task has none
   create: wsProcedure
@@ -144,7 +161,7 @@ export const tasksRouter = t.router({
         ...links,
       }),
     )
-    .mutation(({ ctx, input }) => ctx.workspace.tasks.createTask(input)),
+    .mutation(({ ctx, input }) => createTask(ctx.ws, input)),
 
   // its due date, project and link are its own where given (null: none); each left out is the
   // parent's where the `tasks.subtaskInheritanceRules` setting says a subtask takes it, else none
@@ -159,7 +176,7 @@ export const tasksRouter = t.router({
       }),
     )
     .mutation(({ ctx, input: { parentTaskId, ...options } }) =>
-      ctx.workspace.tasks.createSubtask(parentTaskId, options),
+      createSubtask(ctx.ws, parentTaskId, options),
     ),
 
   // the fields core's UpdateTaskOptions holds; status, project, links and the hierarchy each have
@@ -176,7 +193,7 @@ export const tasksRouter = t.router({
         pullRequestUrl: safeUrlSchema.nullable().optional(),
       }),
     )
-    .mutation(({ ctx, input: { id, ...updates } }) => ctx.workspace.tasks.updateTask(id, updates)),
+    .mutation(({ ctx, input: { id, ...updates } }) => updateTask(ctx.ws, id, updates)),
 
   // Sets the same fields on every selected task, all or nothing: one refused task (synced or
   // missing) fails the whole call and changes none. A null due date or project
@@ -197,14 +214,14 @@ export const tasksRouter = t.router({
           }),
       }),
     )
-    .mutation(({ ctx, input }) => ctx.workspace.tasks.updateTasks(input.ids, input.patch)),
+    .mutation(({ ctx, input }) => updateTasks(ctx.ws, input.ids, input.patch)),
 
   // `completedAt` puts a completed task back as it was (an Undo of reopening it): core refuses one
   // with another status, or in the future
   updateStatus: wsProcedure
     .input(z.object({ id: zId('task'), status, completedAt: z.date().optional() }))
     .mutation(({ ctx, input }) =>
-      ctx.workspace.tasks.updateStatus(input.id, input.status, {
+      updateTaskStatus(ctx.ws, input.id, input.status, {
         completedAt: input.completedAt,
       }),
     ),
@@ -212,40 +229,36 @@ export const tasksRouter = t.router({
   // null takes the task out of its project
   updateProject: wsProcedure
     .input(z.object({ id: zId('task'), projectId: zId('project').nullable() }))
-    .mutation(({ ctx, input }) => ctx.workspace.tasks.updateProject(input.id, input.projectId)),
+    .mutation(({ ctx, input }) => updateTaskProject(ctx.ws, input.id, input.projectId)),
 
   // replaces both links: one left out is cleared. Only this task's: its subtasks keep their own
   updateLinks: wsProcedure
     .input(z.object({ id: zId('task'), ...links }))
-    .mutation(({ ctx, input: { id, ...options } }) => ctx.workspace.tasks.updateLinks(id, options)),
+    .mutation(({ ctx, input: { id, ...options } }) => updateTaskLinks(ctx.ws, id, options)),
 
   // makes a subtask a top-level task
-  promote: wsProcedure
-    .input(byId)
-    .mutation(({ ctx, input }) => ctx.workspace.tasks.promoteSubtask(input.id)),
+  promote: wsProcedure.input(byId).mutation(({ ctx, input }) => promoteSubtask(ctx.ws, input.id)),
 
   // makes the task a subtask of `parentTaskId`. It keeps its project and link, and takes the new
   // parent's where it has none and the `tasks.subtaskInheritanceRules` setting says a subtask takes it
   demote: wsProcedure
     .input(z.object({ id: zId('task'), parentTaskId: zId('task') }))
-    .mutation(({ ctx, input }) => ctx.workspace.tasks.demoteTask(input.id, input.parentTaskId)),
+    .mutation(({ ctx, input }) => demoteTask(ctx.ws, input.id, input.parentTaskId)),
 
   // Makes the task a project: its subtasks become the project's tasks and its task note the
   // project's, then the task goes to the trash. A synced task fails with external_read_only.
   // Returns the new project.
   convertToProject: wsProcedure
     .input(byId)
-    .mutation(({ ctx, input }) => ctx.workspace.tasks.convertToProject(input.id)),
+    .mutation(({ ctx, input }) => convertTaskToProject(ctx.ws, input.id)),
 
   // copies the task and its subtasks as local tasks ("Copy of …"); returns the copy
-  duplicate: wsProcedure
-    .input(byId)
-    .mutation(({ ctx, input }) => ctx.workspace.tasks.duplicateTask(input.id)),
+  duplicate: wsProcedure.input(byId).mutation(({ ctx, input }) => duplicateTask(ctx.ws, input.id)),
 
   // the task with its properties and subtasks as Markdown, for the clipboard
   toMarkdown: wsProcedure
     .input(byId)
-    .query(({ ctx, input }) => ctx.workspace.tasks.toMarkdown(input.id)),
+    .query(({ ctx, input }) => taskToMarkdown(ctx.ws.db, input.id)),
 
   // the state wanted, not a toggle, so a double click or a stale view can't flip it back
   setFavorite: wsProcedure
@@ -259,7 +272,7 @@ export const tasksRouter = t.router({
   // task. Asking the user to confirm (general.confirmBeforeDeleting) is the renderer's.
   delete: wsProcedure
     .input(byId)
-    .mutation(({ ctx, input }): TaskDeleteResult => ctx.workspace.tasks.deleteTask(input.id)),
+    .mutation(({ ctx, input }): TaskDeleteResult => deleteTask(ctx.ws, input.id)),
 
   // makes a synced task and its synced subtree local, editable copies
   detach: wsProcedure

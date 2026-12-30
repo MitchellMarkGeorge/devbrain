@@ -9,10 +9,10 @@ still says "archive"; renaming it to trash is a follow-up.
 
 ## Where it lives
 
-`TaskService.deleteTask`, `ProjectService.deleteProject` and `NoteService.deleteNote`, exposed as
+`deleteTask` (`core/tasks`), `ProjectService.deleteProject` and `NoteService.deleteNote`, exposed as
 `tasks.delete`, `projects.delete` and `notes.delete`, like `EventService.deleteEvent` and
-`events.delete`. They are on each entity's service rather than the archive service because each
-needs what only its own service has: the task tree and its sync rules for tasks, and for notes the notes folder and the
+`events.delete`. They are in each entity's area rather than the archive service because each
+needs what only its own area has: the task tree and its sync rules for tasks, and for notes the notes folder and the
 queue of content saves the delete must wait behind.
 
 Each delete runs in one transaction and sends a `deleted` change as its last step, inside it, so
@@ -81,16 +81,16 @@ and sends no change. Restoring the item makes it writable again.
 - **Where.** `assertNotTrashed` and `assertRowNotTrashed` (`src/main/core/shared/trash.ts`), called
   before the write next to `assertEditable`, as it is for synced rows.
 - **What it covers.** Tasks: `updateTask` (title, description, priority, dates, pull request),
-  `updateStatus`, `updateProject`, `updateTasks` (one trashed task refuses the whole batch),
-  `updateLinks`, `promoteSubtask`, `demoteTask` (either side), `createSubtask` under one,
-  `convertToProject`, and `detachTask`/`reattachTask`. Projects: `updateProject` (title,
+  `updateTaskStatus`, `updateTaskProject`, `updateTasks` (one trashed task refuses the whole batch),
+  `updateTaskLinks`, `promoteSubtask`, `demoteTask` (either side), `createSubtask` under one,
+  `convertTaskToProject`, and `detachTask`/`reattachTask`. Projects: `updateProject` (title,
   description, dates, colour) and `updateStatus`. Notes: `updateNote` (title, project, links) and
   `updateNoteContent`. Favourites: favoriting and unfavoriting any of the three; a favorite the item
   had is kept, and it shows again once restored.
 - **What it leaves alone.** `SyncWriter` writes the rows it mirrors whatever their state (it
   archives a removed item and restores it when it comes back), and the archive service's archive,
   restore, delete and empty-trash paths are the way into and out of the trash. Neither calls it.
-  Reads that already ask for an active item (`duplicateTask`, `toMarkdown`, `readContent`, …) keep
+  Reads that already ask for an active item (`duplicateTask`, `taskToMarkdown`, `readContent`, …) keep
   answering `not_found` for one in the trash.
 - **A content save already running** when the note goes to the trash finishes; one queued behind
   it is refused.
@@ -106,8 +106,8 @@ write's toast says "It may have been deleted"), while `already_archived` says "I
 trash." It also keeps the two cases apart: `not_found` stays the answer for an id with no row, such
 as one deleted for good.
 
-Before this, the writes that read the row as active first (`updateLinks`, `promoteSubtask`,
-`demoteTask`, `createSubtask`, `convertToProject`, `updateTasks`, detach and a note's content save)
+Before this, the writes that read the row as active first (`updateTaskLinks`, `promoteSubtask`,
+`demoteTask`, `createSubtask`, `convertTaskToProject`, `updateTasks`, detach and a note's content save)
 answered `not_found`; they now answer `already_archived` like the rest.
 
 ## Empty trash

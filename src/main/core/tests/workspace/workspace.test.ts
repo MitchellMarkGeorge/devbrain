@@ -35,6 +35,7 @@ import viewerFixture from '../integrations/fixtures/linear/viewer.json';
 import { parseDateString, toDateString } from '@common/dates';
 import { indexNoteFiles, isSearchBuilt, rebuildSearch, search, searchCounts } from '../../search';
 import { countMentions, isMentionsBuilt } from '../../mentions';
+import { createSubtask, createTask, deleteTask, getTask, listTasks, updateTask } from '../../tasks';
 
 const OPTIONS: WorkspaceOptions = WORKSPACE_OPTIONS;
 
@@ -319,7 +320,7 @@ describe('Workspace.close — sync', () => {
 
     const reopened = await Workspace.open(info, options);
     try {
-      expect(reopened.tasks.listTasks().items).toEqual([]);
+      expect(listTasks(reopened.scope.db).items).toEqual([]);
       const [integration] = reopened.integrations.list();
       expect(integration.sources[0]).toMatchObject({ lastSyncedAt: null, lastError: null });
     } finally {
@@ -401,12 +402,12 @@ describe('Workspace — detach', () => {
       const found = (query: string) =>
         search(workspace.scope.db, { query, entityType: ['task'] }).map(({ entity }) => entity.id);
       await vi.waitFor(() => expect(found('Issue')).toHaveLength(1));
-      const [{ id }] = workspace.tasks.listTasks().items;
+      const [{ id }] = listTasks(workspace.scope.db).items;
       const changes: TaskLinkChange[] = [];
       workspace.detach.onChange((change) => changes.push(change));
 
       const detached = workspace.detach.detachTask(id);
-      workspace.tasks.updateTask(id, { title: 'Mine' });
+      updateTask(workspace.scope, id, { title: 'Mine' });
 
       expect(detached.external?.state).toBe(LinkState.DETACHED);
       expect(found('Mine')).toEqual([id]);
@@ -442,7 +443,7 @@ describe('Workspace — detach', () => {
       const found = (query: string) =>
         search(workspace.scope.db, { query, entityType: ['task'] }).map(({ entity }) => entity.id);
       await vi.waitFor(() => expect(found('Issue')).toHaveLength(1));
-      const [{ id }] = workspace.tasks.listTasks().items;
+      const [{ id }] = listTasks(workspace.scope.db).items;
       workspace.detach.detachTask(id);
       provider.tasks.respondToLookup = () => {
         throw new IntegrationAuthError('Linear rejected the credentials');
@@ -462,7 +463,7 @@ describe('Workspace — detach', () => {
 
       const [stored] = workspace.integrations.list();
       expect(stored.status).toBe(IntegrationStatus.NEEDS_REAUTH);
-      expect(workspace.tasks.getById(id).external?.state).toBe(LinkState.DETACHED);
+      expect(getTask(workspace.scope.db, id).external?.state).toBe(LinkState.DETACHED);
       // the run was aborted, so the page it was waiting on is never written
       await run;
       await new Promise((resolve) => setTimeout(resolve, 100));
@@ -501,7 +502,7 @@ describe('Workspace — search', () => {
         title: 'Apollo',
         dueDate: toDateString(new Date()),
       });
-      const task = workspace.tasks.createTask({
+      const task = createTask(workspace.scope, {
         title: 'Draft',
         dueDate: toDateString(new Date()),
       });
@@ -511,7 +512,7 @@ describe('Workspace — search', () => {
       expect(found('Draft')).toEqual([task.id]);
 
       workspace.projects.updateProject(project.id, { description: 'lunar' });
-      workspace.tasks.updateTask(task.id, { title: 'Final' });
+      updateTask(workspace.scope, task.id, { title: 'Final' });
       await workspace.notes.updateNoteContent(note.id, 'first');
       await workspace.notes.updateNoteContent(note.id, 'second **bold**');
       workspace.notes.updateNote(note.id, { title: 'Agenda' });
@@ -665,16 +666,16 @@ describe('Workspace — permanent delete', () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
       const dueDate = parseDateString('2026-12-01');
-      const task = workspace.tasks.createTask({ title: 'Doomed parent', dueDate });
-      const sub = workspace.tasks.createSubtask(task.id, { title: 'Doomed child' });
-      const kept = workspace.tasks.createTask({ title: 'Doomed survivor', dueDate });
+      const task = createTask(workspace.scope, { title: 'Doomed parent', dueDate });
+      const sub = createSubtask(workspace.scope, task.id, { title: 'Doomed child' });
+      const kept = createTask(workspace.scope, { title: 'Doomed survivor', dueDate });
       const note = await workspace.notes.createNote({ title: 'Notes', linkedTaskId: task.id });
       expect(searchIds(workspace, 'Doomed')).toEqual([task.id, sub.id, kept.id].sort());
       // deleting is only from the trash
-      expect(() => workspace.tasks.deleteTask(task.id)).toThrow(/not archived/);
+      expect(() => deleteTask(workspace.scope, task.id)).toThrow(/not archived/);
       workspace.archive.archiveTask(task.id);
 
-      workspace.tasks.deleteTask(task.id);
+      deleteTask(workspace.scope, task.id);
       await rebuildSearch(workspace.scope);
 
       expect(searchIds(workspace, 'Doomed')).toEqual([kept.id]);
@@ -692,7 +693,7 @@ describe('Workspace — permanent delete', () => {
     try {
       const dueDate = parseDateString('2026-12-01');
       const project = workspace.projects.createProject({ title: 'Doomed project', dueDate });
-      const task = workspace.tasks.createTask({
+      const task = createTask(workspace.scope, {
         title: 'Doomed task',
         dueDate,
         projectId: project.id,
@@ -704,7 +705,7 @@ describe('Workspace — permanent delete', () => {
       workspace.archive.restoreTask(task.id);
 
       expect(searchIds(workspace, 'Doomed')).toEqual([task.id]);
-      expect(workspace.tasks.getById(task.id).projectId).toBeNull();
+      expect(getTask(workspace.scope.db, task.id).projectId).toBeNull();
     } finally {
       await workspace.close();
     }
@@ -736,10 +737,10 @@ describe('Workspace — permanent delete', () => {
     try {
       const dueDate = parseDateString('2026-12-01');
       const project = workspace.projects.createProject({ title: 'Doomed project', dueDate });
-      const task = workspace.tasks.createTask({ title: 'Doomed task', dueDate });
-      const sub = workspace.tasks.createSubtask(task.id, { title: 'Doomed sub' });
+      const task = createTask(workspace.scope, { title: 'Doomed task', dueDate });
+      const sub = createSubtask(workspace.scope, task.id, { title: 'Doomed sub' });
       const note = await workspace.notes.createNote({ title: 'Doomed note' });
-      const kept = workspace.tasks.createTask({
+      const kept = createTask(workspace.scope, {
         title: 'Doomed survivor',
         dueDate,
         projectId: project.id,
@@ -752,7 +753,7 @@ describe('Workspace — permanent delete', () => {
       workspace.archive.restoreTask(kept.id);
       workspace.archive.restoreNote(keptNote.id);
       const changes: string[] = [];
-      workspace.tasks.onChange((change) => changes.push(`task ${change.type}`));
+      workspace.scope.changes.add((change) => changes.push(`${change.area} ${change.type}`));
       workspace.projects.onChange((change) => changes.push(`project ${change.type}`));
       workspace.notes.onChange((change) => changes.push(`note ${change.type}`));
       workspace.archive.onChange((change) => changes.push(`archive ${change.type}`));
@@ -770,7 +771,7 @@ describe('Workspace — permanent delete', () => {
       expect(changes).toEqual(['archive emptied']);
       expect(workspace.archive.listArchived().items).toEqual([]);
       expect(searchIds(workspace, 'Doomed')).toEqual([kept.id]);
-      expect(workspace.tasks.getById(kept.id).projectId).toBeNull();
+      expect(getTask(workspace.scope.db, kept.id).projectId).toBeNull();
       expect(workspace.notes.getById(keptNote.id).linkedTaskId).toBeNull();
       expect(await fs.readdir(path.join(tmpDir, 'notes'))).toEqual([`${keptNote.id}.md`]);
 
@@ -792,7 +793,7 @@ describe('Workspace — permanent delete', () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
       const dueDate = parseDateString('2026-12-01');
-      const task = workspace.tasks.createTask({ title: 'Doomed task', dueDate });
+      const task = createTask(workspace.scope, { title: 'Doomed task', dueDate });
       const stuck = await workspace.notes.createNote({ title: 'Stuck' });
       const gone = await workspace.notes.createNote({ title: 'Gone' });
       workspace.archive.archiveTask(task.id);
@@ -832,14 +833,14 @@ describe('Workspace — permanent delete', () => {
         FAKE_API_KEY,
       );
       const sourceId = integration.sources[0].id;
-      await vi.waitFor(() => expect(workspace.tasks.listTasks().items).toHaveLength(1));
-      const [{ id }] = workspace.tasks.listTasks().items;
+      await vi.waitFor(() => expect(listTasks(workspace.scope.db).items).toHaveLength(1));
+      const [{ id }] = listTasks(workspace.scope.db).items;
 
       // a synced task can't be put in the trash; detached, it can
       expect(() => workspace.archive.archiveTask(id)).toThrow(/read-only/);
       workspace.detach.detachTask(id);
       workspace.archive.archiveTask(id);
-      workspace.tasks.deleteTask(id);
+      deleteTask(workspace.scope, id);
 
       // still assigned, and edited in Linear since
       const updatedAt = new Date('2026-10-02T12:00:00Z');
@@ -847,9 +848,11 @@ describe('Workspace — permanent delete', () => {
       provider.tasks.script({ tasks: [{ ...item, title: 'Edited', updatedAt }, fresh] });
       await workspace.sync.syncNow(sourceId);
 
-      const titles = workspace.tasks.listTasks().items.map((task) => task.title);
+      const titles = listTasks(workspace.scope.db).items.map((task) => task.title);
       expect(titles.sort()).toEqual(['Edited', 'Fresh']);
-      const [edited] = workspace.tasks.listTasks().items.filter((task) => task.title === 'Edited');
+      const [edited] = listTasks(workspace.scope.db).items.filter(
+        (task) => task.title === 'Edited',
+      );
       expect(edited.id).not.toBe(id);
       expect(edited.external?.state).toBe(LinkState.SYNCED);
       expect(searchIds(workspace, 'Edited')).toEqual([edited.id]);
@@ -867,12 +870,12 @@ describe('Workspace — search of archived and restored rows', () => {
         title: 'Apollo',
         dueDate: toDateString(new Date()),
       });
-      const task = workspace.tasks.createTask({
+      const task = createTask(workspace.scope, {
         title: 'Apollo launch',
         dueDate: toDateString(new Date()),
         projectId: project.id,
       });
-      const subtask = workspace.tasks.createSubtask(task.id, { title: 'Apollo fuel' });
+      const subtask = createSubtask(workspace.scope, task.id, { title: 'Apollo fuel' });
       const projectNote = await workspace.notes.createNote({
         title: 'Apollo plan',
         projectId: project.id,
@@ -882,7 +885,7 @@ describe('Workspace — search of archived and restored rows', () => {
         linkedTaskId: subtask.id,
       });
       await workspace.notes.updateNoteContent(taskNote.id, 'Apollo **telemetry**');
-      const other = workspace.tasks.createTask({
+      const other = createTask(workspace.scope, {
         title: 'Apollo other',
         dueDate: toDateString(new Date()),
       });
@@ -908,16 +911,16 @@ describe('Workspace — search of archived and restored rows', () => {
   it('archiving drops a task, its subtree and their notes; restoring brings them back', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const task = workspace.tasks.createTask({
+      const task = createTask(workspace.scope, {
         title: 'Draft',
         dueDate: toDateString(new Date()),
       });
-      const subtask = workspace.tasks.createSubtask(task.id, { title: 'Draft intro' });
+      const subtask = createSubtask(workspace.scope, task.id, { title: 'Draft intro' });
       const note = await workspace.notes.createNote({
         title: 'Draft notes',
         linkedTaskId: subtask.id,
       });
-      const other = workspace.tasks.createTask({
+      const other = createTask(workspace.scope, {
         title: 'Draft other',
         dueDate: toDateString(new Date()),
       });
@@ -964,7 +967,7 @@ describe('Workspace — search of archived and restored rows', () => {
         title: 'Apollo',
         dueDate: toDateString(new Date()),
       });
-      const task = workspace.tasks.createTask({
+      const task = createTask(workspace.scope, {
         title: 'Draft',
         dueDate: toDateString(new Date()),
       });
@@ -974,7 +977,7 @@ describe('Workspace — search of archived and restored rows', () => {
       expect(() => workspace.projects.updateProject(project.id, { description: 'lunar' })).toThrow(
         AlreadyArchivedError,
       );
-      expect(() => workspace.tasks.updateTask(task.id, { description: 'lunar' })).toThrow(
+      expect(() => updateTask(workspace.scope, task.id, { description: 'lunar' })).toThrow(
         AlreadyArchivedError,
       );
 
@@ -982,7 +985,7 @@ describe('Workspace — search of archived and restored rows', () => {
       workspace.archive.restoreProject(project.id);
       workspace.archive.restoreTask(task.id);
       workspace.projects.updateProject(project.id, { description: 'lunar' });
-      workspace.tasks.updateTask(task.id, { description: 'lunar' });
+      updateTask(workspace.scope, task.id, { description: 'lunar' });
       expect(searchIds(workspace, 'lunar')).toEqual([project.id, task.id].sort());
     } finally {
       await workspace.close();
@@ -1071,7 +1074,7 @@ describe('Workspace — search of archived and restored rows', () => {
     // private, but it is the connection the archive's transaction runs on
     const sqlite = workspace['sqliteClient'];
     try {
-      const task = workspace.tasks.createTask({
+      const task = createTask(workspace.scope, {
         title: 'Draft',
         dueDate: toDateString(new Date()),
       });
@@ -1103,7 +1106,7 @@ describe('Workspace — search rebuild', () => {
         title: 'Apollo',
         dueDate: toDateString(new Date()),
       });
-      const task = workspace.tasks.createTask({
+      const task = createTask(workspace.scope, {
         title: 'Apollo launch',
         description: 'countdown',
         dueDate: toDateString(new Date()),
@@ -1115,7 +1118,7 @@ describe('Workspace — search rebuild', () => {
         startAt: new Date('2026-06-10T10:00:00.000Z'),
         endAt: new Date('2026-06-10T11:00:00.000Z'),
       });
-      const archivedTask = workspace.tasks.createTask({
+      const archivedTask = createTask(workspace.scope, {
         title: 'Apollo scrapped',
         dueDate: toDateString(new Date()),
       });
@@ -1688,7 +1691,7 @@ describe('Workspace — failed opening cleanup', () => {
 describe('Workspace — jobs', () => {
   it('closing waits for the index builds it started, then refuses jobs', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
-    const task = workspace.tasks.createTask({ title: 'Apollo launch' });
+    const task = createTask(workspace.scope, { title: 'Apollo launch' });
     const note = await workspace.notes.createNote({
       title: 'Apollo plan',
       content: `See [launch](devbrain://task/${task.id})`,
@@ -1719,7 +1722,7 @@ describe('Workspace — jobs', () => {
     const gate = deferred<void>();
     const job = workspace.scope.jobs.run('slow', async () => {
       await gate.promise;
-      return workspace.tasks.createTask({ title: 'Written while closing' }).title;
+      return createTask(workspace.scope, { title: 'Written while closing' }).title;
     });
 
     const closing = workspace.close();
@@ -1772,7 +1775,7 @@ describe('Workspace — building indexes', () => {
   it('builds search and mentions once, on the first start after they never were', async () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
-      const task = workspace.tasks.createTask({
+      const task = createTask(workspace.scope, {
         title: 'Apollo launch',
         dueDate: toDateString(new Date()),
       });
@@ -1814,7 +1817,7 @@ describe('Workspace — building indexes', () => {
         expect(isSearchBuilt(workspace.scope.db)).toBe(true);
         expect(isMentionsBuilt(workspace.scope.db)).toBe(true);
       });
-      const task = workspace.tasks.createTask({
+      const task = createTask(workspace.scope, {
         title: 'Apollo launch',
         dueDate: toDateString(new Date()),
       });

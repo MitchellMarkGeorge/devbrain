@@ -7,8 +7,9 @@ import { ChangeTracker } from '@main/ipc/changes';
 import type { Desktop } from '@main/ipc/desktop';
 import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
-import type { TaskService } from '@main/core/tasks/service';
+import { createTask, listTasks } from '@main/core/tasks';
 import type { NoteService } from '@main/core/notes/service';
+import type { Db } from '@main/core/shared/db';
 import { collectPages } from '@main/core/shared/pagination';
 import { setSetting } from '@main/core/settings';
 import { resetElectronMock } from '../__mocks__/electron';
@@ -20,8 +21,7 @@ import { search } from '@main/core/search';
 // DevBrain folder, with a fake desktop standing in for Electron's shell and dialogs.
 
 const oldestFirst = { sortBy: 'createdAt', direction: 'asc' } as const;
-const allTasks = (tasks: TaskService) =>
-  collectPages((page) => tasks.listTasks({}, oldestFirst, page));
+const allTasks = (db: Db) => collectPages((page) => listTasks(db, {}, oldestFirst, page));
 const allNotes = (notes: NoteService) =>
   collectPages((page) => notes.listNotes({}, oldestFirst, page));
 
@@ -152,7 +152,7 @@ describe('importing tasks', () => {
     });
   });
 
-  it('imports the file chosen through TaskService, so search and changed follow', async () => {
+  it('imports the file chosen through the task commands, so search and changed follow', async () => {
     const workspace = await openWorkspace();
     const file = path.join(files, 'tasks.csv');
     await fs.writeFile(file, 'title,priority\nWrite the launch post,\nBad,urgent\n');
@@ -171,7 +171,7 @@ describe('importing tasks', () => {
       }),
     );
     // the default priority comes from the settings
-    expect(allTasks(workspace.tasks)).toEqual([
+    expect(allTasks(workspace.scope.db)).toEqual([
       expect.objectContaining({ title: 'Write the launch post', priority: TaskPriority.HIGH }),
     ]);
     expect(
@@ -207,7 +207,7 @@ describe('importing tasks', () => {
       'workspace_closed',
     );
     await devBrain.workspaces.open(workspace.info.id);
-    expect(allTasks(devBrain.currentWorkspace!.tasks)).toEqual([]);
+    expect(allTasks(devBrain.currentWorkspace!.scope.db)).toEqual([]);
   });
 });
 
@@ -232,7 +232,7 @@ describe('importing notes', () => {
 describe('exporting', () => {
   it('writes tasks to the file the save dialog returns, named for the format', async () => {
     const workspace = await openWorkspace();
-    workspace.tasks.createTask({ title: 'Exported', dueDate: parseDateString('2026-11-02') });
+    createTask(workspace.scope, { title: 'Exported', dueDate: parseDateString('2026-11-02') });
     const target = path.join(files, 'tasks.json');
     desktop.chooseSaveFile.mockResolvedValueOnce(target);
 

@@ -2,8 +2,12 @@ import type { EventId, NoteId, ProjectId } from '@common/ids';
 import type {
   DateString,
   FocusBucket,
+  Note,
   OneOrMany,
+  Project,
   SettablePriority,
+  Task,
+  TaskDeleteResult,
   TaskPriority,
   TaskStatus,
   OriginalStart,
@@ -35,7 +39,7 @@ export interface CreateSubTaskOptions {
   priority?: SettablePriority;
   status?: TaskStatus;
   // Each of these left out: the parent's, where the subtask settings say a subtask takes it
-  // (SubtaskInheritanceRules), else none. Null: none. Given: the subtask's own.
+  // (tasks.subtaskInheritanceRules), else none. Null: none. Given: the subtask's own.
   dueDate?: DateString | null;
   projectId?: ProjectId | null;
   // the link, as on a task: an event (with its instance's original start) or a note, not both.
@@ -127,7 +131,7 @@ export interface UpdateTaskOptions {
 }
 
 // What updateTasks sets on every task it is given: the fields the selection bar edits. A field left
-// out is kept; a null due date or project clears it. Status sets completedAt as updateStatus does.
+// out is kept; a null due date or project clears it. Status sets completedAt as updateTaskStatus does.
 export interface BulkTaskPatch {
   status?: TaskStatus;
   priority?: SettablePriority;
@@ -141,3 +145,23 @@ export interface UpdateTaskLinkOptions {
   linkedEventOriginalStart?: OriginalStart;
   linkedNoteId?: NoteId | null;
 }
+
+// What convertTaskToProject made and changed, for its `converted` change.
+export interface TaskConversion {
+  // the task as archived
+  task: Task;
+  project: Project;
+  // the task's subtasks, now top-level tasks of the project
+  movedTasks: Task[];
+  // the task's task note, now the project's and linked to no task; null when it had none
+  note: Note | null;
+}
+
+// What a task command changed, sent on the workspace's changes once its rows are written, with each
+// row as written: the IPC layer tells the renderer. `converted` names the project a task became and
+// every row that conversion changed.
+export type TaskChange =
+  | { type: 'created'; task: Task }
+  | { type: 'updated'; task: Task }
+  | ({ type: 'converted' } & TaskConversion)
+  | ({ type: 'deleted' } & TaskDeleteResult);

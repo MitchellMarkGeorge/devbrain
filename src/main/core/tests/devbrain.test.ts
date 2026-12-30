@@ -18,6 +18,7 @@ import { SyncProgress } from '../sync/types';
 import { openMemorySettingsStore } from './__mocks__/memory-settings-store';
 
 import { DevBrain, openDevBrain } from '../index';
+import { listTasks } from '../tasks';
 
 // DevBrain as the main process runs it: one DevBrain over a folder, with the cipher, fetch and
 // providers passed in, opening a workspace that syncs. Everything Electron is a fake here, and
@@ -133,7 +134,7 @@ describe('DevBrain — connect, sync and close', () => {
     expect(fetch.requests).toHaveLength(3);
     expect(fetch.requests[1].headers.authorization).toBe('lin_api_test');
     expect(progress.map((event) => event.pages)).toEqual([1, 2]);
-    const { items } = workspace.tasks.listTasks();
+    const { items } = listTasks(workspace.scope.db);
     expect(items.length).toBeGreaterThan(0);
     expect(items.every((task) => task.external?.provider === Provider.LINEAR)).toBe(true);
     expect(items.every((task) => task.external?.state === LinkState.SYNCED)).toBe(true);
@@ -143,7 +144,7 @@ describe('DevBrain — connect, sync and close', () => {
 
     // the synced rows and the connection outlive the close
     const reopened = await devBrain.workspaces.open(id);
-    expect(reopened.tasks.listTasks().items).toHaveLength(items.length);
+    expect(listTasks(reopened.scope.db).items).toHaveLength(items.length);
     expect(reopened.integrations.list().map((i) => i.id)).toEqual([integration.id]);
   });
 
@@ -226,7 +227,7 @@ describe('DevBrain — disconnect during a sync', () => {
       FAKE_API_KEY,
     );
     await secondPull;
-    expect(workspace.tasks.listTasks().items).toHaveLength(1);
+    expect(listTasks(workspace.scope.db).items).toHaveLength(1);
 
     await workspace.integrations.disconnect(integration.id, { keepLocalCopies: false });
     const dbPath = path.join(workspacePath, 'db.sqlite');

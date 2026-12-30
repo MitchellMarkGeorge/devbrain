@@ -32,22 +32,28 @@ export function indexMentions(
   // a synced item's text is the provider's: it holds no links of the user's
   const text = markdown && !isSynced(ws.db, sourceId) ? markdown : null;
 
-  const changed = ws.db.transaction((tx) => {
-    const rows = text ? rowsOf(tx, sourceId, text) : noRows();
-    const before: SourceRows = {
-      items: tx.select().from(mentions).where(eq(mentions.mentionedInId, sourceId)).all(),
-      occurrences: tx
-        .select()
-        .from(occurrenceMentions)
-        .where(eq(occurrenceMentions.mentionedInId, sourceId))
-        .all(),
-    };
+  const rows = text ? rowsOf(ws.db, sourceId, text) : noRows();
+  const before: SourceRows = {
+    items: ws.db.select().from(mentions).where(eq(mentions.mentionedInId, sourceId)).all(),
+    occurrences: ws.db
+      .select()
+      .from(occurrenceMentions)
+      .where(eq(occurrenceMentions.mentionedInId, sourceId))
+      .all(),
+  };
+  // Most text mentions nothing, before or after: there is nothing to write then, and a transaction
+  // (a savepoint, inside a caller's) for each task of an import adds up
+  if ([rows, before].every(({ items, occurrences }) => items.length + occurrences.length === 0)) {
+    return;
+  }
+
+  ws.db.transaction((tx) => {
     tx.delete(mentions).where(eq(mentions.mentionedInId, sourceId)).run();
     tx.delete(occurrenceMentions).where(eq(occurrenceMentions.mentionedInId, sourceId)).run();
     if (rows.items.length > 0) tx.insert(mentions).values(rows.items).run();
     if (rows.occurrences.length > 0) tx.insert(occurrenceMentions).values(rows.occurrences).run();
-    return changedTargets(before, rows);
   });
+  const changed = changedTargets(before, rows);
   if (changed.length > 0) ws.changes.emit({ area: 'mention', type: 'changed', targetIds: changed });
 }
 

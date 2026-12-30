@@ -17,7 +17,6 @@ import {
   entitiesOfIntegrationChange,
   entitiesOfNoteChange,
   entitiesOfProjectChange,
-  entitiesOfTaskChange,
   entitiesOfTaskLinkChange,
 } from '@main/ipc/changes';
 import { appRouter } from '@main/ipc/router';
@@ -27,6 +26,7 @@ import { wsProcedure } from '@main/ipc/procedures';
 import { invokeHandler, resetElectronMock } from '../__mocks__/electron';
 import { createWorkspace, tempDevBrain, testContext } from './helpers';
 import { toDateString } from '@common/dates';
+import { createTask, updateTask } from '@main/core/tasks';
 
 // What reaches the renderer when core changes rows: the change tracker over a real DevBrain folder,
 // through the transport.
@@ -115,7 +115,7 @@ describe('a mutation', () => {
   });
 
   it("returns a cascade's entities in its own response, and sends them only to the other windows", async () => {
-    const task = workspace().tasks.createTask({ title: 'Ship', dueDate: DUE_DAY });
+    const task = createTask(workspace().scope, { title: 'Ship', dueDate: DUE_DAY });
     await workspace().notes.createNote({ title: 'Plan', linkedTaskId: task.id });
     await afterBackgroundBatchSent();
     sendToWindows.mockReset();
@@ -135,7 +135,7 @@ describe('a mutation', () => {
   });
 
   it('returns what committed before it failed', async () => {
-    const task = workspace().tasks.createTask({ title: 'Ship', dueDate: DUE_DAY });
+    const task = createTask(workspace().scope, { title: 'Ship', dueDate: DUE_DAY });
 
     const result = await act((ws) => {
       setTaskFavorite(ws.scope, task.id, true);
@@ -146,7 +146,7 @@ describe('a mutation', () => {
   });
 
   it('reports a view as recent alone, so the lists of that entity are not refetched', async () => {
-    const task = workspace().tasks.createTask({ title: 'Ship', dueDate: DUE_DAY });
+    const task = createTask(workspace().scope, { title: 'Ship', dueDate: DUE_DAY });
 
     const result = await act((ws) => recordView(ws.scope, task.id));
 
@@ -177,7 +177,7 @@ describe('a mutation', () => {
 
     // like a connect whose sync run outlives it: the work inherits the mutation's async context
     const result = await act((ws) => {
-      started.then(() => ws.tasks.createTask({ title: 'Synced', dueDate: DUE_DAY }));
+      started.then(() => createTask(ws.scope, { title: 'Synced', dueDate: DUE_DAY }));
       return null;
     });
     startLater();
@@ -212,8 +212,8 @@ describe('changes outside any mutation', () => {
   it('are batched into one db.changes per turn of the event loop', async () => {
     const ws = workspace();
 
-    const task = ws.tasks.createTask({ title: 'One', dueDate: DUE_DAY });
-    ws.tasks.updateTask(task.id, { title: 'Two' });
+    const task = createTask(ws.scope, { title: 'One', dueDate: DUE_DAY });
+    updateTask(ws.scope, task.id, { title: 'Two' });
     ws.events.createEvent({ title: 'Standup', startAt: DUE, endAt: DUE });
     expect(sentChanges()).toEqual([]);
 
@@ -236,7 +236,7 @@ describe('changes outside any mutation', () => {
       endAt: DUE,
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
-    ws.tasks.createTask({
+    createTask(ws.scope, {
       title: 'Follow up',
       linkedEventId: series.id,
       linkedEventOriginalStart: DUE,
@@ -251,7 +251,7 @@ describe('changes outside any mutation', () => {
 
   it('send nothing once the tracker stops watching', async () => {
     tracker.watch(devBrain)();
-    workspace().tasks.createTask({ title: 'Unseen', dueDate: DUE_DAY });
+    createTask(workspace().scope, { title: 'Unseen', dueDate: DUE_DAY });
     await afterBackgroundBatchSent();
 
     expect(sentChanges()).toEqual([]);
@@ -277,7 +277,7 @@ describe('switching workspace', () => {
     ]);
     await afterBackgroundBatchSent();
     sendToWindows.mockReset();
-    workspace().tasks.createTask({ title: 'Here', dueDate: DUE_DAY });
+    createTask(workspace().scope, { title: 'Here', dueDate: DUE_DAY });
     await afterBackgroundBatchSent();
     expect(sentChanges()).toEqual([{ entities: ['task'], skipWindow: undefined }]);
     expect(old).not.toBe(workspace());
@@ -342,7 +342,7 @@ describe('switching workspace', () => {
     // still listening to its services
     await afterBackgroundBatchSent();
     sendToWindows.mockReset();
-    workspace().tasks.createTask({ title: 'After', dueDate: DUE_DAY });
+    createTask(workspace().scope, { title: 'After', dueDate: DUE_DAY });
     await afterBackgroundBatchSent();
     expect(sentChanges()).toEqual([{ entities: ['task'], skipWindow: undefined }]);
   });
@@ -381,13 +381,19 @@ describe('the entities of each change', () => {
   });
 
   it('names what a delete removed, and the kinds of rows that lost a link to it', () => {
-    const task = { type: 'updated' } as never;
-    expect(entitiesOfTaskChange(task)).toEqual(['task']);
+    const task = { area: 'task', type: 'updated' } as never;
+    expect(entitiesOfChange(task)).toEqual(['task']);
     expect(
-      entitiesOfTaskChange({ type: 'deleted', taskIds: ['tsk_1' as never], unlinkedNoteIds: [] }),
+      entitiesOfChange({
+        area: 'task',
+        type: 'deleted',
+        taskIds: ['tsk_1' as never],
+        unlinkedNoteIds: [],
+      }),
     ).toEqual(['task']);
     expect(
-      entitiesOfTaskChange({
+      entitiesOfChange({
+        area: 'task',
         type: 'deleted',
         taskIds: ['tsk_1' as never],
         unlinkedNoteIds: ['nte_1' as never],

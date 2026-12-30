@@ -313,13 +313,13 @@ unlinked. The notes and tasks are named by id, and the renderer refetches notes 
   `changed` when it moves a link.
 - **A calendar read that fetches older history** announces only `events_fetched`, mapped to `event`.
   The note and task lists read `event` too, so they refetch with it.
-- `NoteService` and `TaskService` send nothing for a moved link: they didn't write the rows, and
+- `NoteService` and `core/tasks` send nothing for a moved link: they didn't write the rows, and
   nothing they keep in step (search, mentions) reads a link.
 - Mentions don't move (see "Mentions are static"), so nothing is announced for them.
 
 ## Note and task links
 
-- `NoteService` and `TaskService` create and update take a ref (`linkedEventId`, and
+- `NoteService` and `core/tasks` create and update take a ref (`linkedEventId`, and
   `linkedEventOriginalStart` for a series) and store it normalized, in the write's transaction, so
   the occurrence can't get an override or be cancelled in between. `notes.list` and `tasks.list`
   filter by a ref, normalized as it is stored.
