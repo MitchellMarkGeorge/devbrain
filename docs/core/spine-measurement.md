@@ -5,7 +5,7 @@
 before either is built. This is that measurement, made in December 2026.
 
 **The schema, the SQL and the scripts on this branch are an experiment and are not for merging.** Only
-this note is.
+this note and [the plan](spine-plan.md) are.
 
 ## Summary
 
@@ -464,6 +464,9 @@ Disconnect, detach and reattach weren't run. The code measured is from before th
 moved to functions (#595).
 
 ## What was decided since
+
+The build plan is [spine-plan.md](spine-plan.md). Its migrations are split by pull request, and it makes
+items by trigger, where this note's sketch of [the migration](#the-migration) doesn't say.
 
 The owner chose the narrower version, the stamps on `items`, because pull requests are likely to become
 items of their own, with links and mentions, when GitHub is integrated. A fifth type is then a table of
