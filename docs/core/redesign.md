@@ -461,7 +461,7 @@ editor is read. It is what [workspaces used in place](../follow-ups.md) would st
 | `SettingsService`                                                      | `getSetting`, `setSetting`, `resetSettings` over `AppScope` (done)                                           |
 | `TaskService`, `ProjectService`, `CalendarService`, `TimeBlockService` | `queries.ts` and `commands.ts` in each area                                                                  |
 | `EventService`                                                         | the same; its `fetchHistory` callback is a direct call                                                       |
-| `NoteService`                                                          | queries, commands and `reconcile.ts`; its save queue is `jobs.inOrder`                                       |
+| `NoteService`                                                          | queries and commands, its save queue `jobs.inOrder` (done); and `reconcile.ts`                               |
 | `ArchiveService`, `FavoritesService`, `RecentsService`                 | functions; with the spine, one `items` area                                                                  |
 | `SearchService`, `MentionService`                                      | `search(db, …)`, `listMentions(db, …)` and `index*(tx, …)`; a rebuild is a job                               |
 | `TransferService`                                                      | functions; an import is a use case over the areas' commands                                                  |
@@ -543,21 +543,23 @@ Each step leaves the app working and changes no behaviour, but the last two.
    (`jobs` came with step 3, `ports` comes at step 4). `AppScope` is there too, with `rootPath`,
    `settingsFile`, `changes` and `logger`: built by `DevBrain` as `app`, `ctx.app` in a route and
    `ws.app` on each workspace's scope. Its map of open workspaces comes at step 5.
-2. **The other areas**, one a pull request: time blocks, recents, projects, tasks, events, search,
-   mentions, transfer, archive. As each goes, its listeners in `Workspace` become index calls in
+2. **The other areas**, one a pull request: time blocks, recents, projects, tasks, notes, events,
+   search, mentions, transfer, archive. As each goes, its listeners in `Workspace` become index calls in
    its commands, and its `onChange` becomes `ws.changes`. **Done:** recents, favorites
    (`setTaskFavorite` and its like, one a type until the spine), time blocks, search and mentions
    (`Workspace`'s listeners call their functions for the services left, until each area's commands
-   do; `SyncWriter` calls search's on its transaction); settings, over `AppScope`; and tasks, which
-   read `getSetting(ws.app, 'settings.tasks')` themselves. `ProjectService` and `TransferService`
-   are still classes, built with the scope to call the task commands. The workspace's own
+   do; `SyncWriter` calls search's on its transaction); settings, over `AppScope`; tasks, which
+   read `getSetting(ws.app, 'settings.tasks')` themselves; and notes, without the reconciler
+   (step 6). `ProjectService` and `TransferService` are still classes, built with the scope to call
+   the task commands, and the note commands for transfer. The workspace's own
    settings (its manifest) go with `WorkspaceService`, at step 5.
 3. **Jobs**, then note saves, index rebuilds and the history fetch onto it, and `Workspace.close()`
    onto `jobs.shutdown()`. **Done so far:** `Jobs` (`core/shared/jobs.ts`), on the scope; every
    index write that waits on note files (search's and mentions' rebuilds, the notes read after a
-   restore) is a job; `close()` calls `jobs.shutdown()` last before SQLite. **Left:** note saves,
-   with the notes area; the history fetch, with events; token refreshes and sync runs, at step 4. Each takes its wait out of `close()`, and `shutdown` then moves up to right
-   after `sync.stop()`.
+   restore) is a job; so is every write of a note's file but a create's, in its note's order
+   (`inNoteOrder`, `core/notes/order.ts`); `close()` calls `jobs.shutdown()` last before SQLite.
+   **Left:** the history fetch, with events; token refreshes and sync runs, at step 4. Each takes
+   its wait out of `close()`, and `shutdown` then moves up to right after `sync.stop()`.
 4. **Integrations and sync**: the gate, the split of `IntegrationService`, credentials, the writer
    and the engine as functions, the scheduler onto the scope.
 5. **The workspace named by the call**, and `DevBrain`, `WorkspaceService` and `Workspace` as

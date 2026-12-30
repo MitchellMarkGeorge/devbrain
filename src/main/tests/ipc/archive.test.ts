@@ -8,6 +8,7 @@ import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 import { parseDateString } from '@common/dates';
 import { createSubtask, createTask, listTasks } from '@main/core/tasks';
+import { createNote } from '@main/core/notes';
 
 // The archive router end to end, through the transport, over a real DevBrain folder. The change
 // tracker fills each mutation's `changed` with what the archive cascaded to.
@@ -50,7 +51,10 @@ describe('archive', () => {
   it('previews what moving a task to the trash takes along, changing nothing', async () => {
     const task = createTask(workspace().scope, { title: 'Ship', dueDate: DUE });
     const subtask = createSubtask(workspace().scope, task.id, { title: 'Tag it', dueDate: DUE });
-    const note = await workspace().notes.createNote({ title: 'Ship notes', linkedTaskId: task.id });
+    const note = await createNote(workspace().scope, {
+      title: 'Ship notes',
+      linkedTaskId: task.id,
+    });
 
     const input = { taskIds: [task.id], projectIds: [], noteIds: [] };
     expect(await call('archive.previewArchive', input)).toMatchObject({
@@ -68,7 +72,7 @@ describe('archive', () => {
 
   it('archives a task with its linked note, returning both in changed, and restores them', async () => {
     const task = createTask(workspace().scope, { title: 'Ship', dueDate: DUE });
-    await workspace().notes.createNote({ title: 'Ship notes', linkedTaskId: task.id });
+    await createNote(workspace().scope, { title: 'Ship notes', linkedTaskId: task.id });
 
     expect(await mutate('archive.archiveTask', { id: task.id })).toMatchObject({
       ok: true,
@@ -105,7 +109,7 @@ describe('archive', () => {
   });
 
   it('archives and restores a note on its own', async () => {
-    const note = await workspace().notes.createNote({ title: 'Loose' });
+    const note = await createNote(workspace().scope, { title: 'Loose' });
 
     expect(await mutate('archive.archiveNote', { id: note.id })).toMatchObject({
       ok: true,
@@ -129,7 +133,7 @@ describe('archive', () => {
       error: { data: { code: 'already_archived' } },
       changed: [],
     });
-    const note = await workspace().notes.createNote({ title: 'Live' });
+    const note = await createNote(workspace().scope, { title: 'Live' });
     expect(code(await mutate('archive.restoreNote', { id: note.id }))).toBe('not_archived');
     expect(code(await mutate('archive.archiveProject', { id: 'prj_missing' }))).toBe('not_found');
   });
@@ -151,7 +155,7 @@ describe('archive', () => {
       projectId: project.id,
       status: TaskStatus.COMPLETED,
     });
-    const note = await workspace().notes.createNote({
+    const note = await createNote(workspace().scope, {
       title: 'Plan',
       projectId: project.id,
       content: 'First line of the plan.',
@@ -183,7 +187,7 @@ describe('archive', () => {
 
   it("gets a trashed project and note, and the note's markdown, for their read-only pages", async () => {
     const project = workspace().projects.createProject({ title: 'Gone' });
-    const note = await workspace().notes.createNote({ title: 'Gone too', content: 'Kept body' });
+    const note = await createNote(workspace().scope, { title: 'Gone too', content: 'Kept body' });
     await mutate('archive.archiveProject', { id: project.id });
     await mutate('archive.archiveNote', { id: note.id });
 
@@ -213,7 +217,7 @@ describe('archive', () => {
       dueDate: DUE,
       projectId: project.id,
     });
-    const note = await workspace().notes.createNote({ title: 'Loose' });
+    const note = await createNote(workspace().scope, { title: 'Loose' });
     await mutate('archive.archiveProject', { id: project.id });
     await mutate('archive.archiveNote', { id: note.id });
 
@@ -238,7 +242,7 @@ describe('archive', () => {
       dueDate: DUE,
       projectId: project.id,
     });
-    const note = await workspace().notes.createNote({ title: 'Loose' });
+    const note = await createNote(workspace().scope, { title: 'Loose' });
     await mutate('archive.archiveProject', { id: project.id });
     await mutate('archive.archiveNote', { id: note.id });
 
@@ -264,7 +268,7 @@ describe('archive', () => {
 
   it('refuses a selection with a row not in the trash, and an empty one, changing nothing', async () => {
     const live = createTask(workspace().scope, { title: 'Live', dueDate: DUE });
-    const note = await workspace().notes.createNote({ title: 'Trashed' });
+    const note = await createNote(workspace().scope, { title: 'Trashed' });
     await mutate('archive.archiveNote', { id: note.id });
     const both = { taskIds: [live.id], projectIds: [], noteIds: [note.id] };
 

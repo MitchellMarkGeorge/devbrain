@@ -17,11 +17,11 @@ import {
 } from '@common/types';
 import { createDb, testScope } from '../utils';
 import { ArchiveService } from '../../archive/service';
-import { NoteService } from '../../notes/service';
 import { ProjectService } from '../../projects/service';
 import { createTask } from '../../tasks';
 import { AlreadyArchivedError, NotFoundError } from '../../shared/errors';
 import { toDateString } from '@common/dates';
+import { createNote, getNote, readNoteContent, updateNoteContent } from '../../notes';
 
 // What each Trash row carries beyond the trash's own columns (archive.listArchived): a task's
 // status, project and link, a project's status, colour and link, a note's preview and project;
@@ -34,7 +34,6 @@ let db: BetterSQLite3Database;
 let archive: ArchiveService;
 let scope: ReturnType<typeof testScope>;
 let projects: ProjectService;
-let notes: NoteService;
 let workspacePath: string;
 let sourceId: ExternalSourceId;
 
@@ -43,9 +42,8 @@ beforeEach(async () => {
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-trash-rows-'));
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
   archive = new ArchiveService(db);
-  scope = testScope(db);
+  scope = testScope(db, path.join(workspacePath, 'notes'));
   projects = new ProjectService(scope);
-  notes = new NoteService(db, workspacePath);
 
   const integrationId = db
     .insert(integrations)
@@ -101,7 +99,7 @@ describe("ArchiveService.listArchived — each kind's fields", () => {
       status: TaskStatus.IN_PROGRESS,
     });
     link({ taskId: task.id }, 'ENG-102');
-    const note = await notes.createNote({
+    const note = await createNote(scope, {
       title: 'Retro',
       projectId: project.id,
       content: 'What went well.\n\nAnd what to change.',
@@ -144,7 +142,7 @@ describe("ArchiveService.listArchived — each kind's fields", () => {
       entityType: 'notes',
       title: 'Retro',
       archivedAt: expect.any(Date),
-      preview: notes.getById(note.id, { includeArchived: true }).preview,
+      preview: getNote(scope.db, note.id, { includeArchived: true }).preview,
       project: summary,
     });
     expect(rows.get(note.id)).toMatchObject({ preview: expect.stringContaining('What went well') });
@@ -153,7 +151,7 @@ describe("ArchiveService.listArchived — each kind's fields", () => {
   it('names the project of a task and a note trashed with it', async () => {
     const project = projects.createProject({ title: 'Gateway', color: '#f59e0b' });
     const task = createTask(scope, { title: 'Set up', dueDate: TOMORROW, projectId: project.id });
-    const note = await notes.createNote({ title: 'Plan', projectId: project.id });
+    const note = await createNote(scope, { title: 'Plan', projectId: project.id });
     archive.archiveProject(project.id);
 
     const rows = byId(archive.listArchived().items);
@@ -203,7 +201,7 @@ describe("ArchiveService.listArchived — each kind's fields", () => {
           projectId: project.id,
         });
         link({ taskId: task.id }, `ENG-${count}-${i}`);
-        await notes.createNote({ title: `N${i}`, projectId: project.id });
+        await createNote(scope, { title: `N${i}`, projectId: project.id });
         archive.archiveProject(project.id);
       }
     };
@@ -233,19 +231,21 @@ describe('a trashed project and note, read by id', () => {
   });
 
   it('finds a trashed note and reads its file only with includeArchived', async () => {
-    const note = await notes.createNote({ title: 'Gone', content: 'Body text' });
+    const note = await createNote(scope, { title: 'Gone', content: 'Body text' });
     archive.archiveNote(note.id);
 
-    expect(() => notes.getById(note.id)).toThrow(NotFoundError);
-    expect(notes.getById(note.id, { includeArchived: true })).toMatchObject({
+    expect(() => getNote(scope.db, note.id)).toThrow(NotFoundError);
+    expect(getNote(scope.db, note.id, { includeArchived: true })).toMatchObject({
       id: note.id,
       archivedAt: expect.any(Date),
     });
-    await expect(notes.readContent(note.id)).rejects.toThrow(NotFoundError);
-    await expect(notes.readContent(note.id, { includeArchived: true })).resolves.toContain(
+    await expect(readNoteContent(scope, note.id)).rejects.toThrow(NotFoundError);
+    await expect(readNoteContent(scope, note.id, { includeArchived: true })).resolves.toContain(
       'Body text',
     );
-    await expect(notes.updateNoteContent(note.id, 'Changed')).rejects.toThrow(AlreadyArchivedError);
+    await expect(updateNoteContent(scope, note.id, 'Changed')).rejects.toThrow(
+      AlreadyArchivedError,
+    );
   });
 
   it('still refuses an unknown id with includeArchived', async () => {
@@ -253,7 +253,7 @@ describe('a trashed project and note, read by id', () => {
       NotFoundError,
     );
     await expect(
-      notes.readContent('nte_missing' as never, { includeArchived: true }),
+      readNoteContent(scope, 'nte_missing' as never, { includeArchived: true }),
     ).rejects.toThrow(NotFoundError);
   });
 });

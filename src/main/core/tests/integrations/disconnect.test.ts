@@ -50,7 +50,6 @@ import { ExternalEvent, ExternalProject, ExternalTask } from '../../integrations
 import { createTask, getTask, updateTask, updateTaskLinks } from '../../tasks';
 import { ProjectService } from '../../projects/service';
 import { EventService } from '../../events/service';
-import { NoteService } from '../../notes/service';
 import {
   IntegrationAccountMismatchError,
   IntegrationAuthError,
@@ -59,6 +58,7 @@ import {
   ProviderUnavailableError,
 } from '../../shared/errors';
 import { toDateString } from '@common/dates';
+import { createNote } from '../../notes';
 
 const CREATED = new Date('2026-01-15T09:00:00Z');
 const V1 = new Date('2026-10-01T12:00:00Z');
@@ -84,7 +84,6 @@ let detach: DetachService;
 let scope: ReturnType<typeof testScope>;
 let projects: ProjectService;
 let events: EventService;
-let notes: NoteService;
 let itemCount = 0;
 
 function issue(overrides: Partial<ExternalTask> = {}): ExternalTask {
@@ -289,10 +288,9 @@ beforeEach(async () => {
   const syncState = new SyncStateManager(db);
   engine = new SyncEngine(db, { integrations: service, syncState, writer, logger });
   detach = new DetachService(db, new TaskReconciler({ db, integrations: service, writer, logger }));
-  scope = testScope(db);
+  scope = testScope(db, path.join(workspacePath, 'notes'));
   projects = new ProjectService(scope);
   events = new EventService(db);
-  notes = new NoteService(db, workspacePath);
 });
 
 afterEach(async () => {
@@ -368,7 +366,7 @@ describe('IntegrationService — disconnect, removing synced items', () => {
     await syncTasks(sourceId, [plain, noted]);
     const plainId = taskIdOf(plain);
     const notedId = taskIdOf(noted);
-    await notes.createNote({ title: 'Notes', linkedTaskId: notedId });
+    await createNote(scope, { title: 'Notes', linkedTaskId: notedId });
     expect(indexed()).toContain(plainId);
 
     const result = await service.disconnect(id, { keepLocalCopies: false });
@@ -414,14 +412,14 @@ describe('IntegrationService — disconnect, removing synced items', () => {
     const withNote = issue();
     await syncTasks(sourceId, [parent, child, withEvent, withNote]);
     expect(taskRow(taskIdOf(child))!.parentTaskId).toBe(taskIdOf(parent));
-    await notes.createNote({ title: 'Child notes', linkedTaskId: taskIdOf(child) });
+    await createNote(scope, { title: 'Child notes', linkedTaskId: taskIdOf(child) });
     const meeting = events.createEvent({
       title: 'Planning',
       startAt: TOMORROW,
       endAt: new Date(TOMORROW.getTime() + 3600_000),
     });
     updateTaskLinks(scope, taskIdOf(withEvent), { linkedEventId: meeting.id });
-    const source = await notes.createNote({ title: 'Spec' });
+    const source = await createNote(scope, { title: 'Spec' });
     updateTaskLinks(scope, taskIdOf(withNote), { linkedNoteId: source.id });
     const childId = taskIdOf(child);
     const parentId = taskIdOf(parent);
@@ -471,8 +469,8 @@ describe('IntegrationService — disconnect, removing synced items', () => {
     // a provider reports a project for an issue in it; nothing links to this one, so it goes
     const inFiled = issue({ projectExternalId: filed.externalId });
     await syncTasks(sourceId, [kept, inFiled], [filed, holding]);
-    await notes.createNote({ title: 'Filed', projectId: projectIdOf(filed) });
-    await notes.createNote({ title: 'Task note', linkedTaskId: taskIdOf(kept) });
+    await createNote(scope, { title: 'Filed', projectId: projectIdOf(filed) });
+    await createNote(scope, { title: 'Task note', linkedTaskId: taskIdOf(kept) });
 
     const result = await service.disconnect(id, { keepLocalCopies: false });
 
@@ -496,7 +494,7 @@ describe('IntegrationService — disconnect, removing synced items', () => {
     await syncEvents(sourceId, [plain, noted, tasked]);
     const plainId = eventIdOf(plain);
     const notedId = eventIdOf(noted);
-    await notes.createNote({ title: 'Meeting notes', linkedEventId: notedId });
+    await createNote(scope, { title: 'Meeting notes', linkedEventId: notedId });
     createTask(scope, {
       title: 'Follow up',
       dueDate: TOMORROW_DAY,
@@ -530,7 +528,7 @@ describe('IntegrationService — disconnect, removing synced items', () => {
     const gone = issue();
     const noted = issue();
     await syncTasks(sourceId, [gone, noted]);
-    await notes.createNote({ title: 'Notes', linkedTaskId: taskIdOf(noted) });
+    await createNote(scope, { title: 'Notes', linkedTaskId: taskIdOf(noted) });
     await syncTasks(sourceId, [], [], [gone.externalId, noted.externalId]);
     const goneId = taskIdOf(gone);
     const notedId = taskIdOf(noted);
@@ -593,7 +591,7 @@ describe('IntegrationService — disconnect, removing synced items, a kept serie
     const seriesId = eventIdOf(series);
     const movedId = eventIdOf(moved);
     // notes on another of its meetings keep the series
-    await notes.createNote({
+    await createNote(scope, {
       title: 'Meeting notes',
       linkedEventId: seriesId,
       linkedEventOriginalStart: new Date('2026-11-03T10:00:00Z'),
@@ -670,8 +668,8 @@ describe('IntegrationService — previewDisconnect', () => {
     );
     const linkedEvent = event();
     await syncEvents(calendar.sourceId, [linkedEvent, event(), event()]);
-    await notes.createNote({ title: 'Task note', linkedTaskId: taskIdOf(noted) });
-    await notes.createNote({ title: 'Event note', linkedEventId: eventIdOf(linkedEvent) });
+    await createNote(scope, { title: 'Task note', linkedTaskId: taskIdOf(noted) });
+    await createNote(scope, { title: 'Event note', linkedEventId: eventIdOf(linkedEvent) });
     const before = snapshot();
 
     const taskPreview = service.previewDisconnect(tasksSource.id);
@@ -899,7 +897,7 @@ describe('IntegrationService — connecting the same account again', () => {
     const plain = issue();
     await syncTasks(first.sourceId, [noted, plain]);
     const notedId = taskIdOf(noted);
-    await notes.createNote({ title: 'Notes', linkedTaskId: notedId });
+    await createNote(scope, { title: 'Notes', linkedTaskId: notedId });
     await service.disconnect(first.id, { keepLocalCopies: false });
 
     const second = await connectLinear();
@@ -915,7 +913,7 @@ describe('IntegrationService — connecting the same account again', () => {
     const first = await connectLinear();
     const noted = issue();
     await syncTasks(first.sourceId, [noted]);
-    await notes.createNote({ title: 'Notes', linkedTaskId: taskIdOf(noted) });
+    await createNote(scope, { title: 'Notes', linkedTaskId: taskIdOf(noted) });
     await syncTasks(first.sourceId, [], [], [noted.externalId]);
     await service.disconnect(first.id, { keepLocalCopies: true });
 
@@ -991,7 +989,7 @@ describe('DetachService — kept copies after connecting the same account again'
     const first = await connectLinear();
     const noted = issue();
     await syncTasks(first.sourceId, [noted, issue()]);
-    await notes.createNote({ title: 'Notes', linkedTaskId: taskIdOf(noted) });
+    await createNote(scope, { title: 'Notes', linkedTaskId: taskIdOf(noted) });
     await service.disconnect(first.id, { keepLocalCopies: false });
 
     const second = await connectLinear();

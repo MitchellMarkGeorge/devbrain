@@ -18,7 +18,6 @@ import {
   setProjectFavorite,
   setTaskFavorite,
 } from '../../favorites';
-import { NoteChange, NoteService } from '../../notes/service';
 import { ProjectChange, ProjectService } from '../../projects/service';
 import { listRecents, recordView } from '../../recents';
 import { SyncWriter } from '../../sync/writer';
@@ -37,9 +36,17 @@ import {
 import { ExternalProject, ExternalTask } from '../../integrations/types';
 import { ExternalReadOnlyError, NotArchivedError, NotFoundError } from '../../shared/errors';
 import { toDateString } from '@common/dates';
+import {
+  createNote,
+  deleteNote,
+  listNotes,
+  removeDeletedNoteFiles,
+  updateNote,
+  updateNoteContent,
+} from '../../notes';
 
 // Permanent deletion of tasks, projects and notes (deleteTask,
-// ProjectService.deleteProject, NoteService.deleteNote), only from the trash: an item must be
+// ProjectService.deleteProject, deleteNote), only from the trash: an item must be
 // archived first. Search is kept in step by the workspace, which tests/workspace covers.
 
 const TOMORROW = toDateString(new Date(Date.now() + 86_400_000));
@@ -50,7 +57,6 @@ const V2 = new Date('2026-10-02T12:00:00Z');
 let db: BetterSQLite3Database;
 let workspacePath: string;
 let projects: ProjectService;
-let notes: NoteService;
 let archive: ArchiveService;
 let scope: ReturnType<typeof testScope>;
 let writer: SyncWriter;
@@ -61,9 +67,8 @@ beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-delete-'));
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
-  scope = testScope(db);
+  scope = testScope(db, path.join(workspacePath, 'notes'));
   projects = new ProjectService(scope);
-  notes = new NoteService(db, workspacePath);
   archive = new ArchiveService(db);
   writer = new SyncWriter(db);
   const integrationId = db
@@ -224,10 +229,10 @@ describe('deleteTask', () => {
   it('keeps the task notes of the task and its subtasks, unlinked, so each can be reused', async () => {
     const task = createTask(scope, { title: 'Parent', dueDate: TOMORROW });
     const sub = createSubtask(scope, task.id, { title: 'Child' });
-    const taskNote = await notes.createNote({ title: 'On parent', linkedTaskId: task.id });
-    const subNote = await notes.createNote({ title: 'On child', linkedTaskId: sub.id });
+    const taskNote = await createNote(scope, { title: 'On parent', linkedTaskId: task.id });
+    const subNote = await createNote(scope, { title: 'On child', linkedTaskId: sub.id });
     const other = createTask(scope, { title: 'Other', dueDate: TOMORROW });
-    const otherNote = await notes.createNote({ title: 'On other', linkedTaskId: other.id });
+    const otherNote = await createNote(scope, { title: 'On other', linkedTaskId: other.id });
     // the notes go to the trash with the task
     archive.archiveTask(task.id);
 
@@ -248,14 +253,14 @@ describe('deleteTask', () => {
     archive.restoreNote(taskNote.id);
     archive.restoreNote(subNote.id);
     const fresh = createTask(scope, { title: 'Fresh', dueDate: TOMORROW });
-    notes.updateNote(taskNote.id, { linkedTaskId: fresh.id });
-    expect(() => notes.updateNote(subNote.id, { linkedTaskId: fresh.id })).toThrow();
+    updateNote(scope, taskNote.id, { linkedTaskId: fresh.id });
+    expect(() => updateNote(scope, subNote.id, { linkedTaskId: fresh.id })).toThrow();
   });
 
   it('refuses an active task with not_archived, changing nothing', async () => {
     const task = createTask(scope, { title: 'Parent', dueDate: TOMORROW });
     const sub = createSubtask(scope, task.id, { title: 'Child' });
-    const taskNote = await notes.createNote({ title: 'On parent', linkedTaskId: task.id });
+    const taskNote = await createNote(scope, { title: 'On parent', linkedTaskId: task.id });
     const listener = vi.fn();
     scope.changes.add(listener);
 
@@ -268,7 +273,7 @@ describe('deleteTask', () => {
 
   it('leaves the trash with the rest of what was archived along', async () => {
     const task = createTask(scope, { title: 'Parent', dueDate: TOMORROW });
-    const taskNote = await notes.createNote({ title: 'On parent', linkedTaskId: task.id });
+    const taskNote = await createNote(scope, { title: 'On parent', linkedTaskId: task.id });
     archive.archiveTask(task.id);
 
     deleteTask(scope, task.id);
@@ -312,7 +317,7 @@ describe('deleteTask', () => {
   it('sends every id it removed, as the last step of its transaction', async () => {
     const task = createTask(scope, { title: 'Parent', dueDate: TOMORROW });
     const sub = createSubtask(scope, task.id, { title: 'Child' });
-    const taskNote = await notes.createNote({ title: 'On parent', linkedTaskId: task.id });
+    const taskNote = await createNote(scope, { title: 'On parent', linkedTaskId: task.id });
     archive.archiveTask(task.id);
     const changes: (Change & { inTransaction: boolean })[] = [];
     scope.changes.add((change) => changes.push({ ...change, inTransaction: inTransaction() }));
@@ -414,7 +419,7 @@ describe('deleteTask — synced tasks', () => {
     writer.applyTaskPage(sourceId, page({ removedIds: [item.externalId] }));
     const taskId = linkOf(item.externalId)!.taskId!;
     expect(taskRow(taskId)?.archivedAt).not.toBeNull();
-    const taskNote = await notes.createNote({ title: 'Kept', linkedTaskId: taskId });
+    const taskNote = await createNote(scope, { title: 'Kept', linkedTaskId: taskId });
 
     expect(deleteTask(scope, taskId)).toEqual({
       taskIds: [taskId],
@@ -444,7 +449,7 @@ describe('ProjectService.deleteProject', () => {
     const proj = projects.createProject({ title: 'Launch', dueDate: TOMORROW });
     const task = createTask(scope, { title: 'Task', dueDate: TOMORROW, projectId: proj.id });
     const sub = createSubtask(scope, task.id, { title: 'Child' });
-    const note = await notes.createNote({ title: 'Plan', projectId: proj.id });
+    const note = await createNote(scope, { title: 'Plan', projectId: proj.id });
     const otherProject = projects.createProject({ title: 'Other', dueDate: TOMORROW });
     const otherTask = createTask(scope, {
       title: 'Elsewhere',
@@ -557,20 +562,20 @@ describe('ProjectService.deleteProject', () => {
   });
 });
 
-describe('NoteService.deleteNote', () => {
+describe('deleteNote', () => {
   it('deletes the row and the file, and keeps linked tasks, unlinked', async () => {
-    const note = await notes.createNote({ title: 'Spec' });
-    await notes.updateNoteContent(note.id, '# Spec');
+    const note = await createNote(scope, { title: 'Spec' });
+    await updateNoteContent(scope, note.id, '# Spec');
     const task = createTask(scope, {
       title: 'From the note',
       dueDate: TOMORROW,
       linkedNoteId: note.id,
     });
     const sub = createSubtask(scope, task.id, { title: 'Child' });
-    const other = await notes.createNote({ title: 'Other' });
+    const other = await createNote(scope, { title: 'Other' });
     archive.archiveNote(note.id);
 
-    const result = await notes.deleteNote(note.id);
+    const result = await deleteNote(scope, note.id);
 
     expect(result.noteId).toBe(note.id);
     expect(result.fileRemoved).toBe(true);
@@ -584,85 +589,85 @@ describe('NoteService.deleteNote', () => {
 
   it('deletes a task note, naming its task, which is kept with no task note', async () => {
     const task = createTask(scope, { title: 'Task', dueDate: TOMORROW });
-    const note = await notes.createNote({ title: 'Task note', linkedTaskId: task.id });
+    const note = await createNote(scope, { title: 'Task note', linkedTaskId: task.id });
     const before = taskRow(task.id)!;
     archive.archiveNote(note.id);
 
-    const result = await notes.deleteNote(note.id);
+    const result = await deleteNote(scope, note.id);
 
     expect(result).toMatchObject({ linkedTaskId: task.id, unlinkedTaskIds: [] });
     // the link lived on the note: the task row is not written
     expect(taskRow(task.id)).toEqual(before);
-    expect(notes.listNotes({ linkedTaskId: task.id }).items).toEqual([]);
+    expect(listNotes(scope.db, { linkedTaskId: task.id }).items).toEqual([]);
     // the task can take a new task note
-    const next = await notes.createNote({ title: 'New task note', linkedTaskId: task.id });
+    const next = await createNote(scope, { title: 'New task note', linkedTaskId: task.id });
     expect(noteRow(next.id)).toMatchObject({ linkedTaskId: task.id });
   });
 
   it('names no task for a note that was not a task note', async () => {
-    const note = await notes.createNote({ title: 'Loose' });
+    const note = await createNote(scope, { title: 'Loose' });
     archive.archiveNote(note.id);
 
-    expect((await notes.deleteNote(note.id)).linkedTaskId).toBeNull();
+    expect((await deleteNote(scope, note.id)).linkedTaskId).toBeNull();
   });
 
   it('refuses an active note with not_archived, keeping its file', async () => {
-    const note = await notes.createNote({ title: 'Spec' });
+    const note = await createNote(scope, { title: 'Spec' });
 
-    await expect(notes.deleteNote(note.id)).rejects.toThrow(NotArchivedError);
+    await expect(deleteNote(scope, note.id)).rejects.toThrow(NotArchivedError);
     expect(noteRow(note.id)).toBeDefined();
     expect(await exists(noteFile(note.id))).toBe(true);
   });
 
   it('leaves the trash', async () => {
-    const note = await notes.createNote({ title: 'Spec' });
+    const note = await createNote(scope, { title: 'Spec' });
     archive.archiveNote(note.id);
 
-    await notes.deleteNote(note.id);
+    await deleteNote(scope, note.id);
 
     expect(archive.listArchived().items).toEqual([]);
   });
 
   it('takes the note out of favorites and recents', async () => {
-    const note = await notes.createNote({ title: 'Spec' });
+    const note = await createNote(scope, { title: 'Spec' });
     setNoteFavorite(scope, note.id, true);
     recordView(scope, note.id);
     archive.archiveNote(note.id);
 
-    await notes.deleteNote(note.id);
+    await deleteNote(scope, note.id);
 
     expect(listFavorites(db).items).toEqual([]);
     expect(listRecents(db).items).toEqual([]);
   });
 
   it('throws NotFoundError for an unknown note, and for one already deleted', async () => {
-    const note = await notes.createNote({ title: 'Spec' });
+    const note = await createNote(scope, { title: 'Spec' });
     archive.archiveNote(note.id);
-    await notes.deleteNote(note.id);
+    await deleteNote(scope, note.id);
 
-    await expect(notes.deleteNote(note.id)).rejects.toThrow(NotFoundError);
-    await expect(notes.deleteNote('nte_unknown' as NoteId)).rejects.toThrow(NotFoundError);
+    await expect(deleteNote(scope, note.id)).rejects.toThrow(NotFoundError);
+    await expect(deleteNote(scope, 'nte_unknown' as NoteId)).rejects.toThrow(NotFoundError);
   });
 
   it('counts a file already missing as removed', async () => {
-    const note = await notes.createNote({ title: 'Spec' });
+    const note = await createNote(scope, { title: 'Spec' });
     await fs.rm(noteFile(note.id));
     archive.archiveNote(note.id);
 
-    expect((await notes.deleteNote(note.id)).fileRemoved).toBe(true);
+    expect((await deleteNote(scope, note.id)).fileRemoved).toBe(true);
   });
 
   it('still deletes the note when its file cannot be removed, and logs the failure', async () => {
-    const logger = { warn: vi.fn() };
-    notes = new NoteService(db, workspacePath, logger);
-    const note = await notes.createNote({ title: 'Spec' });
+    const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    scope = { ...scope, logger };
+    const note = await createNote(scope, { title: 'Spec' });
     // a non-empty directory where the file was: removing it fails
     await fs.rm(noteFile(note.id));
     await fs.mkdir(noteFile(note.id));
     await fs.writeFile(path.join(noteFile(note.id), 'inside'), '');
     archive.archiveNote(note.id);
 
-    const result = await notes.deleteNote(note.id);
+    const result = await deleteNote(scope, note.id);
 
     expect(result.fileRemoved).toBe(false);
     expect(noteRow(note.id)).toBeUndefined();
@@ -672,14 +677,14 @@ describe('NoteService.deleteNote', () => {
   });
 
   it('waits for a content save still writing, so it does not write the file back', async () => {
-    const note = await notes.createNote({ title: 'Spec' });
+    const note = await createNote(scope, { title: 'Spec' });
 
     // saving when the note is trashed and deleted at once
-    const save = notes.updateNoteContent(note.id, 'one');
+    const save = updateNoteContent(scope, note.id, 'one');
     archive.archiveNote(note.id);
-    const deletion = notes.deleteNote(note.id);
+    const deletion = deleteNote(scope, note.id);
     // called after the delete: finds no note
-    const late = notes.updateNoteContent(note.id, 'three');
+    const late = updateNoteContent(scope, note.id, 'three');
 
     await expect(save).resolves.toMatchObject({ id: note.id });
     expect((await deletion).fileRemoved).toBe(true);
@@ -689,16 +694,17 @@ describe('NoteService.deleteNote', () => {
   });
 
   it('sends the delete inside its transaction, before the file is removed', async () => {
-    const note = await notes.createNote({ title: 'Spec' });
+    const note = await createNote(scope, { title: 'Spec' });
     const task = createTask(scope, { title: 'Task', dueDate: TOMORROW, linkedNoteId: note.id });
     archive.archiveNote(note.id);
-    const changes: (NoteChange & { inTransaction: boolean })[] = [];
-    notes.onChange((change) => changes.push({ ...change, inTransaction: inTransaction() }));
+    const changes: (Change & { inTransaction: boolean })[] = [];
+    scope.changes.add((change) => changes.push({ ...change, inTransaction: inTransaction() }));
 
-    await notes.deleteNote(note.id);
+    await deleteNote(scope, note.id);
 
     expect(changes).toEqual([
       {
+        area: 'note',
         type: 'deleted',
         noteId: note.id,
         linkedTaskId: null,
@@ -710,12 +716,12 @@ describe('NoteService.deleteNote', () => {
 });
 
 // Emptying the trash: ArchiveService.emptyTrash deletes every archived row in one transaction,
-// then the notes' files through NoteService.removeDeletedFiles.
+// then the notes' files through removeDeletedNoteFiles.
 
 describe('ArchiveService.emptyTrash', () => {
   let trash: ArchiveService;
   beforeEach(() => {
-    trash = new ArchiveService(db, notes);
+    trash = new ArchiveService(db, scope);
   });
 
   it('deletes every archived item in one change, keeping what lost a link to it', async () => {
@@ -723,14 +729,14 @@ describe('ArchiveService.emptyTrash', () => {
     const task = createTask(scope, { title: 'Parent', dueDate: TOMORROW });
     const sub = createSubtask(scope, task.id, { title: 'Child' });
     const filed = createTask(scope, { title: 'Filed', dueDate: TOMORROW, projectId: proj.id });
-    const taskNote = await notes.createNote({ title: 'On parent', linkedTaskId: task.id });
-    const note = await notes.createNote({ title: 'Old' });
+    const taskNote = await createNote(scope, { title: 'On parent', linkedTaskId: task.id });
+    const note = await createNote(scope, { title: 'Old' });
     const madeFromNote = createTask(scope, { title: 'From note', dueDate: TOMORROW });
     db.update(tasksTable)
       .set({ linkedNoteId: note.id })
       .where(eq(tasksTable.id, madeFromNote.id))
       .run();
-    const active = await notes.createNote({ title: 'Active' });
+    const active = await createNote(scope, { title: 'Active' });
     archive.archiveProject(proj.id);
     archive.restoreTask(filed.id);
     archive.archiveTask(task.id);
@@ -771,7 +777,7 @@ describe('ArchiveService.emptyTrash', () => {
 
   it('names the task a deleted task note belonged to', async () => {
     const owner = createTask(scope, { title: 'Owner', dueDate: TOMORROW });
-    const taskNote = await notes.createNote({ title: 'Task note', linkedTaskId: owner.id });
+    const taskNote = await createNote(scope, { title: 'Task note', linkedTaskId: owner.id });
     archive.archiveNote(taskNote.id);
     const changes: ArchiveChange[] = [];
     trash.onChange((change) => changes.push(change));
@@ -800,7 +806,7 @@ describe('ArchiveService.emptyTrash', () => {
 
   it('deletes nothing when a delete fails, and sends nothing for an empty trash', async () => {
     const task = createTask(scope, { title: 'Old', dueDate: TOMORROW });
-    const note = await notes.createNote({ title: 'Old' });
+    const note = await createNote(scope, { title: 'Old' });
     archive.archiveTask(task.id);
     archive.archiveNote(note.id);
     const changes: ArchiveChange[] = [];
@@ -829,15 +835,15 @@ describe('ArchiveService.emptyTrash', () => {
   });
 
   it('needs the note files to be passed in', async () => {
-    await expect(new ArchiveService(db).emptyTrash()).rejects.toThrow(/NoteService/);
+    await expect(new ArchiveService(db).emptyTrash()).rejects.toThrow(/workspace's scope/);
   });
 });
 
-describe('NoteService.removeDeletedFiles', () => {
+describe('removeDeletedNoteFiles', () => {
   it("leaves a note that still has its row, and reports a file it can't remove", async () => {
-    const active = await notes.createNote({ title: 'Active' });
-    const stuck = await notes.createNote({ title: 'Stuck' });
-    const gone = await notes.createNote({ title: 'Gone' });
+    const active = await createNote(scope, { title: 'Active' });
+    const stuck = await createNote(scope, { title: 'Stuck' });
+    const gone = await createNote(scope, { title: 'Gone' });
     db.delete(notesTable)
       .where(inArray(notesTable.id, [stuck.id, gone.id]))
       .run();
@@ -846,18 +852,18 @@ describe('NoteService.removeDeletedFiles', () => {
     await fs.mkdir(noteFile(stuck.id));
     await fs.writeFile(path.join(noteFile(stuck.id), 'x'), '');
 
-    expect(await notes.removeDeletedFiles([stuck.id, gone.id, active.id])).toEqual([stuck.id]);
+    expect(await removeDeletedNoteFiles(scope, [stuck.id, gone.id, active.id])).toEqual([stuck.id]);
     expect(await exists(noteFile(active.id))).toBe(true);
     expect(await exists(noteFile(gone.id))).toBe(false);
   });
 
   it('removes a file after the content save already queued for it', async () => {
-    const note = await notes.createNote({ title: 'Saving' });
+    const note = await createNote(scope, { title: 'Saving' });
     // it finds no row when it writes the preview, after the delete
-    const save = notes.updateNoteContent(note.id, 'last words').catch((error: unknown) => error);
+    const save = updateNoteContent(scope, note.id, 'last words').catch((error: unknown) => error);
     db.delete(notesTable).where(eq(notesTable.id, note.id)).run();
 
-    await notes.removeDeletedFiles([note.id]);
+    await removeDeletedNoteFiles(scope, [note.id]);
 
     // the save had read its row before the delete, so it wrote the file; the removal came after
     expect(await save).toBeInstanceOf(NotFoundError);

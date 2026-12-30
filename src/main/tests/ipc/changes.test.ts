@@ -15,7 +15,6 @@ import {
   entitiesOfChange,
   entitiesOfEventChange,
   entitiesOfIntegrationChange,
-  entitiesOfNoteChange,
   entitiesOfProjectChange,
   entitiesOfTaskLinkChange,
 } from '@main/ipc/changes';
@@ -27,6 +26,7 @@ import { invokeHandler, resetElectronMock } from '../__mocks__/electron';
 import { createWorkspace, tempDevBrain, testContext } from './helpers';
 import { toDateString } from '@common/dates';
 import { createTask, updateTask } from '@main/core/tasks';
+import { createNote } from '@main/core/notes';
 
 // What reaches the renderer when core changes rows: the change tracker over a real DevBrain folder,
 // through the transport.
@@ -116,7 +116,7 @@ describe('a mutation', () => {
 
   it("returns a cascade's entities in its own response, and sends them only to the other windows", async () => {
     const task = createTask(workspace().scope, { title: 'Ship', dueDate: DUE_DAY });
-    await workspace().notes.createNote({ title: 'Plan', linkedTaskId: task.id });
+    await createNote(workspace().scope, { title: 'Plan', linkedTaskId: task.id });
     await afterBackgroundBatchSent();
     sendToWindows.mockReset();
 
@@ -129,7 +129,7 @@ describe('a mutation', () => {
   });
 
   it('returns what it changed after an await, as note content saves do', async () => {
-    const result = await act((ws) => ws.notes.createNote({ title: 'Later' }));
+    const result = await act((ws) => createNote(ws.scope, { title: 'Later' }));
 
     expect(result.changed).toEqual(['note']);
   });
@@ -420,9 +420,10 @@ describe('the entities of each change', () => {
         unfiledNoteIds: ['nte_1' as never],
       }),
     ).toEqual(['project', 'task', 'note']);
-    expect(entitiesOfNoteChange({ type: 'updated' } as never)).toEqual(['note']);
+    expect(entitiesOfChange({ area: 'note', type: 'updated' } as never)).toEqual(['note']);
     expect(
-      entitiesOfNoteChange({
+      entitiesOfChange({
+        area: 'note',
         type: 'deleted',
         noteId: 'nte_1' as never,
         linkedTaskId: null,
@@ -431,7 +432,8 @@ describe('the entities of each change', () => {
     ).toEqual(['note', 'task']);
     // a task note: its task has none now
     expect(
-      entitiesOfNoteChange({
+      entitiesOfChange({
+        area: 'note',
         type: 'deleted',
         noteId: 'nte_1' as never,
         linkedTaskId: 'tsk_1' as never,
@@ -439,7 +441,8 @@ describe('the entities of each change', () => {
       }),
     ).toEqual(['note', 'task']);
     expect(
-      entitiesOfNoteChange({
+      entitiesOfChange({
+        area: 'note',
         type: 'deleted',
         noteId: 'nte_1' as never,
         linkedTaskId: null,

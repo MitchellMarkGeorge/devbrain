@@ -31,6 +31,7 @@ import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 import { toDateString } from '@common/dates';
 import { search } from '@main/core/search';
 import { createTask, updateTaskStatus } from '@main/core/tasks';
+import { createNote } from '@main/core/notes';
 
 // The notes, projects, events, favorites, recents, search and mentions routes end to end, through the transport and
 // the change tracker, over a real DevBrain folder.
@@ -155,7 +156,7 @@ describe('notes', () => {
   });
 
   it("returns note in changed from updateContent, after the note's file is written", async () => {
-    const note = await workspace().notes.createNote({ title: 'Plan' });
+    const note = await createNote(workspace().scope, { title: 'Plan' });
 
     const result = await mutate('notes.updateContent', { id: note.id, content: '# Goals\n\nShip' });
 
@@ -224,7 +225,7 @@ describe('notes', () => {
   });
 
   it('sets the favorite wanted, reporting nothing when it already was', async () => {
-    const note = await workspace().notes.createNote({ title: 'Plan' });
+    const note = await createNote(workspace().scope, { title: 'Plan' });
 
     const favorited = await mutate('notes.setFavorite', { id: note.id, favorite: true });
     expect(favorited).toMatchObject({
@@ -580,7 +581,7 @@ describe('events', () => {
 describe('favorites', () => {
   it('lists the favorites, most recent first, a page at a time and by entity type', async () => {
     const ws = workspace();
-    const note = await ws.notes.createNote({ title: 'Plan' });
+    const note = await createNote(ws.scope, { title: 'Plan' });
     const project = ws.projects.createProject({ title: 'Launch', dueDate: DUE_DAY });
     await mutate('notes.setFavorite', { id: note.id, favorite: true });
     // favoritedAt is stored to the millisecond
@@ -624,7 +625,7 @@ describe('recents', () => {
   it('records a view of each entity type, reporting recent alone', async () => {
     const ws = workspace();
     const task = createTask(ws.scope, { title: 'Ship', dueDate: DUE_DAY });
-    const note = await ws.notes.createNote({ title: 'Plan' });
+    const note = await createNote(ws.scope, { title: 'Plan' });
     const event = ws.events.createEvent({ title: 'Standup', startAt: NINE, endAt: TEN });
 
     expect(await mutate('recents.recordView', { id: task.id })).toMatchObject({
@@ -662,7 +663,7 @@ describe('recents', () => {
 
   it('lists the recents, most recent first, a page at a time and by entity type', async () => {
     const ws = workspace();
-    const note = await ws.notes.createNote({ title: 'Plan' });
+    const note = await createNote(ws.scope, { title: 'Plan' });
     const project = ws.projects.createProject({ title: 'Launch', dueDate: DUE_DAY });
     await mutate('recents.recordView', { id: note.id });
     // viewedAt is stored to the millisecond
@@ -704,7 +705,7 @@ describe('recents', () => {
 describe('search', () => {
   it('returns matches with their text escaped and the matches alone in <b>', async () => {
     const ws = workspace();
-    const note = await ws.notes.createNote({ title: '<img src=x onerror=alert(1)> roadmap' });
+    const note = await createNote(ws.scope, { title: '<img src=x onerror=alert(1)> roadmap' });
     ws.projects.createProject({ title: 'Roadmap review', dueDate: DUE_DAY });
 
     const results = await data<SearchResult[]>('search.search', { query: 'roadmap' });
@@ -753,7 +754,7 @@ describe('search', () => {
 
   it('counts the matches of each type', async () => {
     const ws = workspace();
-    await ws.notes.createNote({ title: 'Roadmap notes' });
+    await createNote(ws.scope, { title: 'Roadmap notes' });
     ws.projects.createProject({ title: 'Roadmap review', dueDate: DUE_DAY });
     ws.projects.createProject({ title: 'Roadmap two', dueDate: DUE_DAY });
 
@@ -781,7 +782,7 @@ describe('mentions', () => {
   it('lists what mentions an item, most recently changed first, as core returns it', async () => {
     const ws = workspace();
     const task = createTask(ws.scope, { title: 'Ship PKCE', dueDate: DUE_DAY });
-    const note = await ws.notes.createNote({
+    const note = await createNote(ws.scope, {
       title: 'ADR',
       content: `See ${link('task', task.id)}`,
     });
@@ -804,7 +805,7 @@ describe('mentions', () => {
   it('reports mention in changed when a save adds or removes a link, and not otherwise', async () => {
     const ws = workspace();
     const task = createTask(ws.scope, { title: 'Ship', dueDate: DUE_DAY });
-    const note = await ws.notes.createNote({ title: 'Plan' });
+    const note = await createNote(ws.scope, { title: 'Plan' });
 
     const linked = await mutate('notes.updateContent', {
       id: note.id,

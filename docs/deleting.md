@@ -9,7 +9,7 @@ still says "archive"; renaming it to trash is a follow-up.
 
 ## Where it lives
 
-`deleteTask` (`core/tasks`), `ProjectService.deleteProject` and `NoteService.deleteNote`, exposed as
+`deleteTask` (`core/tasks`), `ProjectService.deleteProject` and `deleteNote` (`core/notes`), exposed as
 `tasks.delete`, `projects.delete` and `notes.delete`, like `EventService.deleteEvent` and
 `events.delete`. They are in each entity's area rather than the archive service because each
 needs what only its own area has: the task tree and its sync rules for tasks, and for notes the notes folder and the
@@ -115,8 +115,9 @@ answered `not_found`; they now answer `already_archived` like the rest.
 `ArchiveService.emptyTrash`, exposed as `archive.emptyTrash`, deletes every item in the trash for
 good. It lives with the trash: one transaction deletes every archived task, project and note, so
 either the whole trash goes or none of it. Then the deleted notes' files are removed through
-`NoteService.removeDeletedFiles`, the one part it leaves to the note service: that service owns
-the notes folder and each note's queue of content saves. The workspace passes it in.
+`removeDeletedNoteFiles`, the one part it leaves to the notes area (`core/notes`), which writes the
+notes folder: each file goes in its note's turn, after the content saves already queued for it. The
+workspace passes in the scope it takes.
 
 - **The same rules as one delete.** Links work as in the table above: a task takes its subtasks and
   their links, a project leaves its tasks and notes with no project, a note leaves the tasks linked
