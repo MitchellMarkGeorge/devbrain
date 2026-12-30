@@ -8,7 +8,6 @@ import { ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
 import { createDb, testScope } from '../utils';
 import { ArchiveService } from '../../archive/service';
 import { setNoteFavorite, setProjectFavorite, setTaskFavorite } from '../../favorites';
-import { NoteService } from '../../notes/service';
 import { createProject, getProject, updateProject, updateProjectStatus } from '../../projects';
 import {
   convertTaskToProject,
@@ -27,6 +26,7 @@ import {
 import { AlreadyArchivedError, NotFoundError } from '../../shared/errors';
 import { assertNotTrashed } from '../../shared/trash';
 import { parseDateString } from '@common/dates';
+import { createNote, getNote, readNoteContent, updateNote, updateNoteContent } from '../../notes';
 
 // A task, project or note in the trash opens read-only, and core holds that rule: every write a
 // user makes to one throws AlreadyArchivedError, changes nothing and sends no change. Restoring it
@@ -37,7 +37,6 @@ const DUE = parseDateString('2026-12-01');
 
 let db: BetterSQLite3Database;
 let workspacePath: string;
-let notes: NoteService;
 let archive: ArchiveService;
 let scope: ReturnType<typeof testScope>;
 let sent: Mock<(change: unknown) => void>;
@@ -46,11 +45,9 @@ beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-trash-writes-'));
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
-  scope = testScope(db);
-  notes = new NoteService(db, workspacePath);
+  scope = testScope(db, path.join(workspacePath, 'notes'));
   archive = new ArchiveService(db);
   sent = vi.fn();
-  notes.onChange(sent);
   scope.changes.add(sent);
 });
 
@@ -198,16 +195,16 @@ describe('projects in the trash', () => {
 
 describe('notes in the trash', () => {
   it('refuses a rename, new links, content and favourites, changing nothing', async () => {
-    const note = await notes.createNote({ title: 'Plan', content: 'First' });
+    const note = await createNote(scope, { title: 'Plan', content: 'First' });
     const task = createTask(scope, { title: 'Ship' });
     archive.archiveNote(note.id);
     sent.mockClear();
 
-    expect(() => notes.updateNote(note.id, { title: 'Renamed' })).toThrow(AlreadyArchivedError);
-    expect(() => notes.updateNote(note.id, { linkedTaskId: task.id })).toThrow(
+    expect(() => updateNote(scope, note.id, { title: 'Renamed' })).toThrow(AlreadyArchivedError);
+    expect(() => updateNote(scope, note.id, { linkedTaskId: task.id })).toThrow(
       AlreadyArchivedError,
     );
-    await expect(notes.updateNoteContent(note.id, 'Second')).rejects.toBeInstanceOf(
+    await expect(updateNoteContent(scope, note.id, 'Second')).rejects.toBeInstanceOf(
       AlreadyArchivedError,
     );
     expect(() => setNoteFavorite(scope, note.id, true)).toThrow(AlreadyArchivedError);
@@ -215,14 +212,14 @@ describe('notes in the trash', () => {
     expect(sent).not.toHaveBeenCalled();
 
     archive.restoreNote(note.id);
-    expect(notes.getById(note.id)).toMatchObject({ title: 'Plan', linkedTaskId: null });
-    expect(await notes.readContent(note.id)).toBe('First');
+    expect(getNote(scope.db, note.id)).toMatchObject({ title: 'Plan', linkedTaskId: null });
+    expect(await readNoteContent(scope, note.id)).toBe('First');
   });
 
   it('refuses a content save queued before the note went to the trash', async () => {
-    const note = await notes.createNote({ title: 'Plan', content: 'First' });
-    const first = notes.updateNoteContent(note.id, 'Second');
-    const second = notes.updateNoteContent(note.id, 'Third');
+    const note = await createNote(scope, { title: 'Plan', content: 'First' });
+    const first = updateNoteContent(scope, note.id, 'Second');
+    const second = updateNoteContent(scope, note.id, 'Third');
     // the first save has read the row; the second runs after the archive
     archive.archiveNote(note.id);
 
@@ -232,7 +229,7 @@ describe('notes in the trash', () => {
 
   it('still refuses an unknown note with NotFoundError', async () => {
     const id = generateId('note');
-    expect(() => notes.updateNote(id, { title: 'x' })).toThrow(NotFoundError);
-    await expect(notes.updateNoteContent(id, 'x')).rejects.toBeInstanceOf(NotFoundError);
+    expect(() => updateNote(scope, id, { title: 'x' })).toThrow(NotFoundError);
+    await expect(updateNoteContent(scope, id, 'x')).rejects.toBeInstanceOf(NotFoundError);
   });
 });

@@ -5,7 +5,6 @@ import os from 'node:os';
 import path from 'node:path';
 import type { EventId } from '@common/ids';
 import { EventChange, EventService } from '../../events/service';
-import { NoteService } from '../../notes/service';
 import { createTask, getTask } from '../../tasks';
 import { eventExceptions } from '@main/db/schema/events';
 import { calendars } from '@main/db/schema/calendars';
@@ -13,6 +12,7 @@ import { fromDateString } from '../../shared/dates';
 import { instanceOf } from '../../events/refs';
 import { createDb, testScope } from '../utils';
 import { parseDateString as day } from '@common/dates';
+import { createNote, getNote } from '../../notes';
 
 // A series keeps its overrides and cancellations as Google Calendar does: each whose original start
 // it still has after an edit stays, the overrides taking the edit's fields over their own, and the
@@ -30,15 +30,13 @@ const after = (at: Date, ms: number) => new Date(at.getTime() + ms);
 let db: BetterSQLite3Database;
 let workspacePath: string;
 let service: EventService;
-let notes: NoteService;
 let scope: ReturnType<typeof testScope>;
 
 beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-overrides-'));
   service = new EventService(db);
-  notes = new NoteService(db, workspacePath);
-  scope = testScope(db);
+  scope = testScope(db, path.join(workspacePath, 'notes'));
 });
 
 afterEach(async () => {
@@ -170,7 +168,7 @@ describe('"All events" changing the repeat', () => {
     const on = edit(series.id, week(2), { title: 'On-week review' });
     service.deleteOccurrence({ seriesId: series.id, originalStartAt: week(3) }, 'this');
     service.deleteOccurrence({ seriesId: series.id, originalStartAt: week(4) }, 'this');
-    const note = await notes.createNote({ linkedEventId: off.id });
+    const note = await createNote(scope, { linkedEventId: off.id });
     const changes = record();
 
     service.updateEvent(series.id, { recurrenceRule: 'RRULE:FREQ=WEEKLY;INTERVAL=2' });
@@ -179,7 +177,7 @@ describe('"All events" changing the repeat', () => {
     expect(() => service.getById(off.id)).toThrow();
     expect(exdates(series.id)).toEqual([week(2), week(4)]);
     // the note stays on its meeting, which the series no longer has
-    expect(notes.getById(note.id)).toMatchObject({
+    expect(getNote(scope.db, note.id)).toMatchObject({
       linkedEventId: series.id,
       linkedEventOriginalStart: week(1),
     });
@@ -247,7 +245,7 @@ describe("the series' time changing", () => {
   it('moves the note and task links with their occurrences, and reports them', async () => {
     const series = oneOnOne();
     const review = edit(series.id, week(1), { title: 'Performance review' });
-    const note = await notes.createNote({ linkedEventId: review.id });
+    const note = await createNote(scope, { linkedEventId: review.id });
     const task = createTask(scope, {
       title: 'Follow up',
       linkedEventId: series.id,
@@ -257,7 +255,7 @@ describe("the series' time changing", () => {
 
     moveSeries(series.id);
 
-    expect(notes.getById(note.id).linkedEventOriginalStart).toEqual(after(week(1), LATER));
+    expect(getNote(scope.db, note.id).linkedEventOriginalStart).toEqual(after(week(1), LATER));
     expect(getTask(db, task.id).linkedEventOriginalStart).toEqual(after(week(2), LATER));
     expect(
       instanceOf(db, { eventId: series.id, originalStart: after(week(1), LATER) }),
@@ -287,19 +285,19 @@ describe("the series' time changing", () => {
     const series = oneOnOne();
     const later = edit(series.id, week(2), { title: 'Later review' });
     service.deleteOccurrence({ seriesId: series.id, originalStartAt: week(3) }, 'this');
-    const onFirst = await notes.createNote({
+    const onFirst = await createNote(scope, {
       linkedEventId: series.id,
       linkedEventOriginalStart: START,
     });
-    const onLater = await notes.createNote({ linkedEventId: later.id });
+    const onLater = await createNote(scope, { linkedEventId: later.id });
 
     service.updateEvent(series.id, { startAt: week(1), endAt: after(week(1), HOUR / 2) });
 
     expect(service.getById(later.id).title).toBe('Later review');
     expect(exdates(series.id)).toEqual([week(2), week(3)]);
-    expect(notes.getById(onLater.id).linkedEventOriginalStart).toEqual(week(2));
+    expect(getNote(scope.db, onLater.id).linkedEventOriginalStart).toEqual(week(2));
     // the first meeting isn't moved onto week 1's, which was a meeting of its own
-    expect(notes.getById(onFirst.id).linkedEventOriginalStart).toEqual(START);
+    expect(getNote(scope.db, onFirst.id).linkedEventOriginalStart).toEqual(START);
     expect(instanceOf(db, { eventId: series.id, originalStart: START })).toMatchObject({
       cancelled: true,
       notInSeries: true,
@@ -308,7 +306,7 @@ describe("the series' time changing", () => {
 
   it('moves nothing when only its length or its text changes', async () => {
     const series = oneOnOne();
-    const note = await notes.createNote({
+    const note = await createNote(scope, {
       linkedEventId: series.id,
       linkedEventOriginalStart: week(1),
     });
@@ -317,7 +315,7 @@ describe("the series' time changing", () => {
 
     service.updateEvent(series.id, { title: 'Weekly', endAt: after(START, HOUR) });
 
-    expect(notes.getById(note.id).linkedEventOriginalStart).toEqual(week(1));
+    expect(getNote(scope.db, note.id).linkedEventOriginalStart).toEqual(week(1));
     expect(exdates(series.id)).toEqual([week(2)]);
     expect(changes.map((change) => change.type)).toEqual(['updated']);
   });
@@ -339,14 +337,14 @@ describe("the series' time changing", () => {
     // 10:30 EDT
     const march9 = new Date('2026-03-09T14:30:00.000Z');
     const review = edit(series.id, march9, { title: 'Review' });
-    const note = await notes.createNote({ linkedEventId: review.id });
+    const note = await createNote(scope, { linkedEventId: review.id });
 
     // the same first instant, 15:30 in London, where the clocks haven't changed yet on Mar 9
     service.updateEvent(series.id, { timeZone: 'Europe/London' });
 
     const london = new Date('2026-03-09T15:30:00.000Z');
     expect(() => service.getById(review.id)).toThrow();
-    expect(notes.getById(note.id).linkedEventOriginalStart).toEqual(london);
+    expect(getNote(scope.db, note.id).linkedEventOriginalStart).toEqual(london);
     expect(instanceOf(db, { eventId: series.id, originalStart: london }).cancelled).toBe(false);
   });
 
@@ -391,7 +389,7 @@ describe('"This and following"', () => {
     const before = edit(series.id, week(1), { title: 'Before' });
     const later = edit(series.id, week(4), { title: 'Later', location: 'Room 9' });
     service.deleteOccurrence({ seriesId: series.id, originalStartAt: week(5) }, 'this');
-    const note = await notes.createNote({ linkedEventId: later.id });
+    const note = await createNote(scope, { linkedEventId: later.id });
 
     const starting = service.updateOccurrence(
       { seriesId: series.id, originalStartAt: week(3) },
@@ -407,7 +405,7 @@ describe('"This and following"', () => {
       location: 'Room 9',
     });
     expect(exdates(starting.id)).toEqual([week(4), week(5)]);
-    expect(notes.getById(note.id)).toMatchObject({
+    expect(getNote(scope.db, note.id)).toMatchObject({
       linkedEventId: starting.id,
       linkedEventOriginalStart: week(4),
     });
@@ -418,7 +416,7 @@ describe('"This and following"', () => {
     const before = edit(series.id, week(1), { title: 'Before' });
     const later = edit(series.id, week(4), { title: 'Later' });
     service.deleteOccurrence({ seriesId: series.id, originalStartAt: week(5) }, 'this');
-    const note = await notes.createNote({ linkedEventId: later.id });
+    const note = await createNote(scope, { linkedEventId: later.id });
 
     // from week 3, at 11:00
     const starting = service.updateOccurrence(
@@ -430,7 +428,7 @@ describe('"This and following"', () => {
     expect(service.getById(before.id).seriesId).toBe(series.id);
     expect(() => service.getById(later.id)).toThrow();
     expect(exdates(starting.id)).toEqual([]);
-    expect(notes.getById(note.id)).toMatchObject({
+    expect(getNote(scope.db, note.id)).toMatchObject({
       linkedEventId: starting.id,
       linkedEventOriginalStart: after(week(4), HOUR / 2),
     });
@@ -442,8 +440,8 @@ describe('"This and following"', () => {
     const series = oneOnOne();
     const later = edit(series.id, week(5), { title: 'With a demo' });
     service.deleteOccurrence({ seriesId: series.id, originalStartAt: week(6) }, 'this');
-    const onChanged = await notes.createNote({ title: 'Demo notes', linkedEventId: later.id });
-    const onPlain = await notes.createNote({
+    const onChanged = await createNote(scope, { title: 'Demo notes', linkedEventId: later.id });
+    const onPlain = await createNote(scope, {
       title: 'Plain notes',
       linkedEventId: series.id,
       linkedEventOriginalStart: week(4),
@@ -463,7 +461,7 @@ describe('"This and following"', () => {
       [onChanged, week(6)],
       [onPlain, week(5)],
     ] as const) {
-      const link = notes.getById(note.id);
+      const link = getNote(scope.db, note.id);
       expect(link).toMatchObject({ linkedEventId: starting.id, linkedEventOriginalStart: at });
       expect(
         instanceOf(db, {
@@ -477,7 +475,7 @@ describe('"This and following"', () => {
   it('at the first meeting, edits the series as "All events" does', async () => {
     const series = oneOnOne();
     const review = edit(series.id, week(1), { title: 'Review' });
-    const note = await notes.createNote({ linkedEventId: review.id });
+    const note = await createNote(scope, { linkedEventId: review.id });
 
     service.updateOccurrence({ seriesId: series.id, originalStartAt: START }, 'following', {
       startAt: after(START, HOUR / 2),
@@ -485,7 +483,7 @@ describe('"This and following"', () => {
     });
 
     expect(() => service.getById(review.id)).toThrow();
-    expect(notes.getById(note.id)).toMatchObject({
+    expect(getNote(scope.db, note.id)).toMatchObject({
       linkedEventId: series.id,
       linkedEventOriginalStart: after(week(1), HOUR / 2),
     });

@@ -7,8 +7,8 @@
  * against non-trivial data, and query performance can be meaningfully
  * measured.
  *
- * It goes through the same public service layer the app uses (Workspace →
- * core/projects, core/tasks, NoteService, EventService) rather than inserting
+ * It goes through the same public layer the app uses (Workspace → core/projects, core/tasks,
+ * core/notes, EventService) rather than inserting
  * rows directly, so every business rule (completedAt consistency, the
  * note/task "one link" checks, subtask inheritance, etc.) is enforced the
  * same way it would be for real user data.
@@ -76,6 +76,7 @@ import {
 } from '@common/types';
 import { createTimeBlock } from '@main/core/time-blocks';
 import type { Workspace } from '@main/core/workspace/workspace';
+import { createNote, getNote, updateNoteContent } from '@main/core/notes';
 import { createSubtask, createTask, getTask, updateTask } from '@main/core/tasks';
 import { createProject, getProject } from '@main/core/projects';
 
@@ -1128,7 +1129,7 @@ async function seedEventFollowups(
   const notes: Note[] = [];
   const seriesById = new Map(events.map((event) => [event.id, event]));
   for (const { event, start } of eventsForNotes) {
-    const note = await workspace.notes.createNote({
+    const note = await createNote(workspace.scope, {
       title: `Notes: ${event.title}`,
       linkedEventId: event.id,
       linkedEventOriginalStart: start,
@@ -1138,7 +1139,7 @@ async function seedEventFollowups(
     const series = event.recurrenceRule !== null ? seriesById.get(event.id) : undefined;
     const before = series && occurrenceBefore(series, start);
     const previous = series && before ? occurrenceMention(series, before) : undefined;
-    await workspace.notes.updateNoteContent(note.id, sized(meetingNoteContent(event, previous)));
+    await updateNoteContent(workspace.scope, note.id, sized(meetingNoteContent(event, previous)));
     notes.push(note);
     addLinkTargets([note], 'note');
   }
@@ -1171,11 +1172,11 @@ async function seedFreeformNotes(workspace: Workspace, projects: Project[]): Pro
   for (const project of projects) {
     const count = randomInt(PROJECT_NOTES_PER_PROJECT[0], PROJECT_NOTES_PER_PROJECT[1]);
     for (let i = 0; i < count; i++) {
-      const note = await workspace.notes.createNote({
+      const note = await createNote(workspace.scope, {
         title: `${project.title}: ${pick(['Notes', 'Design doc', 'Context', 'Open questions', 'Plan'])}`,
         projectId: project.id,
       });
-      await workspace.notes.updateNoteContent(note.id, sized(projectNoteContent(project)));
+      await updateNoteContent(workspace.scope, note.id, sized(projectNoteContent(project)));
       notes.push(note);
       addLinkTargets([note], 'note');
     }
@@ -1184,10 +1185,10 @@ async function seedFreeformNotes(workspace: Workspace, projects: Project[]): Pro
   // freestanding notes: no project, no links — quick captures/reference
   for (let i = 0; i < FREESTANDING_NOTE_COUNT; i++) {
     const topic = pick(FREEFORM_NOTE_TOPICS);
-    const note = await workspace.notes.createNote({ title: topic });
+    const note = await createNote(workspace.scope, { title: topic });
     // leave a few genuinely empty, like a title jotted down and never filled in
     if (chance(0.85)) {
-      await workspace.notes.updateNoteContent(note.id, sized(freeformNoteContent(topic)));
+      await updateNoteContent(workspace.scope, note.id, sized(freeformNoteContent(topic)));
     }
     notes.push(note);
     addLinkTargets([note], 'note');
@@ -1223,12 +1224,12 @@ async function seedTaskNotes(workspace: Workspace, tasks: Task[]): Promise<Note[
   const notes: Note[] = [];
 
   for (const task of candidates) {
-    const note = await workspace.notes.createNote({
+    const note = await createNote(workspace.scope, {
       title: task.title,
       linkedTaskId: task.id,
       projectId: task.projectId ?? undefined,
     });
-    await workspace.notes.updateNoteContent(note.id, sized(taskNoteContent(task)));
+    await updateNoteContent(workspace.scope, note.id, sized(taskNoteContent(task)));
     notes.push(note);
     addLinkTargets([note], 'note');
   }
@@ -1348,8 +1349,9 @@ async function seedLargeExtras(
   }
 
   // the note docs/performance.md opens and types in: about 200 KB
-  const veryLongNote = await workspace.notes.createNote({ title: VERY_LONG_NOTE_TITLE });
-  await workspace.notes.updateNoteContent(
+  const veryLongNote = await createNote(workspace.scope, { title: VERY_LONG_NOTE_TITLE });
+  await updateNoteContent(
+    workspace.scope,
     veryLongNote.id,
     lengthen(`# ${VERY_LONG_NOTE_TITLE}\n\n${pick(FILLER_SENTENCES)}`, 200_000),
   );
@@ -1384,7 +1386,7 @@ async function seedLargeExtras(
     }
   };
   const liveTasks = tasks.filter((task) => isLive(() => getTask(workspace.scope.db, task.id)));
-  const liveNotes = notes.filter((note) => isLive(() => workspace.notes.getById(note.id)));
+  const liveNotes = notes.filter((note) => isLive(() => getNote(workspace.scope.db, note.id)));
   const liveProjects = projects.filter((project) =>
     isLive(() => getProject(workspace.scope.db, project.id)),
   );

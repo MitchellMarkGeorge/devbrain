@@ -20,7 +20,6 @@ import { search } from '../../search';
 import { createSubtask, createTask, getTask, listTasks } from '../../tasks';
 import type { TaskFilterOptions } from '../../tasks/types';
 import { ArchiveService, type ArchiveChange } from '../../archive/service';
-import { NoteService } from '../../notes/service';
 import { type DateString, ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
 import { AlreadyArchivedError, NotArchivedError, NotFoundError } from '../../shared/errors';
 import { createDb, MIGRATIONS_PATH, testScope } from '../utils';
@@ -33,6 +32,7 @@ import { notes as notesSchema } from '@main/db/schema/notes';
 import { projects as projectsSchema } from '@main/db/schema/projects';
 import { eq, sql } from 'drizzle-orm';
 import { toDateString } from '@common/dates';
+import { createNote, getNote } from '../../notes';
 
 const TOMORROW = new Date(Date.now() + 86_400_000);
 const TOMORROW_DAY = toDateString(TOMORROW);
@@ -44,15 +44,13 @@ const NEXT_WEEK_DAY = toDateString(NEXT_WEEK);
 let db: BetterSQLite3Database;
 let scope: ReturnType<typeof testScope>;
 let archive: ArchiveService;
-let notesService: NoteService;
 let workspacePath: string;
 
 beforeEach(async () => {
   db = createDb();
-  scope = testScope(db);
   archive = new ArchiveService(db);
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-projects-service-'));
-  notesService = new NoteService(db, workspacePath);
+  scope = testScope(db, path.join(workspacePath, 'notes'));
 });
 
 afterEach(async () => {
@@ -732,7 +730,7 @@ describe('ArchiveService — archiveProject', () => {
       dueDate: TOMORROW_DAY,
       projectId: project.id,
     });
-    const note = await notesService.createNote({ projectId: project.id });
+    const note = await createNote(scope, { projectId: project.id });
     archive.archiveTask(task.id);
     archive.archiveNote(note.id);
     const { tasks: tasksTable } = await import('@main/db/schema/tasks');
@@ -758,9 +756,9 @@ describe('ArchiveService — archiveProject', () => {
 
   it('archives notes directly owned by the project', async () => {
     const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
-    const note = await notesService.createNote({ projectId: project.id });
+    const note = await createNote(scope, { projectId: project.id });
     archive.archiveProject(project.id);
-    expect(() => notesService.getById(note.id)).toThrow(NotFoundError);
+    expect(() => getNote(scope.db, note.id)).toThrow(NotFoundError);
   });
 
   it("archives notes linked to the project's tasks", async () => {
@@ -770,9 +768,9 @@ describe('ArchiveService — archiveProject', () => {
       dueDate: TOMORROW_DAY,
       projectId: project.id,
     });
-    const taskNote = await notesService.createNote({ linkedTaskId: task.id });
+    const taskNote = await createNote(scope, { linkedTaskId: task.id });
     archive.archiveProject(project.id);
-    expect(() => notesService.getById(taskNote.id)).toThrow(NotFoundError);
+    expect(() => getNote(scope.db, taskNote.id)).toThrow(NotFoundError);
   });
 
   it("archives notes linked to a subtask of one of the project's tasks", async () => {
@@ -783,17 +781,17 @@ describe('ArchiveService — archiveProject', () => {
       projectId: project.id,
     });
     const sub = createSubtask(scope, parent.id, { title: 'Sub' });
-    const subNote = await notesService.createNote({ linkedTaskId: sub.id });
+    const subNote = await createNote(scope, { linkedTaskId: sub.id });
     archive.archiveProject(project.id);
-    expect(() => notesService.getById(subNote.id)).toThrow(NotFoundError);
+    expect(() => getNote(scope.db, subNote.id)).toThrow(NotFoundError);
   });
 
   it('does not archive notes belonging to a different project', async () => {
     const projectA = createProject(scope, { title: 'A', dueDate: TOMORROW_DAY });
     const projectB = createProject(scope, { title: 'B', dueDate: TOMORROW_DAY });
-    const noteInB = await notesService.createNote({ projectId: projectB.id });
+    const noteInB = await createNote(scope, { projectId: projectB.id });
     archive.archiveProject(projectA.id);
-    expect(notesService.getById(noteInB.id)).toMatchObject({ id: noteInB.id });
+    expect(getNote(scope.db, noteInB.id)).toMatchObject({ id: noteInB.id });
   });
 
   it('does not archive notes linked to a task in a different project', async () => {
@@ -804,16 +802,16 @@ describe('ArchiveService — archiveProject', () => {
       dueDate: TOMORROW_DAY,
       projectId: projectB.id,
     });
-    const noteInB = await notesService.createNote({ linkedTaskId: taskInB.id });
+    const noteInB = await createNote(scope, { linkedTaskId: taskInB.id });
     archive.archiveProject(projectA.id);
-    expect(notesService.getById(noteInB.id)).toMatchObject({ id: noteInB.id });
+    expect(getNote(scope.db, noteInB.id)).toMatchObject({ id: noteInB.id });
   });
 
   it('does not archive unrelated notes (no project, no linked task)', async () => {
     const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
-    const unrelated = await notesService.createNote({ title: 'Unrelated' });
+    const unrelated = await createNote(scope, { title: 'Unrelated' });
     archive.archiveProject(project.id);
-    expect(notesService.getById(unrelated.id)).toMatchObject({ id: unrelated.id });
+    expect(getNote(scope.db, unrelated.id)).toMatchObject({ id: unrelated.id });
   });
 
   it('throws NotFoundError for an unknown project id', async () => {
@@ -922,8 +920,8 @@ describe('ArchiveService — restoreProject', () => {
 
   it('leaves a note trashed on its own before the project in the trash', async () => {
     const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
-    const earlier = await notesService.createNote({ projectId: project.id });
-    const withProject = await notesService.createNote({ projectId: project.id });
+    const earlier = await createNote(scope, { projectId: project.id });
+    const withProject = await createNote(scope, { projectId: project.id });
     archive.archiveNote(earlier.id);
     db.update(notesSchema)
       .set({ archivedAt: new Date(Date.now() - 60_000) })
@@ -931,8 +929,8 @@ describe('ArchiveService — restoreProject', () => {
       .run();
     archive.archiveProject(project.id);
     archive.restoreProject(project.id);
-    expect(notesService.getById(withProject.id).archivedAt).toBeNull();
-    expect(notesService.getById(earlier.id, { includeArchived: true }).archivedAt).not.toBeNull();
+    expect(getNote(scope.db, withProject.id).archivedAt).toBeNull();
+    expect(getNote(scope.db, earlier.id, { includeArchived: true }).archivedAt).not.toBeNull();
   });
 
   it('restoring a project does not affect tasks from other projects', async () => {
@@ -951,10 +949,10 @@ describe('ArchiveService — restoreProject', () => {
 
   it('restores notes directly owned by the project', async () => {
     const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
-    const note = await notesService.createNote({ projectId: project.id });
+    const note = await createNote(scope, { projectId: project.id });
     archive.archiveProject(project.id);
     archive.restoreProject(project.id);
-    expect(notesService.getById(note.id)).toMatchObject({ id: note.id });
+    expect(getNote(scope.db, note.id)).toMatchObject({ id: note.id });
   });
 
   it("restores notes linked to the project's tasks", async () => {
@@ -964,21 +962,21 @@ describe('ArchiveService — restoreProject', () => {
       dueDate: TOMORROW_DAY,
       projectId: project.id,
     });
-    const taskNote = await notesService.createNote({ linkedTaskId: task.id });
+    const taskNote = await createNote(scope, { linkedTaskId: task.id });
     archive.archiveProject(project.id);
     archive.restoreProject(project.id);
-    expect(notesService.getById(taskNote.id)).toMatchObject({ id: taskNote.id });
+    expect(getNote(scope.db, taskNote.id)).toMatchObject({ id: taskNote.id });
   });
 
   it('does not restore notes belonging to a different project', async () => {
     const projectA = createProject(scope, { title: 'A', dueDate: TOMORROW_DAY });
     const projectB = createProject(scope, { title: 'B', dueDate: TOMORROW_DAY });
-    const noteInB = await notesService.createNote({ projectId: projectB.id });
+    const noteInB = await createNote(scope, { projectId: projectB.id });
     archive.archiveNote(noteInB.id);
     archive.archiveProject(projectA.id);
     archive.restoreProject(projectA.id);
     // noteInB was archived independently, restoring project A shouldn't touch it
-    expect(() => notesService.getById(noteInB.id)).toThrow(NotFoundError);
+    expect(() => getNote(scope.db, noteInB.id)).toThrow(NotFoundError);
   });
 
   it('throws NotFoundError for an unknown project id', async () => {
@@ -1393,8 +1391,8 @@ describe('projects — search and mentions', () => {
   const toNote = (id: NoteId) => `See [it](devbrain://note/${id})`;
 
   it('follow a project as it is created, changed and deleted', async () => {
-    const first = await notesService.createNote({ title: 'First' });
-    const second = await notesService.createNote({ title: 'Second' });
+    const first = await createNote(scope, { title: 'First' });
+    const second = await createNote(scope, { title: 'Second' });
     const project = createProject(scope, { title: 'Apricot', description: toNote(first.id) });
     expect(found('Apricot')).toEqual([project.id]);
     expect(mentionedBy(first.id)).toEqual([project.id]);

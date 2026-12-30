@@ -3,19 +3,15 @@ import Database from 'better-sqlite3';
 import { ArchiveChange, ArchiveService } from '../archive/service';
 import { EventService } from '../events/service';
 import { EventFetcher } from '../events/fetcher';
-import { NoteService } from '../notes/service';
 import { indexMentions, isMentionsBuilt, rebuildMentions, removeMentionItems } from '../mentions';
 import {
-  indexCreatedNote,
   indexEvent,
-  indexNoteContent,
   indexNoteFiles,
   indexProjects,
   indexTasks,
   isSearchBuilt,
   rebuildSearch,
   removeFromIndex,
-  updateIndexedTitle,
 } from '../search';
 import { TransferService } from '../transfer/service';
 import { DetachService } from '../integrations/detach';
@@ -64,9 +60,8 @@ function isNotADatabase(error: unknown): boolean {
 export class Workspace {
   private readonly closing = new AbortController();
   private closePromise: Promise<void> | null = null;
-  readonly notes: NoteService;
   readonly events: EventService;
-  // What the areas written as functions work with (calendars, favorites, mentions, projects,
+  // What the areas written as functions work with (calendars, favorites, mentions, notes, projects,
   // recents, search, tasks and time blocks so far): `listCalendars(scope.db)`,
   // `setCalendarVisible(scope, …)`. Their changes come on `scope.changes`.
   readonly scope: WorkspaceScope;
@@ -96,7 +91,6 @@ export class Workspace {
     readonly info: WorkspaceInfo,
     options: WorkspaceOptions,
   ) {
-    this.notes = new NoteService(db, info.path, options.logger);
     // a read of a range before what synced calendars mirror fetches it first; eventFetcher is
     // built with the integration services below, before any read can run
     this.events = new EventService(db, (from, calendarIds) =>
@@ -112,28 +106,15 @@ export class Workspace {
       jobs: new Jobs(scopeLogger),
       logger: scopeLogger,
     };
-    // emptying the trash removes the deleted notes' files through the note service
-    this.archive = new ArchiveService(db, this.notes);
+    // emptying the trash removes the deleted notes' files, which takes the scope
+    this.archive = new ArchiveService(db, this.scope);
     // imports create through each area, so search and the change events follow them
     this.transfer = new TransferService({
       ws: this.scope,
-      notes: this.notes,
     });
     // the user's own writes; SyncWriter indexes what sync writes. An archived row stays out of
     // search when it is written; restoring it brings it back. A delete drops every row it removed,
     // in its transaction.
-    this.notes.onChange((change) => {
-      if (change.type === 'deleted') removeFromIndex(this.scope.db, [change.noteId]);
-      else if (change.type === 'created')
-        indexCreatedNote(this.scope.db, change.note, change.content);
-      else if (change.content === undefined) {
-        updateIndexedTitle(this.scope.db, change.note.id, change.note.title);
-      }
-      // a content save that was running when its note went to the trash finishes after it
-      else if (change.note.archivedAt === null) {
-        indexNoteContent(this.scope.db, change.note, change.content);
-      }
-    });
     this.events.onChange((change) => {
       // SyncWriter indexed a fetch's events as it saved them; a note's or task's event link is in
       // neither index
@@ -148,12 +129,6 @@ export class Workspace {
     // changed (re-indexing unchanged text announces nothing), and a deleted item's rows go with
     // it. A trashed item keeps its rows, which lists leave out until it is restored. A synced
     // item mentions nothing (indexMentions), and sync's own writes aren't indexed.
-    this.notes.onChange((change) => {
-      if (change.type === 'deleted') removeMentionItems(this.scope, [change.noteId]);
-      // a change without content (a rename, a move to a project) leaves the links as they were
-      else if (change.content !== undefined)
-        indexMentions(this.scope, change.note.id, change.content);
-    });
     this.events.onChange((change) => {
       // a fetch writes synced events, whose descriptions are Google's; a moved link changes no text
       if (change.type === 'events_fetched' || change.type === 'links_changed') return;
@@ -375,9 +350,9 @@ export class Workspace {
   }
 
   /**
-   * Cancels integration authentication, then waits for sync runs, token refreshes in flight, note
-   * content saves in flight, and the workspace's jobs (search's and mentions' index writes waiting
-   * on note files among them), before closing SQLite. Authentication checks cancellation before touching the
+   * Cancels integration authentication, then waits for sync runs, token refreshes in flight, and
+   * the workspace's jobs (note content saves, and search's and mentions' index writes waiting on
+   * note files, among them), before closing SQLite. Authentication checks cancellation before touching the
    * database again. Other service calls are not tracked or drained. Every caller shares the same
    * close promise.
    */
@@ -389,10 +364,9 @@ export class Workspace {
         // A run stops waiting for a token refresh at once, but the refresh goes on so its tokens
         // are stored (a provider that rotates refresh tokens has replaced the old one by then)
         await this.credentials.whenIdle();
-        // a note's content save in flight: its file is written, its row not yet
-        await this.notes.whenIdle();
-        // Last, as jobs asked for after it are refused: a restore made during the waits above still
-        // has its notes indexed
+        // Last, as jobs asked for after it are refused: a note saved or restored during the waits
+        // above is still written and indexed. It waits for a note's content save in flight, whose
+        // file is written and its row not yet, and for those queued behind it
         await this.scope.jobs.shutdown();
         this.sqliteClient.close();
       })();

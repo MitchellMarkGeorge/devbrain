@@ -4,7 +4,6 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  indexCreatedNote,
   indexCreatedTask,
   indexEvent,
   indexEvents,
@@ -21,7 +20,6 @@ import {
   updateIndexedTitle,
 } from '../../search';
 import { ArchiveService } from '../../archive/service';
-import { NoteService } from '../../notes/service';
 import { createSubtask, createTask, updateTaskStatus } from '../../tasks';
 import type { CreateTaskOptions } from '../../tasks/types';
 import { createProject } from '../../projects';
@@ -43,6 +41,7 @@ import { tasks } from '@main/db/schema/tasks';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
 import { createDb, testScope } from '../utils';
 import { fromDateString, parseDateString, toDateString } from '@common/dates';
+import { createNote, getNote, updateNoteContent } from '../../notes';
 
 const TOMORROW = new Date(Date.now() + 86_400_000);
 const TOMORROW_DAY = toDateString(TOMORROW);
@@ -50,14 +49,12 @@ const TOMORROW_DAY = toDateString(TOMORROW);
 let db: BetterSQLite3Database;
 let workspacePath: string;
 let scope: ReturnType<typeof testScope>;
-let noteService: NoteService;
 let eventService: EventService;
 
 beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-search-service-'));
   scope = testScope(db, path.join(workspacePath, 'notes'));
-  noteService = new NoteService(db, workspacePath);
   eventService = new EventService(db);
 });
 
@@ -406,7 +403,7 @@ describe('search — indexEvent', () => {
 
 describe('search — indexNoteFiles', () => {
   it('indexes the note title even when the file body is empty', async () => {
-    const note = await noteService.createNote({ title: 'Untitled Note Alpha' });
+    const note = await createNote(scope, { title: 'Untitled Note Alpha' });
     await indexNoteFiles(scope, [note.id]);
 
     const results = search(db, { query: 'Alpha', entityType: [] });
@@ -415,8 +412,9 @@ describe('search — indexNoteFiles', () => {
   });
 
   it('reads the backing file and strips markdown formatting from the body', async () => {
-    const note = await noteService.createNote({ title: 'Recipe' });
-    const updated = await noteService.updateNoteContent(
+    const note = await createNote(scope, { title: 'Recipe' });
+    const updated = await updateNoteContent(
+      scope,
       note.id,
       '# Heading\n\nSome **bold** casserole instructions.',
     );
@@ -431,10 +429,10 @@ describe('search — indexNoteFiles', () => {
   });
 
   it('re-indexing replaces the previous entry instead of duplicating it', async () => {
-    const note = await noteService.createNote({ title: 'Draft' });
+    const note = await createNote(scope, { title: 'Draft' });
     await indexNoteFiles(scope, [note.id]);
-    await noteService.updateNoteContent(note.id, 'finalized content');
-    const updated = noteService.getById(note.id);
+    await updateNoteContent(scope, note.id, 'finalized content');
+    const updated = getNote(scope.db, note.id);
     await indexNoteFiles(scope, [updated.id]);
 
     const results = search(db, { query: 'Draft', entityType: [] });
@@ -445,7 +443,7 @@ describe('search — indexNoteFiles', () => {
 
 describe('search — indexNoteContent', () => {
   it('indexes the given markdown with its formatting stripped, without reading the file', async () => {
-    const note = await noteService.createNote({ title: 'Recipe' });
+    const note = await createNote(scope, { title: 'Recipe' });
     // the file is still empty: the body comes from the content passed in
     indexNoteContent(db, note, '# Heading\n\nSome **bold** casserole instructions.');
 
@@ -461,7 +459,7 @@ describe('search — indexNoteContent', () => {
   });
 
   it('replaces the previous entry instead of duplicating it', async () => {
-    const note = await noteService.createNote({ title: 'Draft' });
+    const note = await createNote(scope, { title: 'Draft' });
     indexNoteContent(db, note, 'first');
     indexNoteContent(db, note, 'second');
 
@@ -483,8 +481,8 @@ describe('search — indexCreatedTask and indexCreatedNote', () => {
       }),
     ]);
 
-    const note = await noteService.createNote({ title: 'Retro' });
-    indexCreatedNote(db, note, '# What went **well**');
+    // a create indexes its note with indexCreatedNote
+    const note = await createNote(scope, { title: 'Retro', content: '# What went **well**' });
     expect(search(db, { query: 'well', entityType: ['note'] })).toEqual([
       expect.objectContaining({ entity: expect.objectContaining({ id: note.id }), title: 'Retro' }),
     ]);
@@ -497,7 +495,7 @@ describe('search — indexCreatedTask and indexCreatedNote', () => {
 
 describe('search — updateIndexedTitle', () => {
   it('changes the title and keeps the body', async () => {
-    const note = await noteService.createNote({ title: 'Old' });
+    const note = await createNote(scope, { title: 'Old' });
     indexNoteContent(db, note, 'kept body');
 
     updateIndexedTitle(db, note.id, 'New');
@@ -619,7 +617,7 @@ describe('search — the entities found', () => {
   });
 
   it('gives a note and an event as their lists do', async () => {
-    const note = await noteService.createNote({ title: 'Widget note' });
+    const note = await createNote(scope, { title: 'Widget note' });
     indexNoteContent(db, note, '');
     const event = eventService.createEvent({
       title: 'Widget review',
@@ -766,11 +764,11 @@ describe('search — what a picker leaves out', () => {
       indexEvent(db, row);
       return row;
     });
-    await noteService.createNote({ linkedTaskId: noted.id });
-    await noteService.createNote({ linkedEventId: oneOff.id });
+    await createNote(scope, { linkedTaskId: noted.id });
+    await createNote(scope, { linkedEventId: oneOff.id });
     // the renamed meeting's note names it by its series
-    await noteService.createNote({ linkedEventId: taken.id });
-    const trashed = await noteService.createNote({ linkedTaskId: free.id });
+    await createNote(scope, { linkedEventId: taken.id });
+    const trashed = await createNote(scope, { linkedTaskId: free.id });
     new ArchiveService(db).archiveNote(trashed.id);
 
     expect(find({ exclude: { linkedFrom: ['note'] } })).toEqual(
@@ -784,13 +782,13 @@ describe('search — what a picker leaves out', () => {
 
   it('linksTo drops the notes and tasks with a link to any of the kinds', async () => {
     const oneOff = event('Demo');
-    const plainNote = await noteService.createNote({ title: 'sync plain' });
-    const eventNote = await noteService.createNote({
+    const plainNote = await createNote(scope, { title: 'sync plain' });
+    const eventNote = await createNote(scope, {
       title: 'sync event',
       linkedEventId: oneOff.id,
     });
     const plain = task({ title: 'sync plain task' });
-    const taskNote = await noteService.createNote({ title: 'sync task', linkedTaskId: plain.id });
+    const taskNote = await createNote(scope, { title: 'sync task', linkedTaskId: plain.id });
     for (const note of [plainNote, eventNote, taskNote]) await indexNoteFiles(scope, [note.id]);
     const fromNote = task({ title: 'sync from note', linkedNoteId: plainNote.id });
     const fromEvent = task({ title: 'sync from event', linkedEventId: oneOff.id });
@@ -813,7 +811,7 @@ describe('search — what a picker leaves out', () => {
   it('leaves them out before the limit, so they take none of its rows', async () => {
     const free = task({ title: 'A long title about the weekly sync that ranks below the others' });
     for (let i = 0; i < 3; i++) {
-      await noteService.createNote({ linkedTaskId: task({ title: 'sync' }).id });
+      await createNote(scope, { linkedTaskId: task({ title: 'sync' }).id });
     }
     expect(find({ limit: 1 })).not.toEqual([free.id]);
     expect(find({ limit: 1, exclude: { linkedFrom: ['note'] } })).toEqual([free.id]);
@@ -855,7 +853,7 @@ describe('search — the meetings of a series', () => {
     return row;
   };
   const noteOn = (linkedEventId: EventId, n: number) =>
-    noteService.createNote({ linkedEventId, linkedEventOriginalStart: week(n) });
+    createNote(scope, { linkedEventId, linkedEventOriginalStart: week(n) });
   // sync's word that an event is gone from its provider, kept for what links to it
   const markRemoved = (eventId: EventId) => {
     const integrationId = db
@@ -1011,7 +1009,7 @@ describe('search — counts', () => {
     );
     indexTasks(db, created);
     indexProject(db, createProject(scope, { title: 'Widget', dueDate: TOMORROW_DAY }));
-    const note = await noteService.createNote({ title: 'Widget notes' });
+    const note = await createNote(scope, { title: 'Widget notes' });
     indexNoteContent(db, note, 'about the widget');
     indexTask(db, createTask(scope, { title: 'Other', dueDate: TOMORROW_DAY }));
 
@@ -1091,7 +1089,7 @@ describe('search — search highlighting', () => {
   });
 
   it('highlights the matched term in the title for a note', async () => {
-    const note = await noteService.createNote({ title: 'Casserole recipe notes' });
+    const note = await createNote(scope, { title: 'Casserole recipe notes' });
     await indexNoteFiles(scope, [note.id]);
 
     const results = search(db, { query: 'casserole', entityType: ['note'] });
@@ -1119,8 +1117,9 @@ describe('search — search highlighting', () => {
   });
 
   it('highlights the matched term for a note indexed from its file content', async () => {
-    const note = await noteService.createNote({ title: 'Recipe' });
-    const updated = await noteService.updateNoteContent(
+    const note = await createNote(scope, { title: 'Recipe' });
+    const updated = await updateNoteContent(
+      scope,
       note.id,
       '# Heading\n\nSome **bold** casserole instructions.',
     );

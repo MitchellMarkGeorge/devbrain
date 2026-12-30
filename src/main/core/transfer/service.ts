@@ -1,7 +1,14 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { isId, type ProjectId, type TaskId } from '@common/ids';
-import type { NoteService } from '../notes/service';
+import {
+  createNotes,
+  getNotesByIds,
+  listNotes,
+  readNoteContent,
+  type CreateNoteOptions,
+  type NoteWrite,
+} from '../notes';
 import { listProjects } from '../projects';
 import {
   createTaskTrees,
@@ -11,7 +18,6 @@ import {
   type SubtaskWrite,
 } from '../tasks';
 import { getSetting } from '../settings';
-import type { CreateNoteOptions } from '../notes/types';
 import { toDateString } from '../shared/dates';
 import { ImportFileError, InvalidInputError } from '../shared/errors';
 import { errorClass } from '../shared/logger';
@@ -53,10 +59,9 @@ import type {
 export const NOTE_EXTENSIONS = ['md', 'markdown', 'txt'];
 
 export interface TransferServiceOptions {
-  // the workspace's scope, for its tasks and projects, and for the task settings an import fills
-  // missing values from, read at each import so a changed setting applies to the next one
-  ws: SubtaskWrite;
-  notes: NoteService;
+  // the workspace's scope, for its tasks, notes and projects, and for the task settings an import
+  // fills missing values from, read at each import so a changed setting applies to the next one
+  ws: SubtaskWrite & NoteWrite;
   // the clock defaults and export names follow; tests pass a fixed one
   now?: () => Date;
 }
@@ -64,17 +69,15 @@ export interface TransferServiceOptions {
 /**
  * Imports tasks and notes from files and exports them to files (docs/import-export.md). The main
  * process picks the files with its dialogs and passes their paths; nothing in a file is ever taken
- * as a path. Everything is created through createTaskTrees and NoteService, so the change events,
+ * as a path. Everything is created through createTaskTrees and createNotes, so the change events,
  * search index and recents follow an import as they follow anything created by hand.
  */
 export class TransferService {
-  private readonly ws: SubtaskWrite;
-  private readonly notes: NoteService;
+  private readonly ws: SubtaskWrite & NoteWrite;
   private readonly now: () => Date;
 
   constructor(options: TransferServiceOptions) {
     this.ws = options.ws;
-    this.notes = options.notes;
     this.now = options.now ?? (() => new Date());
   }
 
@@ -146,8 +149,7 @@ export class TransferService {
   /**
    * Imports Markdown files as notes, one note per file. Throws ImportFileError when there are too
    * many files or they are too large together. A file that can't be read or has bad front matter
-   * is reported and the rest imported; the notes are created together, all or none
-   * (NoteService.createNotes).
+   * is reported and the rest imported; the notes are created together, all or none (createNotes).
    */
   async importNotesFromFiles(filePaths: string[]): Promise<NoteImportSummary> {
     const summary: NoteImportSummary = { created: 0, skipped: [], errors: [], warnings: [] };
@@ -179,7 +181,7 @@ export class TransferService {
     }
 
     const noteIds = records.flatMap(({ id }) => (isId('note', id) ? [id] : []));
-    const existing = new Set<string>(this.notes.getByIds(noteIds).map(({ id }) => id));
+    const existing = new Set<string>(getNotesByIds(this.ws.db, noteIds).map(({ id }) => id));
     const projectsByTitle = this.projectsByTitle();
     const batch: CreateNoteOptions[] = [];
     for (const { file, title, project, id, content } of records) {
@@ -205,7 +207,7 @@ export class TransferService {
       batch.push({ title, projectId, content });
     }
 
-    summary.created = (await this.notes.createNotes(batch)).length;
+    summary.created = (await createNotes(this.ws, batch)).length;
     return summary;
   }
 
@@ -221,7 +223,7 @@ export class TransferService {
 
     // active notes, oldest first, so clashing names number in the order the notes were made
     const notes = collectPages((page) =>
-      this.notes.listNotes({}, { sortBy: 'createdAt', direction: 'asc' }, page),
+      listNotes(this.ws.db, {}, { sortBy: 'createdAt', direction: 'asc' }, page),
     );
     const dir = await createUniqueDirectory(
       parentDir,
@@ -233,7 +235,7 @@ export class TransferService {
     for (const note of notes) {
       let content: string;
       try {
-        content = await this.notes.readContent(note.id);
+        content = await readNoteContent(this.ws, note.id);
       } catch (error) {
         errors.push({
           noteId: note.id,

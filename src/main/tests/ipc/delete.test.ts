@@ -8,6 +8,7 @@ import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 import { parseDateString } from '@common/dates';
 import { createSubtask, createTask, getTask } from '@main/core/tasks';
 import { createProject } from '@main/core/projects';
+import { createNote } from '@main/core/notes';
 
 // tasks.delete, projects.delete and notes.delete end to end, through the transport, over a real
 // DevBrain folder. Only an archived (trashed) item can be deleted. Each mutation's `changed` names
@@ -44,7 +45,7 @@ describe('tasks.delete', () => {
   it('deletes a task with its subtasks, returning every id, and unlinks its task note', async () => {
     const task = createTask(workspace().scope, { title: 'Ship', dueDate: DUE });
     const sub = createSubtask(workspace().scope, task.id, { title: 'Part' });
-    const note = await workspace().notes.createNote({ title: 'Notes', linkedTaskId: task.id });
+    const note = await createNote(workspace().scope, { title: 'Notes', linkedTaskId: task.id });
     workspace().archive.archiveTask(task.id);
 
     expect(await mutate('tasks.delete', { id: task.id })).toMatchObject({
@@ -84,7 +85,7 @@ describe('projects.delete', () => {
       dueDate: DUE,
       projectId: project.id,
     });
-    const note = await workspace().notes.createNote({ title: 'Plan', projectId: project.id });
+    const note = await createNote(workspace().scope, { title: 'Plan', projectId: project.id });
     expect(code(await mutate('projects.delete', { id: project.id }))).toBe('not_archived');
     workspace().archive.archiveProject(project.id);
 
@@ -102,7 +103,7 @@ describe('projects.delete', () => {
 
 describe('notes.delete', () => {
   it('deletes a note and its file, unlinking tasks made from it', async () => {
-    const note = await workspace().notes.createNote({ title: 'Spec' });
+    const note = await createNote(workspace().scope, { title: 'Spec' });
     const task = createTask(workspace().scope, {
       title: 'From spec',
       dueDate: DUE,
@@ -121,7 +122,7 @@ describe('notes.delete', () => {
 
   it("names a task note's task, which refetches tasks", async () => {
     const task = createTask(workspace().scope, { title: 'Ship', dueDate: DUE });
-    const note = await workspace().notes.createNote({ title: 'Notes', linkedTaskId: task.id });
+    const note = await createNote(workspace().scope, { title: 'Notes', linkedTaskId: task.id });
     workspace().archive.archiveNote(note.id);
 
     expect(await mutate('notes.delete', { id: note.id })).toMatchObject({

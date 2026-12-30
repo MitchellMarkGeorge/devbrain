@@ -1,17 +1,16 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { generateId, NoteId, ProjectId, EventId, TaskId } from '@common/ids';
-import { NoteChange, NoteService } from '../../notes/service';
 import { ArchiveService } from '../../archive/service';
 import { createProject, updateProjectStatus } from '../../projects';
 import { EventService } from '../../events/service';
 import { createTask } from '../../tasks';
-import { type Note, ProjectStatus, TaskStatus } from '@common/types';
+import { ProjectStatus, TaskStatus } from '@common/types';
 import { AlreadyArchivedError, NotArchivedError, NotFoundError } from '../../shared/errors';
 import { fileExists } from '../../local/utils';
 import { hashNoteContent, MalformedNoteFileError, readNoteFile } from '../../local/notes';
@@ -21,6 +20,17 @@ import { projects as projectsTable } from '@main/db/schema/projects';
 import { createDb, testScope } from '../utils';
 import { InvalidCursorError } from '../../shared/pagination';
 import { toDateString } from '@common/dates';
+import {
+  createNote,
+  filePathOfNote,
+  getNote,
+  getNotesByIds,
+  listNotes,
+  readNoteContent,
+  type NoteChange,
+  updateNote,
+  updateNoteContent,
+} from '../../notes';
 
 const TOMORROW = new Date(Date.now() + 86_400_000);
 const TOMORROW_DAY = toDateString(TOMORROW);
@@ -36,16 +46,15 @@ function notesFilePath(workspacePath: string, id: string): string {
 
 let db: BetterSQLite3Database;
 let workspacePath: string;
-let notesService: NoteService;
+let scope: ReturnType<typeof testScope>;
 let archive: ArchiveService;
 
 beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-notes-service-'));
-  notesService = new NoteService(db, workspacePath);
+  scope = testScope(db, path.join(workspacePath, 'notes'));
   archive = new ArchiveService(db);
 
-  const scope = testScope(db);
   const eventService = new EventService(db);
 
   FAKE_PROJECT_ID = createProject(scope, {
@@ -68,9 +77,9 @@ afterEach(async () => {
   await fs.rm(workspacePath, { recursive: true, force: true });
 });
 
-describe('NoteService — createNote', () => {
+describe('notes — createNote', () => {
   it('creates a note row and a backing file with matching id and title', async () => {
-    const note = await notesService.createNote({ title: 'My note' });
+    const note = await createNote(scope, { title: 'My note' });
 
     expect(note.id).toBeTruthy();
     expect(note.title).toBe('My note');
@@ -84,34 +93,34 @@ describe('NoteService — createNote', () => {
   });
 
   it('defaults title to an empty string when not provided', async () => {
-    const note = await notesService.createNote({});
+    const note = await createNote(scope, {});
     expect(note.title).toBe('');
   });
 
   it('creates the backing file with empty content', async () => {
-    const note = await notesService.createNote({ title: 'Empty' });
+    const note = await createNote(scope, { title: 'Empty' });
     const fileData = await readNoteFile(notesFilePath(workspacePath, note.id));
     expect(fileData.content).toBe('');
   });
 
   it('stores the provided projectId', async () => {
-    const note = await notesService.createNote({ projectId: FAKE_PROJECT_ID });
+    const note = await createNote(scope, { projectId: FAKE_PROJECT_ID });
     expect(note.projectId).toBe(FAKE_PROJECT_ID);
   });
 
   it('defaults projectId to null when not provided', async () => {
-    const note = await notesService.createNote({});
+    const note = await createNote(scope, {});
     expect(note.projectId).toBeNull();
   });
 
   it('stores a provided linkedEventId', async () => {
-    const note = await notesService.createNote({ linkedEventId: FAKE_EVENT_ID });
+    const note = await createNote(scope, { linkedEventId: FAKE_EVENT_ID });
     expect(note.linkedEventId).toBe(FAKE_EVENT_ID);
     expect(note.linkedTaskId).toBeNull();
   });
 
   it('stores a provided linkedTaskId', async () => {
-    const note = await notesService.createNote({ linkedTaskId: FAKE_TASK_ID });
+    const note = await createNote(scope, { linkedTaskId: FAKE_TASK_ID });
     expect(note.linkedTaskId).toBe(FAKE_TASK_ID);
     expect(note.linkedEventId).toBeNull();
   });
@@ -121,7 +130,7 @@ describe('NoteService — createNote', () => {
     const taskId = generateId('task');
 
     await expect(
-      notesService.createNote({ linkedEventId: eventId, linkedTaskId: taskId }),
+      createNote(scope, { linkedEventId: eventId, linkedTaskId: taskId }),
     ).rejects.toMatchObject({
       code: 'invalid_input',
       message: expect.stringMatching(/cannot be linked to both/i),
@@ -134,15 +143,16 @@ describe('NoteService — createNote', () => {
 
   it("unlinks the task's note in the trash when a new task note is made, which restores plain", async () => {
     const changes: string[] = [];
-    notesService.onChange((change) =>
-      changes.push(change.type === 'deleted' ? change.type : `${change.type} ${change.note.id}`),
-    );
-    const old = await notesService.createNote({ linkedTaskId: FAKE_TASK_ID });
+    scope.changes.add((change) => {
+      if (change.area !== 'note') return;
+      changes.push(change.type === 'deleted' ? change.type : `${change.type} ${change.note.id}`);
+    });
+    const old = await createNote(scope, { linkedTaskId: FAKE_TASK_ID });
     archive.archiveNote(old.id);
 
-    const replacement = await notesService.createNote({ linkedTaskId: FAKE_TASK_ID });
+    const replacement = await createNote(scope, { linkedTaskId: FAKE_TASK_ID });
     expect(replacement.linkedTaskId).toBe(FAKE_TASK_ID);
-    expect(notesService.getById(old.id, { includeArchived: true }).linkedTaskId).toBeNull();
+    expect(getNote(scope.db, old.id, { includeArchived: true }).linkedTaskId).toBeNull();
     // the trashed note's unlinking is announced, before the new note
     expect(changes.slice(-2)).toEqual([`updated ${old.id}`, `created ${replacement.id}`]);
 
@@ -151,22 +161,22 @@ describe('NoteService — createNote', () => {
   });
 
   it("unlinks the task's note in the trash when another note is linked to the task", async () => {
-    const old = await notesService.createNote({ linkedTaskId: FAKE_TASK_ID });
+    const old = await createNote(scope, { linkedTaskId: FAKE_TASK_ID });
     archive.archiveNote(old.id);
-    const other = await notesService.createNote({ title: 'Plain' });
-    expect(notesService.updateNote(other.id, { linkedTaskId: FAKE_TASK_ID }).linkedTaskId).toBe(
+    const other = await createNote(scope, { title: 'Plain' });
+    expect(updateNote(scope, other.id, { linkedTaskId: FAKE_TASK_ID }).linkedTaskId).toBe(
       FAKE_TASK_ID,
     );
-    expect(notesService.getById(old.id, { includeArchived: true }).linkedTaskId).toBeNull();
+    expect(getNote(scope.db, old.id, { includeArchived: true }).linkedTaskId).toBeNull();
   });
 
   it('cleans up the file it wrote if the DB insert fails', async () => {
     // linkedTaskId is unique, so a second note pointed at the same task
     // will fail at the DB layer after its file has already been written
     const taskId = FAKE_TASK_ID;
-    await notesService.createNote({ linkedTaskId: taskId });
+    await createNote(scope, { linkedTaskId: taskId });
 
-    await expect(notesService.createNote({ linkedTaskId: taskId })).rejects.toThrow();
+    await expect(createNote(scope, { linkedTaskId: taskId })).rejects.toThrow();
 
     const notesDir = path.join(workspacePath, 'notes');
     const entries = await fs.readdir(notesDir);
@@ -174,56 +184,56 @@ describe('NoteService — createNote', () => {
   });
 });
 
-describe('NoteService — getById', () => {
+describe('notes — getById', () => {
   it('returns the note for a valid id', async () => {
-    const created = await notesService.createNote({ title: 'Find me' });
-    const found = notesService.getById(created.id);
+    const created = await createNote(scope, { title: 'Find me' });
+    const found = getNote(scope.db, created.id);
     expect(found.id).toBe(created.id);
     expect(found.title).toBe('Find me');
   });
 
   it('throws NotFoundError for an unknown id', async () => {
-    expect(() => notesService.getById(generateId('note'))).toThrow(NotFoundError);
+    expect(() => getNote(scope.db, generateId('note'))).toThrow(NotFoundError);
   });
 
   it('throws NotFoundError for an archived note', async () => {
-    const note = await notesService.createNote({ title: 'Will be archived' });
+    const note = await createNote(scope, { title: 'Will be archived' });
     archive.archiveNote(note.id);
-    expect(() => notesService.getById(note.id)).toThrow(NotFoundError);
+    expect(() => getNote(scope.db, note.id)).toThrow(NotFoundError);
   });
 
   it('returns the note with its list details: its project, whatever its status', async () => {
-    updateProjectStatus(testScope(db), FAKE_PROJECT_ID, ProjectStatus.COMPLETED);
-    const note = await notesService.createNote({ title: 'Plan', projectId: FAKE_PROJECT_ID });
+    updateProjectStatus(scope, FAKE_PROJECT_ID, ProjectStatus.COMPLETED);
+    const note = await createNote(scope, { title: 'Plan', projectId: FAKE_PROJECT_ID });
 
-    expect(notesService.getById(note.id)).toMatchObject({
+    expect(getNote(scope.db, note.id)).toMatchObject({
       id: note.id,
       project: { id: FAKE_PROJECT_ID, title: 'Fake Project' },
       link: null,
     });
     archive.archiveNote(note.id);
-    expect(() => notesService.getById(note.id)).toThrow(NotFoundError);
+    expect(() => getNote(scope.db, note.id)).toThrow(NotFoundError);
   });
 });
 
-describe('NoteService — filePathOf', () => {
+describe('notes — filePathOf', () => {
   it("returns the path of an active note's file, and refuses an archived or unknown note", async () => {
-    const note = await notesService.createNote({ title: 'Plan' });
-    expect(notesService.filePathOf(note.id)).toBe(notesFilePath(workspacePath, note.id));
-    expect(fsSync.existsSync(notesService.filePathOf(note.id))).toBe(true);
+    const note = await createNote(scope, { title: 'Plan' });
+    expect(filePathOfNote(scope, note.id)).toBe(notesFilePath(workspacePath, note.id));
+    expect(fsSync.existsSync(filePathOfNote(scope, note.id))).toBe(true);
 
     archive.archiveNote(note.id);
-    expect(() => notesService.filePathOf(note.id)).toThrow(NotFoundError);
-    expect(() => notesService.filePathOf(generateId('note'))).toThrow(NotFoundError);
+    expect(() => filePathOfNote(scope, note.id)).toThrow(NotFoundError);
+    expect(() => filePathOfNote(scope, generateId('note'))).toThrow(NotFoundError);
   });
 });
 
-describe('NoteService — getByIds', () => {
+describe('notes — getByIds', () => {
   it('returns all notes matching the provided ids', async () => {
-    const a = await notesService.createNote({ title: 'A' });
-    const b = await notesService.createNote({ title: 'B' });
-    await notesService.createNote({ title: 'C' }); // not requested
-    const result = notesService.getByIds([a.id, b.id]);
+    const a = await createNote(scope, { title: 'A' });
+    const b = await createNote(scope, { title: 'B' });
+    await createNote(scope, { title: 'C' }); // not requested
+    const result = getNotesByIds(scope.db, [a.id, b.id]);
     expect(result).toHaveLength(2);
     const ids = result.map((n) => n.id);
     expect(ids).toContain(a.id);
@@ -231,26 +241,26 @@ describe('NoteService — getByIds', () => {
   });
 
   it('returns an empty array when none of the ids match', async () => {
-    const result = notesService.getByIds([generateId('note'), generateId('note')]);
+    const result = getNotesByIds(scope.db, [generateId('note'), generateId('note')]);
     expect(result).toHaveLength(0);
   });
 
   it('excludes archived notes even when their id is requested', async () => {
-    const note = await notesService.createNote({ title: 'Archived' });
+    const note = await createNote(scope, { title: 'Archived' });
     archive.archiveNote(note.id);
-    const result = notesService.getByIds([note.id]);
+    const result = getNotesByIds(scope.db, [note.id]);
     expect(result).toHaveLength(0);
   });
 });
 
-describe('NoteService — listNotes', () => {
+describe('notes — listNotes', () => {
   it('returns all non-archived notes by default', async () => {
-    const a = await notesService.createNote({ title: 'A' });
-    const b = await notesService.createNote({ title: 'B' });
-    const archived = await notesService.createNote({ title: 'Archived' });
+    const a = await createNote(scope, { title: 'A' });
+    const b = await createNote(scope, { title: 'B' });
+    const archived = await createNote(scope, { title: 'Archived' });
     archive.archiveNote(archived.id);
 
-    const result = notesService.listNotes().items;
+    const result = listNotes(scope.db).items;
     const ids = result.map((n) => n.id);
     expect(ids).toContain(a.id);
     expect(ids).toContain(b.id);
@@ -258,67 +268,64 @@ describe('NoteService — listNotes', () => {
   });
 
   it('filter.projectId returns only notes in that project', async () => {
-    const inProject = await notesService.createNote({
+    const inProject = await createNote(scope, {
       title: 'In project',
       projectId: FAKE_PROJECT_ID,
     });
-    await notesService.createNote({ title: 'No project' });
-    const result = notesService.listNotes({ projectId: FAKE_PROJECT_ID }).items;
+    await createNote(scope, { title: 'No project' });
+    const result = listNotes(scope.db, { projectId: FAKE_PROJECT_ID }).items;
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe(inProject.id);
   });
 
   it('filter.projectId: null returns only notes without a project', async () => {
-    await notesService.createNote({ title: 'In project', projectId: FAKE_PROJECT_ID });
-    const noProject = await notesService.createNote({ title: 'No project' });
-    const result = notesService.listNotes({ projectId: null }).items;
+    await createNote(scope, { title: 'In project', projectId: FAKE_PROJECT_ID });
+    const noProject = await createNote(scope, { title: 'No project' });
+    const result = listNotes(scope.db, { projectId: null }).items;
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe(noProject.id);
   });
 
   it('filter.linkedEventId returns only notes linked to that event', async () => {
-    const linked = await notesService.createNote({
+    const linked = await createNote(scope, {
       title: 'Linked',
       linkedEventId: FAKE_EVENT_ID,
     });
-    await notesService.createNote({ title: 'Unlinked' });
-    const result = notesService.listNotes({ linkedEventId: FAKE_EVENT_ID }).items;
+    await createNote(scope, { title: 'Unlinked' });
+    const result = listNotes(scope.db, { linkedEventId: FAKE_EVENT_ID }).items;
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe(linked.id);
   });
 
   it('filter.linkedEventId: null returns only notes without a linked event', async () => {
-    await notesService.createNote({ title: 'Linked', linkedEventId: FAKE_EVENT_ID });
-    const unlinked = await notesService.createNote({ title: 'Unlinked' });
-    const result = notesService.listNotes({ linkedEventId: null }).items;
+    await createNote(scope, { title: 'Linked', linkedEventId: FAKE_EVENT_ID });
+    const unlinked = await createNote(scope, { title: 'Unlinked' });
+    const result = listNotes(scope.db, { linkedEventId: null }).items;
     expect(result.map((n) => n.id)).toContain(unlinked.id);
   });
 
   it('filter.linkedTaskId returns only notes linked to that task', async () => {
-    const linked = await notesService.createNote({ title: 'Linked', linkedTaskId: FAKE_TASK_ID });
-    await notesService.createNote({ title: 'Unlinked' });
-    const result = notesService.listNotes({ linkedTaskId: FAKE_TASK_ID }).items;
+    const linked = await createNote(scope, { title: 'Linked', linkedTaskId: FAKE_TASK_ID });
+    await createNote(scope, { title: 'Unlinked' });
+    const result = listNotes(scope.db, { linkedTaskId: FAKE_TASK_ID }).items;
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe(linked.id);
   });
 
   it('filter.linkedTo returns only the notes linked to an event, or to a task', async () => {
-    const event = await notesService.createNote({ title: 'Event', linkedEventId: FAKE_EVENT_ID });
-    const task = await notesService.createNote({ title: 'Task', linkedTaskId: FAKE_TASK_ID });
-    await notesService.createNote({ title: 'Unlinked' });
-    expect(notesService.listNotes({ linkedTo: 'event' }).items.map((n) => n.id)).toEqual([
-      event.id,
-    ]);
-    expect(notesService.listNotes({ linkedTo: 'task' }).items.map((n) => n.id)).toEqual([task.id]);
+    const event = await createNote(scope, { title: 'Event', linkedEventId: FAKE_EVENT_ID });
+    const task = await createNote(scope, { title: 'Task', linkedTaskId: FAKE_TASK_ID });
+    await createNote(scope, { title: 'Unlinked' });
+    expect(listNotes(scope.db, { linkedTo: 'event' }).items.map((n) => n.id)).toEqual([event.id]);
+    expect(listNotes(scope.db, { linkedTo: 'task' }).items.map((n) => n.id)).toEqual([task.id]);
   });
 
   it('filter.linkedTo takes "none" and a list: the notes that are any of them', async () => {
-    const event = await notesService.createNote({ title: 'Event', linkedEventId: FAKE_EVENT_ID });
-    const task = await notesService.createNote({ title: 'Task', linkedTaskId: FAKE_TASK_ID });
-    const unlinked = await notesService.createNote({ title: 'Unlinked' });
+    const event = await createNote(scope, { title: 'Event', linkedEventId: FAKE_EVENT_ID });
+    const task = await createNote(scope, { title: 'Task', linkedTaskId: FAKE_TASK_ID });
+    const unlinked = await createNote(scope, { title: 'Unlinked' });
     const idsFor = (linkedTo: ('event' | 'task' | 'none')[] | 'none') =>
-      notesService
-        .listNotes({ linkedTo })
+      listNotes(scope.db, { linkedTo })
         .items.map((n) => n.id)
         .sort();
     expect(idsFor('none')).toEqual([unlinked.id]);
@@ -329,8 +336,8 @@ describe('NoteService — listNotes', () => {
   });
 
   it('filter.editedFrom and editedBefore bound when the note was last edited', async () => {
-    const old = await notesService.createNote({ title: 'Old' });
-    const recent = await notesService.createNote({ title: 'Recent' });
+    const old = await createNote(scope, { title: 'Old' });
+    const recent = await createNote(scope, { title: 'Recent' });
     const cut = new Date(2026, 0, 10);
     db.update(notesTable)
       .set({ updatedAt: new Date(2026, 0, 9, 23, 59) })
@@ -338,24 +345,22 @@ describe('NoteService — listNotes', () => {
       .run();
     // the bound itself is from, not before
     db.update(notesTable).set({ updatedAt: cut }).where(eq(notesTable.id, recent.id)).run();
-    const ids = (filter: Parameters<NoteService['listNotes']>[0]) =>
-      notesService.listNotes(filter).items.map((n) => n.id);
+    const ids = (filter: Parameters<typeof listNotes>[1]) =>
+      listNotes(scope.db, filter).items.map((n) => n.id);
     expect(ids({ editedFrom: cut })).toEqual([recent.id]);
     expect(ids({ editedBefore: cut })).toEqual([old.id]);
     expect(ids({ editedFrom: new Date(2026, 0, 9), editedBefore: cut })).toEqual([old.id]);
   });
 
   it('filter.hasTasks is the notes tasks were made from, one in the trash not counting', async () => {
-    const scope = testScope(db);
-    const made = await notesService.createNote({ title: 'Made into a task' });
-    const trashed = await notesService.createNote({ title: 'Its task is in the trash' });
-    const plain = await notesService.createNote({ title: 'Plain' });
+    const made = await createNote(scope, { title: 'Made into a task' });
+    const trashed = await createNote(scope, { title: 'Its task is in the trash' });
+    const plain = await createNote(scope, { title: 'Plain' });
     createTask(scope, { title: 'From the note', linkedNoteId: made.id });
     const gone = createTask(scope, { title: 'Trashed', linkedNoteId: trashed.id });
     archive.archiveTask(gone.id);
     const ids = (hasTasks: boolean) =>
-      notesService
-        .listNotes({ hasTasks })
+      listNotes(scope.db, { hasTasks })
         .items.map((n) => n.id)
         .sort();
     expect(ids(true)).toEqual([made.id]);
@@ -363,11 +368,10 @@ describe('NoteService — listNotes', () => {
   });
 
   it('filter.projectId takes a list, null among them being the notes in no project', async () => {
-    const inProject = await notesService.createNote({ title: 'In', projectId: FAKE_PROJECT_ID });
-    const noProject = await notesService.createNote({ title: 'None' });
+    const inProject = await createNote(scope, { title: 'In', projectId: FAKE_PROJECT_ID });
+    const noProject = await createNote(scope, { title: 'None' });
     const idsFor = (projectId: (ProjectId | null)[]) =>
-      notesService
-        .listNotes({ projectId })
+      listNotes(scope.db, { projectId })
         .items.map((n) => n.id)
         .sort();
     expect(idsFor([FAKE_PROJECT_ID])).toEqual([inProject.id]);
@@ -376,31 +380,31 @@ describe('NoteService — listNotes', () => {
   });
 
   it('filter.linkedTaskId: null returns only notes without a linked task', async () => {
-    await notesService.createNote({ title: 'Linked', linkedTaskId: FAKE_TASK_ID });
-    const unlinked = await notesService.createNote({ title: 'Unlinked' });
-    const result = notesService.listNotes({ linkedTaskId: null }).items;
+    await createNote(scope, { title: 'Linked', linkedTaskId: FAKE_TASK_ID });
+    const unlinked = await createNote(scope, { title: 'Unlinked' });
+    const result = listNotes(scope.db, { linkedTaskId: null }).items;
     expect(result.map((n) => n.id)).toContain(unlinked.id);
   });
 
   it('defaults to sorting by updatedAt descending', async () => {
-    const a = await notesService.createNote({ title: 'A' });
-    const b = await notesService.createNote({ title: 'B' });
+    const a = await createNote(scope, { title: 'A' });
+    const b = await createNote(scope, { title: 'B' });
     // inserts take updatedAt from SQLite's unixepoch() (whole seconds) and updates from new Date()
     // (ms), so an update landing on the same second's .000 ties with B; move the clock ahead to break it
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 1000 });
     try {
-      notesService.updateNote(a.id, { title: 'A updated' });
+      updateNote(scope, a.id, { title: 'A updated' });
     } finally {
       vi.useRealTimers();
     }
-    const result = notesService.listNotes().items;
+    const result = listNotes(scope.db).items;
     const ids = result.map((n) => n.id);
     expect(ids.indexOf(a.id)).toBeLessThan(ids.indexOf(b.id));
   });
 
   it('sort=created orders by createdAt descending', async () => {
-    const first = await notesService.createNote({ title: 'First' });
-    const second = await notesService.createNote({ title: 'Second' });
+    const first = await createNote(scope, { title: 'First' });
+    const second = await createNote(scope, { title: 'Second' });
 
     // the DB's createdAt default only has whole-second resolution, so two
     // notes created back-to-back in a test can tie — pin explicit, distinct
@@ -414,42 +418,43 @@ describe('NoteService — listNotes', () => {
       .where(eq(notesTable.id, second.id))
       .run();
 
-    const result = notesService.listNotes({}, { sortBy: 'createdAt' }).items;
+    const result = listNotes(scope.db, {}, { sortBy: 'createdAt' }).items;
     expect(result[0].id).toBe(second.id);
     expect(result[result.length - 1].id).toBe(first.id);
   });
 
   it('sort=title orders alphabetically ascending when direction=asc', async () => {
-    await notesService.createNote({ title: 'Banana' });
-    await notesService.createNote({ title: 'Apple' });
-    await notesService.createNote({ title: 'Cherry' });
-    const result = notesService.listNotes({}, { sortBy: 'title', direction: 'asc' }).items;
+    await createNote(scope, { title: 'Banana' });
+    await createNote(scope, { title: 'Apple' });
+    await createNote(scope, { title: 'Cherry' });
+    const result = listNotes(scope.db, {}, { sortBy: 'title', direction: 'asc' }).items;
     expect(result.map((n) => n.title)).toEqual(['Apple', 'Banana', 'Cherry']);
   });
 
   it('direction defaults to desc for sort=title', async () => {
-    await notesService.createNote({ title: 'Banana' });
-    await notesService.createNote({ title: 'Apple' });
-    const result = notesService.listNotes({}, { sortBy: 'title' }).items;
+    await createNote(scope, { title: 'Banana' });
+    await createNote(scope, { title: 'Apple' });
+    const result = listNotes(scope.db, {}, { sortBy: 'title' }).items;
     expect(result[0].title).toBe('Banana');
   });
 
   it('excludes archived notes regardless of filter', async () => {
-    const note = await notesService.createNote({
+    const note = await createNote(scope, {
       title: 'Will archive',
       projectId: FAKE_PROJECT_ID,
     });
     archive.archiveNote(note.id);
-    const result = notesService.listNotes({ projectId: FAKE_PROJECT_ID }).items;
+    const result = listNotes(scope.db, { projectId: FAKE_PROJECT_ID }).items;
     expect(result.map((n) => n.id)).not.toContain(note.id);
   });
 
   it('combines filter and sort correctly', async () => {
-    const b = await notesService.createNote({ title: 'B', projectId: FAKE_PROJECT_ID });
-    const a = await notesService.createNote({ title: 'A', projectId: FAKE_PROJECT_ID });
-    await notesService.createNote({ title: 'Other project', projectId: FAKE_OTHER_PROJECT_ID });
+    const b = await createNote(scope, { title: 'B', projectId: FAKE_PROJECT_ID });
+    const a = await createNote(scope, { title: 'A', projectId: FAKE_PROJECT_ID });
+    await createNote(scope, { title: 'Other project', projectId: FAKE_OTHER_PROJECT_ID });
 
-    const result = notesService.listNotes(
+    const result = listNotes(
+      scope.db,
       { projectId: FAKE_PROJECT_ID },
       { sortBy: 'title', direction: 'asc' },
     ).items;
@@ -459,15 +464,15 @@ describe('NoteService — listNotes', () => {
   });
 });
 
-describe('NoteService — list row details', () => {
+describe('notes — list row details', () => {
   it('gives a note its project and its linked task', async () => {
-    const note = await notesService.createNote({
+    const note = await createNote(scope, {
       title: 'Linked',
       projectId: FAKE_PROJECT_ID,
       linkedTaskId: FAKE_TASK_ID,
     });
 
-    const [item] = notesService.listNotes().items.filter((n) => n.id === note.id);
+    const [item] = listNotes(scope.db).items.filter((n) => n.id === note.id);
 
     expect(item.project).toEqual({ id: FAKE_PROJECT_ID, title: 'Fake Project', color: null });
     expect(item.link).toEqual({
@@ -485,9 +490,9 @@ describe('NoteService — list row details', () => {
       endAt: TOMORROW,
       color: '#22c55e',
     });
-    const note = await notesService.createNote({ title: 'Minutes', linkedEventId: event.id });
+    const note = await createNote(scope, { title: 'Minutes', linkedEventId: event.id });
 
-    const [item] = notesService.listNotes().items.filter((n) => n.id === note.id);
+    const [item] = listNotes(scope.db).items.filter((n) => n.id === note.id);
 
     expect(item.link).toEqual({
       type: 'event',
@@ -503,7 +508,7 @@ describe('NoteService — list row details', () => {
   });
 
   it('leaves out a linked task or project that is archived', async () => {
-    const note = await notesService.createNote({
+    const note = await createNote(scope, {
       title: 'Linked',
       projectId: FAKE_OTHER_PROJECT_ID,
       linkedTaskId: FAKE_TASK_ID,
@@ -518,20 +523,20 @@ describe('NoteService — list row details', () => {
       .where(eq(projectsTable.id, FAKE_OTHER_PROJECT_ID))
       .run();
 
-    const [item] = notesService.listNotes().items.filter((n) => n.id === note.id);
+    const [item] = listNotes(scope.db).items.filter((n) => n.id === note.id);
 
     expect(item.link).toBeNull();
     expect(item.project).toBeNull();
   });
 });
 
-describe('NoteService — updateNote', () => {
+describe('notes — updateNote', () => {
   // the file says what the note is called to whatever else reads it
   it("rewrites the title in the file's front matter, leaving the body as it is", async () => {
-    const note = await notesService.createNote({ title: 'Old', content: 'body\n\n- [ ] item' });
+    const note = await createNote(scope, { title: 'Old', content: 'body\n\n- [ ] item' });
 
-    notesService.updateNote(note.id, { title: 'New' });
-    await notesService.whenIdle();
+    updateNote(scope, note.id, { title: 'New' });
+    await scope.jobs.shutdown();
 
     expect(await readNoteFile(notesFilePath(workspacePath, note.id))).toEqual({
       id: note.id,
@@ -541,14 +546,14 @@ describe('NoteService — updateNote', () => {
   });
 
   it('keeps the last title in the file through renames and a content save in flight', async () => {
-    const note = await notesService.createNote({ title: 'Old', content: 'body' });
+    const note = await createNote(scope, { title: 'Old', content: 'body' });
 
     // the save read the old title before its file write
-    const save = notesService.updateNoteContent(note.id, 'body 2');
-    notesService.updateNote(note.id, { title: 'Newer' });
-    notesService.updateNote(note.id, { title: 'Newest' });
+    const save = updateNoteContent(scope, note.id, 'body 2');
+    updateNote(scope, note.id, { title: 'Newer' });
+    updateNote(scope, note.id, { title: 'Newest' });
     await save;
-    await notesService.whenIdle();
+    await scope.jobs.shutdown();
 
     expect(await readNoteFile(notesFilePath(workspacePath, note.id))).toMatchObject({
       title: 'Newest',
@@ -557,57 +562,57 @@ describe('NoteService — updateNote', () => {
   });
 
   it('updates the title', async () => {
-    const note = await notesService.createNote({ title: 'Old title' });
-    const updated = notesService.updateNote(note.id, { title: 'New title' });
+    const note = await createNote(scope, { title: 'Old title' });
+    const updated = updateNote(scope, note.id, { title: 'New title' });
     expect(updated.title).toBe('New title');
   });
 
   it('updates the projectId', async () => {
-    const note = await notesService.createNote({ title: 'Note' });
-    const updated = notesService.updateNote(note.id, { projectId: FAKE_PROJECT_ID });
+    const note = await createNote(scope, { title: 'Note' });
+    const updated = updateNote(scope, note.id, { projectId: FAKE_PROJECT_ID });
     expect(updated.projectId).toBe(FAKE_PROJECT_ID);
   });
 
   it('clears the projectId when explicitly set to null', async () => {
-    const note = await notesService.createNote({ title: 'Note', projectId: FAKE_PROJECT_ID });
-    const updated = notesService.updateNote(note.id, { projectId: null });
+    const note = await createNote(scope, { title: 'Note', projectId: FAKE_PROJECT_ID });
+    const updated = updateNote(scope, note.id, { projectId: null });
     expect(updated.projectId).toBeNull();
   });
 
   it('persists fields that were not passed', async () => {
-    const note = await notesService.createNote({ title: 'Original', projectId: FAKE_PROJECT_ID });
-    const updated = notesService.updateNote(note.id, { title: 'Changed' });
+    const note = await createNote(scope, { title: 'Original', projectId: FAKE_PROJECT_ID });
+    const updated = updateNote(scope, note.id, { title: 'Changed' });
     expect(updated.projectId).toBe(FAKE_PROJECT_ID);
   });
 
   it('sets linkedEventId', async () => {
-    const note = await notesService.createNote({ title: 'Note' });
-    const updated = notesService.updateNote(note.id, { linkedEventId: FAKE_EVENT_ID });
+    const note = await createNote(scope, { title: 'Note' });
+    const updated = updateNote(scope, note.id, { linkedEventId: FAKE_EVENT_ID });
     expect(updated.linkedEventId).toBe(FAKE_EVENT_ID);
   });
 
   it('sets linkedTaskId', async () => {
-    const note = await notesService.createNote({ title: 'Note' });
-    const updated = notesService.updateNote(note.id, { linkedTaskId: FAKE_TASK_ID });
+    const note = await createNote(scope, { title: 'Note' });
+    const updated = updateNote(scope, note.id, { linkedTaskId: FAKE_TASK_ID });
     expect(updated.linkedTaskId).toBe(FAKE_TASK_ID);
   });
 
   it('does not clear an existing link when updating an unrelated field', async () => {
-    const note = await notesService.createNote({ title: 'Note', linkedEventId: FAKE_EVENT_ID });
-    const updated = notesService.updateNote(note.id, { title: 'Renamed' });
+    const note = await createNote(scope, { title: 'Note', linkedEventId: FAKE_EVENT_ID });
+    const updated = updateNote(scope, note.id, { title: 'Renamed' });
     expect(updated.linkedEventId).toBe(FAKE_EVENT_ID);
   });
 
   it('clears an existing link when explicitly set to null', async () => {
-    const note = await notesService.createNote({ title: 'Note', linkedEventId: FAKE_EVENT_ID });
-    const updated = notesService.updateNote(note.id, { linkedEventId: null });
+    const note = await createNote(scope, { title: 'Note', linkedEventId: FAKE_EVENT_ID });
+    const updated = updateNote(scope, note.id, { linkedEventId: null });
     expect(updated.linkedEventId).toBeNull();
   });
 
   it('throws if both linkedEventId and linkedTaskId are provided', async () => {
-    const note = await notesService.createNote({ title: 'Note' });
+    const note = await createNote(scope, { title: 'Note' });
     expect(() =>
-      notesService.updateNote(note.id, {
+      updateNote(scope, note.id, {
         linkedEventId: FAKE_EVENT_ID,
         linkedTaskId: FAKE_TASK_ID,
       }),
@@ -620,33 +625,31 @@ describe('NoteService — updateNote', () => {
   });
 
   it('throws NotFoundError for an unknown id', async () => {
-    expect(() => notesService.updateNote(generateId('note'), { title: 'Ghost' })).toThrow(
-      NotFoundError,
-    );
+    expect(() => updateNote(scope, generateId('note'), { title: 'Ghost' })).toThrow(NotFoundError);
   });
 });
 
-describe('NoteService — a note whose file is gone', () => {
+describe('notes — a note whose file is gone', () => {
   it('reads as a malformed note file, not a raw file system error', async () => {
-    const note = await notesService.createNote({ title: 'Note', content: 'body' });
+    const note = await createNote(scope, { title: 'Note', content: 'body' });
     await fs.rm(notesFilePath(workspacePath, note.id));
 
-    await expect(notesService.readContent(note.id)).rejects.toThrow(MalformedNoteFileError);
+    await expect(readNoteContent(scope, note.id)).rejects.toThrow(MalformedNoteFileError);
   });
 });
 
-describe('NoteService — updateNoteContent', () => {
+describe('notes — updateNoteContent', () => {
   it('writes the new content to the backing file', async () => {
-    const note = await notesService.createNote({ title: 'Note' });
-    await notesService.updateNoteContent(note.id, 'Hello world');
+    const note = await createNote(scope, { title: 'Note' });
+    await updateNoteContent(scope, note.id, 'Hello world');
 
     const fileData = await readNoteFile(notesFilePath(workspacePath, note.id));
     expect(fileData.content).toBe('Hello world');
   });
 
   it('preserves the title in the backing file', async () => {
-    const note = await notesService.createNote({ title: 'Keep me' });
-    await notesService.updateNoteContent(note.id, 'New content');
+    const note = await createNote(scope, { title: 'Keep me' });
+    await updateNoteContent(scope, note.id, 'New content');
 
     const fileData = await readNoteFile(notesFilePath(workspacePath, note.id));
     expect(fileData.title).toBe('Keep me');
@@ -659,75 +662,68 @@ describe('NoteService — updateNoteContent', () => {
         .from(notesTable)
         .where(eq(notesTable.id, id))
         .get()!.hash;
-    const note = await notesService.createNote({ title: 'Minutes', content: 'first' });
+    const note = await createNote(scope, { title: 'Minutes', content: 'first' });
     expect(hashOf(note.id)).toBe(hashNoteContent('first'));
 
-    notesService.updateNote(note.id, { title: 'Agenda' });
+    updateNote(scope, note.id, { title: 'Agenda' });
     archive.archiveNote(note.id);
     archive.restoreNote(note.id);
     expect(hashOf(note.id)).toBe(hashNoteContent('first'));
 
-    await notesService.updateNoteContent(note.id, 'second');
+    await updateNoteContent(scope, note.id, 'second');
     expect(hashOf(note.id)).toBe(hashNoteContent('second'));
     expect(hashNoteContent('second')).not.toBe(hashNoteContent('first'));
   });
 
   it('derives a plain-text preview from markdown content', async () => {
-    const note = await notesService.createNote({ title: 'Note' });
-    const updated = await notesService.updateNoteContent(
-      note.id,
-      '# Heading\n\nSome **bold** text',
-    );
+    const note = await createNote(scope, { title: 'Note' });
+    const updated = await updateNoteContent(scope, note.id, '# Heading\n\nSome **bold** text');
     expect(updated.preview).toBe('Heading\n\nSome bold text');
   });
 
   it('truncates the preview to 200 characters', async () => {
-    const note = await notesService.createNote({ title: 'Note' });
+    const note = await createNote(scope, { title: 'Note' });
     const longContent = 'a'.repeat(300);
-    const updated = await notesService.updateNoteContent(note.id, longContent);
+    const updated = await updateNoteContent(scope, note.id, longContent);
     expect(updated.preview).toHaveLength(200);
   });
 
   it('sets preview to null for empty content', async () => {
-    const note = await notesService.createNote({ title: 'Note' });
-    const updated = await notesService.updateNoteContent(note.id, '');
+    const note = await createNote(scope, { title: 'Note' });
+    const updated = await updateNoteContent(scope, note.id, '');
     expect(updated.preview).toBeNull();
   });
 
   it('sets preview to null for whitespace-only content', async () => {
-    const note = await notesService.createNote({ title: 'Note' });
-    const updated = await notesService.updateNoteContent(note.id, '   \n  ');
+    const note = await createNote(scope, { title: 'Note' });
+    const updated = await updateNoteContent(scope, note.id, '   \n  ');
     expect(updated.preview).toBeNull();
   });
 
   it('does not change projectId or links', async () => {
-    const note = await notesService.createNote({
+    const note = await createNote(scope, {
       title: 'Note',
       projectId: FAKE_PROJECT_ID,
       linkedEventId: FAKE_EVENT_ID,
     });
-    const updated = await notesService.updateNoteContent(note.id, 'New content');
+    const updated = await updateNoteContent(scope, note.id, 'New content');
     expect(updated.projectId).toBe(FAKE_PROJECT_ID);
     expect(updated.linkedEventId).toBe(FAKE_EVENT_ID);
   });
 
   it('throws NotFoundError for an unknown id', async () => {
-    await expect(
-      notesService.updateNoteContent(generateId('note'), 'content'),
-    ).rejects.toBeInstanceOf(NotFoundError);
+    await expect(updateNoteContent(scope, generateId('note'), 'content')).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
   });
 
   it('throws NotFoundError when the row is deleted while saving', async () => {
-    const note = await notesService.createNote({ title: 'Note' });
+    const note = await createNote(scope, { title: 'Note' });
     // the check before the save finds the row; it is gone by the time the save writes it
-    vi.spyOn(notesService as unknown as { findNote: () => Note }, 'findNote').mockReturnValueOnce(
-      note,
-    );
+    const save = updateNoteContent(scope, note.id, 'content');
     db.delete(notesTable).where(eq(notesTable.id, note.id)).run();
 
-    await expect(notesService.updateNoteContent(note.id, 'content')).rejects.toBeInstanceOf(
-      NotFoundError,
-    );
+    await expect(save).rejects.toBeInstanceOf(NotFoundError);
   });
 
   describe('concurrent saves to one note', () => {
@@ -735,27 +731,27 @@ describe('NoteService — updateNoteContent', () => {
     const contents = Array.from({ length: N }, (_, i) => `# Save ${i}\n\nbody **${i}**`);
 
     it('all resolve, each with the preview of its own content', async () => {
-      const note = await notesService.createNote({ title: 'Note' });
-      const results = await Promise.all(
-        contents.map((c) => notesService.updateNoteContent(note.id, c)),
-      );
+      const note = await createNote(scope, { title: 'Note' });
+      const results = await Promise.all(contents.map((c) => updateNoteContent(scope, note.id, c)));
       expect(results.map((r) => r.preview)).toEqual(
         contents.map((_, i) => `Save ${i}\n\nbody ${i}`),
       );
     });
 
     it('leave the file, the preview and the last change all from the last save', async () => {
-      const note = await notesService.createNote({ title: 'Note' });
+      const note = await createNote(scope, { title: 'Note' });
       const changes: NoteChange[] = [];
-      notesService.onChange((change) => changes.push(change));
+      scope.changes.add((change) => {
+        if (change.area === 'note') changes.push(change);
+      });
 
-      await Promise.all(contents.map((c) => notesService.updateNoteContent(note.id, c)));
+      await Promise.all(contents.map((c) => updateNoteContent(scope, note.id, c)));
 
       const fileData = await readNoteFile(notesFilePath(workspacePath, note.id));
       expect(fileData.content).toBe(contents[N - 1]);
-      expect(notesService.getById(note.id).preview).toBe(`Save ${N - 1}\n\nbody ${N - 1}`);
+      expect(getNote(scope.db, note.id).preview).toBe(`Save ${N - 1}\n\nbody ${N - 1}`);
       // one change per save, in call order, each carrying the row it wrote
-      expect(changes.map((c) => c.type === 'updated' && c.content)).toEqual(contents);
+      expect(changes.map((c) => c.type)).toEqual(contents.map(() => 'updated'));
       expect(changes.map((c) => c.type !== 'deleted' && c.note.preview)).toEqual(
         contents.map((_, i) => `Save ${i}\n\nbody ${i}`),
       );
@@ -763,18 +759,16 @@ describe('NoteService — updateNoteContent', () => {
     });
 
     it('keep going after one of them fails', async () => {
-      const note = await notesService.createNote({ title: 'Note' });
-      // the first save's check before its write fails
-      const findNote = vi.spyOn(notesService as unknown as { findNote: () => Note }, 'findNote');
-      findNote.mockImplementationOnce(() => {
-        throw new Error('boom');
-      });
+      const note = await createNote(scope, { title: 'Note' });
+      // the first save's file write fails
+      const writeFile = vi.spyOn(fs, 'writeFile').mockRejectedValueOnce(new Error('boom'));
 
       const results = await Promise.allSettled([
-        notesService.updateNoteContent(note.id, 'first'),
-        notesService.updateNoteContent(note.id, 'second'),
+        updateNoteContent(scope, note.id, 'first'),
+        updateNoteContent(scope, note.id, 'second'),
       ]);
 
+      writeFile.mockRestore();
       expect(results.map((r) => r.status)).toEqual(['rejected', 'fulfilled']);
       const fileData = await readNoteFile(notesFilePath(workspacePath, note.id));
       expect(fileData.content).toBe('second');
@@ -784,7 +778,7 @@ describe('NoteService — updateNoteContent', () => {
 
 describe('ArchiveService — archiveNote', () => {
   it('sets archivedAt to a recent timestamp', async () => {
-    const note = await notesService.createNote({ title: 'To archive' });
+    const note = await createNote(scope, { title: 'To archive' });
     const before = new Date();
     const archived = archive.archiveNote(note.id);
     const after = new Date();
@@ -794,27 +788,27 @@ describe('ArchiveService — archiveNote', () => {
   });
 
   it('returns the updated note row', async () => {
-    const note = await notesService.createNote({ title: 'Archivable' });
+    const note = await createNote(scope, { title: 'Archivable' });
     const result = archive.archiveNote(note.id);
     expect(result.id).toBe(note.id);
     expect(result.title).toBe('Archivable');
   });
 
-  it('archived note is no longer returned by NoteService.getById', async () => {
-    const note = await notesService.createNote({ title: 'Gone' });
+  it('archived note is no longer returned by getNote', async () => {
+    const note = await createNote(scope, { title: 'Gone' });
     archive.archiveNote(note.id);
-    expect(() => notesService.getById(note.id)).toThrow(NotFoundError);
+    expect(() => getNote(scope.db, note.id)).toThrow(NotFoundError);
   });
 
-  it('archived note is excluded from NoteService.listNotes', async () => {
-    const note = await notesService.createNote({ title: 'Gone', projectId: FAKE_PROJECT_ID });
+  it('archived note is excluded from listNotes', async () => {
+    const note = await createNote(scope, { title: 'Gone', projectId: FAKE_PROJECT_ID });
     archive.archiveNote(note.id);
-    const result = notesService.listNotes({ projectId: FAKE_PROJECT_ID }).items;
+    const result = listNotes(scope.db, { projectId: FAKE_PROJECT_ID }).items;
     expect(result.map((n) => n.id)).not.toContain(note.id);
   });
 
   it('leaves the note file on disk untouched', async () => {
-    const note = await notesService.createNote({ title: 'Still on disk' });
+    const note = await createNote(scope, { title: 'Still on disk' });
     archive.archiveNote(note.id);
     expect(await fileExists(notesFilePath(workspacePath, note.id))).toBe(true);
   });
@@ -824,7 +818,7 @@ describe('ArchiveService — archiveNote', () => {
   });
 
   it('throws AlreadyArchivedError when the note is already archived', async () => {
-    const note = await notesService.createNote({ title: 'Archive me once' });
+    const note = await createNote(scope, { title: 'Archive me once' });
     archive.archiveNote(note.id);
     expect(() => archive.archiveNote(note.id)).toThrow(AlreadyArchivedError);
   });
@@ -832,33 +826,33 @@ describe('ArchiveService — archiveNote', () => {
 
 describe('ArchiveService — restoreNote', () => {
   it('clears archivedAt on the note', async () => {
-    const note = await notesService.createNote({ title: 'Restore me' });
+    const note = await createNote(scope, { title: 'Restore me' });
     archive.archiveNote(note.id);
     const restored = archive.restoreNote(note.id);
     expect(restored.archivedAt).toBeNull();
   });
 
   it('returns the updated note row', async () => {
-    const note = await notesService.createNote({ title: 'Restore me' });
+    const note = await createNote(scope, { title: 'Restore me' });
     archive.archiveNote(note.id);
     const result = archive.restoreNote(note.id);
     expect(result.id).toBe(note.id);
     expect(result.title).toBe('Restore me');
   });
 
-  it('restored note is visible via NoteService.getById', async () => {
-    const note = await notesService.createNote({ title: 'Restored' });
+  it('restored note is visible via getNote', async () => {
+    const note = await createNote(scope, { title: 'Restored' });
     archive.archiveNote(note.id);
     archive.restoreNote(note.id);
-    const found = notesService.getById(note.id);
+    const found = getNote(scope.db, note.id);
     expect(found.id).toBe(note.id);
   });
 
-  it('restored note appears in NoteService.listNotes', async () => {
-    const note = await notesService.createNote({ title: 'Restored', projectId: FAKE_PROJECT_ID });
+  it('restored note appears in listNotes', async () => {
+    const note = await createNote(scope, { title: 'Restored', projectId: FAKE_PROJECT_ID });
     archive.archiveNote(note.id);
     archive.restoreNote(note.id);
-    const result = notesService.listNotes({ projectId: FAKE_PROJECT_ID }).items;
+    const result = listNotes(scope.db, { projectId: FAKE_PROJECT_ID }).items;
     expect(result.map((n) => n.id)).toContain(note.id);
   });
 
@@ -867,23 +861,23 @@ describe('ArchiveService — restoreNote', () => {
   });
 
   it('throws NotArchivedError when the note is not archived', async () => {
-    const note = await notesService.createNote({ title: 'Never archived' });
+    const note = await createNote(scope, { title: 'Never archived' });
     expect(() => archive.restoreNote(note.id)).toThrow(NotArchivedError);
   });
 });
 
-describe('NoteService — cursor pagination', () => {
+describe('notes — cursor pagination', () => {
   async function seed(titles: string[]) {
     const created = [];
-    for (const title of titles) created.push(await notesService.createNote({ title }));
+    for (const title of titles) created.push(await createNote(scope, { title }));
     return created;
   }
 
-  async function collect(sort: Parameters<NoteService['listNotes']>[1], limit: number) {
+  async function collect(sort: Parameters<typeof listNotes>[2], limit: number) {
     const ids: string[] = [];
     let cursor: string | undefined;
     do {
-      const page = notesService.listNotes({}, sort, { limit, cursor });
+      const page = listNotes(scope.db, {}, sort, { limit, cursor });
       expect(page.items.length).toBeLessThanOrEqual(limit);
       ids.push(...page.items.map((n) => n.id));
       cursor = page.nextCursor ?? undefined;
@@ -893,7 +887,7 @@ describe('NoteService — cursor pagination', () => {
 
   it('returns a null nextCursor when everything fits', async () => {
     await seed(['a', 'b']);
-    const page = notesService.listNotes();
+    const page = listNotes(scope.db);
     expect(page.items).toHaveLength(2);
     expect(page.nextCursor).toBeNull();
   });
@@ -902,7 +896,7 @@ describe('NoteService — cursor pagination', () => {
     await seed(['b', 'a', 'b', 'c', 'a', 'b', 'd']);
     for (const sortBy of ['title', 'createdAt', 'updatedAt'] as const) {
       for (const direction of ['asc', 'desc'] as const) {
-        const full = notesService.listNotes({}, { sortBy, direction }, { limit: 200 }).items;
+        const full = listNotes(scope.db, {}, { sortBy, direction }, { limit: 200 }).items;
         expect(await collect({ sortBy, direction }, 2)).toEqual(full.map((n) => n.id));
       }
     }
@@ -910,13 +904,13 @@ describe('NoteService — cursor pagination', () => {
 
   it('respects filters across pages', async () => {
     for (let i = 0; i < 4; i++) {
-      await notesService.createNote({ title: `in${i}`, projectId: FAKE_PROJECT_ID });
+      await createNote(scope, { title: `in${i}`, projectId: FAKE_PROJECT_ID });
     }
-    await notesService.createNote({ title: 'out' });
+    await createNote(scope, { title: 'out' });
     const ids: string[] = [];
     let cursor: string | undefined;
     do {
-      const page = notesService.listNotes({ projectId: FAKE_PROJECT_ID }, undefined, {
+      const page = listNotes(scope.db, { projectId: FAKE_PROJECT_ID }, undefined, {
         limit: 3,
         cursor,
       });
@@ -928,22 +922,32 @@ describe('NoteService — cursor pagination', () => {
 
   it('rejects invalid limit, garbage cursor and mismatched-sort cursor', async () => {
     await seed(['a', 'b', 'c']);
-    expect(() => notesService.listNotes({}, undefined, { limit: -1 })).toThrow(RangeError);
-    expect(() => notesService.listNotes({}, undefined, { cursor: '!!' })).toThrow(
-      InvalidCursorError,
-    );
-    const page = notesService.listNotes({}, { sortBy: 'title' }, { limit: 1 });
+    expect(() => listNotes(scope.db, {}, undefined, { limit: -1 })).toThrow(RangeError);
+    expect(() => listNotes(scope.db, {}, undefined, { cursor: '!!' })).toThrow(InvalidCursorError);
+    const page = listNotes(scope.db, {}, { sortBy: 'title' }, { limit: 1 });
     expect(() =>
-      notesService.listNotes({}, { sortBy: 'createdAt' }, { cursor: page.nextCursor! }),
+      listNotes(scope.db, {}, { sortBy: 'createdAt' }, { cursor: page.nextCursor! }),
     ).toThrow(InvalidCursorError);
   });
 });
 
-describe('NoteService — onChange', () => {
+describe('notes — indexes', () => {
+  it('writes nothing when a new note cannot be indexed', async () => {
+    db.run(sql`DROP TABLE search_index`);
+
+    await expect(createNote(scope, { title: 'Note', content: 'body' })).rejects.toThrow();
+
+    expect(listNotes(db).items).toEqual([]);
+    expect(await fs.readdir(path.join(workspacePath, 'notes'))).toEqual([]);
+  });
+});
+
+describe('notes — changes', () => {
   it('sends every write once its file and row are written', async () => {
     const changes: NoteChange[] = [];
     const contentWhenSent: string[] = [];
-    notesService.onChange((change) => {
+    scope.changes.add((change) => {
+      if (change.area !== 'note') return;
       changes.push(change);
       // the file is written before the change is sent; read synchronously at send time
       if (change.type === 'deleted') return;
@@ -952,28 +956,27 @@ describe('NoteService — onChange', () => {
       );
     });
 
-    const note = await notesService.createNote({ title: 'Note' });
-    notesService.updateNote(note.id, { title: 'Renamed' });
-    await notesService.updateNoteContent(note.id, 'Some **content**');
+    const note = await createNote(scope, { title: 'Note' });
+    updateNote(scope, note.id, { title: 'Renamed' });
+    await updateNoteContent(scope, note.id, 'Some **content**');
 
     expect(changes.map((c) => [c.type, c.type !== 'deleted' && c.note.id])).toEqual([
       ['created', note.id],
       ['updated', note.id],
       ['updated', note.id],
     ]);
-    // the content sent is what the write left in the file; a rename sends none
-    expect(changes[0]).toMatchObject({ content: '' });
-    expect(changes[1]).toMatchObject({ note: { title: 'Renamed' } });
-    expect(changes[1]).not.toHaveProperty('content');
-    expect(changes[2]).toMatchObject({ content: 'Some **content**' });
+    // each carries the row as it wrote it
+    expect(changes[0]).toMatchObject({ note: { title: 'Note', preview: null } });
+    expect(changes[1]).toMatchObject({ note: { title: 'Renamed', preview: null } });
+    expect(changes[2]).toMatchObject({ note: { title: 'Renamed', preview: 'Some content' } });
     expect(contentWhenSent[2]).toContain('Some **content**');
   });
 
   it('sends nothing for a write that changed no row', async () => {
     const listener = vi.fn();
-    notesService.onChange(listener);
+    scope.changes.add(listener);
 
-    expect(() => notesService.updateNote(generateId('note'), { title: 'Missing' })).toThrow(
+    expect(() => updateNote(scope, generateId('note'), { title: 'Missing' })).toThrow(
       NotFoundError,
     );
 

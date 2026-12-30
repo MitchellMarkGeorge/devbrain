@@ -41,7 +41,6 @@ import {
   updateTaskLinks,
   updateTaskStatus,
 } from '../../tasks';
-import { NoteService } from '../../notes/service';
 import { ArchiveService } from '../../archive/service';
 import { projects as projectsTable } from '@main/db/schema/projects';
 import {
@@ -51,6 +50,7 @@ import {
   IntegrationAuthError,
 } from '../../shared/errors';
 import { toDateString } from '@common/dates';
+import { createNote, getNote } from '../../notes';
 
 const CREATED = new Date('2026-01-15T09:00:00Z');
 const V1 = new Date('2026-10-01T12:00:00Z');
@@ -65,7 +65,6 @@ let engine: SyncEngine;
 let reconciler: TaskReconciler;
 let detach: DetachService;
 let scope: ReturnType<typeof testScope>;
-let notes: NoteService;
 let archive: ArchiveService;
 let integrationId: IntegrationId;
 let sourceId: ExternalSourceId;
@@ -196,8 +195,7 @@ beforeEach(async () => {
     logger,
   });
   detach = new DetachService(db, reconciler);
-  scope = testScope(db);
-  notes = new NoteService(db, workspacePath);
+  scope = testScope(db, path.join(workspacePath, 'notes'));
   archive = new ArchiveService(db);
 
   const integration = await service.connectWithApiKey(ProviderId.LINEAR, FAKE_API_KEY);
@@ -292,7 +290,7 @@ describe('DetachService — detach', () => {
     updateTaskStatus(scope, idOf(child), TaskStatus.IN_PROGRESS);
     updateTask(scope, idOf(grandchild), { title: 'Leaf' });
     updateTaskStatus(scope, idOf(grandchild), TaskStatus.COMPLETED);
-    const note = await notes.createNote({ title: 'Plan' });
+    const note = await createNote(scope, { title: 'Plan' });
     updateTaskLinks(scope, idOf(root), { linkedNoteId: note.id });
 
     const promoted = promoteSubtask(scope, idOf(child));
@@ -313,9 +311,9 @@ describe('DetachService — reattach', () => {
     const id = idOf(item);
     detach.detachTask(id);
     updateTask(scope, id, { title: 'Mine', priority: TaskPriority.HIGH });
-    const linked = await notes.createNote({ title: 'Linked' });
+    const linked = await createNote(scope, { title: 'Linked' });
     updateTaskLinks(scope, id, { linkedNoteId: linked.id });
-    const taskNote = await notes.createNote({ title: 'Task note', linkedTaskId: id });
+    const taskNote = await createNote(scope, { title: 'Task note', linkedTaskId: id });
 
     // Linear has not changed the issue since it was mirrored; the local edits still go
     answerLookup([{ ...item, statusLabel: 'In Review' }]);
@@ -332,7 +330,7 @@ describe('DetachService — reattach', () => {
       statusLabel: 'In Review',
     });
     expect(linkOf(item.externalId).externalUpdatedAt).toEqual(item.updatedAt);
-    expect(notes.getById(taskNote.id).linkedTaskId).toBe(id);
+    expect(getNote(scope.db, taskNote.id).linkedTaskId).toBe(id);
     expect(() => updateTask(scope, id, { title: 'Again' })).toThrow(ExternalReadOnlyError);
     expect(changes.at(-1)).toEqual({
       type: 'reattached',
@@ -686,7 +684,7 @@ describe('DetachService — archive', () => {
     const [root, child, grandchild] = tree();
     await sync(root, child, grandchild);
     detach.detachTask(idOf(root));
-    const note = await notes.createNote({ title: 'Leaf note', linkedTaskId: idOf(grandchild) });
+    const note = await createNote(scope, { title: 'Leaf note', linkedTaskId: idOf(grandchild) });
 
     archive.archiveTask(idOf(root));
 

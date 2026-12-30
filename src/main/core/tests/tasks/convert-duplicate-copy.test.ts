@@ -18,7 +18,6 @@ import { integrations, externalSources, externalLinks } from '@main/db/schema/in
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { notes as notesTable } from '@main/db/schema/notes';
 import { createDb, testScope } from '../utils';
-import type { Change } from '../../scope';
 import {
   convertTaskToProject,
   createSubtask,
@@ -36,13 +35,22 @@ import {
   listProjects,
   projectToMarkdown,
 } from '../../projects';
-import { NoteChange, NoteService } from '../../notes/service';
+import type { Change } from '../../scope';
 import { ArchiveService } from '../../archive/service';
 import { setTaskFavorite } from '../../favorites';
 import { EventService } from '../../events/service';
 import { AlreadyArchivedError, ExternalReadOnlyError, NotFoundError } from '../../shared/errors';
 import { readNoteFile } from '../../local/notes';
 import { toDateString } from '@common/dates';
+import {
+  createNote,
+  duplicateNote,
+  getNote,
+  listNotes,
+  noteToMarkdown,
+  readNoteContent,
+  updateNoteContent,
+} from '../../notes';
 
 // C1–C3: convert a task to a project, duplicate a task or note, copy a task, project or note as
 // Markdown.
@@ -53,7 +61,6 @@ const DUE = new Date(2026, 10, 9);
 const DUE_DAY = toDateString(DUE);
 
 let db: BetterSQLite3Database;
-let notes: NoteService;
 let archive: ArchiveService;
 let scope: ReturnType<typeof testScope>;
 let workspacePath: string;
@@ -83,10 +90,9 @@ function row(id: TaskId) {
 
 beforeEach(async () => {
   db = createDb();
-  scope = testScope(db);
   archive = new ArchiveService(db);
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-convert-'));
-  notes = new NoteService(db, workspacePath);
+  scope = testScope(db, path.join(workspacePath, 'notes'));
   const integrationId = db
     .insert(integrations)
     .values({
@@ -132,8 +138,8 @@ describe('convertTaskToProject', () => {
     const second = createSubtask(scope, task.id, { title: 'Fallback' });
     const trashed = createSubtask(scope, task.id, { title: 'Dropped' });
     archive.archiveTask(trashed.id);
-    const note = await notes.createNote({ title: 'Plan', linkedTaskId: task.id });
-    const other = await notes.createNote({ title: 'Unrelated' });
+    const note = await createNote(scope, { title: 'Plan', linkedTaskId: task.id });
+    const other = await createNote(scope, { title: 'Unrelated' });
 
     const changes: Change[] = [];
     scope.changes.add((change) => changes.push(change));
@@ -168,8 +174,8 @@ describe('convertTaskToProject', () => {
     expect(row(trashed.id)).toMatchObject({ parentTaskId: task.id, projectId: home.id });
 
     // the task note is the project's, and no task's
-    expect(notes.getById(note.id)).toMatchObject({ projectId: project.id, linkedTaskId: null });
-    expect(notes.getById(other.id)).toMatchObject({ projectId: null });
+    expect(getNote(scope.db, note.id)).toMatchObject({ projectId: project.id, linkedTaskId: null });
+    expect(getNote(scope.db, other.id)).toMatchObject({ projectId: null });
 
     // the task is in the trash, keeping its link and project, without its favorite
     expect(row(task.id)).toMatchObject({
@@ -194,19 +200,19 @@ describe('convertTaskToProject', () => {
   it('restoring the task brings it back without its subtasks or note', async () => {
     const task = createTask(scope, { title: 'Task' });
     const subtask = createSubtask(scope, task.id, { title: 'Sub' });
-    const note = await notes.createNote({ title: 'Note', linkedTaskId: task.id });
+    const note = await createNote(scope, { title: 'Note', linkedTaskId: task.id });
     const project = convertTaskToProject(scope, task.id);
 
     archive.restoreTask(task.id);
     expect(getTask(db, task.id).archivedAt).toBeNull();
     expect(row(subtask.id)).toMatchObject({ parentTaskId: null, projectId: project.id });
-    expect(notes.getById(note.id)).toMatchObject({ linkedTaskId: null, projectId: project.id });
+    expect(getNote(scope.db, note.id)).toMatchObject({ linkedTaskId: null, projectId: project.id });
   });
 
   it('archiving the new project takes the moved tasks and the note with it', async () => {
     const task = createTask(scope, { title: 'Task' });
     const subtask = createSubtask(scope, task.id, { title: 'Sub' });
-    const note = await notes.createNote({ title: 'Note', linkedTaskId: task.id });
+    const note = await createNote(scope, { title: 'Note', linkedTaskId: task.id });
     const project = convertTaskToProject(scope, task.id);
 
     const changed = archive.archiveProject(project.id);
@@ -309,12 +315,12 @@ describe('duplicateTask', () => {
   });
 
   it('keeps the link and leaves the task note behind', async () => {
-    const source = await notes.createNote({ title: 'Source' });
+    const source = await createNote(scope, { title: 'Source' });
     const task = createTask(scope, { title: 'From a note', linkedNoteId: source.id });
-    await notes.createNote({ title: 'Task note', linkedTaskId: task.id });
+    await createNote(scope, { title: 'Task note', linkedTaskId: task.id });
     const copy = duplicateTask(scope, task.id);
     expect(copy.linkedNoteId).toBe(source.id);
-    expect(notes.listNotes({ linkedTaskId: copy.id }).items).toEqual([]);
+    expect(listNotes(scope.db, { linkedTaskId: copy.id }).items).toEqual([]);
   });
 
   it("puts a subtask's copy under the same parent", () => {
@@ -360,7 +366,7 @@ describe('duplicateTask', () => {
   });
 });
 
-describe('NoteService.duplicateNote', () => {
+describe('duplicateNote', () => {
   it('copies the row and the file, keeping the project but not the event link', async () => {
     const project = createProject(scope, { title: 'Project' });
     const event = new EventService(db).createEvent({
@@ -368,16 +374,16 @@ describe('NoteService.duplicateNote', () => {
       startAt: START,
       endAt: DUE,
     });
-    const note = await notes.createNote({
+    const note = await createNote(scope, {
       title: 'Minutes',
       projectId: project.id,
       linkedEventId: event.id,
       content: '# Agenda\n\n- [ ] Ship',
     });
-    const changes: NoteChange[] = [];
-    notes.onChange((change) => changes.push(change));
+    const changes: Change[] = [];
+    scope.changes.add((change) => changes.push(change));
 
-    const copy = await notes.duplicateNote(note.id);
+    const copy = await duplicateNote(scope, note.id);
     expect(copy).toMatchObject({
       title: 'Copy of Minutes',
       projectId: project.id,
@@ -387,38 +393,38 @@ describe('NoteService.duplicateNote', () => {
       preview: note.preview,
     });
     expect(copy.id).not.toBe(note.id);
-    expect(await notes.readContent(copy.id)).toBe('# Agenda\n\n- [ ] Ship');
+    expect(await readNoteContent(scope, copy.id)).toBe('# Agenda\n\n- [ ] Ship');
     const file = await readNoteFile(path.join(workspacePath, 'notes', `${copy.id}.md`));
     expect(file.content).toBe('# Agenda\n\n- [ ] Ship');
-    expect(changes).toEqual([{ type: 'created', note: copy, content: '# Agenda\n\n- [ ] Ship' }]);
+    expect(changes).toEqual([{ area: 'note', type: 'created', note: copy }]);
   });
 
   it("leaves a task note's copy linked to no task, and an untitled note untitled", async () => {
     const task = createTask(scope, { title: 'Task' });
-    const note = await notes.createNote({ linkedTaskId: task.id });
-    const copy = await notes.duplicateNote(note.id);
+    const note = await createNote(scope, { linkedTaskId: task.id });
+    const copy = await duplicateNote(scope, note.id);
     expect(copy).toMatchObject({ title: '', linkedTaskId: null });
   });
 
   it('copies the content of a save still in flight', async () => {
-    const note = await notes.createNote({ title: 'Draft', content: 'old' });
-    const save = notes.updateNoteContent(note.id, 'new');
-    const copy = await notes.duplicateNote(note.id);
+    const note = await createNote(scope, { title: 'Draft', content: 'old' });
+    const save = updateNoteContent(scope, note.id, 'new');
+    const copy = await duplicateNote(scope, note.id);
     await save;
-    expect(await notes.readContent(copy.id)).toBe('new');
+    expect(await readNoteContent(scope, copy.id)).toBe('new');
   });
 
   it('removes the copied file when the row fails, and throws NotFoundError for a missing note', async () => {
-    const note = await notes.createNote({ title: 'Note', content: 'body' });
+    const note = await createNote(scope, { title: 'Note', content: 'body' });
     const before = await fs.readdir(path.join(workspacePath, 'notes'));
     // the row's insert fails
     vi.spyOn(db, 'transaction').mockImplementationOnce(() => {
       throw new Error('disk full');
     });
-    await expect(notes.duplicateNote(note.id)).rejects.toThrow('disk full');
+    await expect(duplicateNote(scope, note.id)).rejects.toThrow('disk full');
     expect(await fs.readdir(path.join(workspacePath, 'notes'))).toEqual(before);
 
-    await expect(notes.duplicateNote('nte_missing' as never)).rejects.toThrow(NotFoundError);
+    await expect(duplicateNote(scope, 'nte_missing' as never)).rejects.toThrow(NotFoundError);
   });
 });
 
@@ -521,31 +527,30 @@ describe('toMarkdown', () => {
   });
 
   it('writes a note as its title and content', async () => {
-    const note = await notes.createNote({
+    const note = await createNote(scope, {
       title: 'Minutes',
       content: 'Shipped it.\n\n- [x] Ship\n',
     });
-    expect(await notes.toMarkdown(note.id)).toBe('# Minutes\n\nShipped it.\n\n- [x] Ship\n');
-    const empty = await notes.createNote({});
-    expect(await notes.toMarkdown(empty.id)).toBe('# Untitled\n');
+    expect(await noteToMarkdown(scope, note.id)).toBe('# Minutes\n\nShipped it.\n\n- [x] Ship\n');
+    const empty = await createNote(scope, {});
+    expect(await noteToMarkdown(scope, empty.id)).toBe('# Untitled\n');
   });
 
   it('throws NotFoundError for an archived or unknown entity, and changes nothing', async () => {
     const task = createTask(scope, { title: 'Task' });
     const project = createProject(scope, { title: 'Project' });
-    const note = await notes.createNote({ title: 'Note' });
-    const changes: (Change | NoteChange)[] = [];
+    const note = await createNote(scope, { title: 'Note' });
+    const changes: Change[] = [];
     scope.changes.add((change) => changes.push(change));
-    notes.onChange((change) => changes.push(change));
     taskToMarkdown(db, task.id);
     projectToMarkdown(db, project.id);
-    await notes.toMarkdown(note.id);
+    await noteToMarkdown(scope, note.id);
     expect(changes).toEqual([]);
 
     archive.archiveTask(task.id);
     archive.archiveProject(project.id);
     expect(() => taskToMarkdown(db, task.id)).toThrow(NotFoundError);
     expect(() => projectToMarkdown(db, project.id)).toThrow(NotFoundError);
-    await expect(notes.toMarkdown('nte_missing' as never)).rejects.toThrow(NotFoundError);
+    await expect(noteToMarkdown(scope, 'nte_missing' as never)).rejects.toThrow(NotFoundError);
   });
 });

@@ -14,7 +14,6 @@ import { TaskPageItems } from '../../sync/types';
 import { indexTasks, rebuildSearch, search } from '../../search';
 import { createTask, getTask, listTasks, updateTaskLinks } from '../../tasks';
 import { getProject } from '../../projects';
-import { NoteService } from '../../notes/service';
 import {
   AuthType,
   LinkState,
@@ -27,6 +26,7 @@ import {
 import { ExternalProject, ExternalTask } from '../../integrations/types';
 import { NotFoundError } from '../../shared/errors';
 import { parseDateString } from '@common/dates';
+import { createNote } from '../../notes';
 
 // as it is, but a test can make one call fail
 vi.mock('../../search', async (importOriginal) => {
@@ -41,7 +41,6 @@ const V2 = new Date('2026-10-02T12:00:00Z');
 let db: BetterSQLite3Database;
 let writer: SyncWriter;
 let scope: ReturnType<typeof testScope>;
-let notes: NoteService;
 let workspacePath: string;
 let sourceId: ExternalSourceId;
 let itemCount = 0;
@@ -154,8 +153,8 @@ function searchIds(query: string): string[] {
   return search(db, { query, entityType: [] }).map((result) => result.entity.id);
 }
 
-// the index's entries for synced rows, as rebuilding must reproduce them; notes are left out, since
-// these tests write them through NoteService with no workspace to index them
+// the index's entries for synced rows, as rebuilding must reproduce them; notes are left out, as
+// sync writes none
 function syncedEntries() {
   return db.all(
     sql`SELECT entity_id, entity_type, title, body FROM search_index WHERE entity_type != 'note' ORDER BY entity_id`,
@@ -166,8 +165,7 @@ beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-sync-writer-'));
   writer = new SyncWriter(db);
-  scope = testScope(db);
-  notes = new NoteService(db, workspacePath);
+  scope = testScope(db, path.join(workspacePath, 'notes'));
   const integrationId = db
     .insert(integrations)
     .values({
@@ -350,7 +348,7 @@ describe('SyncWriter — synced, remote changed', () => {
     writer.applyTaskPage(sourceId, page({ tasks: [item] }));
     const taskId = taskIdOf(item.externalId);
     // DevBrain-owned fields, set the way the user would
-    const note = await notes.createNote({ title: 'Spec notes' });
+    const note = await createNote(scope, { title: 'Spec notes' });
     updateTaskLinks(scope, taskId, { linkedNoteId: note.id });
     const favoritedAt = new Date('2026-10-01T15:00:00Z');
     db.update(tasksTable).set({ favoritedAt }).where(eq(tasksTable.id, taskId)).run();

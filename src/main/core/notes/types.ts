@@ -1,5 +1,5 @@
 import type { EventId, ProjectId, TaskId } from '@common/ids';
-import type { NoteLinkKind, OneOrMany, OriginalStart } from '@common/types';
+import type { Note, NoteDeleteResult, NoteLinkKind, OneOrMany, OriginalStart } from '@common/types';
 
 export interface CreateNoteOptions {
   title?: string;
@@ -50,3 +50,11 @@ export interface UpdateNoteOptions {
   linkedEventOriginalStart?: OriginalStart;
   linkedTaskId?: TaskId | null;
 }
+
+// What a write of a note changed, sent on the workspace's changes once its file and row are written,
+// with the row as written: the IPC layer tells the renderer. A note in the trash that gave its link
+// up to another is `updated` too. `deleted` is sent before the note's file is removed.
+export type NoteChange =
+  | { type: 'created'; note: Note }
+  | { type: 'updated'; note: Note }
+  | ({ type: 'deleted' } & Omit<NoteDeleteResult, 'fileRemoved'>);

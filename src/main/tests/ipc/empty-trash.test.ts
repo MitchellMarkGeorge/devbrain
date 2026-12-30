@@ -10,6 +10,7 @@ import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 import { parseDateString } from '@common/dates';
 import { createSubtask, createTask, getTask } from '@main/core/tasks';
 import { createProject } from '@main/core/projects';
+import { createNote } from '@main/core/notes';
 
 // archive.emptyTrash end to end, through the transport and a real ChangeTracker, over a real
 // DevBrain folder: every archived task, project and note goes for good, and `changed` names each
@@ -46,7 +47,7 @@ describe('archive.emptyTrash', () => {
     const project = createProject(workspace.scope, { title: 'Old', dueDate: DUE });
     const task = createTask(workspace.scope, { title: 'Old', dueDate: DUE });
     const sub = createSubtask(workspace.scope, task.id, { title: 'Part' });
-    const note = await workspace.notes.createNote({ title: 'Old' });
+    const note = await createNote(workspace.scope, { title: 'Old' });
     const filed = createTask(workspace.scope, {
       title: 'Filed',
       dueDate: DUE,
@@ -78,7 +79,7 @@ describe('archive.emptyTrash', () => {
 
   it('names only the kinds it removed, and nothing for an empty trash', async () => {
     const workspace = await open();
-    const note = await workspace.notes.createNote({ title: 'Old' });
+    const note = await createNote(workspace.scope, { title: 'Old' });
     workspace.archive.archiveNote(note.id);
 
     expect(await emptyTrash()).toMatchObject({ ok: true, changed: ['note'] });

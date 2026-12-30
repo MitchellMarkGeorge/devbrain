@@ -7,7 +7,6 @@ import type { ProjectId, TaskId } from '@common/ids';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { createDb, testScope } from '../utils';
-import { NoteService } from '../../notes/service';
 import { createProject, getProject } from '../../projects';
 import type { Change } from '../../scope';
 import type { Db } from '../../shared/db';
@@ -48,7 +47,6 @@ let transfer: TransferService;
 function transferOver(scope: ReturnType<typeof testScope>): TransferService {
   return new TransferService({
     ws: scope,
-    notes: new NoteService(scope.db as BetterSQLite3Database, dir),
     now: () => NOW,
   });
 }
