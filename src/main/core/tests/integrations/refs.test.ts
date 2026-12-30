@@ -34,7 +34,7 @@ import {
   updateProject,
   updateProjectStatus,
 } from '../../projects';
-import { ArchiveService } from '../../archive/service';
+import { archiveProject, archiveTask, restoreProject, restoreTask } from '../../archive';
 import {
   AuthType,
   LinkState,
@@ -483,17 +483,16 @@ describe('refs — mutation results', () => {
   });
 
   it('archiving and restoring return external', async () => {
-    const archive = new ArchiveService(db);
     const task = createTask(scope, { title: 'Local', dueDate: TOMORROW_DAY });
     const detached = createTask(scope, { title: 'Detached', dueDate: TOMORROW_DAY });
     link({ taskId: detached.id }, { state: LinkState.DETACHED });
     const project = createProject(scope, { title: 'Local', dueDate: TOMORROW_DAY });
 
-    expect(archive.archiveTask(task.id)).toHaveProperty('external', null);
-    expect(archive.restoreTask(task.id)).toHaveProperty('external', null);
-    expect(archive.archiveTask(detached.id).external?.state).toBe(LinkState.DETACHED);
-    expect(archive.restoreTask(detached.id).external?.state).toBe(LinkState.DETACHED);
-    expect(archive.archiveProject(project.id)).toHaveProperty('external', null);
-    expect(archive.restoreProject(project.id)).toHaveProperty('external', null);
+    expect(archiveTask(scope, task.id)).toHaveProperty('external', null);
+    expect(restoreTask(scope, task.id)).toHaveProperty('external', null);
+    expect(archiveTask(scope, detached.id).external?.state).toBe(LinkState.DETACHED);
+    expect(restoreTask(scope, detached.id).external?.state).toBe(LinkState.DETACHED);
+    expect(archiveProject(scope, project.id)).toHaveProperty('external', null);
+    expect(restoreProject(scope, project.id)).toHaveProperty('external', null);
   });
 });

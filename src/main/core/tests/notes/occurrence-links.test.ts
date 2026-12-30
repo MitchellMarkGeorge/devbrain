@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { generateId } from '@common/ids';
-import { ArchiveService } from '../../archive/service';
+import { archiveNote, restoreNote } from '../../archive';
 import { createEvent, deleteOccurrence, updateOccurrence } from '../../events';
 import { createTask } from '../../tasks';
 import { AlreadyHasNoteError, InvalidInputError, NotFoundError } from '../../shared/errors';
@@ -76,13 +76,12 @@ describe('notes — meeting links', () => {
   it("takes the place of the instance's note in the trash, created or linked", async () => {
     const series = weekly();
     const link = { linkedEventId: series.id, linkedEventOriginalStart: week(1) };
-    const archive = new ArchiveService(db);
     const first = await createNote(scope, link);
-    archive.archiveNote(first.id);
+    archiveNote(scope, first.id);
 
     const second = await createNote(scope, link);
     expect(second).toMatchObject(link);
-    archive.archiveNote(second.id);
+    archiveNote(scope, second.id);
 
     const third = await createNote(scope, { title: 'Linked later' });
     const changed: string[] = [];
@@ -93,7 +92,7 @@ describe('notes — meeting links', () => {
     expect(changed).toEqual([second.id, third.id]);
 
     // back from the trash, it is a plain note
-    expect(archive.restoreNote(first.id)).toMatchObject({
+    expect(restoreNote(scope, first.id)).toMatchObject({
       linkedEventId: null,
       linkedEventOriginalStart: null,
     });

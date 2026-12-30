@@ -34,7 +34,7 @@ import {
 } from '@common/types';
 import { ExternalProject, ExternalTask } from '../../integrations/types';
 import { createTask, deleteTask, getTask } from '../../tasks';
-import { ArchiveService } from '../../archive/service';
+import { archiveTask } from '../../archive';
 import { getProject, updateProject } from '../../projects';
 import { ProviderUnavailableError } from '../../shared/errors';
 import { parseDateString } from '@common/dates';
@@ -339,7 +339,7 @@ describe('SyncEngine reconcile — returning issues', () => {
     await seed([deleted]);
     setLinkState(deleted.externalId, LinkState.DETACHED);
     const taskId = linkOf(deleted.externalId).taskId!;
-    new ArchiveService(db).archiveTask(taskId);
+    archiveTask(testScope(db), taskId);
     deleteTask(testScope(db), taskId);
 
     // still assigned in Linear, with no link here: the user deleted only their copy

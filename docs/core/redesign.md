@@ -239,8 +239,8 @@ database; what the scope gives it is that every dependency is an argument.
 
 **Work across areas is a use case**, a command in the area that owns the idea, calling the others'
 commands. Moving to trash, converting a task to a project, disconnecting an integration and
-importing are these. An area writes its own tables only; today `ArchiveService` writes three other
-areas'.
+importing are these. An area writes its own tables only; today the archive writes three other
+areas' ([Open questions](#open-questions)).
 
 **Areas import each other through `index.ts`** only, which ESLint enforces.
 
@@ -462,7 +462,7 @@ editor is read. It is what [workspaces used in place](../follow-ups.md) would st
 | `TaskService`, `ProjectService`, `CalendarService`, `TimeBlockService` | `queries.ts` and `commands.ts` in each area                                                                  |
 | `EventService`                                                         | the same (done); its `fetchHistory` argument becomes a direct call at step 4                                 |
 | `NoteService`                                                          | queries and commands, its save queue `jobs.inOrder` (done); and `reconcile.ts`                               |
-| `ArchiveService`, `FavoritesService`, `RecentsService`                 | functions; with the spine, one `items` area                                                                  |
+| `ArchiveService`, `FavoritesService`, `RecentsService`                 | functions (done); with the spine, one `items` area                                                           |
 | `SearchService`, `MentionService`                                      | `search(db, …)`, `listMentions(db, …)` and `index*(tx, …)`; a rebuild is a job                               |
 | `TransferService`                                                      | functions; an import is a use case over the areas' commands (done)                                           |
 | `IntegrationService`                                                   | four files: `queries.ts`, `commands.ts`, `connect.ts` (the sign-in flows), `gate.ts` (`withSource`)          |
@@ -532,6 +532,14 @@ Considered in the same discussion, and left out as more abstract than what they 
   integrations split.
 - **`IntegrationService`'s gate** (`withSource`, `getSourceProvider`) is used by sync, reattach and
   the history fetch. Its shape as a function decides theirs, so it goes first in that area.
+- **The archive still writes three areas' tables.** Its commands (`core/archive/commands.ts`) set
+  `archivedAt` on tasks, projects and notes and delete their rows, as `ArchiveService` did. Moving
+  the writes means each area offering its own steps (stamp these ids, restore those stamped at this
+  time, delete these and say what lost a link), with the archive only planning and calling them in
+  its transaction. The cascade rules ([deleting.md](../deleting.md)) are what makes that a redesign:
+  what goes along and what comes back is read across all three tables, and the order of the deletes
+  decides which rows are reported as unlinked. The spine may settle it first, with `archivedAt` on
+  `items`.
 
 ## Order of work
 
@@ -543,17 +551,19 @@ Each step leaves the app working and changes no behaviour, but the last two.
    (`jobs` came with step 3, `ports` comes at step 4). `AppScope` is there too, with `rootPath`,
    `settingsFile`, `changes` and `logger`: built by `DevBrain` as `app`, `ctx.app` in a route and
    `ws.app` on each workspace's scope. Its map of open workspaces comes at step 5.
-2. **The other areas**, one a pull request: time blocks, recents, projects, tasks, notes, events,
-   search, mentions, transfer, archive. As each goes, its listeners in `Workspace` become index calls in
-   its commands, and its `onChange` becomes `ws.changes`. **Done:** recents, favorites
+2. **The other areas. Done**, one a pull request: time blocks, recents, projects, tasks, notes, events,
+   search, mentions, transfer, archive. As each went, its listeners in `Workspace` became index calls in
+   its commands, and its `onChange` became `ws.changes`. As built: recents, favorites
    (`setTaskFavorite` and its like, one a type until the spine), time blocks, search and mentions
-   (`Workspace`'s listeners call their functions for the services left, until each area's commands
-   do; `SyncWriter` calls search's on its transaction); settings, over `AppScope`; events, whose
+   (`Workspace`'s listeners still call their functions for a disconnect and a detach, until step 4;
+   `SyncWriter` calls search's on its transaction); settings, over `AppScope`; events, whose
    calendar reads are passed the history fetch (`Workspace.fetchHistory`) until step 4; tasks, which
    read `getSetting(ws.app, 'settings.tasks')` themselves; notes, without the reconciler (step 6);
-   projects; and transfer, whose imports are use cases over the task and note commands and send no
-   change of their own. Only the archive is left. The workspace's own settings (its manifest) go
-   with `WorkspaceService`, at step 5.
+   projects; transfer, whose imports are use cases over the task and note commands and send no
+   change of their own; and the archive, which still writes three areas' tables
+   ([Open questions](#open-questions)). What is still a class goes later: integrations, detach and
+   sync at step 4; `DevBrain`, `Workspace` and `WorkspaceService`, with the workspace's own settings
+   (its manifest), at step 5.
 3. **Jobs**, then note saves, index rebuilds and the history fetch onto it, and `Workspace.close()`
    onto `jobs.shutdown()`. **Done so far:** `Jobs` (`core/shared/jobs.ts`), on the scope; every
    index write that waits on note files (search's and mentions' rebuilds, the notes read after a

@@ -37,14 +37,21 @@ export const WORKSPACE_OPTIONS: WorkspaceOptions = {
   migrationsPath: MIGRATIONS_PATH,
 };
 
+// A notes folder nothing can be written to: it is under a file (this one), so making it or writing
+// in it fails with this path in the error, for root too. An empty path is the folder the tests run
+// in, the repository's.
+const NO_NOTES_PATH = path.join(fileURLToPath(import.meta.url), 'testScope was given no notesPath');
+
 /**
  * The part of a workspace's scope most commands take, over `db`: `scope.changes.add(…)` hears what
  * they send, `scope.jobs` runs what they start, and `scope.app` has settings of its own at their
- * defaults. `notesPath` is for what reads note files; a command that takes more of the scope gets it spread in beside this.
+ * defaults. `notesPath` is for what reads or writes note files, and a test of those passes one of
+ * its own: left out, writing a note fails. A command that takes more of the scope gets it spread in
+ * beside this.
  */
 export function testScope(
   db: BetterSQLite3Database,
-  notesPath = '',
+  notesPath = NO_NOTES_PATH,
 ): Pick<WorkspaceScope, 'app' | 'db' | 'changes' | 'jobs' | 'logger' | 'notesPath'> {
   return {
     app: testAppScope(),

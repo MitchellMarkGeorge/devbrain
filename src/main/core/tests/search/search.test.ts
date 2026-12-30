@@ -19,7 +19,7 @@ import {
   searchCounts,
   updateIndexedTitle,
 } from '../../search';
-import { ArchiveService } from '../../archive/service';
+import { archiveNote } from '../../archive';
 import {
   createEvent,
   type CreateEventOptions,
@@ -778,7 +778,7 @@ describe('search — what a picker leaves out', () => {
     // the renamed meeting's note names it by its series
     await createNote(scope, { linkedEventId: taken.id });
     const trashed = await createNote(scope, { linkedTaskId: free.id });
-    new ArchiveService(db).archiveNote(trashed.id);
+    archiveNote(scope, trashed.id);
 
     expect(find({ exclude: { linkedFrom: ['note'] } })).toEqual(
       [free.id, freeOneOff.id, series.id, open.id].sort(),
@@ -978,7 +978,7 @@ describe('search — the meetings of a series', () => {
     await noteOn(series.id, 2);
     await noteOn(series.id, 4);
     const trashed = await noteOn(series.id, 5);
-    new ArchiveService(db).archiveNote(trashed.id);
+    archiveNote(scope, trashed.id);
 
     const [found] = find({ exclude: { linkedFrom: ['note'] } });
     expect(found.meetings).toEqual([3, 5, 6].map((n) => meeting(n)));

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { notes as notesTable } from '@main/db/schema/notes';
 import { createDb, testScope } from '../utils';
-import { ArchiveService } from '../../archive/service';
+import { archiveNote } from '../../archive';
 import { createProject } from '../../projects';
 import type { Change } from '../../scope';
 import type { Db } from '../../shared/db';
@@ -209,7 +209,7 @@ describe('exporting notes', () => {
     const gone = await createNote(scope, { title: 'Gone' });
     const archived = await createNote(scope, { title: 'Archived' });
     await fs.rm(path.join(dir, 'workspace', 'notes', `${gone.id}.md`));
-    new ArchiveService(db).archiveNote(archived.id);
+    archiveNote(scope, archived.id);
 
     const result = await exportNotesToFolder(scope, files, { now: NOW });
     expect(result.count).toBe(0);

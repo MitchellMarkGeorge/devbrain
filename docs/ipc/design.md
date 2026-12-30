@@ -196,7 +196,7 @@ value: '24' }`), or one group (`settings.calendar`), checking the value against 
   (`general.confirmBeforeDeleting`) is the renderer's; core never reads that setting. See
   [docs/deleting.md](../deleting.md).
 - **`archive.emptyTrash`** deletes every archived task, project and note in one transaction
-  (`ArchiveService.emptyTrash`), then the notes' files, and returns the ids removed, the archived tasks
+  (`emptyTrash`, `core/archive`), then the notes' files, and returns the ids removed, the archived tasks
   it had to keep (`keptTaskIds`) and the notes whose file could not be removed
   (`filesNotRemoved`); its `changed` names each kind removed or unlinked.
 - **Dialogs and the file manager.** `transfer` (import and export, see
@@ -229,7 +229,7 @@ value: '24' }`), or one group (`settings.calendar`), checking the value against 
 ### The ChangeTracker
 
 [`ChangeTracker`](../../src/main/ipc/changes.ts) listens to every service of the open workspace
-that changes rows (`archive`, `detach`, `integrations`, and the sync scheduler's `onProgress` and
+that changes rows (`detach`, `integrations`, and the sync scheduler's `onProgress` and
 `onStatus`), to the workspace's `scope.changes`, where the areas that are functions send theirs
 (`tasks`, `notes`, `events`, …), and to `devBrain.workspaces.onChange`. It maps each change to `ChangedEntity[]` and decides where those go:
 

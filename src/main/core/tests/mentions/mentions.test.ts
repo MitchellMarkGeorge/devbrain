@@ -19,6 +19,7 @@ import { projects as projectsTable } from '@main/db/schema/projects';
 import { createEvent, updateEvent } from '../../events';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { eq } from 'drizzle-orm';
+import { archiveNote, archiveTask, emptyTrash, restoreNote } from '../../archive';
 import { isSearchBuilt } from '../../search';
 import { Workspace } from '../../workspace/workspace';
 import { holdNoteReads, WORKSPACE_OPTIONS } from '../utils';
@@ -197,9 +198,9 @@ describe('mentions', () => {
     const target = createTask(workspace.scope, { title: 'Target' });
     const note = await createNote(workspace.scope, { content: link('task', target.id) });
 
-    workspace.archive.archiveNote(note.id);
+    archiveNote(workspace.scope, note.id);
     expect(mentionsOf(target.id)).toEqual([]);
-    workspace.archive.restoreNote(note.id);
+    restoreNote(workspace.scope, note.id);
     expect(mentionsOf(target.id)).toEqual([note.id]);
   });
 
@@ -211,7 +212,7 @@ describe('mentions', () => {
       description: link('note', note.id),
     });
 
-    workspace.archive.archiveNote(note.id);
+    archiveNote(workspace.scope, note.id);
     await deleteNote(workspace.scope, note.id);
     expect(mentionsOf(target.id)).toEqual([]);
     expect(rowsOf(source.id)).toEqual([]);
@@ -220,7 +221,7 @@ describe('mentions', () => {
       title: 'Other',
       description: link('task', target.id),
     });
-    workspace.archive.archiveTask(other.id);
+    archiveTask(workspace.scope, other.id);
     changes = [];
     deleteTask(workspace.scope, other.id);
     expect(mentionsOf(target.id)).toEqual([]);
@@ -233,8 +234,8 @@ describe('mentions', () => {
       title: 'Source',
       description: link('task', target.id),
     });
-    workspace.archive.archiveTask(source.id);
-    await workspace.archive.emptyTrash();
+    archiveTask(workspace.scope, source.id);
+    await emptyTrash(workspace.scope);
     expect(rowsOf(source.id)).toEqual([]);
   });
 
@@ -243,7 +244,7 @@ describe('mentions', () => {
     const task = createTask(workspace.scope, { title: 'T', description: link('task', target.id) });
     const note = await createNote(workspace.scope, { content: link('task', target.id) });
     const trashed = await createNote(workspace.scope, { content: link('task', target.id) });
-    workspace.archive.archiveNote(trashed.id);
+    archiveNote(workspace.scope, trashed.id);
     clearIndex();
 
     const other = createTask(workspace.scope, { title: 'Other' });
@@ -257,7 +258,7 @@ describe('mentions', () => {
     expect(mentionsOf(target.id)).toEqual([task.id]);
     expect(mentionsOf(other.id)).toEqual([note.id]);
     // the trashed note was indexed too, so restoring it shows it at once
-    workspace.archive.restoreNote(trashed.id);
+    restoreNote(workspace.scope, trashed.id);
     expect(countMentions(workspace.scope.db, target.id)).toBe(2);
   });
 
@@ -293,7 +294,7 @@ describe('mentions', () => {
   it("doesn't bring back a note deleted while its file is read", async () => {
     const target = createTask(workspace.scope, { title: 'Target' });
     const note = await createNote(workspace.scope, { content: link('task', target.id) });
-    workspace.archive.archiveNote(note.id);
+    archiveNote(workspace.scope, note.id);
 
     const files = holdNoteReads();
     const rebuilt = rebuildMentions(workspace.scope);

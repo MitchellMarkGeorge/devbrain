@@ -6,7 +6,7 @@ import fsSync from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { generateId, NoteId, ProjectId, EventId, TaskId } from '@common/ids';
-import { ArchiveService } from '../../archive/service';
+import { archiveNote, archiveTask, restoreNote } from '../../archive';
 import { createProject, updateProjectStatus } from '../../projects';
 import { createEvent } from '../../events';
 import { createTask } from '../../tasks';
@@ -47,13 +47,11 @@ function notesFilePath(workspacePath: string, id: string): string {
 let db: BetterSQLite3Database;
 let workspacePath: string;
 let scope: ReturnType<typeof testScope>;
-let archive: ArchiveService;
 
 beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-notes-service-'));
   scope = testScope(db, path.join(workspacePath, 'notes'));
-  archive = new ArchiveService(db);
 
   FAKE_PROJECT_ID = createProject(scope, {
     title: 'Fake Project',
@@ -146,7 +144,7 @@ describe('notes — createNote', () => {
       changes.push(change.type === 'deleted' ? change.type : `${change.type} ${change.note.id}`);
     });
     const old = await createNote(scope, { linkedTaskId: FAKE_TASK_ID });
-    archive.archiveNote(old.id);
+    archiveNote(scope, old.id);
 
     const replacement = await createNote(scope, { linkedTaskId: FAKE_TASK_ID });
     expect(replacement.linkedTaskId).toBe(FAKE_TASK_ID);
@@ -155,12 +153,12 @@ describe('notes — createNote', () => {
     expect(changes.slice(-2)).toEqual([`updated ${old.id}`, `created ${replacement.id}`]);
 
     // back from the trash, it is a plain note beside the new task note
-    expect(archive.restoreNote(old.id).linkedTaskId).toBeNull();
+    expect(restoreNote(scope, old.id).linkedTaskId).toBeNull();
   });
 
   it("unlinks the task's note in the trash when another note is linked to the task", async () => {
     const old = await createNote(scope, { linkedTaskId: FAKE_TASK_ID });
-    archive.archiveNote(old.id);
+    archiveNote(scope, old.id);
     const other = await createNote(scope, { title: 'Plain' });
     expect(updateNote(scope, other.id, { linkedTaskId: FAKE_TASK_ID }).linkedTaskId).toBe(
       FAKE_TASK_ID,
@@ -196,7 +194,7 @@ describe('notes — getById', () => {
 
   it('throws NotFoundError for an archived note', async () => {
     const note = await createNote(scope, { title: 'Will be archived' });
-    archive.archiveNote(note.id);
+    archiveNote(scope, note.id);
     expect(() => getNote(scope.db, note.id)).toThrow(NotFoundError);
   });
 
@@ -209,7 +207,7 @@ describe('notes — getById', () => {
       project: { id: FAKE_PROJECT_ID, title: 'Fake Project' },
       link: null,
     });
-    archive.archiveNote(note.id);
+    archiveNote(scope, note.id);
     expect(() => getNote(scope.db, note.id)).toThrow(NotFoundError);
   });
 });
@@ -220,7 +218,7 @@ describe('notes — filePathOf', () => {
     expect(filePathOfNote(scope, note.id)).toBe(notesFilePath(workspacePath, note.id));
     expect(fsSync.existsSync(filePathOfNote(scope, note.id))).toBe(true);
 
-    archive.archiveNote(note.id);
+    archiveNote(scope, note.id);
     expect(() => filePathOfNote(scope, note.id)).toThrow(NotFoundError);
     expect(() => filePathOfNote(scope, generateId('note'))).toThrow(NotFoundError);
   });
@@ -245,7 +243,7 @@ describe('notes — getByIds', () => {
 
   it('excludes archived notes even when their id is requested', async () => {
     const note = await createNote(scope, { title: 'Archived' });
-    archive.archiveNote(note.id);
+    archiveNote(scope, note.id);
     const result = getNotesByIds(scope.db, [note.id]);
     expect(result).toHaveLength(0);
   });
@@ -256,7 +254,7 @@ describe('notes — listNotes', () => {
     const a = await createNote(scope, { title: 'A' });
     const b = await createNote(scope, { title: 'B' });
     const archived = await createNote(scope, { title: 'Archived' });
-    archive.archiveNote(archived.id);
+    archiveNote(scope, archived.id);
 
     const result = listNotes(scope.db).items;
     const ids = result.map((n) => n.id);
@@ -356,7 +354,7 @@ describe('notes — listNotes', () => {
     const plain = await createNote(scope, { title: 'Plain' });
     createTask(scope, { title: 'From the note', linkedNoteId: made.id });
     const gone = createTask(scope, { title: 'Trashed', linkedNoteId: trashed.id });
-    archive.archiveTask(gone.id);
+    archiveTask(scope, gone.id);
     const ids = (hasTasks: boolean) =>
       listNotes(scope.db, { hasTasks })
         .items.map((n) => n.id)
@@ -441,7 +439,7 @@ describe('notes — listNotes', () => {
       title: 'Will archive',
       projectId: FAKE_PROJECT_ID,
     });
-    archive.archiveNote(note.id);
+    archiveNote(scope, note.id);
     const result = listNotes(scope.db, { projectId: FAKE_PROJECT_ID }).items;
     expect(result.map((n) => n.id)).not.toContain(note.id);
   });
@@ -511,7 +509,7 @@ describe('notes — list row details', () => {
       projectId: FAKE_OTHER_PROJECT_ID,
       linkedTaskId: FAKE_TASK_ID,
     });
-    // archiving either through ArchiveService archives the note too, so only the rows are set
+    // archiving either through the archive's commands archives the note too, so only the rows are set
     db.update(tasksTable)
       .set({ archivedAt: new Date() })
       .where(eq(tasksTable.id, FAKE_TASK_ID))
@@ -664,8 +662,8 @@ describe('notes — updateNoteContent', () => {
     expect(hashOf(note.id)).toBe(hashNoteContent('first'));
 
     updateNote(scope, note.id, { title: 'Agenda' });
-    archive.archiveNote(note.id);
-    archive.restoreNote(note.id);
+    archiveNote(scope, note.id);
+    restoreNote(scope, note.id);
     expect(hashOf(note.id)).toBe(hashNoteContent('first'));
 
     await updateNoteContent(scope, note.id, 'second');
@@ -774,11 +772,11 @@ describe('notes — updateNoteContent', () => {
   });
 });
 
-describe('ArchiveService — archiveNote', () => {
+describe('archiveNote', () => {
   it('sets archivedAt to a recent timestamp', async () => {
     const note = await createNote(scope, { title: 'To archive' });
     const before = new Date();
-    const archived = archive.archiveNote(note.id);
+    const archived = archiveNote(scope, note.id);
     const after = new Date();
     expect(archived.archivedAt).not.toBeNull();
     expect(archived.archivedAt!.getTime()).toBeGreaterThanOrEqual(before.getTime());
@@ -787,80 +785,80 @@ describe('ArchiveService — archiveNote', () => {
 
   it('returns the updated note row', async () => {
     const note = await createNote(scope, { title: 'Archivable' });
-    const result = archive.archiveNote(note.id);
+    const result = archiveNote(scope, note.id);
     expect(result.id).toBe(note.id);
     expect(result.title).toBe('Archivable');
   });
 
   it('archived note is no longer returned by getNote', async () => {
     const note = await createNote(scope, { title: 'Gone' });
-    archive.archiveNote(note.id);
+    archiveNote(scope, note.id);
     expect(() => getNote(scope.db, note.id)).toThrow(NotFoundError);
   });
 
   it('archived note is excluded from listNotes', async () => {
     const note = await createNote(scope, { title: 'Gone', projectId: FAKE_PROJECT_ID });
-    archive.archiveNote(note.id);
+    archiveNote(scope, note.id);
     const result = listNotes(scope.db, { projectId: FAKE_PROJECT_ID }).items;
     expect(result.map((n) => n.id)).not.toContain(note.id);
   });
 
   it('leaves the note file on disk untouched', async () => {
     const note = await createNote(scope, { title: 'Still on disk' });
-    archive.archiveNote(note.id);
+    archiveNote(scope, note.id);
     expect(await fileExists(notesFilePath(workspacePath, note.id))).toBe(true);
   });
 
   it('throws NotFoundError for an unknown note id', async () => {
-    expect(() => archive.archiveNote(generateId('note'))).toThrow(NotFoundError);
+    expect(() => archiveNote(scope, generateId('note'))).toThrow(NotFoundError);
   });
 
   it('throws AlreadyArchivedError when the note is already archived', async () => {
     const note = await createNote(scope, { title: 'Archive me once' });
-    archive.archiveNote(note.id);
-    expect(() => archive.archiveNote(note.id)).toThrow(AlreadyArchivedError);
+    archiveNote(scope, note.id);
+    expect(() => archiveNote(scope, note.id)).toThrow(AlreadyArchivedError);
   });
 });
 
-describe('ArchiveService — restoreNote', () => {
+describe('restoreNote', () => {
   it('clears archivedAt on the note', async () => {
     const note = await createNote(scope, { title: 'Restore me' });
-    archive.archiveNote(note.id);
-    const restored = archive.restoreNote(note.id);
+    archiveNote(scope, note.id);
+    const restored = restoreNote(scope, note.id);
     expect(restored.archivedAt).toBeNull();
   });
 
   it('returns the updated note row', async () => {
     const note = await createNote(scope, { title: 'Restore me' });
-    archive.archiveNote(note.id);
-    const result = archive.restoreNote(note.id);
+    archiveNote(scope, note.id);
+    const result = restoreNote(scope, note.id);
     expect(result.id).toBe(note.id);
     expect(result.title).toBe('Restore me');
   });
 
   it('restored note is visible via getNote', async () => {
     const note = await createNote(scope, { title: 'Restored' });
-    archive.archiveNote(note.id);
-    archive.restoreNote(note.id);
+    archiveNote(scope, note.id);
+    restoreNote(scope, note.id);
     const found = getNote(scope.db, note.id);
     expect(found.id).toBe(note.id);
   });
 
   it('restored note appears in listNotes', async () => {
     const note = await createNote(scope, { title: 'Restored', projectId: FAKE_PROJECT_ID });
-    archive.archiveNote(note.id);
-    archive.restoreNote(note.id);
+    archiveNote(scope, note.id);
+    restoreNote(scope, note.id);
     const result = listNotes(scope.db, { projectId: FAKE_PROJECT_ID }).items;
     expect(result.map((n) => n.id)).toContain(note.id);
   });
 
   it('throws NotFoundError for an unknown note id', async () => {
-    expect(() => archive.restoreNote(generateId('note'))).toThrow(NotFoundError);
+    expect(() => restoreNote(scope, generateId('note'))).toThrow(NotFoundError);
   });
 
   it('throws NotArchivedError when the note is not archived', async () => {
     const note = await createNote(scope, { title: 'Never archived' });
-    expect(() => archive.restoreNote(note.id)).toThrow(NotArchivedError);
+    expect(() => restoreNote(scope, note.id)).toThrow(NotArchivedError);
   });
 });
 

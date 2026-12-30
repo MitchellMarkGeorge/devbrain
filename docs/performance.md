@@ -295,7 +295,7 @@ on purpose; the numbers are here so the question need not be asked again until o
   realistic, 46 ms heavy; 93–136 ms and 3 MB only at the stress case's 900 tasks due a month.
 - **A task page loads its pickers' rows** as it opens (`usePickerCandidates`): `events.listMeetings`
   costs 3 ms realistic and 8 ms heavy, after the page has drawn.
-- **Restoring many tasks walks each one** (`ArchiveService.restoreMany`): about 0.6 ms a task at any
+- **Restoring many tasks walks each one** (`restoreMany`, `core/archive`): about 0.6 ms a task at any
   size, so 103–118 ms for 200 and a dozen for 20.
 - **What is left of a bulk edit** is each task's own `updated` change, about 0.8 ms a task
   realistic and 2.3 ms heavy (most of it, at the heavy size, the search entry above).

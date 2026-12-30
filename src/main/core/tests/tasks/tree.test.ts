@@ -9,7 +9,7 @@ import {
   type TaskTreeItem,
 } from '@common/types';
 import { createSubtask, createTask, listSubtree, listTaskTree, listTasks } from '../../tasks';
-import { ArchiveService } from '../../archive/service';
+import { archiveTask } from '../../archive';
 import { collectPages } from '../../shared/pagination';
 import { INLINE_SUBTREE_LIMIT } from '../../tasks/tree';
 import { NotFoundError } from '../../shared/errors';
@@ -95,7 +95,7 @@ describe('tasks — listTaskTree', () => {
   it('treats an archived parent as missing', () => {
     const parent = createTask(scope, { title: 'Parent' });
     sub(parent, 'Child');
-    new ArchiveService(db).archiveTask(parent.id);
+    archiveTask(scope, parent.id);
     // archiving a task archives its subtasks too, so make one live again under the archived parent
     const orphan = createTask(scope, { title: 'Orphan' });
     db.update(tasksTable)

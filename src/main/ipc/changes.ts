@@ -3,7 +3,7 @@ import type { ChangedEntity } from '@common/ipc/changes';
 import type { WorkspaceId } from '@common/ids';
 import type { AppEventName, AppEvents } from '@common/ipc/app-events';
 import type { AppChange, Change, DevBrain, Workspace } from '@main/core';
-import type { ArchiveChange } from '@main/core/archive/service';
+import type { ArchiveChange } from '@main/core/archive';
 import type { FavoriteChange } from '@main/core/favorites';
 import type { TaskLinkChange } from '@main/core/integrations/detach';
 import type { IntegrationChange } from '@main/core/integrations/service';
@@ -176,7 +176,6 @@ export class ChangeTracker {
     const unsubscribes = [
       // the areas that are functions send their changes on the scope
       workspace.scope.changes.add((change) => this.recordChange(...entitiesOfChange(change))),
-      workspace.archive.onChange((change) => this.recordChange(...entitiesOfArchiveChange(change))),
       workspace.detach.onChange((change) => this.recordChange(...entitiesOfTaskLinkChange(change))),
       workspace.integrations.onChange((change) => {
         this.recordChange(...entitiesOfIntegrationChange(change));
@@ -233,6 +232,8 @@ export function entitiesOfAppChange(change: AppChange): ChangedEntity[] {
 // what a change on a workspace's scope changed, by the area it came from
 export function entitiesOfChange(change: Change): ChangedEntity[] {
   switch (change.area) {
+    case 'archive':
+      return entitiesOfArchiveChange(change);
     case 'calendar':
       return ['calendar'];
     case 'event': {
@@ -286,7 +287,7 @@ function entitiesOfProjectChange(change: ProjectChange): ChangedEntity[] {
 }
 
 // an emptied trash also changes the rows left that lost a link to what it deleted
-export function entitiesOfArchiveChange(change: ArchiveChange): ChangedEntity[] {
+function entitiesOfArchiveChange(change: ArchiveChange): ChangedEntity[] {
   const { taskIds, projectIds, noteIds } = change;
   const tasksChanged =
     taskIds.length > 0 || (change.type === 'emptied' && change.unlinkedTaskIds.length > 0);

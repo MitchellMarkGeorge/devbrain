@@ -1,3 +1,10 @@
+import {
+  archiveNote,
+  archiveProject,
+  archiveTask,
+  listArchived,
+  restoreTask,
+} from '@main/core/archive';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -53,10 +60,10 @@ describe('archive.emptyTrash', () => {
       dueDate: DUE,
       projectId: project.id,
     });
-    workspace.archive.archiveProject(project.id);
-    workspace.archive.restoreTask(filed.id);
-    workspace.archive.archiveTask(task.id);
-    workspace.archive.archiveNote(note.id);
+    archiveProject(workspace.scope, project.id);
+    restoreTask(workspace.scope, filed.id);
+    archiveTask(workspace.scope, task.id);
+    archiveNote(workspace.scope, note.id);
 
     const result = await emptyTrash();
 
@@ -72,7 +79,7 @@ describe('archive.emptyTrash', () => {
     });
     // the project's task lost its project: `task` is named by the tasks' and the project's changes
     expect([...result.changed].sort()).toEqual(['note', 'project', 'task']);
-    expect(workspace.archive.listArchived().items).toEqual([]);
+    expect(listArchived(workspace.scope.db).items).toEqual([]);
     expect(getTask(workspace.scope.db, filed.id).projectId).toBeNull();
     expect(await fs.readdir(path.join(workspace.info.path, 'notes'))).toEqual([]);
   });
@@ -80,7 +87,7 @@ describe('archive.emptyTrash', () => {
   it('names only the kinds it removed, and nothing for an empty trash', async () => {
     const workspace = await open();
     const note = await createNote(workspace.scope, { title: 'Old' });
-    workspace.archive.archiveNote(note.id);
+    archiveNote(workspace.scope, note.id);
 
     expect(await emptyTrash()).toMatchObject({ ok: true, changed: ['note'] });
     expect(await emptyTrash()).toEqual({

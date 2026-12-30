@@ -52,6 +52,7 @@ import { occurrenceBefore } from '@common/occurrences';
 import { originalStartsBetween, seriesRule } from '@common/recurrence';
 import { originalStartToDate } from '@common/original-starts';
 import { openDevBrain } from '@main/core';
+import { archiveNote, archiveProject, archiveTask } from '@main/core/archive';
 import {
   setEventFavorite,
   setNoteFavorite,
@@ -1367,14 +1368,14 @@ async function seedLargeExtras(
     }
   };
   for (const project of pickMany(projects, 10)) {
-    skipArchived(() => workspace.archive.archiveProject(project.id));
+    skipArchived(() => archiveProject(workspace.scope, project.id));
   }
   const topLevel = tasks.filter((task) => task.parentTaskId === null);
   for (const task of pickMany(topLevel, 300)) {
-    skipArchived(() => workspace.archive.archiveTask(task.id));
+    skipArchived(() => archiveTask(workspace.scope, task.id));
   }
   for (const note of pickMany(notes, 100)) {
-    skipArchived(() => workspace.archive.archiveNote(note.id));
+    skipArchived(() => archiveNote(workspace.scope, note.id));
   }
   // what is left out of the Trash: getById leaves archived rows out
   const isLive = (get: () => unknown) => {

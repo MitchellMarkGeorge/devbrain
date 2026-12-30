@@ -14,7 +14,7 @@ import {
   setTaskFavorite,
 } from '../../favorites';
 import type { Change } from '../../scope';
-import { ArchiveService } from '../../archive/service';
+import { archiveProject, archiveTask, listArchived, restoreProject } from '../../archive';
 import { createProject } from '../../projects';
 import { createEvent, getEvent } from '../../events';
 import { createSubtask, createTask, getTask } from '../../tasks';
@@ -35,7 +35,6 @@ const TOMORROW_DAY = toDateString(TOMORROW);
 
 let db: BetterSQLite3Database;
 let scope: ReturnType<typeof testScope>;
-let archive: ArchiveService;
 let workspacePath: string;
 
 beforeEach(async () => {
@@ -44,7 +43,6 @@ beforeEach(async () => {
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
 
   scope = testScope(db, path.join(workspacePath, 'notes'));
-  archive = new ArchiveService(db);
 });
 
 afterEach(async () => {
@@ -273,11 +271,11 @@ describe('Favorites — listFavorites', () => {
     const task = createTask(scope, { title: 'T', dueDate: TOMORROW_DAY, projectId: project.id });
     setTaskFavorite(scope, task.id, true);
 
-    archive.archiveProject(project.id);
+    archiveProject(scope, project.id);
     expect(listFavorites(db).items).toEqual([]);
     expect(listFavorites(db, { entityType: 'tasks' }).items).toEqual([]);
 
-    archive.restoreProject(project.id);
+    restoreProject(scope, project.id);
     expect(listFavorites(db).items.map((e) => e.entity.id)).toEqual([task.id]);
   });
 
@@ -365,12 +363,12 @@ describe('Favorites — listFavorites cursor pagination', () => {
     const b = createTask(scope, { title: 'b', dueDate: TOMORROW_DAY });
     setTaskFavorite(scope, a.id, true);
     setTaskFavorite(scope, b.id, true);
-    archive.archiveTask(a.id);
-    archive.archiveTask(b.id);
+    archiveTask(scope, a.id);
+    archiveTask(scope, b.id);
 
     expect(() => listFavorites(db, {}, { limit: 0 })).toThrow(RangeError);
     expect(() => listFavorites(db, {}, { cursor: '!!' })).toThrow(InvalidCursorError);
-    const archiveCursor = archive.listArchived({}, { limit: 1 }).nextCursor!;
+    const archiveCursor = listArchived(db, {}, { limit: 1 }).nextCursor!;
     expect(() => listFavorites(db, {}, { cursor: archiveCursor })).toThrow(InvalidCursorError);
   });
 });

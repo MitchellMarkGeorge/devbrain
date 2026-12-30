@@ -36,7 +36,7 @@ import {
   projectToMarkdown,
 } from '../../projects';
 import type { Change } from '../../scope';
-import { ArchiveService } from '../../archive/service';
+import { archiveProject, archiveTask, restoreTask } from '../../archive';
 import { setTaskFavorite } from '../../favorites';
 import { createEvent } from '../../events';
 import { AlreadyArchivedError, ExternalReadOnlyError, NotFoundError } from '../../shared/errors';
@@ -61,7 +61,6 @@ const DUE = new Date(2026, 10, 9);
 const DUE_DAY = toDateString(DUE);
 
 let db: BetterSQLite3Database;
-let archive: ArchiveService;
 let scope: ReturnType<typeof testScope>;
 let workspacePath: string;
 let sourceId: ExternalSourceId;
@@ -90,7 +89,6 @@ function row(id: TaskId) {
 
 beforeEach(async () => {
   db = createDb();
-  archive = new ArchiveService(db);
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-convert-'));
   scope = testScope(db, path.join(workspacePath, 'notes'));
   const integrationId = db
@@ -137,7 +135,7 @@ describe('convertTaskToProject', () => {
     const nested = createSubtask(scope, first.id, { title: 'Verifier' });
     const second = createSubtask(scope, task.id, { title: 'Fallback' });
     const trashed = createSubtask(scope, task.id, { title: 'Dropped' });
-    archive.archiveTask(trashed.id);
+    archiveTask(scope, trashed.id);
     const note = await createNote(scope, { title: 'Plan', linkedTaskId: task.id });
     const other = await createNote(scope, { title: 'Unrelated' });
 
@@ -203,7 +201,7 @@ describe('convertTaskToProject', () => {
     const note = await createNote(scope, { title: 'Note', linkedTaskId: task.id });
     const project = convertTaskToProject(scope, task.id);
 
-    archive.restoreTask(task.id);
+    restoreTask(scope, task.id);
     expect(getTask(db, task.id).archivedAt).toBeNull();
     expect(row(subtask.id)).toMatchObject({ parentTaskId: null, projectId: project.id });
     expect(getNote(scope.db, note.id)).toMatchObject({ linkedTaskId: null, projectId: project.id });
@@ -215,7 +213,7 @@ describe('convertTaskToProject', () => {
     const note = await createNote(scope, { title: 'Note', linkedTaskId: task.id });
     const project = convertTaskToProject(scope, task.id);
 
-    const changed = archive.archiveProject(project.id);
+    const changed = archiveProject(scope, project.id);
     expect(changed.archivedAt).not.toBeNull();
     expect(row(subtask.id).archivedAt).not.toBeNull();
     const noteRow = db.select().from(notesTable).where(eq(notesTable.id, note.id)).get()!;
@@ -259,7 +257,7 @@ describe('convertTaskToProject', () => {
 
   it('throws AlreadyArchivedError for an archived task and NotFoundError for an unknown one', () => {
     const task = createTask(scope, { title: 'Task' });
-    archive.archiveTask(task.id);
+    archiveTask(scope, task.id);
     expect(() => convertTaskToProject(scope, task.id)).toThrow(AlreadyArchivedError);
     expect(() => convertTaskToProject(scope, 'tsk_missing' as TaskId)).toThrow(NotFoundError);
   });
@@ -282,7 +280,7 @@ describe('duplicateTask', () => {
     const sub = createSubtask(scope, task.id, { title: 'Outline' });
     createSubtask(scope, sub.id, { title: 'Headings' });
     const trashed = createSubtask(scope, task.id, { title: 'Trashed' });
-    archive.archiveTask(trashed.id);
+    archiveTask(scope, trashed.id);
 
     const changes: Change[] = [];
     scope.changes.add((change) => changes.push(change));
@@ -360,7 +358,7 @@ describe('duplicateTask', () => {
 
   it('throws NotFoundError for an unknown or archived task', () => {
     const task = createTask(scope, { title: 'Task' });
-    archive.archiveTask(task.id);
+    archiveTask(scope, task.id);
     expect(() => duplicateTask(scope, task.id)).toThrow(NotFoundError);
     expect(() => duplicateTask(scope, 'tsk_missing' as TaskId)).toThrow(NotFoundError);
   });
@@ -448,7 +446,7 @@ describe('toMarkdown', () => {
     createSubtask(scope, first.id, { title: 'Length check' });
     createSubtask(scope, task.id, { title: 'Old flow', status: TaskStatus.CANCELLED });
     const trashed = createSubtask(scope, task.id, { title: 'Trashed' });
-    archive.archiveTask(trashed.id);
+    archiveTask(scope, trashed.id);
 
     expect(taskToMarkdown(db, task.id)).toBe(
       [
@@ -497,7 +495,7 @@ describe('toMarkdown', () => {
     createTask(scope, { title: 'Pricing', projectId: project.id });
     createTask(scope, { title: 'Domain', projectId: project.id, status: TaskStatus.COMPLETED });
     const trashed = createTask(scope, { title: 'Trashed', projectId: project.id });
-    archive.archiveTask(trashed.id);
+    archiveTask(scope, trashed.id);
     createTask(scope, { title: 'Elsewhere' });
 
     expect(projectToMarkdown(db, project.id)).toBe(
@@ -547,8 +545,8 @@ describe('toMarkdown', () => {
     await noteToMarkdown(scope, note.id);
     expect(changes).toEqual([]);
 
-    archive.archiveTask(task.id);
-    archive.archiveProject(project.id);
+    archiveTask(scope, task.id);
+    archiveProject(scope, project.id);
     expect(() => taskToMarkdown(db, task.id)).toThrow(NotFoundError);
     expect(() => projectToMarkdown(db, project.id)).toThrow(NotFoundError);
     await expect(noteToMarkdown(scope, 'nte_missing' as never)).rejects.toThrow(NotFoundError);

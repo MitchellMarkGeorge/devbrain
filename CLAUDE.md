@@ -45,17 +45,20 @@ never imports `db`, or `runtime` but for the update service its routes call
 
 `core` has one folder per area (`tasks`, `notes`, `events`, `sync`, …). What its files hold:
 
-- `service.ts`: the service class and its `*Change` union.
-- `types.ts`: the options its methods take, when it has any.
+- `queries.ts`, `commands.ts` and `index.ts`: its reads, its writes and what others import (below). An
+  area still a class has `service.ts` instead: the service class and its `*Change` union.
+- `types.ts`: the options its functions take, and its `*Change` union.
 - `details.ts`: rows as the read model core returns (`with*Details`), each lookup one query for a
   whole page.
 - `filter.ts`: a list's conditions and its pager.
 - Its tests are in `core/tests/<area>/`.
 
-Core is moving from service classes to functions over a scope, an area at a time
-(`docs/core/redesign.md`, "Order of work"). `calendars`, `events`, `favorites`, `mentions`, `notes`,
-`projects`, `recents`, `search`, `settings`, `tasks`, `time-blocks` and `transfer` are in the new
-shape; write a new area that way, and leave an area in the shape it has unless the change is its move:
+Core is functions over a scope, moved to it from service classes an area at a time
+(`docs/core/redesign.md`, "Order of work"). Every area of a workspace's content is in this shape, and
+`settings` over the app's scope. Still classes are integrations (`IntegrationService`,
+`DetachService`, …) and sync, which step 4 there moves, and `WorkspaceService`, `DevBrain` and
+`Workspace`, which step 5 does. Write a new area this way, and leave those in the shape they have
+unless the change is their move:
 
 - `queries.ts`: reads, as functions taking a `Db` (`listCalendars(db)`).
 - `commands.ts`: writes, as functions taking the slice of the workspace's scope they use

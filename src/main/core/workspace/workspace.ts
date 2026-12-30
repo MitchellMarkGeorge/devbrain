@@ -1,17 +1,9 @@
 import { drizzle, BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import Database from 'better-sqlite3';
-import { ArchiveChange, ArchiveService } from '../archive/service';
 import type { FetchHistory } from '../events';
 import { EventFetcher } from '../events/fetcher';
 import { indexMentions, isMentionsBuilt, rebuildMentions, removeMentionItems } from '../mentions';
-import {
-  indexNoteFiles,
-  indexProjects,
-  indexTasks,
-  isSearchBuilt,
-  rebuildSearch,
-  removeFromIndex,
-} from '../search';
+import { isSearchBuilt, rebuildSearch, removeFromIndex } from '../search';
 import { DetachService } from '../integrations/detach';
 import { IntegrationService } from '../integrations/service';
 import { createIntegrationServices } from '../integrations/setup';
@@ -38,7 +30,6 @@ import { consoleLogger } from '../shared/logger';
 import type { Change, WorkspaceScope } from '../scope';
 import { inArray } from 'drizzle-orm';
 import { tasks } from '@main/db/schema/tasks';
-import { projects } from '@main/db/schema/projects';
 import { guardOpenExternal } from '../shared/untrusted';
 import { WORKSPACE_DB_FILE } from './registry';
 
@@ -58,11 +49,9 @@ function isNotADatabase(error: unknown): boolean {
 export class Workspace {
   private readonly closing = new AbortController();
   private closePromise: Promise<void> | null = null;
-  // What the areas written as functions work with (calendars, events, favorites, mentions, notes,
-  // projects, recents, search, tasks, time blocks and transfer so far): `listCalendars(scope.db)`,
-  // `setCalendarVisible(scope, …)`. Their changes come on `scope.changes`.
+  // What the areas written as functions work with (all but integrations and sync):
+  // `listCalendars(scope.db)`, `setCalendarVisible(scope, …)`. Their changes come on `scope.changes`.
   readonly scope: WorkspaceScope;
-  readonly archive: ArchiveService;
   readonly integrations: IntegrationService;
   // detachTask and reattachTask for external tasks, and onChange
   readonly detach: DetachService;
@@ -97,17 +86,6 @@ export class Workspace {
       jobs: new Jobs(scopeLogger),
       logger: scopeLogger,
     };
-    // emptying the trash removes the deleted notes' files, which takes the scope
-    this.archive = new ArchiveService(db, this.scope);
-    // archived rows leave search and restored ones come back, in the archive's transaction
-    this.archive.onChange((change) => this.onArchiveChange(change));
-
-    // A trashed item keeps its mentions, which lists leave out until it is restored; emptying the
-    // trash removes them
-    this.archive.onChange((change) => {
-      if (change.type !== 'emptied') return;
-      removeMentionItems(this.scope, [...change.taskIds, ...change.projectIds, ...change.noteIds]);
-    });
     const { credentials, integrations } = createIntegrationServices(
       db,
       options,
@@ -156,34 +134,6 @@ export class Workspace {
       if (sourceId !== null) this.sync.trigger('connected', sourceId);
     });
     this.openUrl = guardOpenExternal(options.openExternal ?? noBrowser);
-  }
-
-  private onArchiveChange({ type, taskIds, projectIds, noteIds }: ArchiveChange): void {
-    // archived rows are out of search already; dropping them again is a no-op kept for safety
-    if (type === 'archived' || type === 'emptied') {
-      removeFromIndex(this.scope.db, [...taskIds, ...projectIds, ...noteIds]);
-      return;
-    }
-    // sent inside the restore's transaction, on the same connection, so the rows read here are the
-    // restored ones
-    if (taskIds.length > 0) {
-      indexTasks(
-        this.scope.db,
-        this.db.select().from(tasks).where(inArray(tasks.id, taskIds)).all(),
-      );
-    }
-    if (projectIds.length > 0) {
-      indexProjects(
-        this.scope.db,
-        this.db.select().from(projects).where(inArray(projects.id, projectIds)).all(),
-      );
-    }
-    // a restore has no note content in hand, so notes are read from their files after it commits;
-    // close waits for it as a job. It ignores the job's signal: a restored note left out here would
-    // stay out of search until its next save
-    if (noteIds.length > 0) {
-      indexNoteFiles(this.scope, noteIds);
-    }
   }
 
   static async create(info: WorkspaceInfo, options: WorkspaceOptions): Promise<Workspace> {
