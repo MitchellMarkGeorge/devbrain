@@ -172,8 +172,8 @@ export interface Provider {
 
 /**
  * The part of a provider each source type works through: what a feature of that type gets from
- * any provider that serves it, whatever the provider (IntegrationService.withSource and
- * forEachSource). A new source type, or a new capability on one (an optional method on its part),
+ * any provider that serves it, whatever the provider (withSource and forEachSource, gate.ts). A new
+ * source type, or a new capability on one (an optional method on its part),
  * is added here and on the provider; the features of that type then work with every provider that
  * implements it.
  */

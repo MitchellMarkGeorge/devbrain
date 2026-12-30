@@ -291,6 +291,8 @@ export class Jobs {
   shared<T>(key: string, work: (signal: AbortSignal) => Promise<T>): Promise<T>;
   // aborts the work running for a key; false when there is none
   cancel(key: string): boolean;
+  // whether work asked for under a key has not settled yet, for work that refuses to start meanwhile
+  isRunning(key: string): boolean;
   // aborts everything and resolves once it has all settled
   shutdown(): Promise<void>;
 }
@@ -307,6 +309,7 @@ Keys take the place of state that areas hold for themselves today:
 | `NoteService.contentSaves`, a queue per note   | `ws.jobs.inOrder('note:<id>', …)`                   |
 | `CredentialStore`'s refresh in flight          | `ws.jobs.shared('refresh:<integrationId>', …)`      |
 | the pending OAuth connect, and `cancelConnect` | `ws.jobs.shared('connect', …)`, `cancel('connect')` |
+| the integrations being reconnected             | `ws.jobs.isRunning('reconnect:<integrationId>')`    |
 | a sync run per source                          | `ws.jobs.inOrder('sync:<sourceId>', …)`             |
 | search's and mentions' `whenIdle`              | their rebuilds are jobs                             |
 | `EventFetcher`'s fetch of older history        | a job, shared per calendar                          |
@@ -468,8 +471,8 @@ editor is read. It is what [workspaces used in place](../follow-ups.md) would st
 | `ArchiveService`, `FavoritesService`, `RecentsService`                 | functions (done); with the spine, one `items` area                                                           |
 | `SearchService`, `MentionService`                                      | `search(db, …)`, `listMentions(db, …)` and `index*(tx, …)`; a rebuild is a job                               |
 | `TransferService`                                                      | functions; an import is a use case over the areas' commands (done)                                           |
-| `IntegrationService`                                                   | four files: `queries.ts`, `commands.ts`, `connect.ts` (the sign-in flows), `gate.ts` (`withSource`)          |
-| `CredentialStore`                                                      | `getAuth(ws, integrationId)`; a refresh is `jobs.shared`                                                     |
+| `IntegrationService`                                                   | four files: `queries.ts`, `commands.ts`, `connect.ts` (the sign-in flows), `gate.ts` (`withSource`) (done)   |
+| `CredentialStore`                                                      | `getAuth(ws, integrationId)`; a refresh is `jobs.shared` (done)                                              |
 | `DetachService`, `TaskReconciler`                                      | functions; a reattach is a job                                                                               |
 | `SyncWriter`, `SyncStateManager`                                       | functions over a transaction (`applyTaskPage(ws, sourceId, page)`); `PageWrite` stays, a tally for one write |
 | `SyncEngine`                                                           | `runSource(ws, sourceId)`, `reconcileSource(ws, sourceId)`, the syncers in a lookup table                    |
@@ -549,35 +552,39 @@ Each step leaves the app working and changes no behaviour, but the last two.
 1. **The scope and one small area. Done:** `WorkspaceScope` (`core/scope.ts`) with `info`, `db`,
    `changes` and `logger`, built by `Workspace` as `scope`; `ctx.ws`; and `calendars` as functions,
    with the classes still there for the rest. The scope gains a field when the first area needs it
-   (`jobs` came with step 3; `now` and `integrations` come at step 4). `AppScope` is there too, with `rootPath`,
+   (`jobs` came with step 3, `now` and `integrations` with step 4). `AppScope` is there too, with `rootPath`,
    `settingsFile`, `changes` and `logger`: built by `DevBrain` as `app`, `ctx.app` in a route and
    `ws.app` on each workspace's scope. Its map of open workspaces comes at step 5.
 2. **The other areas. Done**, one a pull request: time blocks, recents, projects, tasks, notes, events,
    search, mentions, transfer, archive. As each went, its listeners in `Workspace` became index calls in
    its commands, and its `onChange` became `ws.changes`. As built: recents, favorites
    (`setTaskFavorite` and its like, one a type until the spine), time blocks, search and mentions
-   (`Workspace`'s listeners still call their functions for a disconnect and a detach, until step 4;
-   `SyncWriter` calls search's on its transaction); settings, over `AppScope`; events, whose
+   (`Workspace`'s listener still calls mentions' for a detach, until step 4 is done; `SyncWriter`
+   calls search's on its transaction); settings, over `AppScope`; events, whose
    calendar reads are passed the history fetch (`Workspace.fetchHistory`) until step 4; tasks, which
    read `getSetting(ws.app, 'settings.tasks')` themselves; notes, without the reconciler (step 6);
    projects; transfer, whose imports are use cases over the task and note commands and send no
    change of their own; and the archive, which still writes three areas' tables
-   ([Open questions](#open-questions)). What is still a class goes later: integrations, detach and
-   sync at step 4; `DevBrain`, `Workspace` and `WorkspaceService`, with the workspace's own settings
+   ([Open questions](#open-questions)). What is still a class goes later: detach and sync at step 4; `DevBrain`, `Workspace` and `WorkspaceService`, with the workspace's own settings
    (its manifest), at step 5.
 3. **Jobs**, then note saves, index rebuilds and the history fetch onto it, and `Workspace.close()`
    onto `jobs.shutdown()`. **Done so far:** `Jobs` (`core/shared/jobs.ts`), on the scope; every
    index write that waits on note files (search's and mentions' rebuilds, the notes read after a
    restore) is a job; so is every write of a note's file but a create's, in its note's order
    (`inNoteOrder`, `core/notes/order.ts`); `close()` calls `jobs.shutdown()` last before SQLite.
-   **Left:** the history fetch, token refreshes and sync runs, at step 4. Each takes
-   its wait out of `close()`, and `shutdown` then moves up to right after `sync.stop()`.
+   Token refreshes and sign-ins followed with step 4's first pull request. **Left:** the history
+   fetch and sync runs, at step 4. Each takes its wait out of `close()`, and `shutdown` then moves up to right after `sync.stop()`.
 4. **Integrations and sync**, as [integrations-sync.md](integrations-sync.md) sets out, in three
    pull requests: the gate, the split of `IntegrationService` and credentials; then the writer and
    the run as functions; then detach, the history fetch and the scheduler onto the scope.
    `EventFetcher` becomes a function in sync, and a use case there, `readCalendarRange`, fetches
    what is missing and then calls `listEventsForCalendar`, in place of the `fetchHistory` argument
-   its callers pass.
+   its callers pass. **Done, the first:** `now` and `integrations` on the scope, `Jobs.isRunning`,
+   and the integrations area as functions: `queries.ts`, `commands.ts`, `connect.ts`, `gate.ts` and
+   `credentials.ts`, its changes on `ws.changes` and its refreshes and sign-ins jobs; the link
+   opener is `Desktop.openUrl`, in the IPC layer. **Left:** the sync classes, `DetachService` and
+   `EventFetcher`, which are built with the scope and call the gate; `Workspace`'s `closing` signal
+   and its last listeners go with them.
 5. **The workspace named by the call**, and `DevBrain`, `WorkspaceService` and `Workspace` as
    `openApp` and `openWorkspace`.
 6. **The notes reconciler**, once what the file holds is decided.

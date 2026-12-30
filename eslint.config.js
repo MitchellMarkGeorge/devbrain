@@ -72,6 +72,12 @@ const notFrom = (groups, message) => ({
   message,
 });
 
+// no signature names Drizzle's row types (CLAUDE.md, "Database access")
+const rowTypesInSchema = {
+  selector: 'TSQualifiedName[right.name=/^\\$infer(Select|Insert)$/]',
+  message: "Drizzle's row types stay in src/main/db/schema: name a type from @common/types.",
+};
+
 export default tseslint.config(
   // Ignore build output and generated files
   {
@@ -293,12 +299,25 @@ export default tseslint.config(
     files: ['src/main/**/*.ts'],
     ignores: ['src/main/db/schema/**', 'src/main/**/tests/**'],
     rules: {
+      'no-restricted-syntax': ['error', rowTypesInSchema],
+    },
+  },
+
+  // Only the integrations area reads what it connects through, `ws.integrations`: everything else
+  // reaches a provider through its gate (core/integrations/gate.ts). A rule's options replace those
+  // of the config above, so the one it holds is repeated
+  {
+    files: ['src/main/**/*.ts'],
+    ignores: ['src/main/db/schema/**', 'src/main/core/integrations/**', 'src/main/**/tests/**'],
+    rules: {
       'no-restricted-syntax': [
         'error',
+        rowTypesInSchema,
         {
-          selector: 'TSQualifiedName[right.name=/^\\$infer(Select|Insert)$/]',
+          selector:
+            'MemberExpression[property.name="integrations"], ObjectPattern > Property[key.name="integrations"]',
           message:
-            "Drizzle's row types stay in src/main/db/schema: name a type from @common/types.",
+            'Only core/integrations reads ws.integrations: reach a provider through its gate (withSource, forEachSource, withProvider).',
         },
       ],
     },

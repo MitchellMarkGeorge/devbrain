@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { setSourceEnabled } from '@main/core/integrations';
 import { wsProcedure } from '../procedures';
 import { t } from '../trpc';
 import { zId } from '../zod';
@@ -13,7 +14,5 @@ export const sourcesRouter = t.router({
   // as `db.changes`.
   setEnabled: wsProcedure
     .input(z.object({ id: zId('externalSource'), enabled: z.boolean() }))
-    .mutation(({ ctx, input }) =>
-      ctx.workspace.integrations.setSourceEnabled(input.id, input.enabled),
-    ),
+    .mutation(({ ctx, input }) => setSourceEnabled(ctx.ws, input.id, input.enabled)),
 });

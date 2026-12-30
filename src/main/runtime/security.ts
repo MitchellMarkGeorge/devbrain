@@ -97,10 +97,10 @@ export interface HardenableWebContents {
 /**
  * Keeps a web contents on the app's page (docs/security/untrusted-content.md): a link that escapes
  * the renderer's rules can't open a window, load another page inside DevBrain, or
- * attach a <webview>. Links open in the browser through workspace.openUrl only. The app routes
- * within its page, which is no navigation; reloading it (as Vite does in development) is the one
- * navigation allowed. Applied to every web contents the app makes (app's `web-contents-created`),
- * so a new window or frame gets it without having to remember to.
+ * attach a <webview>. Links open in the browser through Desktop.openUrl only (the workspace.openUrl
+ * route). The app routes within its page, which is no navigation; reloading it (as Vite does in
+ * development) is the one navigation allowed. Applied to every web contents the app makes (app's
+ * `web-contents-created`), so a new window or frame gets it without having to remember to.
  */
 export function hardenWebContents(contents: HardenableWebContents): void {
   contents.setWindowOpenHandler(() => ({ action: 'deny' }));

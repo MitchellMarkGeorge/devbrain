@@ -27,6 +27,7 @@ import { parseDateString } from '@common/dates';
 import { createSubtask, createTask, getTask, listTasks } from '@main/core/tasks';
 import { createProject, updateProjectStatus } from '@main/core/projects';
 import { createNote } from '@main/core/notes';
+import { connectWithApiKey } from '@main/core/integrations';
 
 // The tasks router end to end, through the transport, over a real DevBrain folder whose workspace
 // syncs through a fake Linear. The change tracker fills each mutation's `changed`.
@@ -100,7 +101,7 @@ function issue(overrides: Partial<ExternalTask> = {}): ExternalTask {
 // connects the fake Linear, which mirrors `item`, and returns the synced task's id
 async function syncedTask(item: ExternalTask): Promise<TaskId> {
   provider.tasks.script({ tasks: [item] });
-  await workspace().integrations.connectWithApiKey(Provider.LINEAR, FAKE_API_KEY);
+  await connectWithApiKey(workspace().scope, Provider.LINEAR, FAKE_API_KEY);
   await vi.waitFor(() => {
     const [status] = workspace().sync.getStatus();
     expect(status).toMatchObject({ running: false, lastError: null });

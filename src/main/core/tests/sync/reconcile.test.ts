@@ -9,7 +9,7 @@ import { ExternalSourceId, ProjectId, TaskId } from '@common/ids';
 import { externalLinks, externalSources } from '@main/db/schema/integrations';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { projects as projectsTable } from '@main/db/schema/projects';
-import { createDb, testScope } from '../utils';
+import { createDb, testScope, type TestScope } from '../utils';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import {
   createFakeProvider,
@@ -22,8 +22,6 @@ import { SyncEngine } from '../../sync/engine';
 import { SyncWriter } from '../../sync/writer';
 import { SyncMode, SyncProgress, SyncRunOutcome, SyncSkipReason } from '../../sync/types';
 import { CLOSED_ISSUE_WINDOW_MS } from '../../sync/constants';
-import { CredentialStore } from '../../integrations/credential-store';
-import { IntegrationService } from '../../integrations/service';
 import {
   LinkState,
   ProjectStatus,
@@ -38,6 +36,7 @@ import { archiveTask } from '../../archive';
 import { getProject, updateProject } from '../../projects';
 import { ProviderUnavailableError } from '../../shared/errors';
 import { parseDateString } from '@common/dates';
+import { connectWithApiKey } from '../../integrations';
 
 const DAY = 24 * 60 * 60 * 1000;
 const CREATED = new Date('2026-01-15T09:00:00Z');
@@ -50,7 +49,7 @@ const WITHIN_WINDOW = new Date(NOW.getTime() - 10 * DAY);
 let db: BetterSQLite3Database;
 let workspacePath: string;
 let provider: FakeProvider;
-let service: IntegrationService;
+let ws: TestScope;
 let engine: SyncEngine;
 type LogFn = (...params: unknown[]) => void;
 let logger: { info: Mock<LogFn>; warn: Mock<LogFn>; error: Mock<LogFn> };
@@ -195,17 +194,18 @@ beforeEach(async () => {
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-sync-reconcile-'));
   db = createDb();
   provider = createFakeProvider();
-  const credentials = new CredentialStore(db, { cipher: new FakeCipher() });
-  service = new IntegrationService(db, { credentials, providers: fakeRegistry(provider) });
+  ws = testScope(db, {
+    integrations: { providers: fakeRegistry(provider), cipher: new FakeCipher() },
+  });
   logger = { info: vi.fn<LogFn>(), warn: vi.fn<LogFn>(), error: vi.fn<LogFn>() };
   engine = new SyncEngine(db, {
-    integrations: service,
+    ws,
     syncState: new SyncStateManager(db),
     writer: new SyncWriter(db),
     logger,
     now: () => NOW,
   });
-  const integration = await service.connectWithApiKey(ProviderId.LINEAR, 'fake_api_key');
+  const integration = await connectWithApiKey(ws, ProviderId.LINEAR, 'fake_api_key');
   sourceId = integration.sources[0].id;
   progress = [];
   engine.onProgress((event) => progress.push(event));

@@ -27,9 +27,8 @@ export interface WorkspaceOptions {
   fetch?: FetchFn;
   // defaults to the providers the app ships, built over `fetch`
   providers?: ProviderRegistry;
-  // Opens the OAuth sign-in page, and links through Workspace.openUrl. Core lets only http and
-  // https URLs through to it (docs/security/untrusted-content.md). Defaults to one that refuses,
-  // so an OAuth connect fails.
+  // Opens the OAuth sign-in page. Core lets only http and https URLs through to it
+  // (docs/security/untrusted-content.md). Defaults to one that refuses, so an OAuth connect fails.
   openExternal?: OpenExternal;
   // where sync logs its runs, and sync and integrations a failing change listener; defaults to the
   // console

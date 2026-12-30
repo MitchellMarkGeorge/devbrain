@@ -1,11 +1,16 @@
 import { z } from 'zod';
+import type { ExternalSourceId, IntegrationId } from '@common/ids';
 import type {
+  AuthType,
   DateString,
   EventKind,
   EventResponse,
   EventStatus,
+  IntegrationStatus,
   OriginalStart,
   ProjectStatus,
+  SourceType,
+  SyncEntityType,
   TaskPriority,
   TaskStatus,
 } from '@common/types';
@@ -14,6 +19,7 @@ import {
   projectLinkMetadataSchema,
   taskLinkMetadataSchema,
 } from './schema';
+import type { DisconnectedItems } from './disconnect';
 
 // Normalised items: what a provider adapter returns. Adapters map into these; SyncWriter only
 // ever sees these.
@@ -105,3 +111,63 @@ export type TaskLinkMetadata = z.infer<typeof taskLinkMetadataSchema>;
 export type ProjectLinkMetadata = z.infer<typeof projectLinkMetadataSchema>;
 export type EventLinkMetadata = z.infer<typeof eventLinkMetadataSchema>;
 export type LinkMetadata = TaskLinkMetadata | ProjectLinkMetadata | EventLinkMetadata;
+
+// ---- what the area's functions take and send
+
+// What the commands and the sign-ins send on the workspace's changes: the scheduler starts and stops
+// syncs from these, and the IPC layer forwards them to the renderer. Ids and flags only, never
+// credentials.
+export type IntegrationChange =
+  | {
+      type: 'connected';
+      integrationId: IntegrationId;
+      // every source the connection got; the scheduler starts the enabled ones
+      sources: { sourceId: ExternalSourceId; sourceType: SourceType; enabled: boolean }[];
+    }
+  | {
+      type: 'status_changed';
+      integrationId: IntegrationId;
+      status: IntegrationStatus;
+      // the status before; the same as `status` when a reconnect replaced a connected
+      // integration's credentials. Connected from disabled is enabling, connected from anything
+      // else a reconnect
+      previous: IntegrationStatus;
+    }
+  | {
+      type: 'source_changed';
+      integrationId: IntegrationId;
+      sourceId: ExternalSourceId;
+      enabled: boolean;
+    }
+  // The integration is gone, with its sources, the items it deleted and the entity types whose rows
+  // changed. Sent as the last step of the removal, inside its transaction, so anything asynchronous
+  // a listener starts runs after the commit
+  | {
+      type: 'disconnected';
+      integrationId: IntegrationId;
+      // already deleted, so they can't be looked up from here
+      sourceIds: ExternalSourceId[];
+      deleted: DisconnectedItems;
+      changed: SyncEntityType[];
+    };
+
+// what a reconnect authenticates with: a new API key, or the provider's OAuth flow run again
+export type ReconnectWith = { type: AuthType.API_KEY; apiKey: string } | { type: AuthType.OAUTH };
+
+export interface DisconnectOptions {
+  // true keeps every synced item as a detached local copy; false (the default choice in the
+  // dialog) deletes those nothing of the user's points at
+  keepLocalCopies: boolean;
+}
+
+export interface ConnectOptions {
+  // The source types to switch on, from those the provider supports; defaults to all of them.
+  // Every supported type still gets a source, created disabled when left out, so turning it on
+  // later is setSourceEnabled and needs no reconnect. An empty list connects without syncing.
+  enableSources?: SourceType[];
+}
+
+export interface EnableOptions {
+  // the source types to switch back on when a disabled integration is enabled; defaults to all
+  enableSources?: SourceType[];
+}

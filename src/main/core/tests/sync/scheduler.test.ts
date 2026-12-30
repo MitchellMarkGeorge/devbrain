@@ -7,7 +7,7 @@ import { eq } from 'drizzle-orm';
 import { ExternalSourceId, IntegrationId } from '@common/ids';
 import { externalSources } from '@main/db/schema/integrations';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
-import { createDb } from '../utils';
+import { createDb, testScope, type TestScope } from '../utils';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import { createFakeProvider, FAKE_API_KEY, FakeProvider } from './fake-provider';
 import { BaseSyncEngine, SyncEngine, RunOptions } from '../../sync/engine';
@@ -20,8 +20,6 @@ import {
   MIN_TRIGGER_GAP_MS,
   RECONCILE_INTERVAL_MS,
 } from '../../sync/constants';
-import { CredentialStore } from '../../integrations/credential-store';
-import { IntegrationService } from '../../integrations/service';
 import { Provider } from '../../integrations/providers/provider';
 import { ProviderRegistry } from '../../integrations/providers/registry';
 import {
@@ -32,6 +30,15 @@ import {
   TaskStatus,
 } from '@common/types';
 import { ExternalTask } from '../../integrations/types';
+import {
+  connectWithApiKey,
+  disconnect,
+  listIntegrations,
+  markNeedsReauth,
+  reconnect as reconnectIntegration,
+  setIntegrationEnabled,
+  setSourceEnabled,
+} from '../../integrations';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -165,8 +172,7 @@ function createFakeCalendarProvider(): Provider {
 let db: BetterSQLite3Database;
 let provider: FakeProvider;
 let registry: ProviderRegistry;
-let credentials: CredentialStore;
-let service: IntegrationService;
+let ws: TestScope;
 let syncState: SyncStateManager;
 let engine: FakeEngine;
 let scheduler: SyncScheduler;
@@ -184,13 +190,12 @@ beforeEach(async () => {
     [provider.id, provider],
     [ProviderId.GOOGLE_CALENDAR, createFakeCalendarProvider()],
   ]);
-  credentials = new CredentialStore(db, { cipher: new FakeCipher() });
-  service = new IntegrationService(db, { credentials, providers: registry });
+  ws = testScope(db, { integrations: { providers: registry, cipher: new FakeCipher() } });
   // connected before the scheduler exists, so neither connect starts a run
-  const linear = await service.connectWithApiKey(ProviderId.LINEAR, FAKE_API_KEY);
+  const linear = await connectWithApiKey(ws, ProviderId.LINEAR, FAKE_API_KEY);
   linearId = linear.id;
   linearSourceId = linear.sources[0].id;
-  const calendar = await service.connectWithApiKey(ProviderId.GOOGLE_CALENDAR, 'key', {
+  const calendar = await connectWithApiKey(ws, ProviderId.GOOGLE_CALENDAR, 'key', {
     enableSources: [],
   });
   calendarId = calendar.id;
@@ -199,7 +204,7 @@ beforeEach(async () => {
   syncState = new SyncStateManager(db);
   engine = new FakeEngine(syncState);
   logger = quietLogger();
-  scheduler = new SyncScheduler({ engine, integrations: service, syncState, logger });
+  scheduler = new SyncScheduler({ engine, ws, syncState, logger });
 });
 
 afterEach(async () => {
@@ -252,21 +257,21 @@ describe('SyncScheduler — start', () => {
   });
 
   it('a source of a disabled integration does not run', async () => {
-    service.setEnabled(linearId, false);
+    setIntegrationEnabled(ws, linearId, false);
     await start();
 
     expect(engine.calls).toEqual([]);
   });
 
   it('runs nothing until the next turn of the event loop, so a stop straight after start sends nothing', async () => {
-    const list = vi.spyOn(service, 'list');
+    const read = vi.spyOn(db, 'select');
     scheduler.start();
     await scheduler.stop();
     await vi.advanceTimersByTimeAsync(RECONCILE_INTERVAL_MS);
 
     expect(engine.calls).toEqual([]);
     // the pass was cancelled before it began, not just stopped before it ran anything
-    expect(list).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
   });
 
   it("a listener added after the caller's own awaits still sees a first run that fails at once", async () => {
@@ -276,7 +281,7 @@ describe('SyncScheduler — start', () => {
 
     // the caller carries on through awaits that need no I/O before it subscribes, e.g. reading the
     // integration list; without the deferral the failure is reported during these and missed
-    service.list();
+    listIntegrations(ws.db);
     for (let step = 0; step < 20; step++) await Promise.resolve();
     const outcomes: boolean[] = [];
     syncState.onChange((change) => outcomes.push(change.ok));
@@ -305,7 +310,8 @@ describe('SyncScheduler — listing failures', () => {
   // Nothing catches a throw from the pass at start or a tick, and the one at start runs from a
   // timer. Each is logged and skipped instead, and the next tick retries.
   it('logs a failure to list the sources at start, and the first tick syncs as usual', async () => {
-    vi.spyOn(service, 'list').mockImplementationOnce(() => {
+    // listing is the pass's first read
+    vi.spyOn(db, 'select').mockImplementationOnce(() => {
       throw new Error('disk I/O error');
     });
 
@@ -319,7 +325,8 @@ describe('SyncScheduler — listing failures', () => {
 
   it('logs a failure to list the sources on a tick, and the next tick syncs as usual', async () => {
     await start();
-    vi.spyOn(service, 'list').mockImplementationOnce(() => {
+    // listing is the pass's first read
+    vi.spyOn(db, 'select').mockImplementationOnce(() => {
       throw new Error('disk I/O error');
     });
 
@@ -415,7 +422,7 @@ describe('SyncScheduler — triggers', () => {
   });
 
   it('a manual sync of one source runs only that source', async () => {
-    service.setSourceEnabled(calendarSourceId, true);
+    setSourceEnabled(ws, calendarSourceId, true);
     await start();
 
     await scheduler.syncNow(calendarSourceId);
@@ -425,7 +432,7 @@ describe('SyncScheduler — triggers', () => {
   });
 
   it('never asks a source without a reconcile pass for one', async () => {
-    service.setSourceEnabled(calendarSourceId, true);
+    setSourceEnabled(ws, calendarSourceId, true);
     await start();
 
     // Sync now, a changed calendar selection after the first sync, and the reconcile tick
@@ -464,7 +471,7 @@ describe('SyncScheduler — triggers', () => {
   it('connecting a source while started syncs it at once, without reconciling its first sync', async () => {
     await start();
 
-    service.setSourceEnabled(calendarSourceId, true);
+    setSourceEnabled(ws, calendarSourceId, true);
     await vi.advanceTimersByTimeAsync(0);
 
     expect(engine.runs(calendarSourceId)).toHaveLength(1);
@@ -473,10 +480,10 @@ describe('SyncScheduler — triggers', () => {
 
   it('a source switched back on after its first sync resumes with the reconcile pass', async () => {
     await start();
-    service.setSourceEnabled(linearSourceId, false);
+    setSourceEnabled(ws, linearSourceId, false);
     await vi.advanceTimersByTimeAsync(2 * MINUTE);
 
-    service.setSourceEnabled(linearSourceId, true);
+    setSourceEnabled(ws, linearSourceId, true);
     await vi.advanceTimersByTimeAsync(0);
 
     expect(engine.runs().map((call) => call.at)).toEqual([0, 2]);
@@ -488,7 +495,7 @@ describe('SyncScheduler — triggers', () => {
     await start();
     const [run] = engine.runs();
 
-    service.setSourceEnabled(linearSourceId, false);
+    setSourceEnabled(ws, linearSourceId, false);
 
     expect(run.signal?.aborted).toBe(true);
     await vi.advanceTimersByTimeAsync(MINUTE);
@@ -500,8 +507,8 @@ describe('SyncScheduler — triggers', () => {
     engine.durationMs = MINUTE;
     await start();
 
-    service.setSourceEnabled(linearSourceId, false);
-    service.setSourceEnabled(linearSourceId, true);
+    setSourceEnabled(ws, linearSourceId, false);
+    setSourceEnabled(ws, linearSourceId, true);
     expect(engine.runs()).toHaveLength(1);
 
     await vi.advanceTimersByTimeAsync(MINUTE);
@@ -516,7 +523,7 @@ describe('SyncScheduler — triggers', () => {
     await start();
     const [run] = engine.runs();
 
-    service.markNeedsReauth(linearId);
+    markNeedsReauth(ws, linearId);
     expect(run.signal?.aborted).toBe(true);
 
     await vi.advanceTimersByTimeAsync(RECONCILE_INTERVAL_MS);
@@ -610,13 +617,13 @@ describe('SyncScheduler — backoff', () => {
 
 describe('SyncScheduler — reconnect', () => {
   function reconnect(id: IntegrationId, apiKey = FAKE_API_KEY) {
-    return service.reconnect(id, { type: AuthType.API_KEY, apiKey });
+    return reconnectIntegration(ws, id, { type: AuthType.API_KEY, apiKey });
   }
 
   it('runs each enabled source of the integration once, at once, with the reconcile pass', async () => {
     await start();
     await vi.advanceTimersByTimeAsync(2 * MINUTE);
-    service.markNeedsReauth(linearId);
+    markNeedsReauth(ws, linearId);
 
     await reconnect(linearId);
     await vi.advanceTimersByTimeAsync(0);
@@ -631,7 +638,7 @@ describe('SyncScheduler — reconnect', () => {
   it("runs neither a disabled source nor another integration's", async () => {
     await start();
     await vi.advanceTimersByTimeAsync(2 * MINUTE);
-    service.markNeedsReauth(calendarId);
+    markNeedsReauth(ws, calendarId);
 
     await reconnect(calendarId, 'key');
     await vi.advanceTimersByTimeAsync(0);
@@ -645,7 +652,7 @@ describe('SyncScheduler — reconnect', () => {
     await start();
     await vi.advanceTimersByTimeAsync(16 * MINUTE);
     expect(source().consecutiveFailures).toBe(4);
-    service.markNeedsReauth(linearId);
+    markNeedsReauth(ws, linearId);
 
     // inside the 8-minute wait
     await reconnect(linearId);
@@ -663,7 +670,7 @@ describe('SyncScheduler — reconnect', () => {
     await start();
     engine.outcome = SyncRunOutcome.COMPLETED;
     await vi.advanceTimersByTimeAsync(2 * MINUTE);
-    service.markNeedsReauth(linearId);
+    markNeedsReauth(ws, linearId);
 
     await reconnect(linearId);
     await vi.advanceTimersByTimeAsync(0);
@@ -676,10 +683,10 @@ describe('SyncScheduler — reconnect', () => {
 
   it('enabling a disabled integration runs each source it switches on once', async () => {
     await start();
-    service.setEnabled(linearId, false);
+    setIntegrationEnabled(ws, linearId, false);
     await vi.advanceTimersByTimeAsync(2 * MINUTE);
 
-    service.setEnabled(linearId, true);
+    setIntegrationEnabled(ws, linearId, true);
     await vi.advanceTimersByTimeAsync(0);
 
     expect(engine.runs().map((call) => call.at)).toEqual([0, 2]);
@@ -783,7 +790,7 @@ describe('SyncScheduler — stop', () => {
     await start();
     await scheduler.stop();
 
-    service.setSourceEnabled(calendarSourceId, true);
+    setSourceEnabled(ws, calendarSourceId, true);
     await scheduler.syncNow();
     await vi.advanceTimersByTimeAsync(RECONCILE_INTERVAL_MS);
 
@@ -806,7 +813,7 @@ describe('SyncScheduler — disconnect', () => {
     await start();
     const [run] = engine.runs();
 
-    await service.disconnect(linearId, { keepLocalCopies: true });
+    await disconnect(ws, linearId, { keepLocalCopies: true });
 
     expect(run.signal?.aborted).toBe(true);
     await vi.advanceTimersByTimeAsync(MINUTE);
@@ -819,10 +826,10 @@ describe('SyncScheduler — disconnect', () => {
   });
 
   it("leaves other integrations' sources running", async () => {
-    service.setSourceEnabled(calendarSourceId, true);
+    setSourceEnabled(ws, calendarSourceId, true);
     await start();
 
-    await service.disconnect(linearId, { keepLocalCopies: false });
+    await disconnect(ws, linearId, { keepLocalCopies: false });
     await vi.advanceTimersByTimeAsync(INCREMENTAL_INTERVAL_MS);
 
     expect(engine.runs(calendarSourceId).length).toBeGreaterThan(1);
@@ -835,14 +842,14 @@ describe('SyncScheduler — stop with the real engine', () => {
   beforeEach(async () => {
     workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-sync-scheduler-'));
     const realEngine = new SyncEngine(db, {
-      integrations: service,
+      ws,
       syncState,
       writer: new SyncWriter(db),
       logger: quietLogger(),
     });
     scheduler = new SyncScheduler({
       engine: realEngine,
-      integrations: service,
+      ws,
       syncState,
       logger: quietLogger(),
     });
@@ -879,7 +886,7 @@ describe('SyncScheduler — stop with the real engine', () => {
     await start();
     expect(provider.tasks.pulls).toHaveLength(1);
 
-    const disconnecting = service.disconnect(linearId, { keepLocalCopies: false });
+    const disconnecting = disconnect(ws, linearId, { keepLocalCopies: false });
     await vi.advanceTimersByTimeAsync(10 * SECOND);
     await disconnecting;
 

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,13 +9,12 @@ import { calendars } from '@main/db/schema/calendars';
 import { events } from '@main/db/schema/events';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
 import { FakeCipher } from '../__mocks__/fake-cipher';
-import { CredentialStore } from '../../integrations/credential-store';
-import { IntegrationService } from '../../integrations/service';
 import { EventFetcher } from '../../events/fetcher';
 import {
   AuthType,
   EventKind,
   EventStatus,
+  IntegrationStatus,
   Provider as ProviderId,
   SourceType,
 } from '@common/types';
@@ -29,7 +28,9 @@ import { IntegrationAuthError } from '../../shared/errors';
 import { SyncStateManager } from '../../sync/sync-state';
 import { SyncWriter } from '../../sync/writer';
 import { createFakeCalendarProvider } from '../sync/fake-provider';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
+import { getIntegration } from '../../integrations';
+import { saveCredentials, sealCredentials } from '../../integrations/credentials';
 
 // EventFetcher against a real database and SyncWriter, with a scripted calendar source.
 
@@ -50,7 +51,6 @@ let provider: Provider;
 // what the source answers, page by page; a function is called with the query
 let pages: (Partial<CalendarEventPage> | Error | ((query: EventsQuery) => void))[];
 let queries: EventsQuery[];
-let markNeedsReauth: Mock<(id: IntegrationId) => void>;
 let logged: string[];
 let closing: AbortController;
 let fetcher: EventFetcher;
@@ -137,20 +137,26 @@ beforeEach(async () => {
     }
     return { ...emptyPage(), ...next };
   };
-  markNeedsReauth = vi.fn<(id: IntegrationId) => void>();
   logged = [];
   closing = new AbortController();
-  // the real gate, over the rows above; auth and needs_reauth are stubbed
-  const service = new IntegrationService(db, {
-    credentials: new CredentialStore(db, { cipher: new FakeCipher() }),
-    providers: new Map([[ProviderId.GOOGLE_CALENDAR, provider]]),
+  // the real gate, over the rows above
+  const ws = testScope(db, {
+    integrations: {
+      providers: new Map([[ProviderId.GOOGLE_CALENDAR, provider]]),
+      cipher: new FakeCipher(),
+    },
     now: () => NOW,
   });
-  service.getAuth = async () => ({ authorization: 'Bearer token' });
-  service.markNeedsReauth = markNeedsReauth;
+  const sealed = await sealCredentials(ws, {
+    type: AuthType.OAUTH,
+    accessToken: 'token',
+    refreshToken: 'refresh',
+    expiresAt: null,
+  });
+  saveCredentials(db, integrationId, sealed);
   fetcher = new EventFetcher({
     db,
-    integrations: service,
+    ws,
     writer: new SyncWriter(db),
     signal: closing.signal,
     logger: { ...console, error: (line: string) => logged.push(line) },
@@ -293,7 +299,7 @@ describe('EventFetcher — fetchHistory', () => {
 
     expect(await fetcher.fetchHistory(TWO_YEARS_AGO)).toEqual([]);
 
-    expect(markNeedsReauth).toHaveBeenCalledExactlyOnceWith(integrationId);
+    expect(getIntegration(db, integrationId).status).toBe(IntegrationStatus.NEEDS_REAUTH);
     expect(calendarRow().historyLoadedFrom).toBeNull();
   });
 

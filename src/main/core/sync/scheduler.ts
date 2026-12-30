@@ -1,6 +1,7 @@
 import { ExternalSourceId, IntegrationId } from '@common/ids';
 import { consoleLogger, type Logger } from '../shared/logger';
-import { BaseIntegrationService, IntegrationChange } from '../integrations/service';
+import { listIntegrations, type IntegrationChange } from '../integrations';
+import type { WorkspaceScope } from '../scope';
 import { IntegrationStatus, type SourceSyncStatus } from '@common/types';
 import {
   BACKOFF_INITIAL_MS,
@@ -26,8 +27,8 @@ export interface SchedulerTimers {
 
 export interface SyncSchedulerOptions {
   engine: BaseSyncEngine;
-  // which sources exist (list), and the changes that start and stop runs (onChange)
-  integrations: BaseIntegrationService;
+  // which sources exist (`db`), and the integration changes that start and stop runs (`changes`)
+  ws: Pick<WorkspaceScope, 'db' | 'changes'>;
   // each source's failure count and retry time, for backoff, and how each run ended (onStatus)
   syncState: Pick<SyncStateManager, 'getSyncTarget' | 'onChange'>;
   timers?: SchedulerTimers;
@@ -113,7 +114,7 @@ interface SourceRun {
  */
 export class SyncScheduler {
   private readonly engine: BaseSyncEngine;
-  private readonly integrations: BaseIntegrationService;
+  private readonly ws: Pick<WorkspaceScope, 'db' | 'changes'>;
   private readonly syncState: Pick<SyncStateManager, 'getSyncTarget' | 'onChange'>;
   private readonly timers: SchedulerTimers;
   private readonly logger: Logger;
@@ -139,7 +140,7 @@ export class SyncScheduler {
 
   constructor(options: SyncSchedulerOptions) {
     this.engine = options.engine;
-    this.integrations = options.integrations;
+    this.ws = options.ws;
     this.syncState = options.syncState;
     this.timers = options.timers ?? globalTimers;
     this.logger = options.logger ?? consoleLogger;
@@ -167,9 +168,9 @@ export class SyncScheduler {
   start(): void {
     if (this.isStarted) return;
     this.isStarted = true;
-    this.unsubscribeFromChanges = this.integrations.onChange((change) =>
-      this.handleIntegrationChange(change),
-    );
+    this.unsubscribeFromChanges = this.ws.changes.add((change) => {
+      if (change.area === 'integration') this.handleIntegrationChange(change);
+    });
     // deferred to the next turn of the event loop; see above
     this.pendingOpenPass = this.timers.setImmediate(() => {
       this.pendingOpenPass = null;
@@ -226,7 +227,7 @@ export class SyncScheduler {
 
   /** every source of every integration, with whether a run is in flight */
   getStatus(): SourceSyncStatus[] {
-    const integrations = this.integrations.list();
+    const integrations = listIntegrations(this.ws.db);
     return integrations.flatMap((integration) =>
       integration.sources.map((source) => ({
         sourceId: source.id,
@@ -328,7 +329,7 @@ export class SyncScheduler {
     const run: SourceRun = { controller, followUp: null, settled: Promise.resolve() };
     const previous = current?.settled;
     const settled = (async () => {
-      // also moves the run's start out of the caller, which may be an IntegrationService emit
+      // also moves the run's start out of the caller, which may be an integration change's listener
       await previous;
       let next: { reconcile: boolean } | null = { reconcile };
       while (next && !controller.signal.aborted) {
@@ -457,7 +458,7 @@ export class SyncScheduler {
 
   // sources that are switched on, of integrations that are connected; of one integration if given
   private syncableSourceIds(integrationId?: IntegrationId): ExternalSourceId[] {
-    const integrations = this.integrations.list();
+    const integrations = listIntegrations(this.ws.db);
     return integrations
       .filter((integration) => integration.status === IntegrationStatus.CONNECTED)
       .filter((integration) => integrationId === undefined || integration.id === integrationId)

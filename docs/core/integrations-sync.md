@@ -1,6 +1,13 @@
 # Core: integrations and sync as functions
 
-The plan for step 4 of [the redesign](redesign.md), with sample code. **Nothing here is built, and the code is a sketch: it has not been compiled.** It uses the names in the codebase today, so each sample can be read against the class it replaces. The four decisions it needed are made, and are written in below.
+The plan for step 4 of [the redesign](redesign.md), with sample code. **The first of its three pull requests is built; the code here is a sketch from before it, and was never compiled.** It uses the names the codebase had, so each sample can be read against the class it replaces. The four decisions it needed are made, and are written in below.
+
+Where the first pull request differs from its sketch, the code is right:
+
+- **The `connect` job ends once the account query has answered.** Storing the connection is a job after it, as a database write can't be cancelled and never held the one sign-in at a time.
+- **What a sign-in waits on outside is raced with its signal** (`untilAborted`, `core/shared/abort.ts`), so a provider or keychain that ignores cancellation doesn't hold up a close.
+- **Only a refresh the provider rejected calls `markNeedsReauth`** in `getAuth`. Credentials that can't be read are reported to the caller, and the gate and a run mark those.
+- **`reconnect` reads its row inside its job**, so a call after the workspace closed rejects before it reads.
 
 ## The plan in brief
 

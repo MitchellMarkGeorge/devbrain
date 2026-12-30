@@ -11,8 +11,8 @@ import { KEPT_BY_DISCONNECT } from './schema';
 import { isLinked } from '../events/refs';
 import type { Db } from '../shared/db';
 
-// What a disconnect does to an integration's mirrored rows. IntegrationService.previewDisconnect
-// and disconnect both go through planDisconnect, so what the dialog states is what happens.
+// What a disconnect does to an integration's mirrored rows. previewDisconnect (queries.ts) and
+// disconnect (commands.ts) both go through planDisconnect, so what the dialog states is what happens.
 
 export interface DisconnectedItems {
   taskIds: TaskId[];
@@ -160,8 +160,7 @@ export function countPlan(plan: DisconnectPlan): DisconnectCounts {
  * 4. Delete the integration's calendars left with no events, which hold nothing of the user's.
  *    Kept ones become local calendars when the cascade nulls their source.
  *
- * The search index is not touched here: IntegrationService emits the deleted ids in a
- * `disconnected` change once this commits, and the workspace drops them from search.
+ * Search and mentions are not touched here: disconnect drops the deleted ids from both next.
  *
  * Returns the entity types whose rows changed.
  */

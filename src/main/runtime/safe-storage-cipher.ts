@@ -12,7 +12,7 @@ export type AsyncSafeStorage = Pick<
 
 export interface SafeStorageCipherOptions {
   // Reads credentials the seed script stored with the dev cipher, and asks for them to be
-  // encrypted again, so CredentialStore stores them under safeStorage on first use. Development
+  // encrypted again, so they are stored under safeStorage on first use. Development
   // only: a packaged app never accepts a blob that safeStorage did not write.
   readDevBlobs?: boolean;
 }
@@ -23,7 +23,7 @@ export interface SafeStorageCipherOptions {
  * can't be read on another machine.
  *
  * `shouldReEncrypt` is passed through as safeStorage reports it: the key was rotated or a stronger
- * one became available. CredentialStore then encrypts the credentials again and stores them.
+ * one became available. The integrations area then encrypts the credentials again and stores them.
  */
 export function createSafeStorageCipher(
   safeStorage: AsyncSafeStorage,

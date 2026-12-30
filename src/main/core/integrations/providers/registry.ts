@@ -1,16 +1,14 @@
-import { TokenRefresher } from '../credentials';
-import { OAuthClient } from '../oauth/types';
-import { AuthType, Provider as ProviderId } from '@common/types';
+import { Provider as ProviderId } from '@common/types';
 import { FetchFn, Provider } from './provider';
 import { createGoogleCalendarProvider, GoogleCalendarProvider } from './google-calendar';
 import { createLinearProvider, LinearProvider } from './linear';
 
-// Provider id to implementation. IntegrationService and the sync engine look providers up here
-// instead of importing them, so tests can register a fake.
+// Provider id to implementation. The integrations area looks providers up here instead of importing
+// them, so tests can register a fake.
 export type ProviderRegistry = ReadonlyMap<ProviderId, Provider>;
 
 // Each provider id's own implementation, for a feature specific to one provider
-// (IntegrationService.withProvider). A registry maps each id to that provider's implementation.
+// (withProvider, gate.ts). A registry maps each id to that provider's implementation.
 export interface ProviderTypes {
   [ProviderId.LINEAR]: LinearProvider;
   [ProviderId.GOOGLE_CALENDAR]: GoogleCalendarProvider;
@@ -33,19 +31,4 @@ export function getProvider(registry: ProviderRegistry, id: ProviderId): Provide
   const provider = registry.get(id);
   if (!provider) throw new Error(`No provider is registered for ${id}`);
   return provider;
-}
-
-// One refresher per provider that declares OAuth, each the generic refresh over its config, for
-// CredentialStore. A provider gets token refresh by declaring an OAuthConfig and nothing else.
-export function createTokenRefreshers(
-  registry: ProviderRegistry,
-  oauth: OAuthClient,
-): Partial<Record<ProviderId, TokenRefresher>> {
-  const refreshers: Partial<Record<ProviderId, TokenRefresher>> = {};
-  for (const provider of registry.values()) {
-    const config = provider.oauth;
-    if (!config || !provider.authMethods.includes(AuthType.OAUTH)) continue;
-    refreshers[provider.id] = (refreshToken) => oauth.refresh(config, refreshToken);
-  }
-  return refreshers;
 }

@@ -16,12 +16,13 @@ const settingUpdateSchema = zPathUpdate<SettingUpdate>(workspaceSettingsSchema);
 
 // What the open workspace does that belongs to no feature router.
 export const workspaceRouter = t.router({
-  // Opens a link in the system browser. Only http and https URLs are opened: core's
-  // guardOpenExternal throws UnsafeUrlError (unsafe_url) for anything else, having opened nothing
-  // (docs/security/untrusted-content.md)
+  // Opens a link in the system browser: a synced item's provider page, a meeting link, a link in a
+  // description. Only http and https URLs are opened: Desktop.openUrl goes through core's
+  // guardOpenExternal, which throws UnsafeUrlError (unsafe_url) for anything else, having opened
+  // nothing (docs/security/untrusted-content.md)
   openUrl: wsProcedure
     .input(z.object({ url: z.string() }))
-    .mutation(({ ctx, input }) => ctx.workspace.openUrl(input.url)),
+    .mutation(({ ctx, input }) => ctx.desktop.openUrl(input.url)),
 
   // Writes one of the open workspace's own settings (in its manifest), leaving the others as they
   // are, and returns the workspace: the workspace's counterpart of settings.set. The value is

@@ -115,7 +115,7 @@ function insertChild(parentTaskId: TaskId, title: string): TaskId {
 beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-read-only-'));
-  scope = testScope(db, path.join(workspacePath, 'notes'));
+  scope = testScope(db, { notesPath: path.join(workspacePath, 'notes') });
   const integrationId = db
     .insert(integrations)
     .values({

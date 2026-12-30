@@ -33,7 +33,7 @@
  * unset. --path/--name flags take precedence over both.
  *
  * With --linear, the workspace is also connected to DEV_LINEAR_API_KEY's
- * Linear account through IntegrationService.connectWithApiKey. Without it,
+ * Linear account through connectWithApiKey (core/integrations). Without it,
  * Linear is never connected, even when the key is set. The script syncs
  * nothing: the app's first sync happens when it opens the workspace. The key is
  * stored with a dev-only cipher (src/main/runtime/dev-cipher.ts), not
@@ -60,6 +60,7 @@ import {
   setTaskFavorite,
 } from '@main/core/favorites';
 import { createEvent } from '@main/core/events';
+import { connectWithApiKey } from '@main/core/integrations';
 import { recordView } from '@main/core/recents';
 import { openElectronSettingsStore } from '@main/runtime/settings-store';
 import { devCipher } from '@main/runtime/dev-cipher';
@@ -1445,10 +1446,7 @@ async function connectLinear(workspace: Workspace): Promise<string> {
   console.log('Connecting Linear...');
   await workspace.sync.stop();
   try {
-    const integration = await workspace.integrations.connectWithApiKey(
-      Provider.LINEAR,
-      LINEAR_API_KEY,
-    );
+    const integration = await connectWithApiKey(workspace.scope, Provider.LINEAR, LINEAR_API_KEY);
     return `connected as ${integration.accountLabel} (${integration.id}), syncs when the app opens it`;
   } catch (err) {
     const message = err instanceof Error ? `${err.name}: ${err.message}` : String(err);

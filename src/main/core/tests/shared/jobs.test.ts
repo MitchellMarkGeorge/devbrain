@@ -267,6 +267,59 @@ describe('Jobs — cancel', () => {
   });
 });
 
+describe('Jobs — isRunning', () => {
+  it('is true from when work is asked for under the key until it settles, however it does', async () => {
+    const { jobs } = createJobs();
+    expect(jobs.isRunning('connect')).toBe(false);
+
+    const work = deferred<void>();
+    const running = jobs.shared('connect', () => work.promise);
+    expect(jobs.isRunning('connect')).toBe(true);
+    expect(jobs.isRunning('reconnect')).toBe(false);
+    work.resolve();
+    await running;
+    expect(jobs.isRunning('connect')).toBe(false);
+
+    await expect(jobs.shared('connect', () => Promise.reject(new Error('down')))).rejects.toThrow();
+    expect(jobs.isRunning('connect')).toBe(false);
+  });
+
+  it('counts work waiting its turn', async () => {
+    const { jobs } = createJobs();
+    const first = deferred<void>();
+    const second = deferred<void>();
+    const done = jobs.inOrder('note', () => first.promise);
+    const waiting = jobs.inOrder('note', () => second.promise);
+
+    first.resolve();
+    await done;
+    expect(jobs.isRunning('note')).toBe(true);
+    second.resolve();
+    await waiting;
+    expect(jobs.isRunning('note')).toBe(false);
+  });
+
+  it('counts cancelled work until it has settled', async () => {
+    const { jobs } = createJobs();
+    const work = deferred<void>();
+    const cancelled = jobs.shared('connect', () => work.promise);
+    jobs.cancel('connect');
+    expect(jobs.isRunning('connect')).toBe(true);
+    work.resolve();
+    await cancelled;
+    expect(jobs.isRunning('connect')).toBe(false);
+  });
+
+  it("knows nothing of a job started by its name, which isn't a key", async () => {
+    const { jobs } = createJobs();
+    const work = deferred<void>();
+    const running = jobs.run('connect', () => work.promise);
+    expect(jobs.isRunning('connect')).toBe(false);
+    work.resolve();
+    await running;
+  });
+});
+
 describe('Jobs — shutdown', () => {
   it('resolves at once with nothing running, for every call', async () => {
     const { jobs } = createJobs();

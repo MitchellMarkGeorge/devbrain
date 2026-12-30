@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { BrowserWindow } from 'electron';
+import { UnsafeUrlError } from '@main/core/shared/errors';
 import { createElectronDesktop } from '@main/runtime/desktop';
 
 // The desktop over Electron's shell and dialog, with fakes of both.
@@ -13,13 +14,26 @@ function fakes() {
       showOpenDialog: vi.fn(async () => ({ canceled: false, filePaths: ['/picked/a.md'] })),
       showSaveDialog: vi.fn(async () => ({ canceled: false, filePath: '/picked/out.csv' })),
     },
-    shell: { openPath: vi.fn(async () => ''), showItemInFolder: vi.fn() },
+    shell: {
+      openPath: vi.fn(async () => ''),
+      showItemInFolder: vi.fn(),
+      openExternal: vi.fn(async () => {}),
+    },
     menu: { getApplicationMenu: vi.fn() },
     logFilePath: () => '/logs/main.log',
   };
 }
 
 describe('createElectronDesktop', () => {
+  it('opens http and https links in the browser, and nothing else', async () => {
+    const deps = fakes();
+    const desktop = createElectronDesktop(deps as never, null);
+    await desktop.openUrl('https://meet.google.com/abc-defg-hij');
+    await expect(desktop.openUrl('javascript:alert(1)')).rejects.toBeInstanceOf(UnsafeUrlError);
+    await expect(desktop.openUrl('file:///etc/passwd')).rejects.toBeInstanceOf(UnsafeUrlError);
+    expect(deps.shell.openExternal.mock.calls).toEqual([['https://meet.google.com/abc-defg-hij']]);
+  });
+
   it('opens a folder, and rejects with the reason the shell gives', async () => {
     const deps = fakes();
     const desktop = createElectronDesktop(deps as never, null);

@@ -1,4 +1,4 @@
-// Reversible stand-in for the safeStorage cipher — used by CredentialStore tests.
+// Reversible stand-in for the safeStorage cipher — used by the credentials' tests.
 // XORs each byte behind a marker, so ciphertext never contains the plain text and a blob it did
 // not write fails to decrypt, as safeStorage's does. Each key version has its own marker, so a test
 // can rotate the key and see old blobs flagged for re-encryption.

@@ -67,8 +67,6 @@ import { SyncEngine } from '../../sync/engine';
 import { SyncWriter } from '../../sync/writer';
 import { SyncMode, SyncRunOutcome, SyncSkipReason } from '../../sync/types';
 import { EVENT_HISTORY_WINDOW_MS } from '../../sync/constants';
-import { CredentialStore } from '../../integrations/credential-store';
-import { IntegrationService } from '../../integrations/service';
 import { OAuthClient } from '../../integrations/oauth/types';
 import { createGoogleCalendarProvider } from '../../integrations/providers/google-calendar';
 import { Provider } from '../../integrations/providers/provider';
@@ -86,6 +84,7 @@ import { listCalendars, setCalendarSelected } from '../../calendars';
 import { MIRRORED_EVENT_TYPES } from '../../integrations/providers/google-calendar/requests';
 import { toDateString } from '@common/dates';
 import { createNote, getNote } from '../../notes';
+import { connectWithOAuth, disconnect, getIntegration } from '../../integrations';
 
 const PRIMARY = 'ada@example.com';
 const TEAM = 'c_team0123456789@group.calendar.google.com';
@@ -97,7 +96,6 @@ const LOGGER = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 let db: BetterSQLite3Database;
 let workspacePath: string;
 let fetch: ReturnType<typeof scriptedFetch>;
-let service: IntegrationService;
 let engine: SyncEngine;
 // the time the provider, the writer and the engine read; NOW unless a test moves it
 let clock: Date;
@@ -143,20 +141,21 @@ async function setup() {
     client: { clientId: 'id', clientSecret: 'secret' },
   });
   const providers: ProviderRegistry = new Map<ProviderId, Provider>([[provider.id, provider]]);
-  const credentials = new CredentialStore(db, { cipher: new FakeCipher() });
   writer = new SyncWriter(db, now);
-  service = new IntegrationService(db, { credentials, providers, oauth });
+  scope = testScope(db, {
+    notesPath: path.join(workspacePath, 'notes'),
+    integrations: { providers, oauth, cipher: new FakeCipher() },
+  });
   engineOptions = {
-    integrations: service,
+    ws: scope,
     syncState: new SyncStateManager(db),
     writer,
     logger: LOGGER,
     now,
   };
   engine = new SyncEngine(db, engineOptions);
-  scope = testScope(db, path.join(workspacePath, 'notes'));
 
-  const integration = await service.connectWithOAuth(ProviderId.GOOGLE_CALENDAR);
+  const integration = await connectWithOAuth(scope, ProviderId.GOOGLE_CALENDAR);
   integrationId = integration.id;
   sourceId = integration.sources[0].id;
   connectRequests = fetch.requests.map((request) => request.url.pathname);
@@ -279,7 +278,7 @@ afterEach(async () => {
 
 describe('Google Calendar sync — connect', () => {
   it('connects through OAuth, asking only for the account', async () => {
-    const integration = service.getById(integrationId);
+    const integration = getIntegration(scope.db, integrationId);
     expect(integration).toMatchObject({
       provider: ProviderId.GOOGLE_CALENDAR,
       accountLabel: PRIMARY,
@@ -1312,7 +1311,7 @@ describe('Google Calendar sync — calendar selection', () => {
     script({ status: 401, body: { error: { code: 401 } } });
     const result = await engine.runSource(sourceId);
     expect(result).toMatchObject({ outcome: SyncRunOutcome.FAILED });
-    expect(service.getById(integrationId).status).toBe(IntegrationStatus.NEEDS_REAUTH);
+    expect(getIntegration(scope.db, integrationId).status).toBe(IntegrationStatus.NEEDS_REAUTH);
   });
 
   // a token granted without the events scope: the user unticked it on the consent screen of a
@@ -1322,7 +1321,7 @@ describe('Google Calendar sync — calendar selection', () => {
     const result = await engine.runSource(sourceId);
     expect(result).toMatchObject({ outcome: SyncRunOutcome.FAILED });
     expect(result.error).toBeInstanceOf(IntegrationAuthError);
-    expect(service.getById(integrationId).status).toBe(IntegrationStatus.NEEDS_REAUTH);
+    expect(getIntegration(scope.db, integrationId).status).toBe(IntegrationStatus.NEEDS_REAUTH);
     // so the next run waits for a reconnect instead of backing off and failing again
     expect(await engine.runSource(sourceId)).toMatchObject({
       outcome: SyncRunOutcome.SKIPPED,
@@ -1335,14 +1334,14 @@ describe('Google Calendar sync — calendar selection', () => {
     expect(await engine.runSource(sourceId)).toMatchObject({
       outcome: SyncRunOutcome.RATE_LIMITED,
     });
-    expect(service.getById(integrationId).status).toBe(IntegrationStatus.CONNECTED);
+    expect(getIntegration(scope.db, integrationId).status).toBe(IntegrationStatus.CONNECTED);
 
     clock = new Date(NOW.getTime() + 60 * 60_000);
     script(CALENDARS, { status: 403, body: forbiddenFixture });
     const result = await engine.runSource(sourceId);
     expect(result).toMatchObject({ outcome: SyncRunOutcome.FAILED });
     expect(result.error).toBeInstanceOf(GoogleApiError);
-    expect(service.getById(integrationId).status).toBe(IntegrationStatus.CONNECTED);
+    expect(getIntegration(scope.db, integrationId).status).toBe(IntegrationStatus.CONNECTED);
   });
 });
 
@@ -1360,10 +1359,7 @@ describe('Google Calendar sync — unsupported', () => {
     const bare = { ...createGoogleCalendarProvider({ fetch, client: null }), calendars: undefined };
     const other = new SyncEngine(db, {
       // the same rows, through a registry whose provider serves no calendars
-      integrations: new IntegrationService(db, {
-        credentials: new CredentialStore(db, { cipher: new FakeCipher() }),
-        providers: new Map([[bare.id, bare]]),
-      }),
+      ws: testScope(db, { integrations: { providers: new Map([[bare.id, bare]]) } }),
       syncState: new SyncStateManager(db),
       writer,
       logger: LOGGER,
@@ -1408,7 +1404,7 @@ describe('Google Calendar sync — abort', () => {
   });
 });
 
-// The whole path, through IntegrationService and the engine: a disconnect that keeps copies, then
+// The whole path, through the integrations area and the engine: a disconnect that keeps copies, then
 // the same account connected again and its first run. The kept events are Google's again.
 describe('Google Calendar sync — copies a disconnect kept, connected again', () => {
   const LISTED = [timedFixture, seriesFixture, modifiedInstanceFixture, cancelledInstanceFixture];
@@ -1429,7 +1425,7 @@ describe('Google Calendar sync — copies a disconnect kept, connected again', (
     const synced = await visible();
     const rows = eventCount();
 
-    await service.disconnect(integrationId, { keepLocalCopies: true });
+    await disconnect(scope, integrationId, { keepLocalCopies: true });
 
     // what the disconnect leaves: the events, theirs now, with links that name no source
     expect(eventCount()).toBe(rows);
@@ -1446,7 +1442,7 @@ describe('Google Calendar sync — copies a disconnect kept, connected again', (
 
     // the same account again: a new integration and source
     script({ body: userInfoFixture }, { body: primaryFixture });
-    const again = await service.connectWithOAuth(ProviderId.GOOGLE_CALENDAR);
+    const again = await connectWithOAuth(scope, ProviderId.GOOGLE_CALENDAR);
     expect(again.id).not.toBe(integrationId);
     integrationId = again.id;
     sourceId = again.sources[0].id;
@@ -1498,7 +1494,7 @@ describe('Google Calendar sync — copies a disconnect kept, connected again', (
           : primaryFixture,
       },
     );
-    const again = await service.connectWithOAuth(ProviderId.GOOGLE_CALENDAR);
+    const again = await connectWithOAuth(scope, ProviderId.GOOGLE_CALENDAR);
     integrationId = again.id;
     sourceId = again.sources[0].id;
   }
@@ -1511,7 +1507,7 @@ describe('Google Calendar sync — copies a disconnect kept, connected again', (
     const synced = getEvent(db, id);
     expect(synced).toMatchObject({ allDay: true, startDate: '2026-10-14' });
 
-    await service.disconnect(integrationId, { keepLocalCopies: true });
+    await disconnect(scope, integrationId, { keepLocalCopies: true });
     // moved a week and renamed while it was the user's own
     updateEvent(scope, id, {
       title: 'Mine now',
@@ -1550,11 +1546,11 @@ describe('Google Calendar sync — copies a disconnect kept, connected again', (
     const teamCalendar = calendarIdOf(TEAM);
     const note = await createNote(scope, { title: 'Review notes', linkedEventId: id });
 
-    await service.disconnect(integrationId, { keepLocalCopies: true });
+    await disconnect(scope, integrationId, { keepLocalCopies: true });
     updateEvent(scope, id, { title: 'Mine now' });
 
     await connectAgain({ sub: '220000000000000000001', primary: GRACE });
-    expect(service.getById(integrationId).accountLabel).toBe(GRACE);
+    expect(getIntegration(scope.db, integrationId).accountLabel).toBe(GRACE);
     // her own calendar, empty, and the shared one
     const pages: Record<string, unknown> = {
       [GRACE]: eventsPage([], { nextSyncToken: 'grace-1' }),
@@ -1593,7 +1589,7 @@ describe('Google Calendar sync — copies a disconnect kept, connected again', (
     const id = linkOf(PRIMARY, timedFixture.id)!.eventId!;
     const note = await createNote(scope, { title: 'Review notes', linkedEventId: id });
 
-    await service.disconnect(integrationId, { keepLocalCopies: true });
+    await disconnect(scope, integrationId, { keepLocalCopies: true });
     updateEvent(scope, id, { title: 'Mine now' });
 
     // connected again two months later: the meeting is before what the run asks for

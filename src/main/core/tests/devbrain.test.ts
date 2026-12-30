@@ -19,6 +19,7 @@ import { openMemorySettingsStore } from './__mocks__/memory-settings-store';
 
 import { DevBrain, openDevBrain } from '../index';
 import { listTasks } from '../tasks';
+import { connectWithApiKey, disconnect, listIntegrations } from '../integrations';
 
 // DevBrain as the main process runs it: one DevBrain over a folder, with the cipher, fetch and
 // providers passed in, opening a workspace that syncs. Everything Electron is a fake here, and
@@ -120,10 +121,7 @@ describe('DevBrain — connect, sync and close', () => {
     workspace.sync.onProgress((event) => progress.push(event));
 
     // connecting starts the first sync of its tasks source
-    const integration = await workspace.integrations.connectWithApiKey(
-      Provider.LINEAR,
-      'lin_api_test',
-    );
+    const integration = await connectWithApiKey(workspace.scope, Provider.LINEAR, 'lin_api_test');
     await vi.waitFor(async () => {
       const [status] = workspace.sync.getStatus();
       expect(status).toMatchObject({ running: false, lastError: null });
@@ -145,7 +143,7 @@ describe('DevBrain — connect, sync and close', () => {
     // the synced rows and the connection outlive the close
     const reopened = await devBrain.workspaces.open(id);
     expect(listTasks(reopened.scope.db).items).toHaveLength(items.length);
-    expect(reopened.integrations.list().map((i) => i.id)).toEqual([integration.id]);
+    expect(listIntegrations(reopened.scope.db).map((i) => i.id)).toEqual([integration.id]);
   });
 
   it('closing mid-sync waits for the run, and nothing is written after it resolves', async () => {
@@ -164,7 +162,7 @@ describe('DevBrain — connect, sync and close', () => {
         },
       }),
     );
-    await workspace.integrations.connectWithApiKey(Provider.LINEAR, FAKE_API_KEY);
+    await connectWithApiKey(workspace.scope, Provider.LINEAR, FAKE_API_KEY);
     await pulled;
 
     await devBrain.close();
@@ -194,7 +192,7 @@ describe('DevBrain — switching workspaces', () => {
         },
       }),
     );
-    await workspace.integrations.connectWithApiKey(Provider.LINEAR, FAKE_API_KEY);
+    await connectWithApiKey(workspace.scope, Provider.LINEAR, FAKE_API_KEY);
     await pulled;
 
     const opened = await devBrain.workspaces.open(second.id);
@@ -222,14 +220,11 @@ describe('DevBrain — disconnect during a sync', () => {
         { tasks: [issue()], delayMs: 200, onPull: resolve },
       ),
     );
-    const integration = await workspace.integrations.connectWithApiKey(
-      Provider.LINEAR,
-      FAKE_API_KEY,
-    );
+    const integration = await connectWithApiKey(workspace.scope, Provider.LINEAR, FAKE_API_KEY);
     await secondPull;
     expect(listTasks(workspace.scope.db).items).toHaveLength(1);
 
-    await workspace.integrations.disconnect(integration.id, { keepLocalCopies: false });
+    await disconnect(workspace.scope, integration.id, { keepLocalCopies: false });
     const dbPath = path.join(workspacePath, 'db.sqlite');
     const afterDisconnect = ['tasks', 'external_links', 'external_sources', 'integrations'].map(
       (table) => countRows(dbPath, table),

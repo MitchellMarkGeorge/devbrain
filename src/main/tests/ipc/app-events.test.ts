@@ -1,7 +1,7 @@
 import { describe, expectTypeOf, it } from 'vitest';
 import type { AppEvents, IntegrationChangeType, SyncPhase } from '@common/ipc/app-events';
 import type { ChangedEntity } from '@common/ipc/changes';
-import type { IntegrationChange } from '@main/core/integrations/service';
+import type { IntegrationChange } from '@main/core/integrations';
 import type { SyncStatusChange } from '@main/core/sync/sync-state';
 import type { SyncEntityType } from '@common/types';
 import type { SyncMode, SyncProgress } from '@main/core/sync/types';

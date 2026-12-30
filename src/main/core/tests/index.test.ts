@@ -12,6 +12,7 @@ import { openMemorySettingsStore } from './__mocks__/memory-settings-store';
 
 import { openDevBrain, DevBrain } from '../index';
 import { getSetting } from '../settings';
+import { connectWithApiKey, listIntegrations } from '../integrations';
 
 // Hardcoded valid settings — avoids depending on env-var-derived DEFAULTS
 const VALID_SETTINGS = {
@@ -328,7 +329,7 @@ describe('DevBrain — workspace options', () => {
     });
     const created = await brain.workspaces.create({ name: 'Work', color: '#000000' });
     const workspace = await brain.workspaces.open(created.id);
-    const connected = await workspace.integrations.connectWithApiKey(Provider.LINEAR, API_KEY);
+    const connected = await connectWithApiKey(workspace.scope, Provider.LINEAR, API_KEY);
     await brain.workspaces.close();
 
     const reloaded = await openDevBrain({
@@ -340,7 +341,7 @@ describe('DevBrain — workspace options', () => {
     try {
       // the scope each workspace gets is DevBrain's own, so its functions read the app's settings
       expect(opened.scope.app).toBe(reloaded.app);
-      expect(opened.integrations.list()).toEqual([connected]);
+      expect(listIntegrations(opened.scope.db)).toEqual([connected]);
     } finally {
       await opened.close();
     }

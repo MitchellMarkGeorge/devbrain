@@ -2,17 +2,15 @@ import { drizzle, BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import Database from 'better-sqlite3';
 import type { FetchHistory } from '../events';
 import { EventFetcher } from '../events/fetcher';
-import { indexMentions, isMentionsBuilt, rebuildMentions, removeMentionItems } from '../mentions';
-import { isSearchBuilt, rebuildSearch, removeFromIndex } from '../search';
+import { indexMentions, isMentionsBuilt, rebuildMentions } from '../mentions';
+import { isSearchBuilt, rebuildSearch } from '../search';
+import { createIntegrationAccess } from '../integrations';
 import { DetachService } from '../integrations/detach';
-import { IntegrationService } from '../integrations/service';
-import { createIntegrationServices } from '../integrations/setup';
 import { SyncEngine } from '../sync/engine';
 import { SyncScheduler } from '../sync/scheduler';
 import { SyncStateManager } from '../sync/sync-state';
 import { SyncWriter } from '../sync/writer';
 import { TaskReconciler } from '../sync/task-reconciler';
-import type { CredentialStore } from '../integrations/credential-store';
 import type { WorkspaceInfo } from '@common/types';
 import type { WorkspaceOptions } from './types';
 import path from 'node:path';
@@ -30,15 +28,9 @@ import { consoleLogger } from '../shared/logger';
 import type { Change, WorkspaceScope } from '../scope';
 import { inArray } from 'drizzle-orm';
 import { tasks } from '@main/db/schema/tasks';
-import { guardOpenExternal } from '../shared/untrusted';
 import { WORKSPACE_DB_FILE } from './registry';
 
 type SqliteDatabaseClient = Database.Database;
-
-// the link opener when the caller passes no browser, as tests do; the app always passes one
-const noBrowser = async () => {
-  throw new Error('No browser is configured to open links');
-};
 
 // SQLite's answer for a file that is not a database, or one too damaged to read
 function isNotADatabase(error: unknown): boolean {
@@ -49,10 +41,9 @@ function isNotADatabase(error: unknown): boolean {
 export class Workspace {
   private readonly closing = new AbortController();
   private closePromise: Promise<void> | null = null;
-  // What the areas written as functions work with (all but integrations and sync):
+  // What the areas written as functions work with (all but detach and sync):
   // `listCalendars(scope.db)`, `setCalendarVisible(scope, …)`. Their changes come on `scope.changes`.
   readonly scope: WorkspaceScope;
-  readonly integrations: IntegrationService;
   // detachTask and reattachTask for external tasks, and onChange
   readonly detach: DetachService;
   // syncNow, getStatus and onProgress for the app; trigger for focus and resume. Started by
@@ -61,14 +52,6 @@ export class Workspace {
   // Fetches older history of synced calendars, for a calendar read that reaches before what sync
   // keeps: what listEventsForCalendar and listMeetings (core/events) are passed
   readonly fetchHistory: FetchHistory;
-  // for close, which waits for a token refresh in flight
-  private readonly credentials: CredentialStore;
-  /**
-   * Opens a link in the system browser: a synced item's provider page, a meeting link, a link in a
-   * description. Only http and https URLs are opened; anything else throws UnsafeUrlError and
-   * opens nothing (docs/security/untrusted-content.md).
-   */
-  readonly openUrl: (url: string) => Promise<void>;
 
   private constructor(
     private readonly db: BetterSQLite3Database,
@@ -85,40 +68,28 @@ export class Workspace {
       changes: new ChangeListeners<Change>('Workspace', { logger: scopeLogger }),
       jobs: new Jobs(scopeLogger),
       logger: scopeLogger,
+      now: () => new Date(),
+      integrations: createIntegrationAccess(options),
     };
-    const { credentials, integrations } = createIntegrationServices(
-      db,
-      options,
-      this.closing.signal,
-    );
-    this.credentials = credentials;
-    this.integrations = integrations;
-    // a disconnect deletes mirrored rows; they leave search and mentions in its transaction, all or
-    // nothing
-    integrations.onChange((change) => {
-      if (change.type !== 'disconnected') return;
-      const { taskIds, projectIds, eventIds } = change.deleted;
-      removeFromIndex(this.scope.db, [...taskIds, ...projectIds, ...eventIds]);
-      removeMentionItems(this.scope, [...taskIds, ...projectIds, ...eventIds]);
-    });
+    const ws = this.scope;
     const { logger } = options;
     const syncState = new SyncStateManager(db, { logger });
     const writer = new SyncWriter(db);
     const eventFetcher = new EventFetcher({
       db,
-      integrations,
+      ws,
       writer,
       signal: this.closing.signal,
       logger,
     });
     this.fetchHistory = (from, calendarIds) => eventFetcher.fetchHistory(from, calendarIds);
-    const engine = new SyncEngine(db, { integrations, syncState, writer, logger });
+    const engine = new SyncEngine(db, { ws, syncState, writer, logger });
     // a reattach writes through SyncWriter, which indexes it, and a detach changes no indexed field;
     // edits to a detached task go through the task commands like any other
-    this.detach = new DetachService(db, new TaskReconciler({ db, integrations, writer, logger }), {
+    this.detach = new DetachService(db, new TaskReconciler({ db, ws, writer, logger }), {
       logger,
     });
-    this.sync = new SyncScheduler({ engine, integrations, syncState, logger });
+    this.sync = new SyncScheduler({ engine, ws, syncState, logger });
     // detaching makes a task the user's own, so its description can mention; reattaching makes it
     // Linear's again, so it mentions nothing. Either way it is indexed as it now is
     this.detach.onChange((change) => {
@@ -133,7 +104,6 @@ export class Workspace {
       const { sourceId } = change.calendar;
       if (sourceId !== null) this.sync.trigger('connected', sourceId);
     });
-    this.openUrl = guardOpenExternal(options.openExternal ?? noBrowser);
   }
 
   static async create(info: WorkspaceInfo, options: WorkspaceOptions): Promise<Workspace> {
@@ -270,23 +240,21 @@ export class Workspace {
   }
 
   /**
-   * Cancels integration authentication, then waits for sync runs, token refreshes in flight, and
-   * the workspace's jobs (note content saves, and search's and mentions' index writes waiting on
-   * note files, among them), before closing SQLite. Authentication checks cancellation before touching the
-   * database again. Other service calls are not tracked or drained. Every caller shares the same
-   * close promise.
+   * Waits for sync runs, then aborts the workspace's jobs and waits for them, before closing SQLite:
+   * note content saves, and search's and mentions' index writes waiting on note files; a sign-in,
+   * which stops with a WorkspaceClosedError; and a token refresh, which finishes and stores its
+   * tokens. Other calls are not tracked or drained. Every caller shares the same close promise.
    */
   close(): Promise<void> {
     if (!this.closePromise) {
       this.closing.abort(new WorkspaceClosedError());
       this.closePromise = (async () => {
         await this.sync.stop();
-        // A run stops waiting for a token refresh at once, but the refresh goes on so its tokens
-        // are stored (a provider that rotates refresh tokens has replaced the old one by then)
-        await this.credentials.whenIdle();
-        // Last, as jobs asked for after it are refused: a note saved or restored during the waits
+        // Last, as jobs asked for after it are refused: a note saved or restored during the wait
         // above is still written and indexed. It waits for a note's content save in flight, whose
-        // file is written and its row not yet, and for those queued behind it
+        // file is written and its row not yet, and for those queued behind it. A run stopped
+        // waiting for a token refresh at once, but the refresh goes on so its tokens are stored (a
+        // provider that rotates refresh tokens has replaced the old one by then)
         await this.scope.jobs.shutdown();
         this.sqliteClient.close();
       })();

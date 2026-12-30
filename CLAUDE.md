@@ -54,11 +54,12 @@ never imports `db`, or `runtime` but for the update service its routes call
 - Its tests are in `core/tests/<area>/`.
 
 Core is functions over a scope, moved to it from service classes an area at a time
-(`docs/core/redesign.md`, "Order of work"). Every area of a workspace's content is in this shape, and
-`settings` over the app's scope. Still classes are integrations (`IntegrationService`,
-`DetachService`, …) and sync, which step 4 there moves, and `WorkspaceService`, `DevBrain` and
-`Workspace`, which step 5 does. Write a new area this way, and leave those in the shape they have
-unless the change is their move:
+(`docs/core/redesign.md`, "Order of work"). Every area of a workspace's content is in this shape, as
+are integrations, and `settings` over the app's scope. Still classes are detaching
+(`DetachService`), the history fetch (`EventFetcher`) and sync, which the rest of step 4 there moves
+(`docs/core/integrations-sync.md`), and `WorkspaceService`, `DevBrain` and `Workspace`, which step 5
+does. Write a new area this way, and leave those in the shape they have unless the change is their
+move:
 
 - `queries.ts`: reads, as functions taking a `Db` (`listCalendars(db)`).
 - `commands.ts`: writes, as functions taking the slice of the workspace's scope they use
@@ -69,6 +70,11 @@ unless the change is their move:
   closing the workspace waits for.
 - `Workspace.scope` is the open workspace's scope and `ctx.ws` a route's; a test builds one with
   `testScope(db)` (`core/tests/utils.ts`).
+- The time is `ws.now()`, which a test fixes. The areas converted before it have ways of their own
+  until they are moved onto it.
+- Anything that talks to a provider goes through the gate (`core/integrations/gate.ts`:
+  `withSource`, `forEachSource`, `withProvider`) and takes `ProviderAccess`. Only `core/integrations`
+  reads `ws.integrations` (ESLint enforces it).
 - What is outside any workspace takes the app's scope instead (`AppScope`, in the same file:
   `getSetting(app, path)`), and announces on `app.changes`. It is `DevBrain.app`, `ctx.app` in a
   route, `ws.app` in a workspace's function and `testAppScope()` in a test.
@@ -95,20 +101,23 @@ and the write after it.
 
 ## Change events
 
-A service in `src/main/core` that tells other code what it changed does so through
-`ChangeListeners` (`src/main/core/shared/changes.ts`), not a listener set or callback option of its
-own:
+An area tells other code what it changed on its workspace's one stream, `ws.changes`
+(`ChangeListeners`, `src/main/core/shared/changes.ts`), and the app's areas on `app.changes`. Never a
+listener set or a callback option of its own:
 
-- Expose `onChange(listener)` (or a name saying what is sent, like `onProgress`) returning
-  `this.changes.add(listener)`, and send with `this.changes.emit(change)` once the change has
-  happened (after the commit, or as a transaction's last step when a listener's writes must commit
-  with it).
-- Make the change a discriminated union with a `type`, carrying ids and rows, never credentials.
-- Wire services together by subscribing where they are built (`Workspace`,
-  `createIntegrationServices`), not by passing hooks into constructors.
-- A listener that throws is logged by its error class only and never fails the call. Pass
-  `{ logger }` to send that line to the service's logger, or `{ report }` to replace it with one
-  that adds context such as the id the change was about (see `SyncEngine`).
+- A command emits where it is, once its rows are written, in a transaction or not:
+  `ws.changes.emit({ area: 'task', type: 'created', task })`.
+- An area's changes are a discriminated union with a `type`, in its `types.ts`, added to `Change`
+  with its `area` (`src/main/core/scope.ts`). They carry ids and rows, never credentials.
+- A listener only reports (the `ChangeTracker`) or starts work of its own (the sync scheduler). What
+  must happen because of a write is a direct call in the command, such as removing deleted items
+  from search in the same transaction.
+- A listener that throws is logged by its error class only and never fails the call.
+- What is still a class exposes listeners of its own until it is moved: `DetachService.onChange`, the
+  sync classes (`SyncScheduler.onProgress`, `onStatus`, `onRunStarted`), and
+  `WorkspaceService.onChange`. Each is a `ChangeListeners` too, subscribed to where the services are
+  built (`Workspace`); `{ logger }` sends a throwing listener's line to the service's logger, and
+  `{ report }` replaces it with one that adds context (see `SyncEngine`).
 
 ## Design system
 
@@ -284,8 +293,8 @@ The renderer reaches core through the typed tRPC router in `src/main/ipc`, run o
   never imports `src/main`, Drizzle, Electron or Node (ESLint enforces it).
 - Handlers return core's data as it is: one call to a service, with an input schema, and no
   reshaping or extra lookups.
-- A write the renderer must hear about is announced by its service through `onChange`, never by a
-  route: the `ChangeTracker` (`src/main/ipc/changes.ts`) only hears core's events.
+- A write the renderer must hear about is announced by core (`ws.changes`, or a class's `onChange`),
+  never by a route: the `ChangeTracker` (`src/main/ipc/changes.ts`) only hears core's events.
 - A new core change type must be mapped to its `ChangedEntity` list in the `ChangeTracker` (an
   area on the scope's changes: in `entitiesOfChange`), and a new router added to
   `ENTITIES_READ_BY_ROUTE` (`src/renderer/ipc/query-invalidator.ts`).

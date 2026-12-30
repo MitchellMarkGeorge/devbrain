@@ -6,7 +6,7 @@ import type { AppChange, Change, DevBrain, Workspace } from '@main/core';
 import type { ArchiveChange } from '@main/core/archive';
 import type { FavoriteChange } from '@main/core/favorites';
 import type { TaskLinkChange } from '@main/core/integrations/detach';
-import type { IntegrationChange } from '@main/core/integrations/service';
+import type { IntegrationChange } from '@main/core/integrations';
 import type { ProjectChange } from '@main/core/projects';
 import type { TaskChange } from '@main/core/tasks';
 import type { SyncProgress } from '@main/core/sync/types';
@@ -170,17 +170,17 @@ export class ChangeTracker {
     return mutation && !mutation.answered ? mutation : undefined;
   }
 
-  // listens to every service of `workspace` that changes rows; returns the function that stops
+  // listens to what changes rows of `workspace`: its scope's stream, and what is still a class; returns
+  // the function that stops
   private listenToWorkspace(workspace: Workspace): () => void {
     const { sync } = workspace;
     const unsubscribes = [
       // the areas that are functions send their changes on the scope
-      workspace.scope.changes.add((change) => this.recordChange(...entitiesOfChange(change))),
-      workspace.detach.onChange((change) => this.recordChange(...entitiesOfTaskLinkChange(change))),
-      workspace.integrations.onChange((change) => {
-        this.recordChange(...entitiesOfIntegrationChange(change));
-        this.sendIntegrationStatus(change);
+      workspace.scope.changes.add((change) => {
+        this.recordChange(...entitiesOfChange(change));
+        if (change.area === 'integration') this.sendIntegrationStatus(change);
       }),
+      workspace.detach.onChange((change) => this.recordChange(...entitiesOfTaskLinkChange(change))),
       // each committed page, with what it wrote
       sync.onProgress((progress) => {
         this.recordChange(...progress.summary.changed);
@@ -247,6 +247,11 @@ export function entitiesOfChange(change: Change): ChangedEntity[] {
     }
     case 'favorite':
       return [FAVORITE_ENTITIES[change.entityType]];
+    case 'integration':
+      // a disconnect also deletes or detaches the items it mirrored
+      return change.type === 'disconnected'
+        ? ['integration', 'externalSource', ...change.changed]
+        : ['integration', 'externalSource'];
     case 'mention':
       // what links to the targets changed; their rows themselves didn't
       return change.targetIds.length > 0 ? ['mention'] : [];
@@ -312,10 +317,4 @@ export function entitiesOfTaskLinkChange(change: TaskLinkChange): ChangedEntity[
   // only the offer to reattach them changed, which reads the tasks' links
   if (change.type === 'kept_local') return ['task'];
   return ['task', ...change.changed];
-}
-
-export function entitiesOfIntegrationChange(change: IntegrationChange): ChangedEntity[] {
-  const entities: ChangedEntity[] = ['integration', 'externalSource'];
-  if (change.type === 'disconnected') entities.push(...change.changed);
-  return entities;
 }

@@ -1,7 +1,8 @@
-// What a route can do on the desktop besides calling core: show a folder or file in the file manager, ask
-// the user for files with the system dialogs, and pop up the app menu. Main builds one per call over Electron's shell and
-// dialog (runtime/desktop.ts), modal to the window that called; tests pass a fake. Every path a
-// route hands it comes from main's own state or from one of these dialogs, never from the renderer.
+// What a route can do on the desktop besides calling core: open a link in the browser, show a folder
+// or file in the file manager, ask the user for files with the system dialogs, and pop up the app
+// menu. Main builds one per call over Electron's shell and dialog (runtime/desktop.ts), modal to the
+// window that called; tests pass a fake. Every path a route hands it comes from main's own state or
+// from one of these dialogs, never from the renderer; a link does come from it, and is checked.
 
 export interface FileFilter {
   name: string;
@@ -10,6 +11,9 @@ export interface FileFilter {
 }
 
 export interface Desktop {
+  // Opens a link in the system browser. Only http and https URLs are opened: anything else rejects
+  // with UnsafeUrlError and opens nothing (docs/security/untrusted-content.md)
+  openUrl(url: string): Promise<void>;
   // opens a folder in Finder, Explorer or the Linux file manager; rejects when it can't
   openFolder(folderPath: string): Promise<void>;
   // shows a file in the file manager, selected in its folder; when the file is gone, opens the
@@ -41,6 +45,7 @@ export interface Desktop {
 
 // the desktop when none is configured: every call fails
 export const noDesktop: Desktop = {
+  openUrl: unavailable,
   openFolder: unavailable,
   showItem: unavailable,
   chooseFiles: unavailable,

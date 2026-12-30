@@ -31,7 +31,6 @@ import { Workspace } from '../../workspace/workspace';
 import {
   AlreadyArchivedError,
   IntegrationAuthError,
-  UnsafeUrlError,
   WorkspaceClosedError,
   WorkspaceMigrationError,
 } from '../../shared/errors';
@@ -56,6 +55,13 @@ import {
   updateNote,
   updateNoteContent,
 } from '../../notes';
+import {
+  connectWithApiKey,
+  connectWithOAuth,
+  disconnect,
+  listIntegrations,
+  reconnect,
+} from '../../integrations';
 
 const OPTIONS: WorkspaceOptions = WORKSPACE_OPTIONS;
 
@@ -328,7 +334,7 @@ describe('Workspace.close — sync', () => {
         pullStartedAt = performance.now();
       },
     });
-    await workspace.integrations.connectWithApiKey(Provider.LINEAR, FAKE_API_KEY);
+    await connectWithApiKey(workspace.scope, Provider.LINEAR, FAKE_API_KEY);
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(provider.tasks.pulls).toHaveLength(1);
 
@@ -341,7 +347,7 @@ describe('Workspace.close — sync', () => {
     const reopened = await Workspace.open(info, options);
     try {
       expect(listTasks(reopened.scope.db).items).toEqual([]);
-      const [integration] = reopened.integrations.list();
+      const [integration] = listIntegrations(reopened.scope.db);
       expect(integration.sources[0]).toMatchObject({ lastSyncedAt: null, lastError: null });
     } finally {
       await reopened.close();
@@ -354,7 +360,7 @@ describe('Workspace.close — sync', () => {
     const fetch = scriptedFetch([{ body: viewerFixture }, { hang: true }]);
     const workspace = await Workspace.create(info, { ...OPTIONS, cipher: new FakeCipher(), fetch });
     workspace.sync.start();
-    await workspace.integrations.connectWithApiKey(Provider.LINEAR, 'lin_api_test');
+    await connectWithApiKey(workspace.scope, Provider.LINEAR, 'lin_api_test');
     await vi.waitFor(() => expect(fetch.requests).toHaveLength(2));
 
     const startedAt = performance.now();
@@ -390,14 +396,11 @@ describe('Workspace — disconnect', () => {
     try {
       workspace.sync.start();
       provider.tasks.script({ tasks: [issue()] });
-      const integration = await workspace.integrations.connectWithApiKey(
-        Provider.LINEAR,
-        FAKE_API_KEY,
-      );
+      const integration = await connectWithApiKey(workspace.scope, Provider.LINEAR, FAKE_API_KEY);
       const found = () => search(workspace.scope.db, { query: 'Issue', entityType: ['task'] });
       await vi.waitFor(() => expect(found()).toHaveLength(1));
 
-      await workspace.integrations.disconnect(integration.id, { keepLocalCopies: false });
+      await disconnect(workspace.scope, integration.id, { keepLocalCopies: false });
 
       expect(found()).toEqual([]);
     } finally {
@@ -418,7 +421,7 @@ describe('Workspace — detach', () => {
       workspace.sync.start();
       const item = issue();
       provider.tasks.script({ tasks: [item] });
-      await workspace.integrations.connectWithApiKey(Provider.LINEAR, FAKE_API_KEY);
+      await connectWithApiKey(workspace.scope, Provider.LINEAR, FAKE_API_KEY);
       const found = (query: string) =>
         search(workspace.scope.db, { query, entityType: ['task'] }).map(({ entity }) => entity.id);
       await vi.waitFor(() => expect(found('Issue')).toHaveLength(1));
@@ -456,10 +459,7 @@ describe('Workspace — detach', () => {
     try {
       workspace.sync.start();
       provider.tasks.script({ tasks: [issue()] });
-      const integration = await workspace.integrations.connectWithApiKey(
-        Provider.LINEAR,
-        FAKE_API_KEY,
-      );
+      const integration = await connectWithApiKey(workspace.scope, Provider.LINEAR, FAKE_API_KEY);
       const found = (query: string) =>
         search(workspace.scope.db, { query, entityType: ['task'] }).map(({ entity }) => entity.id);
       await vi.waitFor(() => expect(found('Issue')).toHaveLength(1));
@@ -481,7 +481,7 @@ describe('Workspace — detach', () => {
 
       await expect(workspace.detach.reattachTask(id)).rejects.toThrow(IntegrationAuthError);
 
-      const [stored] = workspace.integrations.list();
+      const [stored] = listIntegrations(workspace.scope.db);
       expect(stored.status).toBe(IntegrationStatus.NEEDS_REAUTH);
       expect(getTask(workspace.scope.db, id).external?.state).toBe(LinkState.DETACHED);
       // the run was aborted, so the page it was waiting on is never written
@@ -847,10 +847,7 @@ describe('Workspace — permanent delete', () => {
       workspace.sync.start();
       const item = issue();
       provider.tasks.script({ tasks: [item] });
-      const integration = await workspace.integrations.connectWithApiKey(
-        Provider.LINEAR,
-        FAKE_API_KEY,
-      );
+      const integration = await connectWithApiKey(workspace.scope, Provider.LINEAR, FAKE_API_KEY);
       const sourceId = integration.sources[0].id;
       await vi.waitFor(() => expect(listTasks(workspace.scope.db).items).toHaveLength(1));
       const [{ id }] = listTasks(workspace.scope.db).items;
@@ -1517,17 +1514,17 @@ describe('Workspace — integration cancellation', () => {
       const workspace = await Workspace.create(info, options);
       const existing =
         operation === 'reconnect'
-          ? await workspace.integrations.connectWithApiKey(Provider.LINEAR, FAKE_API_KEY)
+          ? await connectWithApiKey(workspace.scope, Provider.LINEAR, FAKE_API_KEY)
           : null;
       const account = await provider.getAccount({ authorization: FAKE_API_KEY });
       const answer = deferred<typeof account>();
       const getAccount = vi.spyOn(provider, 'getAccount').mockReturnValueOnce(answer.promise);
       const pending = existing
-        ? workspace.integrations.reconnect(existing.id, {
+        ? reconnect(workspace.scope, existing.id, {
             type: AuthType.API_KEY,
             apiKey: FAKE_API_KEY,
           })
-        : workspace.integrations.connectWithApiKey(Provider.LINEAR, FAKE_API_KEY);
+        : connectWithApiKey(workspace.scope, Provider.LINEAR, FAKE_API_KEY);
       const rejected = expect(pending).rejects.toMatchObject({
         name: 'WorkspaceClosedError',
         code: 'workspace_closed',
@@ -1549,11 +1546,11 @@ describe('Workspace — integration cancellation', () => {
         expect(getAccount.mock.calls[0][1]?.signal?.aborted).toBe(true);
         // Reconnect must reject before its initial SQLite read as well.
         const late = existing
-          ? workspace.integrations.reconnect(existing.id, {
+          ? reconnect(workspace.scope, existing.id, {
               type: AuthType.API_KEY,
               apiKey: FAKE_API_KEY,
             })
-          : workspace.integrations.connectWithApiKey(Provider.LINEAR, FAKE_API_KEY);
+          : connectWithApiKey(workspace.scope, Provider.LINEAR, FAKE_API_KEY);
         await expect(late).rejects.toBeInstanceOf(WorkspaceClosedError);
         answer.resolve(account);
         await Promise.all([closing, rejected]);
@@ -1563,7 +1560,7 @@ describe('Workspace — integration cancellation', () => {
       }
       const reopened = await Workspace.open(info, options);
       try {
-        expect(reopened.integrations.list()).toHaveLength(existing ? 1 : 0);
+        expect(listIntegrations(reopened.scope.db)).toHaveLength(existing ? 1 : 0);
       } finally {
         await reopened.close();
       }
@@ -1583,14 +1580,14 @@ describe('Workspace — integration cancellation', () => {
       });
       const existing =
         operation === 'reconnect'
-          ? await workspace.integrations.connectWithApiKey(Provider.LINEAR, 'lin_api_test')
+          ? await connectWithApiKey(workspace.scope, Provider.LINEAR, 'lin_api_test')
           : null;
       const pending = existing
-        ? workspace.integrations.reconnect(existing.id, {
+        ? reconnect(workspace.scope, existing.id, {
             type: AuthType.API_KEY,
             apiKey: 'lin_api_test',
           })
-        : workspace.integrations.connectWithApiKey(Provider.LINEAR, 'lin_api_test');
+        : connectWithApiKey(workspace.scope, Provider.LINEAR, 'lin_api_test');
       const rejected = expect(pending).rejects.toMatchObject({
         name: 'WorkspaceClosedError',
         code: 'workspace_closed',
@@ -1601,22 +1598,6 @@ describe('Workspace — integration cancellation', () => {
       expect(fetch.requests.at(-1)?.signal?.aborted).toBe(true);
     },
   );
-
-  it('opens http and https links through openUrl, and nothing else', async () => {
-    const browser = vi.fn(async () => {});
-    const workspace = await Workspace.create(makeInfo(tmpDir), {
-      ...OPTIONS,
-      openExternal: browser,
-    });
-    try {
-      await workspace.openUrl('https://meet.google.com/abc-defg-hij');
-      await expect(workspace.openUrl('javascript:alert(1)')).rejects.toBeInstanceOf(UnsafeUrlError);
-      await expect(workspace.openUrl('file:///etc/passwd')).rejects.toBeInstanceOf(UnsafeUrlError);
-      expect(browser.mock.calls).toEqual([['https://meet.google.com/abc-defg-hij']]);
-    } finally {
-      await workspace.close();
-    }
-  });
 
   it('cancels OAuth while waiting for the browser callback', async () => {
     const browser = vi.fn(async () => {});
@@ -1634,7 +1615,7 @@ describe('Workspace — integration cancellation', () => {
         ],
       ]),
     });
-    const pending = workspace.integrations.connectWithOAuth(Provider.GOOGLE_CALENDAR);
+    const pending = connectWithOAuth(workspace.scope, Provider.GOOGLE_CALENDAR);
     const rejected = expect(pending).rejects.toMatchObject({
       name: 'WorkspaceClosedError',
       code: 'workspace_closed',
@@ -1646,6 +1627,15 @@ describe('Workspace — integration cancellation', () => {
 });
 
 describe('Workspace — failed opening cleanup', () => {
+  // options whose cipher throws when it is read
+  function failingOnce(options: WorkspaceOptions, failure: Error) {
+    Object.defineProperty(options, 'cipher', {
+      get: () => {
+        throw failure;
+      },
+    });
+  }
+
   it.each(['backup', 'pragma', 'services'] as const)(
     'closes SQLite when %s fails during open',
     async (stage) => {
@@ -1653,7 +1643,7 @@ describe('Workspace — failed opening cleanup', () => {
       const created = await Workspace.create(info, OPTIONS);
       await created.close();
       const failure = new Error(`${stage} failed`);
-      const providers = fakeRegistry(createFakeProvider());
+      const options = { ...OPTIONS };
       const fail =
         stage === 'backup'
           ? vi.spyOn(Database.prototype, 'backup').mockRejectedValueOnce(failure)
@@ -1661,15 +1651,13 @@ describe('Workspace — failed opening cleanup', () => {
             ? vi.spyOn(Database.prototype, 'pragma').mockImplementationOnce(() => {
                 throw failure;
               })
-            : vi.spyOn(providers, 'values').mockImplementationOnce(() => {
-                throw failure;
-              });
+            : failingOnce(options, failure);
       const close = vi.spyOn(Database.prototype, 'close');
       try {
-        await expect(Workspace.open(info, { ...OPTIONS, providers })).rejects.toBe(failure);
+        await expect(Workspace.open(info, options)).rejects.toBe(failure);
         expect(close).toHaveBeenCalledOnce();
       } finally {
-        fail.mockRestore();
+        fail?.mockRestore();
         close.mockRestore();
       }
       const reopened = await Workspace.open(info, OPTIONS);
@@ -1690,7 +1678,7 @@ describe('Workspace — failed opening cleanup', () => {
       await release.promise;
       return encrypt(plain);
     });
-    const pending = workspace.integrations.connectWithApiKey(Provider.LINEAR, FAKE_API_KEY);
+    const pending = connectWithApiKey(workspace.scope, Provider.LINEAR, FAKE_API_KEY);
     const rejected = expect(pending).rejects.toMatchObject({
       name: 'WorkspaceClosedError',
       code: 'workspace_closed',
@@ -1701,7 +1689,7 @@ describe('Workspace — failed opening cleanup', () => {
     await rejected;
     const reopened = await Workspace.open(makeInfo(tmpDir), OPTIONS);
     try {
-      expect(reopened.integrations.list()).toEqual([]);
+      expect(listIntegrations(reopened.scope.db)).toEqual([]);
     } finally {
       await reopened.close();
     }

@@ -6,14 +6,11 @@ import path from 'node:path';
 import { CalendarId, ExternalSourceId, IntegrationId } from '@common/ids';
 import { calendars } from '@main/db/schema/calendars';
 import { externalSources, integrations as integrationsTable } from '@main/db/schema/integrations';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import { createFakeProvider, FakeProvider, fakeRegistry, FAKE_API_KEY } from './fake-provider';
 import { SyncWriter } from '../../sync/writer';
 import { TaskReconciler } from '../../sync/task-reconciler';
-import { removeFromIndex } from '../../search';
-import { CredentialStore } from '../../integrations/credential-store';
-import { IntegrationService } from '../../integrations/service';
 import { Auth } from '../../integrations/auth';
 import {
   AuthType,
@@ -28,6 +25,7 @@ import {
 import { ExternalEvent, ExternalProject, ExternalTask } from '../../integrations/types';
 import { EVENTS_PAGE_SIZE } from '../../sync/constants';
 import { EventPageItems } from '../../sync/types';
+import { connectWithApiKey, disconnect, previewDisconnect } from '../../integrations';
 
 // How long sync's synchronous writes hold the main process with 5,000 tasks or events, on an
 // in-memory database. Opt in with DEVBRAIN_PERF=1 (and --silent=false to see each case's
@@ -192,23 +190,16 @@ async function workspace() {
   const db = createDb();
   const linear: FakeProvider = createFakeProvider();
   const providers = fakeRegistry(linear);
-  const credentials = new CredentialStore(db, { cipher: new FakeCipher() });
-  const integrations = new IntegrationService(db, { credentials, providers });
-  // as Workspace does: deleted items leave search in the disconnect's own transaction
-  integrations.onChange((change) => {
-    if (change.type !== 'disconnected') return;
-    const { taskIds, projectIds, eventIds } = change.deleted;
-    removeFromIndex(db, [...taskIds, ...projectIds, ...eventIds]);
-  });
+  const scope = testScope(db, { integrations: { providers, cipher: new FakeCipher() } });
   const writer = new SyncWriter(db);
   const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const reconciler = new TaskReconciler({
     db,
-    integrations,
+    ws: scope,
     writer,
     logger,
   });
-  const integration = await integrations.connectWithApiKey(Provider.LINEAR, FAKE_API_KEY);
+  const integration = await connectWithApiKey(scope, Provider.LINEAR, FAKE_API_KEY);
   const cleanup = () => fs.rm(workspacePath, { recursive: true, force: true });
   // an events source with its calendar, written directly: the writer is all an events page uses
   const calendarSource = () => {
@@ -239,7 +230,7 @@ async function workspace() {
     writer,
     reconciler,
     calendarSource,
-    integrations,
+    scope,
     linear,
     integrationId: integration.id as IntegrationId,
     sourceId: integration.sources[0].id as ExternalSourceId,
@@ -358,19 +349,19 @@ describe.skipIf(!RUN)('sync performance — 5,000 items', () => {
     'disconnect, keepLocalCopies: %s',
     async (keepLocalCopies) => {
       const ws = await imported();
-      const preview = time(() => ws.integrations.previewDisconnect(ws.integrationId));
-      const disconnect = await timeAsync(() =>
-        ws.integrations.disconnect(ws.integrationId, { keepLocalCopies }),
+      const preview = time(() => previewDisconnect(ws.scope.db, ws.integrationId));
+      const removal = await timeAsync(() =>
+        disconnect(ws.scope, ws.integrationId, { keepLocalCopies }),
       );
       console.table({
         [`disconnect (keepLocalCopies: ${keepLocalCopies})`]: {
           'preview (ms)': round(preview.ms),
-          'disconnect (ms)': round(disconnect.ms),
+          'disconnect (ms)': round(removal.ms),
         },
       });
-      expect(disconnect.result.deleted.tasks + disconnect.result.kept.tasks).toBe(TASKS);
+      expect(removal.result.deleted.tasks + removal.result.kept.tasks).toBe(TASKS);
       expect(preview.ms).toBeLessThan(1_000);
-      expect(disconnect.ms).toBeLessThan(3_000);
+      expect(removal.ms).toBeLessThan(3_000);
       await ws.cleanup();
     },
     120_000,

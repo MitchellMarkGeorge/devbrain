@@ -9,6 +9,7 @@ import { attachRouter } from '@main/ipc/server';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import { ChangeTracker } from '@main/ipc/changes';
+import { createElectronDesktop } from '@main/runtime/desktop';
 import { resetElectronMock } from '../__mocks__/electron';
 import type { Desktop } from '@main/ipc/desktop';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
@@ -17,15 +18,13 @@ import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 
 let devBrain: DevBrain;
 let cleanup: () => Promise<void>;
-const openExternal = vi.fn(async () => {});
 
 beforeEach(async () => {
-  ({ devBrain, cleanup } = await tempDevBrain({ openExternal }));
+  ({ devBrain, cleanup } = await tempDevBrain());
 });
 
 afterEach(async () => {
   resetElectronMock();
-  openExternal.mockClear();
   await cleanup();
 });
 
@@ -390,8 +389,13 @@ describe('settings', () => {
 });
 
 describe('workspace.openUrl', () => {
+  // the desktop the app builds, over a fake shell
+  const openExternal = vi.fn(async () => {});
+
   beforeEach(async () => {
-    attach();
+    openExternal.mockClear();
+    const desktop = createElectronDesktop({ shell: { openExternal } } as never, null);
+    attachRouter(appRouter, { createContext: testContext(devBrain, desktop) });
     await devBrain.workspaces.open(await createWorkspace(devBrain, 'A'));
   });
 

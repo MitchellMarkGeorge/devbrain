@@ -202,7 +202,7 @@ beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-event-writer-'));
   writer = new SyncWriter(db);
-  scope = testScope(db, path.join(workspacePath, 'notes'));
+  scope = testScope(db, { notesPath: path.join(workspacePath, 'notes') });
   const integrationId = db
     .insert(integrations)
     .values({
@@ -219,7 +219,7 @@ beforeEach(async () => {
     .values({ integrationId, sourceType: SourceType.EVENTS })
     .returning()
     .get().id;
-  // selected, as IntegrationService's first listing stores the primary calendar
+  // selected, as a source's first listing stores the primary calendar
   calendarId = db
     .insert(calendars)
     .values({ sourceId, externalId: CALENDAR.id, name: CALENDAR.name, isPrimary: true })
@@ -1470,7 +1470,7 @@ describe('SyncWriter events — search rebuild', () => {
     const synced = syncedEntries();
     expect(synced).toHaveLength(4);
 
-    await rebuildSearch(testScope(db, path.join(workspacePath, 'notes')));
+    await rebuildSearch(testScope(db, { notesPath: path.join(workspacePath, 'notes') }));
 
     expect(syncedEntries()).toEqual(synced);
   });
@@ -1506,7 +1506,7 @@ describe('SyncWriter events — search of a repeating event', () => {
     expect(searchIds('Weekly')).toEqual([renamedId]);
 
     const synced = syncedEntries();
-    await rebuildSearch(testScope(db, path.join(workspacePath, 'notes')));
+    await rebuildSearch(testScope(db, { notesPath: path.join(workspacePath, 'notes') }));
     expect(syncedEntries()).toEqual(synced);
   });
 });

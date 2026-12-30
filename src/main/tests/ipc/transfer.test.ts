@@ -35,6 +35,7 @@ beforeEach(async () => {
   files = path.join(devBrain.path, '..', 'files');
   await fs.mkdir(files);
   desktop = {
+    openUrl: vi.fn(async () => {}),
     openFolder: vi.fn(async () => {}),
     showItem: vi.fn(async () => {}),
     chooseFiles: vi.fn(async () => null),

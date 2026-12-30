@@ -7,12 +7,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { vi } from 'vitest';
 import type { FetchHistory } from '../events';
+import { createIntegrationAccess, type IntegrationAccess } from '../integrations';
 import type { WorkspaceOptions } from '../workspace/types';
 import type { AppChange, AppScope, Change, WorkspaceScope } from '../scope';
 import { openSettingsFile } from '../settings';
 import { ChangeListeners } from '../shared/changes';
 import { Jobs } from '../shared/jobs';
-import { consoleLogger } from '../shared/logger';
+import { consoleLogger, type Logger } from '../shared/logger';
 import { openMemorySettingsStore } from './__mocks__/memory-settings-store';
 
 export const MIGRATIONS_PATH = path.resolve(
@@ -42,25 +43,48 @@ export const WORKSPACE_OPTIONS: WorkspaceOptions = {
 // in, the repository's.
 const NO_NOTES_PATH = path.join(fileURLToPath(import.meta.url), 'testScope was given no notesPath');
 
+export interface TestScopeOptions {
+  // for what reads or writes note files, and a test of those passes one of its own: left out,
+  // writing a note fails
+  notesPath?: string;
+  // Fake providers, an OAuth client or a cipher. Left out, no provider is registered, no browser
+  // opens and nothing can be encrypted.
+  integrations?: Partial<IntegrationAccess>;
+  // a fixed clock, or one the test moves; the real one when left out
+  now?: () => Date;
+  // where failed jobs and listeners are logged too; the console when left out
+  logger?: Logger;
+}
+
+// a workspace's scope as a test builds it: all but the info of a workspace that isn't there
+export type TestScope = Omit<WorkspaceScope, 'info'>;
+
 /**
- * The part of a workspace's scope most commands take, over `db`: `scope.changes.add(…)` hears what
- * they send, `scope.jobs` runs what they start, and `scope.app` has settings of its own at their
- * defaults. `notesPath` is for what reads or writes note files, and a test of those passes one of
- * its own: left out, writing a note fails. A command that takes more of the scope gets it spread in
- * beside this.
+ * A workspace's scope over `db`: `scope.changes.add(…)` hears what the commands send, `scope.jobs`
+ * runs what they start, and `scope.app` has settings of its own at their defaults. A command that
+ * takes more of the scope gets it spread in beside this.
  */
-export function testScope(
-  db: BetterSQLite3Database,
-  notesPath = NO_NOTES_PATH,
-): Pick<WorkspaceScope, 'app' | 'db' | 'changes' | 'jobs' | 'logger' | 'notesPath'> {
+export function testScope(db: BetterSQLite3Database, options: TestScopeOptions = {}): TestScope {
+  const logger = options.logger ?? consoleLogger;
   return {
     app: testAppScope(),
     db,
-    notesPath,
-    changes: new ChangeListeners<Change>('Test'),
-    jobs: new Jobs(),
-    logger: consoleLogger,
+    notesPath: options.notesPath ?? NO_NOTES_PATH,
+    changes: new ChangeListeners<Change>('Test', { logger }),
+    jobs: new Jobs(logger),
+    logger,
+    now: options.now ?? (() => new Date()),
+    integrations: { ...createIntegrationAccess({ providers: new Map() }), ...options.integrations },
   };
+}
+
+/** Records the integration changes sent on `scope` from now on, in order. */
+export function recordIntegrationChanges(scope: Pick<WorkspaceScope, 'changes'>) {
+  const changes: Extract<Change, { area: 'integration' }>[] = [];
+  scope.changes.add((change) => {
+    if (change.area === 'integration') changes.push(change);
+  });
+  return changes;
 }
 
 // the history fetch of a calendar read that has no provider to ask, for tests of the database alone

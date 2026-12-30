@@ -3,6 +3,8 @@ import type { ArchiveChange } from './archive/types';
 import type { CalendarChange } from './calendars/types';
 import type { EventChange } from './events/types';
 import type { FavoriteChange } from './favorites/types';
+import type { IntegrationAccess } from './integrations/access';
+import type { IntegrationChange } from './integrations/types';
 import type { MentionChange } from './mentions/types';
 import type { NoteChange } from './notes/types';
 import type { ProjectChange } from './projects/types';
@@ -46,6 +48,7 @@ export type Change =
   | ({ area: 'calendar' } & CalendarChange)
   | ({ area: 'event' } & EventChange)
   | ({ area: 'favorite' } & FavoriteChange)
+  | ({ area: 'integration' } & IntegrationChange)
   | ({ area: 'mention' } & MentionChange)
   | ({ area: 'note' } & NoteChange)
   | ({ area: 'project' } & ProjectChange)
@@ -57,7 +60,7 @@ export type Change =
  * The reusable things a workspace's functions work with: an area's queries take its `db`, and its
  * commands the slice of the scope they use (`Pick<WorkspaceScope, 'db' | 'changes'>`), so a
  * signature says what a function can reach and a test builds only that. Nothing goes here that
- * only one area reads. Built by Workspace, one per open workspace (docs/core/redesign.md,
+ * only one area reads, but `integrations`, which is here so a signature says that too. Built by Workspace, one per open workspace (docs/core/redesign.md,
  * "Scopes").
  */
 export interface WorkspaceScope {
@@ -74,4 +77,9 @@ export interface WorkspaceScope {
   // starts work that outlives the call, which closing the workspace waits for
   jobs: Jobs;
   logger: Logger;
+  // the current time; a test fixes it
+  now: () => Date;
+  // what the integrations area connects through; nothing else reads it (ESLint enforces it), so
+  // everything that reaches a provider goes through the gate (integrations/gate.ts)
+  integrations: IntegrationAccess;
 }
