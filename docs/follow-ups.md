@@ -25,7 +25,7 @@ _Found in feature 16b. Decided against for now (PR #187, closed): the visible ef
 
 Every calendar operation that needs the provider or the writer happens at the start of a run, in `EventSyncer`:
 
-- **Deselecting a calendar removes its events when the run it starts reaches its first page, not at once.** The calendar view hides them at once (`EventService.listForCalendar` reads only selected synced calendars), so what lingers is their search entries, for a second or two online.
+- **Deselecting a calendar removes its events when the run it starts reaches its first page, not at once.** The calendar view hides them at once (`listEventsForCalendar` reads only selected synced calendars), so what lingers is their search entries, for a second or two online.
 - **Refreshing the picker means running a sync.** New or renamed calendars appear when a run's listing stores them: every 5 minutes, on window focus, or after a manual sync.
 - **A run that does not reach its first page does not clean up.** With the integration disabled or needing reauth, or offline, a deselected calendar's events stay stored and searchable, out of the calendar view, until a run gets that far.
 
@@ -122,7 +122,7 @@ Left to do:
 
 _Found while planning the calendar UI. Done: option 2, fetch on demand, below._
 
-A Google calendar is mirrored from 30 days before its first full pass (`EVENT_HISTORY_WINDOW_MS`). When `EventService.listForCalendar` (IPC `events.listForCalendar`) reads a range that starts before what a selected, visible synced calendar has (`calendars.historyLoadedFrom`, else the window), `EventFetcher.fetchHistory` (`src/main/core/events/fetcher.ts`) lists the gap from the provider's calendar source (`timeMin`/`timeMax`, no sync token), saves each page through `SyncWriter.applyEventPage`, and lowers `historyLoadedFrom`; the read waits for that and returns the events. It goes through no sync run and leaves the cursor alone, and `EventService` announces it as `events_fetched`, so other views refetch. A fetch that fails is logged, records nothing, and is tried again by the next read. Deselecting a calendar clears `historyLoadedFrom` with its events. Local events take no part.
+A Google calendar is mirrored from 30 days before its first full pass (`EVENT_HISTORY_WINDOW_MS`). When `listEventsForCalendar` (IPC `events.listForCalendar`) reads a range that starts before what a selected, visible synced calendar has (`calendars.historyLoadedFrom`, else the window), `EventFetcher.fetchHistory` (`src/main/core/events/fetcher.ts`) lists the gap from the provider's calendar source (`timeMin`/`timeMax`, no sync token), saves each page through `SyncWriter.applyEventPage`, and lowers `historyLoadedFrom`; the read waits for that and returns the events. It goes through no sync run and leaves the cursor alone, and the read announces it as `events_fetched`, so other views refetch. A fetch that fails is logged, records nothing, and is tried again by the next read. Deselecting a calendar clears `historyLoadedFrom` with its events. Local events take no part.
 
 Left to do:
 

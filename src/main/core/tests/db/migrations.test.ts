@@ -1522,7 +1522,7 @@ describe('migrations 0051–0053 — an all-day event is its dates alone', () =>
     ]);
     // the tasks index a rebuild of tasks writes wrongly is untouched: only events is rebuilt
     expect(schemaObjects(sqlite, 'index')).toContain('tasks.idx_tasks_due_date_nulls_last_id');
-    // the calendar's range read (EventService's inRange): a timed event by its start, an all-day
+    // the calendar's range read (inRange, core/events/details.ts): a timed event by its start, an all-day
     // one by its first day, each side of the OR a range scan of its own index
     const plan = (
       sqlite

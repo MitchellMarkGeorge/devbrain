@@ -525,7 +525,7 @@ function eventById(db: Db, id: EventId): Event {
 }
 
 // the id of the series' override for the occurrence at `at`, if it has one
-function occurrenceRowAt(db: Db, seriesId: EventId, at: OriginalStart): EventId | undefined {
+export function occurrenceRowAt(db: Db, seriesId: EventId, at: OriginalStart): EventId | undefined {
   return db
     .select({ id: events.id })
     .from(events)
@@ -533,8 +533,8 @@ function occurrenceRowAt(db: Db, seriesId: EventId, at: OriginalStart): EventId 
     .get()?.id;
 }
 
-// whether the series' occurrence at `at` was cancelled
-function isCancelled(db: Db, seriesId: EventId, at: OriginalStart): boolean {
+// whether the series' occurrence at `at` was cancelled (has an event_exceptions row)
+export function isCancelled(db: Db, seriesId: EventId, at: OriginalStart): boolean {
   return (
     db
       .select({ seriesId: eventExceptions.seriesId })

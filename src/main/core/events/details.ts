@@ -114,8 +114,8 @@ function exdatesOf(
 }
 
 /**
- * The range filter of listForCalendar, in two parts, one per kind of event, each a range scan of
- * its own index (SQLite reads an OR of the two as the union of both scans):
+ * The range filter of listEventsForCalendar, in two parts, one per kind of event, each a range scan
+ * of its own index (SQLite reads an OR of the two as the union of both scans):
  *
  * - A timed event by its instants, under `idx_events_start_at_id`.
  * - An all-day event by its dates, as the days the range covers in the zone the app runs in, under
@@ -123,7 +123,7 @@ function exdatesOf(
  *   zone, so it is read on the range's first and last day whatever zone it was written in.
  *
  * A non-recurring event must overlap the range; a series need only start by its end (see
- * listForCalendar).
+ * listEventsForCalendar).
  */
 export function inRange(start: Date, end: Date) {
   // the days the range covers: from the one `start` is on to the one `end` is on

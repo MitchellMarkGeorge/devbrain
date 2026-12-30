@@ -5,8 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { generateId } from '@common/ids';
 import { ArchiveService } from '../../archive/service';
+import { createEvent, deleteOccurrence, updateOccurrence } from '../../events';
 import { createTask } from '../../tasks';
-import { EventService } from '../../events/service';
 import { AlreadyHasNoteError, InvalidInputError, NotFoundError } from '../../shared/errors';
 import { createDb, testScope } from '../utils';
 import { createNote, getNote, listNotes, updateNote } from '../../notes';
@@ -22,13 +22,11 @@ const week = (n: number) => new Date(START.getTime() + n * 7 * DAY);
 let db: BetterSQLite3Database;
 let workspacePath: string;
 let scope: ReturnType<typeof testScope>;
-let events: EventService;
 
 beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-meeting-notes-'));
   scope = testScope(db, path.join(workspacePath, 'notes'));
-  events = new EventService(db);
 });
 
 afterEach(async () => {
@@ -36,7 +34,7 @@ afterEach(async () => {
 });
 
 function weekly() {
-  return events.createEvent({
+  return createEvent(scope, {
     title: '1:1',
     startAt: START,
     endAt: new Date(START.getTime() + HOUR / 2),
@@ -59,7 +57,7 @@ describe('notes — meeting links', () => {
 
   it('stores an override by its series and original start', async () => {
     const series = weekly();
-    const row = events.updateOccurrence({ seriesId: series.id, originalStartAt: week(1) }, 'this', {
+    const row = updateOccurrence(scope, { seriesId: series.id, originalStartAt: week(1) }, 'this', {
       title: 'Moved',
     });
     // linked from the row, as the sheet of an override does
@@ -68,7 +66,7 @@ describe('notes — meeting links', () => {
   });
 
   it('stores a one-off with its start', async () => {
-    const event = events.createEvent({ title: 'Demo', startAt: START, endAt: START });
+    const event = createEvent(scope, { title: 'Demo', startAt: START, endAt: START });
     expect(await createNote(scope, { linkedEventId: event.id })).toMatchObject({
       linkedEventId: event.id,
       linkedEventOriginalStart: START,
@@ -103,7 +101,7 @@ describe('notes — meeting links', () => {
 
   it('refuses a series without a start, a start that is no occurrence, and a cancelled one', async () => {
     const series = weekly();
-    events.deleteOccurrence({ seriesId: series.id, originalStartAt: week(3) }, 'this');
+    deleteOccurrence(scope, { seriesId: series.id, originalStartAt: week(3) }, 'this');
     const refused = [
       { linkedEventId: series.id },
       { linkedEventId: series.id, linkedEventOriginalStart: new Date(week(1).getTime() + HOUR) },
@@ -130,7 +128,7 @@ describe('notes — meeting links', () => {
   });
 
   it('still has one note per one-off event', async () => {
-    const event = events.createEvent({ title: 'Demo', startAt: START, endAt: START });
+    const event = createEvent(scope, { title: 'Demo', startAt: START, endAt: START });
     await createNote(scope, { linkedEventId: event.id });
     await expect(createNote(scope, { linkedEventId: event.id })).rejects.toThrow(
       AlreadyHasNoteError,
@@ -138,7 +136,7 @@ describe('notes — meeting links', () => {
   });
 
   it('refuses to link a note to an event or a task that has another, but not its own again', async () => {
-    const event = events.createEvent({ title: 'Demo', startAt: START, endAt: START });
+    const event = createEvent(scope, { title: 'Demo', startAt: START, endAt: START });
     const task = createTask(testScope(db), { title: 'Task' });
     const eventNote = await createNote(scope, { linkedEventId: event.id });
     await createNote(scope, { linkedTaskId: task.id });
@@ -177,7 +175,7 @@ describe('notes — meeting links', () => {
 
   it('lists the notes of an occurrence, or of every occurrence of a series', async () => {
     const series = weekly();
-    const row = events.updateOccurrence({ seriesId: series.id, originalStartAt: week(3) }, 'this', {
+    const row = updateOccurrence(scope, { seriesId: series.id, originalStartAt: week(3) }, 'this', {
       title: 'Moved',
     });
     const jun9 = await createNote(scope, {

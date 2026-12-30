@@ -24,7 +24,7 @@ import { lengthFrom, movedStarts } from './timing';
 // moves or drops, and the notes and tasks linked to them
 // (docs/calendar/occurrence-links.md, "Keeping refs on their occurrence").
 
-/** What removeOccurrences did, for the caller to send once it commits. */
+/** What removeOccurrences did, for the caller to index and send. */
 export interface RemovedOccurrences {
   // overrides deleted
   deletedIds: EventId[];

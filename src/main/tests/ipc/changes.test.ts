@@ -13,7 +13,6 @@ import {
   ChangeTracker,
   entitiesOfArchiveChange,
   entitiesOfChange,
-  entitiesOfEventChange,
   entitiesOfIntegrationChange,
   entitiesOfTaskLinkChange,
 } from '@main/ipc/changes';
@@ -24,6 +23,7 @@ import { wsProcedure } from '@main/ipc/procedures';
 import { invokeHandler, resetElectronMock } from '../__mocks__/electron';
 import { createWorkspace, tempDevBrain, testContext } from './helpers';
 import { toDateString } from '@common/dates';
+import { createEvent, deleteOccurrence } from '@main/core/events';
 import { createTask, updateTask } from '@main/core/tasks';
 import { createProject } from '@main/core/projects';
 import { createNote } from '@main/core/notes';
@@ -195,7 +195,7 @@ describe('a mutation', () => {
 
     const pending = act(async (ws) => {
       await waiting;
-      ws.events.createEvent({ title: 'Standup', startAt: DUE, endAt: DUE });
+      createEvent(ws.scope, { title: 'Standup', startAt: DUE, endAt: DUE });
     });
     // a sync page, say, committing while the call awaits its file write
     createProject(workspace().scope, { title: 'Elsewhere', dueDate: DUE_DAY });
@@ -214,7 +214,7 @@ describe('changes outside any mutation', () => {
 
     const task = createTask(ws.scope, { title: 'One', dueDate: DUE_DAY });
     updateTask(ws.scope, task.id, { title: 'Two' });
-    ws.events.createEvent({ title: 'Standup', startAt: DUE, endAt: DUE });
+    createEvent(ws.scope, { title: 'Standup', startAt: DUE, endAt: DUE });
     expect(sentChanges()).toEqual([]);
 
     await afterBackgroundBatchSent();
@@ -230,7 +230,7 @@ describe('changes outside any mutation', () => {
 
   it("send an event write's moved or cleared links as notes and tasks", async () => {
     const ws = workspace();
-    const series = ws.events.createEvent({
+    const series = createEvent(ws.scope, {
       title: '1:1',
       startAt: DUE,
       endAt: DUE,
@@ -243,7 +243,7 @@ describe('changes outside any mutation', () => {
     });
     await afterBackgroundBatchSent();
 
-    ws.events.deleteOccurrence({ seriesId: series.id, originalStartAt: DUE }, 'this');
+    deleteOccurrence(ws.scope, { seriesId: series.id, originalStartAt: DUE }, 'this');
     await afterBackgroundBatchSent();
 
     expect(sentChanges().at(-1)).toEqual({ entities: ['event', 'task'], skipWindow: undefined });
@@ -399,13 +399,19 @@ describe('the entities of each change', () => {
         unlinkedNoteIds: ['nte_1' as never],
       }),
     ).toEqual(['task', 'note']);
-    expect(entitiesOfEventChange({ type: 'updated' } as never)).toEqual(['event']);
+    expect(entitiesOfChange({ area: 'event', type: 'updated' } as never)).toEqual(['event']);
     // links an event write moved are the notes' and tasks'
     expect(
-      entitiesOfEventChange({ type: 'links_changed', noteIds: ['nte_1' as never], taskIds: [] }),
+      entitiesOfChange({
+        area: 'event',
+        type: 'links_changed',
+        noteIds: ['nte_1' as never],
+        taskIds: [],
+      }),
     ).toEqual(['note']);
     expect(
-      entitiesOfEventChange({
+      entitiesOfChange({
+        area: 'event',
         type: 'links_changed',
         noteIds: ['nte_1' as never],
         taskIds: ['tsk_1' as never],
