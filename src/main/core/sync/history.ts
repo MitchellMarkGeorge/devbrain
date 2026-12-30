@@ -36,7 +36,7 @@ import { applyEventPage } from './write/apply';
 // window, so it leaves what this saved alone. Deselecting a calendar clears historyLoadedFrom with
 // its events (removeCalendar, write/calendars.ts), so selecting it again fetches afresh.
 
-// a synced calendar whose history is fetched: what fetchGap reads of it
+// a synced calendar whose history is fetched: what fetchOlderCalendarEvents reads of it
 type CalendarRow = Pick<
   Calendar,
   'id' | 'sourceId' | 'externalId' | 'timeZone' | 'historyLoadedFrom'
@@ -156,7 +156,7 @@ async function fetchCalendars(
       const until = calendar.historyLoadedFrom ?? windowFrom;
       // a failure is the job's result, not its rejection: it is logged once, here or for the source
       const result = await ws.jobs.shared(key, (signal) =>
-        fetchGap(ws, from, calendar, start, until, signal).then(
+        fetchOlderCalendarEvents(ws, from, calendar, start, until, signal).then(
           (saved) => ({ saved }),
           (error: unknown) => ({ saved: false, error }),
         ),
@@ -202,7 +202,7 @@ function calendarsBehind(db: Db, from: Date, calendarIds?: CalendarId[]): Calend
  * One calendar's events in [start, until), page by page, then historyLoadedFrom lowered to `start`.
  * Returns whether it saved anything. Stops, keeping the pages saved, when the workspace closes.
  */
-async function fetchGap(
+async function fetchOlderCalendarEvents(
   ws: ProviderAccess,
   { sourceId, source, auth }: HistorySource,
   calendar: CalendarRow,
