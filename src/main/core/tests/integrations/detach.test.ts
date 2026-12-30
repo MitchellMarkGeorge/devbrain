@@ -8,7 +8,7 @@ import { and, eq } from 'drizzle-orm';
 import { ExternalSourceId, IntegrationId, TaskId } from '@common/ids';
 import { externalLinks, externalSources } from '@main/db/schema/integrations';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import {
   createFakeProvider,
@@ -32,7 +32,15 @@ import {
   TaskStatus,
 } from '@common/types';
 import { ExternalProject, ExternalTask } from '../../integrations/types';
-import { TaskService } from '../../tasks/service';
+import {
+  createSubtask,
+  createTask,
+  getTask,
+  promoteSubtask,
+  updateTask,
+  updateTaskLinks,
+  updateTaskStatus,
+} from '../../tasks';
 import { NoteService } from '../../notes/service';
 import { ArchiveService } from '../../archive/service';
 import { projects as projectsTable } from '@main/db/schema/projects';
@@ -56,7 +64,7 @@ let service: IntegrationService;
 let engine: SyncEngine;
 let reconciler: TaskReconciler;
 let detach: DetachService;
-let tasks: TaskService;
+let scope: ReturnType<typeof testScope>;
 let notes: NoteService;
 let archive: ArchiveService;
 let integrationId: IntegrationId;
@@ -188,7 +196,7 @@ beforeEach(async () => {
     logger,
   });
   detach = new DetachService(db, reconciler);
-  tasks = new TaskService(db);
+  scope = testScope(db);
   notes = new NoteService(db, workspacePath);
   archive = new ArchiveService(db);
 
@@ -208,13 +216,13 @@ describe('DetachService — detach', () => {
     const item = issue({ title: 'From Linear' });
     await sync(item);
     const id = idOf(item);
-    expect(() => tasks.updateTask(id, { title: 'Mine' })).toThrow(ExternalReadOnlyError);
+    expect(() => updateTask(scope, id, { title: 'Mine' })).toThrow(ExternalReadOnlyError);
 
     const detached = detach.detachTask(id);
 
     expect(detached.external?.state).toBe(LinkState.DETACHED);
     expect(detached.external?.key).toBe(item.key);
-    const updated = tasks.updateTask(id, { title: 'Mine' });
+    const updated = updateTask(scope, id, { title: 'Mine' });
     expect(updated?.title).toBe('Mine');
 
     // a newer copy from Linear does not overwrite the local one
@@ -261,7 +269,7 @@ describe('DetachService — detach', () => {
   });
 
   it('refuses a local task, a detached one and an archived one', async () => {
-    const local = tasks.createTask({ title: 'Local', dueDate: TOMORROW });
+    const local = createTask(scope, { title: 'Local', dueDate: TOMORROW });
     expect(() => detach.detachTask(local.id)).toThrow(DetachError);
 
     const item = issue();
@@ -280,14 +288,14 @@ describe('DetachService — detach', () => {
     detach.detachTask(idOf(root));
 
     // the middle task is a subtask with a subtask of its own, which local tasks never are
-    tasks.updateTask(idOf(child), { title: 'Middle' });
-    tasks.updateStatus(idOf(child), TaskStatus.IN_PROGRESS);
-    tasks.updateTask(idOf(grandchild), { title: 'Leaf' });
-    tasks.updateStatus(idOf(grandchild), TaskStatus.COMPLETED);
+    updateTask(scope, idOf(child), { title: 'Middle' });
+    updateTaskStatus(scope, idOf(child), TaskStatus.IN_PROGRESS);
+    updateTask(scope, idOf(grandchild), { title: 'Leaf' });
+    updateTaskStatus(scope, idOf(grandchild), TaskStatus.COMPLETED);
     const note = await notes.createNote({ title: 'Plan' });
-    tasks.updateLinks(idOf(root), { linkedNoteId: note.id });
+    updateTaskLinks(scope, idOf(root), { linkedNoteId: note.id });
 
-    const promoted = tasks.promoteSubtask(idOf(child));
+    const promoted = promoteSubtask(scope, idOf(child));
     expect(promoted.parentTaskId).toBeNull();
     expect(taskOf(grandchild.externalId).parentTaskId).toBe(idOf(child));
     expect(taskOf(child.externalId)).toMatchObject({
@@ -304,9 +312,9 @@ describe('DetachService — reattach', () => {
     await sync(item);
     const id = idOf(item);
     detach.detachTask(id);
-    tasks.updateTask(id, { title: 'Mine', priority: TaskPriority.HIGH });
+    updateTask(scope, id, { title: 'Mine', priority: TaskPriority.HIGH });
     const linked = await notes.createNote({ title: 'Linked' });
-    tasks.updateLinks(id, { linkedNoteId: linked.id });
+    updateTaskLinks(scope, id, { linkedNoteId: linked.id });
     const taskNote = await notes.createNote({ title: 'Task note', linkedTaskId: id });
 
     // Linear has not changed the issue since it was mirrored; the local edits still go
@@ -325,7 +333,7 @@ describe('DetachService — reattach', () => {
     });
     expect(linkOf(item.externalId).externalUpdatedAt).toEqual(item.updatedAt);
     expect(notes.getById(taskNote.id).linkedTaskId).toBe(id);
-    expect(() => tasks.updateTask(id, { title: 'Again' })).toThrow(ExternalReadOnlyError);
+    expect(() => updateTask(scope, id, { title: 'Again' })).toThrow(ExternalReadOnlyError);
     expect(changes.at(-1)).toEqual({
       type: 'reattached',
       taskId: id,
@@ -343,7 +351,7 @@ describe('DetachService — reattach', () => {
     await sync(item);
     const id = idOf(item);
     detach.detachTask(id);
-    tasks.updateTask(id, { title: 'Mine' });
+    updateTask(scope, id, { title: 'Mine' });
 
     answerLookup([]);
     await expect(detach.reattachTask(id)).rejects.toThrow(/because it was deleted/);
@@ -393,7 +401,7 @@ describe('DetachService — reattach', () => {
     await sync(root, child, grandchild);
     detach.detachTask(idOf(root));
     for (const item of [root, child, grandchild]) {
-      tasks.updateTask(idOf(item), { title: 'Local edit' });
+      updateTask(scope, idOf(item), { title: 'Local edit' });
     }
 
     answerLookup([root, child, grandchild]);
@@ -469,8 +477,8 @@ describe('DetachService — reattach', () => {
     await sync(item);
     const id = idOf(item);
     detach.detachTask(id);
-    tasks.updateTask(id, { title: 'Mine', dueDate: TOMORROW });
-    const local = tasks.createSubtask(id, { title: 'Local subtask' });
+    updateTask(scope, id, { title: 'Mine', dueDate: TOMORROW });
+    const local = createSubtask(scope, id, { title: 'Local subtask' });
     answerLookup([item]);
 
     await expect(detach.reattachTask(id)).rejects.toThrow(/local subtasks/);
@@ -478,7 +486,7 @@ describe('DetachService — reattach', () => {
     expect(lookups()).toEqual([]);
     expect(stateOf(item)).toBe(LinkState.DETACHED);
     expect(taskOf(item.externalId).title).toBe('Mine');
-    expect(tasks.getById(local.id).parentTaskId).toBe(id);
+    expect(getTask(db, local.id).parentTaskId).toBe(id);
   });
 
   it('refuses a local subtask deeper in the detached subtree', async () => {
@@ -486,9 +494,9 @@ describe('DetachService — reattach', () => {
     await sync(root, child, grandchild);
     detach.detachTask(idOf(root));
     // the child becomes top-level, gets a local subtask, and goes back under the root by hand
-    tasks.promoteSubtask(idOf(grandchild));
-    tasks.updateTask(idOf(grandchild), { dueDate: TOMORROW });
-    tasks.createSubtask(idOf(grandchild), { title: 'Local' });
+    promoteSubtask(scope, idOf(grandchild));
+    updateTask(scope, idOf(grandchild), { dueDate: TOMORROW });
+    createSubtask(scope, idOf(grandchild), { title: 'Local' });
     db.update(tasksTable)
       .set({ parentTaskId: idOf(child) })
       .where(eq(tasksTable.id, idOf(grandchild)))
@@ -500,7 +508,7 @@ describe('DetachService — reattach', () => {
   });
 
   it('refuses a task that is not detached', async () => {
-    const local = tasks.createTask({ title: 'Local', dueDate: TOMORROW });
+    const local = createTask(scope, { title: 'Local', dueDate: TOMORROW });
     await expect(detach.reattachTask(local.id)).rejects.toThrow(DetachError);
 
     const item = issue();

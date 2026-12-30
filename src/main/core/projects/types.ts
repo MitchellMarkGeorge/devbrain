@@ -1,5 +1,5 @@
 import type { DateString, ProjectStatus } from '@common/types';
-import type { CreateTaskOptions, TaskFilterOptions } from '../tasks/types';
+import type { CreateTaskOptions, TaskFilterOptions } from '../tasks';
 
 export interface CreateProjectOptions {
   title: string;

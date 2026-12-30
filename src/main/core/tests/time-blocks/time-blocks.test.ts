@@ -7,7 +7,15 @@ import { externalLinks } from '@main/db/schema/integrations';
 import { timeBlocks } from '@main/db/schema/time-blocks';
 import { ArchiveService } from '../../archive/service';
 import { AlreadyArchivedError, InvalidInputError, NotFoundError } from '../../shared/errors';
-import { TaskService } from '../../tasks/service';
+import {
+  createSubtask,
+  createTask,
+  deleteTask,
+  duplicateTask,
+  getTask,
+  updateTask,
+  updateTaskStatus,
+} from '../../tasks';
 import type { Change } from '../../scope';
 import {
   createTimeBlock,
@@ -24,17 +32,15 @@ const at = (day: number, hour: number, minute = 0) =>
   new Date(Date.UTC(2026, 10, day, hour, minute));
 
 let db: BetterSQLite3Database;
-let tasks: TaskService;
 let archive: ArchiveService;
 let scope: ReturnType<typeof testScope>;
 let taskId: TaskId;
 
 beforeEach(() => {
   db = createDb();
-  tasks = new TaskService(db);
   archive = new ArchiveService(db);
   scope = testScope(db);
-  taskId = tasks.createTask({ title: 'Refresh token rotation' }).id;
+  taskId = createTask(scope, { title: 'Refresh token rotation' }).id;
 });
 
 // every row stored, whatever its task's state
@@ -73,11 +79,11 @@ describe('Time blocks — create', () => {
 
   it('leaves the task as it was: its due date is its own', () => {
     const due = parseDateString('2026-11-25');
-    const dated = tasks.createTask({ title: 'Audit OAuth scopes', dueDate: due });
+    const dated = createTask(scope, { title: 'Audit OAuth scopes', dueDate: due });
 
     createTimeBlock(scope, { taskId: dated.id, startAt: at(20, 15), endAt: at(20, 16) });
 
-    expect(tasks.getById(dated.id)).toMatchObject({ dueDate: due, updatedAt: dated.updatedAt });
+    expect(getTask(db, dated.id)).toMatchObject({ dueDate: due, updatedAt: dated.updatedAt });
   });
 
   it('refuses an end that is not after the start, writing nothing', () => {
@@ -115,7 +121,7 @@ describe('Time blocks — create', () => {
       } as typeof externalLinks.$inferInsert)
       .run();
     // the task itself takes no write
-    expect(() => tasks.updateTask(taskId, { title: 'Mine' })).toThrow();
+    expect(() => updateTask(scope, taskId, { title: 'Mine' })).toThrow();
 
     const block = createTimeBlock(scope, { taskId, startAt: at(23, 10), endAt: at(23, 11) });
     updateTimeBlock(scope, block.id, { endAt: at(23, 12) });
@@ -125,12 +131,12 @@ describe('Time blocks — create', () => {
   });
 
   it('schedules a completed task, and shows a later status on the block', () => {
-    tasks.updateStatus(taskId, TaskStatus.COMPLETED);
+    updateTaskStatus(scope, taskId, TaskStatus.COMPLETED);
     const block = createTimeBlock(scope, { taskId, startAt: at(23, 10), endAt: at(23, 11) });
     expect(block.task.status).toBe(TaskStatus.COMPLETED);
 
-    tasks.updateStatus(taskId, TaskStatus.IN_PROGRESS);
-    tasks.updateTask(taskId, { title: 'Rotate refresh tokens' });
+    updateTaskStatus(scope, taskId, TaskStatus.IN_PROGRESS);
+    updateTask(scope, taskId, { title: 'Rotate refresh tokens' });
 
     expect(getTimeBlock(db, block.id).task).toEqual({
       id: taskId,
@@ -142,7 +148,7 @@ describe('Time blocks — create', () => {
 
 describe('Time blocks — listBetween', () => {
   it('returns the blocks overlapping the range, of every task, by start', () => {
-    const other = tasks.createTask({ title: 'Write PKCE migration guide' }).id;
+    const other = createTask(scope, { title: 'Write PKCE migration guide' }).id;
     const before = createTimeBlock(scope, { taskId, startAt: at(22, 8), endAt: at(22, 9) });
     const late = createTimeBlock(scope, { taskId, startAt: at(23, 14), endAt: at(23, 15) });
     const early = createTimeBlock(scope, { taskId: other, startAt: at(23, 9), endAt: at(23, 10) });
@@ -208,7 +214,7 @@ describe('Time blocks — update and delete', () => {
     deleteTimeBlock(scope, first.id);
 
     expect(listTimeBlocksForTask(db, taskId).map((block) => block.id)).toEqual([second.id]);
-    expect(tasks.getById(taskId).id).toBe(taskId);
+    expect(getTask(db, taskId).id).toBe(taskId);
     expect(() => getTimeBlock(db, first.id)).toThrow(NotFoundError);
   });
 
@@ -240,7 +246,7 @@ describe('Time blocks — a block follows its task', () => {
   });
 
   it("hides a subtask's blocks when its parent goes to the trash", () => {
-    const subtask = tasks.createSubtask(taskId, { title: 'Write the tests' });
+    const subtask = createSubtask(scope, taskId, { title: 'Write the tests' });
     createTimeBlock(scope, { taskId: subtask.id, startAt: at(23, 10), endAt: at(23, 12) });
 
     archive.archiveTask(taskId);
@@ -251,8 +257,8 @@ describe('Time blocks — a block follows its task', () => {
   });
 
   it("deletes a task's blocks with it, and its subtasks' with theirs", () => {
-    const subtask = tasks.createSubtask(taskId, { title: 'Write the tests' });
-    const kept = tasks.createTask({ title: 'Audit OAuth scopes' });
+    const subtask = createSubtask(scope, taskId, { title: 'Write the tests' });
+    const kept = createTask(scope, { title: 'Audit OAuth scopes' });
     createTimeBlock(scope, { taskId, startAt: at(23, 10), endAt: at(23, 12) });
     createTimeBlock(scope, { taskId: subtask.id, startAt: at(24, 10), endAt: at(24, 12) });
     const other = createTimeBlock(scope, {
@@ -262,7 +268,7 @@ describe('Time blocks — a block follows its task', () => {
     });
 
     archive.archiveTask(taskId);
-    tasks.deleteTask(taskId);
+    deleteTask(scope, taskId);
 
     expect(storedIds()).toEqual([other.id]);
   });
@@ -270,7 +276,7 @@ describe('Time blocks — a block follows its task', () => {
   it('keeps the blocks of a completed or cancelled task', () => {
     const block = createTimeBlock(scope, { taskId, startAt: at(23, 10), endAt: at(23, 12) });
 
-    tasks.updateStatus(taskId, TaskStatus.CANCELLED);
+    updateTaskStatus(scope, taskId, TaskStatus.CANCELLED);
 
     expect(listTimeBlocksForTask(db, taskId)).toMatchObject([
       { id: block.id, task: { status: TaskStatus.CANCELLED } },
@@ -280,7 +286,7 @@ describe('Time blocks — a block follows its task', () => {
   it('gives a duplicate of the task no blocks', () => {
     createTimeBlock(scope, { taskId, startAt: at(23, 10), endAt: at(23, 12) });
 
-    const copy = tasks.duplicateTask(taskId);
+    const copy = duplicateTask(scope, taskId);
 
     expect(listTimeBlocksForTask(db, copy.id)).toEqual([]);
   });

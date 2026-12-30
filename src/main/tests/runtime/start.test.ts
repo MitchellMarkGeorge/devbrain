@@ -13,6 +13,7 @@ import { DevBrain, openDevBrain } from '@main/core';
 import { setSetting } from '@main/core/settings';
 import { lastOpenedWorkspace, loadDevBrain } from '../../runtime/start';
 import { initialRoute } from '../../runtime/last-page';
+import { listTasks } from '@main/core/tasks';
 
 // Which DevBrain folder and workspace the app opens at start. Settings are kept in the folder's
 // settings.json, as electron-store keeps them, so a setting one DevBrain writes is read at the next
@@ -223,7 +224,7 @@ describe('startup shutdown', () => {
       await reopening;
       await vi.waitFor(() => expect(app.quit).toHaveBeenCalledOnce());
       expect(loaded!.currentWorkspace).toBeNull();
-      expect(() => workspace.tasks.listTasks()).toThrow();
+      expect(() => listTasks(workspace.scope.db)).toThrow();
     } finally {
       release.resolve(undefined);
       spy.mockRestore();

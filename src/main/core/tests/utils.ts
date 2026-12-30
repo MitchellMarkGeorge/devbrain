@@ -39,14 +39,15 @@ export const WORKSPACE_OPTIONS: WorkspaceOptions = {
 
 /**
  * The part of a workspace's scope most commands take, over `db`: `scope.changes.add(…)` hears what
- * they send, and `scope.jobs` runs what they start. `notesPath` is for what reads note files; a
- * command that takes more of the scope gets it spread in beside this.
+ * they send, `scope.jobs` runs what they start, and `scope.app` has settings of its own at their
+ * defaults. `notesPath` is for what reads note files; a command that takes more of the scope gets it spread in beside this.
  */
 export function testScope(
   db: BetterSQLite3Database,
   notesPath = '',
-): Pick<WorkspaceScope, 'db' | 'changes' | 'jobs' | 'logger' | 'notesPath'> {
+): Pick<WorkspaceScope, 'app' | 'db' | 'changes' | 'jobs' | 'logger' | 'notesPath'> {
   return {
+    app: testAppScope(),
     db,
     notesPath,
     changes: new ChangeListeners<Change>('Test'),

@@ -5,15 +5,15 @@ import os from 'node:os';
 import path from 'node:path';
 import type { EventId } from '@common/ids';
 import {
+  type UpdateEventOptions,
   createEvent,
   deleteOccurrence,
   getEvent,
   updateEvent,
   updateOccurrence,
-  type UpdateEventOptions,
 } from '../../events';
 import { NoteService } from '../../notes/service';
-import { TaskService } from '../../tasks/service';
+import { createTask, getTask } from '../../tasks';
 import { eventExceptions } from '@main/db/schema/events';
 import { calendars } from '@main/db/schema/calendars';
 import { fromDateString } from '../../shared/dates';
@@ -39,14 +39,12 @@ let db: BetterSQLite3Database;
 let workspacePath: string;
 let scope: ReturnType<typeof testScope>;
 let notes: NoteService;
-let tasks: TaskService;
 
 beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-overrides-'));
   scope = testScope(db);
   notes = new NoteService(db, workspacePath);
-  tasks = new TaskService(db);
 });
 
 afterEach(async () => {
@@ -257,7 +255,7 @@ describe("the series' time changing", () => {
     const series = oneOnOne();
     const review = edit(series.id, week(1), { title: 'Performance review' });
     const note = await notes.createNote({ linkedEventId: review.id });
-    const task = tasks.createTask({
+    const task = createTask(scope, {
       title: 'Follow up',
       linkedEventId: series.id,
       linkedEventOriginalStart: week(2),
@@ -267,7 +265,7 @@ describe("the series' time changing", () => {
     moveSeries(series.id);
 
     expect(notes.getById(note.id).linkedEventOriginalStart).toEqual(after(week(1), LATER));
-    expect(tasks.getById(task.id).linkedEventOriginalStart).toEqual(after(week(2), LATER));
+    expect(getTask(db, task.id).linkedEventOriginalStart).toEqual(after(week(2), LATER));
     expect(
       instanceOf(db, { eventId: series.id, originalStart: after(week(1), LATER) }),
     ).toMatchObject({ event: { id: series.id }, start: after(week(1), LATER), cancelled: false });
@@ -376,7 +374,7 @@ describe("the series' time changing", () => {
       'this',
       { title: 'Offsite, planning' },
     );
-    const task = tasks.createTask({
+    const task = createTask(scope, {
       title: 'Book a room',
       linkedEventId: series.id,
       linkedEventOriginalStart: day('2026-06-22'),
@@ -392,7 +390,7 @@ describe("the series' time changing", () => {
 
     expect(() => getEvent(db, renamed.id)).toThrow();
     expect(exdates(series.id)).toEqual([]);
-    expect(tasks.getById(task.id).linkedEventOriginalStart).toBe('2026-06-23');
+    expect(getTask(db, task.id).linkedEventOriginalStart).toBe('2026-06-23');
   });
 });
 

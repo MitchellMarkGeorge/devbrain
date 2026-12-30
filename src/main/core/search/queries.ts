@@ -22,7 +22,7 @@ import { withNoteListDetails } from '../notes/details';
 import { withProjectListDetails } from '../projects/details';
 import type { Db } from '../shared/db';
 import { isIndexBuilt } from '../shared/index-builds';
-import { withListDetails } from '../tasks/details';
+import { withListDetails } from '../tasks';
 import { sameText } from './entries';
 import { searchIndex } from './search-index';
 import type { SearchOptions } from './types';

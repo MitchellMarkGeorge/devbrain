@@ -28,7 +28,7 @@ import { withNoteListDetails } from './details';
 import { assertNotTrashed } from '../shared/trash';
 import type { Db } from '../shared/db';
 import { noteAsMarkdown } from '../transfer/markdown-copy';
-import { copyTitle } from '../tasks/utils';
+import { copyTitle } from '../tasks';
 import { consoleLogger, errorClass, type Logger } from '../shared/logger';
 import { linkColumns, linkFilter } from '../events/refs';
 

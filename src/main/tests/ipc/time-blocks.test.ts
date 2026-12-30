@@ -8,6 +8,7 @@ import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
 import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
+import { createTask, updateTaskStatus } from '@main/core/tasks';
 
 // The time block routes end to end, through the transport and the change tracker, over a real
 // DevBrain folder: what each returns, what it refuses, and which entities it reports changed.
@@ -33,7 +34,7 @@ beforeEach(async () => {
   const tracker = new ChangeTracker(sendToWindows);
   tracker.watch(devBrain);
   attachRouter(appRouter, { createContext: testContext(devBrain), changeTracker: tracker });
-  taskId = workspace().tasks.createTask({ title: 'Refresh token rotation' }).id;
+  taskId = createTask(workspace().scope, { title: 'Refresh token rotation' }).id;
 });
 
 afterEach(async () => {
@@ -139,7 +140,7 @@ describe('the time block routes', () => {
 
     const renamed = await mutate('tasks.update', { id: taskId, title: 'Rotate refresh tokens' });
     expect(renamed).toMatchObject({ ok: true, changed: ['task'] });
-    workspace().tasks.updateStatus(taskId, TaskStatus.COMPLETED);
+    updateTaskStatus(workspace().scope, taskId, TaskStatus.COMPLETED);
 
     expect(await listDay()).toMatchObject([
       { task: { title: 'Rotate refresh tokens', status: TaskStatus.COMPLETED } },

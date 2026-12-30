@@ -46,8 +46,8 @@ trpc.tasks.updateStatus  ──►  ipcBridge.invoke  ──►  'ipc:call' hand
   → ipcLink                   { path, type, input }    createContext
                                                        mutation → ChangeTracker.trackMutation
                                                          tRPC: input schema → middleware
-                                                           → resolver                    ──►  TaskService.updateStatus
-                                                                                              emits { type: 'updated' }
+                                                           → resolver                    ──►  updateTaskStatus(ctx.ws, …)
+                                                                                              emits { area: 'task', type: 'updated' }
                                                          tracker hears it → ['task']   ◄──
 ipcLink ◄────────────────────────────────────────────  { ok, data, changed: ['task'] }
   queryInvalidator.onChanged(['task'])  → refetch mounted queries

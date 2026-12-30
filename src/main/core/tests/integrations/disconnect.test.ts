@@ -47,7 +47,7 @@ import {
   TaskStatus,
 } from '@common/types';
 import { ExternalEvent, ExternalProject, ExternalTask } from '../../integrations/types';
-import { TaskService } from '../../tasks/service';
+import { createTask, getTask, updateTask, updateTaskLinks } from '../../tasks';
 import { ProjectService } from '../../projects/service';
 import { createEvent, getEvent, updateEvent } from '../../events';
 import { NoteService } from '../../notes/service';
@@ -81,9 +81,8 @@ let credentials: CredentialStore;
 let service: IntegrationService;
 let engine: SyncEngine;
 let detach: DetachService;
-let tasks: TaskService;
-let projects: ProjectService;
 let scope: ReturnType<typeof testScope>;
+let projects: ProjectService;
 let notes: NoteService;
 let itemCount = 0;
 
@@ -289,9 +288,8 @@ beforeEach(async () => {
   const syncState = new SyncStateManager(db);
   engine = new SyncEngine(db, { integrations: service, syncState, writer, logger });
   detach = new DetachService(db, new TaskReconciler({ db, integrations: service, writer, logger }));
-  tasks = new TaskService(db);
-  projects = new ProjectService(db, new TaskService(db));
   scope = testScope(db);
+  projects = new ProjectService(scope);
   notes = new NoteService(db, workspacePath);
 });
 
@@ -383,7 +381,7 @@ describe('IntegrationService — disconnect, removing synced items', () => {
     expect(linkOf(plain)).toBeUndefined();
     expect(indexed()).not.toContain(plainId);
 
-    const kept = tasks.getById(notedId);
+    const kept = getTask(db, notedId);
     expect(kept.external).toMatchObject({
       provider: ProviderId.LINEAR,
       state: LinkState.DETACHED,
@@ -391,7 +389,7 @@ describe('IntegrationService — disconnect, removing synced items', () => {
       url: noted.url,
     });
     expect(linkOf(noted)!.sourceId).toBeNull();
-    const edited = tasks.updateTask(notedId, { title: 'Mine' });
+    const edited = updateTask(scope, notedId, { title: 'Mine' });
     expect(edited?.title).toBe('Mine');
   });
 
@@ -420,9 +418,9 @@ describe('IntegrationService — disconnect, removing synced items', () => {
       startAt: TOMORROW,
       endAt: new Date(TOMORROW.getTime() + 3600_000),
     });
-    tasks.updateLinks(taskIdOf(withEvent), { linkedEventId: meeting.id });
+    updateTaskLinks(scope, taskIdOf(withEvent), { linkedEventId: meeting.id });
     const source = await notes.createNote({ title: 'Spec' });
-    tasks.updateLinks(taskIdOf(withNote), { linkedNoteId: source.id });
+    updateTaskLinks(scope, taskIdOf(withNote), { linkedNoteId: source.id });
     const childId = taskIdOf(child);
     const parentId = taskIdOf(parent);
 
@@ -448,7 +446,7 @@ describe('IntegrationService — disconnect, removing synced items', () => {
     await syncTasks(sourceId, [inMirrored, inEmpty], [mirrored, empty]);
     const projectId = projectIdOf(mirrored);
     const emptyId = projectIdOf(empty);
-    const local = tasks.createTask({ title: 'Mine', dueDate: TOMORROW_DAY, projectId });
+    const local = createTask(scope, { title: 'Mine', dueDate: TOMORROW_DAY, projectId });
 
     const result = await service.disconnect(id, { keepLocalCopies: false });
 
@@ -458,7 +456,7 @@ describe('IntegrationService — disconnect, removing synced items', () => {
     expect(indexed()).not.toContain(emptyId);
     const kept = projects.getById(projectId);
     expect(kept.external).toMatchObject({ state: LinkState.DETACHED, url: mirrored.url });
-    expect(tasks.getById(local.id).projectId).toBe(projectId);
+    expect(getTask(db, local.id).projectId).toBe(projectId);
     const renamed = projects.updateProject(projectId, { title: 'Renamed' });
     expect(renamed?.title).toBe('Renamed');
   });
@@ -497,7 +495,7 @@ describe('IntegrationService — disconnect, removing synced items', () => {
     const plainId = eventIdOf(plain);
     const notedId = eventIdOf(noted);
     await notes.createNote({ title: 'Meeting notes', linkedEventId: notedId });
-    tasks.createTask({
+    createTask(scope, {
       title: 'Follow up',
       dueDate: TOMORROW_DAY,
       linkedEventId: eventIdOf(tasked),
@@ -626,7 +624,7 @@ describe('IntegrationService — disconnect, keeping local copies', () => {
     expect(result.kept).toEqual({ tasks: 3, projects: 1, events: 0 });
     expect(snapshot().tasks).toEqual(before.tasks);
     for (const item of items) {
-      const task = tasks.getById(taskIdOf(item));
+      const task = getTask(db, taskIdOf(item));
       expect(task.external).toEqual({
         provider: ProviderId.LINEAR,
         state: LinkState.DETACHED,
@@ -1007,7 +1005,7 @@ describe('DetachService — kept copies after connecting the same account again'
     const loose = issue();
     await syncTasks(first.sourceId, [parent, child, loose]);
     await service.disconnect(first.id, { keepLocalCopies: true });
-    tasks.updateTask(taskIdOf(loose), { title: 'Edited after the disconnect' });
+    updateTask(scope, taskIdOf(loose), { title: 'Edited after the disconnect' });
     const second = await connectLinear();
     await syncTasks(second.sourceId, [parent, child, loose]);
     provide(parent, child, { ...loose, title: 'From Linear' });

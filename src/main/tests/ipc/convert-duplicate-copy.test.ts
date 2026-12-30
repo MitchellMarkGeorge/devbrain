@@ -17,6 +17,7 @@ import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
 import { resetElectronMock } from '../__mocks__/electron';
 import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
+import { createSubtask, createTask, listSubtasks } from '@main/core/tasks';
 
 // Convert to project, duplicate and copy as Markdown (C1–C3) end to end, through the transport and
 // the change tracker, over a real DevBrain folder.
@@ -56,7 +57,7 @@ const code = (result: { ok: boolean }) =>
 function syncedTask(): TaskId {
   const ws = workspace();
   const db = (ws as unknown as { db: BetterSQLite3Database }).db;
-  const { id } = ws.tasks.createTask({ title: 'From Linear' });
+  const { id } = createTask(ws.scope, { title: 'From Linear' });
   const integrationId = db
     .insert(integrations)
     .values({
@@ -92,8 +93,8 @@ function syncedTask(): TaskId {
 describe('tasks.convertToProject', () => {
   it('returns the new project, with task, project and note in changed', async () => {
     const ws = workspace();
-    const task = ws.tasks.createTask({ title: 'Roadmap overhaul' });
-    const subtask = ws.tasks.createSubtask(task.id, { title: 'Draft' });
+    const task = createTask(ws.scope, { title: 'Roadmap overhaul' });
+    const subtask = createSubtask(ws.scope, task.id, { title: 'Draft' });
     await ws.notes.createNote({ title: 'Plan', linkedTaskId: task.id });
 
     const result = await mutate<Project>('tasks.convertToProject', { id: task.id });
@@ -118,7 +119,7 @@ describe('tasks.convertToProject', () => {
   });
 
   it('leaves note out of changed when the task had no note', async () => {
-    const task = workspace().tasks.createTask({ title: 'Solo' });
+    const task = createTask(workspace().scope, { title: 'Solo' });
     expect(await mutate('tasks.convertToProject', { id: task.id })).toMatchObject({
       ok: true,
       changed: ['task', 'project'],
@@ -135,8 +136,8 @@ describe('tasks.convertToProject', () => {
 
 describe('tasks.duplicate', () => {
   it('returns the copy, with task in changed', async () => {
-    const task = workspace().tasks.createTask({ title: 'Write tests' });
-    workspace().tasks.createSubtask(task.id, { title: 'Unit' });
+    const task = createTask(workspace().scope, { title: 'Write tests' });
+    createSubtask(workspace().scope, task.id, { title: 'Unit' });
     const result = await mutate<Task>('tasks.duplicate', { id: task.id });
     expect(result).toMatchObject({
       ok: true,
@@ -144,11 +145,7 @@ describe('tasks.duplicate', () => {
       changed: ['task'],
     });
     const copy = (result as { data: Task }).data;
-    expect(
-      workspace()
-        .tasks.listSubtasks(copy.id)
-        .items.map((t) => t.title),
-    ).toEqual(['Unit']);
+    expect(listSubtasks(workspace().scope.db, copy.id).items.map((t) => t.title)).toEqual(['Unit']);
   });
 
   it('copies a synced task as a local one', async () => {
@@ -179,8 +176,8 @@ describe('toMarkdown', () => {
   it('returns each entity as Markdown and changes nothing', async () => {
     const ws = workspace();
     const project = ws.projects.createProject({ title: 'Launch' });
-    const task = ws.tasks.createTask({ title: 'Ship', projectId: project.id });
-    ws.tasks.createSubtask(task.id, { title: 'Tag' });
+    const task = createTask(ws.scope, { title: 'Ship', projectId: project.id });
+    createSubtask(ws.scope, task.id, { title: 'Tag' });
     const note = await ws.notes.createNote({ title: 'Minutes', content: 'Done' });
 
     const taskMd = await call<string>('tasks.toMarkdown', { id: task.id });

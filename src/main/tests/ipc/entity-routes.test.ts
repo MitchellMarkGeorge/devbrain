@@ -31,6 +31,7 @@ import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
 import { toDateString } from '@common/dates';
 import { search } from '@main/core/search';
 import { createEvent, getEvent } from '@main/core/events';
+import { createTask, updateTaskStatus } from '@main/core/tasks';
 
 // The notes, projects, events, favorites, recents, search and mentions routes end to end, through the transport and
 // the change tracker, over a real DevBrain folder.
@@ -253,7 +254,7 @@ describe('projects', () => {
       changed: ['project'],
     });
     const { id } = (created as { data: Project }).data;
-    workspace().tasks.createTask({ title: 'Write', dueDate: DUE_DAY, projectId: id });
+    createTask(workspace().scope, { title: 'Write', dueDate: DUE_DAY, projectId: id });
 
     expect(await mutate('projects.update', { id, color: '#336699' })).toMatchObject({
       ok: true,
@@ -625,7 +626,7 @@ describe('favorites', () => {
 describe('recents', () => {
   it('records a view of each entity type, reporting recent alone', async () => {
     const ws = workspace();
-    const task = ws.tasks.createTask({ title: 'Ship', dueDate: DUE_DAY });
+    const task = createTask(ws.scope, { title: 'Ship', dueDate: DUE_DAY });
     const note = await ws.notes.createNote({ title: 'Plan' });
     const event = createEvent(ws.scope, { title: 'Standup', startAt: NINE, endAt: TEN });
 
@@ -723,8 +724,8 @@ describe('search', () => {
 
   it('returns the entity each match found, as its list returns it', async () => {
     const ws = workspace();
-    const task = ws.tasks.createTask({ title: 'Launch checklist', dueDate: DUE_DAY });
-    ws.tasks.updateStatus(task.id, TaskStatus.COMPLETED);
+    const task = createTask(ws.scope, { title: 'Launch checklist', dueDate: DUE_DAY });
+    updateTaskStatus(ws.scope, task.id, TaskStatus.COMPLETED);
     const project = ws.projects.createProject({
       title: 'Launch',
       dueDate: DUE_DAY,
@@ -782,7 +783,7 @@ describe('mentions', () => {
 
   it('lists what mentions an item, most recently changed first, as core returns it', async () => {
     const ws = workspace();
-    const task = ws.tasks.createTask({ title: 'Ship PKCE', dueDate: DUE_DAY });
+    const task = createTask(ws.scope, { title: 'Ship PKCE', dueDate: DUE_DAY });
     const note = await ws.notes.createNote({
       title: 'ADR',
       content: `See ${link('task', task.id)}`,
@@ -805,7 +806,7 @@ describe('mentions', () => {
 
   it('reports mention in changed when a save adds or removes a link, and not otherwise', async () => {
     const ws = workspace();
-    const task = ws.tasks.createTask({ title: 'Ship', dueDate: DUE_DAY });
+    const task = createTask(ws.scope, { title: 'Ship', dueDate: DUE_DAY });
     const note = await ws.notes.createNote({ title: 'Plan' });
 
     const linked = await mutate('notes.updateContent', {

@@ -10,11 +10,11 @@ import {
 } from '../../shared/dates';
 import { createEvent, getEvent, listEventsForCalendar, updateEvent } from '../../events';
 import { timing } from '../../events/timing';
-import { TaskService } from '../../tasks/service';
+import { createTask, getTask, listTasks } from '../../tasks';
 import { ProjectService } from '../../projects/service';
 import { type DateString, TaskStatus } from '@common/types';
 import { DEFAULT_CALENDAR_ID } from '../../calendars/types';
-import { createDb, noHistory, testScope } from '../utils';
+import { createDb, testScope, noHistory } from '../utils';
 import { parseDateString } from '@common/dates';
 
 // The time zone policy (shared/dates.ts): dates and day ranges are days in the system zone. Each
@@ -215,16 +215,16 @@ describe.each(TRANSITIONS)('a DST change: $date in $tz', ({ tz, date, start, end
   });
 
   it('lists a task due on the date as due on the day any instant of it falls on', () => {
-    const tasks = new TaskService(createDb());
+    const scope = testScope(createDb());
     const due = (title: string, dueDate: DateString) =>
-      tasks.createTask({ title, dueDate, status: TaskStatus.NOT_STARTED }).id;
+      createTask(scope, { title, dueDate, status: TaskStatus.NOT_STARTED }).id;
     const on = due('on the day', date);
     due('day before', toDateString(new Date(Date.parse(start) - 1000)));
     due('day after', nextDate(date));
 
     // as the UI asks for today: the day of an instant inside it, its first and last included
     for (const at of [Date.parse(start), Date.parse(start) + HOUR, Date.parse(end) - 1000]) {
-      const dueOn = tasks.listTasks({ dueOn: toDateString(new Date(at)) });
+      const dueOn = listTasks(scope.db, { dueOn: toDateString(new Date(at)) });
       expect(dueOn.items.map((task) => task.id)).toEqual([on]);
     }
   });
@@ -313,8 +313,8 @@ describe('start and due dates across a change of zone', () => {
     ['Pacific/Kiritimati', 'Pacific/Pago_Pago'],
   ])('keeps the days written in %s when read in %s', (written, read) => {
     const db = createDb();
-    const tasks = new TaskService(db);
-    const projects = new ProjectService(db, tasks);
+    const scope = testScope(db);
+    const projects = new ProjectService(scope);
 
     process.env.TZ = written;
     const project = projects.createProject({
@@ -322,7 +322,7 @@ describe('start and due dates across a change of zone', () => {
       startDate: parseDateString('2026-11-02'),
       dueDate: parseDateString('2026-11-20'),
     });
-    const task = tasks.createTask({
+    const task = createTask(scope, {
       title: 'Ship',
       startDate: parseDateString('2026-11-03'),
       dueDate: parseDateString('2026-11-10'),
@@ -330,7 +330,7 @@ describe('start and due dates across a change of zone', () => {
     });
 
     process.env.TZ = read;
-    expect(tasks.getById(task.id)).toMatchObject({
+    expect(getTask(db, task.id)).toMatchObject({
       startDate: parseDateString('2026-11-03'),
       dueDate: parseDateString('2026-11-10'),
     });
@@ -338,10 +338,10 @@ describe('start and due dates across a change of zone', () => {
       startDate: parseDateString('2026-11-02'),
       dueDate: parseDateString('2026-11-20'),
     });
-    expect(
-      tasks.listTasks({ dueOn: parseDateString('2026-11-10') }).items.map((t) => t.id),
-    ).toEqual([task.id]);
-    expect(tasks.listTasks({ dueBefore: parseDateString('2026-11-10') }).items).toEqual([]);
+    expect(listTasks(db, { dueOn: parseDateString('2026-11-10') }).items.map((t) => t.id)).toEqual([
+      task.id,
+    ]);
+    expect(listTasks(db, { dueBefore: parseDateString('2026-11-10') }).items).toEqual([]);
     expect(
       projects.listProjects({ dueOn: parseDateString('2026-11-20') }).items.map((p) => p.id),
     ).toEqual([project.id]);

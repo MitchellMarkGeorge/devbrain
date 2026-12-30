@@ -20,6 +20,7 @@ import {
   updateEvent,
   updateOccurrence,
 } from '../../events';
+import { createTask, getTask } from '../../tasks';
 
 // Mentions of one occurrence of a series (docs/calendar/occurrence-links.md, "Mentions" and
 // "Keeping mentions on their occurrence"), through the workspace, as the app saves and moves them.
@@ -131,7 +132,7 @@ describe('mentions of an occurrence', () => {
       title: 'Day 1',
       content: eventLink(series.id, day(1)),
     });
-    const both = workspace.tasks.createTask({
+    const both = createTask(workspace.scope, {
       title: 'Both',
       description: `${eventLink(series.id)} ${eventLink(series.id, day(1))}`,
     });
@@ -179,7 +180,7 @@ describe('mentions of an occurrence', () => {
   });
 
   it('opens a series that mentions an item on the occurrence occurrenceToOpen picks', () => {
-    const task = workspace.tasks.createTask({ title: 'Prep' });
+    const task = createTask(workspace.scope, { title: 'Prep' });
     const series = dailySeries();
     updateEvent(workspace.scope, series.id, {
       description: `[Prep](devbrain://task/${task.id})`,
@@ -210,7 +211,7 @@ describe('mentions stay as written when their occurrence changes', () => {
     const series = dailySeries();
     const content = `${eventLink(series.id, day(1))} ${eventLink(series.id, day(3))}`;
     const note = await workspace.notes.createNote({ title: 'Agenda', content });
-    const task = workspace.tasks.createTask({ title: 'Prep', description: content });
+    const task = createTask(workspace.scope, { title: 'Prep', description: content });
 
     const next = updateOccurrence(
       workspace.scope,
@@ -223,7 +224,7 @@ describe('mentions stay as written when their occurrence changes', () => {
     );
 
     expect(await workspace.notes.readContent(note.id)).toBe(content);
-    expect(workspace.tasks.getById(task.id).description).toBe(content);
+    expect(getTask(workspace.scope.db, task.id).description).toBe(content);
     expect(rowsOf(note.id)).toEqual(
       [
         [series.id, day(1).toISOString()],
@@ -316,7 +317,7 @@ describe('mentions stay as written when their occurrence changes', () => {
       content: eventLink(series.id, day(1)),
     });
     const other = dailySeries();
-    const task = workspace.tasks.createTask({
+    const task = createTask(workspace.scope, {
       title: 'Prep',
       description: eventLink(other.id, day(1)),
     });

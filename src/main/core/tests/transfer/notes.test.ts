@@ -4,12 +4,11 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { notes as notesTable } from '@main/db/schema/notes';
-import { createDb } from '../utils';
+import { createDb, testScope } from '../utils';
 import { ArchiveService } from '../../archive/service';
 import { NoteChange, NoteService } from '../../notes/service';
 import { ProjectService } from '../../projects/service';
-import { TaskService } from '../../tasks/service';
-import { TaskPriority } from '@common/types';
+
 import { ImportFileError } from '../../shared/errors';
 import { MAX_NOTE_FILE_BYTES, MAX_NOTE_FILES } from '../../transfer/limits';
 import { TransferService } from '../../transfer/service';
@@ -36,17 +35,13 @@ let projects: ProjectService;
 let transfer: TransferService;
 
 function workspaceAt(workspacePath: string, database = createDb()) {
+  const scope = testScope(database);
   const n = new NoteService(database, workspacePath);
-  const p = new ProjectService(database, new TaskService(database));
+  const p = new ProjectService(scope);
   const service = new TransferService({
-    tasks: new TaskService(database),
+    ws: scope,
     notes: n,
     projects: p,
-    taskDefaults: () => ({
-      defaultDueDate: 'today',
-      defaultPriority: TaskPriority.LOW,
-      subtaskInheritanceRules: { project: true, link: true, dueDate: true },
-    }),
     now: () => NOW,
   });
   return { db: database, notes: n, projects: p, transfer: service };

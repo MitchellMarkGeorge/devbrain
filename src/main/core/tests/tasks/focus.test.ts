@@ -10,18 +10,18 @@ import {
 } from '@common/types';
 import { eq } from 'drizzle-orm';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
-import { TaskService } from '../../tasks/service';
+import { createSubtask, createTask, listTaskTree, listTasks } from '../../tasks';
 import { createTimeBlock } from '../../time-blocks';
 import { createDb, testScope } from '../utils';
 
 // The Focus grouping's groups (FocusBucket): `tasks.tree` with `focus` set.
 
 let db: BetterSQLite3Database;
-let tasks: TaskService;
+let scope: ReturnType<typeof testScope>;
 
 beforeEach(() => {
   db = createDb();
-  tasks = new TaskService(db);
+  scope = testScope(db);
 });
 
 const today = todayString();
@@ -33,7 +33,8 @@ const shape = (items: TaskTreeItem[]) => items.map((item) => `${item.title}@${it
 // reaches back over the period before it, as long: the seven days before today
 const group = (bucket?: FocusBucket, filter = {}, until = day(6), from = today) =>
   shape(
-    tasks.listTaskTree(
+    listTaskTree(
+      db,
       { ...filter, focus: { bucket, today, from, until } },
       { sortBy: 'createdAt', direction: 'asc' },
     ).items,
@@ -42,9 +43,9 @@ const group = (bucket?: FocusBucket, filter = {}, until = day(6), from = today) 
 const outside = (until = day(6)) => {
   const sort = { sortBy: 'createdAt', direction: 'asc' } as const;
   const focus = { today, from: today, until };
-  const placed = new Set(tasks.listTaskTree({ focus }, sort).items.map((item) => item.id));
+  const placed = new Set(listTaskTree(db, { focus }, sort).items.map((item) => item.id));
   return shape(
-    tasks.listTaskTree({ excludeClosed: true }, sort).items.filter((item) => !placed.has(item.id)),
+    listTaskTree(db, { excludeClosed: true }, sort).items.filter((item) => !placed.has(item.id)),
   );
 };
 // where every open task is: in one of the open groups, or outside them (Completed has its own
@@ -59,22 +60,22 @@ const groups = () => ({
   outside: outside(),
 });
 
-describe('TaskService — the Focus groups', () => {
+describe('tasks — the Focus groups', () => {
   it('puts each open task in one group by its status and dates', () => {
-    tasks.createTask({ title: 'Started', status: IN_PROGRESS });
-    tasks.createTask({ title: 'Started, due soon', status: IN_PROGRESS, dueDate: day(2) });
-    tasks.createTask({ title: 'Started late', status: IN_PROGRESS, dueDate: day(-3) });
-    tasks.createTask({ title: 'Started, due next month', status: IN_PROGRESS, dueDate: day(30) });
-    tasks.createTask({ title: 'Late', dueDate: day(-1) });
-    tasks.createTask({ title: 'A week late', dueDate: day(-7) });
-    tasks.createTask({ title: 'Long late', dueDate: day(-8) });
-    tasks.createTask({ title: 'Due today', dueDate: day(0) });
-    tasks.createTask({ title: 'Due in six days', dueDate: day(6) });
-    tasks.createTask({ title: 'Due in a week', dueDate: day(7) });
-    tasks.createTask({ title: 'Starts in two days', startDate: day(2) });
-    tasks.createTask({ title: 'Undated' });
-    tasks.createTask({ title: 'Done late', status: TaskStatus.COMPLETED, dueDate: day(-1) });
-    tasks.createTask({ title: 'Dropped', status: TaskStatus.CANCELLED, dueDate: day(0) });
+    createTask(scope, { title: 'Started', status: IN_PROGRESS });
+    createTask(scope, { title: 'Started, due soon', status: IN_PROGRESS, dueDate: day(2) });
+    createTask(scope, { title: 'Started late', status: IN_PROGRESS, dueDate: day(-3) });
+    createTask(scope, { title: 'Started, due next month', status: IN_PROGRESS, dueDate: day(30) });
+    createTask(scope, { title: 'Late', dueDate: day(-1) });
+    createTask(scope, { title: 'A week late', dueDate: day(-7) });
+    createTask(scope, { title: 'Long late', dueDate: day(-8) });
+    createTask(scope, { title: 'Due today', dueDate: day(0) });
+    createTask(scope, { title: 'Due in six days', dueDate: day(6) });
+    createTask(scope, { title: 'Due in a week', dueDate: day(7) });
+    createTask(scope, { title: 'Starts in two days', startDate: day(2) });
+    createTask(scope, { title: 'Undated' });
+    createTask(scope, { title: 'Done late', status: TaskStatus.COMPLETED, dueDate: day(-1) });
+    createTask(scope, { title: 'Dropped', status: TaskStatus.CANCELLED, dueDate: day(0) });
 
     expect(groups()).toEqual({
       // due in the period, by status
@@ -96,15 +97,15 @@ describe('TaskService — the Focus groups', () => {
   });
 
   it("lists every group's tasks as the page's set", () => {
-    tasks.createTask({ title: 'Started', status: IN_PROGRESS });
-    tasks.createTask({ title: 'Started, due soon', status: IN_PROGRESS, dueDate: day(2) });
-    tasks.createTask({ title: 'Late', dueDate: day(-1) });
-    tasks.createTask({ title: 'Due today', dueDate: day(0) });
-    tasks.createTask({ title: 'Due in a week', dueDate: day(7) });
-    tasks.createTask({ title: 'Undated' });
-    tasks.createTask({ title: 'Long late', dueDate: day(-8) });
-    tasks.createTask({ title: 'Done late', status: TaskStatus.COMPLETED, dueDate: day(-1) });
-    tasks.createTask({ title: 'Dropped', status: TaskStatus.CANCELLED, dueDate: day(0) });
+    createTask(scope, { title: 'Started', status: IN_PROGRESS });
+    createTask(scope, { title: 'Started, due soon', status: IN_PROGRESS, dueDate: day(2) });
+    createTask(scope, { title: 'Late', dueDate: day(-1) });
+    createTask(scope, { title: 'Due today', dueDate: day(0) });
+    createTask(scope, { title: 'Due in a week', dueDate: day(7) });
+    createTask(scope, { title: 'Undated' });
+    createTask(scope, { title: 'Long late', dueDate: day(-8) });
+    createTask(scope, { title: 'Done late', status: TaskStatus.COMPLETED, dueDate: day(-1) });
+    createTask(scope, { title: 'Dropped', status: TaskStatus.CANCELLED, dueDate: day(0) });
 
     // In progress, To do, Overdue and Completed; not what is outside them, nor a cancelled task
     expect(group()).toEqual(['Started, due soon@0', 'Late@0', 'Due today@0', 'Done late@0']);
@@ -126,15 +127,17 @@ describe('TaskService — the Focus groups', () => {
   });
 
   it('counts time scheduled in the period that has not ended as in it', () => {
-    const scope = testScope(db);
     const at = (offset: number, hours: number) =>
       new Date(fromDateString(day(offset)).getTime() + hours * 3_600_000);
-    const soon = tasks.createTask({ title: 'Scheduled tomorrow', dueDate: day(30) });
-    const working = tasks.createTask({ title: 'Started, scheduled tomorrow', status: IN_PROGRESS });
-    const old = tasks.createTask({ title: 'Long late, scheduled tomorrow', dueDate: day(-30) });
-    const later = tasks.createTask({ title: 'Scheduled next week' });
-    const past = tasks.createTask({ title: 'Scheduled yesterday' });
-    const late = tasks.createTask({ title: 'Late, scheduled tomorrow', dueDate: day(-1) });
+    const soon = createTask(scope, { title: 'Scheduled tomorrow', dueDate: day(30) });
+    const working = createTask(scope, {
+      title: 'Started, scheduled tomorrow',
+      status: IN_PROGRESS,
+    });
+    const old = createTask(scope, { title: 'Long late, scheduled tomorrow', dueDate: day(-30) });
+    const later = createTask(scope, { title: 'Scheduled next week' });
+    const past = createTask(scope, { title: 'Scheduled yesterday' });
+    const late = createTask(scope, { title: 'Late, scheduled tomorrow', dueDate: day(-1) });
     createTimeBlock(scope, { taskId: soon.id, startAt: at(1, 9), endAt: at(1, 10) });
     createTimeBlock(scope, { taskId: working.id, startAt: at(1, 9), endAt: at(1, 10) });
     createTimeBlock(scope, { taskId: old.id, startAt: at(1, 9), endAt: at(1, 10) });
@@ -152,13 +155,12 @@ describe('TaskService — the Focus groups', () => {
   });
 
   it('reaches as far as the period, and back as far as the one before', () => {
-    const scope = testScope(db);
     const at = (offset: number, hours: number) =>
       new Date(fromDateString(day(offset)).getTime() + hours * 3_600_000);
-    tasks.createTask({ title: 'Ten days late', dueDate: day(-10) });
-    tasks.createTask({ title: 'Due in a week', dueDate: day(7) });
-    tasks.createTask({ title: 'Due in two weeks', dueDate: day(14) });
-    const scheduled = tasks.createTask({ title: 'Scheduled in 13 days' });
+    createTask(scope, { title: 'Ten days late', dueDate: day(-10) });
+    createTask(scope, { title: 'Due in a week', dueDate: day(7) });
+    createTask(scope, { title: 'Due in two weeks', dueDate: day(14) });
+    const scheduled = createTask(scope, { title: 'Scheduled in 13 days' });
     createTimeBlock(scope, { taskId: scheduled.id, startAt: at(13, 9), endAt: at(13, 10) });
 
     // two weeks: today and the 13 days after, and the 14 days before
@@ -173,13 +175,17 @@ describe('TaskService — the Focus groups', () => {
   });
 
   it('places a subtask by its own dates and status, whatever its parent is in', () => {
-    const parent = tasks.createTask({ title: 'Parent', status: IN_PROGRESS, dueDate: day(1) });
-    tasks.createSubtask(parent.id, { title: 'Undated step', dueDate: null });
-    tasks.createSubtask(parent.id, { title: 'Due step', dueDate: day(1) });
-    tasks.createSubtask(parent.id, { title: 'Started step', status: IN_PROGRESS, dueDate: day(2) });
-    tasks.createSubtask(parent.id, { title: 'Late step', dueDate: day(-2) });
-    const far = tasks.createTask({ title: 'Far parent', dueDate: day(30) });
-    tasks.createSubtask(far.id, { title: 'Due child', dueDate: day(1) });
+    const parent = createTask(scope, { title: 'Parent', status: IN_PROGRESS, dueDate: day(1) });
+    createSubtask(scope, parent.id, { title: 'Undated step', dueDate: null });
+    createSubtask(scope, parent.id, { title: 'Due step', dueDate: day(1) });
+    createSubtask(scope, parent.id, {
+      title: 'Started step',
+      status: IN_PROGRESS,
+      dueDate: day(2),
+    });
+    createSubtask(scope, parent.id, { title: 'Late step', dueDate: day(-2) });
+    const far = createTask(scope, { title: 'Far parent', dueDate: day(30) });
+    createSubtask(scope, far.id, { title: 'Due child', dueDate: day(1) });
 
     expect(groups()).toEqual({
       // under its parent where both are in the group
@@ -202,9 +208,8 @@ describe('TaskService — the Focus groups', () => {
   });
 
   it('holds as completed what was due or scheduled in the period, or done in it', () => {
-    const scope = testScope(db);
     const done = (title: string, dueDate: DateString | null = null) =>
-      tasks.createTask({ title, status: TaskStatus.COMPLETED, dueDate });
+      createTask(scope, { title, status: TaskStatus.COMPLETED, dueDate });
     // completed on an earlier day
     const earlier = (title: string, daysAgo: number, dueDate: DateString | null = null) => {
       const task = done(title, dueDate);
@@ -226,10 +231,10 @@ describe('TaskService — the Focus groups', () => {
       startAt: new Date(start.getTime() + 60_000),
       endAt: new Date(start.getTime() + 120_000),
     });
-    tasks.createTask({ title: 'Dropped', status: TaskStatus.CANCELLED, dueDate: day(0) });
-    tasks.createTask({ title: 'Open', dueDate: day(0) });
-    const parent = tasks.createTask({ title: 'Parent', status: IN_PROGRESS, dueDate: day(1) });
-    tasks.createSubtask(parent.id, { title: 'Done step', status: TaskStatus.COMPLETED });
+    createTask(scope, { title: 'Dropped', status: TaskStatus.CANCELLED, dueDate: day(0) });
+    createTask(scope, { title: 'Open', dueDate: day(0) });
+    const parent = createTask(scope, { title: 'Parent', status: IN_PROGRESS, dueDate: day(1) });
+    createSubtask(scope, parent.id, { title: 'Done step', status: TaskStatus.COMPLETED });
 
     // a completed subtask is listed on its own: its parent is not completed
     expect(group('completed')).toEqual([
@@ -254,24 +259,24 @@ describe('TaskService — the Focus groups', () => {
   });
 
   it('pages a group like any other list', () => {
-    tasks.createTask({ title: 'Due today', dueDate: day(0) });
-    tasks.createTask({ title: 'Due in a week', dueDate: day(7) });
+    createTask(scope, { title: 'Due today', dueDate: day(0) });
+    createTask(scope, { title: 'Due in a week', dueDate: day(7) });
     const sort = { sortBy: 'createdAt', direction: 'asc' } as const;
     const focus = { bucket: 'todo', today, from: today, until: day(40) } as const;
 
-    const first = tasks.listTaskTree({ focus }, sort, { limit: 1 });
+    const first = listTaskTree(db, { focus }, sort, { limit: 1 });
     expect(shape(first.items)).toEqual(['Due today@0']);
     expect(
-      shape(tasks.listTaskTree({ focus }, sort, { limit: 1, cursor: first.nextCursor! }).items),
+      shape(listTaskTree(db, { focus }, sort, { limit: 1, cursor: first.nextCursor! }).items),
     ).toEqual(['Due in a week@0']);
   });
 
   it('applies the other filters of the list with the group', () => {
-    tasks.createTask({ title: 'Late', dueDate: day(-1) });
-    tasks.createTask({ title: 'Late too', dueDate: day(-2) });
+    createTask(scope, { title: 'Late', dueDate: day(-1) });
+    createTask(scope, { title: 'Late too', dueDate: day(-2) });
     expect(group('overdue', { dueOn: day(-2) })).toEqual(['Late too@0']);
     expect(
-      tasks.listTasks({
+      listTasks(db, {
         focus: { bucket: 'overdue', today, from: today, until: day(6) },
       }).items,
     ).toHaveLength(2);
