@@ -10,7 +10,7 @@ import {
   restoreTask,
 } from '../../archive';
 import { createGoogleCalendarProvider } from '../../integrations/providers/google-calendar';
-import { deferred, holdNoteReads } from '../utils';
+import { deferred, holdNoteReads, recordTaskLinkChanges } from '../utils';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
@@ -38,7 +38,7 @@ import { migrationsWithExtra, WORKSPACE_OPTIONS } from '../utils';
 import Database from 'better-sqlite3';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import { createFakeProvider, FAKE_API_KEY, fakeRegistry } from '../sync/fake-provider';
-import type { TaskLinkChange } from '../../integrations/detach';
+import { runSource } from '../../sync/run';
 import { scriptedFetch } from '../integrations/linear/fake-fetch';
 import viewerFixture from '../integrations/fixtures/linear/viewer.json';
 import { parseDateString, toDateString } from '@common/dates';
@@ -58,8 +58,10 @@ import {
 import {
   connectWithApiKey,
   connectWithOAuth,
+  detachTask,
   disconnect,
   listIntegrations,
+  reattachTask,
   reconnect,
 } from '../../integrations';
 
@@ -371,6 +373,69 @@ describe('Workspace.close — sync', () => {
     expect(fetch.requests[1].signal?.aborted).toBe(true);
   });
 
+  // the sign-in's signal aborts with the runs', not once they have settled
+  it('closing during a run stops a sign-in at once', async () => {
+    const provider = createFakeProvider();
+    const google = createGoogleCalendarProvider({
+      fetch,
+      client: { clientId: 'test-client', clientSecret: 'test-secret' },
+    });
+    const browser = vi.fn(async () => {});
+    const workspace = await Workspace.create(makeInfo(tmpDir), {
+      ...OPTIONS,
+      cipher: new FakeCipher(),
+      openExternal: browser,
+      providers: new Map([...fakeRegistry(provider), [Provider.GOOGLE_CALENDAR, google]]),
+    });
+    workspace.sync.start();
+    const signIn = connectWithOAuth(workspace.scope, Provider.GOOGLE_CALENDAR);
+    const rejected = expect(signIn).rejects.toBeInstanceOf(WorkspaceClosedError);
+    await vi.waitFor(() => expect(browser).toHaveBeenCalledOnce());
+    // the run goes on waiting on a provider that ignores cancellation
+    provider.tasks.script({ tasks: [issue()], delayMs: 250 });
+    const { sources } = await connectWithApiKey(workspace.scope, Provider.LINEAR, FAKE_API_KEY);
+    await vi.waitFor(() => expect(provider.tasks.pulls).toHaveLength(1));
+
+    const closing = workspace.close();
+    await rejected;
+    expect(workspace.scope.jobs.isRunning(`sync:${sources[0].id}`)).toBe(true);
+    expect(workspace['sqliteClient'].open).toBe(true);
+
+    await closing;
+    expect(workspace['sqliteClient'].open).toBe(false);
+  });
+
+  it("logs a listener that throws on a page with the page's source", async () => {
+    const provider = createFakeProvider();
+    const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    const workspace = await Workspace.create(makeInfo(tmpDir), {
+      ...OPTIONS,
+      cipher: new FakeCipher(),
+      providers: fakeRegistry(provider),
+      logger,
+    });
+    try {
+      const integration = await connectWithApiKey(workspace.scope, Provider.LINEAR, FAKE_API_KEY);
+      const [{ id: sourceId }] = integration.sources;
+      workspace.scope.changes.add((change) => {
+        if (change.area === 'task') throw new TypeError('listener bug with "Secret title"');
+        if (change.area === 'sync' && change.type === 'progress') {
+          throw new TypeError('listener bug with "Secret title"');
+        }
+      });
+      provider.tasks.script({ tasks: [issue()] });
+      await runSource(workspace.scope, sourceId);
+      createTask(workspace.scope, { title: 'Local' });
+
+      expect(logger.error.mock.calls).toEqual([
+        [`Workspace change listener threw source=${sourceId} error=TypeError`],
+        ['Workspace change listener threw error=TypeError'],
+      ]);
+    } finally {
+      await workspace.close();
+    }
+  });
+
   it('closing an idle started workspace leaves no timers behind', async () => {
     vi.useFakeTimers();
     try {
@@ -426,10 +491,9 @@ describe('Workspace — detach', () => {
         search(workspace.scope.db, { query, entityType: ['task'] }).map(({ entity }) => entity.id);
       await vi.waitFor(() => expect(found('Issue')).toHaveLength(1));
       const [{ id }] = listTasks(workspace.scope.db).items;
-      const changes: TaskLinkChange[] = [];
-      workspace.detach.onChange((change) => changes.push(change));
+      const changes = recordTaskLinkChanges(workspace.scope);
 
-      const detached = workspace.detach.detachTask(id);
+      const detached = detachTask(workspace.scope, id);
       updateTask(workspace.scope, id, { title: 'Mine' });
 
       expect(detached.external?.state).toBe(LinkState.DETACHED);
@@ -437,7 +501,7 @@ describe('Workspace — detach', () => {
       expect(found('Issue')).toEqual([]);
 
       provider.tasks.respondToLookup = () => ({ tasks: [{ ...item, title: 'Issue renamed' }] });
-      const reattached = await workspace.detach.reattachTask(id);
+      const reattached = await reattachTask(workspace.scope, id);
 
       // Linear's copy overwrites the local one, in the index too
       expect(reattached).toMatchObject({ title: 'Issue renamed', external: { state: 'synced' } });
@@ -464,7 +528,7 @@ describe('Workspace — detach', () => {
         search(workspace.scope.db, { query, entityType: ['task'] }).map(({ entity }) => entity.id);
       await vi.waitFor(() => expect(found('Issue')).toHaveLength(1));
       const [{ id }] = listTasks(workspace.scope.db).items;
-      workspace.detach.detachTask(id);
+      detachTask(workspace.scope, id);
       provider.tasks.respondToLookup = () => {
         throw new IntegrationAuthError('Linear rejected the credentials');
       };
@@ -479,7 +543,7 @@ describe('Workspace — detach', () => {
       const run = workspace.sync.syncNow(integration.sources[0].id);
       await pulling.promise;
 
-      await expect(workspace.detach.reattachTask(id)).rejects.toThrow(IntegrationAuthError);
+      await expect(reattachTask(workspace.scope, id)).rejects.toThrow(IntegrationAuthError);
 
       const [stored] = listIntegrations(workspace.scope.db);
       expect(stored.status).toBe(IntegrationStatus.NEEDS_REAUTH);
@@ -854,7 +918,7 @@ describe('Workspace — permanent delete', () => {
 
       // a synced task can't be put in the trash; detached, it can
       expect(() => archiveTask(workspace.scope, id)).toThrow(/read-only/);
-      workspace.detach.detachTask(id);
+      detachTask(workspace.scope, id);
       archiveTask(workspace.scope, id);
       deleteTask(workspace.scope, id);
 

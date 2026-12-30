@@ -6,7 +6,6 @@ import fsPromises from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { vi } from 'vitest';
-import type { FetchHistory } from '../events';
 import { createIntegrationAccess, type IntegrationAccess } from '../integrations';
 import type { WorkspaceOptions } from '../workspace/types';
 import type { AppChange, AppScope, Change, WorkspaceScope } from '../scope';
@@ -87,6 +86,15 @@ export function recordIntegrationChanges(scope: Pick<WorkspaceScope, 'changes'>)
   return changes;
 }
 
+/** Records the detaches, reattaches and kept copies sent on `scope` from now on, in order. */
+export function recordTaskLinkChanges(scope: Pick<WorkspaceScope, 'changes'>) {
+  const changes: Extract<Change, { area: 'taskLink' }>[] = [];
+  scope.changes.add((change) => {
+    if (change.area === 'taskLink') changes.push(change);
+  });
+  return changes;
+}
+
 /** Records the pages sync runs commit on `scope` from now on, in order. */
 export function recordSyncProgress(scope: Pick<WorkspaceScope, 'changes'>) {
   const progress: Extract<Change, { area: 'sync'; type: 'progress' }>[] = [];
@@ -95,9 +103,6 @@ export function recordSyncProgress(scope: Pick<WorkspaceScope, 'changes'>) {
   });
   return progress;
 }
-
-// the history fetch of a calendar read that has no provider to ask, for tests of the database alone
-export const noHistory: FetchHistory = async () => [];
 
 export function createDb(): BetterSQLite3Database {
   const sqlite = new Database(':memory:');

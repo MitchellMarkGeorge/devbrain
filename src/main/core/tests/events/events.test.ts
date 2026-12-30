@@ -13,7 +13,7 @@ import {
 import { events } from '@main/db/schema/events';
 import { InvalidInputError, NotFoundError } from '../../shared/errors';
 import type { Change } from '../../scope';
-import { createDb, testScope, noHistory } from '../utils';
+import { createDb, testScope } from '../utils';
 
 // a fixed "day view" window, used across the listForCalendar range tests so
 // overlap behavior at the edges is deterministic rather than tied to
@@ -429,7 +429,7 @@ describe('listEventsForCalendar range', () => {
       startAt: hoursAfter(RANGE_START, 2),
       endAt: hoursAfter(RANGE_START, 3),
     });
-    const result = await listEventsForCalendar(scope, noHistory, RANGE_START, RANGE_END);
+    const result = listEventsForCalendar(db, RANGE_START, RANGE_END);
     expect(result.map((e) => e.id)).toContain(event.id);
   });
 
@@ -439,7 +439,7 @@ describe('listEventsForCalendar range', () => {
       startAt: hoursAfter(RANGE_START, -6), // day before, 6pm
       endAt: hoursAfter(RANGE_START, 2),
     });
-    const result = await listEventsForCalendar(scope, noHistory, RANGE_START, RANGE_END);
+    const result = listEventsForCalendar(db, RANGE_START, RANGE_END);
     expect(result.map((e) => e.id)).toContain(event.id);
   });
 
@@ -449,7 +449,7 @@ describe('listEventsForCalendar range', () => {
       startAt: hoursAfter(RANGE_START, 20),
       endAt: hoursAfter(RANGE_START, 30), // spills into the next day
     });
-    const result = await listEventsForCalendar(scope, noHistory, RANGE_START, RANGE_END);
+    const result = listEventsForCalendar(db, RANGE_START, RANGE_END);
     expect(result.map((e) => e.id)).toContain(event.id);
   });
 
@@ -459,7 +459,7 @@ describe('listEventsForCalendar range', () => {
       startAt: hoursAfter(RANGE_START, -24),
       endAt: hoursAfter(RANGE_START, 48),
     });
-    const result = await listEventsForCalendar(scope, noHistory, RANGE_START, RANGE_END);
+    const result = listEventsForCalendar(db, RANGE_START, RANGE_END);
     expect(result.map((e) => e.id)).toContain(event.id);
   });
 
@@ -469,7 +469,7 @@ describe('listEventsForCalendar range', () => {
       startAt: hoursAfter(RANGE_START, -5),
       endAt: hoursAfter(RANGE_START, -2),
     });
-    const result = await listEventsForCalendar(scope, noHistory, RANGE_START, RANGE_END);
+    const result = listEventsForCalendar(db, RANGE_START, RANGE_END);
     expect(result.map((e) => e.id)).not.toContain(event.id);
   });
 
@@ -479,7 +479,7 @@ describe('listEventsForCalendar range', () => {
       startAt: hoursAfter(RANGE_END, 2),
       endAt: hoursAfter(RANGE_END, 3),
     });
-    const result = await listEventsForCalendar(scope, noHistory, RANGE_START, RANGE_END);
+    const result = listEventsForCalendar(db, RANGE_START, RANGE_END);
     expect(result.map((e) => e.id)).not.toContain(event.id);
   });
 
@@ -491,7 +491,7 @@ describe('listEventsForCalendar range', () => {
       endAt: new Date('2025-01-06T10:30:00.000Z'),
       recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO',
     });
-    const result = await listEventsForCalendar(scope, noHistory, RANGE_START, RANGE_END);
+    const result = listEventsForCalendar(db, RANGE_START, RANGE_END);
     expect(result.map((e) => e.id)).toContain(event.id);
   });
 
@@ -502,7 +502,7 @@ describe('listEventsForCalendar range', () => {
       endAt: hoursAfter(RANGE_END, 24.5),
       recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO',
     });
-    const result = await listEventsForCalendar(scope, noHistory, RANGE_START, RANGE_END);
+    const result = listEventsForCalendar(db, RANGE_START, RANGE_END);
     expect(result.map((e) => e.id)).not.toContain(event.id);
   });
 
@@ -517,7 +517,7 @@ describe('listEventsForCalendar range', () => {
       startAt: hoursAfter(RANGE_START, 2),
       endAt: hoursAfter(RANGE_START, 3),
     });
-    const result = await listEventsForCalendar(scope, noHistory, RANGE_START, RANGE_END);
+    const result = listEventsForCalendar(db, RANGE_START, RANGE_END);
     expect(result[0].id).toBe(earlier.id);
     expect(result[1].id).toBe(later.id);
   });

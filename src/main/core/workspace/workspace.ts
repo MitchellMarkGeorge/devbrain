@@ -1,11 +1,8 @@
 import { drizzle, BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import Database from 'better-sqlite3';
-import type { FetchHistory } from '../events';
-import { EventFetcher } from '../events/fetcher';
-import { indexMentions, isMentionsBuilt, rebuildMentions } from '../mentions';
+import { isMentionsBuilt, rebuildMentions } from '../mentions';
 import { isSearchBuilt, rebuildSearch } from '../search';
 import { createIntegrationAccess } from '../integrations';
-import { DetachService } from '../integrations/detach';
 import { SyncScheduler } from '../sync';
 import type { WorkspaceInfo } from '@common/types';
 import type { WorkspaceOptions } from './types';
@@ -13,17 +10,11 @@ import path from 'node:path';
 import fs from 'node:fs/promises';
 import { isDevBrainDatabase, runMigrations } from '@main/db/migrate';
 import { fileExists } from '../local/utils';
-import {
-  WorkspaceClosedError,
-  WorkspaceDataMissingError,
-  WorkspaceMigrationError,
-} from '../shared/errors';
+import { WorkspaceDataMissingError, WorkspaceMigrationError } from '../shared/errors';
 import { ChangeListeners } from '../shared/changes';
 import { Jobs } from '../shared/jobs';
-import { consoleLogger } from '../shared/logger';
+import { consoleLogger, errorClass } from '../shared/logger';
 import type { Change, WorkspaceScope } from '../scope';
-import { inArray } from 'drizzle-orm';
-import { tasks } from '@main/db/schema/tasks';
 import { WORKSPACE_DB_FILE } from './registry';
 
 type SqliteDatabaseClient = Database.Database;
@@ -34,23 +25,22 @@ function isNotADatabase(error: unknown): boolean {
   return code === 'SQLITE_NOTADB' || code === 'SQLITE_CORRUPT';
 }
 
+/**
+ * An open workspace: its SQLite connection, the scope core's functions work with, and the scheduler
+ * that syncs its sources. Everything else is a function over the scope, and everything that outlives
+ * its call is one of the scope's jobs.
+ */
 export class Workspace {
-  private readonly closing = new AbortController();
   private closePromise: Promise<void> | null = null;
-  // What the areas written as functions work with, and what detach and the scheduler are built on:
-  // `listCalendars(scope.db)`, `setCalendarVisible(scope, …)`. Their changes come on `scope.changes`.
+  // What core's functions work with: `listCalendars(scope.db)`, `setCalendarVisible(scope, …)`. What
+  // they change comes on `scope.changes`.
   readonly scope: WorkspaceScope;
-  // detachTask and reattachTask for external tasks, and onChange
-  readonly detach: DetachService;
-  // syncNow, getStatus and onRunStarted for the app; trigger for focus and resume. Started by
+  // syncNow and getStatus for the app; trigger for focus and resume. Started by
   // WorkspaceService.open, stopped by close()
   readonly sync: SyncScheduler;
-  // Fetches older history of synced calendars, for a calendar read that reaches before what sync
-  // keeps: what listEventsForCalendar and listMeetings (core/events) are passed
-  readonly fetchHistory: FetchHistory;
 
   private constructor(
-    private readonly db: BetterSQLite3Database,
+    db: BetterSQLite3Database,
     private readonly sqliteClient: SqliteDatabaseClient,
     readonly info: WorkspaceInfo,
     options: WorkspaceOptions,
@@ -61,26 +51,19 @@ export class Workspace {
       info,
       db,
       notesPath: path.join(info.path, 'notes'),
-      changes: new ChangeListeners<Change>('Workspace', { logger }),
+      changes: new ChangeListeners<Change>('Workspace', {
+        // names the source a sync change was about: a run's own log line comes only once it ends
+        report: (error, change) => {
+          const source = change.area === 'sync' ? ` source=${change.sourceId}` : '';
+          logger.error(`Workspace change listener threw${source} error=${errorClass(error)}`);
+        },
+      }),
       jobs: new Jobs(logger),
       logger,
       now: () => new Date(),
       integrations: createIntegrationAccess(options),
     };
-    const ws = this.scope;
-    const eventFetcher = new EventFetcher({ ws, signal: this.closing.signal });
-    this.fetchHistory = (from, calendarIds) => eventFetcher.fetchHistory(from, calendarIds);
-    // a reattach writes through sync's applyReattach, which indexes it, and a detach changes no
-    // indexed field; edits to a detached task go through the task commands like any other
-    this.detach = new DetachService(ws);
-    this.sync = new SyncScheduler({ ws });
-    // detaching makes a task the user's own, so its description can mention; reattaching makes it
-    // Linear's again, so it mentions nothing. Either way it is indexed as it now is
-    this.detach.onChange((change) => {
-      if (change.type === 'kept_local') return;
-      const changed = db.select().from(tasks).where(inArray(tasks.id, change.taskIds)).all();
-      for (const task of changed) indexMentions(this.scope, task.id, task.description);
-    });
+    this.sync = new SyncScheduler({ ws: this.scope });
     // A synced calendar chosen or dropped syncs its source at once, as a newly switched-on source
     // does: the run gives a selected calendar a full pass and removes a deselected one's events.
     this.scope.changes.add((change) => {
@@ -224,25 +207,28 @@ export class Workspace {
   }
 
   /**
-   * Waits for sync runs, then aborts the workspace's jobs and waits for them, before closing SQLite:
-   * note content saves, and search's and mentions' index writes waiting on note files; a sign-in,
-   * which stops with a WorkspaceClosedError; and a token refresh, which finishes and stores its
-   * tokens. Other calls are not tracked or drained. Every caller shares the same close promise.
+   * Stops the scheduler, then aborts the workspace's jobs and waits for them all, before closing
+   * SQLite, so nothing writes to it after:
+   *
+   * - a sync run, a reattach, a fetch of older calendar history and a sign-in stop at once, their
+   *   requests cancelled, having written nothing more. A sign-in and a reattach reject with a
+   *   WorkspaceClosedError;
+   * - a note's content save in flight, whose file is written and its row not yet, finishes, and so do
+   *   those queued behind it, and search's and mentions' index writes waiting on note files;
+   * - a token refresh finishes and stores its tokens, as a provider that rotates refresh tokens has
+   *   replaced the old one by then.
+   *
+   * Other calls are not tracked or drained. Every caller shares the same close promise.
    */
   close(): Promise<void> {
-    if (!this.closePromise) {
-      this.closing.abort(new WorkspaceClosedError());
-      this.closePromise = (async () => {
-        await this.sync.stop();
-        // Last, as jobs asked for after it are refused: a note saved or restored during the wait
-        // above is still written and indexed. It waits for a note's content save in flight, whose
-        // file is written and its row not yet, and for those queued behind it. A run stopped
-        // waiting for a token refresh at once, but the refresh goes on so its tokens are stored (a
-        // provider that rotates refresh tokens has replaced the old one by then)
-        await this.scope.jobs.shutdown();
-        this.sqliteClient.close();
-      })();
-    }
+    this.closePromise ??= (async () => {
+      this.sync.stop();
+      // Jobs are refused from the shutdown on, so what the current turn still asks for goes first: a
+      // note restored in it is in search only once its job has read its file
+      await Promise.resolve();
+      await this.scope.jobs.shutdown();
+      this.sqliteClient.close();
+    })();
     return this.closePromise;
   }
 }

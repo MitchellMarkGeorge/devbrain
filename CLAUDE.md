@@ -55,11 +55,11 @@ never imports `db`, or `runtime` but for the update service its routes call
 
 Core is functions over a scope, moved to it from service classes an area at a time
 (`docs/core/redesign.md`, "Order of work"). Every area of a workspace's content is in this shape, as
-are integrations and sync's runs, state and writes, and `settings` over the app's scope. Still
-classes are detaching (`DetachService`), the history fetch (`EventFetcher`) and `SyncScheduler`: the
-rest of step 4 there moves the first two (`docs/core/integrations-sync.md`), and the scheduler's runs
-onto `ws.jobs`; and `WorkspaceService`, `DevBrain` and `Workspace`, which step 5 does. Write a new
-area this way, and leave those in the shape they have unless the change is their move:
+are integrations and sync, and `settings` over the app's scope. Only `SyncScheduler` is a class there,
+and stays one: it holds timers and what each source's runs have done, and takes the scope like
+anything else. Still classes are `WorkspaceService`, `DevBrain` and `Workspace` (a connection, a scope
+and the scheduler), which step 5 moves. Write a new area this way, and leave those in the shape they
+have unless the change is their move:
 
 - `queries.ts`: reads, as functions taking a `Db` (`listCalendars(db)`).
 - `commands.ts`: writes, as functions taking the slice of the workspace's scope they use
@@ -67,7 +67,11 @@ area this way, and leave those in the shape they have unless the change is their
   on `ws.changes` with their `area`.
 - `index.ts`: what other areas and `ipc` import from it.
 - Work that outlives the call that started it is a job (`ws.jobs`, `core/shared/jobs.ts`), which
-  closing the workspace waits for.
+  closing the workspace waits for. A job with a key says what is running (`isRunning`), so an area
+  keeps no flag or queue of its own.
+- A read that may have to ask a provider first is a use case in `sync` over the area's plain query
+  (`readCalendarRange`, `core/sync/history.ts`): sync imports the areas it writes, never the other
+  way.
 - `Workspace.scope` is the open workspace's scope and `ctx.ws` a route's; a test builds one with
   `testScope(db)` (`core/tests/utils.ts`).
 - The time is `ws.now()`, which a test fixes. The areas converted before it have ways of their own
@@ -113,10 +117,10 @@ listener set or a callback option of its own:
   must happen because of a write is a direct call in the command, such as removing deleted items
   from search in the same transaction.
 - A listener that throws is logged by its error class only and never fails the call.
-- What is still a class exposes listeners of its own until it is moved: `DetachService.onChange`,
-  `SyncScheduler.onRunStarted` and `WorkspaceService.onChange`. Each is a `ChangeListeners` too,
-  subscribed to where the services are built (`Workspace`); `{ logger }` sends a throwing listener's
-  line to the service's logger, and `{ report }` replaces it with one that adds context.
+- Nothing in a workspace exposes listeners but `ws.changes`. `WorkspaceService.onChange`, outside any
+  workspace, is the one of its own left, until step 5 moves it; it is a `ChangeListeners` too.
+  `{ logger }` sends a throwing listener's line to that logger, and `{ report }` replaces the line with
+  one that adds context (`Workspace` names a sync change's source).
 
 ## Design system
 

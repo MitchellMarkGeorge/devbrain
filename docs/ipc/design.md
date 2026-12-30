@@ -229,9 +229,8 @@ value: '24' }`), or one group (`settings.calendar`), checking the value against 
 ### The ChangeTracker
 
 [`ChangeTracker`](../../src/main/ipc/changes.ts) listens to the open workspace's
-`scope.changes`, where the areas that are functions send theirs (`tasks`, `notes`, `events`,
-`integrations`, `sync`, …), to what is still a class (`detach`, and the sync scheduler's
-`onRunStarted`), and to `devBrain.workspaces.onChange`. It maps each change to `ChangedEntity[]` and decides where those go:
+`scope.changes`, where everything in a workspace sends its changes (`tasks`, `notes`, `events`,
+`integrations`, `sync`, …), and to `devBrain.workspaces.onChange`. It maps each change to `ChangedEntity[]` and decides where those go:
 
 ```
             a core service emits a change
@@ -276,9 +275,10 @@ The rules that shape it:
 | `FavoriteChange`                                        | the favorited entity's type                                                                                                                          |
 | `RecentChange` (a view recorded)                        | `recent`                                                                                                                                             |
 | `MentionChange` (what links to items)                   | `mention`, when its `targetIds` is not empty                                                                                                         |
-| `TaskLinkChange` (detach, reattach)                     | `task` plus its `changed`                                                                                                                            |
+| `TaskLinkChange` (detach, reattach, copies kept local)  | `task` plus its `changed`                                                                                                                            |
 | `IntegrationChange`                                     | `integration`, `externalSource`, plus `changed` on `disconnected`                                                                                    |
 | `SyncChange`, `progress` (a committed page)             | its `summary.changed`                                                                                                                                |
+| `SyncChange`, `run_started` (a source began syncing)    | `externalSource`                                                                                                                                     |
 | `SyncChange`, `status_changed` (a run recorded its end) | `externalSource`                                                                                                                                     |
 | `WorkspaceChange`                                       | `workspace`                                                                                                                                          |
 | `SettingsChange`                                        | `settings`                                                                                                                                           |

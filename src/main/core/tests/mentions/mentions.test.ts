@@ -394,5 +394,5 @@ function rowsOf(sourceId: TaskId | NoteId) {
 
 // the workspace's database, for checking and clearing the index directly
 function dbOf(ws: Workspace) {
-  return (ws as unknown as { db: import('drizzle-orm/better-sqlite3').BetterSQLite3Database }).db;
+  return ws.scope.db as import('drizzle-orm/better-sqlite3').BetterSQLite3Database;
 }

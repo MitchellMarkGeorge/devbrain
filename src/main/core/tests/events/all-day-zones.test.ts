@@ -37,7 +37,7 @@ import {
 } from '../../integrations/providers/google-calendar/mapper';
 import { InvalidInputError } from '../../shared/errors';
 import { fromDateString, toDateString } from '../../shared/dates';
-import { WORKSPACE_OPTIONS, createDb, testScope, noHistory } from '../utils';
+import { WORKSPACE_OPTIONS, createDb, testScope } from '../utils';
 import { parseDateString } from '@common/dates';
 import { listMentions } from '../../mentions';
 import { createTask, getTask, listTasks } from '../../tasks';
@@ -128,10 +128,9 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     return { series, renamed };
   }
 
-  async function calendar(): Promise<Event[]> {
+  function calendar(): Event[] {
     return listEventsForCalendar(
-      workspace.scope,
-      workspace.fetchHistory,
+      workspace.scope.db,
       fromDateString(parseDateString('2026-06-01')),
       fromDateString(parseDateString('2026-06-09')),
     );
@@ -170,7 +169,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
       { title: 'Renamed again' },
     );
     expect(again.id).toBe(renamed.id);
-    const overrides = workspace['db']
+    const overrides = workspace.scope.db
       .select({ id: eventsTable.id })
       .from(eventsTable)
       .where(eq(eventsTable.seriesId, series.id))
@@ -227,7 +226,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     ).toMatchObject({ cancelled: true });
     // the key refuses a second cancellation of the day
     expect(() =>
-      workspace['db']
+      workspace.scope.db
         .insert(eventExceptions)
         .values({ seriesId: series.id, originalStartAt: parseDateString('2026-06-07') })
         .run(),
@@ -375,7 +374,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     expect(sources(parseDateString('2026-06-04'))).toEqual([before.id]);
     // its pill reads the instance by the link's start: as the day it falls on here
     expect(
-      instanceOf(workspace['db'], {
+      instanceOf(workspace.scope.db, {
         eventId: series.id,
         originalStart: fromDateString(parseDateString('2026-06-04')),
       }),
@@ -412,9 +411,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
       to.setDate(to.getDate() + days);
       // the range reaches the instant before the next day
       to.setTime(to.getTime() - 1);
-      return (await listEventsForCalendar(workspace.scope, workspace.fetchHistory, from, to)).map(
-        (found) => found.title,
-      );
+      return listEventsForCalendar(workspace.scope.db, from, to).map((found) => found.title);
     };
     expect(await day(parseDateString('2026-06-10'))).toEqual(['Offsite']);
     expect(await day(parseDateString('2026-06-09'))).toEqual([]);
@@ -456,13 +453,10 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
       startAt: fromDateString(parseDateString('2026-06-05')),
       endAt: fromDateString(parseDateString('2026-06-06')),
     });
-    const listed = (
-      await listEventsForCalendar(
-        workspace.scope,
-        workspace.fetchHistory,
-        fromDateString(parseDateString('2026-06-10')),
-        new Date(fromDateString(parseDateString('2026-06-11')).getTime() - 1),
-      )
+    const listed = listEventsForCalendar(
+      workspace.scope.db,
+      fromDateString(parseDateString('2026-06-10')),
+      new Date(fromDateString(parseDateString('2026-06-11')).getTime() - 1),
     ).find((event) => event.id === oneOff.id);
     expect(listed).toMatchObject({ startAt: fromDateString(parseDateString('2026-06-10')) });
     // a timed event is the instants it was given
@@ -492,7 +486,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
       recurrenceRule: 'RRULE:FREQ=WEEKLY',
     });
     const row = (id: EventId) =>
-      workspace['db']
+      workspace.scope.db
         .select({ startAt: eventsTable.startAt, endAt: eventsTable.endAt })
         .from(eventsTable)
         .where(eq(eventsTable.id, id))
@@ -511,13 +505,10 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     const listed = async (first: string, last: string) => {
       const to = fromDateString(parseDateString(last));
       to.setDate(to.getDate() + 1);
-      return (
-        await listEventsForCalendar(
-          workspace.scope,
-          workspace.fetchHistory,
-          fromDateString(parseDateString(first)),
-          new Date(to.getTime() - 1),
-        )
+      return listEventsForCalendar(
+        workspace.scope.db,
+        fromDateString(parseDateString(first)),
+        new Date(to.getTime() - 1),
       ).map((event) => event.title);
     };
     // the range's first day is the offsite's last; its last day is the rota's first, and the
@@ -630,9 +621,8 @@ describe.each(ZONES)('a synced all-day series written in %s, read in %s', (writt
     expect(getEvent(db, seriesId()).exdates).toEqual(['2026-06-03', '2026-06-05']);
 
     inZone(read);
-    const listed = await listEventsForCalendar(
-      scope,
-      noHistory,
+    const listed = listEventsForCalendar(
+      db,
       fromDateString(parseDateString('2026-06-01')),
       fromDateString(parseDateString('2026-06-09')),
     );

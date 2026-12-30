@@ -298,7 +298,7 @@ export class Jobs {
 }
 ```
 
-Closing a workspace becomes `sync.stop()`, `jobs.shutdown()` and closing SQLite. Work that must
+Closing a workspace is `sync.stop()`, `jobs.shutdown()` and closing SQLite. Work that must
 finish whatever happens (a token refresh, whose rotated token has to be stored) ignores the signal
 and is still waited for.
 
@@ -310,9 +310,10 @@ Keys take the place of state that areas hold for themselves today:
 | `CredentialStore`'s refresh in flight          | `ws.jobs.shared('refresh:<integrationId>', …)`      |
 | the pending OAuth connect, and `cancelConnect` | `ws.jobs.shared('connect', …)`, `cancel('connect')` |
 | the integrations being reconnected             | `ws.jobs.isRunning('reconnect:<integrationId>')`    |
-| a sync run per source                          | `ws.jobs.inOrder('sync:<sourceId>', …)`             |
+| a sync run per source                          | `ws.jobs.isRunning('sync:<sourceId>')` refuses one  |
+| the scheduler's wait for a source's last run   | `ws.jobs.inOrder('sync-queue:<sourceId>', …)`       |
 | search's and mentions' `whenIdle`              | their rebuilds are jobs                             |
-| `EventFetcher`'s fetch of older history        | a job, shared per calendar                          |
+| `EventFetcher`'s fetch of older history        | `ws.jobs.shared('history:<calendarId>:<from>', …)`  |
 
 `SyncScheduler` stays a class. It holds what no key can: the interval timers, a run's one follow-up,
 when each source's last run ended in this session, and where a manual sync restarted its backoff.
@@ -466,18 +467,18 @@ editor is read. It is what [workspaces used in place](../follow-ups.md) would st
 | `Workspace`                                                            | `OpenWorkspace`: built by `openWorkspace`, with no listeners to wire                                                |
 | `SettingsService`                                                      | `getSetting`, `setSetting`, `resetSettings` over `AppScope` (done)                                                  |
 | `TaskService`, `ProjectService`, `CalendarService`, `TimeBlockService` | `queries.ts` and `commands.ts` in each area                                                                         |
-| `EventService`                                                         | the same (done); its `fetchHistory` argument becomes a direct call at step 4                                        |
+| `EventService`                                                         | the same (done); its `fetchHistory` argument is a use case in sync, `readCalendarRange`                             |
 | `NoteService`                                                          | queries and commands, its save queue `jobs.inOrder` (done); and `reconcile.ts`                                      |
 | `ArchiveService`, `FavoritesService`, `RecentsService`                 | functions (done); with the spine, one `items` area                                                                  |
 | `SearchService`, `MentionService`                                      | `search(db, …)`, `listMentions(db, …)` and `index*(tx, …)`; a rebuild is a job                                      |
 | `TransferService`                                                      | functions; an import is a use case over the areas' commands (done)                                                  |
 | `IntegrationService`                                                   | four files: `queries.ts`, `commands.ts`, `connect.ts` (the sign-in flows), `gate.ts` (`withSource`) (done)          |
 | `CredentialStore`                                                      | `getAuth(ws, integrationId)`; a refresh is `jobs.shared` (done)                                                     |
-| `DetachService`, `TaskReconciler`                                      | functions; a reattach is a job (`TaskReconciler` done, as `sync/reconcile.ts`)                                      |
+| `DetachService`, `TaskReconciler`                                      | functions; a reattach is a job (done: `integrations/detach.ts`, `sync/reconcile.ts`)                                |
 | `SyncWriter`, `SyncStateManager`                                       | functions over a transaction (`applyTaskPage(ws, sourceId, page)`); `PageWrite` stays, a tally for one write (done) |
 | `SyncEngine`                                                           | `runSource(ws, sourceId)`, `reconcileSource(ws, sourceId)`, the syncers in a lookup table (done)                    |
-| `EventFetcher`                                                         | a function, run as a job                                                                                            |
-| `SyncScheduler`                                                        | stays a class, in `OpenWorkspace`                                                                                   |
+| `EventFetcher`                                                         | `fetchEventHistory` in `sync/history.ts`, run as a job (done)                                                       |
+| `SyncScheduler`                                                        | stays a class, in `OpenWorkspace`; its runs are jobs (done)                                                         |
 | `ChangeListeners`, the provider registry, the OAuth loopback, errors   | as they are                                                                                                         |
 
 ## In IPC
@@ -559,24 +560,22 @@ Each step leaves the app working and changes no behaviour, but the last two.
    search, mentions, transfer, archive. As each went, its listeners in `Workspace` became index calls in
    its commands, and its `onChange` became `ws.changes`. As built: recents, favorites
    (`setTaskFavorite` and its like, one a type until the spine), time blocks, search and mentions
-   (`Workspace`'s listener still calls mentions' for a detach, until step 4 is done; sync's
-   writes call search's on their transaction); settings, over `AppScope`; events, whose
-   calendar reads are passed the history fetch (`Workspace.fetchHistory`) until step 4; tasks, which
+   (sync's writes call search's on their transaction); settings, over `AppScope`; events; tasks, which
    read `getSetting(ws.app, 'settings.tasks')` themselves; notes, without the reconciler (step 6);
    projects; transfer, whose imports are use cases over the task and note commands and send no
    change of their own; and the archive, which still writes three areas' tables
-   ([Open questions](#open-questions)). What is still a class goes later: detach and sync at step 4; `DevBrain`, `Workspace` and `WorkspaceService`, with the workspace's own settings
-   (its manifest), at step 5.
+   ([Open questions](#open-questions)). What is still a class goes at step 5: `DevBrain`, `Workspace` and `WorkspaceService`, with the workspace's own settings
+   (its manifest).
 3. **Jobs**, then note saves, index rebuilds and the history fetch onto it, and `Workspace.close()`
-   onto `jobs.shutdown()`. **Done so far:** `Jobs` (`core/shared/jobs.ts`), on the scope; every
+   onto `jobs.shutdown()`. **Done:** `Jobs` (`core/shared/jobs.ts`), on the scope; every
    index write that waits on note files (search's and mentions' rebuilds, the notes read after a
    restore) is a job; so is every write of a note's file but a create's, in its note's order
-   (`inNoteOrder`, `core/notes/order.ts`); `close()` calls `jobs.shutdown()` last before SQLite.
-   Token refreshes and sign-ins followed with step 4's first pull request, and each sync run with its
-   second. **Left:** the history fetch, and the scheduler starting its runs through `ws.jobs` itself,
-   at step 4's third. Each takes its wait out of `close()`, and `shutdown` then moves up to right
-   after `sync.stop()`.
-4. **Integrations and sync**, as [integrations-sync.md](integrations-sync.md) sets out, in three
+   (`inNoteOrder`, `core/notes/order.ts`). The rest followed with step 4: token refreshes and sign-ins
+   with its first pull request, each sync run with its second, and the history fetch, reattaches and
+   the scheduler's queue with its third. `close()` is now `sync.stop()`, `jobs.shutdown()` and SQLite.
+   It yields once before the shutdown, as a job asked for later in the turn it was called in (a
+   restored note's index) would otherwise be refused.
+4. **Integrations and sync. Done**, as [integrations-sync.md](integrations-sync.md) sets out, in three
    pull requests: the gate, the split of `IntegrationService` and credentials; then the writer and
    the run as functions; then detach, the history fetch and the scheduler onto the scope.
    `EventFetcher` becomes a function in sync, and a use case there, `readCalendarRange`, fetches
@@ -586,11 +585,14 @@ Each step leaves the app working and changes no behaviour, but the last two.
    `credentials.ts`, its changes on `ws.changes` and its refreshes and sign-ins jobs; the link
    opener is `Desktop.openUrl`, in the IPC layer. **Done, the second:** sync's state, writes,
    reconcile and runs as functions (`core/sync`: `state.ts`, `write/apply.ts`, `reconcile.ts`,
-   `run.ts`), a run a job of its source's key, and sync's changes on `ws.changes`. **Left:**
-   `DetachService`, `EventFetcher` and the scheduler's own tracking of its runs; `Workspace`'s
-   `closing` signal and its last listeners go with them.
+   `run.ts`), a run a job of its source's key, and sync's changes on `ws.changes`. **Done, the third:**
+   detaching (`integrations/detach.ts`), the history fetch and `readCalendarRange`
+   (`sync/history.ts`) as functions, and the scheduler's runs as jobs, queued per source.
 5. **The workspace named by the call**, and `DevBrain`, `WorkspaceService` and `Workspace` as
-   `openApp` and `openWorkspace`.
+   `openApp` and `openWorkspace`. It starts from a `Workspace` of three parts: the SQLite connection,
+   `scope` and `sync`. Beside them it has opening and migrating the file (static), `startIndexes` and
+   `close`, and one listener: a calendar chosen or dropped asks `sync` for a run of its source, as the
+   scheduler is not on the scope a command takes.
 6. **The notes reconciler**, once what the file holds is decided.
 7. **The spine**, once it is measured.
 

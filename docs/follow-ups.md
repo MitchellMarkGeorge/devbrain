@@ -10,7 +10,7 @@ Remove an entry once it is done or decided against, and note the decision in the
 
 _Found in feature 12 (PR #17). Narrowed when every call to a provider went through one gate._
 
-Every entry point that talks to a provider for a source now goes through the gate (`sourceProvider`, `withSource`; `src/main/core/integrations/gate.ts`): the check (`syncSkipReason`), the provider that connected the integration, auth, and `needs_reauth` on rejected credentials. A run (`runSource`), a reattach (`reattachGroups`) and a history fetch (`EventFetcher`) follow the same rules. What is left is the write side:
+Every entry point that talks to a provider for a source now goes through the gate (`sourceProvider`, `withSource`; `src/main/core/integrations/gate.ts`): the check (`syncSkipReason`), the provider that connected the integration, auth, and `needs_reauth` on rejected credentials. A run (`runSource`), a reattach (`reattachGroups`) and a history fetch (`fetchEventHistory`) follow the same rules. What is left is the write side:
 
 - **Resolve then write:** reconcile calls `resolveTasks` and `resolveProjects` and then `writer.applyReconcile`. Reattach calls `resolveTasks` and then `writer.reattachTasks`, which moves detached links to `synced`, promotes the subtasks left detached and upserts the page.
 
@@ -37,7 +37,7 @@ _Found in feature 16b. Narrowed when the integrations area became the one way to
 
 Every provider feature so far is sync. The sources themselves know nothing of sync: `TaskSource` and `CalendarSource` take queries and return normalised items, with cursors, modes and windows in the syncers under `src/main/core/sync/`. A feature that is not sync now has a path, through the gate alone (`src/main/core/integrations/gate.ts`):
 
-- **A feature of a source type** (every events source, whatever its provider) uses `withSource(ws, sourceId, type, call)` for one source or `forEachSource(ws, type, call)` for all of them, and gets the type's part of each provider (`SourceParts` in `src/main/core/integrations/providers/provider.ts`). `EventFetcher` fetches calendar history this way.
+- **A feature of a source type** (every events source, whatever its provider) uses `withSource(ws, sourceId, type, call)` for one source or `forEachSource(ws, type, call)` for all of them, and gets the type's part of each provider (`SourceParts` in `src/main/core/integrations/providers/provider.ts`). `fetchEventHistory` (`src/main/core/sync/history.ts`) fetches calendar history this way.
 - **A feature specific to one provider** (a GitHub pull request's checks) uses `withProvider(ws, sourceId, Provider.X, call)`, and gets that provider's own implementation (`ProviderTypes` in `registry.ts`, each factory's return type).
 
 Each checks the source first, gets fresh auth, and moves the integration to `needs_reauth` when the provider rejects the credentials.
@@ -111,7 +111,7 @@ Left to do:
 
 _Found while planning the calendar UI. Done: option 2, fetch on demand, below._
 
-A Google calendar is mirrored from 30 days before its first full pass (`EVENT_HISTORY_WINDOW_MS`). When `listEventsForCalendar` (IPC `events.listForCalendar`) reads a range that starts before what a selected, visible synced calendar has (`calendars.historyLoadedFrom`, else the window), `EventFetcher.fetchHistory` (`src/main/core/events/fetcher.ts`) lists the gap from the provider's calendar source (`timeMin`/`timeMax`, no sync token), saves each page through `applyEventPage`, and lowers `historyLoadedFrom`; the read waits for that and returns the events. It goes through no sync run and leaves the cursor alone, and the read announces it as `events_fetched`, so other views refetch. A fetch that fails is logged, records nothing, and is tried again by the next read. Deselecting a calendar clears `historyLoadedFrom` with its events. Local events take no part.
+A Google calendar is mirrored from 30 days before its first full pass (`EVENT_HISTORY_WINDOW_MS`). When `readCalendarRange` (IPC `events.listForCalendar`) reads a range that starts before what a selected, visible synced calendar has (`calendars.historyLoadedFrom`, else the window), `fetchEventHistory` (`src/main/core/sync/history.ts`) lists the gap from the provider's calendar source (`timeMin`/`timeMax`, no sync token), saves each page through `applyEventPage`, and lowers `historyLoadedFrom`; the read waits for that and returns the events. Each calendar's gap is a job, which a second read of the same gap waits for instead of asking again. It goes through no sync run and leaves the cursor alone, and it is announced as `events_fetched`, so other views refetch. A fetch that fails is logged, records nothing, and is tried again by the next read. Deselecting a calendar clears `historyLoadedFrom` with its events. Local events take no part.
 
 Left to do:
 

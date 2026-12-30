@@ -13,7 +13,7 @@ import {
 } from '@main/db/schema/integrations';
 import { events as eventsTable } from '@main/db/schema/events';
 import { calendars } from '@main/db/schema/calendars';
-import { createDb, testScope, noHistory } from '../utils';
+import { createDb, testScope } from '../utils';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import { eventsPage, scriptedFetch } from '../integrations/google-calendar/fake-fetch';
 import { jsonResponse } from '../integrations/linear/fake-fetch';
@@ -204,9 +204,8 @@ function eventRequests() {
 
 // what the calendar view gets: each event's title, rule and exdates
 async function visible() {
-  const listed = await listEventsForCalendar(
-    scope,
-    noHistory,
+  const listed = listEventsForCalendar(
+    db,
     new Date('2026-09-01T00:00:00Z'),
     new Date('2027-01-01T00:00:00Z'),
   );

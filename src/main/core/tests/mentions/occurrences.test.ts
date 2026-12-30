@@ -76,7 +76,7 @@ function dailySeries(rule = 'RRULE:FREQ=DAILY') {
 // what a source mentions, as [target, start]: its `mentions` (no start) and its
 // `occurrence_mentions`
 function rowsOf(sourceId: string) {
-  const db = workspace['db'];
+  const db = workspace.scope.db;
   return [
     ...db
       .select()
@@ -205,7 +205,7 @@ describe('mentions of an occurrence', () => {
 // (docs/calendar/occurrence-links.md, "Mentions are static"). One that names an instance its event
 // no longer has is shown cancelled.
 describe('mentions stay as written when their occurrence changes', () => {
-  const db = () => workspace['db'];
+  const db = () => workspace.scope.db;
   const cancelled = (eventId: EventId, originalStart?: Date) =>
     instanceOf(db(), { eventId, originalStart }).cancelled;
 

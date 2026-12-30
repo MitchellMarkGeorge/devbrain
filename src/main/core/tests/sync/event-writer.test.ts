@@ -13,7 +13,7 @@ import {
 } from '@main/db/schema/integrations';
 import { calendars } from '@main/db/schema/calendars';
 import { eventExceptions, events as eventsTable } from '@main/db/schema/events';
-import { createDb, testScope, noHistory } from '../utils';
+import { createDb, testScope } from '../utils';
 import type { OriginalStart } from '@common/types';
 import { instanceOf, resolve } from '../../events/refs';
 import {
@@ -199,7 +199,9 @@ function syncedEntries() {
 }
 
 async function visibleTitles(): Promise<string[]> {
-  return (await listEventsForCalendar(scope, noHistory, ...RANGE)).map((item) => item.title).sort();
+  return listEventsForCalendar(db, ...RANGE)
+    .map((item) => item.title)
+    .sort();
 }
 
 beforeEach(async () => {

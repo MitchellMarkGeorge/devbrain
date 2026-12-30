@@ -1444,7 +1444,7 @@ async function connectLinear(workspace: Workspace): Promise<string> {
   }
 
   console.log('Connecting Linear...');
-  await workspace.sync.stop();
+  workspace.sync.stop();
   try {
     const integration = await connectWithApiKey(workspace.scope, Provider.LINEAR, LINEAR_API_KEY);
     return `connected as ${integration.accountLabel} (${integration.id}), syncs when the app opens it`;

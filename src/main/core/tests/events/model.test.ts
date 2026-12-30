@@ -13,7 +13,6 @@ import {
   getEventsByIds,
   listEventsForCalendar,
   updateEvent,
-  type FetchHistory,
 } from '../../events';
 import {
   getCalendar,
@@ -38,7 +37,7 @@ import {
   toDateString,
 } from '../../shared/dates';
 import { NotFoundError } from '../../shared/errors';
-import { createDb, testScope, noHistory } from '../utils';
+import { createDb, testScope } from '../utils';
 import { parseDateString as day } from '@common/dates';
 
 // The parts of the event model the calendar view (FullCalendar) relies on: calendars, all-day
@@ -410,7 +409,7 @@ describe('events — series and exdates', () => {
     // the event's own colour is still its own
     expect(getEvent(db, coloured.id)).toMatchObject({ color: '#ef4444', calendar });
     // every read carries it: a range, as the grid reads one
-    const listed = await listEventsForCalendar(scope, noHistory, MONDAY, hoursAfter(MONDAY, 1));
+    const listed = listEventsForCalendar(db, MONDAY, hoursAfter(MONDAY, 1));
     expect(listed.map((event) => event.calendar.color)).toEqual(['#f59e0b', '#f59e0b']);
     db.update(calendars)
       .set({ color: null, name: 'Renamed' })
@@ -462,7 +461,7 @@ describe('listEventsForCalendar', () => {
         endAt: hoursAfter(RANGE_START, i * 2 + 1),
       });
     }
-    const listed = await listEventsForCalendar(scope, noHistory, RANGE_START, RANGE_END);
+    const listed = listEventsForCalendar(db, RANGE_START, RANGE_END);
     expect(listed).toHaveLength(60);
     expect(listed[0].title).toBe('Event 0');
     expect(listed.at(-1)!.title).toBe('Event 59');
@@ -486,9 +485,7 @@ describe('listEventsForCalendar', () => {
       .run();
 
     const titles = async (options = {}) =>
-      (await listEventsForCalendar(scope, noHistory, RANGE_START, RANGE_END, options)).map(
-        (e) => e.title,
-      );
+      listEventsForCalendar(db, RANGE_START, RANGE_END, options).map((e) => e.title);
     expect(await titles()).toEqual(['Local', 'Synced']);
     expect(await titles({ calendarIds: [synced] })).toEqual(['Synced']);
 
@@ -509,9 +506,7 @@ describe('listEventsForCalendar', () => {
       .run();
     createEvent(scope, { title: 'Local', startAt: MONDAY, endAt: hoursAfter(MONDAY, 1) });
     const titles = async (options = {}) =>
-      (await listEventsForCalendar(scope, noHistory, RANGE_START, RANGE_END, options)).map(
-        (e) => e.title,
-      );
+      listEventsForCalendar(db, RANGE_START, RANGE_END, options).map((e) => e.title);
     expect((await titles()).sort()).toEqual(['Holiday', 'Local']);
 
     setCalendarSelected(scope, synced, false);
@@ -535,50 +530,8 @@ describe('listEventsForCalendar', () => {
     });
     db.insert(eventExceptions).values({ seriesId: weekly.id, originalStartAt: MONDAY }).run();
 
-    const [listed] = await listEventsForCalendar(scope, noHistory, RANGE_START, RANGE_END);
+    const [listed] = listEventsForCalendar(db, RANGE_START, RANGE_END);
     expect(listed).toMatchObject({ id: weekly.id, exdates: [MONDAY] });
-  });
-});
-
-describe('listEventsForCalendar, older history', () => {
-  const START = new Date('2024-03-04T00:00:00.000Z');
-  const END = new Date('2024-03-10T23:59:59.999Z');
-
-  it('fetches history from the range start before reading, so the read returns what it saved', async () => {
-    const synced = syncedCalendar({ selected: true });
-    const calls: [Date, CalendarId[] | undefined][] = [];
-    const fetchHistory: FetchHistory = async (from, calendarIds) => {
-      calls.push([from, calendarIds]);
-      // what a fetch would save
-      db.insert(events)
-        .values({
-          calendarId: synced,
-          title: 'Old standup',
-          startAt: hoursAfter(START, 10),
-          originalStartAt: hoursAfter(START, 10),
-          endAt: hoursAfter(START, 11),
-        })
-        .run();
-      return [synced];
-    };
-    const changes: unknown[] = [];
-    scope.changes.add((change) => changes.push(change));
-
-    const listed = await listEventsForCalendar(scope, fetchHistory, START, END, {
-      calendarIds: [synced],
-    });
-
-    expect(calls).toEqual([[START, [synced]]]);
-    expect(listed.map((event) => event.title)).toEqual(['Old standup']);
-    expect(changes).toEqual([{ area: 'event', type: 'events_fetched', calendarIds: [synced] }]);
-  });
-
-  it('announces nothing when the fetch saved nothing', async () => {
-    const changes: unknown[] = [];
-    scope.changes.add((change) => changes.push(change));
-
-    expect(await listEventsForCalendar(scope, noHistory, START, END)).toEqual([]);
-    expect(changes).toEqual([]);
   });
 });
 

@@ -1,5 +1,4 @@
-// The integrations area: what other areas and the IPC layer import. Detaching is still a class
-// (detach.ts), imported from its own file.
+// The integrations area: what other areas and the IPC layer import.
 export { createIntegrationAccess, type IntegrationAccess } from './access';
 export {
   disconnect,
@@ -10,6 +9,14 @@ export {
 } from './commands';
 export { cancelConnect, connectWithApiKey, connectWithOAuth, reconnect } from './connect';
 export { getAuth } from './credentials';
+export {
+  detachTask,
+  keepKeptLocal,
+  keptCopies,
+  reattachKept,
+  reattachTask,
+  type TaskLinkWrite,
+} from './detach';
 export {
   forEachSource,
   sourceProvider,
@@ -30,4 +37,5 @@ export type {
   EnableOptions,
   IntegrationChange,
   ReconnectWith,
+  TaskLinkChange,
 } from './types';

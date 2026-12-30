@@ -18,12 +18,11 @@ import {
   deleteOccurrence,
   getEvent,
   getEventInstance,
-  listEventsForCalendar,
-  listMeetings,
   updateEvent,
   updateOccurrence,
 } from '@main/core/events';
 import { setEventFavorite } from '@main/core/favorites';
+import { readCalendarRange, readMeetings } from '@main/core/sync';
 import { wsProcedure } from '../procedures';
 import { t } from '../trpc';
 import { zId } from '../zod';
@@ -57,7 +56,7 @@ const fields = {
 export const eventsRouter = t.router({
   // every event of the visible calendars that may occur in [start, end], unpaged: a series once,
   // with its rule and exdates, for FullCalendar to expand. A range before what synced calendars
-  // mirror has its older events fetched from their sources first (see listEventsForCalendar)
+  // mirror has its older events fetched from their sources first (readCalendarRange)
   listForCalendar: wsProcedure
     .input(
       z.object({
@@ -69,7 +68,7 @@ export const eventsRouter = t.router({
     )
     .query(
       ({ ctx, input: { start, end, ...options } }): Promise<Event[]> =>
-        listEventsForCalendar(ctx.ws, ctx.workspace.fetchHistory, start, end, options),
+        readCalendarRange(ctx.ws, start, end, options),
     ),
 
   // the visible calendars' events of the last week and the next four, each with its meetings then,
@@ -83,10 +82,7 @@ export const eventsRouter = t.router({
           .optional(),
       }),
     )
-    .query(
-      ({ ctx, input }): Promise<EventMeetings[]> =>
-        listMeetings(ctx.ws, ctx.workspace.fetchHistory, input.exclude),
-    ),
+    .query(({ ctx, input }): Promise<EventMeetings[]> => readMeetings(ctx.ws, input.exclude)),
 
   get: wsProcedure.input(byId).query(({ ctx, input }): Event => getEvent(ctx.ws.db, input.id)),
 
