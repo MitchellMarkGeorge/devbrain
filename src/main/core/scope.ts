@@ -4,6 +4,7 @@ import type { EventChange } from './events/types';
 import type { FavoriteChange } from './favorites/types';
 import type { MentionChange } from './mentions/types';
 import type { NoteChange } from './notes/types';
+import type { ProjectChange } from './projects/types';
 import type { RecentChange } from './recents/types';
 import type { SettingsStore } from './settings/store';
 import type { SettingsChange } from './settings/types';
@@ -45,6 +46,7 @@ export type Change =
   | ({ area: 'favorite' } & FavoriteChange)
   | ({ area: 'mention' } & MentionChange)
   | ({ area: 'note' } & NoteChange)
+  | ({ area: 'project' } & ProjectChange)
   | ({ area: 'recent' } & RecentChange)
   | ({ area: 'task' } & TaskChange)
   | ({ area: 'timeBlock' } & TimeBlockChange);

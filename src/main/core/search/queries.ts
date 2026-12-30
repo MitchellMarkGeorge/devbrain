@@ -19,7 +19,7 @@ import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { overridesBetween, withEventDetails } from '../events/details';
 import { linkedMeetings, meetingsIn, withoutLinked } from '../events/meetings';
 import { withNoteListDetails } from '../notes/details';
-import { withProjectListDetails } from '../projects/details';
+import { withProjectListDetails } from '../projects';
 import type { Db } from '../shared/db';
 import { isIndexBuilt } from '../shared/index-builds';
 import { withListDetails } from '../tasks';

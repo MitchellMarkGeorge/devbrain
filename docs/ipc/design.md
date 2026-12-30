@@ -229,10 +229,9 @@ value: '24' }`), or one group (`settings.calendar`), checking the value against 
 ### The ChangeTracker
 
 [`ChangeTracker`](../../src/main/ipc/changes.ts) listens to every service of the open workspace
-that changes rows (`tasks`, `projects`, `notes`, `archive`, `detach`, `integrations`, and the sync
-scheduler's `onProgress` and `onStatus`), to the workspace's `scope.changes`, where the areas that
-are functions send theirs (`events`, `calendars`, `favorites`, `recents`, …), and to
-`devBrain.workspaces.onChange`. It maps each change to `ChangedEntity[]` and decides where those go:
+that changes rows (`archive`, `detach`, `integrations`, and the sync scheduler's `onProgress` and
+`onStatus`), to the workspace's `scope.changes`, where the areas that are functions send theirs
+(`tasks`, `notes`, `events`, …), and to `devBrain.workspaces.onChange`. It maps each change to `ChangedEntity[]` and decides where those go:
 
 ```
             a core service emits a change

@@ -11,7 +11,7 @@ import {
 import { createEvent, getEvent, listEventsForCalendar, updateEvent } from '../../events';
 import { timing } from '../../events/timing';
 import { createTask, getTask, listTasks } from '../../tasks';
-import { ProjectService } from '../../projects/service';
+import { createProject, getProject, listProjects } from '../../projects';
 import { type DateString, TaskStatus } from '@common/types';
 import { DEFAULT_CALENDAR_ID } from '../../calendars/types';
 import { createDb, testScope, noHistory } from '../utils';
@@ -314,10 +314,9 @@ describe('start and due dates across a change of zone', () => {
   ])('keeps the days written in %s when read in %s', (written, read) => {
     const db = createDb();
     const scope = testScope(db);
-    const projects = new ProjectService(scope);
 
     process.env.TZ = written;
-    const project = projects.createProject({
+    const project = createProject(scope, {
       title: 'Launch',
       startDate: parseDateString('2026-11-02'),
       dueDate: parseDateString('2026-11-20'),
@@ -334,7 +333,7 @@ describe('start and due dates across a change of zone', () => {
       startDate: parseDateString('2026-11-03'),
       dueDate: parseDateString('2026-11-10'),
     });
-    expect(projects.getById(project.id)).toMatchObject({
+    expect(getProject(db, project.id)).toMatchObject({
       startDate: parseDateString('2026-11-02'),
       dueDate: parseDateString('2026-11-20'),
     });
@@ -343,7 +342,7 @@ describe('start and due dates across a change of zone', () => {
     ]);
     expect(listTasks(db, { dueBefore: parseDateString('2026-11-10') }).items).toEqual([]);
     expect(
-      projects.listProjects({ dueOn: parseDateString('2026-11-20') }).items.map((p) => p.id),
+      listProjects(db, { dueOn: parseDateString('2026-11-20') }).items.map((p) => p.id),
     ).toEqual([project.id]);
   });
 });

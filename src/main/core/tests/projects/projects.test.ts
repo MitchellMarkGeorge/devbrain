@@ -3,8 +3,20 @@ import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { generateId } from '@common/ids';
-import { ProjectChange, ProjectService } from '../../projects/service';
+import { generateId, type NoteId } from '@common/ids';
+import {
+  createProject,
+  deleteProject,
+  getProject,
+  getProjectStats,
+  getProjectsByIds,
+  listProjects,
+  updateProject,
+  updateProjectStatus,
+} from '../../projects';
+import type { Change } from '../../scope';
+import { listMentions } from '../../mentions';
+import { search } from '../../search';
 import { createSubtask, createTask, getTask, listTasks } from '../../tasks';
 import type { TaskFilterOptions } from '../../tasks/types';
 import { ArchiveService, type ArchiveChange } from '../../archive/service';
@@ -30,7 +42,6 @@ const NEXT_WEEK = new Date(Date.now() + 7 * 86_400_000);
 const NEXT_WEEK_DAY = toDateString(NEXT_WEEK);
 
 let db: BetterSQLite3Database;
-let projects: ProjectService;
 let scope: ReturnType<typeof testScope>;
 let archive: ArchiveService;
 let workspacePath: string;
@@ -40,27 +51,26 @@ beforeEach(async () => {
   archive = new ArchiveService(db);
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-projects-service-'));
   scope = testScope(db, path.join(workspacePath, 'notes'));
-  projects = new ProjectService(scope);
 });
 
 afterEach(async () => {
   await fs.rm(workspacePath, { recursive: true, force: true });
 });
 
-describe('ProjectService — createProject', () => {
+describe('projects — createProject', () => {
   it('creates a project and returns it with an assigned id', async () => {
-    const project = projects.createProject({ title: 'My Project', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'My Project', dueDate: TOMORROW_DAY });
     expect(project.id).toBeTruthy();
     expect(project.title).toBe('My Project');
   });
 
   it('defaults status to NOT_STARTED', async () => {
-    const project = projects.createProject({ title: 'New', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'New', dueDate: TOMORROW_DAY });
     expect(project.status).toBe(ProjectStatus.NOT_STARTED);
   });
 
   it('accepts an explicit status override', async () => {
-    const project = projects.createProject({
+    const project = createProject(scope, {
       title: 'Active',
       dueDate: TOMORROW_DAY,
       status: ProjectStatus.ACTIVE,
@@ -70,7 +80,7 @@ describe('ProjectService — createProject', () => {
 
   it('sets completedAt when created with COMPLETED status', async () => {
     const before = new Date();
-    const project = projects.createProject({
+    const project = createProject(scope, {
       title: 'Done from the start',
       dueDate: TOMORROW_DAY,
       status: ProjectStatus.COMPLETED,
@@ -82,13 +92,13 @@ describe('ProjectService — createProject', () => {
   });
 
   it('leaves completedAt null for non-COMPLETED statuses', async () => {
-    const notStarted = projects.createProject({ title: 'A', dueDate: TOMORROW_DAY });
-    const active = projects.createProject({
+    const notStarted = createProject(scope, { title: 'A', dueDate: TOMORROW_DAY });
+    const active = createProject(scope, {
       title: 'B',
       dueDate: TOMORROW_DAY,
       status: ProjectStatus.ACTIVE,
     });
-    const onHold = projects.createProject({
+    const onHold = createProject(scope, {
       title: 'C',
       dueDate: TOMORROW_DAY,
       status: ProjectStatus.ON_HOLD,
@@ -99,7 +109,7 @@ describe('ProjectService — createProject', () => {
   });
 
   it('stores the provided description', async () => {
-    const project = projects.createProject({
+    const project = createProject(scope, {
       title: 'With desc',
       dueDate: TOMORROW_DAY,
       description: 'A great project',
@@ -108,12 +118,12 @@ describe('ProjectService — createProject', () => {
   });
 
   it('sets description to null when not provided', async () => {
-    const project = projects.createProject({ title: 'No desc', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'No desc', dueDate: TOMORROW_DAY });
     expect(project.description).toBeNull();
   });
 
   it('stores the provided startDate', async () => {
-    const project = projects.createProject({
+    const project = createProject(scope, {
       title: 'With start',
       dueDate: TOMORROW_DAY,
       startDate: YESTERDAY_DAY,
@@ -123,12 +133,12 @@ describe('ProjectService — createProject', () => {
   });
 
   it('sets startDate to null when not provided', async () => {
-    const project = projects.createProject({ title: 'No start', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'No start', dueDate: TOMORROW_DAY });
     expect(project.startDate).toBeNull();
   });
 
   it('stores the provided color', async () => {
-    const project = projects.createProject({
+    const project = createProject(scope, {
       title: 'Colorful',
       dueDate: TOMORROW_DAY,
       color: '#ff0000',
@@ -137,36 +147,36 @@ describe('ProjectService — createProject', () => {
   });
 
   it('stores the provided dueDate', async () => {
-    const project = projects.createProject({ title: 'Due soon', dueDate: NEXT_WEEK_DAY });
+    const project = createProject(scope, { title: 'Due soon', dueDate: NEXT_WEEK_DAY });
     expect(project.dueDate).toBe(NEXT_WEEK_DAY);
   });
 });
 
-describe('ProjectService — getById', () => {
+describe('projects — getProject', () => {
   it('returns the project for a valid id', async () => {
-    const created = projects.createProject({ title: 'Find me', dueDate: TOMORROW_DAY });
-    const found = projects.getById(created.id);
+    const created = createProject(scope, { title: 'Find me', dueDate: TOMORROW_DAY });
+    const found = getProject(db, created.id);
     expect(found.id).toBe(created.id);
     expect(found.title).toBe('Find me');
   });
 
   it('throws NotFoundError for an unknown id', async () => {
-    expect(() => projects.getById(generateId('project'))).toThrow(NotFoundError);
+    expect(() => getProject(db, generateId('project'))).toThrow(NotFoundError);
   });
 
   it('throws NotFoundError for an archived project', async () => {
-    const project = projects.createProject({ title: 'Will be archived', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Will be archived', dueDate: TOMORROW_DAY });
     archive.archiveProject(project.id);
-    expect(() => projects.getById(project.id)).toThrow(NotFoundError);
+    expect(() => getProject(db, project.id)).toThrow(NotFoundError);
   });
 });
 
-describe('ProjectService — getByIds', () => {
+describe('projects — getProjectsByIds', () => {
   it('returns all projects matching the provided ids', async () => {
-    const a = projects.createProject({ title: 'A', dueDate: TOMORROW_DAY });
-    const b = projects.createProject({ title: 'B', dueDate: TOMORROW_DAY });
-    projects.createProject({ title: 'C', dueDate: TOMORROW_DAY }); // not requested
-    const result = projects.getByIds([a.id, b.id]);
+    const a = createProject(scope, { title: 'A', dueDate: TOMORROW_DAY });
+    const b = createProject(scope, { title: 'B', dueDate: TOMORROW_DAY });
+    createProject(scope, { title: 'C', dueDate: TOMORROW_DAY }); // not requested
+    const result = getProjectsByIds(db, [a.id, b.id]);
     expect(result).toHaveLength(2);
     const ids = result.map((p) => p.id);
     expect(ids).toContain(a.id);
@@ -174,84 +184,84 @@ describe('ProjectService — getByIds', () => {
   });
 
   it('returns an empty array when none of the ids match', async () => {
-    const result = projects.getByIds([generateId('project'), generateId('project')]);
+    const result = getProjectsByIds(db, [generateId('project'), generateId('project')]);
     expect(result).toHaveLength(0);
   });
 
   it('excludes archived projects even when their id is requested', async () => {
-    const project = projects.createProject({ title: 'Archived', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Archived', dueDate: TOMORROW_DAY });
     archive.archiveProject(project.id);
-    const result = projects.getByIds([project.id]);
+    const result = getProjectsByIds(db, [project.id]);
     expect(result).toHaveLength(0);
   });
 });
 
-describe('ProjectService — updateProject', () => {
+describe('projects — updateProject', () => {
   it('updates the title', async () => {
-    const project = projects.createProject({ title: 'Old title', dueDate: TOMORROW_DAY });
-    const updated = projects.updateProject(project.id, { title: 'New title' });
+    const project = createProject(scope, { title: 'Old title', dueDate: TOMORROW_DAY });
+    const updated = updateProject(scope, project.id, { title: 'New title' });
     expect(updated.title).toBe('New title');
   });
 
   it('updates the description', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
-    const updated = projects.updateProject(project.id, { description: 'Added description' });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
+    const updated = updateProject(scope, project.id, { description: 'Added description' });
     expect(updated.description).toBe('Added description');
   });
 
   it('updates the dueDate', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
-    const updated = projects.updateProject(project.id, { dueDate: NEXT_WEEK_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
+    const updated = updateProject(scope, project.id, { dueDate: NEXT_WEEK_DAY });
     expect(updated.dueDate).toBe(NEXT_WEEK_DAY);
   });
 
   it('updates the startDate', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
-    const updated = projects.updateProject(project.id, { startDate: YESTERDAY_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
+    const updated = updateProject(scope, project.id, { startDate: YESTERDAY_DAY });
     expect(updated.startDate).toBe(YESTERDAY_DAY);
   });
 
   it('updates the color', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
-    const updated = projects.updateProject(project.id, { color: '#00ff00' });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
+    const updated = updateProject(scope, project.id, { color: '#00ff00' });
     expect(updated.color).toBe('#00ff00');
   });
 
   it('throws NotFoundError for an unknown id', async () => {
-    expect(() => projects.updateProject(generateId('project'), { title: 'Ghost' })).toThrow(
+    expect(() => updateProject(scope, generateId('project'), { title: 'Ghost' })).toThrow(
       NotFoundError,
     );
   });
 
   it('persists only the fields that were passed', async () => {
-    const project = projects.createProject({
+    const project = createProject(scope, {
       title: 'Original',
       dueDate: TOMORROW_DAY,
       description: 'Original desc',
     });
-    const updated = projects.updateProject(project.id, { title: 'Changed' });
+    const updated = updateProject(scope, project.id, { title: 'Changed' });
     expect(updated.description).toBe('Original desc');
     expect(updated.dueDate).toBe(TOMORROW_DAY);
   });
 });
 
-describe('ProjectService — updateStatus', () => {
+describe('projects — updateProjectStatus', () => {
   it('throws NotFoundError for an unknown id', async () => {
-    expect(() => projects.updateStatus(generateId('project'), ProjectStatus.COMPLETED)).toThrow(
-      NotFoundError,
-    );
+    expect(() =>
+      updateProjectStatus(scope, generateId('project'), ProjectStatus.COMPLETED),
+    ).toThrow(NotFoundError);
   });
 
   it('updates the project status', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
-    const updated = projects.updateStatus(project.id, ProjectStatus.ACTIVE);
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
+    const updated = updateProjectStatus(scope, project.id, ProjectStatus.ACTIVE);
     expect(updated.status).toBe(ProjectStatus.ACTIVE);
   });
 
   it('sets completedAt when transitioning to COMPLETED', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
     const before = new Date();
-    const updated = projects.updateStatus(project.id, ProjectStatus.COMPLETED);
+    const updated = updateProjectStatus(scope, project.id, ProjectStatus.COMPLETED);
     const after = new Date();
     expect(updated.completedAt).not.toBeNull();
     expect(updated.completedAt!.getTime()).toBeGreaterThanOrEqual(before.getTime());
@@ -259,54 +269,56 @@ describe('ProjectService — updateStatus', () => {
   });
 
   it('keeps the time a project was completed when it is set to COMPLETED again', () => {
-    const project = projects.createProject({ title: 'Project' });
-    const first = projects.updateStatus(project.id, ProjectStatus.COMPLETED);
+    const project = createProject(scope, { title: 'Project' });
+    const first = updateProjectStatus(scope, project.id, ProjectStatus.COMPLETED);
     const longAgo = new Date('2026-01-05T10:00:00.000Z');
     db.update(projectsSchema)
       .set({ completedAt: longAgo })
       .where(eq(projectsSchema.id, first.id))
       .run();
 
-    expect(projects.updateStatus(project.id, ProjectStatus.COMPLETED).completedAt).toEqual(longAgo);
+    expect(updateProjectStatus(scope, project.id, ProjectStatus.COMPLETED).completedAt).toEqual(
+      longAgo,
+    );
   });
 
   it('clears completedAt when transitioning away from COMPLETED', async () => {
-    const project = projects.createProject({
+    const project = createProject(scope, {
       title: 'Project',
       dueDate: TOMORROW_DAY,
       status: ProjectStatus.COMPLETED,
     });
     expect(project.completedAt).not.toBeNull();
-    const updated = projects.updateStatus(project.id, ProjectStatus.ACTIVE);
+    const updated = updateProjectStatus(scope, project.id, ProjectStatus.ACTIVE);
     expect(updated.completedAt).toBeNull();
   });
 
   it('completedAt stays null when transitioning between non-COMPLETED statuses', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
-    const updated = projects.updateStatus(project.id, ProjectStatus.ON_HOLD);
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
+    const updated = updateProjectStatus(scope, project.id, ProjectStatus.ON_HOLD);
     expect(updated.completedAt).toBeNull();
   });
 
   it('transitioning through all non-COMPLETED statuses leaves completedAt null', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
-    projects.updateStatus(project.id, ProjectStatus.ACTIVE);
-    const onHold = projects.updateStatus(project.id, ProjectStatus.ON_HOLD);
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
+    updateProjectStatus(scope, project.id, ProjectStatus.ACTIVE);
+    const onHold = updateProjectStatus(scope, project.id, ProjectStatus.ON_HOLD);
     expect(onHold.completedAt).toBeNull();
   });
 });
 
-describe('ProjectService — listProjects', () => {
+describe('projects — listProjects', () => {
   it('returns all non-archived projects by default', async () => {
-    const a = projects.createProject({ title: 'A', dueDate: TOMORROW_DAY });
-    const b = projects.createProject({
+    const a = createProject(scope, { title: 'A', dueDate: TOMORROW_DAY });
+    const b = createProject(scope, {
       title: 'B',
       dueDate: TOMORROW_DAY,
       status: ProjectStatus.ACTIVE,
     });
-    const archived = projects.createProject({ title: 'Archived', dueDate: TOMORROW_DAY });
+    const archived = createProject(scope, { title: 'Archived', dueDate: TOMORROW_DAY });
     archive.archiveProject(archived.id);
 
-    const result = projects.listProjects().items;
+    const result = listProjects(db).items;
     const ids = result.map((p) => p.id);
     expect(ids).toContain(a.id);
     expect(ids).toContain(b.id);
@@ -314,21 +326,21 @@ describe('ProjectService — listProjects', () => {
   });
 
   it('filter.status returns only projects with that status', async () => {
-    projects.createProject({ title: 'Not started', dueDate: TOMORROW_DAY });
-    const active = projects.createProject({
+    createProject(scope, { title: 'Not started', dueDate: TOMORROW_DAY });
+    const active = createProject(scope, {
       title: 'Active',
       dueDate: TOMORROW_DAY,
       status: ProjectStatus.ACTIVE,
     });
-    const result = projects.listProjects({ status: ProjectStatus.ACTIVE }).items;
+    const result = listProjects(db, { status: ProjectStatus.ACTIVE }).items;
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe(active.id);
   });
 
   it('filter.withTasks returns only projects with a task matching that task filter', () => {
-    const open = projects.createProject({ title: 'Open work', dueDate: TOMORROW_DAY });
-    const done = projects.createProject({ title: 'Done work', dueDate: TOMORROW_DAY });
-    projects.createProject({ title: 'Empty', dueDate: TOMORROW_DAY });
+    const open = createProject(scope, { title: 'Open work', dueDate: TOMORROW_DAY });
+    const done = createProject(scope, { title: 'Done work', dueDate: TOMORROW_DAY });
+    createProject(scope, { title: 'Empty', dueDate: TOMORROW_DAY });
     createTask(scope, { title: 'Open', projectId: open.id, status: TaskStatus.IN_PROGRESS });
     createTask(scope, { title: 'Done', projectId: done.id, status: TaskStatus.COMPLETED });
     const trashed = createTask(scope, { title: 'Trashed', projectId: done.id });
@@ -336,8 +348,7 @@ describe('ProjectService — listProjects', () => {
     createTask(scope, { title: 'No project' });
 
     const titles = (withTasks: TaskFilterOptions) =>
-      projects
-        .listProjects({ withTasks })
+      listProjects(db, { withTasks })
         .items.map((p) => p.title)
         .sort();
     expect(titles({})).toEqual(['Done work', 'Open work']);
@@ -348,123 +359,124 @@ describe('ProjectService — listProjects', () => {
   });
 
   it('filter.dueBefore returns projects due strictly before the date', async () => {
-    const early = projects.createProject({ title: 'Early', dueDate: YESTERDAY_DAY });
-    projects.createProject({ title: 'Late', dueDate: NEXT_WEEK_DAY });
-    const result = projects.listProjects({ dueBefore: TOMORROW_DAY }).items;
+    const early = createProject(scope, { title: 'Early', dueDate: YESTERDAY_DAY });
+    createProject(scope, { title: 'Late', dueDate: NEXT_WEEK_DAY });
+    const result = listProjects(db, { dueBefore: TOMORROW_DAY }).items;
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe(early.id);
   });
 
   it('filter.dueAfter returns projects due strictly after the date', async () => {
-    const late = projects.createProject({ title: 'Late', dueDate: NEXT_WEEK_DAY });
-    projects.createProject({ title: 'Early', dueDate: YESTERDAY_DAY });
-    const result = projects.listProjects({ dueAfter: TOMORROW_DAY }).items;
+    const late = createProject(scope, { title: 'Late', dueDate: NEXT_WEEK_DAY });
+    createProject(scope, { title: 'Early', dueDate: YESTERDAY_DAY });
+    const result = listProjects(db, { dueAfter: TOMORROW_DAY }).items;
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe(late.id);
   });
 
   it('filter.noDueDate returns only the projects with no due date', async () => {
-    const undated = projects.createProject({ title: 'Undated' });
-    projects.createProject({ title: 'Dated', dueDate: NEXT_WEEK_DAY });
-    const result = projects.listProjects({ noDueDate: true }).items;
+    const undated = createProject(scope, { title: 'Undated' });
+    createProject(scope, { title: 'Dated', dueDate: NEXT_WEEK_DAY });
+    const result = listProjects(db, { noDueDate: true }).items;
     expect(result.map((p) => p.id)).toEqual([undated.id]);
   });
 
   it('filter.dueOn returns projects due on that calendar day', async () => {
     const today = toDateString(new Date());
-    const onDay = projects.createProject({ title: 'Today', dueDate: today });
-    projects.createProject({ title: 'Yesterday', dueDate: YESTERDAY_DAY });
-    const result = projects.listProjects({ dueOn: today }).items;
+    const onDay = createProject(scope, { title: 'Today', dueDate: today });
+    createProject(scope, { title: 'Yesterday', dueDate: YESTERDAY_DAY });
+    const result = listProjects(db, { dueOn: today }).items;
     const ids = result.map((p) => p.id);
     expect(ids).toContain(onDay.id);
   });
 
   it('filter.dueOn does not include projects from the adjacent days', async () => {
     const today = toDateString(new Date());
-    projects.createProject({ title: 'Yesterday', dueDate: YESTERDAY_DAY });
-    projects.createProject({ title: 'Tomorrow', dueDate: TOMORROW_DAY });
-    const result = projects.listProjects({ dueOn: today }).items;
+    createProject(scope, { title: 'Yesterday', dueDate: YESTERDAY_DAY });
+    createProject(scope, { title: 'Tomorrow', dueDate: TOMORROW_DAY });
+    const result = listProjects(db, { dueOn: today }).items;
     expect(result).toHaveLength(0);
   });
 
   it('sort=dueDate orders by dueDate descending by default', async () => {
-    const early = projects.createProject({ title: 'Early', dueDate: YESTERDAY_DAY });
-    const late = projects.createProject({ title: 'Late', dueDate: NEXT_WEEK_DAY });
-    const result = projects.listProjects({}, { sortBy: 'dueDate' }).items;
+    const early = createProject(scope, { title: 'Early', dueDate: YESTERDAY_DAY });
+    const late = createProject(scope, { title: 'Late', dueDate: NEXT_WEEK_DAY });
+    const result = listProjects(db, {}, { sortBy: 'dueDate' }).items;
     expect(result[0].id).toBe(late.id);
     expect(result[result.length - 1].id).toBe(early.id);
   });
 
   it('sort=status orders by status descending by default', async () => {
-    const completed = projects.createProject({
+    const completed = createProject(scope, {
       title: 'Completed',
       dueDate: TOMORROW_DAY,
       status: ProjectStatus.COMPLETED,
     });
-    const active = projects.createProject({
+    const active = createProject(scope, {
       title: 'Active',
       dueDate: TOMORROW_DAY,
       status: ProjectStatus.ACTIVE,
     });
-    const notStarted = projects.createProject({
+    const notStarted = createProject(scope, {
       title: 'Not started',
       dueDate: TOMORROW_DAY,
     });
-    const result = projects.listProjects({}, { sortBy: 'status' }).items;
+    const result = listProjects(db, {}, { sortBy: 'status' }).items;
     expect(result[0].id).toBe(completed.id);
     expect(result[1].id).toBe(active.id);
     expect(result[2].id).toBe(notStarted.id);
   });
 
   it('sort=updatedAt orders by updatedAt descending', async () => {
-    const a = projects.createProject({ title: 'A', dueDate: TOMORROW_DAY });
-    const b = projects.createProject({ title: 'B', dueDate: TOMORROW_DAY });
+    const a = createProject(scope, { title: 'A', dueDate: TOMORROW_DAY });
+    const b = createProject(scope, { title: 'B', dueDate: TOMORROW_DAY });
     // inserts take updatedAt from SQLite's unixepoch() (whole seconds) and updates from new Date()
     // (ms), so an update landing on the same second's .000 ties with B; move the clock ahead to break it
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 1000 });
     try {
-      projects.updateProject(a.id, { title: 'A updated' });
+      updateProject(scope, a.id, { title: 'A updated' });
     } finally {
       vi.useRealTimers();
     }
-    const result = projects.listProjects({}, { sortBy: 'updatedAt' }).items;
+    const result = listProjects(db, {}, { sortBy: 'updatedAt' }).items;
     const ids = result.map((p) => p.id);
     expect(ids.indexOf(a.id)).toBeLessThan(ids.indexOf(b.id));
   });
 
   it('direction=asc reverses the sort order', async () => {
-    const early = projects.createProject({ title: 'Early', dueDate: YESTERDAY_DAY });
-    const late = projects.createProject({ title: 'Late', dueDate: NEXT_WEEK_DAY });
-    const result = projects.listProjects({}, { sortBy: 'dueDate', direction: 'asc' }).items;
+    const early = createProject(scope, { title: 'Early', dueDate: YESTERDAY_DAY });
+    const late = createProject(scope, { title: 'Late', dueDate: NEXT_WEEK_DAY });
+    const result = listProjects(db, {}, { sortBy: 'dueDate', direction: 'asc' }).items;
     expect(result[0].id).toBe(early.id);
     expect(result[result.length - 1].id).toBe(late.id);
   });
 
   it('excludes archived projects regardless of filter', async () => {
-    const project = projects.createProject({
+    const project = createProject(scope, {
       title: 'Will archive',
       dueDate: TOMORROW_DAY,
       status: ProjectStatus.ACTIVE,
     });
     archive.archiveProject(project.id);
-    const result = projects.listProjects({ status: ProjectStatus.ACTIVE }).items;
+    const result = listProjects(db, { status: ProjectStatus.ACTIVE }).items;
     expect(result.map((p) => p.id)).not.toContain(project.id);
   });
 
   it('combines filter and sort correctly', async () => {
-    const earlyActive = projects.createProject({
+    const earlyActive = createProject(scope, {
       title: 'Early active',
       dueDate: YESTERDAY_DAY,
       status: ProjectStatus.ACTIVE,
     });
-    const lateActive = projects.createProject({
+    const lateActive = createProject(scope, {
       title: 'Late active',
       dueDate: NEXT_WEEK_DAY,
       status: ProjectStatus.ACTIVE,
     });
-    projects.createProject({ title: 'Not started', dueDate: TOMORROW_DAY });
+    createProject(scope, { title: 'Not started', dueDate: TOMORROW_DAY });
 
-    const result = projects.listProjects(
+    const result = listProjects(
+      db,
       { status: ProjectStatus.ACTIVE },
       { sortBy: 'dueDate', direction: 'asc' },
     ).items;
@@ -474,19 +486,19 @@ describe('ProjectService — listProjects', () => {
   });
 });
 
-describe('ProjectService — getProjectStats', () => {
+describe('projects — getProjectStats', () => {
   it('throws NotFoundError for an unknown project id', async () => {
-    expect(() => projects.getProjectStats(generateId('project'))).toThrow(NotFoundError);
+    expect(() => getProjectStats(db, generateId('project'))).toThrow(NotFoundError);
   });
 
   it('throws NotFoundError for an archived project', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
     archive.archiveProject(project.id);
-    expect(() => projects.getProjectStats(project.id)).toThrow(NotFoundError);
+    expect(() => getProjectStats(db, project.id)).toThrow(NotFoundError);
   });
 
   it('counts tasks grouped by status', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
     createTask(scope, {
       title: 'Task 1',
       dueDate: TOMORROW_DAY,
@@ -506,14 +518,14 @@ describe('ProjectService — getProjectStats', () => {
       status: TaskStatus.COMPLETED,
     });
 
-    const stats = projects.getProjectStats(project.id);
+    const stats = getProjectStats(db, project.id);
     expect(stats.numOfNotStarted).toBe(1);
     expect(stats.numOfInProgress).toBe(1);
     expect(stats.numOfCompleted).toBe(1);
   });
 
   it('counts overdue tasks (non-completed tasks past their due date)', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
     createTask(scope, {
       title: 'Overdue not started',
       dueDate: YESTERDAY_DAY,
@@ -541,18 +553,18 @@ describe('ProjectService — getProjectStats', () => {
       status: TaskStatus.NOT_STARTED,
     });
 
-    const stats = projects.getProjectStats(project.id);
+    const stats = getProjectStats(db, project.id);
     expect(stats.numOfOverdue).toBe(2);
   });
 
   it('does not count a task due today as overdue, as the tasks list does not', () => {
-    const project = projects.createProject({ title: 'Project' });
+    const project = createProject(scope, { title: 'Project' });
     const today = toDateString(new Date());
     createTask(scope, { title: 'Due today', dueDate: today, projectId: project.id });
     createTask(scope, { title: 'Due yesterday', dueDate: YESTERDAY_DAY, projectId: project.id });
 
-    expect(projects.getProjectStats(project.id).numOfOverdue).toBe(1);
-    expect(projects.listProjects().items[0].stats.numOfOverdue).toBe(1);
+    expect(getProjectStats(db, project.id).numOfOverdue).toBe(1);
+    expect(listProjects(db).items[0].stats.numOfOverdue).toBe(1);
     // the same task the tasks list's Overdue filter finds
     const overdue = listTasks(db, {
       projectId: project.id,
@@ -563,8 +575,8 @@ describe('ProjectService — getProjectStats', () => {
   });
 
   it('does not count tasks from other projects', async () => {
-    const projectA = projects.createProject({ title: 'A', dueDate: TOMORROW_DAY });
-    const projectB = projects.createProject({ title: 'B', dueDate: TOMORROW_DAY });
+    const projectA = createProject(scope, { title: 'A', dueDate: TOMORROW_DAY });
+    const projectB = createProject(scope, { title: 'B', dueDate: TOMORROW_DAY });
 
     createTask(scope, {
       title: 'Task for B',
@@ -573,13 +585,13 @@ describe('ProjectService — getProjectStats', () => {
       status: TaskStatus.IN_PROGRESS,
     });
 
-    const stats = projects.getProjectStats(projectA.id);
+    const stats = getProjectStats(db, projectA.id);
     expect(stats.numOfInProgress).toBe(0);
     expect(stats.totalTasks).toBe(0);
   });
 
   it('excludes archived tasks from all counts', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
     const task = createTask(scope, {
       title: 'Will be archived',
       dueDate: TOMORROW_DAY,
@@ -588,13 +600,13 @@ describe('ProjectService — getProjectStats', () => {
     });
     archive.archiveTask(task.id);
 
-    const stats = projects.getProjectStats(project.id);
+    const stats = getProjectStats(db, project.id);
     expect(stats.numOfInProgress).toBe(0);
     expect(stats.totalTasks).toBe(0);
   });
 
   it('totalTasks reflects the count of non-archived tasks in the project', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
     createTask(scope, {
       title: 'Task 1',
       dueDate: TOMORROW_DAY,
@@ -610,12 +622,12 @@ describe('ProjectService — getProjectStats', () => {
     // unrelated task
     createTask(scope, { title: 'Unrelated', dueDate: TOMORROW_DAY });
 
-    const stats = projects.getProjectStats(project.id);
+    const stats = getProjectStats(db, project.id);
     expect(stats.totalTasks).toBe(2);
   });
 
   it('counts cancelled tasks separately and leaves them out of totalTasks and overdue', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
     const create = (title: string, status: TaskStatus) =>
       createTask(scope, { title, dueDate: YESTERDAY_DAY, projectId: project.id, status });
     create('Not started', TaskStatus.NOT_STARTED);
@@ -626,7 +638,7 @@ describe('ProjectService — getProjectStats', () => {
     create('Cancelled 2', TaskStatus.CANCELLED);
     create('Cancelled 3', TaskStatus.CANCELLED);
 
-    const stats = projects.getProjectStats(project.id);
+    const stats = getProjectStats(db, project.id);
     expect(stats).toEqual({
       numOfNotStarted: 1,
       numOfInProgress: 1,
@@ -641,7 +653,7 @@ describe('ProjectService — getProjectStats', () => {
 
 describe('ArchiveService — archiveProject', () => {
   it('sets archivedAt to a recent timestamp', async () => {
-    const project = projects.createProject({ title: 'To archive', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'To archive', dueDate: TOMORROW_DAY });
     const before = new Date();
     const archived = archive.archiveProject(project.id);
     const after = new Date();
@@ -651,27 +663,27 @@ describe('ArchiveService — archiveProject', () => {
   });
 
   it('returns the updated project row', async () => {
-    const project = projects.createProject({ title: 'Archivable', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Archivable', dueDate: TOMORROW_DAY });
     const result = archive.archiveProject(project.id);
     expect(result.id).toBe(project.id);
     expect(result.title).toBe('Archivable');
   });
 
-  it('archived project is no longer returned by ProjectService.getById', async () => {
-    const project = projects.createProject({ title: 'Gone', dueDate: TOMORROW_DAY });
+  it('archived project is no longer returned by getProject', async () => {
+    const project = createProject(scope, { title: 'Gone', dueDate: TOMORROW_DAY });
     archive.archiveProject(project.id);
-    expect(() => projects.getById(project.id)).toThrow(NotFoundError);
+    expect(() => getProject(db, project.id)).toThrow(NotFoundError);
   });
 
-  it('archived project is excluded from ProjectService.listProjects', async () => {
-    const project = projects.createProject({ title: 'Gone', dueDate: TOMORROW_DAY });
+  it('archived project is excluded from listProjects', async () => {
+    const project = createProject(scope, { title: 'Gone', dueDate: TOMORROW_DAY });
     archive.archiveProject(project.id);
-    const result = projects.listProjects().items;
+    const result = listProjects(db).items;
     expect(result.map((p) => p.id)).not.toContain(project.id);
   });
 
   it('archives all tasks belonging to the project', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
     const t1 = createTask(scope, {
       title: 'Task 1',
       dueDate: TOMORROW_DAY,
@@ -688,7 +700,7 @@ describe('ArchiveService — archiveProject', () => {
   });
 
   it('archives subtasks of tasks belonging to the project', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
     const parent = createTask(scope, {
       title: 'Parent',
       dueDate: TOMORROW_DAY,
@@ -700,8 +712,8 @@ describe('ArchiveService — archiveProject', () => {
   });
 
   it('does not archive tasks belonging to a different project', async () => {
-    const projectA = projects.createProject({ title: 'A', dueDate: TOMORROW_DAY });
-    const projectB = projects.createProject({ title: 'B', dueDate: TOMORROW_DAY });
+    const projectA = createProject(scope, { title: 'A', dueDate: TOMORROW_DAY });
+    const projectB = createProject(scope, { title: 'B', dueDate: TOMORROW_DAY });
     const taskInB = createTask(scope, {
       title: 'Task in B',
       dueDate: TOMORROW_DAY,
@@ -712,7 +724,7 @@ describe('ArchiveService — archiveProject', () => {
   });
 
   it('leaves tasks and notes already in the trash with the time they were trashed', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
     const task = createTask(scope, {
       title: 'Pre-archived',
       dueDate: TOMORROW_DAY,
@@ -743,14 +755,14 @@ describe('ArchiveService — archiveProject', () => {
   });
 
   it('archives notes directly owned by the project', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
     const note = await createNote(scope, { projectId: project.id });
     archive.archiveProject(project.id);
     expect(() => getNote(scope.db, note.id)).toThrow(NotFoundError);
   });
 
   it("archives notes linked to the project's tasks", async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
     const task = createTask(scope, {
       title: 'Task',
       dueDate: TOMORROW_DAY,
@@ -762,7 +774,7 @@ describe('ArchiveService — archiveProject', () => {
   });
 
   it("archives notes linked to a subtask of one of the project's tasks", async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
     const parent = createTask(scope, {
       title: 'Parent',
       dueDate: TOMORROW_DAY,
@@ -775,16 +787,16 @@ describe('ArchiveService — archiveProject', () => {
   });
 
   it('does not archive notes belonging to a different project', async () => {
-    const projectA = projects.createProject({ title: 'A', dueDate: TOMORROW_DAY });
-    const projectB = projects.createProject({ title: 'B', dueDate: TOMORROW_DAY });
+    const projectA = createProject(scope, { title: 'A', dueDate: TOMORROW_DAY });
+    const projectB = createProject(scope, { title: 'B', dueDate: TOMORROW_DAY });
     const noteInB = await createNote(scope, { projectId: projectB.id });
     archive.archiveProject(projectA.id);
     expect(getNote(scope.db, noteInB.id)).toMatchObject({ id: noteInB.id });
   });
 
   it('does not archive notes linked to a task in a different project', async () => {
-    const projectA = projects.createProject({ title: 'A', dueDate: TOMORROW_DAY });
-    const projectB = projects.createProject({ title: 'B', dueDate: TOMORROW_DAY });
+    const projectA = createProject(scope, { title: 'A', dueDate: TOMORROW_DAY });
+    const projectB = createProject(scope, { title: 'B', dueDate: TOMORROW_DAY });
     const taskInB = createTask(scope, {
       title: 'Task in B',
       dueDate: TOMORROW_DAY,
@@ -796,7 +808,7 @@ describe('ArchiveService — archiveProject', () => {
   });
 
   it('does not archive unrelated notes (no project, no linked task)', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
     const unrelated = await createNote(scope, { title: 'Unrelated' });
     archive.archiveProject(project.id);
     expect(getNote(scope.db, unrelated.id)).toMatchObject({ id: unrelated.id });
@@ -807,7 +819,7 @@ describe('ArchiveService — archiveProject', () => {
   });
 
   it('throws AlreadyArchivedError when the project is already archived', async () => {
-    const project = projects.createProject({ title: 'Archive me once', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Archive me once', dueDate: TOMORROW_DAY });
     archive.archiveProject(project.id);
     expect(() => archive.archiveProject(project.id)).toThrow(AlreadyArchivedError);
   });
@@ -815,38 +827,38 @@ describe('ArchiveService — archiveProject', () => {
 
 describe('ArchiveService — restoreProject', () => {
   it('clears archivedAt on the project', async () => {
-    const project = projects.createProject({ title: 'Restore me', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Restore me', dueDate: TOMORROW_DAY });
     archive.archiveProject(project.id);
     const restored = archive.restoreProject(project.id);
     expect(restored.archivedAt).toBeNull();
   });
 
   it('returns the updated project row', async () => {
-    const project = projects.createProject({ title: 'Restore me', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Restore me', dueDate: TOMORROW_DAY });
     archive.archiveProject(project.id);
     const result = archive.restoreProject(project.id);
     expect(result.id).toBe(project.id);
     expect(result.title).toBe('Restore me');
   });
 
-  it('restored project is visible via ProjectService.getById', async () => {
-    const project = projects.createProject({ title: 'Restored', dueDate: TOMORROW_DAY });
+  it('restored project is visible via getProject', async () => {
+    const project = createProject(scope, { title: 'Restored', dueDate: TOMORROW_DAY });
     archive.archiveProject(project.id);
     archive.restoreProject(project.id);
-    const found = projects.getById(project.id);
+    const found = getProject(db, project.id);
     expect(found.id).toBe(project.id);
   });
 
-  it('restored project appears in ProjectService.listProjects', async () => {
-    const project = projects.createProject({ title: 'Restored', dueDate: TOMORROW_DAY });
+  it('restored project appears in listProjects', async () => {
+    const project = createProject(scope, { title: 'Restored', dueDate: TOMORROW_DAY });
     archive.archiveProject(project.id);
     archive.restoreProject(project.id);
-    const result = projects.listProjects().items;
+    const result = listProjects(db).items;
     expect(result.map((p) => p.id)).toContain(project.id);
   });
 
   it('restores all tasks that were archived with the project', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
     const t1 = createTask(scope, {
       title: 'Task 1',
       dueDate: TOMORROW_DAY,
@@ -864,7 +876,7 @@ describe('ArchiveService — restoreProject', () => {
   });
 
   it('restored tasks appear in listTasks', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
     const task = createTask(scope, {
       title: 'Task',
       dueDate: TOMORROW_DAY,
@@ -878,7 +890,7 @@ describe('ArchiveService — restoreProject', () => {
   });
 
   it('leaves a task trashed on its own before the project in the trash', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
     const independentlyArchived = createTask(scope, {
       title: 'Archived independently',
       dueDate: TOMORROW_DAY,
@@ -907,7 +919,7 @@ describe('ArchiveService — restoreProject', () => {
   });
 
   it('leaves a note trashed on its own before the project in the trash', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
     const earlier = await createNote(scope, { projectId: project.id });
     const withProject = await createNote(scope, { projectId: project.id });
     archive.archiveNote(earlier.id);
@@ -922,8 +934,8 @@ describe('ArchiveService — restoreProject', () => {
   });
 
   it('restoring a project does not affect tasks from other projects', async () => {
-    const projectA = projects.createProject({ title: 'A', dueDate: TOMORROW_DAY });
-    const projectB = projects.createProject({ title: 'B', dueDate: TOMORROW_DAY });
+    const projectA = createProject(scope, { title: 'A', dueDate: TOMORROW_DAY });
+    const projectB = createProject(scope, { title: 'B', dueDate: TOMORROW_DAY });
     const taskInB = createTask(scope, {
       title: 'Task in B',
       dueDate: TOMORROW_DAY,
@@ -936,7 +948,7 @@ describe('ArchiveService — restoreProject', () => {
   });
 
   it('restores notes directly owned by the project', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
     const note = await createNote(scope, { projectId: project.id });
     archive.archiveProject(project.id);
     archive.restoreProject(project.id);
@@ -944,7 +956,7 @@ describe('ArchiveService — restoreProject', () => {
   });
 
   it("restores notes linked to the project's tasks", async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
     const task = createTask(scope, {
       title: 'Task',
       dueDate: TOMORROW_DAY,
@@ -957,8 +969,8 @@ describe('ArchiveService — restoreProject', () => {
   });
 
   it('does not restore notes belonging to a different project', async () => {
-    const projectA = projects.createProject({ title: 'A', dueDate: TOMORROW_DAY });
-    const projectB = projects.createProject({ title: 'B', dueDate: TOMORROW_DAY });
+    const projectA = createProject(scope, { title: 'A', dueDate: TOMORROW_DAY });
+    const projectB = createProject(scope, { title: 'B', dueDate: TOMORROW_DAY });
     const noteInB = await createNote(scope, { projectId: projectB.id });
     archive.archiveNote(noteInB.id);
     archive.archiveProject(projectA.id);
@@ -972,17 +984,17 @@ describe('ArchiveService — restoreProject', () => {
   });
 
   it('throws NotArchivedError when the project is not archived', async () => {
-    const project = projects.createProject({ title: 'Never archived', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Never archived', dueDate: TOMORROW_DAY });
     expect(() => archive.restoreProject(project.id)).toThrow(NotArchivedError);
   });
 });
 
-describe('ProjectService — cursor pagination', () => {
-  async function collect(sort: Parameters<ProjectService['listProjects']>[1], limit: number) {
+describe('projects — cursor pagination', () => {
+  async function collect(sort: Parameters<typeof listProjects>[2], limit: number) {
     const ids: string[] = [];
     let cursor: string | undefined;
     do {
-      const page = projects.listProjects({}, sort, { limit, cursor });
+      const page = listProjects(db, {}, sort, { limit, cursor });
       expect(page.items.length).toBeLessThanOrEqual(limit);
       ids.push(...page.items.map((p) => p.id));
       cursor = page.nextCursor ?? undefined;
@@ -994,7 +1006,7 @@ describe('ProjectService — cursor pagination', () => {
     const created = [];
     for (let i = 0; i < n; i++) {
       created.push(
-        projects.createProject({
+        createProject(scope, {
           title: `P${i}`,
           dueDate: toDateString(new Date(Date.now() + (i % 3) * 86_400_000)),
           status: ((i % 4) + 1) as ProjectStatus,
@@ -1006,7 +1018,7 @@ describe('ProjectService — cursor pagination', () => {
 
   it('returns a null nextCursor when everything fits', async () => {
     await seed(2);
-    const page = projects.listProjects();
+    const page = listProjects(db);
     expect(page.items).toHaveLength(2);
     expect(page.nextCursor).toBeNull();
   });
@@ -1015,7 +1027,7 @@ describe('ProjectService — cursor pagination', () => {
     await seed(9);
     for (const sortBy of ['dueDate', 'createdAt', 'updatedAt', 'status'] as const) {
       for (const direction of ['asc', 'desc'] as const) {
-        const full = projects.listProjects({}, { sortBy, direction }, { limit: 200 }).items;
+        const full = listProjects(db, {}, { sortBy, direction }, { limit: 200 }).items;
         expect(await collect({ sortBy, direction }, 2)).toEqual(full.map((p) => p.id));
       }
     }
@@ -1023,9 +1035,10 @@ describe('ProjectService — cursor pagination', () => {
 
   it('does not return archived projects on later pages', async () => {
     const created = await seed(4);
-    const first = projects.listProjects({}, { sortBy: 'createdAt' }, { limit: 2 });
+    const first = listProjects(db, {}, { sortBy: 'createdAt' }, { limit: 2 });
     archive.archiveProject(created[0].id);
-    const second = projects.listProjects(
+    const second = listProjects(
+      db,
       {},
       { sortBy: 'createdAt' },
       { limit: 2, cursor: first.nextCursor! },
@@ -1035,26 +1048,26 @@ describe('ProjectService — cursor pagination', () => {
 
   it('rejects invalid limit, garbage cursor and mismatched-sort cursor', async () => {
     await seed(3);
-    expect(() => projects.listProjects({}, undefined, { limit: 0 })).toThrow(RangeError);
-    expect(() => projects.listProjects({}, undefined, { cursor: 'x' })).toThrow(InvalidCursorError);
-    const page = projects.listProjects({}, { sortBy: 'createdAt' }, { limit: 1 });
-    expect(() =>
-      projects.listProjects({}, { sortBy: 'status' }, { cursor: page.nextCursor! }),
-    ).toThrow(InvalidCursorError);
+    expect(() => listProjects(db, {}, undefined, { limit: 0 })).toThrow(RangeError);
+    expect(() => listProjects(db, {}, undefined, { cursor: 'x' })).toThrow(InvalidCursorError);
+    const page = listProjects(db, {}, { sortBy: 'createdAt' }, { limit: 1 });
+    expect(() => listProjects(db, {}, { sortBy: 'status' }, { cursor: page.nextCursor! })).toThrow(
+      InvalidCursorError,
+    );
   });
 });
 
-describe('ProjectService — undated projects', () => {
+describe('projects — undated projects', () => {
   // created without one, as the create dialog allows
   async function undated(title: string) {
-    return projects.createProject({ title });
+    return createProject(scope, { title });
   }
 
   async function collect(direction: 'asc' | 'desc', limit: number) {
     const ids: string[] = [];
     let cursor: string | undefined;
     do {
-      const page = projects.listProjects({}, { sortBy: 'dueDate', direction }, { limit, cursor });
+      const page = listProjects(db, {}, { sortBy: 'dueDate', direction }, { limit, cursor });
       ids.push(...page.items.map((p) => p.id));
       cursor = page.nextCursor ?? undefined;
     } while (cursor);
@@ -1063,7 +1076,7 @@ describe('ProjectService — undated projects', () => {
 
   it('reads back a null dueDate', async () => {
     const project = await undated('No date');
-    expect(projects.getById(project.id).dueDate).toBeNull();
+    expect(getProject(db, project.id).dueDate).toBeNull();
   });
 
   it.each(['asc', 'desc'] as const)(
@@ -1072,7 +1085,7 @@ describe('ProjectService — undated projects', () => {
       const all = [];
       for (let i = 0; i < 3; i++) {
         all.push(
-          projects.createProject({ title: `D${i}`, dueDate: i ? TOMORROW_DAY : NEXT_WEEK_DAY }),
+          createProject(scope, { title: `D${i}`, dueDate: i ? TOMORROW_DAY : NEXT_WEEK_DAY }),
         );
         all.push(await undated(`U${i}`));
       }
@@ -1092,13 +1105,13 @@ describe('ProjectService — undated projects', () => {
   );
 
   it('excludes undated projects from dueBefore, dueAfter and dueOn', async () => {
-    const before = projects.createProject({ title: 'Yesterday', dueDate: YESTERDAY_DAY });
-    const after = projects.createProject({ title: 'Next week', dueDate: NEXT_WEEK_DAY });
-    const on = projects.createProject({ title: 'Tomorrow', dueDate: TOMORROW_DAY });
+    const before = createProject(scope, { title: 'Yesterday', dueDate: YESTERDAY_DAY });
+    const after = createProject(scope, { title: 'Next week', dueDate: NEXT_WEEK_DAY });
+    const on = createProject(scope, { title: 'Tomorrow', dueDate: TOMORROW_DAY });
     await undated('No date');
 
-    const ids = async (filter: Parameters<ProjectService['listProjects']>[0]) =>
-      projects.listProjects(filter, undefined, { limit: 200 }).items.map((p) => p.id);
+    const ids = async (filter: Parameters<typeof listProjects>[1]) =>
+      listProjects(db, filter, undefined, { limit: 200 }).items.map((p) => p.id);
 
     expect(await ids({ dueBefore: toDateString(new Date()) })).toEqual([before.id]);
     expect(await ids({ dueAfter: TOMORROW_DAY })).toEqual([after.id]);
@@ -1106,7 +1119,7 @@ describe('ProjectService — undated projects', () => {
   });
 
   it('getProjectStats does not count an undated incomplete task as overdue', async () => {
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
     createTask(scope, { title: 'Overdue', dueDate: YESTERDAY_DAY, projectId: project.id });
     const task = createTask(scope, {
       title: 'Undated',
@@ -1115,25 +1128,34 @@ describe('ProjectService — undated projects', () => {
     });
     db.update(tasksSchema).set({ dueDate: null }).where(eq(tasksSchema.id, task.id)).run();
 
-    const stats = projects.getProjectStats(project.id);
+    const stats = getProjectStats(db, project.id);
     expect(stats.numOfOverdue).toBe(1);
     expect(stats.totalTasks).toBe(2);
   });
 });
 
-describe('ProjectService — onChange', () => {
+describe('projects — changes', () => {
   it('sends every write with the row as written', async () => {
-    const changes: ProjectChange[] = [];
-    projects.onChange((change) => changes.push(change));
+    const changes: Change[] = [];
+    scope.changes.add((change) => changes.push(change));
 
-    const project = projects.createProject({ title: 'Project', dueDate: TOMORROW_DAY });
-    projects.updateProject(project.id, { title: 'Renamed' });
-    projects.updateStatus(project.id, ProjectStatus.ACTIVE);
+    const project = createProject(scope, { title: 'Project', dueDate: TOMORROW_DAY });
+    updateProject(scope, project.id, { title: 'Renamed' });
+    updateProjectStatus(scope, project.id, ProjectStatus.ACTIVE);
 
     expect(changes).toEqual([
-      { type: 'created', project: expect.objectContaining({ id: project.id, title: 'Project' }) },
-      { type: 'updated', project: expect.objectContaining({ id: project.id, title: 'Renamed' }) },
       {
+        area: 'project',
+        type: 'created',
+        project: expect.objectContaining({ id: project.id, title: 'Project' }),
+      },
+      {
+        area: 'project',
+        type: 'updated',
+        project: expect.objectContaining({ id: project.id, title: 'Renamed' }),
+      },
+      {
+        area: 'project',
         type: 'updated',
         project: expect.objectContaining({ id: project.id, status: ProjectStatus.ACTIVE }),
       },
@@ -1142,9 +1164,9 @@ describe('ProjectService — onChange', () => {
 
   it('sends nothing for a write that changed no row', async () => {
     const listener = vi.fn();
-    projects.onChange(listener);
+    scope.changes.add(listener);
 
-    expect(() => projects.updateProject(generateId('project'), { title: 'Missing' })).toThrow(
+    expect(() => updateProject(scope, generateId('project'), { title: 'Missing' })).toThrow(
       NotFoundError,
     );
 
@@ -1152,14 +1174,14 @@ describe('ProjectService — onChange', () => {
   });
 });
 
-describe('ProjectService — clearing fields', () => {
+describe('projects — clearing fields', () => {
   it('creates a project without a due date, left out or null', () => {
-    expect(projects.createProject({ title: 'Left out' }).dueDate).toBeNull();
-    expect(projects.createProject({ title: 'Null', dueDate: null }).dueDate).toBeNull();
+    expect(createProject(scope, { title: 'Left out' }).dueDate).toBeNull();
+    expect(createProject(scope, { title: 'Null', dueDate: null }).dueDate).toBeNull();
   });
 
   it('clears the nullable fields with null, keeping the ones left out', () => {
-    const project = projects.createProject({
+    const project = createProject(scope, {
       title: 'Full',
       description: 'About',
       startDate: YESTERDAY_DAY,
@@ -1167,7 +1189,7 @@ describe('ProjectService — clearing fields', () => {
       color: '#336699',
     });
 
-    const cleared = projects.updateProject(project.id, {
+    const cleared = updateProject(scope, project.id, {
       description: null,
       startDate: null,
       dueDate: null,
@@ -1181,29 +1203,27 @@ describe('ProjectService — clearing fields', () => {
       dueDate: null,
       color: null,
     });
-    expect(projects.getById(project.id).dueDate).toBeNull();
+    expect(getProject(db, project.id).dueDate).toBeNull();
   });
 
   it('lists a cleared project last by due date, and out of due filters', () => {
-    const cleared = projects.createProject({ title: 'Cleared', dueDate: YESTERDAY_DAY });
-    const dated = projects.createProject({ title: 'Dated', dueDate: TOMORROW_DAY });
-    projects.updateProject(cleared.id, { dueDate: null });
+    const cleared = createProject(scope, { title: 'Cleared', dueDate: YESTERDAY_DAY });
+    const dated = createProject(scope, { title: 'Dated', dueDate: TOMORROW_DAY });
+    updateProject(scope, cleared.id, { dueDate: null });
 
     for (const direction of ['asc', 'desc'] as const) {
-      const ids = projects
-        .listProjects({}, { sortBy: 'dueDate', direction })
-        .items.map((p) => p.id);
+      const ids = listProjects(db, {}, { sortBy: 'dueDate', direction }).items.map((p) => p.id);
       expect(ids).toEqual([dated.id, cleared.id]);
     }
-    expect(projects.listProjects({ dueBefore: NEXT_WEEK_DAY }).items.map((p) => p.id)).toEqual([
+    expect(listProjects(db, { dueBefore: NEXT_WEEK_DAY }).items.map((p) => p.id)).toEqual([
       dated.id,
     ]);
   });
 });
 
-describe('ProjectService — createProject with tasks', () => {
+describe('projects — createProject with tasks', () => {
   it('creates the project and its first tasks in order, filed under it', () => {
-    const project = projects.createProject({
+    const project = createProject(scope, {
       title: 'Launch',
       tasks: [{ title: 'Plan' }, { title: 'Build' }, { title: 'Ship' }],
     });
@@ -1218,14 +1238,14 @@ describe('ProjectService — createProject with tasks', () => {
         external: null,
       });
     }
-    expect(projects.getProjectStats(project.id).totalTasks).toBe(3);
+    expect(getProjectStats(db, project.id).totalTasks).toBe(3);
   });
 
   it('sends the project, then each task in order, as the transaction writes them', () => {
     const sent: { type: string; title: string; inTransaction: boolean }[] = [];
     const sqlite = (db as unknown as { $client: { inTransaction: boolean } }).$client;
-    projects.onChange((change) => {
-      if (change.type !== 'created') return;
+    scope.changes.add((change) => {
+      if (change.area !== 'project' || change.type !== 'created') return;
       sent.push({
         type: 'project',
         title: change.project.title,
@@ -1237,7 +1257,7 @@ describe('ProjectService — createProject with tasks', () => {
       sent.push({ type: 'task', title: change.task.title, inTransaction: sqlite.inTransaction });
     });
 
-    projects.createProject({ title: 'Launch', tasks: [{ title: 'Plan' }, { title: 'Build' }] });
+    createProject(scope, { title: 'Launch', tasks: [{ title: 'Plan' }, { title: 'Build' }] });
 
     expect(sent).toEqual([
       { type: 'project', title: 'Launch', inTransaction: true },
@@ -1247,7 +1267,7 @@ describe('ProjectService — createProject with tasks', () => {
   });
 
   it("keeps each first task's description, priority and due date", () => {
-    const project = projects.createProject({
+    const project = createProject(scope, {
       title: 'Launch',
       tasks: [
         {
@@ -1279,25 +1299,29 @@ describe('ProjectService — createProject with tasks', () => {
     `);
 
     expect(() =>
-      projects.createProject({ title: 'Launch', tasks: [{ title: 'Plan' }, { title: 'Build' }] }),
+      createProject(scope, { title: 'Launch', tasks: [{ title: 'Plan' }, { title: 'Build' }] }),
     ).toThrow('disk full');
 
-    expect(projects.listProjects().items).toEqual([]);
+    expect(listProjects(db).items).toEqual([]);
     expect(listTasks(db).items).toEqual([]);
-    expect(listener).not.toHaveBeenCalled();
+    // the project's change was sent as its row was written, before the task that failed: one from a
+    // write rolled back only costs a refetch
+    expect(listener.mock.calls.map(([change]) => [change.area, change.type])).toEqual([
+      ['project', 'created'],
+    ]);
   });
 
   it('creates no task for an empty list', () => {
-    const project = projects.createProject({ title: 'Empty', tasks: [] });
+    const project = createProject(scope, { title: 'Empty', tasks: [] });
     expect(listTasks(db, { projectId: project.id }).items).toEqual([]);
   });
 });
 
-describe('ProjectService — listProjects stats', () => {
+describe('projects — listProjects stats', () => {
   it('returns each project with the counts of its active tasks', () => {
-    const busy = projects.createProject({ title: 'Busy' });
-    const empty = projects.createProject({ title: 'Empty' });
-    const other = projects.createProject({ title: 'Other' });
+    const busy = createProject(scope, { title: 'Busy' });
+    const empty = createProject(scope, { title: 'Empty' });
+    const other = createProject(scope, { title: 'Other' });
     const add = (
       projectId: typeof busy.id,
       status: TaskStatus,
@@ -1310,7 +1334,7 @@ describe('ProjectService — listProjects stats', () => {
     archive.archiveTask(add(busy.id, TaskStatus.COMPLETED).id);
     add(other.id, TaskStatus.COMPLETED);
 
-    const byId = new Map(projects.listProjects().items.map((p) => [p.id, p.stats]));
+    const byId = new Map(listProjects(db).items.map((p) => [p.id, p.stats]));
 
     expect(byId.get(busy.id)).toEqual({
       numOfNotStarted: 1,
@@ -1330,7 +1354,7 @@ describe('ProjectService — listProjects stats', () => {
     });
     expect(byId.get(other.id)).toMatchObject({ numOfCompleted: 1, totalTasks: 1 });
     // the same counts as the project's own stats
-    expect(byId.get(busy.id)).toEqual(projects.getProjectStats(busy.id));
+    expect(byId.get(busy.id)).toEqual(getProjectStats(db, busy.id));
   });
 
   it('reads a page in the same number of queries whatever its length', () => {
@@ -1344,13 +1368,12 @@ describe('ProjectService — listProjects stats', () => {
     });
     runMigrations(sqlite, counted, MIGRATIONS_PATH);
     const countedScope = testScope(counted);
-    const countedProjects = new ProjectService(countedScope);
     for (let i = 0; i < 10; i++) {
-      countedProjects.createProject({ title: `P${i}`, tasks: [{ title: 'A' }, { title: 'B' }] });
+      createProject(countedScope, { title: `P${i}`, tasks: [{ title: 'A' }, { title: 'B' }] });
     }
     const queriesFor = (limit: number) => {
       const before = queries;
-      const page = countedProjects.listProjects({}, undefined, { limit });
+      const page = listProjects(counted, {}, undefined, { limit });
       expect(page.items).toHaveLength(limit);
       expect(page.items.every((p) => p.stats.totalTasks === 2)).toBe(true);
       return queries - before;
@@ -1358,5 +1381,67 @@ describe('ProjectService — listProjects stats', () => {
 
     expect(queriesFor(10)).toBe(queriesFor(2));
     sqlite.close();
+  });
+});
+
+describe('projects — search and mentions', () => {
+  const found = (query: string) =>
+    search(db, { query, entityType: [] }).map((result) => result.entity.id);
+  const mentionedBy = (id: NoteId) => listMentions(db, id).map((mention) => mention.source.id);
+  const toNote = (id: NoteId) => `See [it](devbrain://note/${id})`;
+
+  it('follow a project as it is created, changed and deleted', async () => {
+    const first = await createNote(scope, { title: 'First' });
+    const second = await createNote(scope, { title: 'Second' });
+    const project = createProject(scope, { title: 'Apricot', description: toNote(first.id) });
+    expect(found('Apricot')).toEqual([project.id]);
+    expect(mentionedBy(first.id)).toEqual([project.id]);
+
+    updateProject(scope, project.id, { title: 'Bilberry', description: toNote(second.id) });
+    expect(found('Apricot')).toEqual([]);
+    expect(found('Bilberry')).toEqual([project.id]);
+    expect(mentionedBy(first.id)).toEqual([]);
+    expect(mentionedBy(second.id)).toEqual([project.id]);
+
+    archive.archiveProject(project.id);
+    deleteProject(scope, project.id);
+    expect(found('Bilberry')).toEqual([]);
+    expect(mentionedBy(second.id)).toEqual([]);
+  });
+
+  it('are written with the rows in the transaction of a caller, and undone with it', () => {
+    const options = { title: 'Apricot', tasks: [{ title: 'Apricot stone' }] };
+    expect(() =>
+      db.transaction((tx) => {
+        createProject({ ...scope, db: tx }, options);
+        expect(found('Apricot')).toHaveLength(2);
+        throw new Error('the caller failed');
+      }),
+    ).toThrow('the caller failed');
+    expect(found('Apricot')).toEqual([]);
+    expect(listProjects(db).items).toEqual([]);
+
+    db.transaction((tx) => createProject({ ...scope, db: tx }, options));
+    expect(found('Apricot')).toHaveLength(2);
+  });
+
+  it('leave the project as it was when they cannot be written, and send nothing', () => {
+    const project = createProject(scope, { title: 'Apricot' });
+    const trashed = createProject(scope, { title: 'Trashed' });
+    archive.archiveProject(trashed.id);
+    db.run(sql`drop table search_index`);
+    const listener = vi.fn();
+    scope.changes.add(listener);
+
+    expect(() => createProject(scope, { title: 'Cherry' })).toThrow();
+    expect(() => updateProject(scope, project.id, { title: 'Bilberry' })).toThrow();
+    expect(() => updateProjectStatus(scope, project.id, ProjectStatus.ACTIVE)).toThrow();
+    expect(() => deleteProject(scope, trashed.id)).toThrow();
+
+    expect(listProjects(db).items).toMatchObject([
+      { id: project.id, title: 'Apricot', status: ProjectStatus.NOT_STARTED },
+    ]);
+    expect(getProject(db, trashed.id, { includeArchived: true }).title).toBe('Trashed');
+    expect(listener).not.toHaveBeenCalled();
   });
 });

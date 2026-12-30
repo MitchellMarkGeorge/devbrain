@@ -49,7 +49,7 @@ import {
 } from '@common/types';
 import { ExternalEvent, ExternalProject, ExternalTask } from '../../integrations/types';
 import { createTask, getTask, updateTask, updateTaskLinks } from '../../tasks';
-import { ProjectService } from '../../projects/service';
+import { getProject, updateProject } from '../../projects';
 import {
   IntegrationAccountMismatchError,
   IntegrationAuthError,
@@ -82,7 +82,6 @@ let service: IntegrationService;
 let engine: SyncEngine;
 let detach: DetachService;
 let scope: ReturnType<typeof testScope>;
-let projects: ProjectService;
 let itemCount = 0;
 
 function issue(overrides: Partial<ExternalTask> = {}): ExternalTask {
@@ -288,7 +287,6 @@ beforeEach(async () => {
   engine = new SyncEngine(db, { integrations: service, syncState, writer, logger });
   detach = new DetachService(db, new TaskReconciler({ db, integrations: service, writer, logger }));
   scope = testScope(db, path.join(workspacePath, 'notes'));
-  projects = new ProjectService(scope);
 });
 
 afterEach(async () => {
@@ -452,10 +450,10 @@ describe('IntegrationService — disconnect, removing synced items', () => {
     expect(result.kept).toEqual({ tasks: 0, projects: 1, events: 0 });
     expect(projectRow(emptyId)).toBeUndefined();
     expect(indexed()).not.toContain(emptyId);
-    const kept = projects.getById(projectId);
+    const kept = getProject(db, projectId);
     expect(kept.external).toMatchObject({ state: LinkState.DETACHED, url: mirrored.url });
     expect(getTask(db, local.id).projectId).toBe(projectId);
-    const renamed = projects.updateProject(projectId, { title: 'Renamed' });
+    const renamed = updateProject(scope, projectId, { title: 'Renamed' });
     expect(renamed?.title).toBe('Renamed');
   });
 
@@ -634,7 +632,7 @@ describe('IntegrationService — disconnect, keeping local copies', () => {
       });
       expect(linkOf(item)!.sourceId).toBeNull();
     }
-    expect(projects.getById(projectIdOf(mirrored)).external?.state).toBe(LinkState.DETACHED);
+    expect(getProject(db, projectIdOf(mirrored)).external?.state).toBe(LinkState.DETACHED);
   });
 
   it('keeps every event, detached', async () => {

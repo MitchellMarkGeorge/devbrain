@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { generateId, NoteId, ProjectId, EventId, TaskId } from '@common/ids';
 import { ArchiveService } from '../../archive/service';
-import { ProjectService } from '../../projects/service';
+import { createProject, updateProjectStatus } from '../../projects';
 import { createEvent } from '../../events';
 import { createTask } from '../../tasks';
 import { ProjectStatus, TaskStatus } from '@common/types';
@@ -55,13 +55,11 @@ beforeEach(async () => {
   scope = testScope(db, path.join(workspacePath, 'notes'));
   archive = new ArchiveService(db);
 
-  const projectService = new ProjectService(scope);
-
-  FAKE_PROJECT_ID = projectService.createProject({
+  FAKE_PROJECT_ID = createProject(scope, {
     title: 'Fake Project',
     dueDate: TOMORROW_DAY,
   }).id;
-  FAKE_OTHER_PROJECT_ID = projectService.createProject({
+  FAKE_OTHER_PROJECT_ID = createProject(scope, {
     title: 'Fake Other Project',
     dueDate: TOMORROW_DAY,
   }).id;
@@ -203,8 +201,7 @@ describe('notes — getById', () => {
   });
 
   it('returns the note with its list details: its project, whatever its status', async () => {
-    const projects = new ProjectService(testScope(db));
-    projects.updateStatus(FAKE_PROJECT_ID, ProjectStatus.COMPLETED);
+    updateProjectStatus(scope, FAKE_PROJECT_ID, ProjectStatus.COMPLETED);
     const note = await createNote(scope, { title: 'Plan', projectId: FAKE_PROJECT_ID });
 
     expect(getNote(scope.db, note.id)).toMatchObject({

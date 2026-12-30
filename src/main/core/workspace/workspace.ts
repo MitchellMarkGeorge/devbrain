@@ -3,11 +3,9 @@ import Database from 'better-sqlite3';
 import { ArchiveChange, ArchiveService } from '../archive/service';
 import type { FetchHistory } from '../events';
 import { EventFetcher } from '../events/fetcher';
-import { ProjectService } from '../projects/service';
 import { indexMentions, isMentionsBuilt, rebuildMentions, removeMentionItems } from '../mentions';
 import {
   indexNoteFiles,
-  indexProject,
   indexProjects,
   indexTasks,
   isSearchBuilt,
@@ -61,9 +59,8 @@ function isNotADatabase(error: unknown): boolean {
 export class Workspace {
   private readonly closing = new AbortController();
   private closePromise: Promise<void> | null = null;
-  readonly projects: ProjectService;
   // What the areas written as functions work with (calendars, events, favorites, mentions, notes,
-  // recents, search, tasks and time blocks so far): `listCalendars(scope.db)`,
+  // projects, recents, search, tasks and time blocks so far): `listCalendars(scope.db)`,
   // `setCalendarVisible(scope, …)`. Their changes come on `scope.changes`.
   readonly scope: WorkspaceScope;
   readonly archive: ArchiveService;
@@ -103,32 +100,17 @@ export class Workspace {
       jobs: new Jobs(scopeLogger),
       logger: scopeLogger,
     };
-    this.projects = new ProjectService(this.scope);
     // emptying the trash removes the deleted notes' files, which takes the scope
     this.archive = new ArchiveService(db, this.scope);
     // imports create through each area, so search and the change events follow them
     this.transfer = new TransferService({
       ws: this.scope,
-      projects: this.projects,
-    });
-    // the user's own writes; SyncWriter indexes what sync writes. An archived row stays out of
-    // search when it is written; restoring it brings it back. A delete drops every row it removed,
-    // in its transaction.
-    this.projects.onChange((change) => {
-      if (change.type === 'deleted') removeFromIndex(this.scope.db, [change.projectId]);
-      else if (change.project.archivedAt === null) indexProject(this.scope.db, change.project);
     });
     // archived rows leave search and restored ones come back, in the archive's transaction
     this.archive.onChange((change) => this.onArchiveChange(change));
 
-    // Mentions follow the same saves: a source is indexed again whenever its text may have
-    // changed (re-indexing unchanged text announces nothing), and a deleted item's rows go with
-    // it. A trashed item keeps its rows, which lists leave out until it is restored. A synced
-    // item mentions nothing (indexMentions), and sync's own writes aren't indexed.
-    this.projects.onChange((change) => {
-      if (change.type === 'deleted') removeMentionItems(this.scope, [change.projectId]);
-      else indexMentions(this.scope, change.project.id, change.project.description);
-    });
+    // A trashed item keeps its mentions, which lists leave out until it is restored; emptying the
+    // trash removes them
     this.archive.onChange((change) => {
       if (change.type !== 'emptied') return;
       removeMentionItems(this.scope, [...change.taskIds, ...change.projectIds, ...change.noteIds]);

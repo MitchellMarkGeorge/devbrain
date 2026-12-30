@@ -31,6 +31,7 @@ import {
   type MentionChange,
 } from '../../mentions';
 import { createTask, deleteTask, updateTask } from '../../tasks';
+import { createProject } from '../../projects';
 import { createNote, deleteNote, updateNote, updateNoteContent } from '../../notes';
 
 let tmpDir: string;
@@ -88,7 +89,7 @@ describe('mentions', () => {
       title: 'PKCE',
       description: `Follow ${link('note', target.id)}`,
     });
-    const project = workspace.projects.createProject({
+    const project = createProject(workspace.scope, {
       title: 'Auth',
       description: `See ${link('note', target.id)}`,
     });
@@ -262,7 +263,7 @@ describe('mentions', () => {
 
   it('keeps the links of a note moved to a project while the first build reads its file', async () => {
     const target = createTask(workspace.scope, { title: 'Target' });
-    const project = workspace.projects.createProject({ title: 'Apollo' });
+    const project = createProject(workspace.scope, { title: 'Apollo' });
     const note = await createNote(workspace.scope, { content: link('task', target.id) });
     clearIndex();
 

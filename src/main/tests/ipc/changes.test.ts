@@ -14,7 +14,6 @@ import {
   entitiesOfArchiveChange,
   entitiesOfChange,
   entitiesOfIntegrationChange,
-  entitiesOfProjectChange,
   entitiesOfTaskLinkChange,
 } from '@main/ipc/changes';
 import { appRouter } from '@main/ipc/router';
@@ -26,6 +25,7 @@ import { createWorkspace, tempDevBrain, testContext } from './helpers';
 import { toDateString } from '@common/dates';
 import { createEvent, deleteOccurrence } from '@main/core/events';
 import { createTask, updateTask } from '@main/core/tasks';
+import { createProject } from '@main/core/projects';
 import { createNote } from '@main/core/notes';
 
 // What reaches the renderer when core changes rows: the change tracker over a real DevBrain folder,
@@ -198,7 +198,7 @@ describe('a mutation', () => {
       createEvent(ws.scope, { title: 'Standup', startAt: DUE, endAt: DUE });
     });
     // a sync page, say, committing while the call awaits its file write
-    workspace().projects.createProject({ title: 'Elsewhere', dueDate: DUE_DAY });
+    createProject(workspace().scope, { title: 'Elsewhere', dueDate: DUE_DAY });
     resume();
     const result = await pending;
 
@@ -417,9 +417,10 @@ describe('the entities of each change', () => {
         taskIds: ['tsk_1' as never],
       }),
     ).toEqual(['note', 'task']);
-    expect(entitiesOfProjectChange({ type: 'created' } as never)).toEqual(['project']);
+    expect(entitiesOfChange({ area: 'project', type: 'created' } as never)).toEqual(['project']);
     expect(
-      entitiesOfProjectChange({
+      entitiesOfChange({
+        area: 'project',
         type: 'deleted',
         projectId: 'prj_1' as never,
         unfiledTaskIds: ['tsk_1' as never],
