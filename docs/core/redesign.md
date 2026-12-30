@@ -107,11 +107,13 @@ export interface WorkspaceScope {
   jobs: Jobs;
   changes: ChangeListeners<Change>;
   logger: Logger;
-  // what the runtime supplies: the network, the keychain, the browser
-  ports: {
-    fetch: FetchFn;
+  // the current time; a test fixes it
+  now: () => Date;
+  // what the integrations area connects through; nothing else reads it
+  integrations: {
+    providers: ProviderRegistry;
+    oauth: OAuthClient;
     cipher: SecretCipher;
-    openExternal: (url: string) => Promise<void>;
   };
 }
 
@@ -305,6 +307,7 @@ Keys take the place of state that areas hold for themselves today:
 | `NoteService.contentSaves`, a queue per note   | `ws.jobs.inOrder('note:<id>', …)`                   |
 | `CredentialStore`'s refresh in flight          | `ws.jobs.shared('refresh:<integrationId>', …)`      |
 | the pending OAuth connect, and `cancelConnect` | `ws.jobs.shared('connect', …)`, `cancel('connect')` |
+| a sync run per source                          | `ws.jobs.inOrder('sync:<sourceId>', …)`             |
 | search's and mentions' `whenIdle`              | their rebuilds are jobs                             |
 | `EventFetcher`'s fetch of older history        | a job, shared per calendar                          |
 
@@ -519,7 +522,7 @@ Considered in the same discussion, and left out as more abstract than what they 
   what `SyncWriter` already does.
 - **Invalidation by item id.** It follows from the change set; by kind of row is enough.
 - **Core in a `utilityProcess`.** Nothing in [performance.md](../performance.md) says the main
-  process is short of time at a realistic size. The ports on the scope keep it possible.
+  process is short of time at a realistic size. What the runtime hands core (`ws.integrations`, the desktop) keeps it possible.
 - **An outbox for writing back to a provider.** Only if DevBrain ever writes to one.
 
 ## Open questions
@@ -527,11 +530,9 @@ Considered in the same discussion, and left out as more abstract than what they 
 - The two the spine and the reconciler wait on, in their sections.
 - **Emitting inside a transaction** relies on every listener only telling. An ESLint rule or a
   type that keeps `ws.changes.add` to `ipc` and the scheduler would hold it.
-- **`ports` on the scope** makes the network reachable from any command. Slices say who uses it;
-  whether that is enough, or provider calls should take it another way, is worth a look with the
-  integrations split.
-- **`IntegrationService`'s gate** (`withSource`, `getSourceProvider`) is used by sync, reattach and
-  the history fetch. Its shape as a function decides theirs, so it goes first in that area.
+- **The clock.** `ws.now()` comes with step 4. The areas converted before it get the time in
+  their own ways (an option of the function in search and transfer, `new Date()` in tasks); one
+  sweep moves them onto it.
 - **The archive still writes three areas' tables.** Its commands (`core/archive/commands.ts`) set
   `archivedAt` on tasks, projects and notes and delete their rows, as `ArchiveService` did. Moving
   the writes means each area offering its own steps (stamp these ids, restore those stamped at this
@@ -548,7 +549,7 @@ Each step leaves the app working and changes no behaviour, but the last two.
 1. **The scope and one small area. Done:** `WorkspaceScope` (`core/scope.ts`) with `info`, `db`,
    `changes` and `logger`, built by `Workspace` as `scope`; `ctx.ws`; and `calendars` as functions,
    with the classes still there for the rest. The scope gains a field when the first area needs it
-   (`jobs` came with step 3, `ports` comes at step 4). `AppScope` is there too, with `rootPath`,
+   (`jobs` came with step 3; `now` and `integrations` come at step 4). `AppScope` is there too, with `rootPath`,
    `settingsFile`, `changes` and `logger`: built by `DevBrain` as `app`, `ctx.app` in a route and
    `ws.app` on each workspace's scope. Its map of open workspaces comes at step 5.
 2. **The other areas. Done**, one a pull request: time blocks, recents, projects, tasks, notes, events,
@@ -571,11 +572,12 @@ Each step leaves the app working and changes no behaviour, but the last two.
    (`inNoteOrder`, `core/notes/order.ts`); `close()` calls `jobs.shutdown()` last before SQLite.
    **Left:** the history fetch, token refreshes and sync runs, at step 4. Each takes
    its wait out of `close()`, and `shutdown` then moves up to right after `sync.stop()`.
-4. **Integrations and sync** ([the proposal](integrations-sync.md), not yet agreed): the gate, the
-   split of `IntegrationService`, credentials, the writer
-   and the engine as functions, the scheduler onto the scope. `EventFetcher` becomes a function with
-   them, which `listEventsForCalendar` calls directly, in place of the `fetchHistory` argument its
-   callers pass.
+4. **Integrations and sync**, as [integrations-sync.md](integrations-sync.md) sets out, in three
+   pull requests: the gate, the split of `IntegrationService` and credentials; then the writer and
+   the run as functions; then detach, the history fetch and the scheduler onto the scope.
+   `EventFetcher` becomes a function in sync, and a use case there, `readCalendarRange`, fetches
+   what is missing and then calls `listEventsForCalendar`, in place of the `fetchHistory` argument
+   its callers pass.
 5. **The workspace named by the call**, and `DevBrain`, `WorkspaceService` and `Workspace` as
    `openApp` and `openWorkspace`.
 6. **The notes reconciler**, once what the file holds is decided.

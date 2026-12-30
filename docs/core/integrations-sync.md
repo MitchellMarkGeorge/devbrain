@@ -1,239 +1,594 @@
 # Core: integrations and sync as functions
 
-A proposal for step 4 of [the redesign](redesign.md): what integrations and sync become once they
-are functions over the scope, as every area of a workspace's content now is. **Nothing here is
-built.** It settles the two questions that note left open (where the network and the keychain are
-reached from, and the shape of the provider gate), names the decisions to make first, and splits
-the work into pull requests.
+The plan for step 4 of [the redesign](redesign.md), with sample code. **Nothing here is built, and the code is a sketch: it has not been compiled.** It uses the names in the codebase today, so each sample can be read against the class it replaces. The four decisions it needed are made, and are written in below.
+
+## The plan in brief
+
+- **Step 4 covers** about 7,300 lines in `core/integrations` and `core/sync`, and 13,000 lines of tests.
+- **Every class but one becomes functions** over the workspace's scope. `SyncScheduler` stays a class, as agreed.
+- **Almost all the state these classes hold is "is this work running now".** The job runner already tracks that, so it takes the state over.
+- **Three pull requests, one after another.** Each needs the one before on `main`.
+- **The four decisions are made.** They are summarised at the end.
 
 ## What is there today
 
-About 7,300 lines in `core/integrations` and `core/sync`, and 13,000 of tests. `Workspace` builds it
-all by hand:
-
-- `createIntegrationServices` makes the provider registry, the OAuth client, a `CredentialStore`
-  and an `IntegrationService`, from four options the runtime passes: `cipher`, `fetch`,
-  `openExternal` and (in tests) `providers`.
-- `SyncStateManager`, `SyncWriter`, `TaskReconciler`, `SyncEngine`, `EventFetcher`, `DetachService`
-  and `SyncScheduler` are each built from the ones before.
-- Three listeners in `Workspace` do work for them: a disconnect removes its rows from search and
-  mentions, a detach or reattach indexes its tasks' mentions again, and a credential refresh the
-  provider rejected moves its integration to `needs_reauth`.
-- `close()` waits for `sync.stop()` and `credentials.whenIdle()` before `jobs.shutdown()`, and a
-  `closing` signal of the workspace's own is passed into the services.
-
-What these classes hold beyond the database:
-
-| Class                | State                                                                 | What it is                    |
-| -------------------- | --------------------------------------------------------------------- | ----------------------------- |
-| `CredentialStore`    | `locks`: a queue per integration, so one refresh runs at a time       | work in flight                |
-| `IntegrationService` | `oauthFlow`: the one sign-in under way, which a second refuses        | work in flight                |
-| `IntegrationService` | `reconnecting`: integrations whose switches are refused meanwhile     | work in flight                |
-| `SyncEngine`         | `running`: sources with a run, which a second run skips               | work in flight                |
-| `SyncScheduler`      | timers, a run's one follow-up, when runs last ended, backoff restarts | state of its own, as agreed   |
-| a syncer             | its cursor and counts for one run                                     | one run's state, made per run |
-
-Everything but the scheduler's is "is this work running now", which the job runner already knows.
-
-## Decision 1: where the network and the keychain are reached from
-
-The redesign drew `ports` on the workspace's scope and flagged it: any command could then reach the
-network. Three places it could go:
-
-1. **On `WorkspaceScope`, as `ws.ports` (recommended).** A function that talks to a provider takes
-   a slice with `ports` in it; one that does not, cannot. The signature keeps saying who reaches
-   the network, which is the property the slices were for.
-2. **On `AppScope`.** It is where they come from (the runtime passes them once, for every
-   workspace). But most commands already take `app`, to read a setting, so every one of them could
-   then reach the network and the slices would say nothing.
-3. **Passed as an argument** to each function that needs them. Honest, but every sync function
-   takes the scope and a second bag, through four layers.
-
-What `ports` holds, assembled once when the workspace opens, as `createIntegrationServices` does
-now:
+`Workspace` builds eight objects by hand, each from the ones before, and wires three listeners to do work for them:
 
 ```ts
+// core/workspace/workspace.ts, today
+const { credentials, integrations } = createIntegrationServices(db, options, this.closing.signal);
+integrations.onChange((change) => {
+  if (change.type !== 'disconnected') return;
+  const { taskIds, projectIds, eventIds } = change.deleted;
+  removeFromIndex(this.scope.db, [...taskIds, ...projectIds, ...eventIds]);
+  removeMentionItems(this.scope, [...taskIds, ...projectIds, ...eventIds]);
+});
+const syncState = new SyncStateManager(db, { logger });
+const writer = new SyncWriter(db);
+this.eventFetcher = new EventFetcher({
+  db,
+  integrations,
+  writer,
+  signal: this.closing.signal,
+  logger,
+});
+const engine = new SyncEngine(db, { integrations, syncState, writer, logger });
+this.detach = new DetachService(db, new TaskReconciler({ db, integrations, writer, logger }), {
+  logger,
+});
+this.sync = new SyncScheduler({ engine, integrations, syncState, logger });
+```
+
+What those classes hold beyond the database:
+
+| Class                | State                                | What it really is                                 |
+| -------------------- | ------------------------------------ | ------------------------------------------------- |
+| `CredentialStore`    | `locks`, a queue per integration     | One token refresh at a time                       |
+| `IntegrationService` | `oauthFlow`                          | The one sign-in under way                         |
+| `IntegrationService` | `reconnecting`                       | Integrations whose switches are refused meanwhile |
+| `SyncEngine`         | `running`                            | Sources with a run in flight                      |
+| `SyncScheduler`      | Timers, follow-ups, backoff restarts | State of its own                                  |
+
+## What the integrations area connects through
+
+The runtime hands a workspace four things today: a cipher, `fetch`, a browser opener and, in tests, a provider registry. They are two unrelated groups, and they part ways.
+
+**Three belong to integrations.** The keychain cipher, the provider registry and the OAuth client are only ever used together, and only by the integrations area: sync reaches a provider through the gate and never touches them. They go on the workspace's scope as one field, named for the area that owns it.
+
+```ts
+// core/scope.ts
 export interface WorkspaceScope {
-  // …
-  // what reaches outside the workspace: only integrations, sync and link opening take it
-  ports: {
-    // seals and opens credentials; the keychain
-    cipher: SecretCipher;
-    // each provider's client, sources and auth methods, built over the runtime's fetch
-    providers: ProviderRegistry;
-    // the browser sign-in
-    oauth: OAuthClient;
-    // opens an http or https link in the browser
-    openUrl: (url: string) => Promise<void>;
+  app: AppScope;
+  info: WorkspaceInfo;
+  db: Db;
+  notesPath: string;
+  changes: ChangeListeners<Change>;
+  jobs: Jobs;
+  logger: Logger;
+  // the current time; a test fixes it
+  now: () => Date;
+  // what the integrations area connects through; nothing else reads it
+  integrations: IntegrationAccess;
+}
+
+export interface IntegrationAccess {
+  // each provider's client, sources and auth methods, built over the runtime's fetch
+  providers: ProviderRegistry;
+  // the browser sign-in
+  oauth: OAuthClient;
+  // seals and opens credentials; the keychain
+  cipher: SecretCipher;
+}
+```
+
+Building it is what `createIntegrationServices` does now, without the two services:
+
+```ts
+// core/integrations/access.ts
+export function createIntegrationAccess(options: WorkspaceOptions): IntegrationAccess {
+  const fetchFn = options.fetch ?? fetch;
+  return {
+    providers: options.providers ?? createProviderRegistry({ fetch: fetchFn }),
+    oauth: createOAuthClient({
+      fetch: fetchFn,
+      // only http and https URLs reach the browser
+      openExternal: guardOpenExternal(options.openExternal ?? unavailableBrowser),
+    }),
+    cipher: options.cipher ?? unavailableCipher,
   };
 }
 ```
 
-`fetch` and `openExternal` themselves are not on it: nothing uses them but the registry and the
-OAuth client, which are built from them. A test passes its fake providers as `ports.providers`, as
-it passes `options.providers` today.
-
-## Decision 2: the job runner learns to say what is running
-
-Three of the four pieces of state above answer "refuse this while that is running", not "join what
-is running":
-
-- a second sign-in while one waits on the browser is `ConnectInProgressError`;
-- switching an integration on or off while it reconnects is `IntegrationBusyError`;
-- a second run of a source is skipped as `ALREADY_RUNNING`.
-
-`Jobs.shared` joins, and `Jobs.inOrder` queues; neither refuses. So `Jobs` needs one more method:
+An ESLint rule holds the comment: only `core/integrations` reads `ws.integrations`. A signature then says who can reach a provider:
 
 ```ts
-// whether work asked for under this key has not settled yet
-isRunning(key: string): boolean;
+// cannot reach a provider
+function createSubtask(ws: Pick<WorkspaceScope, 'db' | 'changes' | 'app'>, …): Task
+
+// can, through the gate
+function reattachTask(ws: ProviderAccess, id: TaskId): Promise<Task>
 ```
 
-With it:
+It is not on `AppScope`, though that is where it comes from: most commands take `app` to read a setting, so every one of them could then reach the network.
 
-| State today                         | Becomes                                                                        |
-| ----------------------------------- | ------------------------------------------------------------------------------ |
-| `CredentialStore.locks`             | `ws.jobs.shared('refresh:<integrationId>', …)`: callers share the refresh      |
-| `IntegrationService.oauthFlow`      | `isRunning('connect')` refuses; `cancel('connect')` is `cancelConnect`         |
-| `IntegrationService.reconnecting`   | `isRunning('reconnect:<integrationId>')` refuses                               |
-| `SyncEngine.running`                | `isRunning('sync:<sourceId>')` skips                                           |
-| `credentials.whenIdle()` in `close` | gone: a refresh is a job, and ignores its signal so its tokens are stored      |
-| `Workspace`'s `closing` signal      | gone: each job has its signal, aborted at shutdown with `WorkspaceClosedError` |
+**The link opener leaves the scope.** `Workspace.openUrl` opens a link the user clicked, for one route. That is a desktop action, like showing a file in the file manager, so it joins the IPC layer's `Desktop`. Core keeps the check that a URL is http or https.
 
-The alternative is a small object of flags somewhere, which is one area's state with no home.
+```ts
+// ipc/desktop.ts
+export interface Desktop {
+  // …openFolder, showItem, the dialogs, as they are
+  // opens a link in the browser; only http and https URLs are opened
+  openUrl(url: string): Promise<void>;
+}
+
+// runtime/desktop.ts
+openUrl: guardOpenExternal((url) => shell.openExternal(url)),
+
+// ipc/routers/workspace.ts
+openUrl: wsProcedure.input(urlInput).mutation(({ ctx, input }) => ctx.desktop.openUrl(input.url)),
+```
+
+## The clock
+
+`ws.now()` is one function at the top of the scope, for any function that takes it. A test fixes it once, where it passes `now` to eight constructors today.
+
+The areas converted before this get the time in their own ways: an option of the function in search and transfer, `new Date()` in tasks. One sweep after step 4 moves them onto `ws.now()`. A query takes a `Db`, not the scope, so one that needs the time takes it as an argument or takes a slice with `db` and `now`.
+
+## The job runner says what is running
+
+Three of the four pieces of state mean "refuse this while that is running". `Jobs.shared` joins and `Jobs.inOrder` queues, and neither refuses, so `Jobs` gains one method:
+
+```ts
+// core/shared/jobs.ts
+export class Jobs {
+  // …run, inOrder, shared, cancel, shutdown as they are
+
+  /** Whether work asked for under `key` has not settled yet, waiting its turn included. */
+  isRunning(key: string): boolean {
+    for (const job of this.jobs) if (job.key === key) return true;
+    return false;
+  }
+}
+```
+
+What each piece of state becomes:
+
+| State today                           | Becomes                                                     |
+| ------------------------------------- | ----------------------------------------------------------- |
+| `CredentialStore.locks`               | `ws.jobs.shared('refresh:<integrationId>', …)`              |
+| `IntegrationService.oauthFlow`        | `isRunning('connect')` refuses; `cancel('connect')` cancels |
+| `IntegrationService.reconnecting`     | `isRunning('reconnect:<integrationId>')` refuses            |
+| `SyncEngine.running`                  | `isRunning('sync:<sourceId>')` skips                        |
+| `credentials.whenIdle()` in `close()` | Gone: a refresh is a job                                    |
+| `Workspace`'s `closing` signal        | Gone: each job has its own signal                           |
 
 ## The gate
 
-One file, `integrations/gate.ts`, is the only way to a provider, as `IntegrationService`'s `with*`
-methods are today. Its functions keep their names and what they promise:
+One file is the only way to a provider, as `IntegrationService`'s `with*` methods are today. The rule it enforces is unchanged: check the source, get fresh auth, and move the integration to `needs_reauth` when the provider rejects the credentials.
 
 ```ts
+// core/integrations/gate.ts
+
 // what a function that talks to a provider takes
-export type ProviderAccess = Pick<WorkspaceScope, 'db' | 'changes' | 'jobs' | 'ports' | 'logger'>;
+export type ProviderAccess = Pick<
+  WorkspaceScope,
+  'db' | 'changes' | 'jobs' | 'integrations' | 'now' | 'logger'
+>;
 
-// whether a source's provider may be asked now, without asking it: reads only
+/**
+ * Whether a source's provider may be asked now, without asking it: the source and its provider, or
+ * why not. Reads only. Throws NotFoundError for an unknown source.
+ */
 export function sourceProvider(
-  ws: Pick<WorkspaceScope, 'db' | 'ports'>,
+  ws: Pick<WorkspaceScope, 'db' | 'integrations' | 'now'>,
   sourceId: ExternalSourceId,
-): SourceProvider | SyncSkipReason;
+): SourceProvider | SyncSkipReason {
+  const target = readSyncTarget(ws.db, sourceId);
+  const blocked = syncSkipReason(target, ws.now());
+  if (blocked) return blocked;
+  const provider = ws.integrations.providers.get(target.provider);
+  return provider ? { target, provider } : SyncSkipReason.UNSUPPORTED;
+}
 
-// one source, with its provider's part for the type and fresh auth
-export function withSource<T extends PartSourceType, R>(
+/** Runs `call` for one source with its provider's part for `sourceType` and fresh auth. */
+export async function withSource<T extends PartSourceType, R>(
   ws: ProviderAccess,
   sourceId: ExternalSourceId,
   sourceType: T,
   call: (context: SourceCall<SourceParts[T]>) => Promise<R>,
-  options?: ProviderCallOptions,
-): Promise<ProviderCallResult<R>>;
-
-// every source of a type, each apart; never rejects
-export function forEachSource<T extends PartSourceType, R>(/* as withSource, for all */);
-
-// one source, with its provider's own implementation
-export function withProvider<P extends Provider, R>(/* as today */);
+  options: ProviderCallOptions = {},
+): Promise<ProviderCallResult<R>> {
+  const found = sourceProvider(ws, sourceId);
+  if (typeof found === 'string') return { ok: false, reason: found };
+  const { target, provider } = found;
+  const source = target.sourceType === sourceType ? sourcePartOf(provider, sourceType) : undefined;
+  if (source === undefined) return { ok: false, reason: SyncSkipReason.UNSUPPORTED };
+  const { integrationId } = target;
+  try {
+    const auth = await getAuth(ws, integrationId, options);
+    return { ok: true, value: await call({ sourceId, integrationId, target, source, auth }) };
+  } catch (error) {
+    // only a reconnect fixes rejected credentials
+    if (error instanceof IntegrationAuthError) markNeedsReauth(ws, integrationId);
+    throw error;
+  }
+}
 ```
 
-The rule the service enforces stays: each checks the source first, gets fresh auth, and moves the
-integration to `needs_reauth` when the provider rejects the credentials. `needs_reauth` is a direct
-call (`markNeedsReauth(ws, id)`) from the gate and from the refresh, in place of the
-`refresh_rejected` change a listener acts on today.
+`forEachSource` and `withProvider` follow the same shape. A caller reads the same as today, with the scope in front:
 
-## What each class becomes
+```ts
+// before
+const lookup = await this.integrations.withSource(sourceId, SourceType.TASKS, ({ source, auth }) =>
+  source.resolveTasks(auth, externalIds, { signal }),
+);
 
-| Today                          | Becomes                                                                                                                                   |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `createIntegrationServices`    | building `ws.ports`, in `Workspace`                                                                                                       |
-| `CredentialStore`              | `integrations/credentials.ts`: `getAuth(ws, id)`, `sealCredentials`, `saveCredentials`, `clearCredentials`, `prepareRevoke`, `canDecrypt` |
-| `IntegrationService`, reads    | `integrations/queries.ts`: `listIntegrations`, `getIntegration`, `listProviders`, `previewDisconnect`                                     |
-| `IntegrationService`, switches | `integrations/commands.ts`: `setIntegrationEnabled`, `setSourceEnabled`, `markNeedsReauth`, `disconnect`                                  |
-| `IntegrationService`, sign-in  | `integrations/connect.ts`: `connectWithApiKey`, `connectWithOAuth`, `reconnect`, `cancelConnect`                                          |
-| `IntegrationService`, `with*`  | `integrations/gate.ts`                                                                                                                    |
-| `DetachService`                | `integrations/detach.ts` as functions: `detachTask`, `reattachTask`, the kept copies                                                      |
-| `SyncStateManager`             | `sync/state.ts`: functions of a `Db`, and one command that records how a run ended                                                        |
-| `SyncWriter`, `PageWrite`      | `sync/write/*`: functions of a transaction; `PageWrite` stays, the tally of one write                                                     |
-| `TaskReconciler`               | `sync/reconcile.ts`: functions                                                                                                            |
-| `TaskSyncer`, `EventSyncer`    | stay, made per run for that run's cursor; `EventSyncer` loses its database handle (below)                                                 |
-| `SyncEngine`                   | `sync/run.ts`: `runSource(ws, sourceId)`, `reconcileSource(ws, sourceId)`, the syncers in a table                                         |
-| `EventFetcher`                 | `sync/history.ts`: `fetchEventHistory(ws, from, calendarIds)`, a job shared per calendar                                                  |
-| `SyncScheduler`                | stays a class, built with the scope                                                                                                       |
+// after
+const lookup = await withSource(ws, sourceId, SourceType.TASKS, ({ source, auth }) =>
+  source.resolveTasks(auth, externalIds, { signal }),
+);
+```
 
-Their changes go on `ws.changes`, and the three listeners in `Workspace` become direct calls:
+## Credentials
 
-- `IntegrationChange` as `area: 'integration'`, `TaskLinkChange` as `area: 'taskLink'`, and sync's
-  three (a page committed, a run started, how a run ended) as `area: 'sync'`.
-- `disconnect` removes its rows from search and mentions itself, in its transaction.
-- Detach and reattach index their tasks' mentions themselves.
-- The `ChangeTracker` reads all of it from the one stream, and still sends `sync.progress`,
-  `integrations.changed` and `sources.changed` as it does.
+`CredentialStore` becomes functions. Its queue of refreshes is one shared job per integration.
+
+```ts
+// core/integrations/credentials.ts
+
+/**
+ * Auth for an integration's provider calls. An OAuth token about to expire is refreshed first, one
+ * refresh of an integration at a time: callers share the one running. `signal` only stops this
+ * caller waiting: the refresh goes on and stores its tokens, as a provider that rotates refresh
+ * tokens has replaced the old one by the time it answers.
+ */
+export async function getAuth(
+  ws: ProviderAccess,
+  integrationId: IntegrationId,
+  { signal }: { signal?: AbortSignal } = {},
+): Promise<Auth> {
+  signal?.throwIfAborted();
+  const current = await readCredentials(ws, integrationId);
+  if (!needsRefresh(current.credentials, ws.now())) return toAuth(current.credentials);
+
+  const refreshed = ws.jobs.shared(`refresh:${integrationId}`, async () => {
+    // the job's own signal is ignored on purpose: a refresh always finishes and stores its tokens
+    const latest = await readCredentials(ws, integrationId);
+    if (!needsRefresh(latest.credentials, ws.now())) return toAuth(latest.credentials);
+    try {
+      return toAuth(await refresh(ws, integrationId, latest));
+    } catch (error) {
+      // a refresh the provider rejected: a direct call, where a listener acted on a change before
+      if (error instanceof IntegrationAuthError) markNeedsReauth(ws, integrationId);
+      throw error;
+    }
+  });
+  return untilAborted(refreshed, signal);
+}
+```
+
+The `refresh_rejected` change, and the listener in `createIntegrationServices` that acted on it, both go.
+
+## Signing in
+
+The one piece of `IntegrationService` with a flow of its own. "One sign-in at a time" and "Cancel" both come from the job's key.
+
+```ts
+// core/integrations/connect.ts
+const CONNECT = 'connect';
+
+export function connectWithOAuth(
+  ws: ProviderAccess,
+  providerId: Provider,
+  options: ConnectOptions = {},
+): Promise<Integration> {
+  const provider = oauthProvider(ws, providerId); // throws UnsupportedByProviderError
+  // a second sign-in is refused, not joined
+  if (ws.jobs.isRunning(CONNECT)) throw new ConnectInProgressError();
+  return ws.jobs.shared(CONNECT, async (signal) => {
+    // signal aborts when cancelConnect cancels the key, or the workspace closes
+    const authenticated = await authenticate(ws, provider, { type: AuthType.OAUTH }, signal);
+    return storeConnection(ws, provider, authenticated, options);
+  });
+}
+
+/** Cancels the sign-in waiting on the browser; false when there is none. */
+export function cancelConnect(ws: Pick<WorkspaceScope, 'jobs'>): boolean {
+  return ws.jobs.cancel(CONNECT);
+}
+```
+
+A reconnect holds its integration's key, which the switches check:
+
+```ts
+// core/integrations/commands.ts
+export function setIntegrationEnabled(
+  ws: IntegrationWrite,
+  id: IntegrationId,
+  enabled: boolean,
+  options: EnableOptions = {},
+): Integration {
+  // a reconnect writes the status when it ends
+  if (ws.jobs.isRunning(`reconnect:${id}`)) throw new IntegrationBusyError(id);
+  // …the write, as today
+}
+```
+
+One detail to settle while building: `cancel` aborts with an `AbortError`, and today a cancelled sign-in rejects with `ConnectCancelledError`. The sign-in maps one to the other.
+
+## Disconnecting
+
+`Workspace` listens for `disconnected` today and removes the deleted rows from search and mentions. The command does it itself, in its transaction:
+
+```ts
+// core/integrations/commands.ts, inside disconnect's transaction
+const deleted = removeMirroredRows(tx, id, options);
+const ids = [...deleted.taskIds, ...deleted.projectIds, ...deleted.eventIds];
+removeFromIndex(tx, ids);
+removeMentionItems({ ...ws, db: tx }, ids);
+ws.changes.emit({ area: 'integration', type: 'disconnected', integrationId: id, deleted, changed });
+```
+
+## A sync run
+
+`SyncEngine.runSource` as a function. The syncers stay small objects made per run, since each holds one run's cursor.
+
+```ts
+// core/sync/run.ts
+export async function runSource(
+  ws: ProviderAccess,
+  sourceId: ExternalSourceId,
+  options: RunOptions = {},
+): Promise<SyncRunResult> {
+  const run = new RunTally(sourceId);
+  const finish = finisher(ws, run);
+  const skip = (skipReason: SyncSkipReason) =>
+    finish({ outcome: SyncRunOutcome.SKIPPED, skipReason });
+
+  // an aborted run does no work at all: no reads, no auth, no pull
+  if (options.signal?.aborted) return finish({ outcome: SyncRunOutcome.ABORTED });
+
+  // 1. nothing runs for a source that is off, or for an integration that is off or rejected
+  const found = sourceProvider(ws, sourceId);
+  if (typeof found === 'string') return skip(found);
+  const syncer = SYNCERS[found.target.sourceType].create(ws, found);
+  if (!syncer) return skip(SyncSkipReason.UNSUPPORTED);
+
+  // 2. and 3.
+  const cursor = parseCursor(syncer, found.target);
+  try {
+    await pullPages(ws, sourceId, found.target, syncer, cursor, run, options.signal);
+  } catch (error) {
+    // whatever failed after an abort was cut short by it; report the abort, record nothing
+    if (options.signal?.aborted) return finish({ outcome: SyncRunOutcome.ABORTED });
+    return finish(recordFailure(ws, sourceId, found.target, error));
+  }
+  if (options.signal?.aborted) return finish({ outcome: SyncRunOutcome.ABORTED });
+
+  // 4. success
+  recordSyncOutcome(ws, sourceId, { ok: true, at: ws.now() });
+  return finish({ outcome: SyncRunOutcome.COMPLETED });
+}
+```
+
+A committed page is announced on the workspace's one stream, where the engine has listeners of its own today:
+
+```ts
+// core/sync/run.ts, after a page commits
+ws.changes.emit({ area: 'sync', type: 'progress', sourceId, phase, itemsApplied, summary });
+```
+
+And the change tracker reads it there, sending the same events it sends now:
+
+```ts
+// ipc/changes.ts
+case 'sync':
+  if (change.type === 'progress') this.sendToWindows('sync.progress', syncProgressEvent(change));
+  else this.sendToWindows('sources.changed', { sourceId: change.sourceId });
+  return change.type === 'progress' ? change.summary.changed : ['externalSource'];
+```
 
 ## The scheduler
 
-It keeps what is its own: the interval timer, the pass at start, a run's one follow-up, when each
-source's run last ended in this session, and where a manual sync restarted a backoff. What changes:
+It keeps its timers and its decisions. What it loses is its own bookkeeping of runs: the job runner has it.
 
-- It is built with the scope, and hears integration changes on `ws.changes`. It is one of the two
-  listeners that may start work (the redesign's "Changes"); it writes nothing a caller relies on.
-- A run is `ws.jobs.inOrder('sync:<sourceId>', …)`, not `shared`: after a cancel, `shared` frees its
-  key at once, so a new run could start while the aborted one settles, and `inOrder` makes the next
-  wait. This corrects the table in the redesign's "Jobs".
-- `abortRun` is `ws.jobs.cancel('sync:<sourceId>')`. A follow-up queued behind a run still starts
-  after its source is switched off; the gate's check at the start of every run is what stops it, as
-  it stops any run today.
-- `onProgress`, `onStatus` and `onRunStarted` go: they are on `ws.changes`.
-- `close()` becomes `sync.stop()` (timers only), `jobs.shutdown()`, then SQLite.
+```ts
+// core/sync/scheduler.ts
+export class SyncScheduler {
+  // a follow-up asked for while a source's run is under way or queued
+  private readonly pending = new Map<
+    ExternalSourceId,
+    { reconcile: boolean; settled: Promise<void> }
+  >();
 
-## Two smaller choices
+  constructor(private readonly ws: ProviderAccess) {}
 
-**The calendar read that fetches history.** `listEventsForCalendar` takes a `fetchHistory`
-argument today, which the route passes from `Workspace`. Calling the fetch from the events area
-instead would make events import sync, which imports events: a circle. So the read stays a pure
-query in events, and a use case in sync, `readCalendarRange(ws, …)`, fetches what is missing and
-then calls it. The route calls the use case. `listMeetings` the same.
+  start(): void {
+    // one of the two listeners that may start work; it writes nothing a caller relies on
+    this.unsubscribe = this.ws.changes.add((change) => {
+      if (change.area === 'integration') this.handleIntegrationChange(change);
+    });
+    // …the pass at start and the interval, as today
+  }
 
-**The clock.** Eight of these classes take a `now` for tests, passed down through their
-constructors. As functions that is an option threaded through four calls. The areas converted so
-far take `now` as an option where one function needs it; for sync it is proposed as
-`ws.ports.now`, the one place the clock is a real dependency of everything. If it should be the same
-everywhere, the other areas' options can follow later.
+  private requestRun(sourceId: ExternalSourceId, reconcile: boolean): Promise<void> {
+    const waiting = this.pending.get(sourceId);
+    // any number of triggers during a run ask for exactly one follow-up
+    if (waiting) {
+      waiting.reconcile ||= reconcile;
+      return waiting.settled;
+    }
+    const request = { reconcile, settled: Promise.resolve() };
+    this.pending.set(sourceId, request);
+    request.settled = this.ws.jobs
+      // inOrder, not shared: the next run waits for an aborted one to settle
+      .inOrder(`sync:${sourceId}`, async (signal) => {
+        this.pending.delete(sourceId);
+        await runSource(this.ws, sourceId, { signal });
+        if (request.reconcile) await reconcileSource(this.ws, sourceId, { signal });
+        this.lastRunFinishedAt.set(sourceId, this.timers.now());
+      })
+      .catch(() => undefined);
+    return request.settled;
+  }
 
-**While in `EventSyncer`.** It holds a database handle for two reads (which listed calendars a run
-syncs, and a calendar's row id), which [follow-ups.md](../follow-ups.md) records as a stopgap. Its
-recommended fix fits here: the reads move to the sync write functions, and the syncer holds no
-database.
+  private abortRun(sourceId: ExternalSourceId): void {
+    this.ws.jobs.cancel(`sync:${sourceId}`);
+  }
+
+  /** Stops the timers. The runs are jobs, which closing the workspace waits for. */
+  stop(): void {
+    this.timers.clearInterval(this.tickInterval);
+    this.unsubscribe?.();
+  }
+}
+```
+
+Two things this relies on:
+
+- **`inOrder`, not `shared`.** After a cancel, `shared` frees its key at once, so a new run could start while the aborted one is still settling. The redesign note's jobs table says `shared` and needs correcting.
+- **The gate stops a queued follow-up.** A follow-up waiting behind a run still starts after its source is switched off. `sourceProvider`'s check at the start of every run is what stops it, as it stops any run today.
+
+## The calendar read that fetches history
+
+The redesign note says `listEventsForCalendar` should call the fetch itself. That would make events import sync, which already imports events. So the read stays a plain query, and a use case in sync does both:
+
+```ts
+// core/sync/history.ts
+
+/** Fetches each calendar's events from `from` up to what it has, a job shared per calendar. */
+export function fetchEventHistory(
+  ws: ProviderAccess,
+  from: Date,
+  calendarIds?: CalendarId[],
+): Promise<CalendarId[]> {
+  /* EventFetcher.fetchHistory, as a function */
+}
+
+/** A calendar range, fetching first what synced calendars have not loaded that far back. */
+export async function readCalendarRange(
+  ws: ProviderAccess,
+  start: Date,
+  end: Date,
+  options: CalendarRangeOptions = {},
+): Promise<Event[]> {
+  await fetchEventHistory(ws, start, options.calendarIds);
+  return listEventsForCalendar(ws.db, start, end, options);
+}
+```
+
+```ts
+// ipc/routers/events.ts
+// before
+listForCalendar: wsProcedure.input(rangeInput).query(({ ctx, input }) =>
+  listEventsForCalendar(ctx.ws.db, input.start, input.end, input, ctx.workspace.fetchHistory)),
+
+// after
+listForCalendar: wsProcedure.input(rangeInput).query(({ ctx, input }) =>
+  readCalendarRange(ctx.ws, input.start, input.end, input)),
+```
+
+## What `Workspace` is left with
+
+```ts
+// core/workspace/workspace.ts, after the third pull request
+private constructor(
+  private readonly sqliteClient: SqliteDatabaseClient,
+  db: BetterSQLite3Database,
+  readonly info: WorkspaceInfo,
+  options: WorkspaceOptions,
+) {
+  const logger = options.logger ?? consoleLogger;
+  this.scope = {
+    app: options.app,
+    info,
+    db,
+    notesPath: path.join(info.path, 'notes'),
+    changes: new ChangeListeners<Change>('Workspace', { logger }),
+    jobs: new Jobs(logger),
+    logger,
+    now: () => new Date(),
+    integrations: createIntegrationAccess(options),
+  };
+  this.sync = new SyncScheduler(this.scope);
+  // a synced calendar chosen or dropped syncs its source at once
+  this.scope.changes.add((change) => {
+    if (change.area !== 'calendar' || change.type !== 'selection_changed') return;
+    const { sourceId } = change.calendar;
+    if (sourceId !== null) this.sync.trigger('connected', sourceId);
+  });
+}
+
+close(): Promise<void> {
+  this.closePromise ??= (async () => {
+    this.sync.stop();
+    await this.scope.jobs.shutdown();
+    this.sqliteClient.close();
+  })();
+  return this.closePromise;
+}
+```
+
+That is a connection, a scope and a scheduler, which is what step 5 turns into `openWorkspace`.
+
+## In a test
+
+A test passes fake providers and a fixed clock on the scope, where it passes constructor options to five classes today:
+
+```ts
+// core/tests/sync/run.test.ts
+const provider = fakeProvider({ tasks: [issue('ENG-1'), issue('ENG-2')] });
+const ws = testScope(db, {
+  integrations: { providers: registryOf(provider) },
+  now: () => NOW,
+});
+const sourceId = connectFake(ws, provider);
+
+const result = await runSource(ws, sourceId);
+
+expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, itemsApplied: 2 });
+expect(listTasks(db, { origin: 'external' }).items).toHaveLength(2);
+```
+
+## What each class becomes
+
+| Today                          | Becomes                                                                                                  |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `createIntegrationServices`    | `createIntegrationAccess`, called by `Workspace`                                                         |
+| `Workspace.openUrl`            | `Desktop.openUrl`, in the IPC layer                                                                      |
+| `CredentialStore`              | `integrations/credentials.ts`: `getAuth`, `sealCredentials`, `saveCredentials`, `prepareRevoke`          |
+| `IntegrationService`, reads    | `integrations/queries.ts`: `listIntegrations`, `getIntegration`, `listProviders`                         |
+| `IntegrationService`, switches | `integrations/commands.ts`: `setIntegrationEnabled`, `setSourceEnabled`, `markNeedsReauth`, `disconnect` |
+| `IntegrationService`, sign-in  | `integrations/connect.ts`: `connectWithApiKey`, `connectWithOAuth`, `reconnect`, `cancelConnect`         |
+| `IntegrationService`, `with*`  | `integrations/gate.ts`                                                                                   |
+| `DetachService`                | `integrations/detach.ts` as functions                                                                    |
+| `SyncStateManager`             | `sync/state.ts`                                                                                          |
+| `SyncWriter`                   | `sync/write/*` as functions of a transaction; `PageWrite` stays                                          |
+| `TaskReconciler`               | `sync/reconcile.ts`                                                                                      |
+| `SyncEngine`                   | `sync/run.ts`: `runSource`, `reconcileSource`                                                            |
+| `TaskSyncer`, `EventSyncer`    | Stay, made per run; `EventSyncer` loses its database handle                                              |
+| `EventFetcher`                 | `sync/history.ts`: `fetchEventHistory`, `readCalendarRange`                                              |
+| `SyncScheduler`                | Stays a class, built with the scope                                                                      |
 
 ## What stays as it is
 
-- The provider contract (`providers/provider.ts`), the clients, sources, mappers and schemas.
+- The provider contract, the clients, sources, mappers and schemas.
 - The OAuth client, the loopback listener and PKCE.
-- What a run does, page by page, and every rule in
-  [the integrations design](../integrations/tech-design.md): cursors, windows, reconcile, the
-  removal rule, backoff, rate limits.
-- The sync writers still write the tasks, projects and events tables themselves, as the archive
-  writes three areas' tables. Sync's rows are the provider's, with rules of their own (links,
-  read-only, no mentions), so this is deliberate, and is said so in the code.
-- No behaviour a user can see, so nothing on the website.
+- What a run does page by page: cursors, windows, reconcile, the removal rule, backoff and rate limits.
+- The sync writers keep writing the tasks, projects and events tables themselves. Synced rows are the provider's, with rules of their own, so this is deliberate.
+- Nothing a user can see changes.
 
-## Order of work
+## Three pull requests
 
-Three pull requests, one after the other: each needs the one before on `main`.
+Each needs the one before on `main`, so they cannot run in parallel.
 
-1. **Ports, credentials, the gate and the integrations area.** `ws.ports`; `Jobs.isRunning`;
-   `CredentialStore` and `IntegrationService` as the five files above; `disconnect` indexing for
-   itself. Sync, detach and the history fetch still classes, calling the gate's functions. The
-   largest of the three: about 1,400 lines of source and their tests.
-2. **Sync as functions.** State, writers, reconcile, the run and the syncers' database handle; sync's
-   changes on `ws.changes`.
-3. **Detach, the history fetch and the scheduler.** `detachTask` and `reattachTask`;
-   `fetchEventHistory` and `readCalendarRange`; the scheduler built with the scope and running
-   through jobs; `close()` down to its three steps; the last of `Workspace`'s listeners and its
-   `closing` signal gone.
+1. **The scope's two fields, credentials, the gate and the integrations area.** `ws.integrations`, `ws.now`, `Jobs.isRunning`, the link opener on `Desktop`, and `CredentialStore` and `IntegrationService` as the files above. Sync, detach and the history fetch stay classes for now and call the gate's functions. This is the largest of the three.
+2. **Sync as functions.** State, writers, reconcile and the run, with sync's changes on `ws.changes`.
+3. **Detach, the history fetch and the scheduler.** `Workspace`'s last listeners and its `closing` signal go, and `close()` is down to three steps.
 
-After the third, `Workspace` holds a connection, a scope and a scheduler, which is what step 5
-turns into `openWorkspace`.
+## What was decided
 
-## To decide before it starts
-
-1. **`ports` on the workspace's scope**, as above, or one of the other two places.
-2. **`Jobs.isRunning`**, or another home for "refuse while running".
-3. **The clock on `ports`**, or `now` as an option of each function, as the other areas have it.
-4. **`readCalendarRange` in sync**, or keep passing the fetch into the events read as now.
+1. **`ws.integrations`** holds the provider registry, the OAuth client and the cipher. It is on the workspace's scope, not `AppScope`, and only the integrations area reads it. The link opener moves to the IPC layer's `Desktop`.
+2. **`Jobs.isRunning(key)`** is how a second sign-in, a switch during a reconnect and a second run of a source are refused.
+3. **`ws.now()`** is the clock, one function on the scope for every function that takes it. The areas already converted move onto it in a sweep of their own.
+4. **`readCalendarRange` lives in sync.** It fetches older history when the range needs it, then calls the events area's plain read, so events never imports sync.
