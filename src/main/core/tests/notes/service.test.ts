@@ -355,7 +355,6 @@ describe('notes — listNotes', () => {
   });
 
   it('filter.hasTasks is the notes tasks were made from, one in the trash not counting', async () => {
-    const scope = testScope(db);
     const made = await createNote(scope, { title: 'Made into a task' });
     const trashed = await createNote(scope, { title: 'Its task is in the trash' });
     const plain = await createNote(scope, { title: 'Plain' });
