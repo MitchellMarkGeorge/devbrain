@@ -464,7 +464,7 @@ editor is read. It is what [workspaces used in place](../follow-ups.md) would st
 | `NoteService`                                                          | queries and commands, its save queue `jobs.inOrder` (done); and `reconcile.ts`                               |
 | `ArchiveService`, `FavoritesService`, `RecentsService`                 | functions (done); with the spine, one `items` area                                                           |
 | `SearchService`, `MentionService`                                      | `search(db, …)`, `listMentions(db, …)` and `index*(tx, …)`; a rebuild is a job                               |
-| `TransferService`                                                      | functions; an import is a use case over the areas' commands                                                  |
+| `TransferService`                                                      | functions; an import is a use case over the areas' commands (done)                                           |
 | `IntegrationService`                                                   | four files: `queries.ts`, `commands.ts`, `connect.ts` (the sign-in flows), `gate.ts` (`withSource`)          |
 | `CredentialStore`                                                      | `getAuth(ws, integrationId)`; a refresh is `jobs.shared`                                                     |
 | `DetachService`, `TaskReconciler`                                      | functions; a reattach is a job                                                                               |
@@ -551,18 +551,19 @@ Each step leaves the app working and changes no behaviour, but the last two.
    (`jobs` came with step 3, `ports` comes at step 4). `AppScope` is there too, with `rootPath`,
    `settingsFile`, `changes` and `logger`: built by `DevBrain` as `app`, `ctx.app` in a route and
    `ws.app` on each workspace's scope. Its map of open workspaces comes at step 5.
-2. **The other areas**, one a pull request: time blocks, recents, projects, tasks, notes, events,
-   search, mentions, transfer, archive. As each goes, its listeners in `Workspace` become index calls in
-   its commands, and its `onChange` becomes `ws.changes`. **Done:** recents, favorites
+2. **The other areas. Done**, one a pull request: time blocks, recents, projects, tasks, notes, events,
+   search, mentions, transfer, archive. As each went, its listeners in `Workspace` became index calls in
+   its commands, and its `onChange` became `ws.changes`. As built: recents, favorites
    (`setTaskFavorite` and its like, one a type until the spine), time blocks, search and mentions
-   (`Workspace`'s listeners call their functions for the services left, until each area's commands
-   do; `SyncWriter` calls search's on its transaction); settings, over `AppScope`; events, whose
+   (`Workspace`'s listeners still call their functions for a disconnect and a detach, until step 4;
+   `SyncWriter` calls search's on its transaction); settings, over `AppScope`; events, whose
    calendar reads are passed the history fetch (`Workspace.fetchHistory`) until step 4; tasks, which
    read `getSetting(ws.app, 'settings.tasks')` themselves; notes, without the reconciler (step 6);
-   projects; and the archive, which still writes three areas' tables
-   ([Open questions](#open-questions)). `TransferService` is still a class, built with the scope to
-   call the task and note commands. The workspace's own settings (its manifest) go with
-   `WorkspaceService`, at step 5.
+   projects; transfer, whose imports are use cases over the task and note commands and send no
+   change of their own; and the archive, which still writes three areas' tables
+   ([Open questions](#open-questions)). What is still a class goes later: integrations, detach and
+   sync at step 4; `DevBrain`, `Workspace` and `WorkspaceService`, with the workspace's own settings
+   (its manifest), at step 5.
 3. **Jobs**, then note saves, index rebuilds and the history fetch onto it, and `Workspace.close()`
    onto `jobs.shutdown()`. **Done so far:** `Jobs` (`core/shared/jobs.ts`), on the scope; every
    index write that waits on note files (search's and mentions' rebuilds, the notes read after a

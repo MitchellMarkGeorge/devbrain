@@ -201,7 +201,7 @@ value: '24' }`), or one group (`settings.calendar`), checking the value against 
   (`filesNotRemoved`); its `changed` names each kind removed or unlinked.
 - **Dialogs and the file manager.** `transfer` (import and export, see
   [import-export.md](../import-export.md)) asks for a file or folder through `ctx.desktop`, then
-  makes one call to `workspace.transfer`; a cancelled dialog returns `null`.
+  makes one call to `core/transfer`; a cancelled dialog returns `null`.
   `settings.showDataFolder` and `workspace.showInFolder` open `devBrain.path` and the open
   workspace's folder; `notes.showInFolder({ id })` shows the note's markdown file selected in its
   folder (Electron's `shell.showItemInFolder`), at the path `filePathOfNote` gives, or

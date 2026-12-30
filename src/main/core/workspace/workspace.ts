@@ -4,7 +4,6 @@ import type { FetchHistory } from '../events';
 import { EventFetcher } from '../events/fetcher';
 import { indexMentions, isMentionsBuilt, rebuildMentions, removeMentionItems } from '../mentions';
 import { isSearchBuilt, rebuildSearch, removeFromIndex } from '../search';
-import { TransferService } from '../transfer/service';
 import { DetachService } from '../integrations/detach';
 import { IntegrationService } from '../integrations/service';
 import { createIntegrationServices } from '../integrations/setup';
@@ -50,12 +49,9 @@ function isNotADatabase(error: unknown): boolean {
 export class Workspace {
   private readonly closing = new AbortController();
   private closePromise: Promise<void> | null = null;
-  // What the areas written as functions work with (archive, calendars, events, favorites,
-  // mentions, notes, projects, recents, search, tasks and time blocks so far):
+  // What the areas written as functions work with (all but integrations and sync):
   // `listCalendars(scope.db)`, `setCalendarVisible(scope, …)`. Their changes come on `scope.changes`.
   readonly scope: WorkspaceScope;
-  // importing tasks and notes from files, and exporting them (docs/import-export.md)
-  readonly transfer: TransferService;
   readonly integrations: IntegrationService;
   // detachTask and reattachTask for external tasks, and onChange
   readonly detach: DetachService;
@@ -90,10 +86,6 @@ export class Workspace {
       jobs: new Jobs(scopeLogger),
       logger: scopeLogger,
     };
-    // imports create through each area, so search and the change events follow them
-    this.transfer = new TransferService({
-      ws: this.scope,
-    });
     const { credentials, integrations } = createIntegrationServices(
       db,
       options,
