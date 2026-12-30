@@ -33,6 +33,7 @@
     "scripts/setup_showcase_workspace.mts",
     "scripts/perf_core.mts",
     "scripts/perf_spine.mts",
+    "scripts/perf_external_links.mts",
     "scripts/linear_scratch.mts",
     "scripts/generate_icons.mts",
     "scripts/check_contrast.mts",

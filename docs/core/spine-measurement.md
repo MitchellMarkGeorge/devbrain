@@ -51,7 +51,7 @@ bytes under every layout, or the script stops; all did, at all three sizes.
 - **Runs.** Reads: p50 / p95 over 80 runs each, 8 rounds of 10, the layouts taking turns so none is
   always first. Links: 2,000 calls or a little more. Writes: 200. One machine, one sitting,
   SQLite 3.54.1 on Electron 45's Node.
-- **Read the p50.** The p95s are noisy: `narrow` and `stamps` run nearly the same statements, and
+- **Read the p50, and not too closely.** The layouts took turns a round at a time, not a call at a time, and this machine has slow spells, so a difference of a few percent, as between `today`, `narrow` and `stamps`, is rough. `full`'s holds at all three sizes. The p95s are noisy: `narrow` and `stamps` run nearly the same statements, and
   their p95s differ by up to twice.
 - **What was added to the seeds.** No seed has an override, so each repeating meeting got one every
   third week (444 at heavy, 360 at large), a quarter of them renamed. The heavy and realistic seeds
@@ -396,6 +396,73 @@ Two traps:
 (SELECT id FROM items)` makes SQLite try every pair of items: 220 ms at the realistic size, where
   `EXISTS` takes 5, and it grows with the square of the items.
 
+## One id on `external_links`
+
+`external_links` has a `task_id`, a `project_id` and an `event_id`, a unique index on each, and a CHECK
+that exactly one is set. With `items`, one `item_id` can replace them, and a pull request needs no
+fourth.
+
+**Recommendation: include it in the spine.** Reads stay within 5% and
+ordinary sync pages within 4%, up as often as down for reads; every query plan is the same; and the
+table is slightly smaller. Only the half-hourly reconcile looks slower.
+
+`scripts/perf_external_links.mts` ran core's reads and its real `SyncWriter` over three copies: `today`;
+`items`, with the table kept by triggers and `external_links` as it is; and `item_id`. No seed has synced
+data, so about 70% of the tasks and events and 60% of the projects were linked first: 4,124 links at
+heavy, 11,516 at large. Every read returned the same bytes, and every sync the same summary and the
+same mirror. The three copies took turns call by call, and **the change is the median of each call
+against today's beside it**; a first version ran them in blocks and gave differences of 30% that changed
+sign from one run to the next, as this machine speeds up and slows down.
+
+Heavy, ms, p50 / p95:
+
+| Read                                                  | `today`   | `item_id` | Change, heavy | Change, large | Calls, heavy |
+| ----------------------------------------------------- | --------- | --------- | ------------- | ------------- | ------------ |
+| tasks.list: by priority, 100                          | 2.2 / 3.9 | 2.2 / 4.0 | 0%            | +3%           | 90           |
+| tasks.tree: by priority, 100 roots                    | 4.9 / 7.9 | 4.9 / 7.4 | 0%            | +2%           | 90           |
+| tasks.list: open local roots, last changed (a picker) | 3.7 / 5.5 | 3.7 / 5.8 | +1%           | +1%           | 90           |
+| tasks.listDueBetween: a month grid                    | 3.2 / 5.8 | 3.1 / 5.0 | -1%           | +1%           | 90           |
+| tasks.get: a synced task                              | 0.5 / 0.8 | 0.5 / 0.9 | +5%           | +4%           | 90           |
+| projects.list: 200, open                              | 2.1 / 3.1 | 2.1 / 3.0 | -3%           | -1%           | 90           |
+| events.listForCalendar: a week                        | 1.8 / 2.6 | 1.8 / 2.7 | +3%           | -3%           | 90           |
+| events.listForCalendar: a month grid                  | 2.9 / 4.6 | 3.0 / 4.6 | +1%           | 0%            | 90           |
+| search.search: "d"                                    | 6.2 / 9.2 | 6.3 / 9.6 | +1%           | -1%           | 90           |
+| favorites.list, 50                                    | 1.6 / 2.5 | 1.6 / 2.6 | +2%           | +5%           | 90           |
+
+| Sync                                                | `today`      | `item_id`    | Change, heavy | Change, large | Calls, heavy |
+| --------------------------------------------------- | ------------ | ------------ | ------------- | ------------- | ------------ |
+| 50 new tasks                                        | 10.1 / 17.8  | 9.9 / 16.8   | 0%            | 0%            | 180          |
+| 50 changed tasks                                    | 17.3 / 25.9  | 17.7 / 26.6  | +1%           | +3%           | 90           |
+| 50 unchanged tasks                                  | 0.7 / 1.7    | 0.7 / 1.6    | +4%           | +3%           | 90           |
+| A quiet reconcile: what to look up                  | 13.0 / 19.9  | 18.0 / 21.2  | +20%          | +5%           | 9            |
+| A quiet reconcile: what it writes                   | 3.1 / 4.1    | 3.4 / 4.8    | +9%           | +6%           | 9            |
+| 50 removed tasks                                    | 5.4 / 7.1    | 6.0 / 7.9    | +2%           | +2%           | 36           |
+| 250 new events                                      | 26.7 / 43.9  | 27.1 / 45.0  | +3%           | +1%           | 36           |
+| 250 changed events                                  | 73.8 / 129.1 | 74.9 / 126.4 | +1%           | +2%           | 36           |
+| A full pass that removes the events it did not list | 12.4 / 15.6  | 13.6 / 15.8  | +7%           | +6%           | 9            |
+
+- **Why it costs nothing to read:** each lookup was one seek of a unique index, and still is.
+- **`items` alone** (the second insert, and the delete that follows a row) is within 2% on pages of new
+  tasks and events; most of a page is search's index.
+- **Reconcile looks slower:** at heavy by 20% where it works out what to look up (13 → 18 ms at p50) and
+  9% where it writes; by about 5% at large. It runs every 30 minutes, and these are 6 to 9 runs
+  each, so take them as rough. A likely part of it: "is this a project's link" was a null check and
+  becomes a test of the id's prefix, on each of the source's links.
+- **Size:** 2.41 → 2.28 MB at heavy, 6.70 → 6.39 MB at large.
+- **Migration:** `external_links` is a fifth table to rebuild in the constrain step: 15 ms at heavy,
+  45 ms at large.
+
+What to mind when building it:
+
+- **A new CHECK** that the prefix is one that can be synced takes the place of `one_entity`; the foreign
+  key alone would let a link point at a note.
+- **The id says its type, not the column.** Code that asks which column is set (disconnect's `RETURNING`,
+  `entityId` in `page-write.ts`) has to ask the id, as `entityOf` in `refs.ts` does already.
+- **Deleting an event** removes its link through its item, so this depends on the triggers.
+
+Disconnect, detach and reattach weren't run. The code measured is from before the integrations area
+moved to functions (#595).
+
 ## What was decided since
 
 The owner chose the narrower version, the stamps on `items`, because pull requests are likely to become
@@ -404,9 +471,8 @@ its own, a value of `items.type` and, for how it links, a `kind` in `links`: no 
 and no fifth branch in favorites and recents.
 
 - **Suggested timing:** after the integrations area has moved to functions, and before the GitHub integration.
-- **To measure first:** `external_links` has a column each for a task, a project and an event, and a
-  CHECK that exactly one is set. One `item_id` would replace them, and a pull request would need no
-  fourth. Sync and most lists read that table, so it needs measuring with synced data.
+- **`external_links`** takes one `item_id` in the same migration
+  ([One id on `external_links`](#one-id-on-external_links)), so a pull request needs no fourth column.
 - **Reminders** as they are being built store nothing for an item, so they don't need the spine. A saved
   reminder would be a table pointing at `items.id`.
 
@@ -417,9 +483,9 @@ and no fifth branch in favorites and recents.
 - **`links` inside a whole read.** The list figures keep the link columns, and the links figures are
   single statements. Adding the two is an estimate.
 - **Whole writes, and sync.** Writes are SQL alone, without search's index, the change events or the
-  commit. A sync that adds thousands of events would insert an item for each; that was not timed.
-- **Synced data.** The seeds have no Google events, so the reads that check a link's state look up rows
-  that aren't there. The overrides are made up, at a guessed rate.
+  commit. Sync's own pages were timed later, with an id and a type on `items` ([One id on `external_links`](#one-id-on-external_links)).
+- **Synced data, in the join's figures.** The seeds have no Google events, so there the reads that check a
+  link's state look up rows that aren't there. The overrides are made up, at a guessed rate.
 - **More than 5,360 events.** The sizes for 30,000 are worked out, not measured.
 - **`items` as an id and a type alone**, the stamps staying where they are. It would give `links` its
   foreign keys and leave every list as it is today, for no gain in favorites and recents. It wasn't
