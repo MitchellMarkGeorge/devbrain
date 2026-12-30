@@ -5,21 +5,22 @@ screen: import tasks from CSV or JSON, import notes from Markdown, export tasks 
 export notes as a folder of Markdown files. The "Import Tasks" button on the empty home screen is
 the same task import, and so are the app menu's File › Import and File › Export.
 
-| Piece                                                                  | Where                               |
-| ---------------------------------------------------------------------- | ----------------------------------- |
-| `TransferService` (`workspace.transfer`): reads, checks and writes     | `src/main/core/transfer/service.ts` |
-| The formats: parse and write CSV, JSON and Markdown                    | `task-format.ts`, `note-format.ts`  |
-| The import rules for task rows                                         | `task-import.ts`                    |
-| Limits                                                                 | `limits.ts`                         |
-| Reading untrusted files, safe file names                               | `files.ts`                          |
-| IPC routes: the dialogs, then core                                     | `src/main/ipc/routers/transfer.ts`  |
-| The dialogs and the file manager, over Electron's `dialog` and `shell` | `src/main/runtime/desktop.ts`       |
+| Piece                                                                  | Where                                |
+| ---------------------------------------------------------------------- | ------------------------------------ |
+| Imports: read and check the files, then create                         | `src/main/core/transfer/commands.ts` |
+| Exports: read the workspace, then write the files                      | `src/main/core/transfer/queries.ts`  |
+| The formats: parse and write CSV, JSON and Markdown                    | `task-format.ts`, `note-format.ts`   |
+| The import rules for task rows                                         | `task-import.ts`                     |
+| Limits                                                                 | `limits.ts`                          |
+| Reading untrusted files, safe file names                               | `files.ts`                           |
+| IPC routes: the dialogs, then core                                     | `src/main/ipc/routers/transfer.ts`   |
+| The dialogs and the file manager, over Electron's `dialog` and `shell` | `src/main/runtime/desktop.ts`        |
 
 Core never opens a dialog and never imports Electron. A route asks the user for a file or folder
 through `ctx.desktop` (the `Desktop` in `src/main/ipc/desktop.ts`), then passes the path it got to
-`TransferService`. The renderer never names a path to read or write: every import and export
-route takes no input but the export format. Each resolves with `null` when the user cancels the
-dialog.
+`core/transfer`'s functions. The renderer never names a path to read or write: every import and
+export route takes no input but the export format. Each resolves with `null` when the user cancels
+the dialog.
 
 ## Routes
 

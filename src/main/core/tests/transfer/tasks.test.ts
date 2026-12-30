@@ -23,8 +23,8 @@ import {
 import { ImportFileError, InvalidInputError } from '../../shared/errors';
 import { getSetting, setSetting } from '../../settings';
 import type { AppSettings } from '@common/types';
+import { exportTasks, exportTasksToFile, importTasks, importTasksFromFile } from '../../transfer';
 import { MAX_TASK_FILE_BYTES, MAX_TASK_DEPTH } from '../../transfer/limits';
-import { TransferService } from '../../transfer/service';
 import { collectPages } from '../../shared/pagination';
 import { toDateString } from '@common/dates';
 
@@ -33,7 +33,7 @@ function allTasks(db: Db) {
   return collectPages((page) => listTasks(db, {}, { sortBy: 'createdAt', direction: 'asc' }, page));
 }
 
-// Importing and exporting tasks through TransferService, over real services and a database.
+// Importing and exporting tasks, over a scope and a database.
 
 // a fixed afternoon, local time: the default due dates count from its day
 const NOW = new Date(2026, 9, 31, 15, 30);
@@ -42,14 +42,6 @@ const day = (month: number, date: number) => toDateString(new Date(2026, month -
 let db: BetterSQLite3Database;
 let dir: string;
 let scope: ReturnType<typeof testScope>;
-let transfer: TransferService;
-
-function transferOver(scope: ReturnType<typeof testScope>): TransferService {
-  return new TransferService({
-    ws: scope,
-    now: () => NOW,
-  });
-}
 
 // changes what the task settings say, leaving the rest at their defaults
 function setTaskSettings(values: Partial<AppSettings['tasks']>) {
@@ -63,7 +55,6 @@ beforeEach(async () => {
   dir = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-transfer-tasks-'));
   db = createDb();
   scope = testScope(db);
-  transfer = transferOver(scope);
 });
 
 afterEach(async () => {
@@ -110,14 +101,13 @@ function seed() {
 describe.each(['csv', 'json'] as const)('a %s export', (format) => {
   it('imports into another workspace as it was, subtasks included', async () => {
     seed();
-    const { content, count } = transfer.exportTasks(format);
+    const { content, count } = exportTasks(db, format, { now: NOW });
     expect(count).toBe(4);
 
     const otherDb = createDb();
     const otherScope = testScope(otherDb);
-    const other = transferOver(otherScope);
     createProject(otherScope, { title: 'website', dueDate: day(12, 1) });
-    const summary = other.importTasks(content, format);
+    const summary = importTasks(otherScope, content, format, { now: NOW });
 
     expect(summary).toEqual({ created: 4, skipped: [], errors: [], warnings: [] });
     const titleOf = (all: Task[], from: Db) => (task: Task) =>
@@ -129,8 +119,8 @@ describe.each(['csv', 'json'] as const)('a %s export', (format) => {
 
   it('imports nothing again into the workspace it came from', () => {
     seed();
-    const { content } = transfer.exportTasks(format);
-    const summary = transfer.importTasks(content, format);
+    const { content } = exportTasks(db, format, { now: NOW });
+    const summary = importTasks(scope, content, format, { now: NOW });
     expect(summary.created).toBe(0);
     expect(summary.skipped.map(({ message }) => message)).toEqual([
       'Already in this workspace',
@@ -144,9 +134,9 @@ describe.each(['csv', 'json'] as const)('a %s export', (format) => {
   it('writes to the file chosen', async () => {
     seed();
     const filePath = path.join(dir, `out.${format}`);
-    const result = await transfer.exportTasksToFile(filePath, format);
+    const result = await exportTasksToFile(db, filePath, format, { now: NOW });
     expect(result).toEqual({ path: filePath, format, count: 4 });
-    expect(await fs.readFile(filePath, 'utf8')).toBe(transfer.exportTasks(format).content);
+    expect(await fs.readFile(filePath, 'utf8')).toBe(exportTasks(db, format, { now: NOW }).content);
   });
 });
 
@@ -167,7 +157,7 @@ describe('the export', () => {
       projectId: linearProject.id,
     });
 
-    const exported = JSON.parse(transfer.exportTasks('json').content);
+    const exported = JSON.parse(exportTasks(db, 'json', { now: NOW }).content);
     expect(exported).toMatchObject({ format: 'devbrain.tasks', version: 1 });
     expect(exported.tasks).toEqual([
       expect.objectContaining({ id: mine.id, title: 'Mine', project: 'Roadmap' }),
@@ -177,7 +167,7 @@ describe('the export', () => {
     }
     expect(exported.tasks[0]).not.toHaveProperty('source');
 
-    const csv = transfer.exportTasks('csv');
+    const csv = exportTasks(db, 'csv', { now: NOW });
     expect(csv.count).toBe(1);
     expect(csv.content.startsWith('\ufeffid,parent_id,title,')).toBe(true);
     expect(csv.content).not.toContain('ENG-12');
@@ -188,20 +178,20 @@ describe('the export', () => {
     linkToLinear(detached.id, 'ENG-126', LinkState.DETACHED);
     const sub = createSubtask(scope, detached.id, { title: 'My subtask' });
 
-    const exported = JSON.parse(transfer.exportTasks('json').content);
+    const exported = JSON.parse(exportTasks(db, 'json', { now: NOW }).content);
     expect(exported.tasks).toEqual([expect.objectContaining({ id: sub.id, subtasks: [] })]);
-    expect(transfer.exportTasks('csv').content).toContain(`${sub.id},,My subtask`);
+    expect(exportTasks(db, 'csv', { now: NOW }).content).toContain(`${sub.id},,My subtask`);
   });
 });
 
 describe('importing rows', () => {
   it('fills a missing due date from the default due date setting, and a subtask from its parent', () => {
     const csv = 'id,parent_id,title,due_date\na,,Today,\nb,a,Sub,\nc,,Dated,2026-12-24\n';
-    transfer.importTasks(csv, 'csv');
+    importTasks(scope, csv, 'csv', { now: NOW });
     setTaskSettings({ defaultDueDate: 'tomorrow', defaultPriority: TaskPriority.HIGH });
-    transfer.importTasks('title\nTomorrow\n', 'csv');
+    importTasks(scope, 'title\nTomorrow\n', 'csv', { now: NOW });
     setTaskSettings({ defaultDueDate: 'nextWeek', defaultPriority: TaskPriority.MEDIUM });
-    transfer.importTasks('[{"title": "Next week"}]', 'json');
+    importTasks(scope, '[{"title": "Next week"}]', 'json', { now: NOW });
 
     const byTitle = new Map(allTasks(db).map((task) => [task.title, task]));
     expect(byTitle.get('Today')).toMatchObject({
@@ -224,7 +214,7 @@ describe('importing rows', () => {
   it('leaves a missing due date empty when the setting is "none", a subtask too', () => {
     setTaskSettings({ defaultDueDate: 'none', defaultPriority: TaskPriority.LOW });
     const csv = 'id,parent_id,title,due_date\na,,Undated,\nb,a,Sub,\nc,,Dated,2026-12-24\n';
-    transfer.importTasks(csv, 'csv');
+    importTasks(scope, csv, 'csv', { now: NOW });
 
     const byTitle = new Map(allTasks(db).map((task) => [task.title, task]));
     expect(byTitle.get('Undated')!.dueDate).toBeNull();
@@ -234,7 +224,9 @@ describe('importing rows', () => {
 
   it('imports "none" (a synced task exported with no priority) with the default priority', () => {
     setTaskSettings({ defaultDueDate: 'today', defaultPriority: TaskPriority.MEDIUM });
-    transfer.importTasks('title,priority\nFrom Linear,none\nWorded,No priority\n', 'csv');
+    importTasks(scope, 'title,priority\nFrom Linear,none\nWorded,No priority\n', 'csv', {
+      now: NOW,
+    });
 
     const byTitle = new Map(allTasks(db).map((task) => [task.title, task]));
     expect(byTitle.get('From Linear')!.priority).toBe(TaskPriority.MEDIUM);
@@ -254,7 +246,7 @@ describe('importing rows', () => {
       'h,,Bad link,,,,javascript:alert(1)',
       'i,,Done,DONE,,,',
     ].join('\n');
-    const summary = transfer.importTasks(csv, 'csv');
+    const summary = importTasks(scope, csv, 'csv', { now: NOW });
 
     expect(summary.created).toBe(2);
     expect(summary.errors).toEqual([
@@ -295,7 +287,7 @@ describe('importing rows', () => {
         { title: 'Ambiguous', project: 'Twice' },
       ],
     });
-    const summary = transfer.importTasks(json, 'json');
+    const summary = importTasks(scope, json, 'json', { now: NOW });
 
     expect(summary.created).toBe(6);
     expect(summary.warnings).toEqual([
@@ -333,7 +325,7 @@ describe('importing rows', () => {
       { title: { nested: true } },
       { title: 'Third', status: 42 },
     ]);
-    const summary = transfer.importTasks(json, 'json');
+    const summary = importTasks(scope, json, 'json', { now: NOW });
     expect(summary.created).toBe(5);
     expect(summary.errors).toEqual([
       { row: 6, title: null, message: 'It is not an object' },
@@ -356,7 +348,7 @@ describe('importing rows', () => {
       'c,b,Loop two',
       'a,,Duplicate id',
     ].join('\n');
-    const summary = transfer.importTasks(csv, 'csv');
+    const summary = importTasks(scope, csv, 'csv', { now: NOW });
     expect(summary.warnings).toEqual([
       { row: 2, title: 'Orphan', message: expect.stringContaining('imported as a top-level task') },
     ]);
@@ -372,7 +364,7 @@ describe('importing rows', () => {
     const rows = ['id,parent_id,title'];
     for (let i = 0; i <= MAX_TASK_DEPTH + 2; i++)
       rows.push(`t${i},${i ? `t${i - 1}` : ''},Level ${i}`);
-    const summary = transfer.importTasks(rows.join('\n'), 'csv');
+    const summary = importTasks(scope, rows.join('\n'), 'csv', { now: NOW });
     expect(summary.created).toBe(MAX_TASK_DEPTH + 1);
     expect(summary.errors).toHaveLength(2);
     expect(summary.errors[0].message).toContain(`more than ${MAX_TASK_DEPTH} levels`);
@@ -386,7 +378,7 @@ describe('importing rows', () => {
       if (rowsWhenSent < 0) rowsWhenSent = db.select().from(tasksTable).all().length;
     });
     const rows = Array.from({ length: 2000 }, (_, i) => `Task ${i}`);
-    const summary = transfer.importTasks(`title\n${rows.join('\n')}\n`, 'csv');
+    const summary = importTasks(scope, `title\n${rows.join('\n')}\n`, 'csv', { now: NOW });
     expect(summary.created).toBe(2000);
     expect(seen).toHaveLength(2000);
     expect(seen.every((change) => change.type === 'created')).toBe(true);
@@ -414,10 +406,10 @@ describe('import files', () => {
   it('are read by extension, and anything else is refused', async () => {
     const csv = path.join(dir, 'Tasks.CSV');
     await fs.writeFile(csv, 'title\nFrom a file\n');
-    expect((await transfer.importTasksFromFile(csv)).created).toBe(1);
+    expect((await importTasksFromFile(scope, csv, { now: NOW })).created).toBe(1);
     const other = path.join(dir, 'tasks.xlsx');
     await fs.writeFile(other, 'title\n');
-    await expect(transfer.importTasksFromFile(other)).rejects.toMatchObject({
+    await expect(importTasksFromFile(scope, other, { now: NOW })).rejects.toMatchObject({
       code: 'import_file',
       reason: 'unsupported_type',
     });
@@ -426,7 +418,7 @@ describe('import files', () => {
   it('over the size limit are refused before any row is read', async () => {
     const big = path.join(dir, 'big.csv');
     await fs.writeFile(big, `title\n${'x'.repeat(MAX_TASK_FILE_BYTES)}\n`);
-    const error = await transfer.importTasksFromFile(big).catch((e) => e);
+    const error = await importTasksFromFile(scope, big, { now: NOW }).catch((e) => e);
     expect(error).toBeInstanceOf(ImportFileError);
     expect(error).toMatchObject({ reason: 'too_large', fileName: 'big.csv' });
     expect(allTasks(db)).toEqual([]);
@@ -435,7 +427,7 @@ describe('import files', () => {
   it('that do not parse fail as a whole', () => {
     const reasonOf = (text: string, format: 'csv' | 'json') => {
       try {
-        transfer.importTasks(text, format);
+        importTasks(scope, text, format, { now: NOW });
         return null;
       } catch (error) {
         return (error as ImportFileError).reason;

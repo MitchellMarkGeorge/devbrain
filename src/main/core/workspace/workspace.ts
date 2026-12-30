@@ -13,7 +13,6 @@ import {
   rebuildSearch,
   removeFromIndex,
 } from '../search';
-import { TransferService } from '../transfer/service';
 import { DetachService } from '../integrations/detach';
 import { IntegrationService } from '../integrations/service';
 import { createIntegrationServices } from '../integrations/setup';
@@ -62,12 +61,10 @@ export class Workspace {
   private closePromise: Promise<void> | null = null;
   readonly events: EventService;
   // What the areas written as functions work with (calendars, favorites, mentions, notes, projects,
-  // recents, search, tasks and time blocks so far): `listCalendars(scope.db)`,
+  // recents, search, tasks, time blocks and transfer so far): `listCalendars(scope.db)`,
   // `setCalendarVisible(scope, …)`. Their changes come on `scope.changes`.
   readonly scope: WorkspaceScope;
   readonly archive: ArchiveService;
-  // importing tasks and notes from files, and exporting them (docs/import-export.md)
-  readonly transfer: TransferService;
   readonly integrations: IntegrationService;
   // detachTask and reattachTask for external tasks, and onChange
   readonly detach: DetachService;
@@ -108,10 +105,6 @@ export class Workspace {
     };
     // emptying the trash removes the deleted notes' files, which takes the scope
     this.archive = new ArchiveService(db, this.scope);
-    // imports create through each area, so search and the change events follow them
-    this.transfer = new TransferService({
-      ws: this.scope,
-    });
     // the user's own writes; SyncWriter indexes what sync writes. An archived row stays out of
     // search when it is written; restoring it brings it back. A delete drops every row it removed,
     // in its transaction.

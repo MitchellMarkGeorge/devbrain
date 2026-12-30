@@ -11,8 +11,8 @@ import type { Change } from '../../scope';
 import type { Db } from '../../shared/db';
 
 import { ImportFileError } from '../../shared/errors';
+import { exportNotesToFolder, importNotesFromFiles } from '../../transfer';
 import { MAX_NOTE_FILE_BYTES, MAX_NOTE_FILES } from '../../transfer/limits';
-import { TransferService } from '../../transfer/service';
 import { collectPages } from '../../shared/pagination';
 import { parseDateString } from '@common/dates';
 import { createNote, listNotes, readNoteContent, updateNoteContent } from '../../notes';
@@ -22,7 +22,7 @@ function allNotes(db: Db) {
   return collectPages((page) => listNotes(db, {}, { sortBy: 'createdAt', direction: 'asc' }, page));
 }
 
-// Importing and exporting notes through TransferService, over real services, a database and files.
+// Importing and exporting notes, over a scope, a database and files.
 
 const NOW = new Date(2026, 9, 31, 15, 30);
 const DUE = parseDateString('2026-12-01');
@@ -31,22 +31,16 @@ let dir: string;
 let files: string;
 let db: BetterSQLite3Database;
 let scope: ReturnType<typeof testScope>;
-let transfer: TransferService;
 
 function workspaceAt(workspacePath: string, database = createDb()) {
-  const scope = testScope(database, path.join(workspacePath, 'notes'));
-  const service = new TransferService({
-    ws: scope,
-    now: () => NOW,
-  });
-  return { db: database, scope, transfer: service };
+  return { db: database, scope: testScope(database, path.join(workspacePath, 'notes')) };
 }
 
 beforeEach(async () => {
   dir = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-transfer-notes-'));
   files = path.join(dir, 'chosen');
   await fs.mkdir(files);
-  ({ db, scope, transfer } = workspaceAt(path.join(dir, 'workspace')));
+  ({ db, scope } = workspaceAt(path.join(dir, 'workspace')));
 });
 
 afterEach(async () => {
@@ -62,7 +56,7 @@ async function write(name: string, content: string | Buffer): Promise<string> {
 describe('importing Markdown files', () => {
   it('takes the title from the front matter, or else from the file name', async () => {
     const site = createProject(scope, { title: 'Website', dueDate: DUE });
-    const summary = await transfer.importNotesFromFiles([
+    const summary = await importNotesFromFiles(scope, [
       await write('with-front-matter.md', '---\ntitle: Kickoff\nproject: website\n---\n# Agenda\n'),
       await write('Plain notes.markdown', '# Heading\n\nNo front matter here.\n\n---\n\nA rule.\n'),
       await write('empty.txt', ''),
@@ -84,7 +78,7 @@ describe('importing Markdown files', () => {
   });
 
   it('reports bad files and imports the rest', async () => {
-    const summary = await transfer.importNotesFromFiles([
+    const summary = await importNotesFromFiles(scope, [
       await write('good.md', 'Fine'),
       await write('bad-yaml.md', '---\ntitle: [unclosed\n---\nBody'),
       await write('list.md', '---\n- a\n- b\n---\nBody'),
@@ -113,7 +107,7 @@ describe('importing Markdown files', () => {
   });
 
   it('ignores any path or id in the front matter, writing each note into the workspace', async () => {
-    const summary = await transfer.importNotesFromFiles([
+    const summary = await importNotesFromFiles(scope, [
       await write(
         'sneaky.md',
         '---\ntitle: Sneaky\nid: ../../outside\nfilePath: /etc/passwd\n---\nBody',
@@ -130,10 +124,7 @@ describe('importing Markdown files', () => {
   it('creates the notes together, sending created for each', async () => {
     const seen: Change[] = [];
     scope.changes.add((change) => seen.push(change));
-    await transfer.importNotesFromFiles([
-      await write('a.md', 'Alpha'),
-      await write('b.md', 'Beta'),
-    ]);
+    await importNotesFromFiles(scope, [await write('a.md', 'Alpha'), await write('b.md', 'Beta')]);
     expect(seen).toMatchObject([
       { area: 'note', type: 'created', note: { preview: 'Alpha' } },
       { area: 'note', type: 'created', note: { preview: 'Beta' } },
@@ -142,12 +133,13 @@ describe('importing Markdown files', () => {
 
   it('refuses too many files, or too much together, before reading any', async () => {
     const many = Array.from({ length: MAX_NOTE_FILES + 1 }, (_, i) => path.join(files, `${i}.md`));
-    await expect(transfer.importNotesFromFiles(many)).rejects.toBeInstanceOf(ImportFileError);
+    await expect(importNotesFromFiles(scope, many)).rejects.toBeInstanceOf(ImportFileError);
 
     const big = await write('big.md', 'x'.repeat(MAX_NOTE_FILE_BYTES));
-    const error = await transfer
-      .importNotesFromFiles(Array.from({ length: 11 }, () => big))
-      .catch((e) => e);
+    const error = await importNotesFromFiles(
+      scope,
+      Array.from({ length: 11 }, () => big),
+    ).catch((e) => e);
     expect(error).toMatchObject({ code: 'import_file', reason: 'too_large' });
     expect(allNotes(db)).toEqual([]);
   });
@@ -158,7 +150,7 @@ describe('exporting notes', () => {
     await createNote(scope, { title: '日'.repeat(100), content: 'a' });
     await createNote(scope, { title: 'After', content: 'b' });
 
-    const result = await transfer.exportNotesToFolder(files);
+    const result = await exportNotesToFolder(scope, files, { now: NOW });
 
     expect(result).toMatchObject({ count: 2, errors: [] });
     expect(await fs.readdir(result.path)).toHaveLength(2);
@@ -172,7 +164,7 @@ describe('exporting notes', () => {
     await createNote(scope, { title: '' });
     await createNote(scope, { title: '../../escape' });
 
-    const result = await transfer.exportNotesToFolder(files);
+    const result = await exportNotesToFolder(scope, files, { now: NOW });
     expect(result).toEqual({
       path: path.join(files, 'DevBrain notes 2026-10-31'),
       count: 4,
@@ -189,13 +181,13 @@ describe('exporting notes', () => {
     );
 
     // a second export gets its own folder
-    expect((await transfer.exportNotesToFolder(files)).path).toBe(
+    expect((await exportNotesToFolder(scope, files, { now: NOW })).path).toBe(
       path.join(files, 'DevBrain notes 2026-10-31 (2)'),
     );
 
     // into the same workspace: nothing new
     const paths = written.map((name) => path.join(result.path, name));
-    expect(await transfer.importNotesFromFiles(paths)).toMatchObject({
+    expect(await importNotesFromFiles(scope, paths)).toMatchObject({
       created: 0,
       skipped: expect.arrayContaining([
         expect.objectContaining({ message: 'Already in this workspace' }),
@@ -205,7 +197,7 @@ describe('exporting notes', () => {
     // into another one: the same notes
     const other = workspaceAt(path.join(dir, 'other'));
     createProject(other.scope, { title: 'Website', dueDate: DUE });
-    expect((await other.transfer.importNotesFromFiles(paths)).created).toBe(4);
+    expect((await importNotesFromFiles(other.scope, paths)).created).toBe(4);
     const imported = allNotes(other.db).find(
       (note) => note.title === 'Kickoff: "v2"' && note.projectId,
     );
@@ -219,7 +211,7 @@ describe('exporting notes', () => {
     await fs.rm(path.join(dir, 'workspace', 'notes', `${gone.id}.md`));
     new ArchiveService(db).archiveNote(archived.id);
 
-    const result = await transfer.exportNotesToFolder(files);
+    const result = await exportNotesToFolder(scope, files, { now: NOW });
     expect(result.count).toBe(0);
     expect(result.errors).toEqual([
       { noteId: gone.id, title: 'Gone', message: expect.stringContaining('could not be read') },
@@ -228,7 +220,7 @@ describe('exporting notes', () => {
 
   it('refuses a path that is not a folder', async () => {
     const file = await write('file.md', 'x');
-    await expect(transfer.exportNotesToFolder(file)).rejects.toMatchObject({
+    await expect(exportNotesToFolder(scope, file, { now: NOW })).rejects.toMatchObject({
       code: 'invalid_input',
     });
   });
