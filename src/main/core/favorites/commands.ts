@@ -33,7 +33,7 @@ import { assertRowNotTrashed } from '../shared/trash';
 // (docs/deleting.md, "Writes to items in the trash"); its favorite is kept as it was.
 
 // what a favorite command works with
-export type FavoriteWrite = Pick<WorkspaceScope, 'db' | 'changes'>;
+export type FavoriteWrite = Pick<WorkspaceScope, 'db' | 'changes' | 'now'>;
 
 export function setTaskFavorite(ws: FavoriteWrite, id: TaskId, favorite: boolean): Task {
   const existing = ws.db.select().from(tasks).where(eq(tasks.id, id)).get();
@@ -82,7 +82,7 @@ interface FavoriteStamp {
 // The part the four share: writes the stamp with `write`, which updates the entity's own table, and
 // announces it. Returns the row as it now is, or `existing` when it is already as wanted.
 function stampFavorite<Row extends FavoriteStamp & { id: FavoritableId }>(
-  { changes }: Pick<FavoriteWrite, 'changes'>,
+  { changes, now }: Pick<FavoriteWrite, 'changes' | 'now'>,
   entityType: FavoritableEntityType,
   existing: Row,
   favorite: boolean,
@@ -92,7 +92,7 @@ function stampFavorite<Row extends FavoriteStamp & { id: FavoritableId }>(
   if ((existing.favoritedAt !== null) === favorite) return existing;
 
   const row = write({
-    favoritedAt: favorite ? new Date() : null,
+    favoritedAt: favorite ? now() : null,
     // set to what it was, or its $onUpdate would stamp it with now
     updatedAt: existing.updatedAt,
   });

@@ -162,6 +162,28 @@ const inherits = getSetting(ws.app, 'settings.tasks').subtaskInheritanceRules;
 
 A workspace's own settings (its manifest) are functions over `WorkspaceScope` in the same way.
 
+### The clock
+
+`ws.now()` is the one clock of a workspace's functions, which a test fixes through `testScope`.
+
+- **A command** reads it once for everything it stamps in a call.
+- **A query that needs the time** takes a slice with `db` and `now` (`TaskRead`, `ProjectRead`,
+  `SearchRead`, `MentionRead`) and reads it once, so a page is filtered and drawn as of one time.
+  `listMeetings` takes the time itself, as sync has already fetched history for the same one.
+- **Pure functions and helpers** (`newTaskValues`, `taskFilter`, `withListDetails`) take the time as
+  an argument.
+
+What stays outside it:
+
+- **`createdAt` and `updatedAt`**, which the schema stamps (`src/main/db/schema/utils.ts`): it has no
+  scope.
+- **Measurements and timers**: how long a sync run took, the scheduler's timers (injectable on their
+  own) and the OAuth loopback's timeouts.
+- **The provider clients and the OAuth client**, built with a clock of their own (`now` in their
+  options, the real one by default): when a rate limit ends and when a token expires.
+- **What runs outside an open workspace**: `WorkspaceService`'s `createdAt` and `lastOpenedAt`, and
+  the names of the copies kept of a broken registry, settings file or backup. `AppScope` has no clock.
+
 ### The call names its workspace
 
 Opening a workspace stays as heavy as it is (a backup, the migrations, sync and the index builds
@@ -192,12 +214,13 @@ core/tasks/
   rules.ts      pure functions: data in, data out, no scope
 ```
 
-A query takes a `Db`. A command takes its slice of the scope:
+A query takes a `Db`, or a slice with `now` when it needs the time ([The clock](#the-clock)). A
+command takes its slice of the scope:
 
 ```ts
 // core/tasks/queries.ts
 export function listTasks(
-  db: Db,
+  ws: TaskRead,
   filter: TaskFilterOptions,
   sort: TaskSortOptions,
   page: PageOptions,
@@ -205,7 +228,11 @@ export function listTasks(
 
 // core/tasks/commands.ts
 export function createTask(ws: TaskWrite, options: CreateTaskOptions): Task {
-  const row = ws.db.insert(tasks).values(newTaskValues(ws.db, options)).returning().get();
+  const row = ws.db
+    .insert(tasks)
+    .values(newTaskValues(ws.db, options, ws.now()))
+    .returning()
+    .get();
   const task = { ...row, external: null };
   indexTask(ws.db, task);
   indexMentions(ws.db, task.id, task.description);
@@ -244,7 +271,8 @@ commands. Moving to trash, converting a task to a project, disconnecting an inte
 importing are these. An area writes its own tables only; today the archive writes three other
 areas' ([Open questions](#open-questions)).
 
-**Areas import each other through `index.ts`** only, which ESLint enforces.
+**Areas import each other through `index.ts`**, unless that would make a circle. This is a convention:
+no lint rule holds it.
 
 ## Changes
 
@@ -470,7 +498,7 @@ editor is read. It is what [workspaces used in place](../follow-ups.md) would st
 | `EventService`                                                         | the same (done); its `fetchHistory` argument is a use case in sync, `readCalendarRange`                             |
 | `NoteService`                                                          | queries and commands, its save queue `jobs.inOrder` (done); and `reconcile.ts`                                      |
 | `ArchiveService`, `FavoritesService`, `RecentsService`                 | functions (done); with the spine, one `items` area                                                                  |
-| `SearchService`, `MentionService`                                      | `search(db, …)`, `listMentions(db, …)` and `index*(tx, …)`; a rebuild is a job                                      |
+| `SearchService`, `MentionService`                                      | `search(ws, …)`, `listMentions(ws, …)` and `index*(tx, …)`; a rebuild is a job                                      |
 | `TransferService`                                                      | functions; an import is a use case over the areas' commands (done)                                                  |
 | `IntegrationService`                                                   | four files: `queries.ts`, `commands.ts`, `connect.ts` (the sign-in flows), `gate.ts` (`withSource`) (done)          |
 | `CredentialStore`                                                      | `getAuth(ws, integrationId)`; a refresh is `jobs.shared` (done)                                                     |
@@ -487,7 +515,7 @@ editor is read. It is what [workspaces used in place](../follow-ups.md) would st
 // routers/tasks.ts
 list: wsProcedure
   .input(listInput)
-  .query(({ ctx, input: { filter, sort, ...page } }) => listTasks(ctx.ws.db, filter, sort, page)),
+  .query(({ ctx, input: { filter, sort, ...page } }) => listTasks(ctx.ws, filter, sort, page)),
 
 create: wsProcedure
   .input(createTaskInput)
@@ -532,11 +560,8 @@ Considered in the same discussion, and left out as more abstract than what they 
 ## Open questions
 
 - The two the spine and the reconciler wait on, in their sections.
-- **Emitting inside a transaction** relies on every listener only telling. An ESLint rule or a
-  type that keeps `ws.changes.add` to `ipc` and the scheduler would hold it.
-- **The clock.** `ws.now()` comes with step 4. The areas converted before it get the time in
-  their own ways (an option of the function in search and transfer, `new Date()` in tasks); one
-  sweep moves them onto it.
+- **Emitting inside a transaction** relies on every listener only telling. This is a convention: no
+  lint rule holds it.
 - **The archive still writes three areas' tables.** Its commands (`core/archive/commands.ts`) set
   `archivedAt` on tasks, projects and notes and delete their rows, as `ArchiveService` did. Moving
   the writes means each area offering its own steps (stamp these ids, restore those stamped at this
@@ -608,5 +633,4 @@ Each step leaves the app working and changes no behaviour, but the last two.
 - `CLAUDE.md`: "Main layout" (what an area's files hold), "Database access" (who takes a `Db`, who
   a scope), "Change events" (one stream, the two rules) and "Settings" (read through the scope).
 - [ipc/design.md](../ipc/design.md): the context, and the workspace id on a call.
-- ESLint: areas import each other through `index.ts`; who may listen to `ws.changes`.
 - [testing.md](../testing.md): the scope helper.

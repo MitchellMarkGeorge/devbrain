@@ -94,7 +94,7 @@ function rowsOf(sourceId: string) {
 }
 
 const sourcesOf = (id: EventId, at?: Date) =>
-  listMentions(workspace.scope.db, id, at).map((mention) => mention.source.id);
+  listMentions(workspace.scope, id, at).map((mention) => mention.source.id);
 
 describe('mentions of an occurrence', () => {
   it('stores a series and one of its occurrences apart, and an override by its occurrence', async () => {
@@ -155,7 +155,7 @@ describe('mentions of an occurrence', () => {
       { title: 'Day 1, edited' },
     );
     expect(sourcesOf(row.id).sort()).toEqual([ofSeries.id, ofDay1.id, both.id].sort());
-    expect(countMentions(workspace.scope.db, series.id, day(1))).toBe(3);
+    expect(countMentions(workspace.scope, series.id, day(1))).toBe(3);
   });
 
   it('lists a one-off by its mentions, with or without its start', async () => {
@@ -188,7 +188,7 @@ describe('mentions of an occurrence', () => {
       description: `[Prep](devbrain://task/${task.id})`,
     });
     const now = day(4.5);
-    const [mention] = listMentions(workspace.scope.db, task.id, undefined, now);
+    const [mention] = listMentions({ ...workspace.scope, now: () => now }, task.id);
     const occurrence = occurrenceToOpen(getEvent(workspace.scope.db, series.id), now);
     expect(occurrence).toEqual(day(5));
     expect(mention.source).toMatchObject({
@@ -226,7 +226,7 @@ describe('mentions stay as written when their occurrence changes', () => {
     );
 
     expect(await readNoteContent(workspace.scope, note.id)).toBe(content);
-    expect(getTask(workspace.scope.db, task.id).description).toBe(content);
+    expect(getTask(workspace.scope, task.id).description).toBe(content);
     expect(rowsOf(note.id)).toEqual(
       [
         [series.id, day(1).toISOString()],

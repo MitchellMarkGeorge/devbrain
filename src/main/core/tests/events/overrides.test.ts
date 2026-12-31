@@ -263,7 +263,7 @@ describe("the series' time changing", () => {
     moveSeries(series.id);
 
     expect(getNote(scope.db, note.id).linkedEventOriginalStart).toEqual(after(week(1), LATER));
-    expect(getTask(db, task.id).linkedEventOriginalStart).toEqual(after(week(2), LATER));
+    expect(getTask(scope, task.id).linkedEventOriginalStart).toEqual(after(week(2), LATER));
     expect(
       instanceOf(db, { eventId: series.id, originalStart: after(week(1), LATER) }),
     ).toMatchObject({ event: { id: series.id }, start: after(week(1), LATER), cancelled: false });
@@ -388,7 +388,7 @@ describe("the series' time changing", () => {
 
     expect(() => getEvent(db, renamed.id)).toThrow();
     expect(exdates(series.id)).toEqual([]);
-    expect(getTask(db, task.id).linkedEventOriginalStart).toBe('2026-06-23');
+    expect(getTask(scope, task.id).linkedEventOriginalStart).toBe('2026-06-23');
   });
 });
 

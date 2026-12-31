@@ -1,12 +1,12 @@
 import fs from 'node:fs/promises';
 import type { NoteExportResult, TaskExportResult, TaskFileFormat } from '@common/types';
 import { listNotes, readNoteContent, type NoteRead } from '../notes';
+import type { WorkspaceScope } from '../scope';
 import { toDateString } from '../shared/dates';
-import type { Db } from '../shared/db';
 import { InvalidInputError } from '../shared/errors';
 import { errorClass } from '../shared/logger';
 import { collectPages } from '../shared/pagination';
-import { listTasks } from '../tasks';
+import { listTasks, type TaskRead } from '../tasks';
 import { childPath, createUniqueDirectory, safeFileName, uniqueName } from './files';
 import { formatNoteMarkdown } from './note-format';
 import { formatTasksCsv, formatTasksJson, toExportedTasks } from './task-format';
@@ -16,35 +16,32 @@ import { formatTasksCsv, formatTasksJson, toExportedTasks } from './task-format'
 
 /**
  * Writes every active task made in DevBrain (never synced or detached) to `filePath` as CSV or JSON,
- * replacing what is there (the save dialog has asked). `now` as in exportTasks.
+ * replacing what is there (the save dialog has asked).
  */
 export async function exportTasksToFile(
-  db: Db,
+  ws: TaskRead,
   filePath: string,
   format: TaskFileFormat,
-  options: { now?: Date } = {},
 ): Promise<TaskExportResult> {
-  const { content, count } = exportTasks(db, format, options);
+  const { content, count } = exportTasks(ws, format);
   await fs.writeFile(filePath, content, 'utf8');
   return { path: filePath, format, count };
 }
 
-// The same tasks as text. `now` is when a JSON export says it was made; tests pass a fixed one.
+// The same tasks as text. A JSON export says when it was made.
 export function exportTasks(
-  db: Db,
+  ws: TaskRead,
   format: TaskFileFormat,
-  options: { now?: Date } = {},
 ): { content: string; count: number } {
   // Only tasks made in DevBrain, which are wholly the user's: `external` is null for a task with
   // no link to an integration in any state. Synced tasks belong to their integration, which
   // brings them back, and detached ones came from one too. Subtasks included, oldest first; each
   // names its project.
   const tasks = collectPages((page) =>
-    listTasks(db, { origin: 'local' }, { sortBy: 'createdAt', direction: 'asc' }, page),
+    listTasks(ws, { origin: 'local' }, { sortBy: 'createdAt', direction: 'asc' }, page),
   ).filter((task) => task.external === null);
   const roots = toExportedTasks(tasks);
-  const content =
-    format === 'csv' ? formatTasksCsv(roots) : formatTasksJson(roots, options.now ?? new Date());
+  const content = format === 'csv' ? formatTasksCsv(roots) : formatTasksJson(roots, ws.now());
   return { content, count: tasks.length };
 }
 
@@ -52,13 +49,11 @@ export function exportTasks(
  * Writes every active note as a Markdown file with front matter (title, project, id) into a new
  * folder inside `parentDir`, named "DevBrain notes YYYY-MM-DD" (with " (2)" and so on when that
  * exists). File names come from titles, made safe and unique; nothing outside the new folder is
- * written. A note whose file can't be read is left out and reported. `now` gives the folder's day;
- * tests pass a fixed one.
+ * written. A note whose file can't be read is left out and reported.
  */
 export async function exportNotesToFolder(
-  ws: NoteRead,
+  ws: NoteRead & Pick<WorkspaceScope, 'now'>,
   parentDir: string,
-  options: { now?: Date } = {},
 ): Promise<NoteExportResult> {
   const stat = await fs.stat(parentDir).catch(() => null);
   if (!stat?.isDirectory()) throw new InvalidInputError('Choose a folder to export notes into');
@@ -67,10 +62,7 @@ export async function exportNotesToFolder(
   const notes = collectPages((page) =>
     listNotes(ws.db, {}, { sortBy: 'createdAt', direction: 'asc' }, page),
   );
-  const dir = await createUniqueDirectory(
-    parentDir,
-    `DevBrain notes ${toDateString(options.now ?? new Date())}`,
-  );
+  const dir = await createUniqueDirectory(parentDir, `DevBrain notes ${toDateString(ws.now())}`);
   const taken = new Set<string>();
   const errors: NoteExportResult['errors'] = [];
   let count = 0;

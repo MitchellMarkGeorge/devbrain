@@ -57,7 +57,9 @@ export function indexNoteFiles(ws: SearchIndexing, ids: NoteId[]): Promise<NoteI
  * (isSearchBuilt) in the same transaction. One rebuild runs at a time: a call while one runs gets
  * that one.
  */
-export function rebuildSearch(ws: SearchIndexing): Promise<RebuildResult> {
+export function rebuildSearch(
+  ws: SearchIndexing & Pick<WorkspaceScope, 'now'>,
+): Promise<RebuildResult> {
   return ws.jobs.shared('search index build', async () => {
     const read = await readNoteFiles(ws, isNull(notes.archivedAt), 'search');
     return ws.db.transaction((tx) => {
@@ -90,7 +92,7 @@ export function rebuildSearch(ws: SearchIndexing): Promise<RebuildResult> {
           : sql`DELETE FROM search_index WHERE entity_id NOT IN ${jsonList(kept)}`,
       );
       insertEntries(tx, entities);
-      markIndexBuilt(tx, 'search');
+      markIndexBuilt(tx, 'search', ws.now());
       const [[indexed]] = tx.values<[number]>(sql`SELECT count(*) FROM search_index`);
       return { indexed, unreadableNoteIds: read.unreadable };
     });

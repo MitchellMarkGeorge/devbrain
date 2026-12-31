@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
-import { addDaysToDateString, fromDateString, todayString } from '@common/dates';
+import { addDaysToDateString, fromDateString, toDateString } from '@common/dates';
 import {
   type DateString,
   FOCUS_BUCKETS,
@@ -16,15 +16,17 @@ import { createDb, testScope } from '../utils';
 
 // The Focus grouping's groups (FocusBucket): `tasks.tree` with `focus` set.
 
+const NOW = new Date(2026, 5, 22, 12);
+
 let db: BetterSQLite3Database;
 let scope: ReturnType<typeof testScope>;
 
 beforeEach(() => {
   db = createDb();
-  scope = testScope(db);
+  scope = testScope(db, { now: () => NOW });
 });
 
-const today = todayString();
+const today = toDateString(NOW);
 const day = (offset: number) => addDaysToDateString(today, offset);
 const IN_PROGRESS = TaskStatus.IN_PROGRESS;
 
@@ -34,7 +36,7 @@ const shape = (items: TaskTreeItem[]) => items.map((item) => `${item.title}@${it
 const group = (bucket?: FocusBucket, filter = {}, until = day(6), from = today) =>
   shape(
     listTaskTree(
-      db,
+      scope,
       { ...filter, focus: { bucket, today, from, until } },
       { sortBy: 'createdAt', direction: 'asc' },
     ).items,
@@ -43,9 +45,9 @@ const group = (bucket?: FocusBucket, filter = {}, until = day(6), from = today) 
 const outside = (until = day(6)) => {
   const sort = { sortBy: 'createdAt', direction: 'asc' } as const;
   const focus = { today, from: today, until };
-  const placed = new Set(listTaskTree(db, { focus }, sort).items.map((item) => item.id));
+  const placed = new Set(listTaskTree(scope, { focus }, sort).items.map((item) => item.id));
   return shape(
-    listTaskTree(db, { excludeClosed: true }, sort).items.filter((item) => !placed.has(item.id)),
+    listTaskTree(scope, { excludeClosed: true }, sort).items.filter((item) => !placed.has(item.id)),
   );
 };
 // where every open task is: in one of the open groups, or outside them (Completed has its own
@@ -264,10 +266,10 @@ describe('tasks — the Focus groups', () => {
     const sort = { sortBy: 'createdAt', direction: 'asc' } as const;
     const focus = { bucket: 'todo', today, from: today, until: day(40) } as const;
 
-    const first = listTaskTree(db, { focus }, sort, { limit: 1 });
+    const first = listTaskTree(scope, { focus }, sort, { limit: 1 });
     expect(shape(first.items)).toEqual(['Due today@0']);
     expect(
-      shape(listTaskTree(db, { focus }, sort, { limit: 1, cursor: first.nextCursor! }).items),
+      shape(listTaskTree(scope, { focus }, sort, { limit: 1, cursor: first.nextCursor! }).items),
     ).toEqual(['Due in a week@0']);
   });
 
@@ -276,7 +278,7 @@ describe('tasks — the Focus groups', () => {
     createTask(scope, { title: 'Late too', dueDate: day(-2) });
     expect(group('overdue', { dueOn: day(-2) })).toEqual(['Late too@0']);
     expect(
-      listTasks(db, {
+      listTasks(scope, {
         focus: { bucket: 'overdue', today, from: today, until: day(6) },
       }).items,
     ).toHaveLength(2);

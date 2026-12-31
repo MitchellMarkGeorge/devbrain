@@ -111,46 +111,42 @@ export const tasksRouter = t.router({
   // a page of tasks; pass the previous page's nextCursor for the next
   list: wsProcedure
     .input(z.object({ filter: taskFilterSchema.optional(), sort: sort.optional(), ...zPageFields }))
-    .query(({ ctx, input: { filter, sort, ...page } }) => listTasks(ctx.ws.db, filter, sort, page)),
+    .query(({ ctx, input: { filter, sort, ...page } }) => listTasks(ctx.ws, filter, sort, page)),
 
   // every task due from `start` up to the day before `end`, by due date, unpaged: the calendar's
   // visible range
   listDueBetween: wsProcedure
     .input(z.object({ start: dateStringSchema, end: dateStringSchema }))
-    .query(({ ctx, input }) => listTasksDueBetween(ctx.ws.db, input.start, input.end)),
+    .query(({ ctx, input }) => listTasksDueBetween(ctx.ws, input.start, input.end)),
 
   // how many tasks match the filter, as `list` would list them over all its pages (Home's counts)
   count: wsProcedure
     .input(z.object({ filter: taskFilterSchema.optional() }))
-    .query(({ ctx, input }) => countTasks(ctx.ws.db, input.filter)),
+    .query(({ ctx, input }) => countTasks(ctx.ws, input.filter)),
 
   // a page of the task list as a tree (the tasks pages' list and grouped views): `limit` roots, each
   // with its matching subtasks in tree order; a root with too many comes alone, with subtreeSize
   tree: wsProcedure
     .input(z.object({ filter: taskFilterSchema.optional(), sort: sort.optional(), ...zPageFields }))
-    .query(({ ctx, input: { filter, sort, ...page } }) =>
-      listTaskTree(ctx.ws.db, filter, sort, page),
-    ),
+    .query(({ ctx, input: { filter, sort, ...page } }) => listTaskTree(ctx.ws, filter, sort, page)),
 
   // the matching subtasks of a root `tree` sent alone, under the same filter and sort
   subtree: wsProcedure
     .input(
       z.object({ id: zId('task'), filter: taskFilterSchema.optional(), sort: sort.optional() }),
     )
-    .query(({ ctx, input: { id, filter, sort } }) => listSubtree(ctx.ws.db, id, filter, sort)),
+    .query(({ ctx, input: { id, filter, sort } }) => listSubtree(ctx.ws, id, filter, sort)),
 
   // a task as the task list shows it (its project, parent and link), in the trash too (its
   // `archivedAt` set): Trash opens it, and its page shows it read-only until it is restored
   get: wsProcedure
     .input(byId)
-    .query(
-      ({ ctx, input }): TaskListItem => getTask(ctx.ws.db, input.id, { includeArchived: true }),
-    ),
+    .query(({ ctx, input }): TaskListItem => getTask(ctx.ws, input.id, { includeArchived: true })),
 
   // a page of the task's direct subtasks
   subtasks: wsProcedure
     .input(z.object({ id: zId('task'), ...zPageFields }))
-    .query(({ ctx, input: { id, ...page } }) => listSubtasks(ctx.ws.db, id, page)),
+    .query(({ ctx, input: { id, ...page } }) => listSubtasks(ctx.ws, id, page)),
 
   // the due date is optional: left out or null, the task has none
   create: wsProcedure
@@ -257,9 +253,7 @@ export const tasksRouter = t.router({
   duplicate: wsProcedure.input(byId).mutation(({ ctx, input }) => duplicateTask(ctx.ws, input.id)),
 
   // the task with its properties and subtasks as Markdown, for the clipboard
-  toMarkdown: wsProcedure
-    .input(byId)
-    .query(({ ctx, input }) => taskToMarkdown(ctx.ws.db, input.id)),
+  toMarkdown: wsProcedure.input(byId).query(({ ctx, input }) => taskToMarkdown(ctx.ws, input.id)),
 
   // the state wanted, not a toggle, so a double click or a stale view can't flip it back
   setFavorite: wsProcedure

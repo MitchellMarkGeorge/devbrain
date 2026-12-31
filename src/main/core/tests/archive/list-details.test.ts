@@ -27,7 +27,8 @@ import { createNote, getNote, readNoteContent, updateNoteContent } from '../../n
 // status, project and link, a project's status, colour and link, a note's preview and project;
 // and the trashed project and note read by id (getById's includeArchived, readContent).
 
-const TOMORROW = toDateString(new Date(Date.now() + 24 * 60 * 60 * 1000));
+const NOW = new Date(2026, 5, 22, 12);
+const TOMORROW = toDateString(new Date(NOW.getTime() + 24 * 60 * 60 * 1000));
 const SYNCED_AT = new Date('2026-10-01T12:00:00Z');
 
 let db: BetterSQLite3Database;
@@ -39,7 +40,7 @@ beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-trash-rows-'));
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
-  scope = testScope(db, { notesPath: path.join(workspacePath, 'notes') });
+  scope = testScope(db, { notesPath: path.join(workspacePath, 'notes'), now: () => NOW });
 
   const integrationId = db
     .insert(integrations)
@@ -114,7 +115,7 @@ describe("listArchived — each kind's fields", () => {
       id: task.id,
       entityType: 'tasks',
       title: 'Set up',
-      archivedAt: expect.any(Date),
+      archivedAt: NOW,
       status: TaskStatus.IN_PROGRESS,
       project: summary,
       external: expect.objectContaining({
@@ -128,7 +129,7 @@ describe("listArchived — each kind's fields", () => {
       id: other.id,
       entityType: 'projects',
       title: 'Other',
-      archivedAt: expect.any(Date),
+      archivedAt: NOW,
       status: ProjectStatus.ON_HOLD,
       color: null,
       external: expect.objectContaining({ key: 'PRJ-7' }),
@@ -137,7 +138,7 @@ describe("listArchived — each kind's fields", () => {
       id: note.id,
       entityType: 'notes',
       title: 'Retro',
-      archivedAt: expect.any(Date),
+      archivedAt: NOW,
       preview: getNote(scope.db, note.id, { includeArchived: true }).preview,
       project: summary,
     });
@@ -219,11 +220,11 @@ describe('a trashed project and note, read by id', () => {
     expect(() => getProject(db, project.id)).toThrow(NotFoundError);
     expect(getProject(db, project.id, { includeArchived: true })).toMatchObject({
       id: project.id,
-      archivedAt: expect.any(Date),
+      archivedAt: NOW,
       external: null,
     });
     // writes still refuse it, so its page stays read-only
-    expect(() => getProjectStats(db, project.id)).toThrow(NotFoundError);
+    expect(() => getProjectStats(scope, project.id)).toThrow(NotFoundError);
   });
 
   it('finds a trashed note and reads its file only with includeArchived', async () => {
@@ -233,7 +234,7 @@ describe('a trashed project and note, read by id', () => {
     expect(() => getNote(scope.db, note.id)).toThrow(NotFoundError);
     expect(getNote(scope.db, note.id, { includeArchived: true })).toMatchObject({
       id: note.id,
-      archivedAt: expect.any(Date),
+      archivedAt: NOW,
     });
     await expect(readNoteContent(scope, note.id)).rejects.toThrow(NotFoundError);
     await expect(readNoteContent(scope, note.id, { includeArchived: true })).resolves.toContain(

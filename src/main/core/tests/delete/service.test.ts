@@ -480,7 +480,7 @@ describe('deleteProject', () => {
         .sort(),
     ).toEqual([task.id, sub.id, note.id].sort());
     restoreTask(scope, task.id);
-    expect(getTask(db, task.id).projectId).toBeNull();
+    expect(getTask(scope, task.id).projectId).toBeNull();
   });
 
   it('refuses an active project with not_archived', () => {

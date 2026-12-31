@@ -737,7 +737,7 @@ describe('Google Calendar sync — a series whose time changes (recorded)', () =
     await runSource(scope, sourceId);
 
     expect(getNote(scope.db, note.id).linkedEventOriginalStart).toEqual(at('2026-12-15T16:00:00Z'));
-    expect(getTask(db, task.id).linkedEventOriginalStart).toEqual(at('2026-12-08T16:00:00Z'));
+    expect(getTask(scope, task.id).linkedEventOriginalStart).toEqual(at('2026-12-08T16:00:00Z'));
     // as Google draws it: six plain meetings at 11:00, nothing excluded
     expect(eventCount()).toBe(1);
     expect(getEvent(db, seriesId)).toMatchObject({
@@ -784,7 +784,7 @@ describe('Google Calendar sync — what Google keeps of a changed series (record
       timeZone: 'America/Vancouver',
       exdates: [at('2026-12-15T15:00:00Z'), at('2026-12-22T15:00:00Z')],
     });
-    expect(getTask(db, task.id).linkedEventOriginalStart).toEqual(at('2026-12-29T15:00:00Z'));
+    expect(getTask(scope, task.id).linkedEventOriginalStart).toEqual(at('2026-12-29T15:00:00Z'));
   });
 
   it('keeps the meetings it still has when its start moves a week on', async () => {
@@ -902,7 +902,7 @@ describe('Google Calendar sync — what Google keeps of a changed series (record
 
       const newId = linkOf(PRIMARY, newExternalId)!.eventId!;
       expect(getNote(scope.db, earlier.id)).toMatchObject({ linkedEventId: id });
-      expect(getTask(db, atSplit.id)).toMatchObject({
+      expect(getTask(scope, atSplit.id)).toMatchObject({
         linkedEventId: newId,
         linkedEventOriginalStart: moved('2026-12-28'),
       });
@@ -943,7 +943,7 @@ describe('Google Calendar sync — what Google keeps of a changed series (record
       linkedEventId: newId,
       linkedEventOriginalStart: day(2027, 1, 4),
     });
-    expect(getTask(db, task.id)).toMatchObject({
+    expect(getTask(scope, task.id)).toMatchObject({
       linkedEventId: newId,
       linkedEventOriginalStart: day(2026, 12, 28),
     });
@@ -995,7 +995,7 @@ describe('Google Calendar sync — a series split or cut short (recorded)', () =
         linkedEventId: newId,
         linkedEventOriginalStart: at('2027-01-05T15:30:00Z'),
       });
-      expect(getTask(db, task.id)).toMatchObject({
+      expect(getTask(scope, task.id)).toMatchObject({
         linkedEventId: newId,
         linkedEventOriginalStart: at('2026-12-29T15:30:00Z'),
       });
@@ -1038,7 +1038,7 @@ describe('Google Calendar sync — a series split or cut short (recorded)', () =
     expect(
       instanceOf(db, { eventId: standupId, originalStart: at('2027-01-06T14:00:00Z') }).cancelled,
     ).toBe(true);
-    expect(getTask(db, task.id).linkedEventId).toBe(standupId);
+    expect(getTask(scope, task.id).linkedEventId).toBe(standupId);
   });
 });
 

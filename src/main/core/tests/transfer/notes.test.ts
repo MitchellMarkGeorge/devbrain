@@ -35,7 +35,10 @@ let scope: ReturnType<typeof testScope>;
 function workspaceAt(workspacePath: string, database = createDb()) {
   return {
     db: database,
-    scope: testScope(database, { notesPath: path.join(workspacePath, 'notes') }),
+    scope: testScope(database, {
+      notesPath: path.join(workspacePath, 'notes'),
+      now: () => NOW,
+    }),
   };
 }
 
@@ -153,7 +156,7 @@ describe('exporting notes', () => {
     await createNote(scope, { title: '日'.repeat(100), content: 'a' });
     await createNote(scope, { title: 'After', content: 'b' });
 
-    const result = await exportNotesToFolder(scope, files, { now: NOW });
+    const result = await exportNotesToFolder(scope, files);
 
     expect(result).toMatchObject({ count: 2, errors: [] });
     expect(await fs.readdir(result.path)).toHaveLength(2);
@@ -167,7 +170,7 @@ describe('exporting notes', () => {
     await createNote(scope, { title: '' });
     await createNote(scope, { title: '../../escape' });
 
-    const result = await exportNotesToFolder(scope, files, { now: NOW });
+    const result = await exportNotesToFolder(scope, files);
     expect(result).toEqual({
       path: path.join(files, 'DevBrain notes 2026-10-31'),
       count: 4,
@@ -184,7 +187,7 @@ describe('exporting notes', () => {
     );
 
     // a second export gets its own folder
-    expect((await exportNotesToFolder(scope, files, { now: NOW })).path).toBe(
+    expect((await exportNotesToFolder(scope, files)).path).toBe(
       path.join(files, 'DevBrain notes 2026-10-31 (2)'),
     );
 
@@ -214,7 +217,7 @@ describe('exporting notes', () => {
     await fs.rm(path.join(dir, 'workspace', 'notes', `${gone.id}.md`));
     archiveNote(scope, archived.id);
 
-    const result = await exportNotesToFolder(scope, files, { now: NOW });
+    const result = await exportNotesToFolder(scope, files);
     expect(result.count).toBe(0);
     expect(result.errors).toEqual([
       { noteId: gone.id, title: 'Gone', message: expect.stringContaining('could not be read') },
@@ -223,7 +226,7 @@ describe('exporting notes', () => {
 
   it('refuses a path that is not a folder', async () => {
     const file = await write('file.md', 'x');
-    await expect(exportNotesToFolder(scope, file, { now: NOW })).rejects.toMatchObject({
+    await expect(exportNotesToFolder(scope, file)).rejects.toMatchObject({
       code: 'invalid_input',
     });
   });

@@ -20,6 +20,6 @@ export const mentionsRouter = t.router({
   list: wsProcedure
     .input(zTargetInput)
     .query(({ ctx, input }): Mention[] =>
-      listMentions(ctx.ws.db, input.targetId, input.originalStart),
+      listMentions(ctx.ws, input.targetId, input.originalStart),
     ),
 });

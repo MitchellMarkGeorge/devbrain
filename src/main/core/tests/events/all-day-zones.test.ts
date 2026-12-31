@@ -248,7 +248,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
     const noteLink = getNote(workspace.scope.db, note.id).link;
     expect(noteLink).toMatchObject({ id: series.id, originalStart: parseDateString('2026-06-02') });
     expect(noteLink?.type === 'event' && toDateString(noteLink.startAt)).toBe('2026-06-02');
-    const taskLink = getTask(workspace.scope.db, task.id).link;
+    const taskLink = getTask(workspace.scope, task.id).link;
     expect(taskLink).toMatchObject({ id: renamed.id, title: 'Renamed' });
     expect(taskLink?.type === 'event' && toDateString(taskLink.startAt)).toBe('2026-06-05');
 
@@ -270,14 +270,14 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
       }).items.map((item) => item.id),
     ).toEqual([note.id]);
     expect(
-      listTasks(workspace.scope.db, {
+      listTasks(workspace.scope, {
         eventId: series.id,
         eventOriginalStart: parseDateString('2026-06-05'),
       }).items.map((item) => item.id),
     ).toEqual([task.id]);
     // an instant identifies none of them
     expect(
-      listTasks(workspace.scope.db, {
+      listTasks(workspace.scope, {
         eventId: series.id,
         eventOriginalStart: fromDateString(parseDateString('2026-06-05')),
       }).items,
@@ -311,7 +311,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
       linkedEventId: series.id,
       linkedEventOriginalStart: parseDateString('2026-06-02'),
     });
-    expect(getTask(workspace.scope.db, task.id)).toMatchObject({
+    expect(getTask(workspace.scope, task.id)).toMatchObject({
       linkedEventId: later.id,
       linkedEventOriginalStart: parseDateString('2026-06-06'),
     });
@@ -351,7 +351,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
         endDate: parseDateString('2026-06-08'),
       },
     );
-    expect(getTask(workspace.scope.db, task.id)).toMatchObject({
+    expect(getTask(workspace.scope, task.id)).toMatchObject({
       linkedEventId: later.id,
       linkedEventOriginalStart: parseDateString('2026-06-08'),
     });
@@ -370,7 +370,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
       content: link(fromDateString(parseDateString('2026-06-04'))),
     });
     const sources = (date: DateString) =>
-      listMentions(workspace.scope.db, series.id, date).map((mention) => mention.source.id);
+      listMentions(workspace.scope, series.id, date).map((mention) => mention.source.id);
     expect(sources(parseDateString('2026-06-04'))).toEqual([before.id]);
     // its pill reads the instance by the link's start: as the day it falls on here
     expect(

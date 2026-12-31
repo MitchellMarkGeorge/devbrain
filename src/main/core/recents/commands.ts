@@ -9,7 +9,7 @@ import { STAMPED_TABLES, stampedEntityTypeOf, withEntities } from '../shared/sta
 // not an edit, and must not move the entity in the lists sorted by last update.
 
 // what a recents command works with
-export type RecentWrite = Pick<WorkspaceScope, 'db' | 'changes'>;
+export type RecentWrite = Pick<WorkspaceScope, 'db' | 'changes' | 'now'>;
 
 /**
  * Stamps the entity's `viewedAt` with now, whichever of the four types its id names, and returns
@@ -22,7 +22,7 @@ export function recordView(ws: RecentWrite, id: RecentId): RecentEntity {
   const row = ws.db
     .update(table)
     // updatedAt is set to what it was, or its $onUpdate would stamp it with now
-    .set({ viewedAt: new Date(), updatedAt: sql`${table.updatedAt}` })
+    .set({ viewedAt: ws.now(), updatedAt: sql`${table.updatedAt}` })
     .where(eq(table.id, id))
     .returning({ viewedAt: table.viewedAt })
     .get();

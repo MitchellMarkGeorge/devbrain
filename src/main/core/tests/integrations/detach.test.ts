@@ -477,7 +477,7 @@ describe('Detach — reattach', () => {
     expect(lookups()).toEqual([]);
     expect(stateOf(item)).toBe(LinkState.DETACHED);
     expect(taskOf(item.externalId).title).toBe('Mine');
-    expect(getTask(db, local.id).parentTaskId).toBe(id);
+    expect(getTask(scope, local.id).parentTaskId).toBe(id);
   });
 
   it('refuses a local subtask deeper in the detached subtree', async () => {
@@ -546,18 +546,18 @@ describe('Detach — mentions', () => {
     const root = issue({ description });
     const child = issue({ description, parentExternalId: root.externalId });
     await sync(root, child);
-    expect(countMentions(db, target.id)).toBe(0);
+    expect(countMentions(scope, target.id)).toBe(0);
     const heard: string[] = [];
     scope.changes.add((change) => heard.push(`${change.area} ${change.type}`));
 
     detachTask(scope, idOf(root));
-    expect(countMentions(db, target.id)).toBe(2);
+    expect(countMentions(scope, target.id)).toBe(2);
     // indexed by the command, before anything hears of the detach
     expect(heard).toEqual(['mention changed', 'mention changed', 'taskLink detached']);
 
     answerLookup([root, child]);
     await reattachTask(scope, idOf(root));
-    expect(countMentions(db, target.id)).toBe(0);
+    expect(countMentions(scope, target.id)).toBe(0);
     expect(heard.at(-1)).toBe('taskLink reattached');
   });
 

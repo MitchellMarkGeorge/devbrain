@@ -61,10 +61,10 @@ describe('projects.create', () => {
     expect(result).toMatchObject({ ok: true, changed: ['project', 'task'] });
     const project = dataOf(result);
 
-    const tasks = listTasks(workspace().scope.db, { projectId: project.id }).items;
+    const tasks = listTasks(workspace().scope, { projectId: project.id }).items;
     expect(tasks.map((task) => task.title).sort()).toEqual(['Plan', 'Ship']);
     // the tasks are in search, as any created task is
-    const hits = search(workspace().scope.db, { query: 'Ship', entityType: ['task'] });
+    const hits = search(workspace().scope, { query: 'Ship', entityType: ['task'] });
     expect(hits.map((hit) => hit.entity.id)).toContain(tasks.find((t) => t.title === 'Ship')!.id);
   });
 
@@ -72,7 +72,7 @@ describe('projects.create', () => {
     const result = await mutate('projects.create', { title: 'Launch', tasks: [{ title: ' ' }] });
     expect(result.ok).toBe(false);
     expect(code(result)).toBe('invalid_input');
-    expect(listProjects(workspace().scope.db).items).toEqual([]);
+    expect(listProjects(workspace().scope).items).toEqual([]);
   });
 });
 
@@ -84,7 +84,7 @@ describe('projects.list', () => {
         tasks: [{ title: 'Plan' }, { title: 'Ship' }],
       }),
     );
-    const [plan] = listTasks(workspace().scope.db, { projectId: project.id }).items;
+    const [plan] = listTasks(workspace().scope, { projectId: project.id }).items;
     updateTaskStatus(workspace().scope, plan.id, TaskStatus.COMPLETED);
     dataOf(await mutate<Project>('projects.create', { title: 'Empty' }));
 

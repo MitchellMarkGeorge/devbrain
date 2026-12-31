@@ -224,7 +224,7 @@ describe.each(TRANSITIONS)('a DST change: $date in $tz', ({ tz, date, start, end
 
     // as the UI asks for today: the day of an instant inside it, its first and last included
     for (const at of [Date.parse(start), Date.parse(start) + HOUR, Date.parse(end) - 1000]) {
-      const dueOn = listTasks(scope.db, { dueOn: toDateString(new Date(at)) });
+      const dueOn = listTasks(scope, { dueOn: toDateString(new Date(at)) });
       expect(dueOn.items.map((task) => task.id)).toEqual([on]);
     }
   });
@@ -324,7 +324,7 @@ describe('start and due dates across a change of zone', () => {
     });
 
     process.env.TZ = read;
-    expect(getTask(db, task.id)).toMatchObject({
+    expect(getTask(scope, task.id)).toMatchObject({
       startDate: parseDateString('2026-11-03'),
       dueDate: parseDateString('2026-11-10'),
     });
@@ -332,12 +332,12 @@ describe('start and due dates across a change of zone', () => {
       startDate: parseDateString('2026-11-02'),
       dueDate: parseDateString('2026-11-20'),
     });
-    expect(listTasks(db, { dueOn: parseDateString('2026-11-10') }).items.map((t) => t.id)).toEqual([
-      task.id,
-    ]);
-    expect(listTasks(db, { dueBefore: parseDateString('2026-11-10') }).items).toEqual([]);
     expect(
-      listProjects(db, { dueOn: parseDateString('2026-11-20') }).items.map((p) => p.id),
+      listTasks(scope, { dueOn: parseDateString('2026-11-10') }).items.map((t) => t.id),
+    ).toEqual([task.id]);
+    expect(listTasks(scope, { dueBefore: parseDateString('2026-11-10') }).items).toEqual([]);
+    expect(
+      listProjects(scope, { dueOn: parseDateString('2026-11-20') }).items.map((p) => p.id),
     ).toEqual([project.id]);
   });
 });

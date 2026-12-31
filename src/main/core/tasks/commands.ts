@@ -64,7 +64,7 @@ import {
 // throws ExternalReadOnlyError. Each throws NotFoundError for an unknown id.
 
 // what a task command works with
-export type TaskWrite = Pick<WorkspaceScope, 'db' | 'changes'>;
+export type TaskWrite = Pick<WorkspaceScope, 'db' | 'changes' | 'now'>;
 
 // what one works with that gives a subtask what it takes from its parent: the settings say what
 export type SubtaskWrite = TaskWrite & Pick<WorkspaceScope, 'app'>;
@@ -73,16 +73,16 @@ export type SubtaskWrite = TaskWrite & Pick<WorkspaceScope, 'app'>;
 // on variables in one statement
 const INSERT_CHUNK = 500;
 
-// The completedAt of a task set to Completed: now, unless it is already completed, which keeps the
+// The completedAt of a task set to Completed: `now`, unless it is already completed, which keeps the
 // time it was (setting Completed on a selection must not re-stamp the ones done long ago)
-const completedNow = (): SQL => sql`coalesce(${tasks.completedAt}, ${Date.now()})`;
+const completedAsOf = (now: Date): SQL => sql`coalesce(${tasks.completedAt}, ${now.getTime()})`;
 
 // the columns an update sets; completedAt may be worked out from the row's own
 type TaskUpdate = Partial<Omit<NewTaskValues, 'completedAt'>> & { completedAt?: Date | SQL | null };
 
 // a local task can be created in a mirrored project: it stays local and sync never touches it
 export function createTask(ws: TaskWrite, options: CreateTaskOptions): Task {
-  return insertTask(ws, newTaskValues(ws.db, options));
+  return insertTask(ws, newTaskValues(ws.db, options, ws.now()));
 }
 
 /**
@@ -99,7 +99,10 @@ export function createSubtask(
   const parentTask = writableTask(ws, parentTaskId);
   // a synced parent's subtree is provider-owned; local subtasks nest at any depth
   assertRowEditable(parentTask);
-  return insertTask(ws, newSubtaskValues(ws.db, parentTask, options, inheritanceRules(ws)));
+  return insertTask(
+    ws,
+    newSubtaskValues(ws.db, parentTask, options, inheritanceRules(ws), ws.now()),
+  );
 }
 
 /**
@@ -112,7 +115,7 @@ export function createTaskTrees(ws: SubtaskWrite, trees: CreateTaskTreeOptions[]
   // Every row is built first, its id generated so its subtasks can name it; then they go in a few
   // hundred per statement. One insert per row would cost an import of the largest size several
   // seconds.
-  return insertTasks(ws, newTreeRows(ws.db, trees, inheritanceRules(ws)));
+  return insertTasks(ws, newTreeRows(ws.db, trees, inheritanceRules(ws), ws.now()));
 }
 
 export function updateTask(ws: TaskWrite, id: TaskId, updates: UpdateTaskOptions): Task {
@@ -133,11 +136,12 @@ export function updateTaskStatus(
   options: { completedAt?: Date } = {},
 ): Task {
   const { completedAt } = options;
+  const now = ws.now();
   if (completedAt !== undefined) {
     if (newStatus !== TaskStatus.COMPLETED) {
       throw new InvalidInputError('Only a completed task has a time it was completed');
     }
-    if (Number.isNaN(completedAt.getTime()) || completedAt.getTime() > Date.now()) {
+    if (Number.isNaN(completedAt.getTime()) || completedAt > now) {
       throw new InvalidInputError('A task cannot have been completed in the future');
     }
   }
@@ -150,7 +154,7 @@ export function updateTaskStatus(
     // the time it was completed)
     // if not, set it to null (this also applies to tasks that were once completed and have their status changed)
     // a cancelled task is closed but not completed, so it keeps completedAt null
-    completedAt: newStatus === TaskStatus.COMPLETED ? (completedAt ?? completedNow()) : null,
+    completedAt: newStatus === TaskStatus.COMPLETED ? (completedAt ?? completedAsOf(now)) : null,
     status: newStatus,
   });
 }
@@ -183,7 +187,7 @@ export function updateTasks(ws: TaskWrite, ids: TaskId[], patch: BulkTaskPatch):
   if (status !== undefined) {
     values.status = status;
     // a cancelled task is closed but not completed, so it keeps completedAt null
-    values.completedAt = status === TaskStatus.COMPLETED ? completedNow() : null;
+    values.completedAt = status === TaskStatus.COMPLETED ? completedAsOf(ws.now()) : null;
   }
   if (priority !== undefined) values.priority = priority;
   if (dueDate !== undefined) values.dueDate = dueDate;
@@ -322,7 +326,7 @@ export function convertTaskToProject(ws: TaskWrite, id: TaskId): Project {
           .where(eq(projects.id, row.projectId))
           .get()?.color ?? null)
       : null;
-    const now = new Date();
+    const now = ws.now();
     const status = PROJECT_STATUS_OF_TASK[row.status];
     const projectRow = tx
       .insert(projects)

@@ -20,6 +20,7 @@ import { overridesBetween, withEventDetails } from '../events/details';
 import { linkedMeetings, meetingsIn, withoutLinked } from '../events/meetings';
 import { withNoteListDetails } from '../notes/details';
 import { withProjectListDetails } from '../projects';
+import type { WorkspaceScope } from '../scope';
 import type { Db } from '../shared/db';
 import { isIndexBuilt } from '../shared/index-builds';
 import { withListDetails } from '../tasks';
@@ -29,6 +30,9 @@ import type { SearchOptions } from './types';
 import { HIGHLIGHT_END, HIGHLIGHT_START, highlightToHtml, toFtsQuery } from './utils';
 
 // Reads of the full-text index over tasks, projects, notes and events.
+
+// what a search works with: the time says what the items found show, and which meetings are offered
+export type SearchRead = Pick<WorkspaceScope, 'db' | 'now'>;
 
 /**
  * The entries matching `query`, best first, each with the entity it found as that entity's list
@@ -44,11 +48,13 @@ import { HIGHLIGHT_END, HIGHLIGHT_START, highlightToHtml, toFtsQuery } from './u
  * among them carries its meetings around now (`meetingRange`), which take none of the limit.
  */
 export function search(
-  db: Db,
-  { query, entityType, limit, exclude = {}, withMeetings = false, now = new Date() }: SearchOptions,
+  ws: SearchRead,
+  { query, entityType, limit, exclude = {}, withMeetings = false }: SearchOptions,
 ): SearchResult[] {
   const ftsQuery = toFtsQuery(query);
   if (!ftsQuery) return [];
+  const { db } = ws;
+  const now = ws.now();
 
   // 1. The best matches, highlighted: ranked and cut to `limit`, so FTS5 builds titles and
   //    snippets only for the matches returned.
@@ -77,7 +83,7 @@ export function search(
   const matches = ranked.all();
 
   // 2. The entities, a query per type, kept in the matches' order
-  const entities = entitiesOf(db, matches);
+  const entities = entitiesOf(db, matches, now);
   const meetings = withMeetings
     ? seriesMeetings(db, [...entities.event.values()], meetingRange(now), exclude)
     : undefined;
@@ -191,7 +197,11 @@ function notExcluded(db: Db, { linksTo = [], linkedFrom = [] }: SearchExclude): 
 }
 
 // Each matched entity by id, per type: its unarchived row with the details its list adds.
-function entitiesOf(db: Db, matches: { entityType: SearchEntityType; entityId: string }[]) {
+function entitiesOf(
+  db: Db,
+  matches: { entityType: SearchEntityType; entityId: string }[],
+  now: Date,
+) {
   const idsOf = (type: SearchEntityType) =>
     matches.filter((match) => match.entityType === type).map((match) => match.entityId);
   const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map((row) => [row.id, row]));
@@ -211,6 +221,7 @@ function entitiesOf(db: Db, matches: { entityType: SearchEntityType; entityId: s
             .from(tasks)
             .where(and(inArray(tasks.id, taskIds), isNull(tasks.archivedAt)))
             .all(),
+          now,
         ),
       ),
     ),
@@ -235,6 +246,7 @@ function entitiesOf(db: Db, matches: { entityType: SearchEntityType; entityId: s
             .from(projects)
             .where(and(inArray(projects.id, projectIds), isNull(projects.archivedAt)))
             .all(),
+          now,
         ),
       ),
     ),

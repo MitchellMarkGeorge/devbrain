@@ -122,7 +122,7 @@ describe('WorkspaceService.import — success', () => {
     expect(changes).toEqual([{ type: 'imported', workspace: info }]);
 
     const workspace = await here.open(info.id);
-    expect(listTasks(workspace.scope.db).items.map((task) => task.title)).toEqual([
+    expect(listTasks(workspace.scope).items.map((task) => task.title)).toEqual([
       'Ship the importer',
     ]);
     // notes are read from the new folder, not from the path they were written at

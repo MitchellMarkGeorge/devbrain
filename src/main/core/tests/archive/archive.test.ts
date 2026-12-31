@@ -36,22 +36,31 @@ import { AlreadyArchivedError, NotFoundError } from '../../shared/errors';
 import { toDateString } from '@common/dates';
 import { createNote, getNote, listNotes } from '../../notes';
 
-const TOMORROW = toDateString(new Date(Date.now() + 24 * 60 * 60 * 1000));
+// the time it is, for the scope of each test; a test sets `now` to move it
+const NOW = new Date(2026, 5, 22, 12);
+let now: Date;
+const TOMORROW = toDateString(new Date(NOW.getTime() + 24 * 60 * 60 * 1000));
 
 let db: BetterSQLite3Database;
 let scope: ReturnType<typeof testScope>;
 let workspacePath: string;
 
 beforeEach(async () => {
+  now = NOW;
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-archive-'));
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
-  scope = testScope(db, { notesPath: path.join(workspacePath, 'notes') });
+  scope = testScope(db, { notesPath: path.join(workspacePath, 'notes'), now: () => now });
 });
 
 afterEach(async () => {
   await fs.rm(workspacePath, { recursive: true, force: true });
 });
+
+// moves the clock on, so the stamps have distinct times and a known order
+const tick = () => {
+  now = new Date(now.getTime() + 1);
+};
 
 // whether the database connection is inside a transaction now; createDb's type leaves out $client
 function inTransaction(): boolean {
@@ -114,7 +123,7 @@ describe('the changes an archive or restore sends', () => {
     const lone = await createNote(scope, { title: 'Lone' });
     const edited = () => [
       getProject(db, project.id, { includeArchived: true }).updatedAt,
-      getTask(db, task.id, { includeArchived: true }).updatedAt,
+      getTask(scope, task.id, { includeArchived: true }).updatedAt,
       getNote(scope.db, note.id, { includeArchived: true }).updatedAt,
       getNote(scope.db, lone.id, { includeArchived: true }).updatedAt,
     ];
@@ -137,13 +146,13 @@ describe('the changes an archive or restore sends', () => {
     const child = createSubtask(scope, parent.id, { title: 'Child', projectId: null });
 
     archiveProject(scope, project.id);
-    expect(getTask(db, child.id, { includeArchived: true }).archivedAt).toEqual(
-      getTask(db, parent.id, { includeArchived: true }).archivedAt,
+    expect(getTask(scope, child.id, { includeArchived: true }).archivedAt).toEqual(
+      getTask(scope, parent.id, { includeArchived: true }).archivedAt,
     );
 
     restoreProject(scope, project.id);
-    expect(getTask(db, parent.id).archivedAt).toBeNull();
-    expect(getTask(db, child.id).archivedAt).toBeNull();
+    expect(getTask(scope, parent.id).archivedAt).toBeNull();
+    expect(getTask(scope, child.id).archivedAt).toBeNull();
 
     // and nothing is left behind to keep the parent in the trash
     archiveProject(scope, project.id);
@@ -216,7 +225,7 @@ describe('the changes an archive or restore sends', () => {
     const changes = record();
 
     try {
-      expect(archiveTask(scope, task.id).archivedAt).not.toBeNull();
+      expect(archiveTask(scope, task.id).archivedAt).toEqual(NOW);
     } finally {
       error.mockRestore();
     }
@@ -323,11 +332,10 @@ describe('listArchived', () => {
 
   it('decodes archivedAt as a Date', async () => {
     const task = createTask(scope, { title: 'T', dueDate: TOMORROW });
-    const archived = archiveTask(scope, task.id);
+    archiveTask(scope, task.id);
 
     const [entity] = listArchived(db).items;
-    expect(entity.archivedAt).toBeInstanceOf(Date);
-    expect(entity.archivedAt.getTime()).toBe(archived.archivedAt!.getTime());
+    expect(entity.archivedAt).toEqual(NOW);
   });
 
   it('sorts most recently archived first, across entity types', async () => {
@@ -335,12 +343,10 @@ describe('listArchived', () => {
     const task = createTask(scope, { title: 'Second', dueDate: TOMORROW });
     const note = await createNote(scope, { title: 'Third' });
 
-    // archivedAt is stamped with Date.now() at archive time, so the writes have
-    // to be spread out to produce a deterministic order
     archiveProject(scope, project.id);
-    await new Promise((resolve) => setTimeout(resolve, 5));
+    tick();
     archiveTask(scope, task.id);
-    await new Promise((resolve) => setTimeout(resolve, 5));
+    tick();
     archiveNote(scope, note.id);
 
     const result = listArchived(db).items;
@@ -411,7 +417,7 @@ describe('listArchived cursor pagination', () => {
       });
       await createNote(scope, { title: `N${i}`, linkedTaskId: task.id });
       archiveProject(scope, project.id);
-      await new Promise((resolve) => setTimeout(resolve, 2));
+      tick();
     }
     const looseNote = await createNote(scope, { title: 'Loose' });
     archiveNote(scope, looseNote.id);
@@ -456,8 +462,7 @@ describe('listArchived entity type filter', () => {
       ] as const) {
         archiveIt();
         created.push({ id, entityType });
-        // archivedAt is stamped with Date.now(), so spread the writes out
-        await new Promise((resolve) => setTimeout(resolve, 2));
+        tick();
       }
     }
     // most recently archived first, as listArchived returns them
@@ -583,7 +588,7 @@ describe('archiveTasks', () => {
     expect(() => archiveTasks(scope, [a.id, 'tsk_missing' as TaskId])).toThrow(NotFoundError);
     expect(() => archiveTasks(scope, [a.id, done.id])).toThrow(AlreadyArchivedError);
 
-    expect(getTask(db, a.id).archivedAt).toBeNull();
+    expect(getTask(scope, a.id).archivedAt).toBeNull();
     expect(listener).not.toHaveBeenCalled();
   });
 
@@ -597,7 +602,7 @@ describe('archiveTasks', () => {
     const roots = created.filter((task) => task.parentTaskId === null).map((task) => task.id);
 
     expect(archiveTasks(scope, roots)).toHaveLength(2000);
-    expect(listTasks(db, {}, undefined, { limit: 10 }).items).toEqual([]);
+    expect(listTasks(scope, {}, undefined, { limit: 10 }).items).toEqual([]);
   });
 
   it('returns nothing for no ids, and counts a repeated id once', () => {

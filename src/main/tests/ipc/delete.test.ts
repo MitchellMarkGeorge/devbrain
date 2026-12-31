@@ -71,7 +71,7 @@ describe('tasks.delete', () => {
 
     expect(code(result)).toBe('not_archived');
     expect(result.changed).toEqual([]);
-    expect(getTask(workspace().scope.db, task.id)).toBeDefined();
+    expect(getTask(workspace().scope, task.id)).toBeDefined();
   });
 
   it('fails with not_found and invalid_input', async () => {
@@ -133,6 +133,6 @@ describe('notes.delete', () => {
       data: { noteId: note.id, linkedTaskId: task.id, unlinkedTaskIds: [] },
       changed: ['note', 'task'],
     });
-    expect(getTask(workspace().scope.db, task.id)).toBeDefined();
+    expect(getTask(workspace().scope, task.id)).toBeDefined();
   });
 });

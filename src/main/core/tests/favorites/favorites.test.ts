@@ -30,7 +30,10 @@ import { NotFoundError } from '../../shared/errors';
 import { toDateString } from '@common/dates';
 import { createNote } from '../../notes';
 
-const TOMORROW = new Date(Date.now() + 24 * 60 * 60 * 1000);
+// the time it is, for the scope of each test; a test sets `now` to move it
+const NOW = new Date(2026, 5, 22, 12);
+let now: Date;
+const TOMORROW = new Date(NOW.getTime() + 24 * 60 * 60 * 1000);
 const TOMORROW_DAY = toDateString(TOMORROW);
 
 let db: BetterSQLite3Database;
@@ -38,19 +41,22 @@ let scope: ReturnType<typeof testScope>;
 let workspacePath: string;
 
 beforeEach(async () => {
+  now = NOW;
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-favorites-'));
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
 
-  scope = testScope(db, { notesPath: path.join(workspacePath, 'notes') });
+  scope = testScope(db, { notesPath: path.join(workspacePath, 'notes'), now: () => now });
 });
 
 afterEach(async () => {
   await fs.rm(workspacePath, { recursive: true, force: true });
 });
 
-// favoritedAt is stamped with Date.now(), so writes are spread out for a deterministic order
-const tick = () => new Promise((resolve) => setTimeout(resolve, 2));
+// moves the clock on, so the stamps have distinct times and a known order
+const tick = () => {
+  now = new Date(now.getTime() + 1);
+};
 
 function makeEvent(title: string) {
   const startAt = new Date(TOMORROW);
@@ -86,18 +92,18 @@ describe('Favorites — favorite and unfavorite', () => {
     const note = await createNote(scope, { title: 'N' });
     const event = makeEvent('E');
 
-    expect(setTaskFavorite(scope, task.id, true).favoritedAt).toBeInstanceOf(Date);
-    expect(setProjectFavorite(scope, project.id, true).favoritedAt).toBeInstanceOf(Date);
-    expect(setNoteFavorite(scope, note.id, true).favoritedAt).toBeInstanceOf(Date);
-    expect(setEventFavorite(scope, event.id, true).favoritedAt).toBeInstanceOf(Date);
-    expect(getTask(db, task.id).favoritedAt).toBeInstanceOf(Date);
-    expect(getEvent(db, event.id).favoritedAt).toBeInstanceOf(Date);
+    expect(setTaskFavorite(scope, task.id, true).favoritedAt).toEqual(NOW);
+    expect(setProjectFavorite(scope, project.id, true).favoritedAt).toEqual(NOW);
+    expect(setNoteFavorite(scope, note.id, true).favoritedAt).toEqual(NOW);
+    expect(setEventFavorite(scope, event.id, true).favoritedAt).toEqual(NOW);
+    expect(getTask(scope, task.id).favoritedAt).toEqual(NOW);
+    expect(getEvent(db, event.id).favoritedAt).toEqual(NOW);
 
     expect(setTaskFavorite(scope, task.id, false).favoritedAt).toBeNull();
     expect(setProjectFavorite(scope, project.id, false).favoritedAt).toBeNull();
     expect(setNoteFavorite(scope, note.id, false).favoritedAt).toBeNull();
     expect(setEventFavorite(scope, event.id, false).favoritedAt).toBeNull();
-    expect(getTask(db, task.id).favoritedAt).toBeNull();
+    expect(getTask(scope, task.id).favoritedAt).toBeNull();
     expect(getEvent(db, event.id).favoritedAt).toBeNull();
   });
 
@@ -114,7 +120,7 @@ describe('Favorites — favorite and unfavorite', () => {
   it('leaves updatedAt as it was', async () => {
     const task = createTask(scope, { title: 'T', dueDate: TOMORROW_DAY });
     const note = await createNote(scope, { title: 'N' });
-    await tick();
+    tick();
 
     expect(setTaskFavorite(scope, task.id, true).updatedAt).toEqual(task.updatedAt);
     expect(setTaskFavorite(scope, task.id, false).updatedAt).toEqual(task.updatedAt);
@@ -133,13 +139,13 @@ describe('Favorites — favorite and unfavorite', () => {
     expect(setTaskFavorite(scope, task.id, false).favoritedAt).toBeNull();
     const first = setTaskFavorite(scope, task.id, true);
     const firstEvent = setEventFavorite(scope, event.id, true);
-    await tick();
+    tick();
 
     const again = setTaskFavorite(scope, task.id, true);
     expect(again.favoritedAt).toEqual(first.favoritedAt);
     expect(again.external).toBeNull();
     expect(setEventFavorite(scope, event.id, true)).toEqual(firstEvent);
-    expect(getTask(db, task.id).favoritedAt).toEqual(first.favoritedAt);
+    expect(getTask(scope, task.id).favoritedAt).toEqual(first.favoritedAt);
 
     setTaskFavorite(scope, task.id, false);
     expect(setTaskFavorite(scope, task.id, false).favoritedAt).toBeNull();
@@ -153,7 +159,7 @@ describe('Favorites — favorite and unfavorite', () => {
     setProjectFavorite(scope, project.id, true);
     setTaskFavorite(scope, task.id, true);
 
-    expect(getTask(db, subtask.id).favoritedAt).toBeNull();
+    expect(getTask(scope, subtask.id).favoritedAt).toBeNull();
     expect(
       listFavorites(db)
         .items.map((e) => e.entity.id)
@@ -166,7 +172,7 @@ describe('Favorites — favorite and unfavorite', () => {
     link({ taskId: task.id }, LinkState.SYNCED);
 
     const favorited = setTaskFavorite(scope, task.id, true);
-    expect(favorited.favoritedAt).toBeInstanceOf(Date);
+    expect(favorited.favoritedAt).toEqual(NOW);
     expect(favorited.external?.state).toBe(LinkState.SYNCED);
   });
 });
@@ -177,7 +183,7 @@ describe('Favorites — changes', () => {
     const changes: Change[] = [];
     scope.changes.add((change) => changes.push(change));
 
-    const favorited = setTaskFavorite(scope, task.id as TaskId, true);
+    setTaskFavorite(scope, task.id as TaskId, true);
     setEventFavorite(scope, event.id as EventId, true);
     setTaskFavorite(scope, task.id as TaskId, false);
 
@@ -187,14 +193,14 @@ describe('Favorites — changes', () => {
         type: 'favorited',
         entityType: 'tasks',
         id: task.id,
-        favoritedAt: favorited.favoritedAt,
+        favoritedAt: NOW,
       },
       {
         area: 'favorite',
         type: 'favorited',
         entityType: 'events',
         id: event.id,
-        favoritedAt: expect.any(Date),
+        favoritedAt: NOW,
       },
       { area: 'favorite', type: 'unfavorited', entityType: 'tasks', id: task.id },
     ]);
@@ -222,7 +228,7 @@ describe('Favorites — changes', () => {
     });
 
     try {
-      expect(setTaskFavorite(scope, task.id, true).favoritedAt).not.toBeNull();
+      expect(setTaskFavorite(scope, task.id, true).favoritedAt).toEqual(NOW);
     } finally {
       error.mockRestore();
     }
@@ -241,7 +247,7 @@ describe('Favorites — listFavorites', () => {
     const favorited: { favoritedAt: Date | null }[] = [];
     for (const entity of created) {
       favorited.push(entity.favorite());
-      await tick();
+      tick();
     }
 
     const items = listFavorites(db).items;
@@ -254,7 +260,7 @@ describe('Favorites — listFavorites', () => {
         }))
         .reverse(),
     );
-    expect(items[0].favoritedAt).toBeInstanceOf(Date);
+    expect(items[0].favoritedAt).toEqual(new Date(NOW.getTime() + 3));
   });
 
   it('leaves out unfavorited entities', async () => {
@@ -298,7 +304,7 @@ describe('Favorites — listFavorites', () => {
       const created = [...(await oneOfEach('0')), ...(await oneOfEach('1'))];
       for (const entity of created) {
         entity.favorite();
-        await tick();
+        tick();
       }
 
       const items = listFavorites(db, { entityType }).items;
@@ -319,15 +325,10 @@ describe('Favorites — listFavorites cursor pagination', () => {
     for (const suffix of ['0', '1']) {
       for (const entity of await oneOfEach(suffix)) {
         entity.favorite();
-        await tick();
+        tick();
       }
     }
-    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 1000 });
-    try {
-      for (const entity of await oneOfEach('tied')) entity.favorite();
-    } finally {
-      vi.useRealTimers();
-    }
+    for (const entity of await oneOfEach('tied')) entity.favorite();
   }
 
   it.each(['all', 'tasks', 'projects', 'notes', 'events'] as const)(

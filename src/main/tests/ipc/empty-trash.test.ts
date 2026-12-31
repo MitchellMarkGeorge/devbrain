@@ -80,7 +80,7 @@ describe('archive.emptyTrash', () => {
     // the project's task lost its project: `task` is named by the tasks' and the project's changes
     expect([...result.changed].sort()).toEqual(['note', 'project', 'task']);
     expect(listArchived(workspace.scope.db).items).toEqual([]);
-    expect(getTask(workspace.scope.db, filed.id).projectId).toBeNull();
+    expect(getTask(workspace.scope, filed.id).projectId).toBeNull();
     expect(await fs.readdir(path.join(workspace.info.path, 'notes'))).toEqual([]);
   });
 

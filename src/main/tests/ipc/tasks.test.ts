@@ -107,7 +107,7 @@ async function syncedTask(item: ExternalTask): Promise<TaskId> {
     expect(status).toMatchObject({ running: false, lastError: null });
     expect(status.lastSyncedAt).not.toBeNull();
   });
-  const [task] = listTasks(workspace().scope.db, { origin: 'external' }).items;
+  const [task] = listTasks(workspace().scope, { origin: 'external' }).items;
   return task.id;
 }
 
@@ -545,7 +545,7 @@ describe('bulk task updates', () => {
       ],
       changed: ['task', 'note'],
     });
-    expect(listTasks(workspace().scope.db).items).toEqual([]);
+    expect(listTasks(workspace().scope).items).toEqual([]);
 
     // all or nothing: one already archived fails the call
     const c = createTask(workspace().scope, { title: 'C', dueDate: DUE });
@@ -554,7 +554,7 @@ describe('bulk task updates', () => {
       error: { data: { code: 'already_archived' } },
       changed: [],
     });
-    expect(getTask(workspace().scope.db, c.id).archivedAt).toBeNull();
+    expect(getTask(workspace().scope, c.id).archivedAt).toBeNull();
   });
 
   it('refuses a whole batch holding a synced task, changing none of it', async () => {
@@ -572,7 +572,7 @@ describe('bulk task updates', () => {
       error: { data: { code: 'external_read_only' } },
       changed: [],
     });
-    expect(getTask(workspace().scope.db, local.id)).toMatchObject({
+    expect(getTask(workspace().scope, local.id)).toMatchObject({
       priority: TaskPriority.LOW,
       archivedAt: null,
     });

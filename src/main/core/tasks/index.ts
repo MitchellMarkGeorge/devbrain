@@ -8,6 +8,7 @@ export {
   listTasks,
   listTasksDueBetween,
   listTaskTree,
+  type TaskRead,
   taskToMarkdown,
 } from './queries';
 export {

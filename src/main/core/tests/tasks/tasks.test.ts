@@ -62,11 +62,14 @@ let FAKE_OTHER_NOTE_ID: NoteId;
 let FAKE_EVENT_ID: EventId;
 let FAKE_OTHER_EVENT_ID: EventId;
 
-const TOMORROW = new Date(Date.now() + 86_400_000);
+// the time it is, for the scope of each test; a test sets `now` to move it
+const NOW = new Date(2026, 5, 22, 12);
+let now: Date;
+const TOMORROW = new Date(NOW.getTime() + 86_400_000);
 const TOMORROW_DAY = toDateString(TOMORROW);
-const YESTERDAY = new Date(Date.now() - 86_400_000);
+const YESTERDAY = new Date(NOW.getTime() - 86_400_000);
 const YESTERDAY_DAY = toDateString(YESTERDAY);
-const NEXT_WEEK = new Date(Date.now() + 7 * 86_400_000);
+const NEXT_WEEK = new Date(NOW.getTime() + 7 * 86_400_000);
 const NEXT_WEEK_DAY = toDateString(NEXT_WEEK);
 
 // the setting for what a subtask takes from its parent
@@ -77,9 +80,10 @@ let scope: ReturnType<typeof testScope>;
 let workspacePath: string;
 
 beforeEach(async () => {
+  now = NOW;
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-tasks-service-'));
-  scope = testScope(db, { notesPath: path.join(workspacePath, 'notes') });
+  scope = testScope(db, { notesPath: path.join(workspacePath, 'notes'), now: () => now });
 
   FAKE_PROJECT_ID = createProject(scope, {
     title: 'Fake Project',
@@ -132,16 +136,12 @@ describe('tasks — createTask', () => {
   });
 
   it('sets completedAt when created with COMPLETED status', async () => {
-    const before = new Date();
     const task = createTask(scope, {
       title: 'Already done',
       dueDate: TOMORROW_DAY,
       status: TaskStatus.COMPLETED,
     });
-    const after = new Date();
-    expect(task.completedAt).not.toBeNull();
-    expect(task.completedAt!.getTime()).toBeGreaterThanOrEqual(before.getTime());
-    expect(task.completedAt!.getTime()).toBeLessThanOrEqual(after.getTime());
+    expect(task.completedAt).toEqual(NOW);
   });
 
   it('leaves completedAt null for non-COMPLETED status', async () => {
@@ -394,19 +394,19 @@ describe('tasks — createSubtask', () => {
 describe('tasks — getTask', () => {
   it('returns the task for a valid id', async () => {
     const created = createTask(scope, { title: 'Find me', dueDate: TOMORROW_DAY });
-    const found = getTask(db, created.id);
+    const found = getTask(scope, created.id);
     expect(found.id).toBe(created.id);
     expect(found.title).toBe('Find me');
   });
 
   it('throws NotFoundError for an unknown id', async () => {
-    expect(() => getTask(db, generateId('task'))).toThrow(NotFoundError);
+    expect(() => getTask(scope, generateId('task'))).toThrow(NotFoundError);
   });
 
   it('throws NotFoundError for an archived task', async () => {
     const task = createTask(scope, { title: 'Soon archived', dueDate: TOMORROW_DAY });
     archiveTask(scope, task.id);
-    expect(() => getTask(db, task.id)).toThrow(NotFoundError);
+    expect(() => getTask(scope, task.id)).toThrow(NotFoundError);
   });
 
   it('returns the task with its list details: its project, whatever its status, and its parent', () => {
@@ -423,7 +423,7 @@ describe('tasks — getTask', () => {
     });
     const subtask = createSubtask(scope, parent.id, { title: 'Child' });
 
-    expect(getTask(db, subtask.id)).toMatchObject({
+    expect(getTask(scope, subtask.id)).toMatchObject({
       id: subtask.id,
       project: { id: project.id, title: 'Shipped', color: '#123456' },
       parentTask: { id: parent.id, title: 'Parent' },
@@ -434,9 +434,9 @@ describe('tasks — getTask', () => {
   it('reads an archived task only when asked to, and throws NotFoundError otherwise', () => {
     const task = createTask(scope, { title: 'Soon archived', dueDate: TOMORROW_DAY });
     archiveTask(scope, task.id);
-    expect(() => getTask(db, task.id)).toThrow(NotFoundError);
-    expect(getTask(db, task.id, { includeArchived: true })).toMatchObject({ id: task.id });
-    expect(() => getTask(db, generateId('task'))).toThrow(NotFoundError);
+    expect(() => getTask(scope, task.id)).toThrow(NotFoundError);
+    expect(getTask(scope, task.id, { includeArchived: true })).toMatchObject({ id: task.id });
+    expect(() => getTask(scope, generateId('task'))).toThrow(NotFoundError);
   });
 });
 
@@ -481,7 +481,7 @@ describe('tasks — listTasks', () => {
     const archived = createTask(scope, { title: 'D', dueDate: TOMORROW_DAY });
     archiveTask(scope, archived.id);
 
-    const result = listTasks(db).items;
+    const result = listTasks(scope).items;
     const ids = result.map((t) => t.id);
     expect(ids).toContain(notStarted.id);
     expect(ids).toContain(inProgress.id);
@@ -496,15 +496,14 @@ describe('tasks — listTasks', () => {
       dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
-    const result = listTasks(db, { status: TaskStatus.IN_PROGRESS }).items;
+    const result = listTasks(scope, { status: TaskStatus.IN_PROGRESS }).items;
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe(inProg.id);
   });
 
   it('filter.notScheduledFrom leaves out tasks with time scheduled that has not ended', () => {
     const hour = 3_600_000;
-    const now = new Date(2026, 5, 22, 12);
-    const at = (hours: number) => new Date(now.getTime() + hours * hour);
+    const at = (hours: number) => new Date(NOW.getTime() + hours * hour);
     const none = createTask(scope, { title: 'No time' });
     const past = createTask(scope, { title: 'Time that ended' });
     createTimeBlock(scope, { taskId: past.id, startAt: at(-3), endAt: at(-2) });
@@ -514,13 +513,13 @@ describe('tasks — listTasks', () => {
     createTimeBlock(scope, { taskId: coming.id, startAt: at(-3), endAt: at(-2) });
     createTimeBlock(scope, { taskId: coming.id, startAt: at(24), endAt: at(25) });
 
-    const ids = listTasks(db, { notScheduledFrom: now }).items.map((t) => t.id);
+    const ids = listTasks(scope, { notScheduledFrom: NOW }).items.map((t) => t.id);
     expect(ids.sort()).toEqual([none.id, past.id].sort());
   });
 
   it('filter.scheduled keeps the tasks with time that has not ended, or the ones without', () => {
     const hour = 3_600_000;
-    const at = (hours: number) => new Date(Date.now() + hours * hour);
+    const at = (hours: number) => new Date(NOW.getTime() + hours * hour);
     const none = createTask(scope, { title: 'No time' });
     const past = createTask(scope, { title: 'Time that ended' });
     createTimeBlock(scope, { taskId: past.id, startAt: at(-3), endAt: at(-2) });
@@ -530,11 +529,14 @@ describe('tasks — listTasks', () => {
     createTimeBlock(scope, { taskId: coming.id, startAt: at(24), endAt: at(25) });
 
     const ids = (scheduled: boolean) =>
-      listTasks(db, { scheduled })
+      listTasks(scope, { scheduled })
         .items.map((t) => t.id)
         .sort();
     expect(ids(true)).toEqual([running.id, coming.id].sort());
     expect(ids(false)).toEqual([none.id, past.id].sort());
+    // it has ended at its very end
+    now = at(1);
+    expect(ids(true)).toEqual([coming.id]);
   });
 
   it('filter.hasTaskNote keeps the tasks with a task note, or those without, one in the trash not counting', () => {
@@ -552,7 +554,7 @@ describe('tasks — listTasks', () => {
         .run();
     }
     const ids = (hasTaskNote: boolean) =>
-      listTasks(db, { hasTaskNote }).items.map((task) => task.id);
+      listTasks(scope, { hasTaskNote }).items.map((task) => task.id);
     expect(ids(true)).toEqual([noted.id]);
     expect(ids(false).sort()).toEqual([trashed.id, plain.id].sort());
   });
@@ -564,7 +566,7 @@ describe('tasks — listTasks', () => {
       status: TaskStatus.IN_PROGRESS,
     });
     const sub = createSubtask(scope, parent.id, { title: 'Sub' });
-    const result = listTasks(db, {
+    const result = listTasks(scope, {
       excludeSubtasks: true,
       status: TaskStatus.IN_PROGRESS,
     }).items;
@@ -585,7 +587,7 @@ describe('tasks — listTasks', () => {
       dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
-    const result = listTasks(db, { projectId: null, status: TaskStatus.IN_PROGRESS }).items;
+    const result = listTasks(scope, { projectId: null, status: TaskStatus.IN_PROGRESS }).items;
     const ids = result.map((t) => t.id);
     expect(ids).toContain(noProject.id);
     expect(ids).not.toContain(withProject.id);
@@ -603,7 +605,7 @@ describe('tasks — listTasks', () => {
       dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
-    const result = listTasks(db, { projectId: FAKE_PROJECT_ID }).items;
+    const result = listTasks(scope, { projectId: FAKE_PROJECT_ID }).items;
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe(inProject.id);
   });
@@ -620,7 +622,7 @@ describe('tasks — listTasks', () => {
       dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
-    const result = listTasks(db, { noteId: null, status: TaskStatus.IN_PROGRESS }).items;
+    const result = listTasks(scope, { noteId: null, status: TaskStatus.IN_PROGRESS }).items;
     const ids = result.map((t) => t.id);
     expect(ids).toContain(unlinked.id);
     expect(ids).not.toContain(linked.id);
@@ -639,7 +641,7 @@ describe('tasks — listTasks', () => {
       linkedNoteId: FAKE_OTHER_NOTE_ID,
       status: TaskStatus.IN_PROGRESS,
     });
-    const result = listTasks(db, { noteId: FAKE_NOTE_ID }).items;
+    const result = listTasks(scope, { noteId: FAKE_NOTE_ID }).items;
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe(linked.id);
   });
@@ -656,7 +658,7 @@ describe('tasks — listTasks', () => {
       dueDate: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
-    const result = listTasks(db, { eventId: null, status: TaskStatus.IN_PROGRESS }).items;
+    const result = listTasks(scope, { eventId: null, status: TaskStatus.IN_PROGRESS }).items;
     const ids = result.map((t) => t.id);
     expect(ids).toContain(unlinked.id);
   });
@@ -674,7 +676,7 @@ describe('tasks — listTasks', () => {
       linkedEventId: FAKE_OTHER_EVENT_ID,
       status: TaskStatus.IN_PROGRESS,
     });
-    const result = listTasks(db, { eventId: FAKE_EVENT_ID }).items;
+    const result = listTasks(scope, { eventId: FAKE_EVENT_ID }).items;
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe(linked.id);
   });
@@ -692,7 +694,7 @@ describe('tasks — listTasks', () => {
       priority: TaskPriority.LOW,
       status: TaskStatus.IN_PROGRESS,
     });
-    const result = listTasks(db, { priority: TaskPriority.HIGH }).items;
+    const result = listTasks(scope, { priority: TaskPriority.HIGH }).items;
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe(high.id);
   });
@@ -706,7 +708,7 @@ describe('tasks — listTasks', () => {
     const medium = make('Medium', TaskPriority.MEDIUM);
     const low = make('Low', TaskPriority.LOW);
     const idsFor = (priority: TaskPriority[]) =>
-      listTasks(db, { priority })
+      listTasks(scope, { priority })
         .items.map((task) => task.id)
         .sort();
     expect(idsFor([TaskPriority.HIGH, TaskPriority.MEDIUM])).toEqual([high.id, medium.id].sort());
@@ -725,7 +727,7 @@ describe('tasks — listTasks', () => {
     const inOther = createTask(scope, { title: 'Other', dueDate: TOMORROW_DAY, projectId: other });
     const inNone = createTask(scope, { title: 'None', dueDate: TOMORROW_DAY });
     const idsFor = (projectId: (ProjectId | null)[]) =>
-      listTasks(db, { projectId })
+      listTasks(scope, { projectId })
         .items.map((task) => task.id)
         .sort();
     expect(idsFor([FAKE_PROJECT_ID, other])).toEqual([inFake.id, inOther.id].sort());
@@ -733,7 +735,7 @@ describe('tasks — listTasks', () => {
     expect(idsFor([null])).toEqual([inNone.id]);
     // the tree reads the same filter
     expect(
-      listTaskTree(db, { projectId: [other, null] })
+      listTaskTree(scope, { projectId: [other, null] })
         .items.map((task) => task.id)
         .sort(),
     ).toEqual([inOther.id, inNone.id].sort());
@@ -748,10 +750,10 @@ describe('tasks — listTasks', () => {
       .run();
     createTask(scope, { title: 'Low', dueDate: TOMORROW_DAY, priority: TaskPriority.LOW });
 
-    const result = listTasks(db, { priority: TaskPriority.NONE }).items;
+    const result = listTasks(scope, { priority: TaskPriority.NONE }).items;
     expect(result.map((task) => task.id)).toEqual([none.id]);
     // and it sorts below Low
-    const sorted = listTasks(db, {}, { sortBy: 'priority', direction: 'asc' }).items;
+    const sorted = listTasks(scope, {}, { sortBy: 'priority', direction: 'asc' }).items;
     expect(sorted[0].id).toBe(none.id);
   });
 
@@ -766,7 +768,7 @@ describe('tasks — listTasks', () => {
       dueDate: NEXT_WEEK_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
-    const result = listTasks(db, {
+    const result = listTasks(scope, {
       dueBefore: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     }).items;
@@ -780,9 +782,9 @@ describe('tasks — listTasks', () => {
     const done = createTask(scope, { title: 'Done', dueDate: YESTERDAY_DAY });
     updateTaskStatus(scope, done.id, TaskStatus.COMPLETED);
     const overdue = { dueBefore: TOMORROW_DAY, excludeClosed: true };
-    expect(listTasks(db, overdue, undefined, { limit: 2 }).items).toHaveLength(2);
-    expect(countTasks(db, overdue)).toBe(5);
-    expect(countTasks(db)).toBe(7);
+    expect(listTasks(scope, overdue, undefined, { limit: 2 }).items).toHaveLength(2);
+    expect(countTasks(scope, overdue)).toBe(5);
+    expect(countTasks(scope)).toBe(7);
   });
 
   it('filter.dueAfter returns tasks due strictly after the date', async () => {
@@ -796,7 +798,7 @@ describe('tasks — listTasks', () => {
       dueDate: YESTERDAY_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
-    const result = listTasks(db, {
+    const result = listTasks(scope, {
       dueAfter: TOMORROW_DAY,
       status: TaskStatus.IN_PROGRESS,
     }).items;
@@ -805,7 +807,7 @@ describe('tasks — listTasks', () => {
   });
 
   it('filter.dueOn returns tasks due on that calendar day', async () => {
-    const today = toDateString(new Date());
+    const today = toDateString(NOW);
     const onDay = createTask(scope, {
       title: 'Today',
       dueDate: today,
@@ -816,7 +818,7 @@ describe('tasks — listTasks', () => {
       dueDate: YESTERDAY_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
-    const result = listTasks(db, { dueOn: today, status: TaskStatus.IN_PROGRESS }).items;
+    const result = listTasks(scope, { dueOn: today, status: TaskStatus.IN_PROGRESS }).items;
     const ids = result.map((t) => t.id);
     expect(ids).toContain(onDay.id);
   });
@@ -832,7 +834,11 @@ describe('tasks — listTasks', () => {
       dueDate: NEXT_WEEK_DAY,
       status: TaskStatus.IN_PROGRESS,
     });
-    const result = listTasks(db, { status: TaskStatus.IN_PROGRESS }, { sortBy: 'dueDate' }).items;
+    const result = listTasks(
+      scope,
+      { status: TaskStatus.IN_PROGRESS },
+      { sortBy: 'dueDate' },
+    ).items;
     expect(result[0].id).toBe(late.id);
     expect(result[result.length - 1].id).toBe(early.id);
   });
@@ -853,7 +859,7 @@ describe('tasks — listTasks', () => {
       dueDate: TOMORROW_DAY,
       priority: TaskPriority.LOW,
     });
-    const result = listTasks(db, {}, { sortBy: 'priority' }).items;
+    const result = listTasks(scope, {}, { sortBy: 'priority' }).items;
     expect(result[0].id).toBe(high.id);
     expect(result[1].id).toBe(medium.id);
     expect(result[2].id).toBe(low.id);
@@ -875,7 +881,7 @@ describe('tasks — listTasks', () => {
       dueDate: TOMORROW_DAY,
       status: TaskStatus.NOT_STARTED,
     });
-    const result = listTasks(db, {}, { sortBy: 'status' }).items;
+    const result = listTasks(scope, {}, { sortBy: 'status' }).items;
     expect(result[0].id).toBe(completed.id);
     expect(result[1].id).toBe(inProgress.id);
     expect(result[2].id).toBe(notStarted.id);
@@ -892,7 +898,7 @@ describe('tasks — listTasks', () => {
     } finally {
       vi.useRealTimers();
     }
-    const result = listTasks(db, {}, { sortBy: 'updatedAt' }).items;
+    const result = listTasks(scope, {}, { sortBy: 'updatedAt' }).items;
     const ids = result.map((t) => t.id);
     expect(ids.indexOf(a.id)).toBeLessThan(ids.indexOf(b.id));
   });
@@ -913,7 +919,7 @@ describe('tasks — listTasks', () => {
       dueDate: TOMORROW_DAY,
       priority: TaskPriority.HIGH,
     });
-    const result = listTasks(db, {}, { sortBy: 'priority', direction: 'asc' }).items;
+    const result = listTasks(scope, {}, { sortBy: 'priority', direction: 'asc' }).items;
     expect(result[0].id).toBe(low.id);
     expect(result[1].id).toBe(medium.id);
     expect(result[2].id).toBe(high.id);
@@ -926,7 +932,7 @@ describe('tasks — listTasks', () => {
       status: TaskStatus.IN_PROGRESS,
     });
     archiveTask(scope, task.id);
-    const result = listTasks(db, { status: TaskStatus.IN_PROGRESS }).items;
+    const result = listTasks(scope, { status: TaskStatus.IN_PROGRESS }).items;
     const ids = result.map((t) => t.id);
     expect(ids).not.toContain(task.id);
   });
@@ -952,7 +958,7 @@ describe('tasks — listTasksDueBetween', () => {
       createTask(scope, { title: `Mid ${i}`, dueDate: '2026-06-25' as DateString });
     }
 
-    const listed = listTasksDueBetween(db, start, end);
+    const listed = listTasksDueBetween(scope, start, end);
     expect(listed).toHaveLength(212);
     expect(listed[0].id).toBe(done.id);
     expect(listed.at(-1)!.id).toBe(late.id);
@@ -968,7 +974,7 @@ describe('tasks — listSubtasks', () => {
     const parent = createTask(scope, { title: 'Parent', dueDate: TOMORROW_DAY });
     const sub1 = createSubtask(scope, parent.id, { title: 'Sub 1' });
     const sub2 = createSubtask(scope, parent.id, { title: 'Sub 2' });
-    const result = listSubtasks(db, parent.id).items;
+    const result = listSubtasks(scope, parent.id).items;
     const ids = result.map((t) => t.id);
     expect(ids).toContain(sub1.id);
     expect(ids).toContain(sub2.id);
@@ -977,7 +983,7 @@ describe('tasks — listSubtasks', () => {
 
   it('returns an empty array when the parent has no subtasks', async () => {
     const parent = createTask(scope, { title: 'Lonely parent', dueDate: TOMORROW_DAY });
-    const result = listSubtasks(db, parent.id).items;
+    const result = listSubtasks(scope, parent.id).items;
     expect(result).toHaveLength(0);
   });
 
@@ -985,7 +991,7 @@ describe('tasks — listSubtasks', () => {
     const parent = createTask(scope, { title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = createSubtask(scope, parent.id, { title: 'Sub' });
     archiveTask(scope, sub.id);
-    const result = listSubtasks(db, parent.id).items;
+    const result = listSubtasks(scope, parent.id).items;
     expect(result).toHaveLength(0);
   });
 
@@ -993,7 +999,7 @@ describe('tasks — listSubtasks', () => {
     const parent1 = createTask(scope, { title: 'Parent 1', dueDate: TOMORROW_DAY });
     const parent2 = createTask(scope, { title: 'Parent 2', dueDate: TOMORROW_DAY });
     createSubtask(scope, parent2.id, { title: 'Sub of parent 2' });
-    const result = listSubtasks(db, parent1.id).items;
+    const result = listSubtasks(scope, parent1.id).items;
     expect(result).toHaveLength(0);
   });
 });
@@ -1001,7 +1007,7 @@ describe('tasks — listSubtasks', () => {
 describe('tasks — list row details', () => {
   it('names the time scheduled for a task that is running or coming soonest, and how many follow', () => {
     const hour = 3_600_000;
-    const at = (hours: number) => new Date(Date.now() + hours * hour);
+    const at = (hours: number) => new Date(NOW.getTime() + hours * hour);
     const planned = createTask(scope, { title: 'Planned' });
     createTimeBlock(scope, { taskId: planned.id, startAt: at(-5), endAt: at(-4) });
     createTimeBlock(scope, { taskId: planned.id, startAt: at(26), endAt: at(27) });
@@ -1010,7 +1016,7 @@ describe('tasks — list row details', () => {
     createTimeBlock(scope, { taskId: worked.id, startAt: at(-5), endAt: at(-4) });
     const plain = createTask(scope, { title: 'Plain' });
 
-    const items = listTasks(db).items;
+    const items = listTasks(scope).items;
 
     expect(items.find((t) => t.id === planned.id)?.scheduled).toEqual({
       id: next.id,
@@ -1031,7 +1037,7 @@ describe('tasks — list row details', () => {
     archiveTask(scope, createSubtask(scope, parent.id, { title: 'Archived' }).id);
     const plain = createTask(scope, { title: 'Plain', dueDate: TOMORROW_DAY });
 
-    const items = listTasks(db, { excludeSubtasks: true }).items;
+    const items = listTasks(scope, { excludeSubtasks: true }).items;
 
     expect(items.find((t) => t.id === parent.id)?.subtaskProgress).toEqual({
       completed: 1,
@@ -1045,7 +1051,7 @@ describe('tasks — list row details', () => {
     createSubtask(scope, parent.id, { title: 'Dropped', status: TaskStatus.CANCELLED });
     createSubtask(scope, parent.id, { title: 'Also dropped', status: TaskStatus.CANCELLED });
 
-    const [item] = listTasks(db).items.filter((t) => t.id === parent.id);
+    const [item] = listTasks(scope).items.filter((t) => t.id === parent.id);
 
     expect(item.subtaskProgress).toBeNull();
   });
@@ -1058,7 +1064,7 @@ describe('tasks — list row details', () => {
     });
     const sub = createSubtask(scope, parent.id, { title: 'Sub' });
 
-    const items = listTasks(db).items;
+    const items = listTasks(scope).items;
 
     expect(items.find((t) => t.id === sub.id)?.parentTask).toEqual({
       id: parent.id,
@@ -1076,7 +1082,7 @@ describe('tasks — list row details', () => {
       linkedNoteId: FAKE_NOTE_ID,
     });
 
-    const [item] = listTasks(db).items.filter((t) => t.id === task.id);
+    const [item] = listTasks(scope).items.filter((t) => t.id === task.id);
 
     expect(item.project).toEqual({ id: FAKE_PROJECT_ID, title: 'Fake Project', color: null });
     expect(item.link).toEqual({ type: 'note', id: FAKE_NOTE_ID, title: 'Fake Note' });
@@ -1095,7 +1101,7 @@ describe('tasks — list row details', () => {
       linkedEventId: event.id,
     });
 
-    const [item] = listTasks(db).items.filter((t) => t.id === task.id);
+    const [item] = listTasks(scope).items.filter((t) => t.id === task.id);
 
     expect(item.link).toMatchObject({
       type: 'event',
@@ -1113,7 +1119,7 @@ describe('tasks — list row details', () => {
     });
     archiveNote(scope, FAKE_NOTE_ID);
 
-    const [item] = listTasks(db).items.filter((t) => t.id === task.id);
+    const [item] = listTasks(scope).items.filter((t) => t.id === task.id);
 
     expect(item.link).toBeNull();
   });
@@ -1128,7 +1134,7 @@ describe('tasks — list row details', () => {
     const sub = createSubtask(scope, parent.id, { title: 'Sub' });
     createSubtask(scope, sub.id, { title: 'Grandchild', status: TaskStatus.COMPLETED });
 
-    const [item] = listSubtasks(db, parent.id).items;
+    const [item] = listSubtasks(scope, parent.id).items;
 
     expect(item.id).toBe(sub.id);
     expect(item.subtaskProgress).toEqual({ completed: 1, total: 1 });
@@ -1191,12 +1197,8 @@ describe('tasks — updateTaskStatus', () => {
 
   it('sets completedAt when transitioning to COMPLETED', async () => {
     const task = createTask(scope, { title: 'Task', dueDate: TOMORROW_DAY });
-    const before = new Date();
     const updated = updateTaskStatus(scope, task.id, TaskStatus.COMPLETED);
-    const after = new Date();
-    expect(updated.completedAt).not.toBeNull();
-    expect(updated.completedAt!.getTime()).toBeGreaterThanOrEqual(before.getTime());
-    expect(updated.completedAt!.getTime()).toBeLessThanOrEqual(after.getTime());
+    expect(updated.completedAt).toEqual(NOW);
   });
 
   // an Undo of reopening a task
@@ -1218,10 +1220,10 @@ describe('tasks — updateTaskStatus', () => {
     ).toThrow(InvalidInputError);
     expect(() =>
       updateTaskStatus(scope, task.id, TaskStatus.COMPLETED, {
-        completedAt: new Date(Date.now() + 60_000),
+        completedAt: new Date(NOW.getTime() + 1),
       }),
     ).toThrow(InvalidInputError);
-    expect(getTask(db, task.id).status).toBe(TaskStatus.NOT_STARTED);
+    expect(getTask(scope, task.id).status).toBe(TaskStatus.NOT_STARTED);
   });
 
   it('keeps the time a task was completed when it is set to COMPLETED again', () => {
@@ -1287,7 +1289,7 @@ describe('tasks — updateTaskProject', () => {
       dueDate: TOMORROW_DAY,
     });
     expect(updateTaskProject(scope, sub.id, other.id).projectId).toBe(other.id);
-    expect(getTask(db, parent.id).projectId).toBe(FAKE_PROJECT_ID);
+    expect(getTask(scope, parent.id).projectId).toBe(FAKE_PROJECT_ID);
     expect(updateTaskProject(scope, sub.id, null).projectId).toBeNull();
   });
 });
@@ -1344,7 +1346,7 @@ describe('tasks — updateTaskLinks', () => {
       linkedEventId: null,
       linkedNoteId: null,
     });
-    expect(getTask(db, parent.id).linkedNoteId).toBe(FAKE_NOTE_ID);
+    expect(getTask(scope, parent.id).linkedNoteId).toBe(FAKE_NOTE_ID);
   });
 
   it("leaves a task's subtasks their own links when its link changes", async () => {
@@ -1359,9 +1361,9 @@ describe('tasks — updateTaskLinks', () => {
 
     updateTaskLinks(scope, parent.id, {});
 
-    expect(getTask(db, took.id).linkedNoteId).toBe(FAKE_NOTE_ID);
-    expect(getTask(db, own.id).linkedEventId).toBe(FAKE_EVENT_ID);
-    expect(getTask(db, none.id)).toMatchObject({ linkedEventId: null, linkedNoteId: null });
+    expect(getTask(scope, took.id).linkedNoteId).toBe(FAKE_NOTE_ID);
+    expect(getTask(scope, own.id).linkedEventId).toBe(FAKE_EVENT_ID);
+    expect(getTask(scope, none.id)).toMatchObject({ linkedEventId: null, linkedNoteId: null });
   });
 
   it('throws when both linkedEventId and linkedNoteId are provided', async () => {
@@ -1407,7 +1409,7 @@ describe('tasks — promoteSubtask', () => {
     const parent = createTask(scope, { title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = createSubtask(scope, parent.id, { title: 'Sub' });
     promoteSubtask(scope, sub.id);
-    const remaining = listSubtasks(db, parent.id).items;
+    const remaining = listSubtasks(scope, parent.id).items;
     expect(remaining).toHaveLength(0);
   });
 });
@@ -1468,10 +1470,10 @@ describe('tasks — demoteTask', () => {
       dueDate: TOMORROW_DAY,
     });
     for (const id of [sub.id, subSub.id]) {
-      expect(getTask(db, id)).toMatchObject({ projectId: null, linkedNoteId: null });
+      expect(getTask(scope, id)).toMatchObject({ projectId: null, linkedNoteId: null });
     }
     // the subtree keeps its own shape
-    expect(getTask(db, subSub.id).parentTaskId).toBe(sub.id);
+    expect(getTask(scope, subSub.id).parentTaskId).toBe(sub.id);
   });
 
   it("keeps a demoted task's own project and link", async () => {
@@ -1522,19 +1524,15 @@ describe('tasks — demoteTask', () => {
         }),
       );
     }
-    expect(getTask(db, task.id).parentTaskId).toBeNull();
+    expect(getTask(scope, task.id).parentTaskId).toBeNull();
   });
 });
 
 describe('archiveTask', () => {
-  it('sets archivedAt to a recent timestamp', async () => {
+  it('sets archivedAt to the current time', async () => {
     const task = createTask(scope, { title: 'To archive', dueDate: TOMORROW_DAY });
-    const before = new Date();
     const archived = archiveTask(scope, task.id);
-    const after = new Date();
-    expect(archived.archivedAt).not.toBeNull();
-    expect(archived.archivedAt!.getTime()).toBeGreaterThanOrEqual(before.getTime());
-    expect(archived.archivedAt!.getTime()).toBeLessThanOrEqual(after.getTime());
+    expect(archived.archivedAt).toEqual(NOW);
   });
 
   it('returns the updated task row', async () => {
@@ -1547,7 +1545,7 @@ describe('archiveTask', () => {
   it('archived task is no longer returned by getTask', async () => {
     const task = createTask(scope, { title: 'Gone', dueDate: TOMORROW_DAY });
     archiveTask(scope, task.id);
-    expect(() => getTask(db, task.id)).toThrow(NotFoundError);
+    expect(() => getTask(scope, task.id)).toThrow(NotFoundError);
   });
 
   it('archived task is excluded from listTasks', async () => {
@@ -1557,7 +1555,7 @@ describe('archiveTask', () => {
       status: TaskStatus.IN_PROGRESS,
     });
     archiveTask(scope, task.id);
-    const result = listTasks(db, { status: TaskStatus.IN_PROGRESS }).items;
+    const result = listTasks(scope, { status: TaskStatus.IN_PROGRESS }).items;
     expect(result.map((t) => t.id)).not.toContain(task.id);
   });
 
@@ -1565,7 +1563,7 @@ describe('archiveTask', () => {
     const parent = createTask(scope, { title: 'Parent', dueDate: TOMORROW_DAY });
     const sub = createSubtask(scope, parent.id, { title: 'Sub' });
     archiveTask(scope, sub.id);
-    const result = listSubtasks(db, parent.id).items;
+    const result = listSubtasks(scope, parent.id).items;
     expect(result).toHaveLength(0);
   });
 
@@ -1575,12 +1573,12 @@ describe('archiveTask', () => {
     const subSub = createSubtask(scope, sub.id, { title: 'Sub sub' });
     const unrelated = createTask(scope, { title: 'Unrelated', dueDate: TOMORROW_DAY });
     archiveTask(scope, parent.id);
-    expect(() => getTask(db, sub.id)).toThrow(NotFoundError);
-    expect(() => getTask(db, subSub.id)).toThrow(NotFoundError);
-    expect(getTask(db, unrelated.id).archivedAt).toBeNull();
+    expect(() => getTask(scope, sub.id)).toThrow(NotFoundError);
+    expect(() => getTask(scope, subSub.id)).toThrow(NotFoundError);
+    expect(getTask(scope, unrelated.id).archivedAt).toBeNull();
 
     restoreTask(scope, parent.id);
-    expect(getTask(db, subSub.id).archivedAt).toBeNull();
+    expect(getTask(scope, subSub.id).archivedAt).toBeNull();
   });
 
   it('archives all subtasks when the parent task is archived', async () => {
@@ -1588,9 +1586,9 @@ describe('archiveTask', () => {
     const sub1 = createSubtask(scope, parent.id, { title: 'Sub 1' });
     const sub2 = createSubtask(scope, parent.id, { title: 'Sub 2' });
     archiveTask(scope, parent.id);
-    expect(() => getTask(db, sub1.id)).toThrow(NotFoundError);
-    expect(() => getTask(db, sub2.id)).toThrow(NotFoundError);
-    expect(listSubtasks(db, parent.id).items).toHaveLength(0);
+    expect(() => getTask(scope, sub1.id)).toThrow(NotFoundError);
+    expect(() => getTask(scope, sub2.id)).toThrow(NotFoundError);
+    expect(listSubtasks(scope, parent.id).items).toHaveLength(0);
   });
 
   it('does not overwrite archivedAt of already-archived subtasks', async () => {
@@ -1656,7 +1654,7 @@ describe('restoreTask', () => {
     const task = createTask(scope, { title: 'Restored', dueDate: TOMORROW_DAY });
     archiveTask(scope, task.id);
     restoreTask(scope, task.id);
-    const found = getTask(db, task.id);
+    const found = getTask(scope, task.id);
     expect(found.id).toBe(task.id);
   });
 
@@ -1668,7 +1666,7 @@ describe('restoreTask', () => {
     });
     archiveTask(scope, task.id);
     restoreTask(scope, task.id);
-    const result = listTasks(db, { status: TaskStatus.IN_PROGRESS }).items;
+    const result = listTasks(scope, { status: TaskStatus.IN_PROGRESS }).items;
     expect(result.map((t) => t.id)).toContain(task.id);
   });
 
@@ -1677,7 +1675,7 @@ describe('restoreTask', () => {
     const sub = createSubtask(scope, parent.id, { title: 'Sub' });
     archiveTask(scope, sub.id);
     restoreTask(scope, sub.id);
-    const result = listSubtasks(db, parent.id).items;
+    const result = listSubtasks(scope, parent.id).items;
     expect(result.map((t) => t.id)).toContain(sub.id);
   });
 
@@ -1687,7 +1685,7 @@ describe('restoreTask', () => {
     const sub2 = createSubtask(scope, parent.id, { title: 'Sub 2' });
     archiveTask(scope, parent.id);
     restoreTask(scope, parent.id);
-    const subtasks = listSubtasks(db, parent.id).items;
+    const subtasks = listSubtasks(scope, parent.id).items;
     const ids = subtasks.map((t) => t.id);
     expect(ids).toContain(sub1.id);
     expect(ids).toContain(sub2.id);
@@ -1725,28 +1723,22 @@ describe('restoreTask', () => {
     const earlier = createSubtask(scope, parent.id, { title: 'Trashed first' });
     const withIt = createSubtask(scope, parent.id, { title: 'Went with it' });
     archiveTask(scope, earlier.id);
-    // a minute before the parent, so its time differs from the parent's
-    db.update(tasksTable)
-      .set({ archivedAt: new Date(Date.now() - 60_000) })
-      .where(eq(tasksTable.id, earlier.id))
-      .run();
+    // the parent a minute later, so its time differs from the subtask's
+    now = new Date(NOW.getTime() + 60_000);
     archiveTask(scope, parent.id);
     restoreTask(scope, parent.id);
-    expect(listSubtasks(db, parent.id).items.map((t) => t.id)).toEqual([withIt.id]);
-    expect(getTask(db, earlier.id, { includeArchived: true }).archivedAt).not.toBeNull();
+    expect(listSubtasks(scope, parent.id).items.map((t) => t.id)).toEqual([withIt.id]);
+    expect(getTask(scope, earlier.id, { includeArchived: true }).archivedAt).toEqual(NOW);
   });
 
   it('leaves a task note trashed on its own before the task in the trash', async () => {
     const task = createTask(scope, { title: 'Has a note', dueDate: TOMORROW_DAY });
     const note = await createNote(scope, { linkedTaskId: task.id });
     archiveNote(scope, note.id);
-    db.update(notesTable)
-      .set({ archivedAt: new Date(Date.now() - 60_000) })
-      .where(eq(notesTable.id, note.id))
-      .run();
+    now = new Date(NOW.getTime() + 60_000);
     archiveTask(scope, task.id);
     restoreTask(scope, task.id);
-    expect(getNote(scope.db, note.id, { includeArchived: true }).archivedAt).not.toBeNull();
+    expect(getNote(scope.db, note.id, { includeArchived: true }).archivedAt).toEqual(NOW);
   });
 
   it('throws NotFoundError for an unknown task id', async () => {
@@ -1779,7 +1771,7 @@ describe('tasks — cursor pagination', () => {
     let cursor: string | undefined;
     let pages = 0;
     do {
-      const page = listTasks(db, filter, sort, { limit, cursor });
+      const page = listTasks(scope, filter, sort, { limit, cursor });
       expect(page.items.length).toBeLessThanOrEqual(limit);
       ids.push(...page.items.map((t) => t.id));
       cursor = page.nextCursor ?? undefined;
@@ -1790,7 +1782,7 @@ describe('tasks — cursor pagination', () => {
 
   it('returns a null nextCursor when everything fits in one page', async () => {
     await seed(3);
-    const page = listTasks(db);
+    const page = listTasks(scope);
     expect(page.items).toHaveLength(3);
     expect(page.nextCursor).toBeNull();
   });
@@ -1806,7 +1798,7 @@ describe('tasks — cursor pagination', () => {
     await seed(8);
     for (const sortBy of ['priority', 'dueDate', 'status', 'createdAt', 'updatedAt'] as const) {
       for (const direction of ['asc', 'desc'] as const) {
-        const full = listTasks(db, {}, { sortBy, direction }, { limit: 200 }).items;
+        const full = listTasks(scope, {}, { sortBy, direction }, { limit: 200 }).items;
         const { ids } = await collect({ sortBy, direction }, 3);
         expect(ids).toEqual(full.map((t) => t.id));
       }
@@ -1828,10 +1820,10 @@ describe('tasks — cursor pagination', () => {
 
   it('a task created between page requests does not cause duplicates or skips', async () => {
     const created = await seed(4);
-    const first = listTasks(db, {}, { sortBy: 'createdAt' }, { limit: 2 });
+    const first = listTasks(scope, {}, { sortBy: 'createdAt' }, { limit: 2 });
     createTask(scope, { title: 'late', dueDate: TOMORROW_DAY });
     const second = listTasks(
-      db,
+      scope,
       {},
       { sortBy: 'createdAt' },
       { limit: 2, cursor: first.nextCursor! },
@@ -1842,10 +1834,10 @@ describe('tasks — cursor pagination', () => {
 
   it('a task archived between page requests is not returned, others are unaffected', async () => {
     const created = await seed(4);
-    const first = listTasks(db, {}, { sortBy: 'createdAt' }, { limit: 2 });
+    const first = listTasks(scope, {}, { sortBy: 'createdAt' }, { limit: 2 });
     archiveTask(scope, created[0].id);
     const second = listTasks(
-      db,
+      scope,
       {},
       { sortBy: 'createdAt' },
       { limit: 2, cursor: first.nextCursor! },
@@ -1856,18 +1848,20 @@ describe('tasks — cursor pagination', () => {
 
   it('clamps limit to the maximum and rejects invalid limits', async () => {
     await seed(1);
-    expect(() => listTasks(db, {}, undefined, { limit: 0 })).toThrow(RangeError);
-    const page = listTasks(db, {}, undefined, { limit: 100_000 });
+    expect(() => listTasks(scope, {}, undefined, { limit: 0 })).toThrow(RangeError);
+    const page = listTasks(scope, {}, undefined, { limit: 100_000 });
     expect(page.items).toHaveLength(1);
   });
 
   it('rejects garbage cursors and cursors from a different sort', async () => {
     await seed(3);
-    expect(() => listTasks(db, {}, undefined, { cursor: 'garbage' })).toThrow(InvalidCursorError);
-    const page = listTasks(db, {}, { sortBy: 'createdAt' }, { limit: 1 });
-    expect(() => listTasks(db, {}, { sortBy: 'priority' }, { cursor: page.nextCursor! })).toThrow(
+    expect(() => listTasks(scope, {}, undefined, { cursor: 'garbage' })).toThrow(
       InvalidCursorError,
     );
+    const page = listTasks(scope, {}, { sortBy: 'createdAt' }, { limit: 1 });
+    expect(() =>
+      listTasks(scope, {}, { sortBy: 'priority' }, { cursor: page.nextCursor! }),
+    ).toThrow(InvalidCursorError);
   });
 
   it('listSubtasks paginates', async () => {
@@ -1877,7 +1871,7 @@ describe('tasks — cursor pagination', () => {
     const ids: string[] = [];
     let cursor: string | undefined;
     do {
-      const page = listSubtasks(db, parent.id, { limit: 2, cursor });
+      const page = listSubtasks(scope, parent.id, { limit: 2, cursor });
       ids.push(...page.items.map((t) => t.id));
       cursor = page.nextCursor ?? undefined;
     } while (cursor);
@@ -1899,7 +1893,7 @@ describe('tasks — undated tasks', () => {
     const ids: string[] = [];
     let cursor: string | undefined;
     do {
-      const page = listTasks(db, {}, { sortBy: 'dueDate', direction }, { limit, cursor });
+      const page = listTasks(scope, {}, { sortBy: 'dueDate', direction }, { limit, cursor });
       ids.push(...page.items.map((t) => t.id));
       cursor = page.nextCursor ?? undefined;
     } while (cursor);
@@ -1933,14 +1927,14 @@ describe('tasks — undated tasks', () => {
 
   it('reads back a null dueDate', async () => {
     const task = await undated('No date');
-    expect(getTask(db, task.id).dueDate).toBeNull();
+    expect(getTask(scope, task.id).dueDate).toBeNull();
   });
 
   it.each(['asc', 'desc'] as const)(
     'sorts undated tasks last when sorting by dueDate %s',
     async (direction) => {
       const all = await seedMixed();
-      const page = listTasks(db, {}, { sortBy: 'dueDate', direction }, { limit: 200 });
+      const page = listTasks(scope, {}, { sortBy: 'dueDate', direction }, { limit: 200 });
       expect(page.items.map((t) => t.id)).toEqual(expectedOrder(all, direction));
     },
   );
@@ -1965,9 +1959,9 @@ describe('tasks — undated tasks', () => {
       if (direction === 'desc') nullIds.reverse();
 
       // page 1 ends on the dated task, page 2 on the first undated one
-      const first = listTasks(db, {}, { sortBy: 'dueDate', direction }, { limit: 1 });
+      const first = listTasks(scope, {}, { sortBy: 'dueDate', direction }, { limit: 1 });
       const second = listTasks(
-        db,
+        scope,
         {},
         { sortBy: 'dueDate', direction },
         { limit: 1, cursor: first.nextCursor! },
@@ -1975,7 +1969,7 @@ describe('tasks — undated tasks', () => {
       expect(second.items.map((t) => t.id)).toEqual([nullIds[0]]);
 
       const rest = listTasks(
-        db,
+        scope,
         {},
         { sortBy: 'dueDate', direction },
         { limit: 10, cursor: second.nextCursor! },
@@ -1987,7 +1981,7 @@ describe('tasks — undated tasks', () => {
 
   it('pages undated tasks under other sorts as before', async () => {
     const all = await seedMixed();
-    const page = listTasks(db, {}, { sortBy: 'createdAt', direction: 'asc' }, { limit: 200 });
+    const page = listTasks(scope, {}, { sortBy: 'createdAt', direction: 'asc' }, { limit: 200 });
     expect(page.items.map((t) => t.id)).toEqual(all.map((t) => t.id));
   });
 
@@ -1998,15 +1992,15 @@ describe('tasks — undated tasks', () => {
     await undated('No date');
 
     const ids = async (filter: TaskFilterOptions) =>
-      listTasks(db, filter, undefined, { limit: 200 }).items.map((t) => t.id);
+      listTasks(scope, filter, undefined, { limit: 200 }).items.map((t) => t.id);
 
-    expect(await ids({ dueBefore: toDateString(new Date()) })).toEqual([before.id]);
+    expect(await ids({ dueBefore: toDateString(NOW) })).toEqual([before.id]);
     expect(await ids({ dueAfter: TOMORROW_DAY })).toEqual([after.id]);
     expect(await ids({ dueOn: TOMORROW_DAY })).toEqual([on.id]);
   });
 
   it('filter.upcoming returns the open tasks due after today', async () => {
-    const today = toDateString(new Date());
+    const today = toDateString(NOW);
     const tomorrow = await dated('Tomorrow', TOMORROW_DAY);
     const nextWeek = await dated('Next week', NEXT_WEEK_DAY);
     await dated('Today', today);
@@ -2018,7 +2012,7 @@ describe('tasks — undated tasks', () => {
     updateTaskStatus(scope, cancelled.id, TaskStatus.CANCELLED);
 
     const ids = (filter: TaskFilterOptions) =>
-      listTasks(db, filter, { sortBy: 'dueDate', direction: 'asc' }, { limit: 200 }).items.map(
+      listTasks(scope, filter, { sortBy: 'dueDate', direction: 'asc' }, { limit: 200 }).items.map(
         (t) => t.id,
       );
 
@@ -2030,7 +2024,7 @@ describe('tasks — undated tasks', () => {
   });
 
   it('counts with the same filters it lists with: upcoming, and several statuses', async () => {
-    const today = toDateString(new Date());
+    const today = toDateString(NOW);
     await dated('Tomorrow', TOMORROW_DAY);
     await dated('Next week', NEXT_WEEK_DAY);
     await dated('Today', today);
@@ -2040,16 +2034,16 @@ describe('tasks — undated tasks', () => {
     updateTaskStatus(scope, started.id, TaskStatus.IN_PROGRESS);
 
     const listed = (filter: TaskFilterOptions) =>
-      listTasks(db, filter, undefined, { limit: 200 }).items.length;
+      listTasks(scope, filter, undefined, { limit: 200 }).items.length;
     for (const filter of [
       { upcoming: { today } },
       { status: [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED] },
       { upcoming: { today }, status: [TaskStatus.IN_PROGRESS] },
     ]) {
-      expect(countTasks(db, filter)).toBe(listed(filter));
+      expect(countTasks(scope, filter)).toBe(listed(filter));
     }
-    expect(countTasks(db, { upcoming: { today } })).toBe(3);
-    expect(countTasks(db, { upcoming: { today }, status: [TaskStatus.IN_PROGRESS] })).toBe(1);
+    expect(countTasks(scope, { upcoming: { today } })).toBe(3);
+    expect(countTasks(scope, { upcoming: { today }, status: [TaskStatus.IN_PROGRESS] })).toBe(1);
   });
 
   it('filter.status takes several statuses', async () => {
@@ -2057,7 +2051,7 @@ describe('tasks — undated tasks', () => {
     const done = createTask(scope, { title: 'Done', status: TaskStatus.COMPLETED });
     createTask(scope, { title: 'Not started', status: TaskStatus.NOT_STARTED });
     const ids = listTasks(
-      db,
+      scope,
       { status: [TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED] },
       undefined,
       {
@@ -2065,13 +2059,13 @@ describe('tasks — undated tasks', () => {
       },
     ).items.map((t) => t.id);
     expect(ids.sort()).toEqual([started.id, done.id].sort());
-    expect(listTasks(db, { status: [] }).items).toEqual([]);
+    expect(listTasks(scope, { status: [] }).items).toEqual([]);
   });
 
   it('filter.noDueDate returns only the undated tasks', async () => {
     await dated('Tomorrow', TOMORROW_DAY);
     const none = await undated('No date');
-    const ids = listTasks(db, { noDueDate: true }, undefined, { limit: 200 }).items;
+    const ids = listTasks(scope, { noDueDate: true }, undefined, { limit: 200 }).items;
     expect(ids.map((t) => t.id)).toEqual([none.id]);
   });
 
@@ -2135,7 +2129,7 @@ describe('tasks — cancelled tasks', () => {
       status: TaskStatus.CANCELLED,
     });
 
-    const page = listTasks(db, { status: TaskStatus.CANCELLED });
+    const page = listTasks(scope, { status: TaskStatus.CANCELLED });
     expect(page.items.map((t) => t.id)).toEqual([cancelled.id]);
   });
 
@@ -2149,11 +2143,11 @@ describe('tasks — cancelled tasks', () => {
     createTask(scope, { title: 'Completed', dueDate: TOMORROW_DAY, status: TaskStatus.COMPLETED });
     createTask(scope, { title: 'Canceled', dueDate: TOMORROW_DAY, status: TaskStatus.CANCELLED });
 
-    const page = listTasks(db, { excludeClosed: true });
+    const page = listTasks(scope, { excludeClosed: true });
     expect(page.items.map((t) => t.id).sort()).toEqual([notStarted.id, inProgress.id].sort());
     // and onlyClosed keeps just those two
     expect(
-      listTasks(db, { onlyClosed: true })
+      listTasks(scope, { onlyClosed: true })
         .items.map((t) => t.title)
         .sort(),
     ).toEqual(['Canceled', 'Completed']);
@@ -2172,7 +2166,7 @@ describe('tasks — cancelled tasks', () => {
     });
     const notStarted = createTask(scope, { title: 'Not started', dueDate: TOMORROW_DAY });
 
-    const page = listTasks(db, {}, { sortBy: 'status', direction: 'asc' });
+    const page = listTasks(scope, {}, { sortBy: 'status', direction: 'asc' });
     expect(page.items.map((t) => t.id)).toEqual([notStarted.id, completed.id, cancelled.id]);
   });
 });
@@ -2228,7 +2222,7 @@ describe('tasks — changes', () => {
 
     const task = createTask(scope, { title: 'Kept', dueDate: TOMORROW_DAY });
 
-    expect(getTask(db, task.id)).toMatchObject({ title: 'Kept' });
+    expect(getTask(scope, task.id)).toMatchObject({ title: 'Kept' });
     expect(listener).toHaveBeenCalledOnce();
     expect(error).toHaveBeenCalled();
     error.mockRestore();
@@ -2276,7 +2270,7 @@ describe('tasks — clearing fields', () => {
       dueDate: null,
       pullRequestUrl: null,
     });
-    expect(getTask(db, task.id)).toMatchObject({ dueDate: null, startDate: null });
+    expect(getTask(scope, task.id)).toMatchObject({ dueDate: null, startDate: null });
   });
 
   it('clears the due date alone, leaving a start date after nothing (no date order is enforced)', () => {
@@ -2297,10 +2291,29 @@ describe('tasks — clearing fields', () => {
     updateTask(scope, cleared.id, { dueDate: null });
 
     for (const direction of ['asc', 'desc'] as const) {
-      const ids = listTasks(db, {}, { sortBy: 'dueDate', direction }).items.map((t) => t.id);
+      const ids = listTasks(scope, {}, { sortBy: 'dueDate', direction }).items.map((t) => t.id);
       expect(ids).toEqual([dated.id, cleared.id]);
     }
-    expect(listTasks(db, { dueBefore: NEXT_WEEK_DAY }).items.map((t) => t.id)).toEqual([dated.id]);
+    expect(listTasks(scope, { dueBefore: NEXT_WEEK_DAY }).items.map((t) => t.id)).toEqual([
+      dated.id,
+    ]);
+  });
+});
+
+describe('tasks — createTaskTrees', () => {
+  it('stamps every task made Completed in one call with one time', () => {
+    // a clock that moves each time it is read
+    const ticking = {
+      ...scope,
+      now: () => {
+        now = new Date(now.getTime() + 1);
+        return now;
+      },
+    };
+    const done = { title: 'Done', status: TaskStatus.COMPLETED };
+    const created = createTaskTrees(ticking, [{ ...done, subtasks: [done] }, done]);
+    const at = new Date(NOW.getTime() + 1);
+    expect(created.map((task) => task.completedAt)).toEqual([at, at, at]);
   });
 });
 
@@ -2311,11 +2324,10 @@ describe('tasks — updateTasks', () => {
     db.update(tasksTable).set({ completedAt: longAgo }).where(eq(tasksTable.id, done.id)).run();
     const open = createTask(scope, { title: 'Open' });
 
-    const before = Date.now();
     updateTasks(scope, [done.id, open.id], { status: TaskStatus.COMPLETED });
 
-    expect(getTask(db, done.id).completedAt).toEqual(longAgo);
-    expect(getTask(db, open.id).completedAt!.getTime()).toBeGreaterThanOrEqual(before);
+    expect(getTask(scope, done.id).completedAt).toEqual(longAgo);
+    expect(getTask(scope, open.id).completedAt).toEqual(NOW);
   });
 
   it('sets each field of the patch on every task, keeping the others', () => {
@@ -2329,7 +2341,7 @@ describe('tasks — updateTasks', () => {
     });
 
     expect(updated.map((t) => t.id)).toEqual([a.id, b.id]);
-    for (const task of [getTask(db, a.id), getTask(db, b.id)]) {
+    for (const task of [getTask(scope, a.id), getTask(scope, b.id)]) {
       expect(task).toMatchObject({
         priority: TaskPriority.HIGH,
         dueDate: NEXT_WEEK_DAY,
@@ -2338,7 +2350,7 @@ describe('tasks — updateTasks', () => {
         external: null,
       });
     }
-    expect(getTask(db, a.id).title).toBe('A');
+    expect(getTask(scope, a.id).title).toBe('A');
   });
 
   it('clears the due date and project with null', () => {
@@ -2381,7 +2393,7 @@ describe('tasks — updateTasks', () => {
     expect(updateTasks(scope, [sub.id], { projectId: FAKE_PROJECT_ID })[0].projectId).toBe(
       FAKE_PROJECT_ID,
     );
-    expect(getTask(db, parent.id).projectId).toBeNull();
+    expect(getTask(scope, parent.id).projectId).toBeNull();
   });
 
   it('fails as a whole for a missing or archived task, changing none', () => {
@@ -2398,7 +2410,7 @@ describe('tasks — updateTasks', () => {
       AlreadyArchivedError,
     );
 
-    expect(getTask(db, a.id).priority).toBe(TaskPriority.LOW);
+    expect(getTask(scope, a.id).priority).toBe(TaskPriority.LOW);
     expect(listener).not.toHaveBeenCalled();
   });
 
@@ -2411,7 +2423,7 @@ describe('tasks — updateTasks', () => {
       NotFoundError,
     );
     expect(() => updateTasks(scope, [a.id], { projectId: gone.id })).toThrow(NotFoundError);
-    expect(getTask(db, a.id).projectId).toBeNull();
+    expect(getTask(scope, a.id).projectId).toBeNull();
   });
 
   it('refuses an empty patch, and returns nothing for no ids', () => {
@@ -2446,8 +2458,8 @@ describe('tasks — updateTasks', () => {
 
 describe('tasks — search and mentions', () => {
   const found = (query: string) =>
-    search(db, { query, entityType: [] }).map((result) => result.entity.id);
-  const mentionedBy = (id: NoteId) => listMentions(db, id).map((mention) => mention.source.id);
+    search(scope, { query, entityType: [] }).map((result) => result.entity.id);
+  const mentionedBy = (id: NoteId) => listMentions(scope, id).map((mention) => mention.source.id);
   const toNote = (id: NoteId) => `See [it](devbrain://note/${id})`;
 
   it('follow a task as it is created, changed and deleted', () => {
@@ -2485,7 +2497,7 @@ describe('tasks — search and mentions', () => {
       }),
     ).toThrow('the caller failed');
     expect(found('Apricot')).toEqual([]);
-    expect(listTasks(db).items).toEqual([]);
+    expect(listTasks(scope).items).toEqual([]);
 
     db.transaction((tx) => createTaskTrees({ ...scope, db: tx }, trees));
     expect(found('Apricot')).toHaveLength(2);
@@ -2497,7 +2509,7 @@ describe('tasks — search and mentions', () => {
     const listener = vi.fn();
     scope.changes.add(listener);
     expect(() => updateTask(scope, task.id, { title: 'Bilberry' })).toThrow();
-    expect(getTask(db, task.id).title).toBe('Apricot');
+    expect(getTask(scope, task.id).title).toBe('Apricot');
     expect(listener).not.toHaveBeenCalled();
   });
 });

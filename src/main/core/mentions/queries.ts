@@ -19,6 +19,7 @@ import { withEventDetails } from '../events/details';
 import { withAllDayDates } from '../events/model';
 import { slotOf } from '../events/timing';
 import { hasLinkInState } from '../integrations/refs';
+import type { WorkspaceScope } from '../scope';
 import type { Db } from '../shared/db';
 import { isIndexBuilt } from '../shared/index-builds';
 import { normalizeMention } from './rows';
@@ -26,20 +27,25 @@ import { normalizeMention } from './rows';
 // Reads of which items mention which. A trashed source keeps its rows and is left out here until
 // it is restored.
 
+// what a read of the items that mention one works with: a series among them opens on an occurrence
+// picked by the current time
+export type MentionRead = Pick<WorkspaceScope, 'db' | 'now'>;
+
 /**
  * The items that mention `targetId`, most recently changed first, each once. For an occurrence
  * of a series (its series and `originalStart`, or an override's id), what mentions it, and what
  * mentions its series as a whole (links written before mentions named an occurrence;
  * mentioningIds). Trashed sources are left out, as are events whose provider
  * item was removed. An event source that is a series opens on the occurrence `occurrenceToOpen`
- * picks, as of `now`: its `startAt` and `originalStart` name it.
+ * picks, as of `ws.now()`: its `startAt` and `originalStart` name it.
  */
 export function listMentions(
-  db: Db,
+  ws: MentionRead,
   targetId: MentionTargetId,
   originalStart?: OriginalStart,
-  now: Date = new Date(),
 ): Mention[] {
+  const { db } = ws;
+  const now = ws.now();
   const ids = mentioningIds(db, targetId, originalStart);
   if (ids.length === 0) return [];
   const sources = new Map<MentionSourceId, { source: MentionSource; updatedAt: Date }>();
@@ -170,11 +176,11 @@ export function listMentions(
 
 /** how many items mention `targetId`, as `listMentions` counts them */
 export function countMentions(
-  db: Db,
+  ws: MentionRead,
   targetId: MentionTargetId,
   originalStart?: OriginalStart,
 ): number {
-  return listMentions(db, targetId, originalStart).length;
+  return listMentions(ws, targetId, originalStart).length;
 }
 
 /**

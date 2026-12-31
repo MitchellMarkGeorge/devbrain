@@ -63,11 +63,11 @@ export const transferRouter = t.router({
     .mutation(async ({ ctx, input }): Promise<TaskExportResult | null> => {
       const filePath = await ctx.desktop.chooseSaveFile({
         title: 'Export tasks',
-        defaultName: `DevBrain tasks ${toDateString(new Date())}.${input.format}`,
+        defaultName: `DevBrain tasks ${toDateString(ctx.ws.now())}.${input.format}`,
         filters: [{ name: input.format.toUpperCase(), extensions: [input.format] }],
       });
       if (filePath === null) return null;
-      return exportTasksToFile(stillOpen(ctx, ctx.workspace).scope.db, filePath, input.format);
+      return exportTasksToFile(stillOpen(ctx, ctx.workspace).scope, filePath, input.format);
     }),
 
   // every active note, as .md files in a new folder inside the one the user picks

@@ -101,12 +101,12 @@ describe('archive', () => {
     const result = await mutate('archive.archiveProject', { id: project.id });
     expect(result).toMatchObject({ ok: true, data: { id: project.id } });
     expect([...result.changed].sort()).toEqual(['project', 'task']);
-    expect(listTasks(workspace().scope.db).items).toEqual([]);
+    expect(listTasks(workspace().scope).items).toEqual([]);
 
     const restored = await mutate('archive.restoreProject', { id: project.id });
     expect(restored).toMatchObject({ ok: true, data: { id: project.id, archivedAt: null } });
     expect([...restored.changed].sort()).toEqual(['project', 'task']);
-    expect(listTasks(workspace().scope.db).items).toHaveLength(1);
+    expect(listTasks(workspace().scope).items).toHaveLength(1);
   });
 
   it('archives and restores a note on its own', async () => {

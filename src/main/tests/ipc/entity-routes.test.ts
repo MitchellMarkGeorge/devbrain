@@ -167,7 +167,7 @@ describe('notes', () => {
       data: { preview: 'Goals\n\nShip' },
       changed: ['note'],
     });
-    expect(search(workspace().scope.db, { query: 'ship', entityType: ['note'] })).toHaveLength(1);
+    expect(search(workspace().scope, { query: 'ship', entityType: ['note'] })).toHaveLength(1);
   });
 
   it('creates a note with content and reads it back', async () => {
