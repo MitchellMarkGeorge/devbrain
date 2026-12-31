@@ -26,7 +26,7 @@ const INSERT_CHUNK = 500;
  * gets that one.
  */
 export function rebuildMentions(
-  ws: Pick<WorkspaceScope, 'db' | 'jobs' | 'notesPath' | 'logger'>,
+  ws: Pick<WorkspaceScope, 'db' | 'jobs' | 'notesPath' | 'logger' | 'now'>,
 ): Promise<number> {
   return ws.jobs.shared('mentions index build', async () => {
     const read = await readNoteFiles(ws, undefined, 'mentions');
@@ -88,7 +88,7 @@ export function rebuildMentions(
           .values(occurrences.slice(i, i + INSERT_CHUNK))
           .run();
       }
-      markIndexBuilt(tx, 'mentions');
+      markIndexBuilt(tx, 'mentions', ws.now());
       return (
         tx.select({ id: mentions.mentionedInId }).from(mentions).all().length +
         tx.select({ id: occurrenceMentions.mentionedInId }).from(occurrenceMentions).all().length

@@ -47,6 +47,7 @@ import {
 import { eq } from 'drizzle-orm';
 import { tasks } from '@main/db/schema/tasks';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
+import { indexBuilds } from '@main/db/schema/index-builds';
 import { createDb, testScope } from '../utils';
 import { fromDateString, parseDateString, toDateString } from '@common/dates';
 import { createNote, getNote, updateNoteContent } from '../../notes';
@@ -77,7 +78,7 @@ describe('search — untrusted text', () => {
     });
     indexTask(db, task);
 
-    const [result] = search(db, { query: 'widget', entityType: [] });
+    const [result] = search(scope, { query: 'widget', entityType: [] });
     expect(result.title).toBe(
       '&lt;img src=x onerror=alert(1)&gt; <b>widget</b> &amp; &quot;co&quot;',
     );
@@ -91,7 +92,7 @@ describe('search — untrusted text', () => {
     });
     indexTask(db, task);
 
-    const [result] = search(db, { query: 'widget', entityType: [] });
+    const [result] = search(scope, { query: 'widget', entityType: [] });
     expect(result.title).toBe('<b>&lt;i&gt;odd&lt;/i&gt;</b> <b>widget</b>');
   });
 });
@@ -104,7 +105,7 @@ describe('search — indexTask', () => {
     });
     indexTask(db, task);
 
-    const results = search(db, { query: 'pipeline', entityType: [] });
+    const results = search(scope, { query: 'pipeline', entityType: [] });
     expect(results).toHaveLength(1);
     // the matched term is highlighted in place, so the title comes back
     // wrapped rather than as the raw stored string
@@ -123,7 +124,7 @@ describe('search — indexTask', () => {
     });
     indexTask(db, task);
 
-    const results = search(db, { query: 'infrastructure', entityType: [] });
+    const results = search(scope, { query: 'infrastructure', entityType: [] });
     expect(results).toHaveLength(1);
     expect(results[0].entity.id).toBe(task.id);
   });
@@ -132,7 +133,7 @@ describe('search — indexTask', () => {
     const task = createTask(scope, { title: 'Untitled work item', dueDate: TOMORROW_DAY });
     indexTask(db, task);
 
-    const results = search(db, { query: 'Untitled', entityType: [] });
+    const results = search(scope, { query: 'Untitled', entityType: [] });
     expect(results).toHaveLength(1);
     expect(results[0].body).toBe('');
   });
@@ -142,9 +143,9 @@ describe('search — indexTask', () => {
     indexTask(db, task);
     indexTask(db, { ...task, title: 'Updated title' });
 
-    expect(search(db, { query: 'Original', entityType: [] })).toHaveLength(0);
+    expect(search(scope, { query: 'Original', entityType: [] })).toHaveLength(0);
 
-    const updated = search(db, { query: 'Updated', entityType: [] });
+    const updated = search(scope, { query: 'Updated', entityType: [] });
     expect(updated).toHaveLength(1);
     expect(updated[0].entity.id).toBe(task.id);
   });
@@ -191,7 +192,7 @@ describe('search — task keys', () => {
   }
 
   const ids = (query: string) =>
-    search(db, { query, entityType: [] }).map(({ entity }) => entity.id);
+    search(scope, { query, entityType: [] }).map(({ entity }) => entity.id);
 
   it('finds a synced task by its key, a prefix of it, or its number, in any case', () => {
     const task = linkedTask('Fix the login flow', 'ENG-123');
@@ -210,12 +211,12 @@ describe('search — task keys', () => {
   it('highlights what matched in the key, and leaves the title alone when only the key did', () => {
     indexTask(db, linkedTask('Fix the login flow', 'ENG-123'));
 
-    expect(search(db, { query: 'ENG-12', entityType: [] })[0]).toMatchObject({
+    expect(search(scope, { query: 'ENG-12', entityType: [] })[0]).toMatchObject({
       title: 'Fix the login flow',
       key: '<b>ENG-123</b>',
       entity: { external: { key: 'ENG-123' } },
     });
-    expect(search(db, { query: 'login', entityType: [] })[0]).toMatchObject({
+    expect(search(scope, { query: 'login', entityType: [] })[0]).toMatchObject({
       title: 'Fix the <b>login</b> flow',
       key: 'ENG-123',
     });
@@ -226,7 +227,7 @@ describe('search — task keys', () => {
     indexTask(db, task);
     indexProject(db, createProject(scope, { title: 'Local plan' }));
 
-    expect(search(db, { query: 'local', entityType: [] }).map(({ key }) => key)).toEqual([
+    expect(search(scope, { query: 'local', entityType: [] }).map(({ key }) => key)).toEqual([
       null,
       null,
     ]);
@@ -263,6 +264,12 @@ describe('search — task keys', () => {
     expect(ids('OPS-2')).toEqual([rebuilt.id]);
     expect(ids('ENG-1')).toEqual([created.id]);
   });
+
+  it('records when a rebuild built the index', async () => {
+    const at = new Date('2026-06-22T12:00:00.000Z');
+    await rebuildSearch({ ...scope, now: () => at });
+    expect(db.select().from(indexBuilds).all()).toEqual([{ name: 'search', builtAt: at }]);
+  });
 });
 
 describe('search — indexProject', () => {
@@ -274,8 +281,8 @@ describe('search — indexProject', () => {
     });
     indexProject(db, project);
 
-    expect(search(db, { query: 'Roadmap', entityType: [] })).toHaveLength(1);
-    const byDescription = search(db, { query: 'billing', entityType: [] });
+    expect(search(scope, { query: 'Roadmap', entityType: [] })).toHaveLength(1);
+    const byDescription = search(scope, { query: 'billing', entityType: [] });
     expect(byDescription).toHaveLength(1);
     expect(byDescription[0].entityType).toBe('project');
   });
@@ -287,7 +294,7 @@ describe('search — indexProject', () => {
     });
     indexProject(db, project);
 
-    const results = search(db, { query: 'Untitled', entityType: [] });
+    const results = search(scope, { query: 'Untitled', entityType: [] });
     expect(results[0].body).toBe('');
   });
 
@@ -296,8 +303,8 @@ describe('search — indexProject', () => {
     indexProject(db, project);
     indexProject(db, { ...project, title: 'Beta' });
 
-    expect(search(db, { query: 'Alpha', entityType: [] })).toHaveLength(0);
-    expect(search(db, { query: 'Beta', entityType: [] })).toHaveLength(1);
+    expect(search(scope, { query: 'Alpha', entityType: [] })).toHaveLength(0);
+    expect(search(scope, { query: 'Beta', entityType: [] })).toHaveLength(1);
   });
 });
 
@@ -314,7 +321,7 @@ describe('search — removeFromIndex', () => {
 
     removeFromIndex(db, [task.id, project.id]);
 
-    const results = search(db, { query: 'Deploy', entityType: [] });
+    const results = search(scope, { query: 'Deploy', entityType: [] });
     expect(results.map((r) => r.entity.id)).toEqual([kept.id]);
   });
 
@@ -325,18 +332,18 @@ describe('search — removeFromIndex', () => {
     removeFromIndex(db, []);
     removeFromIndex(db, [generateId('task')]);
 
-    expect(search(db, { query: 'Still', entityType: [] })).toHaveLength(1);
+    expect(search(scope, { query: 'Still', entityType: [] })).toHaveLength(1);
   });
 
   it('an entity removed and indexed again is findable again', async () => {
     const task = createTask(scope, { title: 'Boomerang', dueDate: TOMORROW_DAY });
     indexTask(db, task);
     removeFromIndex(db, [task.id]);
-    expect(search(db, { query: 'Boomerang', entityType: [] })).toHaveLength(0);
+    expect(search(scope, { query: 'Boomerang', entityType: [] })).toHaveLength(0);
 
     indexTask(db, task);
 
-    expect(search(db, { query: 'Boomerang', entityType: [] })).toHaveLength(1);
+    expect(search(scope, { query: 'Boomerang', entityType: [] })).toHaveLength(1);
   });
 });
 
@@ -356,8 +363,8 @@ describe('search — indexEvent', () => {
     });
     indexEvent(db, unindexed(event));
 
-    expect(search(db, { query: 'review', entityType: [] })).toHaveLength(1);
-    const byDescription = search(db, { query: 'onboarding', entityType: [] });
+    expect(search(scope, { query: 'review', entityType: [] })).toHaveLength(1);
+    const byDescription = search(scope, { query: 'onboarding', entityType: [] });
     expect(byDescription).toHaveLength(1);
     expect(byDescription[0].entityType).toBe('event');
   });
@@ -370,7 +377,7 @@ describe('search — indexEvent', () => {
     });
     indexEvent(db, unindexed(event));
 
-    const results = search(db, { query: 'sync', entityType: [] });
+    const results = search(scope, { query: 'sync', entityType: [] });
     expect(results[0].body).toBe('');
   });
 
@@ -383,8 +390,8 @@ describe('search — indexEvent', () => {
     indexEvent(db, unindexed(event));
     indexEvent(db, { ...event, title: 'New title' });
 
-    expect(search(db, { query: 'Old', entityType: [] })).toHaveLength(0);
-    expect(search(db, { query: 'New', entityType: [] })).toHaveLength(1);
+    expect(search(scope, { query: 'Old', entityType: [] })).toHaveLength(0);
+    expect(search(scope, { query: 'New', entityType: [] })).toHaveLength(1);
   });
 
   it("indexes a meeting's row only while its title or description differs from its series'", () => {
@@ -403,7 +410,7 @@ describe('search — indexEvent', () => {
     );
     indexEvents(db, [unindexed(getEvent(db, series.id)), unindexed(row)]);
     const ids = (query: string) =>
-      search(db, { query, entityType: ['event'] }).map(({ entity }) => entity.id);
+      search(scope, { query, entityType: ['event'] }).map(({ entity }) => entity.id);
     // the same text: the series stands for it
     expect(ids('Standup')).toEqual([series.id]);
 
@@ -419,7 +426,7 @@ describe('search — indexNoteFiles', () => {
     const note = await createNote(scope, { title: 'Untitled Note Alpha' });
     await indexNoteFiles(scope, [note.id]);
 
-    const results = search(db, { query: 'Alpha', entityType: [] });
+    const results = search(scope, { query: 'Alpha', entityType: [] });
     expect(results).toHaveLength(1);
     expect(results[0]).toMatchObject({ entity: { id: note.id }, entityType: 'note', body: '' });
   });
@@ -434,7 +441,7 @@ describe('search — indexNoteFiles', () => {
 
     await indexNoteFiles(scope, [updated.id]);
 
-    const results = search(db, { query: 'casserole', entityType: [] });
+    const results = search(scope, { query: 'casserole', entityType: [] });
     expect(results).toHaveLength(1);
     expect(results[0].entity.id).toBe(note.id);
     expect(results[0].body).not.toContain('**');
@@ -448,7 +455,7 @@ describe('search — indexNoteFiles', () => {
     const updated = getNote(scope.db, note.id);
     await indexNoteFiles(scope, [updated.id]);
 
-    const results = search(db, { query: 'Draft', entityType: [] });
+    const results = search(scope, { query: 'Draft', entityType: [] });
     expect(results).toHaveLength(1);
     expect(results[0].body).toContain('finalized content');
   });
@@ -460,7 +467,7 @@ describe('search — indexNoteContent', () => {
     // the file is still empty: the body comes from the content passed in
     indexNoteContent(db, note, '# Heading\n\nSome **bold** casserole instructions.');
 
-    const results = search(db, { query: 'casserole', entityType: ['note'] });
+    const results = search(scope, { query: 'casserole', entityType: ['note'] });
     expect(results).toHaveLength(1);
     expect(results[0]).toMatchObject({
       entity: { id: note.id },
@@ -476,7 +483,7 @@ describe('search — indexNoteContent', () => {
     indexNoteContent(db, note, 'first');
     indexNoteContent(db, note, 'second');
 
-    const results = search(db, { query: 'Draft', entityType: [] });
+    const results = search(scope, { query: 'Draft', entityType: [] });
     expect(results).toHaveLength(1);
     expect(results[0].body).toBe('second');
   });
@@ -487,7 +494,7 @@ describe('search — indexCreatedTask and indexCreatedNote', () => {
     const task = createTask(scope, { title: 'Quarterly report', dueDate: TOMORROW_DAY });
     indexCreatedTask(db, task);
     indexTask(db, { ...task, description: 'revenue figures' });
-    expect(search(db, { query: 'Quarterly', entityType: ['task'] })).toEqual([
+    expect(search(scope, { query: 'Quarterly', entityType: ['task'] })).toEqual([
       expect.objectContaining({
         entity: expect.objectContaining({ id: task.id }),
         body: 'revenue figures',
@@ -496,11 +503,11 @@ describe('search — indexCreatedTask and indexCreatedNote', () => {
 
     // a create indexes its note with indexCreatedNote
     const note = await createNote(scope, { title: 'Retro', content: '# What went **well**' });
-    expect(search(db, { query: 'well', entityType: ['note'] })).toEqual([
+    expect(search(scope, { query: 'well', entityType: ['note'] })).toEqual([
       expect.objectContaining({ entity: expect.objectContaining({ id: note.id }), title: 'Retro' }),
     ]);
     indexNoteContent(db, note, 'replaced');
-    expect(search(db, { query: 'Retro', entityType: ['note'] })).toEqual([
+    expect(search(scope, { query: 'Retro', entityType: ['note'] })).toEqual([
       expect.objectContaining({ body: 'replaced' }),
     ]);
   });
@@ -513,8 +520,8 @@ describe('search — updateIndexedTitle', () => {
 
     updateIndexedTitle(db, note.id, 'New');
 
-    expect(search(db, { query: 'Old', entityType: [] })).toEqual([]);
-    expect(search(db, { query: 'New', entityType: [] })).toMatchObject([
+    expect(search(scope, { query: 'Old', entityType: [] })).toEqual([]);
+    expect(search(scope, { query: 'New', entityType: [] })).toMatchObject([
       { entity: { id: note.id }, body: 'kept body' },
     ]);
   });
@@ -522,7 +529,7 @@ describe('search — updateIndexedTitle', () => {
   it('ignores an entity with no entry', () => {
     updateIndexedTitle(db, generateId('note'), 'Nothing');
 
-    expect(search(db, { query: 'Nothing', entityType: [] })).toEqual([]);
+    expect(search(scope, { query: 'Nothing', entityType: [] })).toEqual([]);
   });
 });
 
@@ -548,37 +555,37 @@ describe('search — search', () => {
   });
 
   it('returns matches across all entity types when no filter is given', () => {
-    const results = search(db, { query: 'Widget', entityType: [] });
+    const results = search(scope, { query: 'Widget', entityType: [] });
     expect(results).toHaveLength(3);
   });
 
   it('filters results down to the requested entity types', () => {
-    const results = search(db, { query: 'Widget', entityType: ['task'] });
+    const results = search(scope, { query: 'Widget', entityType: ['task'] });
     expect(results).toHaveLength(1);
     expect(results[0].entityType).toBe('task');
   });
 
   it('respects the limit option', () => {
-    const results = search(db, { query: 'Widget', entityType: [], limit: 1 });
+    const results = search(scope, { query: 'Widget', entityType: [], limit: 1 });
     expect(results).toHaveLength(1);
   });
 
   it('returns an empty array for a blank query', () => {
-    expect(search(db, { query: '   ', entityType: [] })).toEqual([]);
+    expect(search(scope, { query: '   ', entityType: [] })).toEqual([]);
   });
 
   it('returns an empty array when nothing matches', () => {
-    expect(search(db, { query: 'nonexistentterm', entityType: [] })).toEqual([]);
+    expect(search(scope, { query: 'nonexistentterm', entityType: [] })).toEqual([]);
   });
 
   it('matches on a prefix of an indexed term', () => {
-    const results = search(db, { query: 'Widg', entityType: [] });
+    const results = search(scope, { query: 'Widg', entityType: [] });
     expect(results).toHaveLength(3);
   });
 
   it('returns an empty body snippet when there is no content', () => {
     // the 'Widget sprint planning' task from the outer beforeEach has no description
-    const results = search(db, { query: 'Widget', entityType: ['task'] });
+    const results = search(scope, { query: 'Widget', entityType: ['task'] });
     expect(results[0].body).toBe('');
   });
 });
@@ -596,7 +603,7 @@ describe('search — the entities found', () => {
     indexTask(db, task);
     updateTaskStatus(scope, task.id, TaskStatus.IN_PROGRESS);
 
-    expect(search(db, { query: 'widget', entityType: [] })).toMatchObject([
+    expect(search(scope, { query: 'widget', entityType: [] })).toMatchObject([
       {
         entityType: 'task',
         entity: {
@@ -620,7 +627,7 @@ describe('search — the entities found', () => {
     createTask(scope, { title: 'Its task', dueDate: TOMORROW_DAY, projectId: coloured.id });
     indexProjects(db, [coloured]);
 
-    expect(search(db, { query: 'widget', entityType: ['project'] })).toMatchObject([
+    expect(search(scope, { query: 'widget', entityType: ['project'] })).toMatchObject([
       {
         entityType: 'project',
         entity: { id: coloured.id, color: '#ff0000', stats: { totalTasks: 1 } },
@@ -638,7 +645,7 @@ describe('search — the entities found', () => {
       color: '#0000ff',
     });
 
-    const results = search(db, { query: 'widget', entityType: [] });
+    const results = search(scope, { query: 'widget', entityType: [] });
     expect(results.find(({ entityType }) => entityType === 'note')).toMatchObject({
       entity: { id: note.id, title: 'Widget note', project: null, link: null },
     });
@@ -656,9 +663,9 @@ describe('search — the entities found', () => {
     db.delete(tasks).where(eq(tasks.id, gone.id)).run();
     db.update(tasks).set({ archivedAt: new Date() }).where(eq(tasks.id, archived.id)).run();
 
-    expect(search(db, { query: 'widget', entityType: [] }).map(({ entity }) => entity.id)).toEqual([
-      kept.id,
-    ]);
+    expect(
+      search(scope, { query: 'widget', entityType: [] }).map(({ entity }) => entity.id),
+    ).toEqual([kept.id]);
   });
 
   it("gives a synced task's provider link, and null for a local one", () => {
@@ -694,7 +701,7 @@ describe('search — the entities found', () => {
       })
       .run();
 
-    const results = search(db, { query: 'widget', entityType: ['task'] });
+    const results = search(scope, { query: 'widget', entityType: ['task'] });
     expect(results.find(({ entity }) => entity.id === synced.id)).toMatchObject({
       entity: { external: { provider: Provider.LINEAR, state: LinkState.SYNCED, key: 'ENG-124' } },
     });
@@ -714,11 +721,10 @@ describe('search — the entities found', () => {
     indexProject(db, inTitle);
 
     // the title weighs ten times the body (bm25 in search)
-    expect(search(db, { query: 'widget', entityType: [] }).map(({ entity }) => entity.id)).toEqual([
-      inTitle.id,
-      inBody.id,
-    ]);
-    expect(search(db, { query: 'widget', entityType: [], limit: 1 })).toMatchObject([
+    expect(
+      search(scope, { query: 'widget', entityType: [] }).map(({ entity }) => entity.id),
+    ).toEqual([inTitle.id, inBody.id]);
+    expect(search(scope, { query: 'widget', entityType: [], limit: 1 })).toMatchObject([
       { entityType: 'project', entity: { id: inTitle.id } },
     ]);
   });
@@ -730,7 +736,7 @@ describe('search — the entities found', () => {
     indexTasks(db, created);
     updateTaskStatus(scope, created[599].id, TaskStatus.COMPLETED);
 
-    const results = search(db, { query: 'widget', entityType: ['task'] });
+    const results = search(scope, { query: 'widget', entityType: ['task'] });
     expect(results).toHaveLength(600);
     expect(results.find(({ entity }) => entity.id === created[599].id)).toMatchObject({
       entity: { status: TaskStatus.COMPLETED },
@@ -742,7 +748,7 @@ describe('search — what a picker leaves out', () => {
   const START = new Date('2026-06-02T14:00:00.000Z');
   const week = (n: number) => new Date(START.getTime() + n * 7 * 86_400_000);
   const find = (options: { exclude?: SearchExclude; limit?: number } = {}) =>
-    search(db, { query: 'sync', entityType: [], ...options })
+    search(scope, { query: 'sync', entityType: [], ...options })
       .map(({ entity }) => entity.id)
       .sort();
 
@@ -836,6 +842,7 @@ describe('search — the meetings of a series', () => {
   // searched on the 23rd: from the week before it to four weeks after, weeks 2 (the 16th) to 6
   // (14 July)
   const NOW = new Date('2026-06-23T12:00:00.000Z');
+  const atNow = () => ({ ...scope, now: () => NOW });
   const meeting = (n: number, startAt = week(n)) => ({ originalStart: week(n), startAt });
 
   const weekly = (fields: Partial<CreateEventOptions> = {}): Event => {
@@ -892,8 +899,7 @@ describe('search — the meetings of a series', () => {
       .run();
   };
   const find = (options: { exclude?: SearchExclude; limit?: number } = {}) =>
-    search(db, {
-      now: NOW,
+    search(atNow(), {
       query: 'sync',
       entityType: ['event'],
       withMeetings: true,
@@ -907,8 +913,7 @@ describe('search — the meetings of a series', () => {
     expect(found.meetings).toEqual([2, 3, 4, 5, 6].map((n) => meeting(n)));
     expect(found.excludedMeetings).toBeUndefined();
 
-    const [plain] = search(db, {
-      now: NOW,
+    const [plain] = search(atNow(), {
       query: 'sync',
       entityType: [],
     });
@@ -1025,7 +1030,7 @@ describe('search — counts', () => {
   it('agrees with what search returns with no limit', () => {
     indexTask(db, createTask(scope, { title: 'Widget a', dueDate: TOMORROW_DAY }));
     indexEvent(db, createEvent(scope, { title: 'Widget b', startAt: TOMORROW, endAt: TOMORROW }));
-    const results = search(db, { query: 'wid', entityType: [] });
+    const results = search(scope, { query: 'wid', entityType: [] });
     const counts = searchCounts(db, 'wid');
     expect(counts.task + counts.event).toBe(results.length);
     expect(counts).toMatchObject({ task: 1, event: 1 });
@@ -1048,7 +1053,7 @@ describe('search — search highlighting', () => {
     });
     indexTask(db, task);
 
-    const results = search(db, { query: 'gadget', entityType: ['task'] });
+    const results = search(scope, { query: 'gadget', entityType: ['task'] });
     expect(results).toHaveLength(1);
     expect(results[0].body).toContain('<b>gadget</b>');
   });
@@ -1060,7 +1065,7 @@ describe('search — search highlighting', () => {
     });
     indexTask(db, task);
 
-    const results = search(db, { query: 'gadget', entityType: ['task'] });
+    const results = search(scope, { query: 'gadget', entityType: ['task'] });
     expect(results).toHaveLength(1);
     expect(results[0].title).toBe('Investigate the <b>gadget</b> recall');
   });
@@ -1072,7 +1077,7 @@ describe('search — search highlighting', () => {
     });
     indexProject(db, project);
 
-    const results = search(db, { query: 'widget', entityType: ['project'] });
+    const results = search(scope, { query: 'widget', entityType: ['project'] });
     expect(results).toHaveLength(1);
     expect(results[0].title).toBe('<b>Widget</b> planning for the <b>widget</b> launch');
   });
@@ -1085,7 +1090,7 @@ describe('search — search highlighting', () => {
     });
 
     // 'Widg' is short enough to be treated as a prefix query (see toFtsQuery)
-    const results = search(db, { query: 'Widg', entityType: ['event'] });
+    const results = search(scope, { query: 'Widg', entityType: ['event'] });
     expect(results).toHaveLength(1);
     expect(results[0].title).toBe('<b>Widget</b> kickoff meeting');
   });
@@ -1094,7 +1099,7 @@ describe('search — search highlighting', () => {
     const note = await createNote(scope, { title: 'Casserole recipe notes' });
     await indexNoteFiles(scope, [note.id]);
 
-    const results = search(db, { query: 'casserole', entityType: ['note'] });
+    const results = search(scope, { query: 'casserole', entityType: ['note'] });
     expect(results).toHaveLength(1);
     expect(results[0].title).toBe('<b>Casserole</b> recipe notes');
   });
@@ -1111,7 +1116,7 @@ describe('search — search highlighting', () => {
     });
     indexProject(db, project);
 
-    const results = search(db, { query: 'gizmo', entityType: ['project'] });
+    const results = search(scope, { query: 'gizmo', entityType: ['project'] });
     expect(results).toHaveLength(1);
     expect(results[0].body).toContain('<b>gizmo</b>');
     expect(results[0].body).toContain('…');
@@ -1127,7 +1132,7 @@ describe('search — search highlighting', () => {
     );
     await indexNoteFiles(scope, [updated.id]);
 
-    const results = search(db, { query: 'casserole', entityType: ['note'] });
+    const results = search(scope, { query: 'casserole', entityType: ['note'] });
     expect(results).toHaveLength(1);
     expect(results[0].body).toContain('<b>casserole</b>');
   });
@@ -1138,7 +1143,7 @@ describe('search — special characters', () => {
     const task = createTask(scope, { title: 'Learn C++ properly', dueDate: TOMORROW_DAY });
     indexTask(db, task);
 
-    const results = search(db, { query: 'C++', entityType: ['task'] });
+    const results = search(scope, { query: 'C++', entityType: ['task'] });
     expect(results).toHaveLength(1);
     expect(results[0].title).toBe('Learn <b>C++</b> properly');
   });
@@ -1150,7 +1155,7 @@ describe('search — special characters', () => {
     });
     indexProject(db, project);
 
-    const results = search(db, { query: 'C#', entityType: ['project'] });
+    const results = search(scope, { query: 'C#', entityType: ['project'] });
     expect(results).toHaveLength(1);
     expect(results[0].title).toBe('<b>C#</b> style guide');
   });
@@ -1163,7 +1168,7 @@ describe('search — special characters', () => {
     });
     indexTask(db, task);
 
-    const results = search(db, { query: 'snake_case', entityType: ['task'] });
+    const results = search(scope, { query: 'snake_case', entityType: ['task'] });
     expect(results).toHaveLength(1);
     expect(results[0].body).toContain('<b>snake_case</b>');
   });
@@ -1173,7 +1178,7 @@ describe('search — special characters', () => {
     const csharp = createTask(scope, { title: 'Learn C#', dueDate: TOMORROW_DAY });
     indexTasks(db, [cpp, csharp]);
 
-    const results = search(db, { query: 'C++', entityType: ['task'] });
+    const results = search(scope, { query: 'C++', entityType: ['task'] });
     expect(results).toHaveLength(1);
     expect(results[0].entity.id).toBe(cpp.id);
   });

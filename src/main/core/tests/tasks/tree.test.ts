@@ -48,7 +48,7 @@ describe('tasks — listTaskTree', () => {
     // a High subtask of a Low parent stays under its parent
     sub(low, 'Under low', HIGH);
 
-    const page = listTaskTree(db, {}, BY_PRIORITY);
+    const page = listTaskTree(scope, {}, BY_PRIORITY);
     expect(shape(page.items)).toEqual([
       'High parent@0',
       'A high@1',
@@ -68,7 +68,7 @@ describe('tasks — listTaskTree', () => {
     createSubtask(scope, parent.id, { title: 'Third', dueDate: day(3) });
     createSubtask(scope, parent.id, { title: 'First', dueDate: day(1) });
 
-    const page = listTaskTree(db, {}, { sortBy: 'dueDate', direction: 'asc' });
+    const page = listTaskTree(scope, {}, { sortBy: 'dueDate', direction: 'asc' });
     expect(shape(page.items)).toEqual(['Parent@0', 'First@1', 'Third@1', 'Undated@1']);
   });
 
@@ -78,7 +78,7 @@ describe('tasks — listTaskTree', () => {
     sub(open, 'Open grandchild');
     sub(parent, 'Done subtask', LOW, TaskStatus.COMPLETED);
 
-    const page = listTaskTree(db, { excludeClosed: true });
+    const page = listTaskTree(scope, { excludeClosed: true });
     expect(shape(page.items)).toEqual(['Open subtask@0', 'Open grandchild@1']);
     expect(page.items[0].parentTask?.title).toBe('Done parent');
   });
@@ -88,7 +88,7 @@ describe('tasks — listTaskTree', () => {
     const done = sub(parent, 'Done', LOW, TaskStatus.COMPLETED);
     sub(done, 'Open under done');
 
-    const page = listTaskTree(db, { excludeClosed: true });
+    const page = listTaskTree(scope, { excludeClosed: true });
     expect(shape(page.items).sort()).toEqual(['Open under done@0', 'Parent@0']);
   });
 
@@ -103,7 +103,7 @@ describe('tasks — listTaskTree', () => {
       .where(eq(tasksTable.id, orphan.id))
       .run();
 
-    expect(shape(listTaskTree(db).items)).toEqual(['Orphan@0']);
+    expect(shape(listTaskTree(scope).items)).toEqual(['Orphan@0']);
   });
 
   it('pages by roots, each with its whole subtree, and the cursor resumes after the last root', () => {
@@ -114,14 +114,14 @@ describe('tasks — listTaskTree', () => {
       for (const n of [1, 2, 3]) sub(parent, `${parent.title} / ${n}`);
     }
 
-    const first = listTaskTree(db, {}, BY_PRIORITY, { limit: 2 });
+    const first = listTaskTree(scope, {}, BY_PRIORITY, { limit: 2 });
     expect(first.items.filter((item) => item.depth === 0).map((item) => item.title)).toEqual([
       'Parent 1',
       'Parent 2',
     ]);
     // two roots, eight rows
     expect(first.items).toHaveLength(8);
-    const second = listTaskTree(db, {}, BY_PRIORITY, { limit: 2, cursor: first.nextCursor! });
+    const second = listTaskTree(scope, {}, BY_PRIORITY, { limit: 2, cursor: first.nextCursor! });
     expect(shape(second.items)).toEqual([
       'Parent 3@0',
       expect.stringMatching(/^Parent 3 \/ \d@1$/),
@@ -141,10 +141,12 @@ describe('tasks — listTaskTree', () => {
         if (n === 1) sub(child, `${child.title}.x`);
       }
     });
-    const whole = listTaskTree(db, {}, BY_PRIORITY, { limit: 200 }).items;
-    const paged = collectPages((page) => listTaskTree(db, {}, BY_PRIORITY, { ...page, limit: 3 }));
+    const whole = listTaskTree(scope, {}, BY_PRIORITY, { limit: 200 }).items;
+    const paged = collectPages((page) =>
+      listTaskTree(scope, {}, BY_PRIORITY, { ...page, limit: 3 }),
+    );
     expect(paged.map((item) => item.id)).toEqual(whole.map((item) => item.id));
-    expect(new Set(whole.map((item) => item.id)).size).toBe(listTasks(db).items.length);
+    expect(new Set(whole.map((item) => item.id)).size).toBe(listTasks(scope).items.length);
   });
 
   it(`brings a subtree of ${INLINE_SUBTREE_LIMIT} inline, and sends a bigger one's root alone`, () => {
@@ -156,7 +158,7 @@ describe('tasks — listTaskTree', () => {
     for (let n = 1; n < INLINE_SUBTREE_LIMIT; n++) sub(first, `big ${n}`);
     sub(big, 'one too many');
 
-    const items = listTaskTree(db, {}, BY_PRIORITY).items;
+    const items = listTaskTree(scope, {}, BY_PRIORITY).items;
     expect(items).toHaveLength(1 + INLINE_SUBTREE_LIMIT + 1);
     expect(items[0]).toMatchObject({ title: 'Fits', subtreeSize: null });
     expect(items.at(-1)).toMatchObject({ title: 'Big', depth: 0, subtreeSize: 51 });
@@ -172,12 +174,12 @@ describe('tasks — listSubtree', () => {
     sub(root, 'Done', LOW, TaskStatus.COMPLETED);
 
     const filter = { excludeClosed: true };
-    const subtree = listSubtree(db, root.id, filter, BY_PRIORITY);
+    const subtree = listSubtree(scope, root.id, filter, BY_PRIORITY);
     expect(shape(subtree)).toEqual(['High@1', 'Deep@2', 'Low@1']);
-    expect(listTaskTree(db, filter, BY_PRIORITY).items.slice(1)).toEqual(subtree);
+    expect(listTaskTree(scope, filter, BY_PRIORITY).items.slice(1)).toEqual(subtree);
   });
 
   it('throws NotFoundError for a missing root', () => {
-    expect(() => listSubtree(db, generateId('task'))).toThrow(NotFoundError);
+    expect(() => listSubtree(scope, generateId('task'))).toThrow(NotFoundError);
   });
 });

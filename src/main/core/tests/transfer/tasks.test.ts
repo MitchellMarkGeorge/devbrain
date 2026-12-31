@@ -10,7 +10,7 @@ import { createDb, testScope } from '../utils';
 import { createProject, getProject } from '../../projects';
 import type { Change } from '../../scope';
 import type { Db } from '../../shared/db';
-import { createSubtask, createTask, createTaskTrees, listTasks } from '../../tasks';
+import { createSubtask, createTask, createTaskTrees, listTasks, type TaskRead } from '../../tasks';
 import {
   AuthType,
   LinkState,
@@ -29,8 +29,8 @@ import { collectPages } from '../../shared/pagination';
 import { toDateString } from '@common/dates';
 
 // every active task, oldest first, as the export reads them
-function allTasks(db: Db) {
-  return collectPages((page) => listTasks(db, {}, { sortBy: 'createdAt', direction: 'asc' }, page));
+function allTasks(ws: TaskRead) {
+  return collectPages((page) => listTasks(ws, {}, { sortBy: 'createdAt', direction: 'asc' }, page));
 }
 
 // Importing and exporting tasks, over a scope and a database.
@@ -54,7 +54,7 @@ function setTaskSettings(values: Partial<AppSettings['tasks']>) {
 beforeEach(async () => {
   dir = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-transfer-tasks-'));
   db = createDb();
-  scope = testScope(db);
+  scope = testScope(db, { now: () => NOW });
 });
 
 afterEach(async () => {
@@ -101,26 +101,26 @@ function seed() {
 describe.each(['csv', 'json'] as const)('a %s export', (format) => {
   it('imports into another workspace as it was, subtasks included', async () => {
     seed();
-    const { content, count } = exportTasks(db, format, { now: NOW });
+    const { content, count } = exportTasks(scope, format);
     expect(count).toBe(4);
 
     const otherDb = createDb();
-    const otherScope = testScope(otherDb);
+    const otherScope = testScope(otherDb, { now: () => NOW });
     createProject(otherScope, { title: 'website', dueDate: day(12, 1) });
-    const summary = importTasks(otherScope, content, format, { now: NOW });
+    const summary = importTasks(otherScope, content, format);
 
     expect(summary).toEqual({ created: 4, skipped: [], errors: [], warnings: [] });
     const titleOf = (all: Task[], from: Db) => (task: Task) =>
       task.projectId ? getProject(from, task.projectId).title.toLowerCase() : null;
-    expect(shape(allTasks(otherDb), titleOf(allTasks(otherDb), otherDb))).toEqual(
-      shape(allTasks(db), titleOf(allTasks(db), db)),
+    expect(shape(allTasks(otherScope), titleOf(allTasks(otherScope), otherDb))).toEqual(
+      shape(allTasks(scope), titleOf(allTasks(scope), db)),
     );
   });
 
   it('imports nothing again into the workspace it came from', () => {
     seed();
-    const { content } = exportTasks(db, format, { now: NOW });
-    const summary = importTasks(scope, content, format, { now: NOW });
+    const { content } = exportTasks(scope, format);
+    const summary = importTasks(scope, content, format);
     expect(summary.created).toBe(0);
     expect(summary.skipped.map(({ message }) => message)).toEqual([
       'Already in this workspace',
@@ -134,9 +134,9 @@ describe.each(['csv', 'json'] as const)('a %s export', (format) => {
   it('writes to the file chosen', async () => {
     seed();
     const filePath = path.join(dir, `out.${format}`);
-    const result = await exportTasksToFile(db, filePath, format, { now: NOW });
+    const result = await exportTasksToFile(scope, filePath, format);
     expect(result).toEqual({ path: filePath, format, count: 4 });
-    expect(await fs.readFile(filePath, 'utf8')).toBe(exportTasks(db, format, { now: NOW }).content);
+    expect(await fs.readFile(filePath, 'utf8')).toBe(exportTasks(scope, format).content);
   });
 });
 
@@ -157,7 +157,7 @@ describe('the export', () => {
       projectId: linearProject.id,
     });
 
-    const exported = JSON.parse(exportTasks(db, 'json', { now: NOW }).content);
+    const exported = JSON.parse(exportTasks(scope, 'json').content);
     expect(exported).toMatchObject({ format: 'devbrain.tasks', version: 1 });
     expect(exported.tasks).toEqual([
       expect.objectContaining({ id: mine.id, title: 'Mine', project: 'Roadmap' }),
@@ -167,7 +167,7 @@ describe('the export', () => {
     }
     expect(exported.tasks[0]).not.toHaveProperty('source');
 
-    const csv = exportTasks(db, 'csv', { now: NOW });
+    const csv = exportTasks(scope, 'csv');
     expect(csv.count).toBe(1);
     expect(csv.content.startsWith('\ufeffid,parent_id,title,')).toBe(true);
     expect(csv.content).not.toContain('ENG-12');
@@ -178,22 +178,22 @@ describe('the export', () => {
     linkToLinear(detached.id, 'ENG-126', LinkState.DETACHED);
     const sub = createSubtask(scope, detached.id, { title: 'My subtask' });
 
-    const exported = JSON.parse(exportTasks(db, 'json', { now: NOW }).content);
+    const exported = JSON.parse(exportTasks(scope, 'json').content);
     expect(exported.tasks).toEqual([expect.objectContaining({ id: sub.id, subtasks: [] })]);
-    expect(exportTasks(db, 'csv', { now: NOW }).content).toContain(`${sub.id},,My subtask`);
+    expect(exportTasks(scope, 'csv').content).toContain(`${sub.id},,My subtask`);
   });
 });
 
 describe('importing rows', () => {
   it('fills a missing due date from the default due date setting, and a subtask from its parent', () => {
     const csv = 'id,parent_id,title,due_date\na,,Today,\nb,a,Sub,\nc,,Dated,2026-12-24\n';
-    importTasks(scope, csv, 'csv', { now: NOW });
+    importTasks(scope, csv, 'csv');
     setTaskSettings({ defaultDueDate: 'tomorrow', defaultPriority: TaskPriority.HIGH });
-    importTasks(scope, 'title\nTomorrow\n', 'csv', { now: NOW });
+    importTasks(scope, 'title\nTomorrow\n', 'csv');
     setTaskSettings({ defaultDueDate: 'nextWeek', defaultPriority: TaskPriority.MEDIUM });
-    importTasks(scope, '[{"title": "Next week"}]', 'json', { now: NOW });
+    importTasks(scope, '[{"title": "Next week"}]', 'json');
 
-    const byTitle = new Map(allTasks(db).map((task) => [task.title, task]));
+    const byTitle = new Map(allTasks(scope).map((task) => [task.title, task]));
     expect(byTitle.get('Today')).toMatchObject({
       dueDate: day(10, 31),
       priority: TaskPriority.LOW,
@@ -214,9 +214,9 @@ describe('importing rows', () => {
   it('leaves a missing due date empty when the setting is "none", a subtask too', () => {
     setTaskSettings({ defaultDueDate: 'none', defaultPriority: TaskPriority.LOW });
     const csv = 'id,parent_id,title,due_date\na,,Undated,\nb,a,Sub,\nc,,Dated,2026-12-24\n';
-    importTasks(scope, csv, 'csv', { now: NOW });
+    importTasks(scope, csv, 'csv');
 
-    const byTitle = new Map(allTasks(db).map((task) => [task.title, task]));
+    const byTitle = new Map(allTasks(scope).map((task) => [task.title, task]));
     expect(byTitle.get('Undated')!.dueDate).toBeNull();
     expect(byTitle.get('Sub')!.dueDate).toBeNull();
     expect(byTitle.get('Dated')).toMatchObject({ dueDate: day(12, 24) });
@@ -224,11 +224,9 @@ describe('importing rows', () => {
 
   it('imports "none" (a synced task exported with no priority) with the default priority', () => {
     setTaskSettings({ defaultDueDate: 'today', defaultPriority: TaskPriority.MEDIUM });
-    importTasks(scope, 'title,priority\nFrom Linear,none\nWorded,No priority\n', 'csv', {
-      now: NOW,
-    });
+    importTasks(scope, 'title,priority\nFrom Linear,none\nWorded,No priority\n', 'csv');
 
-    const byTitle = new Map(allTasks(db).map((task) => [task.title, task]));
+    const byTitle = new Map(allTasks(scope).map((task) => [task.title, task]));
     expect(byTitle.get('From Linear')!.priority).toBe(TaskPriority.MEDIUM);
     expect(byTitle.get('Worded')!.priority).toBe(TaskPriority.MEDIUM);
   });
@@ -246,7 +244,7 @@ describe('importing rows', () => {
       'h,,Bad link,,,,javascript:alert(1)',
       'i,,Done,DONE,,,',
     ].join('\n');
-    const summary = importTasks(scope, csv, 'csv', { now: NOW });
+    const summary = importTasks(scope, csv, 'csv');
 
     expect(summary.created).toBe(2);
     expect(summary.errors).toEqual([
@@ -260,11 +258,11 @@ describe('importing rows', () => {
       { row: 6, title: 'Child of bad', message: expect.stringContaining('(row 5)') },
     ]);
     // the blank row 3 is no row at all, and a title of spaces is none
-    expect(allTasks(db).map(({ title, status }) => [title, status])).toEqual([
+    expect(allTasks(scope).map(({ title, status }) => [title, status])).toEqual([
       ['Good', TaskStatus.IN_PROGRESS],
       ['Done', TaskStatus.COMPLETED],
     ]);
-    expect(allTasks(db)[1].completedAt).not.toBeNull();
+    expect(allTasks(scope)[1].completedAt).toEqual(NOW);
   });
 
   it('matches projects by title, ignoring case, and warns when none or several match', () => {
@@ -287,7 +285,7 @@ describe('importing rows', () => {
         { title: 'Ambiguous', project: 'Twice' },
       ],
     });
-    const summary = importTasks(scope, json, 'json', { now: NOW });
+    const summary = importTasks(scope, json, 'json');
 
     expect(summary.created).toBe(6);
     expect(summary.warnings).toEqual([
@@ -307,7 +305,7 @@ describe('importing rows', () => {
         message: '2 projects are named "Twice"; imported without a project',
       },
     ]);
-    const byTitle = new Map(allTasks(db).map((task) => [task.title, task]));
+    const byTitle = new Map(allTasks(scope).map((task) => [task.title, task]));
     expect(byTitle.get('In site')!.projectId).toBe(site.id);
     // a subtask without a project takes its parent's; one naming a project has its own, or none
     // when no project has that name
@@ -325,7 +323,7 @@ describe('importing rows', () => {
       { title: { nested: true } },
       { title: 'Third', status: 42 },
     ]);
-    const summary = importTasks(scope, json, 'json', { now: NOW });
+    const summary = importTasks(scope, json, 'json');
     expect(summary.created).toBe(5);
     expect(summary.errors).toEqual([
       { row: 6, title: null, message: 'It is not an object' },
@@ -333,7 +331,7 @@ describe('importing rows', () => {
       // a number where a status goes is read as text, and "42" is no status
       { row: 8, title: 'Third', message: expect.stringContaining('Unknown status "42"') },
     ]);
-    const all = allTasks(db);
+    const all = allTasks(scope);
     const id = (title: string) => all.find((task) => task.title === title)!.id;
     expect(all.find((task) => task.title === 'A1')!.parentTaskId).toBe(id('A'));
     expect(all.find((task) => task.title === 'A')!.parentTaskId).toBe(id('Root'));
@@ -348,7 +346,7 @@ describe('importing rows', () => {
       'c,b,Loop two',
       'a,,Duplicate id',
     ].join('\n');
-    const summary = importTasks(scope, csv, 'csv', { now: NOW });
+    const summary = importTasks(scope, csv, 'csv');
     expect(summary.warnings).toEqual([
       { row: 2, title: 'Orphan', message: expect.stringContaining('imported as a top-level task') },
     ]);
@@ -364,7 +362,7 @@ describe('importing rows', () => {
     const rows = ['id,parent_id,title'];
     for (let i = 0; i <= MAX_TASK_DEPTH + 2; i++)
       rows.push(`t${i},${i ? `t${i - 1}` : ''},Level ${i}`);
-    const summary = importTasks(scope, rows.join('\n'), 'csv', { now: NOW });
+    const summary = importTasks(scope, rows.join('\n'), 'csv');
     expect(summary.created).toBe(MAX_TASK_DEPTH + 1);
     expect(summary.errors).toHaveLength(2);
     expect(summary.errors[0].message).toContain(`more than ${MAX_TASK_DEPTH} levels`);
@@ -378,7 +376,7 @@ describe('importing rows', () => {
       if (rowsWhenSent < 0) rowsWhenSent = db.select().from(tasksTable).all().length;
     });
     const rows = Array.from({ length: 2000 }, (_, i) => `Task ${i}`);
-    const summary = importTasks(scope, `title\n${rows.join('\n')}\n`, 'csv', { now: NOW });
+    const summary = importTasks(scope, `title\n${rows.join('\n')}\n`, 'csv');
     expect(summary.created).toBe(2000);
     expect(seen).toHaveLength(2000);
     expect(seen.every((change) => change.type === 'created')).toBe(true);
@@ -398,7 +396,7 @@ describe('importing rows', () => {
         },
       ]),
     ).toThrow(InvalidInputError);
-    expect(allTasks(db)).toEqual([]);
+    expect(allTasks(scope)).toEqual([]);
   });
 });
 
@@ -406,10 +404,10 @@ describe('import files', () => {
   it('are read by extension, and anything else is refused', async () => {
     const csv = path.join(dir, 'Tasks.CSV');
     await fs.writeFile(csv, 'title\nFrom a file\n');
-    expect((await importTasksFromFile(scope, csv, { now: NOW })).created).toBe(1);
+    expect((await importTasksFromFile(scope, csv)).created).toBe(1);
     const other = path.join(dir, 'tasks.xlsx');
     await fs.writeFile(other, 'title\n');
-    await expect(importTasksFromFile(scope, other, { now: NOW })).rejects.toMatchObject({
+    await expect(importTasksFromFile(scope, other)).rejects.toMatchObject({
       code: 'import_file',
       reason: 'unsupported_type',
     });
@@ -418,16 +416,16 @@ describe('import files', () => {
   it('over the size limit are refused before any row is read', async () => {
     const big = path.join(dir, 'big.csv');
     await fs.writeFile(big, `title\n${'x'.repeat(MAX_TASK_FILE_BYTES)}\n`);
-    const error = await importTasksFromFile(scope, big, { now: NOW }).catch((e) => e);
+    const error = await importTasksFromFile(scope, big).catch((e) => e);
     expect(error).toBeInstanceOf(ImportFileError);
     expect(error).toMatchObject({ reason: 'too_large', fileName: 'big.csv' });
-    expect(allTasks(db)).toEqual([]);
+    expect(allTasks(scope)).toEqual([]);
   });
 
   it('that do not parse fail as a whole', () => {
     const reasonOf = (text: string, format: 'csv' | 'json') => {
       try {
-        importTasks(scope, text, format, { now: NOW });
+        importTasks(scope, text, format);
         return null;
       } catch (error) {
         return (error as ImportFileError).reason;

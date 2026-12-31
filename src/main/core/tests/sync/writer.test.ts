@@ -149,7 +149,7 @@ function count(table: typeof tasksTable | typeof projectsTable | typeof external
 }
 
 function searchIds(query: string): string[] {
-  return search(db, { query, entityType: [] }).map((result) => result.entity.id);
+  return search(scope, { query, entityType: [] }).map((result) => result.entity.id);
 }
 
 // the index's entries for synced rows, as rebuilding must reproduce them; notes are left out, as
@@ -202,7 +202,7 @@ describe('Sync writes — no link: insert', () => {
     const summary = applyTaskPage(scope, sourceId, page({ tasks: [item] }));
 
     expect(summary).toEqual({ inserted: 1, updated: 0, removed: 0, changed: ['task'] });
-    const task = getTask(db, taskIdOf(item.externalId));
+    const task = getTask(scope, taskIdOf(item.externalId));
     expect(task).toMatchObject({
       title: 'Fix login redirect',
       description: 'Users land on **404**',
@@ -236,7 +236,7 @@ describe('Sync writes — no link: insert', () => {
 
     applyTaskPage(scope, sourceId, page({ tasks: [item] }));
 
-    const task = getTask(db, taskIdOf(item.externalId));
+    const task = getTask(scope, taskIdOf(item.externalId));
     expect(task.priority).toBe(TaskPriority.NONE);
     expect(task.external?.priorityLabel).toBe('No priority');
   });
@@ -262,7 +262,7 @@ describe('Sync writes — no link: insert', () => {
       createdAt: CREATED,
     });
     expect(created.external).toMatchObject({ state: LinkState.SYNCED, statusLabel: 'Started' });
-    expect(getTask(db, taskIdOf(item.externalId)).projectId).toBe(created.id);
+    expect(getTask(scope, taskIdOf(item.externalId)).projectId).toBe(created.id);
   });
 
   it('keeps completedAt for completed issues and leaves it null for cancelled ones', async () => {
@@ -371,7 +371,7 @@ describe('Sync writes — synced, remote changed', () => {
     );
 
     expect(summary).toEqual({ inserted: 0, updated: 1, removed: 0, changed: ['task'] });
-    const task = getTask(db, taskId);
+    const task = getTask(scope, taskId);
     expect(task).toMatchObject({
       title: 'Final spec',
       status: TaskStatus.COMPLETED,
@@ -690,7 +690,7 @@ describe('Sync writes — projects emptied by a run', () => {
     ]);
     expect(linkOf(proj.externalId)!.state).toBe(LinkState.DETACHED);
     expect(projectRow(projectId).archivedAt).toBeNull();
-    expect(getTask(db, mine.id).projectId).toBe(projectId);
+    expect(getTask(scope, mine.id).projectId).toBe(projectId);
   });
 
   it('archives an emptied project with nothing of yours in it', () => {
@@ -840,7 +840,7 @@ describe('Sync writes — subtasks', () => {
       parentTitle: "Someone else's epic",
     });
     // listed as an ordinary top-level task
-    const page1 = listTasks(db, { excludeSubtasks: true });
+    const page1 = listTasks(scope, { excludeSubtasks: true });
     expect(page1.items.map((task) => task.id)).toEqual([taskIdOf(child.externalId)]);
   });
 
@@ -893,7 +893,7 @@ describe('Sync writes — subtasks', () => {
     // the rest of the tree is untouched
     expect(taskRow(grandchild.externalId).parentTaskId).toBe(taskIdOf(stays.externalId));
     // on the board, which shows top-level tasks only
-    const board = listTasks(db, { excludeSubtasks: true }).items.map((task) => task.id);
+    const board = listTasks(scope, { excludeSubtasks: true }).items.map((task) => task.id);
     expect(board).toEqual([taskIdOf(stays.externalId)]);
   });
 

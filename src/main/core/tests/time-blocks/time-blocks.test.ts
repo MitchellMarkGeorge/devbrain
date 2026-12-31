@@ -81,7 +81,7 @@ describe('Time blocks — create', () => {
 
     createTimeBlock(scope, { taskId: dated.id, startAt: at(20, 15), endAt: at(20, 16) });
 
-    expect(getTask(db, dated.id)).toMatchObject({ dueDate: due, updatedAt: dated.updatedAt });
+    expect(getTask(scope, dated.id)).toMatchObject({ dueDate: due, updatedAt: dated.updatedAt });
   });
 
   it('refuses an end that is not after the start, writing nothing', () => {
@@ -212,7 +212,7 @@ describe('Time blocks — update and delete', () => {
     deleteTimeBlock(scope, first.id);
 
     expect(listTimeBlocksForTask(db, taskId).map((block) => block.id)).toEqual([second.id]);
-    expect(getTask(db, taskId).id).toBe(taskId);
+    expect(getTask(scope, taskId).id).toBe(taskId);
     expect(() => getTimeBlock(db, first.id)).toThrow(NotFoundError);
   });
 

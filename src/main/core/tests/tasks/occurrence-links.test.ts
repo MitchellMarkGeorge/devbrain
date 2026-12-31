@@ -82,7 +82,7 @@ describe('tasks — meeting links', () => {
       expect(() => createTaskTrees(scope, [{ title: 'T', ...links }])).toThrow(InvalidInputError);
     }
     // nothing was written
-    expect(listTasks(db).items).toEqual([]);
+    expect(listTasks(scope).items).toEqual([]);
   });
 
   it('allows many tasks on one occurrence', () => {
@@ -90,9 +90,9 @@ describe('tasks — meeting links', () => {
     for (const title of ['A', 'B']) {
       createTask(scope, { title, linkedEventId: series.id, linkedEventOriginalStart: week(1) });
     }
-    expect(listTasks(db, { eventId: series.id, eventOriginalStart: week(1) }).items).toHaveLength(
-      2,
-    );
+    expect(
+      listTasks(scope, { eventId: series.id, eventOriginalStart: week(1) }).items,
+    ).toHaveLength(2);
   });
 
   it('relinks a task to another occurrence, normalized, or refuses the series alone', () => {
@@ -132,7 +132,7 @@ describe('tasks — meeting links', () => {
     const subSub = createSubtask(scope, sub.id, { title: 'Collect topics' });
     // each took its parent's link when it was made, and it is its own from then on
     const idsOn = (n: number) =>
-      listTasks(db, { eventId: series.id, eventOriginalStart: week(n) })
+      listTasks(scope, { eventId: series.id, eventOriginalStart: week(n) })
         .items.map((task) => task.id)
         .sort();
 
@@ -149,7 +149,7 @@ describe('tasks — meeting links', () => {
     expect(idsOn(1)).toEqual([subSub.id]);
 
     updateTaskLinks(scope, parent.id, { linkedEventId: null });
-    expect(getTask(db, subSub.id)).toMatchObject({
+    expect(getTask(scope, subSub.id)).toMatchObject({
       linkedEventId: series.id,
       linkedEventOriginalStart: week(1),
     });
@@ -188,11 +188,11 @@ describe('tasks — meeting links', () => {
     createTask(scope, { title: 'Unlinked' });
 
     const ids = (filter: TaskFilterOptions) =>
-      listTasks(db, filter)
+      listTasks(scope, filter)
         .items.map((task) => task.id)
         .sort();
     const treeIds = (filter: TaskFilterOptions) =>
-      listTaskTree(db, filter)
+      listTaskTree(scope, filter)
         .items.map((task) => task.id)
         .sort();
 
@@ -201,6 +201,6 @@ describe('tasks — meeting links', () => {
     expect(ids({ eventId: series.id, eventOriginalStart: week(3) })).toEqual([moved.id]);
     expect(ids({ eventId: row.id })).toEqual([moved.id]);
     expect(ids({ eventId: series.id })).toEqual([jun9.id, jun16.id, moved.id].sort());
-    expect(() => listTasks(db, { eventOriginalStart: week(1) })).toThrow(InvalidInputError);
+    expect(() => listTasks(scope, { eventOriginalStart: week(1) })).toThrow(InvalidInputError);
   });
 });

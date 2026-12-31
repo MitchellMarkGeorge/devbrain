@@ -289,7 +289,7 @@ describe('read-only guards — guarded methods', () => {
     expect(() => updateTask(scope, f.task.id, { title: 'Edited' })).toThrow(ExternalReadOnlyError);
     expect(() => archiveTask(scope, f.task.id)).toThrow(ExternalReadOnlyError);
 
-    const task = getTask(db, f.task.id);
+    const task = getTask(scope, f.task.id);
     expect(task.title).toBe('Task');
     expect(task.archivedAt).toBeNull();
   });
@@ -362,7 +362,7 @@ describe('restoring a row its provider removed', () => {
     const child = removedTask('Archived sub-issue', parent.id);
     archiveTask(scope, parent.id);
     expect(restoreTask(scope, parent.id).archivedAt).toBeNull();
-    expect(getTask(db, child, { includeArchived: true }).archivedAt).not.toBeNull();
+    expect(getTask(scope, child, { includeArchived: true }).archivedAt).not.toBeNull();
     expect(stateOf(child)).toBe(LinkState.REMOVED);
   });
 
@@ -387,9 +387,9 @@ describe('restoring a row its provider removed', () => {
       .run();
     db.update(tasksTable).set({ archivedAt: retiredAt }).where(eq(tasksTable.id, mine.id)).run();
     expect(restoreProject(scope, project.id).external?.state).toBe(LinkState.DETACHED);
-    expect(getTask(db, mine.id).archivedAt).toBeNull();
+    expect(getTask(scope, mine.id).archivedAt).toBeNull();
     // still in the trash and still removed: only restoring it, which asks, detaches it
-    expect(getTask(db, task, { includeArchived: true }).archivedAt).not.toBeNull();
+    expect(getTask(scope, task, { includeArchived: true }).archivedAt).not.toBeNull();
     expect(stateOf(task)).toBe(LinkState.REMOVED);
   });
 
@@ -446,7 +446,7 @@ describe('read-only guards — local tasks in mirrored projects', () => {
     });
     expect(task.projectId).toBe(mirrored.id);
 
-    const stats = getProjectStats(db, mirrored.id);
+    const stats = getProjectStats(scope, mirrored.id);
     expect(stats.totalTasks).toBe(1);
     expect(stats.numOfNotStarted).toBe(1);
   });
@@ -457,7 +457,7 @@ describe('read-only guards — local tasks in mirrored projects', () => {
     expect(moved.projectId).toBe(mirrored.id);
 
     updateTaskStatus(scope, task.id, TaskStatus.COMPLETED);
-    const stats = getProjectStats(db, mirrored.id);
+    const stats = getProjectStats(scope, mirrored.id);
     expect(stats.numOfCompleted).toBe(1);
     expect(stats.totalTasks).toBe(1);
   });
@@ -521,7 +521,7 @@ describe('read-only guards — links on synced rows', () => {
 
     expect(updateTaskLinks(scope, local.id, { linkedNoteId: note.id }).linkedNoteId).toBe(note.id);
     expect(updateTaskLinks(scope, detached, { linkedNoteId: note.id }).linkedNoteId).toBe(note.id);
-    expect(getTask(db, parent.id).linkedNoteId).toBeNull();
+    expect(getTask(scope, parent.id).linkedNoteId).toBeNull();
   });
 });
 
@@ -539,8 +539,8 @@ describe('read-only guards — deep external trees', () => {
   });
 
   it('reads every level', async () => {
-    expect(getTask(db, grandchild).parentTaskId).toBe(child);
-    expect(listSubtasks(db, child).items.map((t) => t.id)).toEqual([grandchild]);
+    expect(getTask(scope, grandchild).parentTaskId).toBe(child);
+    expect(listSubtasks(scope, child).items.map((t) => t.id)).toEqual([grandchild]);
     expect(getTasksByIds(db, [root, child, grandchild]).map((t) => t.external?.state)).toEqual([
       LinkState.SYNCED,
       LinkState.SYNCED,

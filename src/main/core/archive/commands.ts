@@ -44,13 +44,13 @@ import type { ArchiveChangedIds } from './types';
 // delete). Each throws NotFoundError for an unknown id.
 
 // what a move to the trash works with
-export type ArchiveWrite = Pick<WorkspaceScope, 'db' | 'changes'>;
+export type ArchiveWrite = Pick<WorkspaceScope, 'db' | 'changes' | 'now'>;
 
 // what a restore works with: it reads the notes it brings back into search from their files
-export type RestoreWrite = ArchiveWrite & SearchIndexing;
+export type RestoreWrite = Pick<WorkspaceScope, 'db' | 'changes'> & SearchIndexing;
 
 // what deleting from the trash works with: it removes the deleted notes' files
-export type TrashDelete = ArchiveWrite & NoteFileRemoval;
+export type TrashDelete = Pick<WorkspaceScope, 'db' | 'changes'> & NoteFileRemoval;
 
 export function archiveTask(ws: ArchiveWrite, id: TaskId): Task {
   return ws.db.transaction((tx) => {
@@ -62,7 +62,11 @@ export function archiveTask(ws: ArchiveWrite, id: TaskId): Task {
 
     // the task, its whole subtree (a local task's subtasks, or the deeper subtree a detached
     // task carried over from Linear), and the notes linked to any of them
-    const archived = applyArchivePlan(tx, planArchive(tx, { taskIds: [id], projectIds: [] }));
+    const archived = applyArchivePlan(
+      tx,
+      planArchive(tx, { taskIds: [id], projectIds: [] }),
+      ws.now(),
+    );
     rowsArchived({ ...ws, db: tx }, { projectIds: [], ...archived.ids });
     const [task] = archived.tasks.filter((t) => t.id === id);
     return withExternalRef(tx, task);
@@ -97,7 +101,11 @@ export function archiveTasks(ws: ArchiveWrite, ids: TaskId[]): Task[] {
       assertEditable(tx, id);
     }
 
-    const archived = applyArchivePlan(tx, planArchive(tx, { taskIds: uniqueIds, projectIds: [] }));
+    const archived = applyArchivePlan(
+      tx,
+      planArchive(tx, { taskIds: uniqueIds, projectIds: [] }),
+      ws.now(),
+    );
     rowsArchived({ ...ws, db: tx }, { projectIds: [], ...archived.ids });
     const byId = new Map(archived.tasks.map((task) => [task.id, task]));
     return withExternalRefs(
@@ -140,7 +148,7 @@ export function archiveProject(ws: ArchiveWrite, id: ProjectId): Project {
     // a synced project leaves only through sync
     assertEditable(tx, id);
 
-    const now = new Date();
+    const now = ws.now();
     const project = tx
       .update(projects)
       .set({ archivedAt: now, ...unedited(projects) })
@@ -198,7 +206,7 @@ export function archiveNote(ws: ArchiveWrite, id: NoteId): Note {
 
     const note = tx
       .update(notes)
-      .set({ archivedAt: new Date(), ...unedited(notes) })
+      .set({ archivedAt: ws.now(), ...unedited(notes) })
       .where(eq(notes.id, id))
       .returning()
       .get();
@@ -344,7 +352,7 @@ export async function deleteMany(
 
 // What follows a move to the trash: its rows leave search, and its `archived` is sent. What they
 // mention, and what mentions them, stays, left out of lists until they are restored.
-function rowsArchived(ws: ArchiveWrite, ids: ArchiveChangedIds): void {
+function rowsArchived(ws: Pick<ArchiveWrite, 'db' | 'changes'>, ids: ArchiveChangedIds): void {
   removeFromIndex(ws.db, [...ids.taskIds, ...ids.projectIds, ...ids.noteIds]);
   ws.changes.emit({ area: 'archive', type: 'archived', ...ids });
 }
@@ -555,7 +563,7 @@ function unedited(table: typeof tasks | typeof projects | typeof notes): { updat
 function applyArchivePlan(
   tx: Db,
   plan: ArchivePlan,
-  now = new Date(),
+  now: Date,
 ): { tasks: Task[]; ids: Omit<ArchiveChangedIds, 'projectIds'> } {
   const taskIds = plan.tasks.map((task) => task.id);
   const noteIds = plan.notes.map((note) => note.id);

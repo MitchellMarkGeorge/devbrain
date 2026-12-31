@@ -11,6 +11,6 @@ const DAYS_AHEAD: Record<DueDay, number> = {
 
 // The day the defaultDueDate setting names, counted from `now`'s local day, as YYYY-MM-DD as a
 // task's due date is stored. "nextWeek" is a week from today.
-export function resolveDefaultDueDate(setting: DueDay, now: Date = new Date()): DateString {
+export function resolveDefaultDueDate(setting: DueDay, now: Date): DateString {
   return addDaysToDateString(toDateString(now), DAYS_AHEAD[setting]);
 }

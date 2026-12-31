@@ -6,8 +6,6 @@ import Database from 'better-sqlite3';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import type { NoteId, ProjectId, TaskId } from '@common/ids';
 import type { TrashSelection } from '@common/types';
-import { eq } from 'drizzle-orm';
-import { tasks as tasksSchema } from '@main/db/schema/tasks';
 import { createDb, testScope } from '../utils';
 import {
   archiveNote,
@@ -29,7 +27,10 @@ import { createNote, getNote } from '../../notes';
 // Restoring and deleting rows chosen in Trash together (archive.restoreMany, archive.deleteMany):
 // all or nothing, one change, and a row another one's cascade already handled counted once.
 
-const TOMORROW = toDateString(new Date(Date.now() + 24 * 60 * 60 * 1000));
+// the time it is, for the scope of each test; a test sets `now` to move it
+const NOW = new Date(2026, 5, 22, 12);
+let now: Date;
+const TOMORROW = toDateString(new Date(NOW.getTime() + 24 * 60 * 60 * 1000));
 
 let db: BetterSQLite3Database;
 let scope: ReturnType<typeof testScope>;
@@ -37,10 +38,11 @@ let workspacePath: string;
 let changes: (Extract<Change, { area: 'archive' }> & { inTransaction: boolean })[];
 
 beforeEach(async () => {
+  now = NOW;
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-trash-many-'));
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
-  scope = testScope(db, { notesPath: path.join(workspacePath, 'notes') });
+  scope = testScope(db, { notesPath: path.join(workspacePath, 'notes'), now: () => now });
   changes = [];
   const client = (db as typeof db & { $client: Database.Database }).$client;
   scope.changes.add((change) => {
@@ -116,7 +118,7 @@ describe('restoreMany', () => {
     );
 
     expect(result.taskIds).toEqual([t.projectTask.id]);
-    expect(getTask(db, t.projectTask.id).archivedAt).toBeNull();
+    expect(getTask(scope, t.projectTask.id).archivedAt).toBeNull();
     // the rest stays in the trash
     expect(sorted(trashedIds())).toEqual(
       sorted([t.parent.id, t.child.id, t.childNote.id, t.loose.id]),
@@ -142,11 +144,8 @@ describe('restoreMany', () => {
       projectId: other.id,
     });
     archiveTask(scope, earlier.id);
-    // a minute before the projects, so its time differs from theirs
-    db.update(tasksSchema)
-      .set({ archivedAt: new Date(Date.now() - 60_000) })
-      .where(eq(tasksSchema.id, earlier.id))
-      .run();
+    // the projects a minute later, so their time differs from its
+    now = new Date(NOW.getTime() + 60_000);
     archiveProject(scope, project.id);
     archiveProject(scope, other.id);
 
@@ -163,16 +162,10 @@ describe('restoreMany', () => {
       title: 'Also trashed first',
       dueDate: TOMORROW,
     });
-    archiveTask(scope, earlier.id);
     archiveTask(scope, other.id);
-    db.update(tasksSchema)
-      .set({ archivedAt: new Date(Date.now() - 60_000) })
-      .where(eq(tasksSchema.id, earlier.id))
-      .run();
-    db.update(tasksSchema)
-      .set({ archivedAt: new Date(Date.now() - 120_000) })
-      .where(eq(tasksSchema.id, other.id))
-      .run();
+    now = new Date(NOW.getTime() + 60_000);
+    archiveTask(scope, earlier.id);
+    now = new Date(NOW.getTime() + 120_000);
     archiveTask(scope, parent.id);
 
     const result = restoreMany(scope, select({ taskIds: [parent.id, earlier.id] }));
@@ -220,7 +213,7 @@ describe('deleteMany', () => {
       filesNotRemoved: [],
     });
     expect(result.taskIds).toHaveLength(2);
-    expect(() => getTask(db, t.child.id, { includeArchived: true })).toThrow(NotFoundError);
+    expect(() => getTask(scope, t.child.id, { includeArchived: true })).toThrow(NotFoundError);
     await expect(
       fs.access(path.join(workspacePath, 'notes', `${t.loose.id}.md`)),
     ).rejects.toThrow();
@@ -240,7 +233,7 @@ describe('deleteMany', () => {
     const result = await deleteMany(scope, select({ projectIds: [t.project.id] }));
 
     expect(result.projectIds).toEqual([t.project.id]);
-    expect(getTask(db, t.projectTask.id, { includeArchived: true }).projectId).toBeNull();
+    expect(getTask(scope, t.projectTask.id, { includeArchived: true }).projectId).toBeNull();
     expect(changes).toEqual([
       expect.objectContaining({
         type: 'emptied',

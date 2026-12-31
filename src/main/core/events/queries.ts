@@ -98,8 +98,8 @@ export function listEventsForCalendar(
  */
 export function listMeetings(
   db: Db,
+  now: Date,
   exclude: Pick<SearchExclude, 'linkedFrom'> = {},
-  now: Date = new Date(),
 ): EventMeetings[] {
   const range = meetingRange(now);
   const listed = listEventsForCalendar(db, range.start, range.end);

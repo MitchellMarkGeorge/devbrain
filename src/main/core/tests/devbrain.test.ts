@@ -130,7 +130,7 @@ describe('DevBrain — connect, sync and close', () => {
     expect(fetch.requests).toHaveLength(3);
     expect(fetch.requests[1].headers.authorization).toBe('lin_api_test');
     expect(progress.map((event) => event.pages)).toEqual([1, 2]);
-    const { items } = listTasks(workspace.scope.db);
+    const { items } = listTasks(workspace.scope);
     expect(items.length).toBeGreaterThan(0);
     expect(items.every((task) => task.external?.provider === Provider.LINEAR)).toBe(true);
     expect(items.every((task) => task.external?.state === LinkState.SYNCED)).toBe(true);
@@ -140,7 +140,7 @@ describe('DevBrain — connect, sync and close', () => {
 
     // the synced rows and the connection outlive the close
     const reopened = await devBrain.workspaces.open(id);
-    expect(listTasks(reopened.scope.db).items).toHaveLength(items.length);
+    expect(listTasks(reopened.scope).items).toHaveLength(items.length);
     expect(listIntegrations(reopened.scope.db).map((i) => i.id)).toEqual([integration.id]);
   });
 
@@ -220,7 +220,7 @@ describe('DevBrain — disconnect during a sync', () => {
     );
     const integration = await connectWithApiKey(workspace.scope, Provider.LINEAR, FAKE_API_KEY);
     await secondPull;
-    expect(listTasks(workspace.scope.db).items).toHaveLength(1);
+    expect(listTasks(workspace.scope).items).toHaveLength(1);
 
     await disconnect(workspace.scope, integration.id, { keepLocalCopies: false });
     const dbPath = path.join(workspacePath, 'db.sqlite');

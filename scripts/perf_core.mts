@@ -222,14 +222,13 @@ async function main() {
   const reads: Array<[string, Call]> = [
     [
       'tasks.list: Tasks, by priority, 100',
-      async () =>
-        listTasks(w.scope.db, {}, { sortBy: 'priority', direction: 'desc' }, { limit: 100 }),
+      async () => listTasks(w.scope, {}, { sortBy: 'priority', direction: 'desc' }, { limit: 100 }),
     ],
     [
       'tasks.list: open, by due date, 100',
       async () =>
         listTasks(
-          w.scope.db,
+          w.scope,
           { excludeClosed: true },
           { sortBy: 'dueDate', direction: 'asc' },
           { limit: 100 },
@@ -239,7 +238,7 @@ async function main() {
       'tasks.list: a board column (status 2), 100',
       async () =>
         listTasks(
-          w.scope.db,
+          w.scope,
           { excludeSubtasks: true, status: 2 },
           { sortBy: 'priority', direction: 'desc' },
           { limit: 100 },
@@ -249,7 +248,7 @@ async function main() {
       'tasks.list: a project group, 100',
       async () =>
         listTasks(
-          w.scope.db,
+          w.scope,
           { projectId: ids.project as never },
           { sortBy: 'priority', direction: 'desc' },
           { limit: 100 },
@@ -259,7 +258,7 @@ async function main() {
       'tasks.list: Home, due today, 100',
       async () =>
         listTasks(
-          w.scope.db,
+          w.scope,
           { dueBefore: toDateString(day(1)), excludeClosed: true },
           { sortBy: 'dueDate', direction: 'asc' },
           { limit: 100 },
@@ -269,7 +268,7 @@ async function main() {
       "tasks.list: a note's tasks",
       async () =>
         listTasks(
-          w.scope.db,
+          w.scope,
           { noteId: ids.note as never },
           { sortBy: 'createdAt', direction: 'asc' },
           { limit: 100 },
@@ -278,13 +277,13 @@ async function main() {
     [
       'tasks.tree: Tasks, by priority, 100 roots',
       async () =>
-        listTaskTree(w.scope.db, {}, { sortBy: 'priority', direction: 'desc' }, { limit: 100 }),
+        listTaskTree(w.scope, {}, { sortBy: 'priority', direction: 'desc' }, { limit: 100 }),
     ],
     [
       'tasks.tree: open, by due date, 100 roots',
       async () =>
         listTaskTree(
-          w.scope.db,
+          w.scope,
           { excludeClosed: true },
           { sortBy: 'dueDate', direction: 'asc' },
           { limit: 100 },
@@ -294,7 +293,7 @@ async function main() {
       'tasks.tree: a project group, 100 roots',
       async () =>
         listTaskTree(
-          w.scope.db,
+          w.scope,
           { projectId: ids.project as never },
           { sortBy: 'priority', direction: 'desc' },
           { limit: 100 },
@@ -305,7 +304,7 @@ async function main() {
       `tasks.tree: Focus, ${bucket}, next 7 days, 100 roots`,
       async () =>
         listTaskTree(
-          w.scope.db,
+          w.scope,
           { focus: { ...focusPeriod(6), bucket } },
           { sortBy: 'priority', direction: 'desc' },
           { limit: 100 },
@@ -315,7 +314,7 @@ async function main() {
       'tasks.tree: Focus, the whole set, next 14 days, 100 roots',
       async () =>
         listTaskTree(
-          w.scope.db,
+          w.scope,
           { focus: focusPeriod(13) },
           { sortBy: 'dueDate', direction: 'asc' },
           { limit: 100 },
@@ -325,7 +324,7 @@ async function main() {
       'tasks.list: Focus, a board column (status 2), 100',
       async () =>
         listTasks(
-          w.scope.db,
+          w.scope,
           { excludeSubtasks: true, status: 2, focus: focusPeriod(6) },
           { sortBy: 'priority', direction: 'desc' },
           { limit: 100 },
@@ -334,19 +333,14 @@ async function main() {
     [
       'tasks.subtree: the parent with 1,000 subtasks',
       async () =>
-        listSubtree(
-          w.scope.db,
-          ids.bigParent as never,
-          {},
-          { sortBy: 'priority', direction: 'desc' },
-        ),
+        listSubtree(w.scope, ids.bigParent as never, {}, { sortBy: 'priority', direction: 'desc' }),
     ],
     // what a task page loads for its pickers before one opens (usePickerCandidates)
     [
       "tasks.list: a task's Make subtask of (open local roots, last changed, 100)",
       async () =>
         listTasks(
-          w.scope.db,
+          w.scope,
           { excludeSubtasks: true, excludeClosed: true, origin: 'local' },
           { sortBy: 'updatedAt', direction: 'desc' },
           { limit: 100 },
@@ -360,35 +354,29 @@ async function main() {
     // the calendar's tasks: every task due in the range, unpaged
     [
       'tasks.listDueBetween: a week',
-      async () => listTasksDueBetween(w.scope.db, toDateString(day(-7)), toDateString(day(0))),
+      async () => listTasksDueBetween(w.scope, toDateString(day(-7)), toDateString(day(0))),
     ],
     [
       'tasks.listDueBetween: a month grid (6 weeks)',
-      async () => listTasksDueBetween(w.scope.db, toDateString(day(-21)), toDateString(day(21))),
+      async () => listTasksDueBetween(w.scope, toDateString(day(-21)), toDateString(day(21))),
     ],
     // the sidebar's and Home's figures
     [
       'tasks.count: due today, open',
-      async () => countTasks(w.scope.db, { dueBefore: toDateString(day(1)), excludeClosed: true }),
+      async () => countTasks(w.scope, { dueBefore: toDateString(day(1)), excludeClosed: true }),
     ],
-    [
-      'tasks.count: Focus, next 7 days',
-      async () => countTasks(w.scope.db, { focus: focusPeriod(6) }),
-    ],
-    [
-      'tasks.get',
-      async () => getTask(w.scope.db, ids.tasks[0] as never, { includeArchived: true }),
-    ],
-    ['tasks.subtasks', async () => listSubtasks(w.scope.db, ids.tasks[0] as never, { limit: 100 })],
+    ['tasks.count: Focus, next 7 days', async () => countTasks(w.scope, { focus: focusPeriod(6) })],
+    ['tasks.get', async () => getTask(w.scope, ids.tasks[0] as never, { includeArchived: true })],
+    ['tasks.subtasks', async () => listSubtasks(w.scope, ids.tasks[0] as never, { limit: 100 })],
     [
       'projects.list: 200, open (sidebar menus, group view)',
-      async () => listProjects(w.scope.db, { excludeCompleted: true }, undefined, { limit: 200 }),
+      async () => listProjects(w.scope, { excludeCompleted: true }, undefined, { limit: 200 }),
     ],
     [
       'projects.list: Projects, active, by due date',
       async () =>
         listProjects(
-          w.scope.db,
+          w.scope,
           { status: 3 },
           { sortBy: 'dueDate', direction: 'asc' },
           { limit: 100 },
@@ -410,27 +398,24 @@ async function main() {
     ],
     [
       'search.search: "design system"',
-      async () => search(w.scope.db, { query: 'design system', entityType: [], limit: 50 }),
+      async () => search(w.scope, { query: 'design system', entityType: [], limit: 50 }),
     ],
-    [
-      'search.search: "d"',
-      async () => search(w.scope.db, { query: 'd', entityType: [], limit: 50 }),
-    ],
+    ['search.search: "d"', async () => search(w.scope, { query: 'd', entityType: [], limit: 50 })],
     // as ⌘K and the pickers search: each repeating event found with its meetings (daily
     // and weekly standups), beside the same search without them
     ...(['standup'] as const).flatMap((query): [string, Call][] => [
       [
         `search.search: "${query}", ⌘K, no meetings`,
-        async () => search(w.scope.db, { query, entityType: [], limit: 200 }),
+        async () => search(w.scope, { query, entityType: [], limit: 200 }),
       ],
       [
         `search.search: "${query}", ⌘K`,
-        async () => search(w.scope.db, { query, entityType: [], limit: 200, withMeetings: true }),
+        async () => search(w.scope, { query, entityType: [], limit: 200, withMeetings: true }),
       ],
       [
         `search.search: "${query}", a note's Link to`,
         async () =>
-          search(w.scope.db, {
+          search(w.scope, {
             query,
             entityType: ['event'],
             limit: 50,

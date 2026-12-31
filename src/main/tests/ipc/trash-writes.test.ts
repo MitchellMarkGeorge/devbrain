@@ -87,7 +87,7 @@ describe('tasks.update', () => {
     expect(result.ok).toBe(false);
     expect(code(result)).toBe('already_archived');
     expect(result.changed).toEqual([]);
-    expect(getTask(workspace().scope.db, task.id, { includeArchived: true })).toMatchObject({
+    expect(getTask(workspace().scope, task.id, { includeArchived: true })).toMatchObject({
       title: 'Ship',
       dueDate: null,
     });
@@ -105,7 +105,7 @@ describe('tasks.update', () => {
 
     expect(code(status)).toBe('already_archived');
     expect(code(favorite)).toBe('already_archived');
-    expect(getTask(workspace().scope.db, task.id, { includeArchived: true })).toMatchObject({
+    expect(getTask(workspace().scope, task.id, { includeArchived: true })).toMatchObject({
       status: TaskStatus.NOT_STARTED,
       favoritedAt: null,
     });

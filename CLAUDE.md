@@ -61,7 +61,8 @@ anything else. Still classes are `WorkspaceService`, `DevBrain` and `Workspace` 
 and the scheduler), which step 5 moves. Write a new area this way, and leave those in the shape they
 have unless the change is their move:
 
-- `queries.ts`: reads, as functions taking a `Db` (`listCalendars(db)`).
+- `queries.ts`: reads, as functions taking a `Db` (`listCalendars(db)`), or a slice of the scope when
+  they need more than it.
 - `commands.ts`: writes, as functions taking the slice of the workspace's scope they use
   (`Pick<WorkspaceScope, 'db' | 'changes'>`; `src/main/core/scope.ts`), which send what they changed
   on `ws.changes` with their `area`.
@@ -74,8 +75,10 @@ have unless the change is their move:
   way.
 - `Workspace.scope` is the open workspace's scope and `ctx.ws` a route's; a test builds one with
   `testScope(db)` (`core/tests/utils.ts`).
-- The time is `ws.now()`, which a test fixes. The areas converted before it have ways of their own
-  until they are moved onto it.
+- The time is `ws.now()`, which a test fixes (`testScope(db, { now })`): never `new Date()` or
+  `Date.now()`, nor a `now` option of a function's own. A command reads it once for all it stamps. A
+  query that needs it takes a slice with `db` and `now` (`TaskRead`), and a pure function or a helper
+  takes the time. What stays outside it is in `docs/core/redesign.md` ("The clock").
 - Anything that talks to a provider goes through the gate (`core/integrations/gate.ts`:
   `withSource`, `forEachSource`, `withProvider`) and takes `ProviderAccess`. Only `core/integrations`
   reads `ws.integrations` (ESLint enforces it).

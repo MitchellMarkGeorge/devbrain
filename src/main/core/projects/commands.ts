@@ -23,7 +23,7 @@ import type { CreateProjectOptions, UpdateProjectOptions } from './types';
 // a write of them throws ExternalReadOnlyError. Each throws NotFoundError for an unknown id.
 
 // what a project command works with
-export type ProjectWrite = Pick<WorkspaceScope, 'db' | 'changes'>;
+export type ProjectWrite = Pick<WorkspaceScope, 'db' | 'changes' | 'now'>;
 
 // the columns an update sets; completedAt may be worked out from the row's own
 type ProjectUpdate = UpdateProjectOptions & { completedAt?: SQL | null };
@@ -45,7 +45,7 @@ export function createProject(ws: SubtaskWrite, options: CreateProjectOptions): 
         dueDate: options.dueDate ?? null,
         color: options.color ?? null,
         status: options.status ?? ProjectStatus.NOT_STARTED,
-        completedAt: options.status === ProjectStatus.COMPLETED ? new Date() : null,
+        completedAt: options.status === ProjectStatus.COMPLETED ? ws.now() : null,
       })
       .returning()
       .get();
@@ -82,7 +82,7 @@ export function updateProjectStatus(
     // if not, set it to null (this also applies to projects that were once completed and have their status changed)
     completedAt:
       newStatus === ProjectStatus.COMPLETED
-        ? sql`coalesce(${projects.completedAt}, ${Date.now()})`
+        ? sql`coalesce(${projects.completedAt}, ${ws.now().getTime()})`
         : null,
     status: newStatus,
   });

@@ -377,7 +377,7 @@ describe('Integrations — disconnect, removing synced items', () => {
     expect(linkOf(plain)).toBeUndefined();
     expect(indexed()).not.toContain(plainId);
 
-    const kept = getTask(db, notedId);
+    const kept = getTask(scope, notedId);
     expect(kept.external).toMatchObject({
       provider: ProviderId.LINEAR,
       state: LinkState.DETACHED,
@@ -452,7 +452,7 @@ describe('Integrations — disconnect, removing synced items', () => {
     expect(indexed()).not.toContain(emptyId);
     const kept = getProject(db, projectId);
     expect(kept.external).toMatchObject({ state: LinkState.DETACHED, url: mirrored.url });
-    expect(getTask(db, local.id).projectId).toBe(projectId);
+    expect(getTask(scope, local.id).projectId).toBe(projectId);
     const renamed = updateProject(scope, projectId, { title: 'Renamed' });
     expect(renamed?.title).toBe('Renamed');
   });
@@ -620,7 +620,7 @@ describe('Integrations — disconnect, keeping local copies', () => {
     expect(result.kept).toEqual({ tasks: 3, projects: 1, events: 0 });
     expect(snapshot().tasks).toEqual(before.tasks);
     for (const item of items) {
-      const task = getTask(db, taskIdOf(item));
+      const task = getTask(scope, taskIdOf(item));
       expect(task.external).toEqual({
         provider: ProviderId.LINEAR,
         state: LinkState.DETACHED,
@@ -745,12 +745,12 @@ describe('Integrations — disconnect, the disconnected change', () => {
     await createNote(scope, { title: 'Plan', content: `See [it](devbrain://task/${taskId})` });
     // a note that only mentions a task doesn't keep it
     expect(indexed()).toContain(taskId);
-    expect(countMentions(db, taskId)).toBe(1);
+    expect(countMentions(scope, taskId)).toBe(1);
 
     await disconnect(scope, id, { keepLocalCopies: false });
 
     expect(indexed()).not.toContain(taskId);
-    expect(countMentions(db, taskId)).toBe(0);
+    expect(countMentions(scope, taskId)).toBe(0);
   });
 
   it('keeps everything when the deleted items cannot leave search', async () => {

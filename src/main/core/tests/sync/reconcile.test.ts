@@ -534,7 +534,7 @@ describe('reconcileSource — project lifecycle', () => {
     // a normal local project now: editable, and the local task keeps its home
     updateProject(testScope(db), withLocalId, { title: 'Mine now' });
     expect(getProject(db, withLocalId).title).toBe('Mine now');
-    expect(getTask(db, local).projectId).toBe(withLocalId);
+    expect(getTask(ws, local).projectId).toBe(withLocalId);
 
     expect(linkOf(empty.externalId)).toMatchObject({ state: LinkState.REMOVED });
     expect(linkOf(empty.externalId).removedAt).toEqual(expect.any(Date));
@@ -621,7 +621,7 @@ describe('reconcileSource — project lifecycle', () => {
     expect(linkOf(deleted.externalId).state).toBe(LinkState.DETACHED);
     // a synced task cannot live in a local project; the local one stays
     expect(taskOf(inDeleted.externalId).projectId).toBeNull();
-    expect(getTask(db, local).projectId).toBe(deletedId);
+    expect(getTask(ws, local).projectId).toBe(deletedId);
   });
 
   it('reattaches a detached project when its Linear project returns, with no duplicate', async () => {
@@ -644,7 +644,7 @@ describe('reconcileSource — project lifecycle', () => {
     expect(linkOf(proj.externalId).state).toBe(LinkState.SYNCED);
     expect(projectOf(proj.externalId).title).toBe('Platform v2');
     expect(taskOf(arriving.externalId).projectId).toBe(projectId);
-    expect(getTask(db, local).projectId).toBe(projectId);
+    expect(getTask(ws, local).projectId).toBe(projectId);
 
     // and it stays: the next reconcile finds a synced task in it
     remoteTasks.set(arriving.externalId, arriving);

@@ -66,7 +66,7 @@ export async function readMeetings(
 ): Promise<EventMeetings[]> {
   const now = ws.now();
   await fetchEventHistory(ws, meetingRange(now).start);
-  return listMeetings(ws.db, exclude, now);
+  return listMeetings(ws.db, now, exclude);
 }
 
 /**

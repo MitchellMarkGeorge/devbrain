@@ -8,7 +8,7 @@ import type {
   TaskImportSummary,
 } from '@common/types';
 import { createNotes, getNotesByIds, type CreateNoteOptions, type NoteWrite } from '../notes';
-import { listProjects } from '../projects';
+import { listProjects, type ProjectRead } from '../projects';
 import { getSetting } from '../settings';
 import type { Db } from '../shared/db';
 import { ImportFileError } from '../shared/errors';
@@ -40,26 +40,24 @@ export const NOTE_EXTENSIONS = ['md', 'markdown', 'txt'];
 export async function importTasksFromFile(
   ws: SubtaskWrite,
   filePath: string,
-  options: { now?: Date } = {},
 ): Promise<TaskImportSummary> {
   const format = taskFileFormat(filePath);
   const text = await readImportFile(filePath, MAX_TASK_FILE_BYTES);
-  return importTasks(ws, text, format, { ...options, fileName: path.basename(filePath) });
+  return importTasks(ws, text, format, { fileName: path.basename(filePath) });
 }
 
 /**
  * Imports tasks from a file's text. Bad rows are skipped and reported rather than failing the
  * import; the good ones are created together, all or none (createTaskTrees). The task settings fill
- * what a row leaves out, read at each import so a changed one applies to the next. `now` is when the
- * default due date counts from; tests pass a fixed one.
+ * what a row leaves out, read at each import so a changed one applies to the next.
  */
 export function importTasks(
   ws: SubtaskWrite,
   text: string,
   format: TaskFileFormat,
-  options: { fileName?: string; now?: Date } = {},
+  options: { fileName?: string } = {},
 ): TaskImportSummary {
-  const { fileName = `tasks.${format}`, now } = options;
+  const { fileName = `tasks.${format}` } = options;
   const { roots, warnings } =
     format === 'csv' ? parseTasksCsv(text, fileName) : parseTasksJson(text, fileName);
 
@@ -68,9 +66,9 @@ export function importTasks(
     defaultDueDate:
       defaults.defaultDueDate === 'none'
         ? undefined
-        : resolveDefaultDueDate(defaults.defaultDueDate, now),
+        : resolveDefaultDueDate(defaults.defaultDueDate, ws.now()),
     defaultPriority: defaults.defaultPriority,
-    projectsByTitle: projectsByTitle(ws.db),
+    projectsByTitle: projectsByTitle(ws),
     existingTaskIds: existingTaskIds(ws.db, roots),
   });
   const created = createTaskTrees(ws, plan.trees);
@@ -88,7 +86,7 @@ export function importTasks(
  * is reported and the rest imported; the notes are created together, all or none (createNotes).
  */
 export async function importNotesFromFiles(
-  ws: NoteWrite,
+  ws: NoteWrite & ProjectRead,
   filePaths: string[],
 ): Promise<NoteImportSummary> {
   const summary: NoteImportSummary = { created: 0, skipped: [], errors: [], warnings: [] };
@@ -121,7 +119,7 @@ export async function importNotesFromFiles(
 
   const noteIds = records.flatMap(({ id }) => (isId('note', id) ? [id] : []));
   const existing = new Set<string>(getNotesByIds(ws.db, noteIds).map(({ id }) => id));
-  const projects = projectsByTitle(ws.db);
+  const projects = projectsByTitle(ws);
   const batch: CreateNoteOptions[] = [];
   for (const { file, title, project, id, content } of records) {
     const issue = (message: string): NoteImportIssue => ({ file, title, message });
@@ -151,9 +149,9 @@ export async function importNotesFromFiles(
 }
 
 // the active projects by matchKey(title); a title several projects share maps to all of them
-function projectsByTitle(db: Db): Map<string, ProjectId[]> {
+function projectsByTitle(ws: ProjectRead): Map<string, ProjectId[]> {
   const byTitle = new Map<string, ProjectId[]>();
-  const active = collectPages((page) => listProjects(db, {}, undefined, page));
+  const active = collectPages((page) => listProjects(ws, {}, undefined, page));
   for (const { id, title } of active) {
     const key = matchKey(title);
     byTitle.set(key, [...(byTitle.get(key) ?? []), id]);

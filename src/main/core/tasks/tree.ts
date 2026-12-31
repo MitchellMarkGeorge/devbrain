@@ -153,6 +153,7 @@ function inTreeOrder(
  * - `filter`: the list's filter as stored (`taskFilter` makes it SQL), the same the roots were
  *   chosen by, so a subtree holds exactly the descendants that would be listed.
  * - `sort`: the list's sort, which orders each set of siblings as it orders the roots.
+ * - `now`: the time the roots were chosen as of (`taskFilter`).
  *
  * A root with at most `INLINE_SUBTREE_LIMIT` matching descendants is followed by all of them, with
  * `subtreeSize` null. One with more comes alone with `subtreeSize` set to their number, and
@@ -167,11 +168,12 @@ export function expandRoots(
   roots: readonly Task[],
   filter: TaskFilterOptions,
   sort: TaskSortOptions,
+  now: Date,
 ): TreeRow[] {
   const pairs = descendantIds(
     db,
     roots.map((root) => root.id),
-    taskFilter(tasks, filter),
+    taskFilter(tasks, filter, now),
   );
   // each root's number of matching descendants; a root with none has no entry
   const sizes = new Map<TaskId, number>();
@@ -200,7 +202,7 @@ export function expandRoots(
  * - `root`: the task whose subtree to read, as `listSubtree` read it by id. It isn't checked
  *   against `filter`: the page already listed it as a root.
  * - `filter` and `sort`: the list's filter and sort, as `expandRoots` takes them, so the rows
- *   agree with the page's.
+ *   agree with the page's. `now` as `expandRoots` takes it.
  *
  * Reads every matching descendant with no limit: the user asked for this one subtree.
  */
@@ -209,8 +211,9 @@ export function subtreeRows(
   root: Task,
   filter: TaskFilterOptions,
   sort: TaskSortOptions,
+  now: Date,
 ): TreeRow[] {
-  const ids = descendantIds(db, [root.id], taskFilter(tasks, filter)).map(({ id }) => id);
+  const ids = descendantIds(db, [root.id], taskFilter(tasks, filter, now)).map(({ id }) => id);
   return inTreeOrder([root], rowsById(db, ids), sort)
     .slice(1)
     .map(({ task, depth }) => ({ ...task, depth, subtreeSize: null }));

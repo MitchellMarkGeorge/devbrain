@@ -27,13 +27,13 @@ const countWhere = (predicate: SQL) =>
 /**
  * Adds everything a task row in the task list shows beside its own fields: its provider ref
  * (`external`, from withExternalRefs), its subtask progress, its parent, its project, its link and
- * the time scheduled for it next. One
+ * the time scheduled for it next, as of `now`. One
  * query per kind for the whole page, never one per row. Archived parents, subtasks, projects and
  * notes are left out, as every list leaves them out.
  */
-export function withListDetails(db: Db, rows: Task[]): TaskListItem[] {
+export function withListDetails(db: Db, rows: Task[], now: Date): TaskListItem[] {
   const parents = taskSummaries(db, uniqueIds(rows.map((row) => row.parentTaskId)));
-  return withSubtaskListDetails(db, rows).map((row) => ({
+  return withSubtaskListDetails(db, rows, now).map((row) => ({
     ...row,
     parentTask: (row.parentTaskId && parents.get(row.parentTaskId)) || null,
   }));
@@ -42,7 +42,7 @@ export function withListDetails(db: Db, rows: Task[]): TaskListItem[] {
 /**
  * The same, for a task's subtask list: everything but the parent, which is the task being viewed.
  */
-export function withSubtaskListDetails(db: Db, rows: Task[]): SubtaskListItem[] {
+export function withSubtaskListDetails(db: Db, rows: Task[], now: Date): SubtaskListItem[] {
   if (rows.length === 0) return [];
 
   const progress = new Map(
@@ -72,6 +72,7 @@ export function withSubtaskListDetails(db: Db, rows: Task[]): SubtaskListItem[] 
   const scheduled = scheduledSummaries(
     db,
     rows.map((row) => row.id),
+    now,
   );
   const projects = projectSummaries(db, uniqueIds(rows.map((row) => row.projectId)));
   const eventOf = eventLinkSummaries(db, rows);
@@ -94,11 +95,11 @@ export function withSubtaskListDetails(db: Db, rows: Task[]): SubtaskListItem[] 
 }
 
 /**
- * For each of `ids` with time scheduled that has not ended: the stretch running or coming soonest,
- * and how many come after it. A stretch that has ended is no plan for the task, so a task with
+ * For each of `ids` with time scheduled that has not ended by `now`: the stretch running or coming
+ * soonest, and how many come after it. A stretch that has ended is no plan for the task, so a task with
  * only those has no entry.
  */
-function scheduledSummaries(db: Db, ids: TaskId[]): Map<TaskId, ScheduledSummary> {
+function scheduledSummaries(db: Db, ids: TaskId[], now: Date): Map<TaskId, ScheduledSummary> {
   const coming = db
     .select({
       id: timeBlocks.id,
@@ -107,7 +108,7 @@ function scheduledSummaries(db: Db, ids: TaskId[]): Map<TaskId, ScheduledSummary
       endAt: timeBlocks.endAt,
     })
     .from(timeBlocks)
-    .where(and(inArray(timeBlocks.taskId, ids), gt(timeBlocks.endAt, new Date())))
+    .where(and(inArray(timeBlocks.taskId, ids), gt(timeBlocks.endAt, now)))
     .orderBy(asc(timeBlocks.startAt), asc(timeBlocks.id))
     .all();
   const summaries = new Map<TaskId, ScheduledSummary>();

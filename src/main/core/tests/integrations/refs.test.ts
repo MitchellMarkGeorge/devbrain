@@ -143,8 +143,8 @@ describe('refs — tasks', () => {
   };
 
   it('getById returns the ref of a synced task and null for a local one', async () => {
-    expect(getTask(db, synced.id).external).toEqual(expectedRef);
-    expect(getTask(db, local.id).external).toBeNull();
+    expect(getTask(scope, synced.id).external).toEqual(expectedRef);
+    expect(getTask(scope, local.id).external).toBeNull();
   });
 
   it('getByIds fills each task', async () => {
@@ -155,7 +155,7 @@ describe('refs — tasks', () => {
   });
 
   it('listTasks fills each task', async () => {
-    const { items } = listTasks(db);
+    const { items } = listTasks(scope);
     const byId = new Map(items.map((r) => [r.id, r.external]));
     expect(byId.get(synced.id)).toEqual(expectedRef);
     expect(byId.get(local.id)).toBeNull();
@@ -164,7 +164,7 @@ describe('refs — tasks', () => {
   it('listSubtasks fills each subtask', async () => {
     const child = createSubtask(scope, local.id, { title: 'Child' });
     link({ taskId: child.id }, { externalKey: 'ENG-124' });
-    const { items } = listSubtasks(db, local.id);
+    const { items } = listSubtasks(scope, local.id);
     expect(items).toHaveLength(1);
     expect(items[0].external).toMatchObject({ key: 'ENG-124', state: LinkState.SYNCED });
   });
@@ -172,13 +172,13 @@ describe('refs — tasks', () => {
   it('keeps the ref of a detached task, with its state', async () => {
     const detached = createTask(scope, { title: 'Detached', dueDate: TOMORROW_DAY });
     link({ taskId: detached.id }, { state: LinkState.DETACHED });
-    expect(getTask(db, detached.id).external?.state).toBe(LinkState.DETACHED);
+    expect(getTask(scope, detached.id).external?.state).toBe(LinkState.DETACHED);
   });
 
   it('reads missing labels as null', async () => {
     const bare = createTask(scope, { title: 'Bare', dueDate: TOMORROW_DAY });
     link({ taskId: bare.id }, { externalKey: null });
-    expect(getTask(db, bare.id).external).toMatchObject({
+    expect(getTask(scope, bare.id).external).toMatchObject({
       key: null,
       statusLabel: null,
       priorityLabel: null,
@@ -188,7 +188,7 @@ describe('refs — tasks', () => {
   it('an unreadable metadata blob costs only the labels', async () => {
     const odd = createTask(scope, { title: 'Odd', dueDate: TOMORROW_DAY });
     link({ taskId: odd.id }, { metadata: { statusLabel: 42 } });
-    expect(getTask(db, odd.id).external).toMatchObject({
+    expect(getTask(scope, odd.id).external).toMatchObject({
       key: expect.any(String),
       statusLabel: null,
       priorityLabel: null,
@@ -223,7 +223,7 @@ describe('refs — projects', () => {
     expect(fromIds.get(synced.id)).toEqual(expectedRef);
     expect(fromIds.get(local.id)).toBeNull();
 
-    const fromList = new Map(listProjects(db).items.map((r) => [r.id, r.external]));
+    const fromList = new Map(listProjects(scope).items.map((r) => [r.id, r.external]));
     expect(fromList.get(synced.id)).toEqual(expectedRef);
     expect(fromList.get(local.id)).toBeNull();
   });
@@ -314,23 +314,23 @@ describe('tasks — listTasks origin filter', () => {
   });
 
   it('external returns only synced tasks', async () => {
-    const { items } = listTasks(db, { origin: 'external' });
+    const { items } = listTasks(scope, { origin: 'external' });
     expect(ids(items)).toEqual(ids([synced]));
   });
 
   it('local returns every task without a synced link, detached ones included', async () => {
-    const { items } = listTasks(db, { origin: 'local' });
+    const { items } = listTasks(scope, { origin: 'local' });
     expect(ids(items)).toEqual(ids([detached, removed, local]));
     expect(items.find((t) => t.id === detached.id)?.external?.state).toBe(LinkState.DETACHED);
   });
 
   it('no origin returns both', async () => {
-    const { items } = listTasks(db);
+    const { items } = listTasks(scope);
     expect(items).toHaveLength(4);
   });
 
   it('combines with the other filters', async () => {
-    const { items } = listTasks(db, { origin: 'external', excludeSubtasks: true });
+    const { items } = listTasks(scope, { origin: 'external', excludeSubtasks: true });
     expect(ids(items)).toEqual(ids([synced]));
   });
 });
@@ -375,12 +375,12 @@ describe('tasks — listTasks origin filter pagination', () => {
       ['external', external],
       ['local', localTasks],
     ] as const) {
-      const paged = allPages((page) => listTasks(db, { origin }, sort, page));
+      const paged = allPages((page) => listTasks(scope, { origin }, sort, page));
       expect(paged.map((t) => t.id)).toHaveLength(new Set(paged.map((t) => t.id)).size);
       expect(ids(paged)).toEqual(ids(expected));
 
       // the same order as one unpaged read
-      const { items } = listTasks(db, { origin }, sort, { limit: 200 });
+      const { items } = listTasks(scope, { origin }, sort, { limit: 200 });
       expect(paged.map((t) => t.id)).toEqual(items.map((t) => t.id));
     }
   });
@@ -409,7 +409,7 @@ describe('projects — listProjects origin filter', () => {
       let cursor: string | undefined;
       do {
         const page = listProjects(
-          db,
+          scope,
           { origin },
           { sortBy: 'createdAt' },
           {

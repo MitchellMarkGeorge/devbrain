@@ -14,9 +14,8 @@ export function isIndexBuilt(db: Db, name: IndexName): boolean {
   );
 }
 
-/** records that `name` was just built; called in the transaction that wrote what it built */
-export function markIndexBuilt(db: Db, name: IndexName): void {
-  const builtAt = new Date();
+/** records that `name` was built, at `builtAt`; called in the transaction that wrote what it built */
+export function markIndexBuilt(db: Db, name: IndexName, builtAt: Date): void {
   db.insert(indexBuilds)
     .values({ name, builtAt })
     .onConflictDoUpdate({ target: indexBuilds.name, set: { builtAt } })

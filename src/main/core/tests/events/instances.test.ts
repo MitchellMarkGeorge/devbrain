@@ -98,7 +98,7 @@ describe('an event that gains a rule', () => {
     const series = updateEvent(scope, event.id, { recurrenceRule: 'RRULE:FREQ=WEEKLY' });
 
     expect(series.originalStartAt).toBeNull();
-    for (const link of [getNote(scope.db, note.id), getTask(db, task.id)]) {
+    for (const link of [getNote(scope.db, note.id), getTask(scope, task.id)]) {
       expect(link).toMatchObject({ linkedEventId: event.id, linkedEventOriginalStart: START });
     }
   });
@@ -122,7 +122,7 @@ describe('an event that gains a rule', () => {
     const task = createTask(scope, { title: 'Prep', linkedEventId: event.id });
     // made on a Tuesday, repeating on Mondays: the first occurrence is the Monday after
     updateEvent(scope, event.id, { recurrenceRule: 'RRULE:FREQ=WEEKLY;BYDAY=MO' });
-    expect(getTask(db, task.id).linkedEventOriginalStart).toEqual(after(START, 6 * DAY));
+    expect(getTask(scope, task.id).linkedEventOriginalStart).toEqual(after(START, 6 * DAY));
   });
 
   it('refuses a rule on an override', () => {
@@ -189,7 +189,7 @@ describe('deleting an event', () => {
       linkedEventId: null,
       linkedEventOriginalStart: null,
     });
-    expect(getTask(db, task.id)).toMatchObject({
+    expect(getTask(scope, task.id)).toMatchObject({
       linkedEventId: null,
       linkedEventOriginalStart: null,
     });
@@ -218,9 +218,9 @@ describe('listMeetings', () => {
     );
     return { series, moved, oneOff: kickoff() };
   }
-  const listed = async (exclude?: Parameters<typeof listMeetings>[1]) =>
+  const listed = async (exclude?: Parameters<typeof listMeetings>[2]) =>
     Object.fromEntries(
-      listMeetings(db, exclude, NOW).map(({ event, meetings }) => [event.id, meetings]),
+      listMeetings(db, NOW, exclude).map(({ event, meetings }) => [event.id, meetings]),
     );
 
   it('lists each event of the last week and the next four with its meetings, an override as its own', async () => {

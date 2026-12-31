@@ -12,6 +12,7 @@ import { tasks } from '@main/db/schema/tasks';
 import { and, desc, eq, exists, gt, inArray, isNull, lt, ne, not } from 'drizzle-orm';
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { hasLinkInState, withExternalRef, withExternalRefs } from '../integrations/refs';
+import type { WorkspaceScope } from '../scope';
 import type { Db } from '../shared/db';
 import { NotFoundError } from '../shared/errors';
 import { keyset, type PageOptions } from '../shared/pagination';
@@ -20,6 +21,9 @@ import { projectAsMarkdown } from '../transfer/markdown-copy';
 import { toExportedTasks } from '../transfer/task-format';
 import { emptyStats, projectStatsOf, withProjectListDetails } from './details';
 import type { ProjectFilterOptions, ProjectSortOptions } from './types';
+
+// what a read of projects with their tasks works with: the time says which tasks are overdue
+export type ProjectRead = Pick<WorkspaceScope, 'db' | 'now'>;
 
 /**
  * The project with its provider ref. Throws NotFoundError for an unknown project, or one in the
@@ -51,11 +55,13 @@ export function getProjectsByIds(db: Db, ids: ProjectId[]): Project[] {
 }
 
 export function listProjects(
-  db: Db,
+  ws: ProjectRead,
   filter: ProjectFilterOptions = {},
   sort: ProjectSortOptions = { sortBy: 'createdAt' },
   page: PageOptions = {},
 ): Page<ProjectListItem> {
+  const { db } = ws;
+  const now = ws.now();
   const clauses = [isNull(projects.archivedAt)];
 
   // apply easy filters
@@ -70,7 +76,7 @@ export function listProjects(
         db
           .select({ id: tasks.id })
           .from(tasks)
-          .where(and(eq(tasks.projectId, projects.id), taskFilter(tasks, filter.withTasks))),
+          .where(and(eq(tasks.projectId, projects.id), taskFilter(tasks, filter.withTasks, now))),
       ),
     );
   }
@@ -123,13 +129,13 @@ export function listProjects(
 
   // filled after the page is cut, so the lookups cover only the rows returned
   const result = pager.toPage(rows);
-  return { ...result, items: withProjectListDetails(db, result.items) };
+  return { ...result, items: withProjectListDetails(db, result.items, now) };
 }
 
 // The counts of the project's active tasks. Throws NotFoundError for an unknown or archived project.
-export function getProjectStats(db: Db, id: ProjectId): ProjectStats {
-  getProject(db, id);
-  return projectStatsOf(db, [id]).get(id) ?? emptyStats();
+export function getProjectStats(ws: ProjectRead, id: ProjectId): ProjectStats {
+  getProject(ws.db, id);
+  return projectStatsOf(ws.db, [id], ws.now()).get(id) ?? emptyStats();
 }
 
 /**
@@ -137,13 +143,13 @@ export function getProjectStats(db: Db, id: ProjectId): ProjectStats {
  * its active tasks as checklists grouped by status, oldest first, each subtask under its parent.
  * Throws NotFoundError for an unknown or archived project.
  */
-export function projectToMarkdown(db: Db, id: ProjectId): string {
-  const project = getProject(db, id);
-  const rows = db
+export function projectToMarkdown(ws: ProjectRead, id: ProjectId): string {
+  const project = getProject(ws.db, id);
+  const rows = ws.db
     .select()
     .from(tasks)
     .where(and(eq(tasks.projectId, id), isNull(tasks.archivedAt)))
     .orderBy(tasks.createdAt, tasks.id)
     .all();
-  return projectAsMarkdown(project, toExportedTasks(withListDetails(db, rows)));
+  return projectAsMarkdown(project, toExportedTasks(withListDetails(ws.db, rows, ws.now())));
 }
