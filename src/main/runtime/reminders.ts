@@ -247,3 +247,27 @@ const NOTIFICATION_SETTINGS_URLS: Partial<Record<NodeJS.Platform, string>> = {
 export function notificationSettingsUrl(platform: NodeJS.Platform): string | null {
   return NOTIFICATION_SETTINGS_URLS[platform] ?? null;
 }
+
+// electron-builder.yml's appId, which the Windows installer gives DevBrain's Start menu shortcut
+// (a test holds the two together)
+export const WINDOWS_APP_ID = 'dev.devbrainapp.app';
+
+export interface AppUserModelIdApp {
+  isPackaged: boolean;
+  setAppUserModelId(id: string): void;
+}
+
+/**
+ * Names the app to Windows for its notifications, as Windows shows one only from an app it can
+ * match to a Start menu shortcut by its ID: the installer's shortcut carries WINDOWS_APP_ID. In
+ * development there is no shortcut, and Electron's own path is what Windows knows it by. Does
+ * nothing elsewhere. Called before the first notification.
+ */
+export function identifyAppForNotifications(
+  app: AppUserModelIdApp,
+  platform: NodeJS.Platform,
+  execPath: string,
+): void {
+  if (platform !== 'win32') return;
+  app.setAppUserModelId(app.isPackaged ? WINDOWS_APP_ID : execPath);
+}

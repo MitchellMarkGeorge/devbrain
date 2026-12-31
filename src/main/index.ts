@@ -36,7 +36,11 @@ import { keepTrafficLights, repaintChrome, windowChrome } from './runtime/window
 import { followLaunchAtLogin, supportsLoginItem } from './runtime/login-item';
 import { hardenWebContents, isAppSender, restrictPermissions } from './runtime/security';
 import { APP_PAGE_URL, APP_SCHEME_PRIVILEGES, serveApp } from './runtime/app-protocol';
-import { checkRemindersOnResume, showRemindersAsNotifications } from './runtime/reminders';
+import {
+  checkRemindersOnResume,
+  identifyAppForNotifications,
+  showRemindersAsNotifications,
+} from './runtime/reminders';
 import { attachRouter } from './ipc/server';
 import { attachInitialLoadContext, initialLoadContext } from './ipc/initial-load-context';
 import { ChangeTracker } from './ipc/changes';
@@ -78,6 +82,10 @@ configureLogging(log, app, REPO_ROOT);
 // One DevBrain at a time (runtime/lifecycle.ts): a later launch quits at once, and this one shows
 // its window instead
 const isOnlyInstance = holdSingleInstance(app, () => showMainWindow());
+
+// Windows shows a notification only from an app it knows by its ID (runtime/reminders.ts): set
+// before any reminder or test notification is shown
+identifyAppForNotifications(app, process.platform, process.execPath);
 
 // The repository's .env, in development only. A packaged app ships no .env: the OAuth client values
 // are inlined at build time (vite/main.config.ts), DEVBRAIN_PATH has a default, and every other

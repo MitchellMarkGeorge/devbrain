@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { EventEmitter } from 'node:events';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { EventId, TimeBlockId, WorkspaceId } from '@common/ids';
 import type { AppChange, AppScope, Change, OpenWorkspace } from '@main/core';
 import type { Reminder, ReminderTiming } from '@main/core/reminders/types';
@@ -7,8 +10,10 @@ import type { ReminderItem } from '@main/core/reminders/sources';
 import { ChangeListeners } from '@main/core/shared/changes';
 import {
   checkRemindersOnResume,
+  identifyAppForNotifications,
   notificationSettingsUrl,
   notificationsFor,
+  WINDOWS_APP_ID,
   sendTestNotification,
   showRemindersAsNotifications,
   TEST_NOTIFICATION,
@@ -334,5 +339,37 @@ describe('notificationSettingsUrl', () => {
     );
     expect(notificationSettingsUrl('win32')).toBe('ms-settings:notifications');
     expect(notificationSettingsUrl('linux')).toBeNull();
+  });
+});
+
+describe('identifyAppForNotifications', () => {
+  const appOn = (isPackaged: boolean) => ({ isPackaged, setAppUserModelId: vi.fn() });
+
+  it("names the installed app on Windows by the installer's app ID, and by its path in development", () => {
+    const installed = appOn(true);
+    identifyAppForNotifications(installed, 'win32', 'C:\\DevBrain\\DevBrain.exe');
+    expect(installed.setAppUserModelId).toHaveBeenCalledExactlyOnceWith(WINDOWS_APP_ID);
+
+    const development = appOn(false);
+    identifyAppForNotifications(development, 'win32', 'C:\\repo\\electron.exe');
+    expect(development.setAppUserModelId).toHaveBeenCalledExactlyOnceWith('C:\\repo\\electron.exe');
+  });
+
+  it('does nothing on macOS or Linux', () => {
+    const app = appOn(true);
+    identifyAppForNotifications(app, 'darwin', '/Applications/DevBrain.app');
+    identifyAppForNotifications(app, 'linux', '/opt/DevBrain/devbrain');
+    expect(app.setAppUserModelId).not.toHaveBeenCalled();
+  });
+
+  it("is electron-builder.yml's appId, which the installer's shortcut carries", () => {
+    const config = fs.readFileSync(
+      path.resolve(
+        path.dirname(fileURLToPath(import.meta.url)),
+        '../../../../electron-builder.yml',
+      ),
+      'utf8',
+    );
+    expect(config).toMatch(new RegExp(`^appId: ${WINDOWS_APP_ID.replaceAll('.', '\\.')}$`, 'm'));
   });
 });
