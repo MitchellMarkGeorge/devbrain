@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { QueryClient } from '@tanstack/react-query';
-import type { CalendarId } from '@common/ids';
+import type { CalendarId, WorkspaceId } from '@common/ids';
+import { workspaceApiOf } from '@renderer/ipc';
 import { calendarEventsQuery, listedEvent } from '@renderer/features/calendar/api/queries';
 import { dropAllowed, type CalendarViewEvent } from '@renderer/components';
 import type { TimeBlockId } from '@common/ids';
@@ -18,6 +19,8 @@ import { allDaySeries, event, id } from '../../fixtures/calendar';
 import { parseDateString } from '@common/dates';
 
 // What an item moved or resized on the calendar's grid may do, what it saves, and what undoes it.
+
+const API = workspaceApiOf('wsp_work' as WorkspaceId);
 
 const at = (hour: number, minute = 0, day = 24) => new Date(2026, 5, day, hour, minute);
 const midnight = (day: number) => new Date(2026, 5, day);
@@ -298,18 +301,18 @@ describe('the row a move is planned from', () => {
   it('is never one from a range that is out of date', async () => {
     const queryClient = new QueryClient();
     const calendar = 'cal_1' as CalendarId;
-    const week = calendarEventsQuery(calendar, { start: midnight(22), end: midnight(29) });
-    const day = calendarEventsQuery(calendar, { start: midnight(24), end: midnight(25) });
+    const week = calendarEventsQuery(API, calendar, { start: midnight(22), end: midnight(29) });
+    const day = calendarEventsQuery(API, calendar, { start: midnight(24), end: midnight(25) });
     const before = event({ id: id('evt_moved'), startAt: at(10), endAt: at(11) });
     const after = { ...before, startAt: at(11), endAt: at(12) };
     queryClient.setQueryData(week.queryKey, [before]);
     queryClient.setQueryData(day.queryKey, [before]);
-    expect(listedEvent(queryClient, before.id)).toEqual(before);
+    expect(listedEvent(API, queryClient, before.id)).toEqual(before);
 
     // the event moved: both ranges are out of date, and the day's, on screen, is read again
     await queryClient.invalidateQueries({ refetchType: 'none' });
-    expect(listedEvent(queryClient, before.id)).toBeUndefined();
+    expect(listedEvent(API, queryClient, before.id)).toBeUndefined();
     queryClient.setQueryData(day.queryKey, [after]);
-    expect(listedEvent(queryClient, before.id)).toEqual(after);
+    expect(listedEvent(API, queryClient, before.id)).toEqual(after);
   });
 });

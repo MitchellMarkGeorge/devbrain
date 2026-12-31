@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { isId, type EventId } from '@common/ids';
 import { occurrenceToOpen } from '@common/occurrences';
-import { trpc } from '@renderer/ipc';
 import { originalStartToDate } from '@common/original-starts';
 import { eventInstanceQuery } from '@renderer/shared/api/events';
 import { originalStartOfParam } from '@renderer/shared/lib/sheet';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /**
  * What the grid marks as the sheet's item: the event or task, and of a repeating event the one
@@ -26,10 +26,12 @@ export function useSelectedOccurrence(
   originalStart: string | undefined,
   now: Date,
 ): { id: string | undefined; start: Date | undefined } {
+  const api = useWorkspaceApi();
+  const { trpc } = api;
   const event = sheetId !== undefined && isId('event', sheetId) ? sheetId : undefined;
   const fromUrl = originalStart !== undefined ? originalStartOfParam(originalStart) : undefined;
   const instance = useQuery({
-    ...eventInstanceQuery({ eventId: event as EventId, originalStart: fromUrl }),
+    ...eventInstanceQuery(api, { eventId: event as EventId, originalStart: fromUrl }),
     enabled: event !== undefined && originalStart !== undefined,
   }).data;
   const series = useQuery({

@@ -168,7 +168,7 @@ Voice"; a new term or pattern is added to it.
 Every place the user writes or reads markdown uses `RichTextEditor` (`src/renderer/editor`), TipTap
 with markdown in and out. Pages and design-system components render it directly: the app's actions
 ("@" search, opening links and items, Turn into task) reach every editor through
-`EditorHostProvider`, which the root layout fills from the open workspace
+`EditorHostProvider`, which the workspace's route fills for its pages, and `useModals` for their dialogs
 (`WorkspaceEditorHostProvider`, `src/renderer/shared/components`); an editor's own props say what
 is its own (`ownerId`, `newTaskOptions`, the "/task" opener `openNewTaskDialog`) and draw its pills
 (`entityPill`: pages pass `WorkspaceEntityPill`, and a component that draws an editor takes it as
@@ -300,9 +300,8 @@ The renderer reaches core through the typed tRPC router in `src/main/ipc`, run o
 - Every call names the workspace it is for in its envelope, so no route on a workspace's data lists it
   as an input. Code for a workspace's data calls with its client, which names it on every call:
   `useWorkspaceApi()` in a component or hook, the route's context in a loader, the first argument of a
-  query helper. Features are moving to it from the app's client (`@renderer/ipc`'s `trpc` and `ipc`,
-  which name the URL's workspace): notes, tasks and projects have. A save made on blur, on unmount or as
-  a switch starts must use it, as the URL has moved by then. `wsProcedure` runs the route against that
+  query helper. The app's client (`@renderer/ipc`'s `trpc` and `ipc`) is only for what belongs to no
+  workspace: the settings, the workspaces, the app and its updates. `wsProcedure` runs the route against that
   workspace or fails with `workspace_not_open`; a call never opens one, and a route never reads
   `devBrain.currentWorkspace` in its place.
 - Handlers return core's data as it is: one call to a service, with an input schema, and no
@@ -407,7 +406,7 @@ The renderer routes with TanStack Router: file routes in `src/renderer/routes`, 
 - Route files stay thin (`params`, `validateSearch`, `beforeLoad`, `loader`, a page component).
   `src/renderer/components` stays the design system: its components never import IPC, the router,
   React Query or app code themselves, nor does the editor (ESLint enforces both). Behaviour that needs
-  the workspace reaches them through a context the app provides at its root, as the date formats
+  the workspace reaches them through a context the app provides, at its root or around a workspace's pages, as the date formats
   (`FormatProvider`), the pills' hover cards (`PillHoverCardsProvider`) and the editor's host
   (`EditorHostProvider`) do, so a component renders the editor itself rather than taking it as a
   slot.

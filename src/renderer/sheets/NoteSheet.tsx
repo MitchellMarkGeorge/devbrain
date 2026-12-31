@@ -20,7 +20,6 @@ import {
   useFormat,
 } from '@renderer/components';
 import { SheetBodySkeleton } from './SheetBodySkeleton';
-import { ipc, trpc } from '@renderer/ipc';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { useRecordView } from '@renderer/shared/hooks/use-record-view';
@@ -38,6 +37,7 @@ import { NotePills } from '@renderer/features/notes/components/detail/NotePills'
 import { useNoteActions } from '@renderer/features/notes/hooks/use-note-actions';
 import styles from './NoteSheet.module.css';
 import { lowerFirst } from '@renderer/components/lib/text';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 export interface NoteSheetProps {
   noteId: NoteId;
@@ -63,6 +63,7 @@ export interface NoteSheetProps {
  * and Restore in the header.
  */
 export function NoteSheet({ noteId, created = false, sheet }: NoteSheetProps) {
+  const { trpc } = useWorkspaceApi();
   const openEntity = useOpenEntity();
   const query = useQuery(trpc.notes.get.queryOptions({ id: noteId }));
   const note = query.data;
@@ -106,6 +107,7 @@ export function NoteSheet({ noteId, created = false, sheet }: NoteSheetProps) {
  * trash, Delete forever (its entry replaced: it is gone) and Restore.
  */
 function NoteSheetActions({ note, sheet }: { note: NoteListItem; sheet: SheetNavigation }) {
+  const { ipc } = useWorkspaceApi();
   const actions = useNoteActions();
   const trashActions = useTrashActions();
   const showError = useMutationErrorToast();
@@ -139,9 +141,10 @@ function NoteSheetActions({ note, sheet }: { note: NoteListItem; sheet: SheetNav
  * instance has loaded it opens the note's event and start as they are stored.
  */
 function BackToEvent({ note, sheet }: { note: Note; sheet: SheetNavigation }) {
+  const api = useWorkspaceApi();
   const eventId = note.linkedEventId!;
   const originalStart = note.linkedEventOriginalStart;
-  const instance = useQuery(eventInstanceQuery({ eventId, originalStart })).data;
+  const instance = useQuery(eventInstanceQuery(api, { eventId, originalStart })).data;
   const show = () => {
     const event = instance?.event;
     if (event && event.id !== eventId) return sheet.show(event.id);
@@ -200,6 +203,7 @@ function NoteSheetBody({
   created: boolean;
   sheet: SheetNavigation;
 }) {
+  const { ipc } = useWorkspaceApi();
   const actions = useNoteActions();
   const openEntity = useOpenEntity();
   const createTask = useCreateTask();

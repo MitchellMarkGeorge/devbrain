@@ -1,13 +1,15 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { type HomeData } from '../lib/summary';
 import { homeQueries } from '../api/queries';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /**
  * Home's data for `today`, or undefined until every read has answered once. At midnight the keys
  * change, and the previous day's data stays up until the new day's arrives (so Home never blanks).
  */
 export function useHomeData(today: Date, now: Date) {
-  const queries = homeQueries(today);
+  const api = useWorkspaceApi();
+  const queries = homeQueries(api, today);
   const keep = { placeholderData: keepPreviousData };
   const events = useQuery({ ...queries.events, ...keep });
   const blocks = useQuery({ ...queries.blocks, ...keep });

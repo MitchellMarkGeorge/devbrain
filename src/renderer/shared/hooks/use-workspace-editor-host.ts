@@ -4,7 +4,6 @@ import { toDateString } from '@common/dates';
 import { useCallback, useMemo } from 'react';
 import { hexColorSchema } from '@common/color';
 import type { Event, SearchResult, OriginalStart } from '@common/types';
-import { ipc, trpc } from '@renderer/ipc';
 import type {
   EditorEntity,
   EditorEntityType,
@@ -19,6 +18,7 @@ import { createFormat, useFormat } from '@renderer/components';
 import { useMutationErrorToast } from '../lib/mutation-errors';
 import { defaultDueDate } from '../lib/task-defaults';
 import { originalStartToDate } from '@common/original-starts';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /**
  * The open workspace's editor hosts, for WorkspaceEditorHostProvider (../components): makes each
@@ -32,6 +32,7 @@ import { originalStartToDate } from '@common/original-starts';
  * holds: "@" never offers it, as an item can't mention itself (core ignores such a link too).
  */
 export function useWorkspaceEditorHost(): (options: EditorHostOptions) => EditorHost {
+  const { trpc, ipc } = useWorkspaceApi();
   const queryClient = useQueryClient();
   // a link that can't be opened (main refuses an unsafe one) says so, rather than nothing happening
   const { mutate: openUrl } = useMutation({
@@ -78,7 +79,7 @@ export function useWorkspaceEditorHost(): (options: EditorHostOptions) => Editor
         openEntity(event ? eventEntityRef(event, new Date()) : { id, startAt: entity?.startAt });
       },
     }),
-    [openUrl, openEntity, queryClient],
+    [trpc, openUrl, openEntity, queryClient],
   );
 
   return useCallback(
@@ -186,7 +187,7 @@ export function useWorkspaceEditorHost(): (options: EditorHostOptions) => Editor
           : undefined,
       };
     },
-    [shared, queryClient, showError, showNoteError, formatDate],
+    [ipc, trpc, shared, queryClient, showError, showNoteError, formatDate],
   );
 }
 

@@ -542,9 +542,10 @@ export function PropertyChange({
  * the row, for the rest. A subtask's parent is under the title (`TaskParentLine`), not here.
  */
 export function TaskProperties(props: TaskPropertiesProps) {
+  const api = useWorkspaceApi();
   const pills = useTaskPills(props);
   // whether anything mentions it (its pill reads the same list): if so, the links group is drawn
-  const mentioned = (useQuery(mentionsQuery(props.task.id)).data?.length ?? 0) > 0;
+  const mentioned = (useQuery(mentionsQuery(api, props.task.id)).data?.length ?? 0) > 0;
   const links = (
     <>
       {pills.syncedBadge}

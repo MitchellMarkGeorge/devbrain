@@ -11,10 +11,11 @@ import { trashEntityType, type TrashTab } from './search';
  * know whether anything is in the trash before the page draws (`loadPage`). A slower read draws the
  * page's header at once and its rows' loading state.
  */
-export function loadTrash({ queryClient }: RouterContext, tab: TrashTab | undefined) {
+export function loadTrash(context: RouterContext, tab: TrashTab | undefined) {
+  const { queryClient } = context;
   return loadPage(
     ...[...new Set([trashEntityType(tab), 'all' as const])].map((entityType) =>
-      queryClient.infiniteQuery({ ...trashListQuery(entityType), staleTime: 'static' }),
+      queryClient.infiniteQuery({ ...trashListQuery(context, entityType), staleTime: 'static' }),
     ),
   );
 }

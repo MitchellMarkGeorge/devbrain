@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { trpc } from '@renderer/ipc';
 import type { AuthMethods } from '../lib/providers';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /**
  * How each provider can be connected in this build (`integrations.providers`, most recommended
@@ -11,6 +11,7 @@ import type { AuthMethods } from '../lib/providers';
 const NONE: never[] = [];
 
 export function useAuthMethods(): AuthMethods {
+  const { trpc } = useWorkspaceApi();
   const providers = useQuery(trpc.integrations.providers.queryOptions()).data ?? NONE;
   return useCallback(
     (provider) => providers.find((entry) => entry.provider === provider)?.authMethods ?? [],

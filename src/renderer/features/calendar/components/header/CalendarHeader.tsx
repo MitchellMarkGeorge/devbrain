@@ -32,13 +32,13 @@ import {
   resolveColor,
 } from '@renderer/components';
 import { usePlatformWords } from '@renderer/components/lib/platform';
-import { trpc } from '@renderer/ipc';
 import { useCommandShortcut } from '@renderer/keyboard';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useSetWorkspaceSetting } from '@renderer/shared/hooks/use-set-workspace-setting';
 import { monthTitle, type DayRange } from '../../lib/range';
 import type { CalendarViewParam } from '../../api/search';
 import styles from './CalendarHeader.module.css';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 const VIEW_ITEMS: { value: CalendarViewParam; label: string; command: string }[] = [
   { value: 'day', label: 'Day', command: 'calendar.view.day' },
@@ -259,6 +259,7 @@ export function CalendarFilterMenu({
   /** "Filter", or the icon alone; what it is filtered to is in its name, for a screen reader */
   display?: 'label' | 'icon';
 }) {
+  const { trpc } = useWorkspaceApi();
   const { computer } = usePlatformWords();
   const integrations = useQuery(trpc.integrations.list.queryOptions()).data;
   const showError = useMutationErrorToast("Couldn't change the calendars shown");

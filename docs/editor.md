@@ -24,9 +24,10 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
 
 - **Its host.** What the editor can't do itself (`EditorHost` in `editor/types.ts`: "@" search and its Create note,
   opening a pill or a link, Turn into task, "/task") comes from the nearest `EditorHostProvider` (`editor/EditorHostProvider.tsx`), through React context,
-  as the date formats do. The root layout (`app/Root.tsx`) holds the workspace's,
-  `WorkspaceEditorHostProvider` (`shared/components`), around the dialogs as well as the pages: "@"
-  searches the open workspace and links open through
+  as the date formats do. The workspace's route (`routes/app/$workspaceId/route.tsx`) holds
+  the workspace's, `WorkspaceEditorHostProvider` (`shared/components`), around its pages, and
+  `useModals` passes it on to the dialogs they open, which are drawn outside them: "@" searches that
+  workspace and links open through
   `workspace.openUrl` (`useWorkspaceEditorHost`), and a pill opens its entity where it lives
   (`useOpenEntity`; an event on its day). So every editor acts the same, a page's or a
   design-system component's (`CreateDialogDescription`, `TaskComposer`'s description), and none

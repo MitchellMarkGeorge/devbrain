@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { EditorHostContext } from '@renderer/editor/EditorHostProvider';
 import { WorkspaceApiContext } from '@renderer/shared/hooks/use-workspace-api';
 
 // Dialogs shown from anywhere: a component asks for one with `useModals().open(render)` instead
@@ -117,20 +118,25 @@ export function ModalProvider({
 /**
  * Shows dialogs over the page: `useModals().open((props) => <MyDialog {...props} />)`. A dialog is
  * drawn by the root layout, outside the page, and gets the page's workspace's client
- * (`useWorkspaceApi`) all the same.
+ * (`useWorkspaceApi`) and its editors' host (`EditorHostProvider`) all the same.
  */
 export function useModals(): Modals {
   const modals = useContext(ModalsContext);
   if (modals === null) throw new Error('useModals needs a ModalProvider (the root layout has one)');
   const api = useContext(WorkspaceApiContext);
+  const editorHost = useContext(EditorHostContext);
   return useMemo(
     () => ({
       open: (render) =>
         modals.open((props) => (
-          <WorkspaceApiContext.Provider value={api}>{render(props)}</WorkspaceApiContext.Provider>
+          <WorkspaceApiContext.Provider value={api}>
+            <EditorHostContext.Provider value={editorHost}>
+              {render(props)}
+            </EditorHostContext.Provider>
+          </WorkspaceApiContext.Provider>
         )),
     }),
-    [modals, api],
+    [modals, api, editorHost],
   );
 }
 

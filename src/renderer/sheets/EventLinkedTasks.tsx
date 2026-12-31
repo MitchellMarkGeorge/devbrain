@@ -2,13 +2,14 @@ import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { TaskId } from '@common/ids';
 import { DetailSection, LinkedTaskRow, TaskComposerTrigger } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
 import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions';
 import type { SheetEventRef } from '@renderer/features/calendar/lib/occurrence';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
+import type { WorkspaceApi } from '@renderer/ipc';
 
 /** The tasks linked to the instance a ref names. */
-export function eventTasksQuery(ref: SheetEventRef) {
+export function eventTasksQuery({ trpc }: WorkspaceApi, ref: SheetEventRef) {
   return trpc.tasks.list.queryOptions({
     filter: { eventId: ref.eventId, eventOriginalStart: ref.originalStart },
     limit: 50,
@@ -34,9 +35,10 @@ export function EventLinkedTasks({
   carried?: ReactNode;
   onOpenTask: (id: TaskId) => void;
 }) {
+  const api = useWorkspaceApi();
   const createTask = useCreateTask();
   const actions = useTaskActions();
-  const tasks = useQuery(eventTasksQuery(eventRef));
+  const tasks = useQuery(eventTasksQuery(api, eventRef));
   const items = tasks.data?.items ?? [];
   const add = () =>
     createTask({

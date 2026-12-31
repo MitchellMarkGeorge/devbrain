@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { AppLayout } from '@renderer/layouts/workspace/AppLayout';
 import { NotFoundPage } from '@renderer/shared/components/NotFoundPage';
+import { WorkspaceEditorHostProvider } from '@renderer/shared/components/WorkspaceEditorHostProvider';
 import { WorkspaceApiProvider } from '@renderer/shared/hooks/use-workspace-api';
 import { Splash, SPLASH_DELAY_MS } from '@renderer/app/Splash';
 import { WorkspaceOpenError } from '@renderer/layouts/workspace/WorkspaceOpenError';
@@ -37,12 +38,14 @@ export const Route = createFileRoute('/app/$workspaceId')({
   notFoundComponent: NotFoundPage,
 });
 
-// the layout and its pages, with the workspace's client
+// the layout and its pages, with the workspace's client and what their editors do in it
 function WorkspaceRoute() {
   const { workspaceId } = Route.useParams();
   return (
     <WorkspaceApiProvider workspaceId={workspaceId}>
-      <AppLayout />
+      <WorkspaceEditorHostProvider>
+        <AppLayout />
+      </WorkspaceEditorHostProvider>
     </WorkspaceApiProvider>
   );
 }

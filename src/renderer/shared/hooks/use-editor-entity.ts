@@ -1,9 +1,10 @@
 import { useQuery, type UseQueryOptions } from '@tanstack/react-query';
 import { hexColorSchema } from '@common/color';
 import { isId, type EventId, type NoteId, type ProjectId, type TaskId } from '@common/ids';
-import { trpc } from '@renderer/ipc';
 import type { EditorEntity, EditorEntityType } from '@renderer/editor/types';
 import { ipcErrorCode } from '../lib/workspace/errors';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
+import type { WorkspaceApi } from '@renderer/ipc';
 
 // The entities behind an editor's pills, from React Query's cache: one query per pill, through the
 // routes that read one entity (`tasks.get`, `projects.get`, `notes.get`, `events.get`). The query
@@ -22,7 +23,7 @@ export function editorEntityRef(type: EditorEntityType, id: string): EditorEntit
   return isId(type, id) ? ({ type, id } as EditorEntityRef) : null;
 }
 
-function entityQuery(ref: EditorEntityRef) {
+function entityQuery({ trpc }: WorkspaceApi, ref: EditorEntityRef) {
   switch (ref.type) {
     case 'task':
       return trpc.tasks.get.queryOptions({ id: ref.id });
@@ -50,10 +51,11 @@ interface EntityRow {
  * once it has checked the link's id (editorEntityRef).
  */
 export function useEditorEntity(ref: EditorEntityRef): EditorEntity | null | undefined {
+  const api = useWorkspaceApi();
   const { type, id } = ref;
   // the four routes' rows differ, so the union of their options is no one useQuery overload: read
   // each as EntityRow, the fields used below (status only for a task, startAt only for an event)
-  const { data: row, error } = useQuery(entityQuery(ref) as UseQueryOptions<EntityRow>);
+  const { data: row, error } = useQuery(entityQuery(api, ref) as UseQueryOptions<EntityRow>);
   if (row) {
     if (row.archivedAt) return null;
     return {

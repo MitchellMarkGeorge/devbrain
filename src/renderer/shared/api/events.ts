@@ -1,6 +1,6 @@
 import type { EventId } from '@common/ids';
-import { trpc } from '@renderer/ipc';
 import type { OriginalStart } from '@common/types';
+import type { WorkspaceApi } from '@renderer/ipc';
 
 /** A note's or task's event link: its event and, for a meeting of a series, the meeting's start. */
 export interface EventLinkRef {
@@ -12,7 +12,7 @@ export interface EventLinkRef {
  * What a note's or task's event link names, as it is now (`events.getInstance`): the meeting's row
  * or the series at that meeting, or the one-off, and whether it is cancelled.
  */
-export function eventInstanceQuery(ref: EventLinkRef) {
+export function eventInstanceQuery({ trpc }: WorkspaceApi, ref: EventLinkRef) {
   return trpc.events.getInstance.queryOptions({
     eventId: ref.eventId,
     originalStart: ref.originalStart ?? undefined,
@@ -24,7 +24,7 @@ export function eventInstanceQuery(ref: EventLinkRef) {
  * last week and the next four (core's `meetingRange`). `withoutNote`: only those no note is linked
  * to.
  */
-export function linkMeetingsQuery({ withoutNote = false } = {}) {
+export function linkMeetingsQuery({ trpc }: WorkspaceApi, { withoutNote = false } = {}) {
   return trpc.events.listMeetings.queryOptions(
     withoutNote ? { exclude: { linkedFrom: ['note'] } } : {},
   );

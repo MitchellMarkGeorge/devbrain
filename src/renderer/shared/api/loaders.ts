@@ -61,6 +61,9 @@ export async function primeLinks({ queryClient, trpc }: RouterContext, links: Li
  * Primes what mentions an item (`mentions.list`), for its page's "n mentions" pill, so the pill is
  * there on the first frame. Never fails: a failed read leaves the pill to load on its own.
  */
-export async function primeMentions({ queryClient }: RouterContext, targetId: MentionTargetId) {
-  await queryClient.query({ ...mentionsQuery(targetId), staleTime: 'static' }).catch(() => {});
+export async function primeMentions(context: RouterContext, targetId: MentionTargetId) {
+  const { queryClient } = context;
+  await queryClient
+    .query({ ...mentionsQuery(context, targetId), staleTime: 'static' })
+    .catch(() => {});
 }

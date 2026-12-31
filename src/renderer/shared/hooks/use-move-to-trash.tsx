@@ -1,12 +1,13 @@
 import { useCallback } from 'react';
 import { isId, type NoteId, type ProjectId, type TaskId } from '@common/ids';
 import type { TrashSelection } from '@common/types';
-import { ipc } from '@renderer/ipc';
 import { useCommandShortcut, useUndoStack, type Undoable } from '@renderer/keyboard';
 import { useConfirm } from './use-confirm';
 import { useMutationErrorToast } from '../lib/mutation-errors';
 import { TrashPreview } from '../components/TrashPreview';
 import { showUndoToast } from '../lib/undo-toast';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
+import type { WorkspaceApi } from '@renderer/ipc';
 
 /** What can be moved to the trash: a task, project or note, by its prefixed id. */
 export interface TrashItem {
@@ -38,7 +39,7 @@ function selectionOf(items: readonly TrashItem[]): TrashSelection {
   return selection;
 }
 
-async function archive(items: readonly TrashItem[]): Promise<void> {
+async function archive({ ipc }: WorkspaceApi, items: readonly TrashItem[]): Promise<void> {
   const tasks = items.flatMap((item) => (isId('task', item.id) ? [item.id] : []));
   // the selection bar's tasks go in one call, all or nothing
   if (tasks.length > 1) await ipc.archive.archiveTasks.mutate({ ids: tasks });
@@ -49,7 +50,7 @@ async function archive(items: readonly TrashItem[]): Promise<void> {
   }
 }
 
-async function restore(items: readonly TrashItem[]): Promise<void> {
+async function restore({ ipc }: WorkspaceApi, items: readonly TrashItem[]): Promise<void> {
   for (const { id } of items) {
     if (isId('task', id)) await ipc.archive.restoreTask.mutate({ id });
     else if (isId('project', id)) await ipc.archive.restoreProject.mutate({ id });
@@ -64,6 +65,7 @@ async function restore(items: readonly TrashItem[]): Promise<void> {
  * shows the error toast and moves nothing.
  */
 export function useMoveToTrash(): (items: readonly TrashItem[]) => Promise<boolean> {
+  const api = useWorkspaceApi();
   const confirm = useConfirm();
   const undoStack = useUndoStack();
   // the app's undo key, as the keymap has it (⌘Z, or a Vim keymap's own), shown on Undo
@@ -84,12 +86,12 @@ export function useMoveToTrash(): (items: readonly TrashItem[]) => Promise<boole
       });
       if (!ok) return false;
       try {
-        await archive(items);
+        await archive(api, items);
       } catch (error) {
         showError(error, "Couldn't move to trash");
         return false;
       }
-      const entry: Undoable = { label: `Moved ${what} to trash`, undo: () => restore(items) };
+      const entry: Undoable = { label: `Moved ${what} to trash`, undo: () => restore(api, items) };
       undoStack.push(entry);
       showUndoToast(undoStack, entry, {
         title: 'Moved to trash',
@@ -99,6 +101,6 @@ export function useMoveToTrash(): (items: readonly TrashItem[]) => Promise<boole
       });
       return true;
     },
-    [confirm, undoStack, undoKeys, showError],
+    [api, confirm, undoStack, undoKeys, showError],
   );
 }

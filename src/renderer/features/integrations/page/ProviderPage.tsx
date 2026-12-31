@@ -10,7 +10,6 @@ import {
   Skeleton,
 } from '@renderer/components';
 import { ChevronLeft } from '@renderer/components/ui/icons';
-import { trpc } from '@renderer/ipc';
 import { SettingsSectionPage } from '@renderer/features/settings/components/SettingsSectionPage';
 import {
   AccountsSection,
@@ -24,6 +23,7 @@ import { useConnecting, useIntegrationFlows } from '../hooks/use-integration-flo
 import { PROVIDER_SLUGS } from '../lib/providers';
 import styles from '../components/IntegrationsPage.module.css';
 import { LoadError } from '@renderer/shared/components/LoadError';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 const route = getRouteApi('/app/$workspaceId/settings/integrations/$provider');
 
@@ -65,6 +65,7 @@ function ProviderHeader({ provider }: { provider: Provider }) {
  * `sync.progress`; nothing polls.
  */
 export function ProviderPage() {
+  const { trpc } = useWorkspaceApi();
   // read by the loader for a moment at most: until the accounts and how each provider connects
   // have arrived, the page with its rows held
   const list = useQuery(trpc.integrations.list.queryOptions());
@@ -77,6 +78,7 @@ export function ProviderPage() {
 }
 
 function ProviderAccounts({ integrations }: { integrations: Integration[] }) {
+  const { trpc } = useWorkspaceApi();
   const { provider } = route.useParams();
   const accounts = integrations.filter((integration) => integration.provider === provider);
   const statuses = useQuery(trpc.sync.status.queryOptions()).data ?? [];

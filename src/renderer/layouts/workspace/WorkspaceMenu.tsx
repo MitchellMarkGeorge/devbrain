@@ -2,12 +2,12 @@ import { useNavigate, useParams } from '@tanstack/react-router';
 import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 import { WorkspaceButton, WorkspaceSwitcher } from '@renderer/components';
 import type { WorkspaceId } from '@common/ids';
-import { trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { swatchOf } from '@renderer/shared/lib/workspace/colors';
 import { useOpenWorkspace } from '@renderer/shared/hooks/use-open-workspace';
 import { useOpenFolder } from '@renderer/features/workspaces/hooks/use-open-folder';
 import { workspacePagesOptions } from '@renderer/features/workspaces/api/queries';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /**
  * The workspace menu, at the top of the sidebar. Switching is navigating to the workspace's link, `/app/<id>`,
@@ -21,6 +21,7 @@ import { workspacePagesOptions } from '@renderer/features/workspaces/api/queries
  * the next.
  */
 export function WorkspaceMenu() {
+  const { trpc } = useWorkspaceApi();
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   const navigate = useNavigate();
   const open = useOpenWorkspace();

@@ -21,6 +21,7 @@ import { TrashSelectionBar } from '../components/TrashSelectionBar';
 import { useDeletingIds, useTrashActions } from '../hooks/use-trash-actions';
 import styles from '../components/TrashPage.module.css';
 import { LoadError } from '@renderer/shared/components/LoadError';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 const trashRoute = getRouteApi('/app/$workspaceId/trash');
 
@@ -48,11 +49,12 @@ const EMPTY: Record<TrashTab, { title: string; description: string }> = {
  * (docs/deleting.md).
  */
 export function TrashPage() {
+  const api = useWorkspaceApi();
   const search = trashRoute.useSearch();
   const navigate = trashRoute.useNavigate();
   const tab = search.tab ?? 'all';
   const actions = useTrashActions();
-  const list = useInfiniteQuery(trashListQuery(trashEntityType(search.tab)));
+  const list = useInfiniteQuery(trashListQuery(api, trashEntityType(search.tab)));
   // less the rows being deleted for good: an item's page comes back here before its delete is
   // sent, and the list still has it until the delete's refetch lands
   const deleting = useDeletingIds();
@@ -66,7 +68,7 @@ export function TrashPage() {
   // Empty trash empties every kind, so it is offered whenever anything is in the trash: rows in
   // this tab say so at once, else the whole trash's first page (which the loader primes, so the
   // button draws in its state from the first frame)
-  const anything = useInfiniteQuery({ ...trashListQuery('all'), enabled: tab !== 'all' });
+  const anything = useInfiniteQuery({ ...trashListQuery(api, 'all'), enabled: tab !== 'all' });
   const trashHasItems =
     items.length > 0 || (anything.data?.pages.some((page) => listed(page).length > 0) ?? false);
   // the list keys (↑ ↓ Home End, ↵ to open, `x` and Esc to select), the list's own. Its scope is

@@ -20,11 +20,11 @@ import {
   toast,
 } from '@renderer/components';
 import { usePlatformWords } from '@renderer/components/lib/platform';
-import { ipc, trpc } from '@renderer/ipc';
 import { KeyScope, useCommands, type Command } from '@renderer/keyboard';
 import { useModals, type ModalProps } from '@renderer/app/modals';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import styles from '../components/SettingsPage.module.css';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 // Importing and exporting the open workspace's tasks and notes, as Settings › Import & export's
 // buttons and the app menu's File › Import and Export both run it (docs/import-export.md): the
@@ -168,6 +168,7 @@ export interface Transfers {
  * wrote (`app.showFile`, with the path its route returned).
  */
 export function useTransfers(): Transfers {
+  const { trpc, ipc } = useWorkspaceApi();
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   const queryClient = useQueryClient();
   const navigate = useNavigate();

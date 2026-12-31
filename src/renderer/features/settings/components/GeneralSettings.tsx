@@ -26,6 +26,7 @@ import { useSetSetting } from '../hooks/use-set-setting';
 import styles from './SettingsPage.module.css';
 import { useSettings } from '@renderer/shared/hooks/use-settings';
 import { useOpenWorkspace } from '@renderer/shared/hooks/use-open-workspace';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 type General = AppSettings['general'];
 
@@ -43,6 +44,7 @@ const TIME_FORMATS: readonly Option<General['timeFormat']>[] = [
 
 /** The open workspace's name and colour, saved with `workspaces.update`, and its folder. */
 function WorkspaceSection({ workspace }: { workspace: WorkspaceInfo }) {
+  const { trpc, ipc } = useWorkspaceApi();
   const showError = useMutationErrorToast("Couldn't change the workspace");
   const showFolderError = useMutationErrorToast();
   const { fileManager } = usePlatformWords();

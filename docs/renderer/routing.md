@@ -64,8 +64,8 @@ to open it when it isn't open.
 that workspace on every call ([ipc/design.md](../ipc/design.md#the-workspace-a-call-is-for)). A page
 keeps the client it mounted with, so a save it makes as it goes reaches its own workspace, though the
 URL moved as the navigation started: an editor's last autosave, a title saved on blur as the splash
-hides its page (`tests/routing/leaving-saves.test.ts`). The app's client, which the features not moved
-yet still use, takes the URL's workspace (`workspaceOfCalls`), so no such save may be made with it.
+hides its page (`tests/routing/leaving-saves.test.ts`). The app's client is for what belongs to no workspace (the settings,
+the workspaces).
 
 There is no state of the renderer's own about which workspace is open: it is `workspaces.current`
 in React Query's cache, seeded from the initial load context, set by an open's answer, and marked

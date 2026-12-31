@@ -2,7 +2,6 @@ import { useCallback, useMemo } from 'react';
 import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AuthType, Provider, type Integration, type SourceType } from '@common/types';
 import { ConfirmDialog, toast } from '@renderer/components';
-import { ipc, trpc } from '@renderer/ipc';
 import { KeyScope } from '@renderer/keyboard';
 import { useModals } from '@renderer/app/modals';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
@@ -12,6 +11,7 @@ import { SignInDialog } from '../components/SignInDialog';
 import { LinearConnectDialog } from '../components/LinearConnectDialog';
 import { canSignIn, providerEntry } from '../lib/providers';
 import { useAuthMethods } from './use-auth-methods';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /**
  * Whether a connect or reconnect is running, in this window, from any page: the accounts'
@@ -21,6 +21,7 @@ import { useAuthMethods } from './use-auth-methods';
  * Read from React Query's mutation cache, which outlives the page and its dialogs.
  */
 export function useConnecting(): boolean {
+  const { trpc } = useWorkspaceApi();
   const connecting = useMutationState({
     filters: { mutationKey: trpc.integrations.connect.mutationKey(), status: 'pending' },
   });
@@ -62,6 +63,7 @@ const tasksText = (count: number) => `${count} task${count === 1 ? '' : 's'}`;
 
 /** The Integrations page's dialogs and the writes behind them. */
 export function useIntegrationFlows(): IntegrationFlows {
+  const { trpc, ipc } = useWorkspaceApi();
   const modals = useModals();
   const authMethods = useAuthMethods();
   const queryClient = useQueryClient();
@@ -157,7 +159,7 @@ export function useIntegrationFlows(): IntegrationFlows {
         showError(error, action);
       }
     },
-    [modals, workspaceName, connectOAuth, reconnectOAuth, showError],
+    [ipc, modals, workspaceName, connectOAuth, reconnectOAuth, showError],
   );
 
   return useMemo(
@@ -267,6 +269,7 @@ export function useIntegrationFlows(): IntegrationFlows {
       },
     }),
     [
+      trpc,
       modals,
       authMethods,
       workspaceName,

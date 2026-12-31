@@ -2,9 +2,9 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { SearchEntityType, SearchExclude, SearchResult } from '@common/types';
 import { DropdownMenuEmpty, DropdownMenuFilter } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
 import { useDebouncedValue } from '@renderer/shared/hooks/use-debounced-value';
 import { SearchHighlight } from './SearchHighlight';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 // A picker of events, notes or tasks lists the rows it loaded while nothing is typed: the nearest
 // events, the notes and tasks changed last. Once something is typed it asks `search.search` for
@@ -95,6 +95,7 @@ export function useTypedSearch<Type extends SearchEntityType>(
   types: readonly Type[],
   { enabled = true, ...options }: PickerSearchOptions = {},
 ): PickerSearch<Type> {
+  const { trpc } = useWorkspaceApi();
   const query = typed.trim();
   const searched = useDebouncedValue(query, PICKER_SEARCH_DEBOUNCE_MS);
   const result = useQuery({

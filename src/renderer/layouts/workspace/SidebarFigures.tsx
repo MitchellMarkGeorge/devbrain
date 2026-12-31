@@ -15,7 +15,6 @@ import { meetingsQuery, startOfToday } from '@renderer/features/home/api/queries
 import { meetingsOf, type Meeting } from '@renderer/features/home/lib/summary';
 import { focusCountQuery } from '@renderer/features/tasks/api/queries';
 import { focusSearchSchema, resolveTasksSearch } from '@renderer/features/tasks/api/search';
-import { trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { useSettings } from '@renderer/shared/hooks/use-settings';
@@ -80,8 +79,9 @@ const CARD_BEFORE = 15 * 60_000;
 
 /** Today's meetings still to start, soonest first, as of `now` (a minute clock's). */
 function useMeetingsAhead(now: Date): Meeting[] {
+  const api = useWorkspaceApi();
   const today = startOfToday(now);
-  const events = useQuery(meetingsQuery(today)).data;
+  const events = useQuery(meetingsQuery(api, today)).data;
   // Worked out when the events or the minute change, not on every render: expanding each series
   // (meetingsOf) walks its rule from its first meeting, and the items render on every navigation
   return useMemo(() => {
@@ -109,6 +109,7 @@ export function CalendarItem(props: PageItemProps) {
  * its link.
  */
 export function SidebarMeetingCard() {
+  const { trpc } = useWorkspaceApi();
   const format = useFormat('minute');
   const openEntity = useOpenEntity();
   // through main, which checks the link (docs/security/untrusted-content.md)

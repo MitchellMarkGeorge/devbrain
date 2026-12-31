@@ -51,7 +51,6 @@ import {
   useFormat,
   type Format,
 } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
 import {
   commandShortcut,
   KeyScope,
@@ -79,6 +78,7 @@ import { highlightToText } from '@renderer/editor/highlight';
 import { SearchHighlight } from './SearchHighlight';
 import { useAtRest, type AtRest, type EntityItem } from '../hooks/use-at-rest';
 import styles from './SearchDialog.module.css';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /**
  * How long typing pauses before a search is asked for. Long enough that results change when the
@@ -140,6 +140,7 @@ export interface SearchDialogProps extends ModalProps {
  * New task / New note when nothing matches. ↑↓ move, ↵ opens. Shown with `useOpenSearch`.
  */
 export function SearchDialog({ onOpenEntity, onNewTask, ...props }: SearchDialogProps) {
+  const { trpc } = useWorkspaceApi();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<SearchFilter>('all');
   const searched = useDebouncedValue(query.trim(), SEARCH_DEBOUNCE_MS);

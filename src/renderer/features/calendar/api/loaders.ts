@@ -58,17 +58,18 @@ export async function loadCalendar(
 
 /** The calendars, then the range's reads started (not awaited) once the visible ones are known. */
 async function primeRange(
-  { queryClient, trpc }: RouterContext,
+  context: RouterContext,
   range: ReturnType<typeof visibleRange>,
   shown: ReturnType<typeof tasksShown>,
 ) {
-  if (shown.due) queryClient.query(tasksDueBetweenQuery(range)).catch(noop);
-  if (shown.scheduled) queryClient.query(timeBlocksBetweenQuery(range)).catch(noop);
+  const { queryClient, trpc } = context;
+  if (shown.due) queryClient.query(tasksDueBetweenQuery(context, range)).catch(noop);
+  if (shown.scheduled) queryClient.query(timeBlocksBetweenQuery(context, range)).catch(noop);
   const calendars = await queryClient.query({
     ...trpc.calendars.list.queryOptions(),
     staleTime: 'static',
   });
   for (const calendar of calendars.filter((c) => c.visible)) {
-    queryClient.query(calendarEventsQuery(calendar.id, range)).catch(noop);
+    queryClient.query(calendarEventsQuery(context, calendar.id, range)).catch(noop);
   }
 }

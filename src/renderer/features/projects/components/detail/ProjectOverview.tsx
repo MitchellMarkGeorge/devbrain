@@ -553,7 +553,7 @@ function useProjectSections(project: Project) {
   // every open task, however many the section's query read
   const openCount = useQuery({ ...upNextCountQuery(api, project.id), enabled: !trashed }).data;
   const notes = useQuery(overviewNotesQuery(api, project.id)).data?.items ?? [];
-  const mentions = useQuery(mentionsQuery(project.id)).data ?? [];
+  const mentions = useQuery(mentionsQuery(api, project.id)).data ?? [];
   // in progress first, then the rest, each soonest due first as core sent them: three at most
   const inProgress = useQuery({ ...upNextInProgressQuery(api, project.id), enabled: !trashed }).data
     ?.items;

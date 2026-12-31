@@ -55,7 +55,7 @@ async function primeTaskSheet(context: RouterContext, id: TaskId) {
   const sections = Promise.allSettled([
     primeSubtasks(context, queryClient, id, 'static'),
     prime(taskNoteQuery(context, id)),
-    prime(mentionsQuery(id)),
+    prime(mentionsQuery(context, id)),
   ]);
   const task = await prime(trpc.tasks.get.queryOptions({ id }));
   // the properties block (`TaskProperties`): its link's pill (the meeting it names, or the
@@ -84,7 +84,7 @@ async function primeNoteSheet(context: RouterContext, id: NoteId) {
   // alongside the note, as they don't depend on it
   const sections = Promise.allSettled([
     prime(noteContentQuery(context, id)),
-    prime(mentionsQuery(id)),
+    prime(mentionsQuery(context, id)),
     context.queryClient.infiniteQuery({ ...noteTasksQuery(context, id), staleTime: 'static' }),
   ]);
   const note = await prime(context.trpc.notes.get.queryOptions({ id }));
@@ -93,7 +93,7 @@ async function primeNoteSheet(context: RouterContext, id: NoteId) {
     note.linkedTaskId && prime(context.trpc.tasks.get.queryOptions({ id: note.linkedTaskId })),
     note.linkedEventId &&
       prime(
-        eventInstanceQuery({
+        eventInstanceQuery(context, {
           eventId: note.linkedEventId,
           originalStart: note.linkedEventOriginalStart,
         }),
@@ -114,15 +114,15 @@ async function primeEventSheet(
   const event = await prime(trpc.events.get.queryOptions({ id }));
   const occurrenceStart = occurrenceStartOf(event, originalStart, now);
   const instance = asksInstance(event, occurrenceStart)
-    ? await prime(eventInstanceQuery({ eventId: id, originalStart: occurrenceStart }))
+    ? await prime(eventInstanceQuery(context, { eventId: id, originalStart: occurrenceStart }))
     : undefined;
   const target = eventTargetOf(event, occurrenceStart, instance);
   const eventRef = eventRefOf(target);
   const occurrence = seriesOccurrenceOf(target);
   await Promise.allSettled([
-    prime(eventNoteQuery(eventRef)),
-    prime(eventTasksQuery(eventRef)),
-    prime(mentionsQuery(eventRef.eventId, eventRef.originalStart)),
+    prime(eventNoteQuery(context, eventRef)),
+    prime(eventTasksQuery(context, eventRef)),
+    prime(mentionsQuery(context, eventRef.eventId, eventRef.originalStart)),
     occurrence &&
       prime(trpc.events.get.queryOptions({ id: occurrence.seriesId })).then((series) => {
         // "2 still open from Jun 16": the occurrence before, and what it left open
@@ -130,8 +130,8 @@ async function primeEventSheet(
         return before === undefined
           ? undefined
           : Promise.all([
-              prime(carriedTasksQuery(series.id, before)),
-              prime(eventInstanceQuery({ eventId: series.id, originalStart: before })),
+              prime(carriedTasksQuery(context, series.id, before)),
+              prime(eventInstanceQuery(context, { eventId: series.id, originalStart: before })),
             ]);
       }),
   ]);

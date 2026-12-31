@@ -5,6 +5,7 @@ import type { Calendar, Event } from '@common/types';
 import { toEventInputs, toTaskInputs, toTimeBlockInput } from '@renderer/shared/lib/calendar';
 import { calendarEventsQuery, tasksDueBetweenQuery, timeBlocksBetweenQuery } from '../api/queries';
 import type { DayRange } from '../lib/range';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /**
  * What the grid draws for a range, as FullCalendar event input: every visible calendar's events,
@@ -42,6 +43,7 @@ export function useCalendarItems(
   retrying: boolean;
   retry: () => void;
 } {
+  const api = useWorkspaceApi();
   const queryClient = useQueryClient();
   const visible = useMemo(() => calendars.filter((calendar) => calendar.visible), [calendars]);
 
@@ -56,9 +58,9 @@ export function useCalendarItems(
     failed: calendarFailed,
   } = useQueries({
     queries: visible.map((calendar) => ({
-      ...calendarEventsQuery(calendar.id, range),
+      ...calendarEventsQuery(api, calendar.id, range),
       placeholderData: () =>
-        queryClient.getQueryData(calendarEventsQuery(calendar.id, before).queryKey),
+        queryClient.getQueryData(calendarEventsQuery(api, calendar.id, before).queryKey),
     })),
     combine: rowsOf,
   });
@@ -74,18 +76,18 @@ export function useCalendarItems(
     );
   }, [rows, visible, startTime, endTime]);
   const taskResult = useQuery({
-    ...tasksDueBetweenQuery(range),
+    ...tasksDueBetweenQuery(api, range),
     enabled: showTasks,
-    placeholderData: () => queryClient.getQueryData(tasksDueBetweenQuery(before).queryKey),
+    placeholderData: () => queryClient.getQueryData(tasksDueBetweenQuery(api, before).queryKey),
   });
 
   // a range's tasks may be cached from when they were shown
   const tasks = showTasks ? taskResult.data : undefined;
 
   const blockResult = useQuery({
-    ...timeBlocksBetweenQuery(range),
+    ...timeBlocksBetweenQuery(api, range),
     enabled: showScheduled,
-    placeholderData: () => queryClient.getQueryData(timeBlocksBetweenQuery(before).queryKey),
+    placeholderData: () => queryClient.getQueryData(timeBlocksBetweenQuery(api, before).queryKey),
   });
   const blocks = showScheduled ? blockResult.data : undefined;
   const blockItems = useMemo(() => (blocks ?? []).map(toTimeBlockInput), [blocks]);
@@ -114,9 +116,9 @@ export function useCalendarItems(
     (showScheduled && blockResult.isError);
   const retry = () => {
     const keys = [
-      ...visible.map((calendar) => calendarEventsQuery(calendar.id, range).queryKey),
-      ...(showTasks ? [tasksDueBetweenQuery(range).queryKey] : []),
-      ...(showScheduled ? [timeBlocksBetweenQuery(range).queryKey] : []),
+      ...visible.map((calendar) => calendarEventsQuery(api, calendar.id, range).queryKey),
+      ...(showTasks ? [tasksDueBetweenQuery(api, range).queryKey] : []),
+      ...(showScheduled ? [timeBlocksBetweenQuery(api, range).queryKey] : []),
     ];
     setRetrying(range);
     void Promise.allSettled(
@@ -170,17 +172,18 @@ export function usePrefetchRanges(
   showTasks: boolean,
   showScheduled: boolean,
 ) {
+  const api = useWorkspaceApi();
   const ids = calendars.filter((calendar) => calendar.visible).map((calendar) => calendar.id);
   useQueries({
-    queries: ranges.flatMap((range) => ids.map((id) => calendarEventsQuery(id, range))),
+    queries: ranges.flatMap((range) => ids.map((id) => calendarEventsQuery(api, id, range))),
     combine: nothing,
   });
   useQueries({
-    queries: showTasks ? ranges.map((range) => tasksDueBetweenQuery(range)) : [],
+    queries: showTasks ? ranges.map((range) => tasksDueBetweenQuery(api, range)) : [],
     combine: nothing,
   });
   useQueries({
-    queries: showScheduled ? ranges.map((range) => timeBlocksBetweenQuery(range)) : [],
+    queries: showScheduled ? ranges.map((range) => timeBlocksBetweenQuery(api, range)) : [],
     combine: nothing,
   });
 }

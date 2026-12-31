@@ -28,7 +28,6 @@ import {
   Switch,
   toast,
 } from '@renderer/components';
-import { ipc, trpc } from '@renderer/ipc';
 import { KeyScope } from '@renderer/keyboard';
 import { meetingUrlOf } from '../../lib/meeting-url';
 import type { ModalProps } from '@renderer/app/modals';
@@ -36,6 +35,7 @@ import type { RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { CalendarPill, DayPill, RepeatPill, TimePill } from '../pickers';
 import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /** Where the dialog opens: a slot selected on the grid, or New Event's next hour. */
 export interface EventDraftRange {
@@ -120,6 +120,7 @@ export interface CreateEventDialogProps extends ModalProps {
  *
  */
 export function CreateEventDialog({ range, onOpenEvent, ...modal }: CreateEventDialogProps) {
+  const { trpc, ipc } = useWorkspaceApi();
   const calendars = useQuery(trpc.calendars.list.queryOptions()).data ?? [];
   const showError = useMutationErrorToast("Couldn't create the event");
   const titleRef = useRef<HTMLInputElement>(null);

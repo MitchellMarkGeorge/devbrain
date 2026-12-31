@@ -92,20 +92,14 @@ as an input, and main runs a route on a workspace's data **against that workspac
   `useWorkspaceApi()`, a loader has it in its route's context (`enterWorkspace`), a query helper takes
   it as its first argument, and `useModals` gives a dialog the client of the page that opened it. So
   a page's last saves reach its own workspace, and nothing it sends once hidden or gone reaches another.
-- **The app's client is named by the URL**, read as each call is made (`nameWorkspaceOfCalls`,
-  `workspaceOfCalls`). The renderer is moving off it a feature at a time: notes, tasks and projects
-  use their workspace's client, and what is left uses this one. The two share one cache and the same
-  keys.
+- **The app's client is for what belongs to no workspace** (`trpc` and `ipc` from `@renderer/ipc`):
+  the settings, the workspaces, the app and its updates. It still names the URL's workspace, read as
+  each call is made (`nameWorkspaceOfCalls`, `workspaceOfCalls`), though no route it is used for reads
+  it. The two share one cache and the same keys.
 - **A page outside any workspace** (onboarding, Create workspace) names none.
 - **Main looks it up** among the open ones (`WorkspaceService.getOpen`) and fails with
   `workspace_not_open` when the call names none or one that isn't open. A call never opens a
   workspace: only `workspaces.open` does.
-
-What the app's client can't tell is a call the old page makes once the URL has moved. Until the next
-workspace opens it is refused. After that, while the page is still mounted under the splash (or when
-work of several calls outlives its page), it runs against the next one: a read fetches that workspace's
-rows, a write to an item fails with `not_found`, as the id isn't there, and a create would land in it.
-The workspace's client has no such gap.
 
 ### The envelope and errors
 
@@ -430,9 +424,8 @@ The renderer starts a switch by navigating to a page of the other workspace; its
    refetch only queries outside a workspace: core lets go of the old workspace before its sync
    runs settle, and their last `db.changes`, `sources.changed` and `integrations.changed` would
    otherwise refetch the hidden old page's queries and fail with `workspace_not_open`.
-4. The app's client names the new workspace from the start of the switch, so its calls are refused
-   until it is open. The old page's own client names the old one: its last saves reach it before it
-   closes, and what it sends later is refused. A refused read the old page started is dropped with
+4. The old page's client goes on naming the old workspace: its last saves reach it before it closes,
+   and what it sends later is refused. A refused read the old page started is dropped with
    its data (step 3), and again once the new one is open, before its loaders run (`openWorkspaceOf`),
    so the new page, whose queries have the same keys, never shares it.
 5. The mutation's response carries `changed: ['workspace']`, which only refetches the workspace

@@ -9,7 +9,7 @@ import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
  */
 export function usePickerCandidates(enabled: boolean) {
   const api = useWorkspaceApi();
-  useQuery({ ...linkMeetingsQuery(), enabled });
+  useQuery({ ...linkMeetingsQuery(api), enabled });
   useQuery({ ...linkNotesQuery(api), enabled });
   useQuery({ ...parentTasksQuery(api), enabled });
 }

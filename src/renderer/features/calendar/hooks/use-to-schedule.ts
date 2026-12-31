@@ -3,6 +3,7 @@ import type { TaskListItem } from '@common/types';
 import { dueToScheduleQuery, inProgressToScheduleQuery } from '../api/queries';
 import { dueBeforeToSchedule, tasksToSchedule } from '../lib/planning';
 import type { DayRange } from '../lib/range';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /**
  * The tasks "To schedule" lists: the open ones overdue, due within a week (or by the end of the
@@ -11,12 +12,13 @@ import type { DayRange } from '../lib/range';
  * last list stays until the new one arrives, so the button's count never blinks out.
  */
 export function useToSchedule(today: Date, shown: DayRange): TaskListItem[] | undefined {
+  const api = useWorkspaceApi();
   const due = useQuery({
-    ...dueToScheduleQuery(today, dueBeforeToSchedule(today, shown)),
+    ...dueToScheduleQuery(api, today, dueBeforeToSchedule(today, shown)),
     placeholderData: keepPreviousData,
   }).data?.items;
   const inProgress = useQuery({
-    ...inProgressToScheduleQuery(today),
+    ...inProgressToScheduleQuery(api, today),
     placeholderData: keepPreviousData,
   }).data?.items;
   return due && inProgress ? tasksToSchedule(due, inProgress) : undefined;

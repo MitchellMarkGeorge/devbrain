@@ -10,7 +10,6 @@ import {
   type CalendarViewChange,
   type CalendarViewEvent,
 } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
 import { useUndoStack } from '@renderer/keyboard';
 import { toDateString } from '@common/dates';
 import { type EventInputProps } from '@renderer/shared/lib/calendar';
@@ -25,6 +24,7 @@ import {
   type OccurrenceScope,
 } from '../lib/occurrence';
 import { dayText, runEdit, useEventActions } from './use-event-actions';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /** Where an event moved on the grid went, for the page to follow it with its sheet. */
 export interface EventMoved {
@@ -43,6 +43,8 @@ export interface EventMoved {
  * the same scope (`undoEventMove`), and `onMoved` says where it went.
  */
 export function useMoveEvent(track: TrackMove, onMoved?: (moved: EventMoved) => void) {
+  const api = useWorkspaceApi();
+  const { trpc } = api;
   const queryClient = useQueryClient();
   const actions = useEventActions();
   const undoStack = useUndoStack();
@@ -64,7 +66,7 @@ export function useMoveEvent(track: TrackMove, onMoved?: (moved: EventMoved) => 
       let row: Event;
       try {
         row =
-          listedEvent(queryClient, id) ??
+          listedEvent(api, queryClient, id) ??
           (await queryClient.query(trpc.events.get.queryOptions({ id })));
       } catch (error) {
         notSaved();
@@ -97,7 +99,7 @@ export function useMoveEvent(track: TrackMove, onMoved?: (moved: EventMoved) => 
           undoStack.push({
             label: `Moved "${event.title}"`,
             // a failure throws to ⌘Z, which says so (AppWindow)
-            undo: () => runEdit(undo).then(() => undefined),
+            undo: () => runEdit(api, undo).then(() => undefined),
           });
           onMoved?.({
             from: { id, start: original },
@@ -113,7 +115,7 @@ export function useMoveEvent(track: TrackMove, onMoved?: (moved: EventMoved) => 
         },
       });
     },
-    [queryClient, actions, undoStack, timeFormat, showError, onMoved, track],
+    [api, trpc, queryClient, actions, undoStack, timeFormat, showError, onMoved, track],
   );
 }
 

@@ -2,9 +2,9 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import { useFormat } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
 import { busyStretches, freeHour, type Stretch } from '../lib/schedule-time';
 import { useCalendarItems } from './use-calendar-items';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /** An hour offered to schedule: when, and which day it is in words. */
 export interface FreeHour extends Stretch {
@@ -18,6 +18,7 @@ export interface FreeHour extends Stretch {
  * taken at once. Empty until they are read; a day with no hour left has none.
  */
 export function useFreeTime(): FreeHour[] {
+  const { trpc } = useWorkspaceApi();
   const { now } = useFormat('minute');
   const calendars = useQuery(trpc.calendars.list.queryOptions()).data;
   // the days change with the date, not with every minute

@@ -38,6 +38,7 @@ import type { IntegrationFlows } from '../hooks/use-integration-flows';
 import { useAuthMethods } from '../hooks/use-auth-methods';
 import { accountMeta, calendarsOf, canSignIn, providerHealth, signInLine } from '../lib/providers';
 import styles from './IntegrationsPage.module.css';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 // An integration's page, under its header (pages.md "Settings", › Google Calendar and
 // › Linear): what needs you, its accounts, then what they bring in. Every status comes from core
@@ -75,6 +76,7 @@ export function ProviderNotices({
   flows: IntegrationFlows;
   locked: boolean;
 }) {
+  const { trpc } = useWorkspaceApi();
   const methods = useAuthMethods();
   // a reattach or "keep local" running, from the page's flows
   const pendingIds = (key: readonly unknown[]) => ({
@@ -201,6 +203,7 @@ function AccountMenu({
   flows: IntegrationFlows;
   locked: boolean;
 }) {
+  const { trpc } = useWorkspaceApi();
   const showError = useMutationErrorToast();
   const methods = useAuthMethods();
   const { name, vendor } = PROVIDER_INFO[account.provider];
@@ -363,6 +366,7 @@ const SOURCE_ROWS: Record<SourceType, { label: string; description: string }> = 
 
 /** A source's switch: its writes show where it is going while they run. */
 function useSourceSwitch() {
+  const { trpc } = useWorkspaceApi();
   const showError = useMutationErrorToast();
   const setSource = useMutation(
     trpc.sources.setEnabled.mutationOptions({
@@ -437,6 +441,7 @@ export function CalendarsSection({
   accounts: readonly Integration[];
   calendars: readonly CalendarRow[];
 }) {
+  const { trpc } = useWorkspaceApi();
   const showError = useMutationErrorToast("Couldn't change the calendar");
   const select = useMutation(
     trpc.calendars.setSelected.mutationOptions({ onError: (error) => showError(error) }),

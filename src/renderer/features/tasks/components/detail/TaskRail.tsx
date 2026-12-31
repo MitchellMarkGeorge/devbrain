@@ -180,9 +180,10 @@ export function TaskTitlePills({
   className,
   ...props
 }: TaskPropertiesProps & { className?: string }) {
+  const api = useWorkspaceApi();
   const { parent, hasTaskNote } = useTaskPills(props);
   // whether anything mentions it (its pill reads the same list)
-  const mentioned = (useQuery(mentionsQuery(props.task.id)).data?.length ?? 0) > 0;
+  const mentioned = (useQuery(mentionsQuery(api, props.task.id)).data?.length ?? 0) > 0;
   if (!parent && !hasTaskNote && !mentioned) return null;
   return (
     <div className={className} role="group" aria-label="Links">

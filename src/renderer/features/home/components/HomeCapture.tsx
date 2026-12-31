@@ -5,7 +5,6 @@ import type { CalendarId } from '@common/ids';
 import { toDateString } from '@common/dates';
 import { type ProjectSummary, type SettablePriority, TaskPriority } from '@common/types';
 import { CaptureBox, toast, useFormat, type CaptureKind } from '@renderer/components';
-import { ipc, trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { defaultDueDate } from '@renderer/shared/lib/task-defaults';
@@ -18,6 +17,7 @@ import {
   CaptureProjectPicker,
   CaptureStartPicker,
 } from './CapturePickers';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /** What was picked in the pickers; each wins over what the text says. Cleared after each add. */
 interface Picked {
@@ -43,6 +43,7 @@ const TIPS: Record<CaptureKind, string> = {
  * `tasks.create`, `notes.create` (then opens the note) or `events.create`.
  */
 export function HomeCapture({ firstRun }: { firstRun: boolean }) {
+  const { trpc, ipc } = useWorkspaceApi();
   const { now } = useFormat();
   // the event's start moves with the clock ("Today, 10:30 AM" at the next half hour)
   const minute = useFormat('minute').now;

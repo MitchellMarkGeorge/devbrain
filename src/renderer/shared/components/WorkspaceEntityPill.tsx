@@ -8,6 +8,7 @@ import { editorEntityRef, useEditorEntity, type EditorEntityRef } from '../hooks
 import { instanceSummary } from '../lib/entities';
 import { ipcErrorCode } from '../lib/workspace/errors';
 import type { OriginalStart } from '@common/types';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /**
  * An entity link in a page's editor (WorkspaceEditorHostProvider's `entityPill`): the entity as the
@@ -37,7 +38,8 @@ function OccurrencePill({
   originalStart,
   ...props
 }: EntityLinkPillProps & { eventId: EventId; originalStart: OriginalStart }) {
-  const { data, error } = useQuery(eventInstanceQuery({ eventId, originalStart }));
+  const api = useWorkspaceApi();
+  const { data, error } = useQuery(eventInstanceQuery(api, { eventId, originalStart }));
   let entity: EditorEntity | null | undefined;
   if (data) {
     const summary = instanceSummary(data, originalStart);

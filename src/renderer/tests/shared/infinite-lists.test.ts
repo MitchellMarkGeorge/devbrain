@@ -20,7 +20,7 @@ const LISTS = {
   "a note's tasks": noteTasksQuery(API, 'nte_note' as NoteId),
   'projects.list': projectListQuery(API, { limit: 100 }),
   "a project's notes": projectNotesQuery(API, 'prj_project' as ProjectId),
-  'archive.listArchived': trashListQuery('all'),
+  'archive.listArchived': trashListQuery(API, 'all'),
 };
 
 describe.each(Object.entries(LISTS))('%s', (_, options) => {

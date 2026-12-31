@@ -18,6 +18,8 @@ import {
   type Modals,
 } from '@renderer/app/modals';
 import type { WorkspaceId } from '@common/ids';
+import { EditorHostProvider, useEditorHost } from '@renderer/editor/EditorHostProvider';
+import type { EditorHost } from '@renderer/editor/types';
 import { workspaceApiOf, type WorkspaceApi } from '@renderer/ipc';
 import { useWorkspaceApi, WorkspaceApiProvider } from '@renderer/shared/hooks/use-workspace-api';
 
@@ -100,8 +102,9 @@ describe('useModals', () => {
     await vi.waitFor(() => expect(app.shown()).toEqual([]));
   });
 
-  it("gives a dialog the client of the workspace whose page opened it, though it's drawn outside", async () => {
+  it("gives a dialog the client and the editors' host of the workspace whose page opened it, though it's drawn outside", async () => {
     const WORK = 'wsp_work' as WorkspaceId;
+    const host: EditorHost = { onOpenUrl: () => {} };
     let modals: Modals | undefined;
     const onModals = (next: Modals) => {
       modals = next;
@@ -110,20 +113,24 @@ describe('useModals', () => {
     cleanups.push(() => root.unmount());
     root.render(
       h(ModalProvider, {
-        children: h(WorkspaceApiProvider, { workspaceId: WORK, children: h(Page, { onModals }) }),
+        children: h(WorkspaceApiProvider, {
+          workspaceId: WORK,
+          children: h(EditorHostProvider, { host, children: h(Page, { onModals }) }),
+        }),
       }),
     );
     await vi.waitFor(() => expect(modals).toBeDefined());
-    let given: WorkspaceApi | undefined;
+    let given: [WorkspaceApi, EditorHost] | undefined;
     function Reads() {
       const api = useWorkspaceApi();
+      const editorHost = useEditorHost({});
       useEffect(() => {
-        given = api;
-      }, [api]);
+        given = [api, editorHost];
+      }, [api, editorHost]);
       return null;
     }
     modals!.open(() => h(Reads));
-    await vi.waitFor(() => expect(given).toBe(workspaceApiOf(WORK)));
+    await vi.waitFor(() => expect(given).toEqual([workspaceApiOf(WORK), host]));
   });
 
   it('removes a dialog that closes itself', async () => {

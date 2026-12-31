@@ -101,7 +101,10 @@ export function LinkPill({
         : null;
   // the instance the link names: one meeting of a series, or a one-off
   const event = useQuery({
-    ...eventInstanceQuery({ eventId: linkedEventId!, originalStart: linkedEventOriginalStart }),
+    ...eventInstanceQuery(api, {
+      eventId: linkedEventId!,
+      originalStart: linkedEventOriginalStart,
+    }),
     enabled: linkedEventId !== null,
     placeholderData: () =>
       listedInstance(api, queryClient, linkedEventId!, linkedEventOriginalStart),

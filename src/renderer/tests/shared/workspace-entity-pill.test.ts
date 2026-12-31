@@ -3,6 +3,8 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider, notifyManager } from '@tanstack/react-query';
 import { TaskStatus } from '@common/types';
+import { WorkspaceApiProvider } from '@renderer/shared/hooks/use-workspace-api';
+import type { WorkspaceId } from '@common/ids';
 import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import { EditorHostProvider } from '@renderer/editor/EditorHostProvider';
 import { trpc } from '@renderer/ipc';
@@ -32,13 +34,17 @@ async function render(onOpenEntity = vi.fn(), value = 'See [Old title](devbrain:
         QueryClientProvider,
         { client: queryClient },
         createElement(
-          EditorHostProvider,
-          { host: { onOpenEntity } },
-          createElement(RichTextEditor, {
-            initialValue: value,
-            label: 'Note',
-            entityPill: WorkspaceEntityPill,
-          }),
+          WorkspaceApiProvider,
+          { workspaceId: 'wsp_work' as WorkspaceId } as never,
+          createElement(
+            EditorHostProvider,
+            { host: { onOpenEntity } },
+            createElement(RichTextEditor, {
+              initialValue: value,
+              label: 'Note',
+              entityPill: WorkspaceEntityPill,
+            }),
+          ),
         ),
       ),
     );

@@ -2,8 +2,8 @@ import { DateTime } from 'luxon';
 import { addDaysToDateString, toDateString } from '@common/dates';
 import { loadPage } from '@renderer/shared/api/loaders';
 import type { RouterContext } from '@renderer/app/router';
-import { trpc } from '@renderer/ipc';
 import { PROJECT_DAYS, SECTION_ROWS } from '../lib/summary';
+import type { WorkspaceApi } from '@renderer/ipc';
 
 // Home's reads (implementation plan, Home › "Keeping it current costs no polling"). Each is keyed
 // by the day it was asked on, so the date ranges move at midnight and at no other time: between
@@ -21,7 +21,7 @@ const overdue = (today: Date) => ({ dueBefore: toDateString(today), excludeClose
  * Today's and tomorrow's events, series once each (expanded where they're shown): Home's meetings,
  * and the sidebar's next meeting and meeting card, which share its cache.
  */
-export function meetingsQuery(today: Date) {
+export function meetingsQuery({ trpc }: WorkspaceApi, today: Date) {
   const day = DateTime.fromJSDate(today).startOf('day');
   return trpc.events.listForCalendar.queryOptions({
     start: day.toJSDate(),
@@ -30,43 +30,43 @@ export function meetingsQuery(today: Date) {
 }
 
 /** Every read Home's summary is computed from, for the day `today` starts. */
-export function homeQueries(today: Date) {
+export function homeQueries(api: WorkspaceApi, today: Date) {
   const day = DateTime.fromJSDate(today).startOf('day');
   return {
     // today's and tomorrow's meetings; series come once, expanded on the page
-    events: meetingsQuery(today),
+    events: meetingsQuery(api, today),
     // the time scheduled for tasks on the same two days
-    blocks: trpc.timeBlocks.listBetween.queryOptions({
+    blocks: api.trpc.timeBlocks.listBetween.queryOptions({
       start: day.toJSDate(),
       end: day.plus({ days: 2 }).toJSDate(),
     }),
     // the open tasks due today and the overdue ones: the few the section can show of each, and
     // how many there are in all (core compares dueBefore strictly)
-    todayTasks: trpc.tasks.list.queryOptions({
+    todayTasks: api.trpc.tasks.list.queryOptions({
       filter: dueToday(today),
       sort: { sortBy: 'priority', direction: 'desc' },
       limit: SECTION_ROWS,
     }),
-    todayCount: trpc.tasks.count.queryOptions({ filter: dueToday(today) }),
-    overdueTasks: trpc.tasks.list.queryOptions({
+    todayCount: api.trpc.tasks.count.queryOptions({ filter: dueToday(today) }),
+    overdueTasks: api.trpc.tasks.list.queryOptions({
       filter: overdue(today),
       sort: { sortBy: 'dueDate', direction: 'asc' },
       limit: SECTION_ROWS,
     }),
-    overdueCount: trpc.tasks.count.queryOptions({ filter: overdue(today) }),
+    overdueCount: api.trpc.tasks.count.queryOptions({ filter: overdue(today) }),
     // whether there is any task at all ("You don't have any tasks yet")
-    anyTask: trpc.tasks.list.queryOptions({ limit: 1 }),
-    dueProjects: trpc.projects.list.queryOptions({
+    anyTask: api.trpc.tasks.list.queryOptions({ limit: 1 }),
+    dueProjects: api.trpc.projects.list.queryOptions({
       filter: { dueBefore: addDaysToDateString(toDateString(today), PROJECT_DAYS) },
       sort: { sortBy: 'dueDate', direction: 'asc' },
       limit: 20,
     }),
-    recentProjects: trpc.projects.list.queryOptions({
+    recentProjects: api.trpc.projects.list.queryOptions({
       sort: { sortBy: 'updatedAt', direction: 'desc' },
       limit: 10,
     }),
-    recentNotes: trpc.recents.list.queryOptions({ entityType: 'notes', limit: 3 }),
-    integrations: trpc.integrations.list.queryOptions(),
+    recentNotes: api.trpc.recents.list.queryOptions({ entityType: 'notes', limit: 3 }),
+    integrations: api.trpc.integrations.list.queryOptions(),
   };
 }
 
@@ -74,8 +74,9 @@ export function homeQueries(today: Date) {
  * The route's loader (`loadPage`): Home's reads, so the page usually draws whole on its first
  * frame. Slower, Home draws its logomark and its composer at once, over its loading state.
  */
-export function loadHome({ queryClient }: RouterContext): Promise<void> {
-  const queries = homeQueries(startOfToday());
+export function loadHome(context: RouterContext): Promise<void> {
+  const { queryClient } = context;
+  const queries = homeQueries(context, startOfToday());
   return loadPage(
     ...Object.values(queries).map((options) =>
       queryClient.query({
@@ -83,6 +84,6 @@ export function loadHome({ queryClient }: RouterContext): Promise<void> {
         staleTime: 'static',
       }),
     ),
-    queryClient.query({ ...trpc.calendars.list.queryOptions(), staleTime: 'static' }),
+    queryClient.query({ ...context.trpc.calendars.list.queryOptions(), staleTime: 'static' }),
   );
 }

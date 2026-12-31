@@ -16,7 +16,6 @@ import {
   TaskNoteRow,
   useFormat,
 } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import type { SheetNavigation } from './types';
@@ -29,12 +28,14 @@ import {
   pickerRows,
   usePickerSearch,
 } from '@renderer/features/search/components/picker-search';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
+import type { WorkspaceApi } from '@renderer/ipc';
 
 /**
  * The note of the instance a ref names (an instance has one at most): of a one-off, of an override,
  * or of one occurrence of a series, never of the whole series.
  */
-export function eventNoteQuery(ref: SheetEventRef) {
+export function eventNoteQuery({ trpc }: WorkspaceApi, ref: SheetEventRef) {
   return trpc.notes.list.queryOptions({
     filter: { linkedEventId: ref.eventId, linkedEventOriginalStart: ref.originalStart },
     limit: 1,
@@ -63,10 +64,12 @@ export function EventNoteSection({
   /** the sheet it is drawn in: to show a linked item in it, or close it */
   sheet: SheetNavigation;
 }) {
+  const api = useWorkspaceApi();
+  const { trpc } = api;
   const { formatRelative } = useFormat('minute');
   const openEntity = useOpenEntity();
   const showError = useMutationErrorToast("Couldn't add the note");
-  const notes = useQuery(eventNoteQuery(eventRef));
+  const notes = useQuery(eventNoteQuery(api, eventRef));
   const note = notes.data?.items[0];
 
   // in this sheet where the page's shows notes (the calendar), else on the note's page; the note
@@ -147,6 +150,7 @@ const NOTE_TYPES = ['note'] as const;
 
 // Link's rows: the 50 notes edited last while nothing is typed, else what search finds
 function LinkNoteItems({ eventRef, enabled }: { eventRef: SheetEventRef; enabled: boolean }) {
+  const { trpc } = useWorkspaceApi();
   const actions = useNoteActions();
   const notes = useQuery({
     ...trpc.notes.list.queryOptions({

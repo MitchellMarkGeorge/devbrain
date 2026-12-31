@@ -27,7 +27,6 @@ import {
   useFormat,
   type Format,
 } from '@renderer/components';
-import { ipc, trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useEventActions } from '../../hooks/use-event-actions';
 import { listedTask } from '@renderer/features/tasks/api/queries';
@@ -182,11 +181,13 @@ function EventCardContent({
   onClose,
   onKeyDown,
 }: ContentProps & { target: Extract<CardTarget, { kind: 'event' }> }) {
+  const api = useWorkspaceApi();
+  const { trpc } = api;
   const format = useFormat('minute');
   const queryClient = useQueryClient();
   const event = useQuery({
     ...trpc.events.get.queryOptions({ id: target.id }),
-    placeholderData: () => listedEvent(queryClient, target.id),
+    placeholderData: () => listedEvent(api, queryClient, target.id),
   }).data;
   // the task and the note of the instance clicked, as its sheet reads them
   const instance = { eventId: target.id, originalStart: target.originalStart };
@@ -289,6 +290,7 @@ function TaskCardContent({
   block?: TimeBlockId;
 }) {
   const api = useWorkspaceApi();
+  const { trpc, ipc } = api;
   const format = useFormat('minute');
   const queryClient = useQueryClient();
   const task = useQuery({

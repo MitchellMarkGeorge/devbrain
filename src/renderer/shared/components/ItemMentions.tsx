@@ -4,6 +4,7 @@ import type { Mention, MentionTargetId, OriginalStart } from '@common/types';
 import { MentionsPill, MentionsSection } from '@renderer/components';
 import { mentionsQuery } from '../api/mentions';
 import { useOpenEntity } from '../hooks/use-open-entity';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 // What mentions a task, project, note or event (core/mentions), as its page and its sheet show
 // it: a pill on a task and a note (page and sheet alike) and in an event's sheet, a section on
@@ -26,7 +27,8 @@ export function ItemMentionsPill({
   /** an occurrence of a series: what mentions it and what mentions its series */
   originalStart?: OriginalStart;
 }) {
-  const mentions = useQuery(mentionsQuery(targetId, originalStart));
+  const api = useWorkspaceApi();
+  const mentions = useQuery(mentionsQuery(api, targetId, originalStart));
   const openMention = useOpenMention();
   const [open, setOpen] = useState(false);
   if (!mentions.data?.length) return null;
@@ -64,7 +66,8 @@ export function ItemMentionsSection({
   /** with `page`: `default` for a section's own heading (the task page); `quiet` by default */
   tone?: 'default' | 'quiet';
 }) {
-  const mentions = useQuery(mentionsQuery(targetId, originalStart));
+  const api = useWorkspaceApi();
+  const mentions = useQuery(mentionsQuery(api, targetId, originalStart));
   const openMention = useOpenMention();
   if (!mentions.data?.length) return null;
   return (

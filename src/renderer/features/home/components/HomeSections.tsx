@@ -23,13 +23,13 @@ import {
   useFormat,
 } from '@renderer/components';
 import { dueText } from '@renderer/components/lib/format';
-import { trpc } from '@renderer/ipc';
 import { entityLink } from '@renderer/shared/lib/entities';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { comingTitle, type HomeSectionChoice, type SetupStep } from '../lib/summary';
 import { useCreateProject } from '@renderer/features/projects/hooks/use-create-project';
 import { HomeTaskList } from './HomeTaskList';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 type Section<K> = Extract<NonNullable<HomeSectionChoice>, { kind: K }>;
 
@@ -68,6 +68,7 @@ function useGoTo() {
 }
 
 function MeetingsSection({ section }: { section: Section<'meetings'> }) {
+  const { trpc } = useWorkspaceApi();
   const goTo = useGoTo();
   const openEntity = useOpenEntity();
   // through main, which checks the link (docs/security/untrusted-content.md)
@@ -191,6 +192,7 @@ function ProjectsSection({ section }: { section: Section<'projects'> }) {
 
 /** A project: its folder, name, progress (from `projects.stats`), then its due date or status. */
 function HomeProjectRow({ project }: { project: Project }) {
+  const { trpc } = useWorkspaceApi();
   const openEntity = useOpenEntity();
   const format = useFormat();
   const stats = useQuery(trpc.projects.stats.queryOptions({ id: project.id })).data;

@@ -3,11 +3,12 @@ import { useMutation, useMutationState } from '@tanstack/react-query';
 import type { ArchivedEntity, EmptyTrashResult, ExternalRef, TrashSelection } from '@common/types';
 import { isId } from '@common/ids';
 import { toast } from '@renderer/components';
-import { ipc } from '@renderer/ipc';
 import { useConfirm } from '@renderer/shared/hooks/use-confirm';
 import { useConfirmRestore } from '@renderer/shared/hooks/use-confirm-restore';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
+import type { WorkspaceApi } from '@renderer/ipc';
 
 // What Trash does to its rows (docs/deleting.md): restore one, delete one for good, or empty the
 // whole trash; or restore or delete the selected rows together, in one call that core runs as one
@@ -36,14 +37,14 @@ export function deleteConsequence(item: TrashEntry): string {
   }
 }
 
-async function restore(item: TrashEntry): Promise<void> {
+async function restore({ ipc }: WorkspaceApi, item: TrashEntry): Promise<void> {
   const { id } = item;
   if (isId('task', id)) await ipc.archive.restoreTask.mutate({ id });
   else if (isId('project', id)) await ipc.archive.restoreProject.mutate({ id });
   else if (isId('note', id)) await ipc.archive.restoreNote.mutate({ id });
 }
 
-async function deleteForever(item: TrashEntry): Promise<void> {
+async function deleteForever({ ipc }: WorkspaceApi, item: TrashEntry): Promise<void> {
   const { id } = item;
   if (isId('task', id)) await ipc.tasks.delete.mutate({ id });
   else if (isId('project', id)) await ipc.projects.delete.mutate({ id });
@@ -61,9 +62,9 @@ interface Deletion extends RemoveOptions {
 }
 
 // off the item's page first, if it is on one, then the delete
-async function runDeletion({ item, leave }: Deletion): Promise<void> {
+async function runDeletion(api: WorkspaceApi, { item, leave }: Deletion): Promise<void> {
   await leave?.();
-  await deleteForever(item);
+  await deleteForever(api, item);
 }
 
 /**
@@ -167,6 +168,8 @@ export interface TrashActions {
 }
 
 export function useTrashActions(): TrashActions {
+  const api = useWorkspaceApi();
+  const { ipc } = api;
   const confirm = useConfirm();
   const confirmRestore = useConfirmRestore();
   const showError = useMutationErrorToast();
@@ -176,7 +179,7 @@ export function useTrashActions(): TrashActions {
   // runs on after the page that sent it has gone (an item's page leaves before deleting)
   const { mutateAsync: runDelete } = useMutation({
     mutationKey: DELETE_FOREVER_KEY,
-    mutationFn: runDeletion,
+    mutationFn: (deletion: Deletion) => runDeletion(api, deletion),
   });
 
   return useMemo(() => {
@@ -185,7 +188,7 @@ export function useTrashActions(): TrashActions {
       async restore(item) {
         if (!(await confirmRestore([item]))) return false;
         try {
-          await restore(item);
+          await restore(api, item);
         } catch (error) {
           showError(error, `Couldn't restore the ${NOUN[item.entityType]}`);
           return false;
@@ -288,5 +291,5 @@ export function useTrashActions(): TrashActions {
       },
     };
     return actions;
-  }, [confirm, confirmRestore, showError, open, runDelete]);
+  }, [api, ipc, confirm, confirmRestore, showError, open, runDelete]);
 }
