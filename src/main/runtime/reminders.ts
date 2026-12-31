@@ -3,13 +3,18 @@ import type { ReminderTarget } from '@common/ipc/app-events';
 import type { WorkspaceId } from '@common/ids';
 import type { AppSettings, NotificationTestResult } from '@common/types';
 import type { AppScope, OpenWorkspace } from '@main/core';
-import type { Reminder } from '@main/core/reminders/types';
+import {
+  checkReminders,
+  newReminderMemory,
+  type Reminder,
+  type ReminderMemory,
+} from '@main/core/reminders';
 import { getSetting } from '@main/core/settings';
-import type { Logger as CoreLogger } from '@main/core/shared/logger';
+import { errorClass, type Logger as CoreLogger } from '@main/core/shared/logger';
 
-// Shows the open workspace's reminders (ReminderService) as the system's notifications, and opens
-// what one is about when it is clicked. Electron's Notification is passed in, typed down to what is
-// used, so tests drive it with fakes.
+// Checks the open workspace's reminders each minute (core/reminders), shows what is due as the
+// system's notifications, and opens what one is about when it is clicked. Electron's Notification
+// and powerMonitor are passed in, typed down to what is used, so tests drive them with fakes.
 
 // more reminders than this from one check are shown as one notification
 export const MAX_SEPARATE_NOTIFICATIONS = 3;
@@ -31,13 +36,32 @@ export interface NotificationHandle {
   show(): void;
 }
 
+export interface ResumeSource {
+  // the system woke from sleep
+  on(event: 'resume', listener: () => void): unknown;
+}
+
+export interface ReminderTimers {
+  setTimeout(callback: () => void, ms: number): NodeJS.Timeout;
+  clearTimeout(handle: NodeJS.Timeout): void;
+}
+
+// resolved at each call, so Vitest's fake timers drive them
+const globalTimers: ReminderTimers = {
+  setTimeout: (callback, ms) => setTimeout(callback, ms),
+  clearTimeout: (handle) => clearTimeout(handle),
+};
+
 export interface ReminderNotifierDeps {
   // whether the system shows notifications at all (Electron's Notification.isSupported)
   isSupported(): boolean;
   createNotification(options: { title: string; body: string }): NotificationHandle;
   // shows the window and tells it to open `target`
   openInWindow(workspaceId: WorkspaceId, target: ReminderTarget | null): void;
-  now?: () => Date;
+  // Electron's powerMonitor: the system waking from sleep runs a check at once
+  powerMonitor: ResumeSource;
+  // the timer the minute checks run on; the global one when not given, which Vitest's fake timers drive
+  timers?: ReminderTimers;
   // Each step is logged, by counts only (never a title), so the log file shows how far a reminder
   // got: due, handed to the system, shown
   logger: Pick<CoreLogger, 'info' | 'warn'>;
@@ -88,35 +112,71 @@ export function notificationsFor(
   });
 }
 
+// How long into each minute its check runs: just after the minute starts, so an item starting on
+// the minute (9:30:00) has started by its check (9:30:00.1)
+const CHECK_DELAY_INTO_MINUTE_MS = 100;
+const MINUTE_MS = 60 * 1000;
+
 /**
- * Follows the open workspace's reminders from now on, through every switch, and shows each as a
- * notification. A click opens its item in the window. Shown notifications are held until clicked
- * or closed: one that is garbage-collected loses its click. Returns a function that stops.
+ * Checks the open workspace's reminders (core's checkReminders) from now on, through every switch,
+ * and shows what is due as notifications. A click opens its item in the window.
+ *
+ * A check runs as a workspace opens, just after the start of every minute, and as the system wakes
+ * from sleep, so what started while it slept is shown at once. Only a workspace in `app.open` is
+ * read: one that is closing has left it before its database closes. What each workspace's checks
+ * have sent is remembered here, in memory, until it closes.
+ *
+ * Shown notifications are held until clicked or closed: one that is garbage-collected loses its
+ * click. Returns a function that stops.
  */
 export function showRemindersAsNotifications(
-  app: Pick<AppScope, 'changes' | 'open' | 'settingsFile'>,
+  app: Pick<AppScope, 'changes' | 'open' | 'settingsFile' | 'now'>,
   deps: ReminderNotifierDeps,
 ): () => void {
+  const timers = deps.timers ?? globalTimers;
   const notificationsOnScreen = new Set<NotificationHandle>();
-  let stopFollowingWorkspace: (() => void) | null = null;
+  // what each open workspace's checks have sent, from its first check to its close
+  const memories = new Map<WorkspaceId, ReminderMemory>();
+  let nextMinuteTimer: NodeJS.Timeout | null = null;
+  let stopped = false;
 
-  const followWorkspace = (workspace: OpenWorkspace) => {
-    stopFollowingWorkspace?.();
-    const workspaceId = workspace.scope.info.id;
-    stopFollowingWorkspace = workspace.scope.changes.add((change) => {
-      if (change.area !== 'reminder') return;
-      const { reminders } = change;
-      deps.logger.info(`Reminders due count=${reminders.length}`);
-      if (!deps.isSupported()) {
-        deps.logger.warn('Notifications are not supported here; reminders not shown');
-        return;
-      }
-      const timeFormat = getSetting(app, 'settings.general.timeFormat');
-      const now = deps.now?.() ?? new Date();
-      for (const content of notificationsFor(reminders, now, timeFormat)) {
-        showNotification(content, () => deps.openInWindow(workspaceId, content.opens));
-      }
-    });
+  const checkWorkspace = ({ scope }: OpenWorkspace) => {
+    const workspaceId = scope.info.id;
+    let reminders: Reminder[];
+    try {
+      const memory = memories.get(workspaceId) ?? newReminderMemory(scope.now());
+      const check = checkReminders(scope, memory);
+      memories.set(workspaceId, check.memory);
+      reminders = check.reminders;
+    } catch (error) {
+      deps.logger.warn(`Checking reminders failed error=${errorClass(error)}`);
+      return;
+    }
+    if (reminders.length === 0) return;
+    deps.logger.info(`Reminders due count=${reminders.length}`);
+    if (!deps.isSupported()) {
+      deps.logger.warn('Notifications are not supported here; reminders not shown');
+      return;
+    }
+    const timeFormat = getSetting(app, 'settings.general.timeFormat');
+    for (const content of notificationsFor(reminders, scope.now(), timeFormat)) {
+      showNotification(content, () => deps.openInWindow(workspaceId, content.opens));
+    }
+  };
+
+  const checkOpenWorkspaces = () => {
+    if (stopped) return;
+    for (const workspace of app.open.values()) checkWorkspace(workspace);
+  };
+
+  // Sets the timer for just after the next minute starts. The delay is worked out again each
+  // minute, so the checks stay on the minute after a slow check or a sleep, as setInterval's don't.
+  const scheduleNextMinuteCheck = () => {
+    const msToNextMinute = MINUTE_MS - (app.now().getTime() % MINUTE_MS);
+    nextMinuteTimer = timers.setTimeout(() => {
+      scheduleNextMinuteCheck();
+      checkOpenWorkspaces();
+    }, msToNextMinute + CHECK_DELAY_INTO_MINUTE_MS);
   };
 
   const showNotification = (content: ReminderNotificationContent, onClick: () => void) => {
@@ -136,43 +196,27 @@ export function showRemindersAsNotifications(
       });
       notification.show();
     } catch (error) {
-      const name = error instanceof Error ? error.name : typeof error;
-      deps.logger.warn(`Showing a reminder failed error=${name}`);
+      deps.logger.warn(`Showing a reminder failed error=${errorClass(error)}`);
     }
   };
 
-  for (const workspace of app.open.values()) followWorkspace(workspace);
   const stopFollowingSwitches = app.changes.add((change) => {
-    if (change.area !== 'workspace') return;
-    if (change.type === 'opened') followWorkspace(change.workspace);
-    else if (change.type === 'closed') {
-      stopFollowingWorkspace?.();
-      stopFollowingWorkspace = null;
-    }
+    if (change.area !== 'workspace' || stopped) return;
+    // an opened workspace is checked at once, for what starts within the lead time
+    if (change.type === 'opened') checkWorkspace(change.workspace);
+    else if (change.type === 'closed') memories.delete(change.workspaceId);
   });
+  deps.powerMonitor.on('resume', checkOpenWorkspaces);
+  checkOpenWorkspaces();
+  scheduleNextMinuteCheck();
+
   return () => {
+    stopped = true;
     stopFollowingSwitches();
-    stopFollowingWorkspace?.();
-    stopFollowingWorkspace = null;
+    if (nextMinuteTimer !== null) timers.clearTimeout(nextMinuteTimer);
+    nextMinuteTimer = null;
+    memories.clear();
   };
-}
-
-export interface ResumeSource {
-  // the system woke from sleep
-  on(event: 'resume', listener: () => void): unknown;
-}
-
-/**
- * Checks the open workspace's reminders as the system wakes, rather than at the next minute, so
- * what started while it slept is shown at once. Read at each wake, so a switch is followed.
- */
-export function checkRemindersOnResume(
-  powerMonitor: ResumeSource,
-  app: Pick<AppScope, 'open'>,
-): void {
-  powerMonitor.on('resume', () => {
-    for (const workspace of app.open.values()) workspace.reminders.checkNow();
-  });
 }
 
 // how long a test waits for the system to say it showed the notification, or refused it

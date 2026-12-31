@@ -257,9 +257,6 @@ export function entitiesOfChange(change: Change): ChangedEntity[] {
       return entitiesOfProjectChange(change);
     case 'recent':
       return ['recent'];
-    case 'reminder':
-      // what is about to start, for main to show; it changes no rows
-      return [];
     case 'sync':
       // a page's own rows, or the source's: that it is running, or how its last run went
       return change.type === 'progress' ? change.summary.changed : ['externalSource'];

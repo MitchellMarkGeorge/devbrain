@@ -114,7 +114,6 @@ async function setOpenWorkspace(app: AppScope, workspace: { scope: { info: Works
   registry[info.id] ??= info;
   writeRegistry(tmpDir, Object.values(registry));
   if (!('sync' in workspace)) Object.assign(workspace, { sync: { start: vi.fn() } });
-  if (!('reminders' in workspace)) Object.assign(workspace, { reminders: { start: vi.fn() } });
   vi.mocked(connectWorkspace).mockResolvedValueOnce(workspace as never);
   await openWorkspace(app, WORKSPACE_OPTIONS, info.id);
 }
@@ -178,7 +177,6 @@ describe('Workspaces — create', () => {
       scope: { info: makeInfo() },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
     };
     vi.mocked(connectNewWorkspace).mockResolvedValue(fakeWorkspace as never);
 
@@ -197,7 +195,6 @@ describe('Workspaces — create', () => {
       scope: { info: makeInfo() },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
     };
     vi.mocked(connectNewWorkspace).mockResolvedValue(fakeWorkspace as never);
 
@@ -215,7 +212,6 @@ describe('Workspaces — create', () => {
       scope: { info: makeInfo() },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
     } as never);
 
     const app = testAppScope({ rootPath: tmpDir });
@@ -262,7 +258,6 @@ describe('Workspaces — create', () => {
       scope: { info: makeInfo() },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
     };
     vi.mocked(connectNewWorkspace).mockResolvedValue(fakeWorkspace as never);
 
@@ -284,7 +279,6 @@ describe('Workspaces — create', () => {
       scope: { info: makeInfo() },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
     } as never);
 
     const app = testAppScope({ rootPath: tmpDir });
@@ -304,7 +298,6 @@ describe('Workspaces — create', () => {
       scope: { info: makeInfo() },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
     } as never);
 
     const app = testAppScope({ rootPath: tmpDir });
@@ -430,11 +423,7 @@ describe('Workspaces — update', () => {
 
   it("updates the open workspace's info when it is the one changed", async () => {
     const { app, infos } = setup();
-    const open = {
-      scope: { info: { ...infos[0] } },
-      sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
-    };
+    const open = { scope: { info: { ...infos[0] } }, sync: { start: vi.fn() } };
     await setOpenWorkspace(app, open);
 
     await updateWorkspace(app, infos[0].id, { name: 'Renamed', color: '#fe9a00' });
@@ -445,11 +434,7 @@ describe('Workspaces — update', () => {
 
   it("leaves the open workspace's info alone when another one is changed", async () => {
     const { app, infos } = setup();
-    const open = {
-      scope: { info: { ...infos[0] } },
-      sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
-    };
+    const open = { scope: { info: { ...infos[0] } }, sync: { start: vi.fn() } };
     await setOpenWorkspace(app, open);
 
     await updateWorkspace(app, infos[1].id, { name: 'Other' });
@@ -517,11 +502,7 @@ describe('Workspaces — update', () => {
 
     const open = openWorkspace(app, WORKSPACE_OPTIONS, infos[0].id);
     const update = updateWorkspace(app, infos[0].id, { name: 'Renamed' });
-    opening.resolve({
-      scope: { info: { ...infos[0] } },
-      sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
-    });
+    opening.resolve({ scope: { info: { ...infos[0] } }, sync: { start: vi.fn() } });
     await Promise.all([open, update]);
 
     // open's lastOpenedAt write and the rename both landed
@@ -874,7 +855,6 @@ describe('Workspaces — open', () => {
       scope: { info },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
     };
     vi.mocked(connectWorkspace).mockResolvedValue(fakeWorkspace as never);
 
@@ -893,7 +873,6 @@ describe('Workspaces — open', () => {
       scope: { info },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
     };
     vi.mocked(connectWorkspace).mockResolvedValue(fakeWorkspace as never);
 
@@ -917,7 +896,6 @@ describe('Workspaces — open', () => {
       scope: { info },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
     };
     vi.mocked(connectWorkspace).mockResolvedValue(fakeWorkspace as never);
 
@@ -936,7 +914,6 @@ describe('Workspaces — open', () => {
       scope: { info },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
     } as never);
 
     const app = testAppScope({ rootPath: tmpDir });
@@ -948,7 +925,7 @@ describe('Workspaces — open', () => {
 });
 
 describe('Workspaces — sync', () => {
-  it('open starts syncing the opened workspace, its reminders, and building its indexes if they never were', async () => {
+  it('open starts syncing the opened workspace, and building its indexes if they never were', async () => {
     const info = makeInfo({ path: path.join(tmpDir, 'workspaces', 'wsp_test001') });
     writeRegistry(tmpDir, [info]);
     await fs.mkdir(info.path, { recursive: true });
@@ -957,7 +934,6 @@ describe('Workspaces — sync', () => {
       scope: { info },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
     };
     vi.mocked(connectWorkspace).mockResolvedValue(fakeWorkspace as never);
 
@@ -965,7 +941,6 @@ describe('Workspaces — sync', () => {
     await openWorkspace(app, WORKSPACE_OPTIONS, info.id);
 
     expect(fakeWorkspace.sync.start).toHaveBeenCalledOnce();
-    expect(fakeWorkspace.reminders.start).toHaveBeenCalledOnce();
     expect(startIndexes).toHaveBeenCalledExactlyOnceWith(fakeWorkspace.scope);
   });
 
@@ -974,7 +949,6 @@ describe('Workspaces — sync', () => {
       scope: { info: makeInfo() },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
     };
     vi.mocked(connectNewWorkspace).mockResolvedValue(created as never);
     const app = testAppScope({ rootPath: tmpDir });
@@ -1005,7 +979,6 @@ describe('Workspaces — sync', () => {
       scope: { info },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
     };
     vi.mocked(connectWorkspace).mockResolvedValue(nextWorkspace as never);
 
@@ -1035,7 +1008,6 @@ describe('Workspaces — sync', () => {
       scope: { info },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
     } as never);
 
     const app = testAppScope({ rootPath: tmpDir });
@@ -1079,13 +1051,11 @@ describe('Workspaces — opening while another is open', () => {
       scope: { info: makeInfo({ id: 'wsp_prev' as WorkspaceId }) },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
     };
     const nextWorkspace = {
       scope: { info },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
     };
     vi.mocked(connectWorkspace).mockResolvedValue(nextWorkspace as never);
 
@@ -1107,7 +1077,6 @@ describe('Workspaces — opening while another is open', () => {
       scope: { info },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
     };
     vi.mocked(connectWorkspace).mockResolvedValue(nextWorkspace as never);
 
@@ -1126,7 +1095,6 @@ describe('Workspaces — opening while another is open', () => {
       scope: { info },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
     };
     vi.mocked(connectWorkspace).mockResolvedValue(nextWorkspace as never);
 
@@ -1155,7 +1123,6 @@ describe('Workspaces — workspace options', () => {
       scope: { info: makeInfo() },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
     } as never);
 
     await createWorkspace(testAppScope({ rootPath: tmpDir }), options, {
@@ -1174,7 +1141,6 @@ describe('Workspaces — workspace options', () => {
       scope: { info },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
     } as never);
 
     const app = testAppScope({ rootPath: tmpDir });
@@ -1239,7 +1205,6 @@ describe('Workspaces — changes', () => {
       scope: { info },
       close: vi.fn(async () => log.push(`close ${info.id}`)),
       sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
     }));
     const app = testAppScope({ rootPath: tmpDir, logger });
     const changes: WorkspaceChange[] = [];
@@ -1488,7 +1453,6 @@ describe('Workspaces — overlapping transitions', () => {
       scope: { info },
       close: vi.fn(async () => {}),
       sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
     }));
     return { app: testAppScope({ rootPath: tmpDir }), infos, workspaces };
   }
@@ -1573,7 +1537,6 @@ describe('Workspaces — openIfNoneOpen', () => {
     scope: { info },
     close: vi.fn(),
     sync: { start: vi.fn() },
-    reminders: { start: vi.fn() },
   });
 
   it('opens the workspace it is given while none is open', async () => {
@@ -1642,7 +1605,6 @@ describe('Workspaces — one at a time', () => {
       scope: { info },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      reminders: { start: vi.fn() },
     } as never);
     const app = testAppScope({ rootPath: tmpDir });
     const read = vi.spyOn(fsSync, 'readFileSync');

@@ -121,11 +121,10 @@ export interface WorkspaceScope {
   };
 }
 
-// an open workspace: its scope, and the two objects with state of their own
+// an open workspace: its scope, and the one object with state of its own
 export interface OpenWorkspace {
   scope: WorkspaceScope;
   sync: SyncScheduler;
-  reminders: ReminderService;
   // stops its sync, waits for its jobs and closes SQLite, whose connection nothing else here holds
   close: () => Promise<void>;
 }
@@ -360,10 +359,8 @@ Keys take the place of state that areas hold for themselves today:
 
 `SyncScheduler` stays a class. It holds what no key can: the interval timers, a run's one follow-up,
 when each source's last run ended in this session, and where a manual sync restarted its backoff.
-It takes the scope and starts its runs through `ws.jobs`. `ReminderService` (`core/reminders`) stays
-a class for the same reason: its minute timer and the reminders it has sent, which no key holds. Its
-checks are synchronous reads, so it runs no jobs, and it sends what is due on `ws.changes`
-(`area: 'reminder'`). The two are what is beside the scope in an `OpenWorkspace`.
+It takes the scope, starts its runs through `ws.jobs`, and is the one thing beside the scope in an
+`OpenWorkspace`.
 
 ## The items and links spine
 

@@ -4,7 +4,7 @@ import { EventKind, TaskStatus } from '@common/types';
 import { archiveTask } from '../../archive';
 import { setCalendarVisible } from '../../calendars';
 import { createEvent } from '../../events';
-import { meetingReminderSource, scheduledTimeReminderSource } from '../../reminders/sources';
+import { listStartingBetween } from '../../reminders';
 import { createTask, updateTaskStatus } from '../../tasks';
 import { createTimeBlock } from '../../time-blocks';
 import { createDb, testScope } from '../utils';
@@ -20,18 +20,16 @@ beforeEach(() => {
   scope = testScope(db);
 });
 
-describe('meetingReminderSource', () => {
+describe('listStartingBetween: meetings', () => {
   const titlesBetween = (from: Date, to: Date) =>
-    meetingReminderSource(db)
-      .startingBetween(from, to)
-      .map((item) => item.title);
+    listStartingBetween(db, from, to).map((item) => item.title);
 
   it('gives each meeting starting in the range, as an item of its event', () => {
     const standup = createEvent(scope, { title: 'Standup', startAt: at(2, 9), endAt: at(2, 10) });
     createEvent(scope, { title: 'Earlier', startAt: at(2, 8), endAt: at(2, 9, 30) });
     createEvent(scope, { title: 'Later', startAt: at(2, 11), endAt: at(2, 12) });
 
-    const items = meetingReminderSource(db).startingBetween(at(2, 9), at(2, 11));
+    const items = listStartingBetween(db, at(2, 9), at(2, 11));
 
     expect(items).toEqual([
       {
@@ -55,7 +53,7 @@ describe('meetingReminderSource', () => {
       recurrenceRule: 'RRULE:FREQ=DAILY',
     });
 
-    const items = meetingReminderSource(db).startingBetween(at(3, 0), at(4, 12));
+    const items = listStartingBetween(db, at(3, 0), at(4, 12));
 
     expect(items.map((item) => [item.id, item.startAt, item.endAt, item.originalStart])).toEqual([
       [series.id, at(3, 9), at(3, 9, 15), at(3, 9)],
@@ -90,14 +88,14 @@ describe('meetingReminderSource', () => {
   });
 });
 
-describe('scheduledTimeReminderSource', () => {
+describe('listStartingBetween: scheduled time', () => {
   it("gives each time starting in the range, titled by its task, opening the block's sheet", () => {
     const task = createTask(scope, { title: 'Write the migration' });
     const block = createTimeBlock(scope, { taskId: task.id, startAt: at(2, 10), endAt: at(2, 11) });
     // started before the range
     createTimeBlock(scope, { taskId: task.id, startAt: at(2, 8), endAt: at(2, 10, 30) });
 
-    const items = scheduledTimeReminderSource(db).startingBetween(at(2, 9), at(2, 12));
+    const items = listStartingBetween(db, at(2, 9), at(2, 12));
 
     expect(items).toEqual([
       {
@@ -124,7 +122,7 @@ describe('scheduledTimeReminderSource', () => {
     updateTaskStatus(scope, dropped.id, TaskStatus.CANCELLED);
     archiveTask(scope, trashed.id);
 
-    const items = scheduledTimeReminderSource(db).startingBetween(at(2, 0), at(3, 0));
+    const items = listStartingBetween(db, at(2, 0), at(3, 0));
 
     expect(items.map((item) => item.title)).toEqual(['Open']);
   });

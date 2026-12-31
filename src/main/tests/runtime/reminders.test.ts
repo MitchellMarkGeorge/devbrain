@@ -1,15 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { EventId, TimeBlockId, WorkspaceId } from '@common/ids';
-import type { AppChange, AppScope, Change, OpenWorkspace } from '@main/core';
-import type { Reminder, ReminderTiming } from '@main/core/reminders/types';
-import type { ReminderItem } from '@main/core/reminders/sources';
-import { ChangeListeners } from '@main/core/shared/changes';
+import type { OpenWorkspace } from '@main/core';
+import { createEvent } from '@main/core/events';
+import type { Reminder, ReminderItem, ReminderTiming } from '@main/core/reminders';
+import { createDb, testAppScope, testScope } from '@main/core/tests/utils';
 import {
-  checkRemindersOnResume,
   identifyAppForNotifications,
   notificationSettingsUrl,
   notificationsFor,
@@ -120,142 +119,231 @@ class FakeNotification extends EventEmitter implements NotificationHandle {
   }
 }
 
-// a workspace with its changes, which the test sends its reminders through
-function fakeWorkspace(id: string) {
-  const changes = new ChangeListeners<Change>('Test');
-  return {
-    scope: { info: { id: id as WorkspaceId }, changes },
-    send: (...reminders: Reminder[]) => changes.emit({ area: 'reminder', type: 'due', reminders }),
-  };
-}
+const MINUTE = 60 * 1000;
 
-function setUp() {
-  const changes = new ChangeListeners<AppChange>('App');
-  const appScope = {
-    changes,
-    open: new Map(),
-    settingsFile: { get: () => '12' },
-  } as unknown as Pick<AppScope, 'changes' | 'open' | 'settingsFile'>;
+// An app's scope at a time the test moves, and what the notifier needs, faked. `open` and `close`
+// do what core does around the `opened` and `closed` changes.
+function setUp(startAt = at(9)) {
+  vi.useFakeTimers();
+  vi.setSystemTime(startAt);
+  const now = () => new Date();
+  const app = testAppScope({ now });
+  const powerMonitor = new EventEmitter();
   const notifications: FakeNotification[] = [];
   const openInWindow = vi.fn();
   const logger = { info: vi.fn(), warn: vi.fn() };
   let supported = true;
-  const stop = showRemindersAsNotifications(appScope, {
-    isSupported: () => supported,
-    createNotification: (options) => {
-      const notification = new FakeNotification(options);
-      notifications.push(notification);
-      return notification;
-    },
-    openInWindow,
-    now: () => at(9, 15),
-    logger,
-  });
+
+  // a workspace over a database of its own, with the app's settings and clock
+  const workspace = (id: string) => {
+    const scope = { ...testScope(createDb(), { now }), app, info: { id: id as WorkspaceId } };
+    return { scope } as unknown as OpenWorkspace;
+  };
+  const start = () =>
+    showRemindersAsNotifications(app, {
+      isSupported: () => supported,
+      createNotification: (options) => {
+        const notification = new FakeNotification(options);
+        notifications.push(notification);
+        return notification;
+      },
+      openInWindow,
+      powerMonitor,
+      logger,
+    });
   return {
+    app,
     notifications,
+    titles: () => notifications.map((notification) => notification.options.title),
     openInWindow,
-    stop,
     logger,
+    powerMonitor,
+    workspace,
+    start,
     unsupported: () => (supported = false),
-    opened: (workspace: ReturnType<typeof fakeWorkspace>) =>
-      changes.emit({
-        area: 'workspace',
-        type: 'opened',
-        workspace: workspace as unknown as OpenWorkspace,
-      }),
-    closed: (workspace: ReturnType<typeof fakeWorkspace>) =>
-      changes.emit({ area: 'workspace', type: 'closed', workspaceId: workspace.scope.info.id }),
+    open: (opened: OpenWorkspace) => {
+      app.open.set(opened.scope.info.id, opened);
+      app.changes.emit({ area: 'workspace', type: 'opened', workspace: opened });
+    },
+    close: (closed: OpenWorkspace) => {
+      app.open.delete(closed.scope.info.id);
+      app.changes.emit({ area: 'workspace', type: 'closed', workspaceId: closed.scope.info.id });
+    },
   };
 }
 
+function event(workspace: OpenWorkspace, title: string, start: Date, minutes = 30) {
+  return createEvent(workspace.scope, {
+    title,
+    startAt: start,
+    endAt: new Date(start.getTime() + minutes * MINUTE),
+  });
+}
+
 describe('showRemindersAsNotifications', () => {
-  it("shows the open workspace's reminders, and a click opens the item in it", () => {
-    const app = setUp();
-    const work = fakeWorkspace('wsp_work');
-    app.opened(work);
+  afterEach(() => vi.useRealTimers());
 
-    work.send(reminder('Standup', 'upcoming', at(9, 30)));
+  it('checks a workspace as it opens and shows what is due; a click opens the item in it', () => {
+    const main = setUp();
+    main.start();
+    const work = main.workspace('wsp_work');
+    const standup = event(work, 'Standup', at(9, 15));
+    main.open(work);
 
-    expect(app.notifications).toHaveLength(1);
-    expect(app.notifications[0].options).toEqual({
+    expect(main.notifications).toHaveLength(1);
+    expect(main.notifications[0].options).toEqual({
       title: 'Standup',
-      body: 'In 15 minutes, at 9:30 AM',
+      body: 'In 15 minutes, at 9:15 AM',
     });
-    expect(app.notifications[0].shown).toBe(true);
-    app.notifications[0].emit('click');
-    expect(app.openInWindow).toHaveBeenCalledWith('wsp_work', {
-      id: 'evt_standup',
-      startAt: at(9, 30).toISOString(),
+    expect(main.notifications[0].shown).toBe(true);
+    main.notifications[0].emit('click');
+    expect(main.openInWindow).toHaveBeenCalledWith('wsp_work', {
+      id: standup.id,
+      startAt: at(9, 15).toISOString(),
       originalStart: null,
     });
   });
 
-  it('follows a switch, and stops with the workspace closed', () => {
-    const app = setUp();
-    const work = fakeWorkspace('wsp_work');
-    const home = fakeWorkspace('wsp_home');
-    app.opened(work);
-    app.closed(work);
-    app.opened(home);
+  it('checks the workspace already open when it starts', () => {
+    const main = setUp();
+    const work = main.workspace('wsp_work');
+    event(work, 'Standup', at(9, 10));
+    main.app.open.set(work.scope.info.id, work);
 
-    work.send(reminder('Standup', 'upcoming', at(9, 30)));
-    home.send(reminder('Dentist', 'upcoming', at(9, 30)));
-    expect(app.notifications.map((n) => n.options.title)).toEqual(['Dentist']);
+    main.start();
+    expect(main.titles()).toEqual(['Standup']);
+  });
 
-    app.closed(home);
-    home.send(reminder('Gym', 'upcoming', at(9, 30)));
-    app.stop();
-    expect(app.notifications).toHaveLength(1);
+  it('checks just after each minute starts, and shows each reminder once', () => {
+    const main = setUp(new Date(at(9).getTime() + 20_000));
+    main.start();
+    const work = main.workspace('wsp_work');
+    event(work, 'Review', at(9, 16));
+    main.open(work);
+    expect(main.titles()).toEqual([]);
+
+    // 9:00:59.9: not yet
+    vi.advanceTimersByTime(39_900);
+    expect(main.titles()).toEqual([]);
+    // 9:01:00.1, the first minute's check: 15 minutes before
+    vi.advanceTimersByTime(200);
+    expect(main.notifications.map((n) => n.options)).toEqual([
+      { title: 'Review', body: 'In 15 minutes, at 9:16 AM' },
+    ]);
+
+    // every minute to 9:16, when it starts
+    vi.advanceTimersByTime(15 * MINUTE);
+    expect(main.notifications.map((n) => n.options.body)).toEqual([
+      'In 15 minutes, at 9:16 AM',
+      'Now, until 9:46 AM',
+    ]);
+    vi.advanceTimersByTime(60 * MINUTE);
+    expect(main.notifications).toHaveLength(2);
+  });
+
+  it('checks as the system wakes, for what started while it slept', () => {
+    const main = setUp();
+    main.start();
+    const work = main.workspace('wsp_work');
+    main.open(work);
+    event(work, 'Planning', at(9, 40), 60);
+
+    // asleep from 9:00 to 10:00: no timer ran
+    vi.setSystemTime(at(10));
+    main.powerMonitor.emit('resume');
+    expect(main.notifications.map((n) => n.options)).toEqual([
+      { title: 'Planning', body: 'Started at 9:40 AM, until 10:40 AM' },
+    ]);
+  });
+
+  it('follows a switch, reads no closed workspace, and forgets what it sent once it closes', () => {
+    const main = setUp();
+    main.start();
+    const work = main.workspace('wsp_work');
+    const home = main.workspace('wsp_home');
+    event(work, 'Standup', at(9, 30));
+    event(home, 'Dentist', at(9, 30));
+    main.open(work);
+    main.close(work);
+    main.open(home);
+
+    vi.advanceTimersByTime(15 * MINUTE + 200);
+    expect(main.titles()).toEqual(['Dentist']);
+
+    // reopened: its checks start again, so what is about to start is shown again
+    main.close(home);
+    main.open(home);
+    expect(main.titles()).toEqual(['Dentist', 'Dentist']);
+  });
+
+  it('checks nothing once stopped', () => {
+    const main = setUp();
+    const stop = main.start();
+    const work = main.workspace('wsp_work');
+    event(work, 'Standup', at(9, 30));
+    stop();
+    main.open(work);
+    main.powerMonitor.emit('resume');
+    vi.advanceTimersByTime(60 * MINUTE);
+    expect(main.notifications).toEqual([]);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('logs each step by counts only: due, shown, failed', () => {
-    const app = setUp();
-    const work = fakeWorkspace('wsp_work');
-    app.opened(work);
+    const main = setUp();
+    main.start();
+    const work = main.workspace('wsp_work');
+    event(work, 'Standup', at(9, 10));
+    event(work, 'Review', at(9, 10));
+    main.open(work);
 
-    work.send(
-      reminder('Standup', 'upcoming', at(9, 30)),
-      reminder('Review', 'upcoming', at(9, 30)),
-    );
-    app.notifications[0].emit('show');
-    app.notifications[1].emit('failed', {}, 'Notifications are not allowed');
+    main.notifications[0].emit('show');
+    main.notifications[1].emit('failed', {}, 'Notifications are not allowed');
 
-    expect(app.logger.info.mock.calls).toEqual([
+    expect(main.logger.info.mock.calls).toEqual([
       ['Reminders due count=2'],
       ['Reminder notification shown'],
     ]);
-    expect(app.logger.warn.mock.calls).toEqual([
+    expect(main.logger.warn.mock.calls).toEqual([
       ['Reminder notification failed to show error="Notifications are not allowed"'],
     ]);
   });
 
+  it('logs nothing for a check that finds nothing', () => {
+    const main = setUp();
+    main.start();
+    main.open(main.workspace('wsp_work'));
+    vi.advanceTimersByTime(5 * MINUTE);
+    expect(main.logger.info).not.toHaveBeenCalled();
+  });
+
   it('shows nothing where the system has no notifications, and says so', () => {
-    const app = setUp();
-    const work = fakeWorkspace('wsp_work');
-    app.opened(work);
-    app.unsupported();
+    const main = setUp();
+    main.start();
+    main.unsupported();
+    const work = main.workspace('wsp_work');
+    event(work, 'Standup', at(9, 10));
+    main.open(work);
 
-    work.send(reminder('Standup', 'upcoming', at(9, 30)));
-
-    expect(app.notifications).toEqual([]);
-    expect(app.logger.warn).toHaveBeenCalledWith(
+    expect(main.notifications).toEqual([]);
+    expect(main.logger.warn).toHaveBeenCalledWith(
       'Notifications are not supported here; reminders not shown',
     );
   });
-});
 
-describe('checkRemindersOnResume', () => {
-  it('checks the reminders of the workspace open as the system wakes, if any', () => {
-    const powerMonitor = new EventEmitter();
-    const checkNow = vi.fn();
-    const open = new Map<WorkspaceId, OpenWorkspace>();
-    checkRemindersOnResume(powerMonitor, { open });
+  it("logs a check that fails by its error's class, and checks again the next minute", () => {
+    const main = setUp();
+    main.start();
+    const work = main.workspace('wsp_work');
+    event(work, 'Standup', at(9, 10));
+    const { db } = work.scope;
+    (work.scope as { db: unknown }).db = null;
+    main.open(work);
+    expect(main.logger.warn).toHaveBeenCalledWith('Checking reminders failed error=TypeError');
 
-    powerMonitor.emit('resume');
-    open.set('wsp_work' as WorkspaceId, { reminders: { checkNow } } as unknown as OpenWorkspace);
-    powerMonitor.emit('resume');
-
-    expect(checkNow).toHaveBeenCalledTimes(1);
+    (work.scope as { db: unknown }).db = db;
+    vi.advanceTimersByTime(MINUTE + 200);
+    expect(main.titles()).toEqual(['Standup']);
   });
 });
 
