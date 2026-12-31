@@ -1,6 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import type { WorkspaceId } from '@common/ids';
-import { createWorkspaceApi, type WorkspaceApi } from '@renderer/ipc';
+import type { WorkspaceApi } from '@renderer/ipc';
 
 // The workspace's client, for every component of its pages (docs/ipc/design.md, "The workspace a
 // call is for"). The workspace's route provides it around the layout, and `useModals` around each
@@ -9,18 +8,21 @@ import { createWorkspaceApi, type WorkspaceApi } from '@renderer/ipc';
 export const WorkspaceApiContext = createContext<WorkspaceApi | null>(null);
 
 /**
- * Gives what is under it the client of a workspace: the one it mounted with, as an old page stays
- * mounted, hidden, while a switch goes on. The route mounts it again for another workspace.
+ * Gives what is under it a workspace's client: the one it mounted with, whatever it is given
+ * later. The workspace's route passes its context's (`enterWorkspace` makes one on each
+ * navigation), so a page's hooks see one client for as long as it is mounted, and an old page
+ * keeps its own while it stays mounted, hidden, during a switch. The route mounts it again for
+ * another workspace.
  */
 export function WorkspaceApiProvider({
-  workspaceId,
+  api,
   children,
 }: {
-  workspaceId: WorkspaceId;
+  api: WorkspaceApi;
   children: ReactNode;
 }) {
-  const [api] = useState(() => createWorkspaceApi(workspaceId));
-  return <WorkspaceApiContext.Provider value={api}>{children}</WorkspaceApiContext.Provider>;
+  const [kept] = useState<WorkspaceApi>(() => ({ trpc: api.trpc, ipc: api.ipc }));
+  return <WorkspaceApiContext.Provider value={kept}>{children}</WorkspaceApiContext.Provider>;
 }
 
 /** This page's workspace's client: `const { trpc, ipc } = useWorkspaceApi()`. */

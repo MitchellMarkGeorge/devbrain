@@ -39,11 +39,12 @@ export const Route = createFileRoute('/app/$workspaceId')({
   notFoundComponent: NotFoundPage,
 });
 
-// the layout and its pages, with the workspace's client and what their editors do in it
+// the layout and its pages, with the workspace's client (the one `enterWorkspace` put in the
+// route's context, kept while they are mounted) and what their editors do in it
 function WorkspaceRoute() {
-  const { workspaceId } = Route.useParams();
+  const api = Route.useRouteContext();
   return (
-    <WorkspaceApiProvider workspaceId={workspaceId}>
+    <WorkspaceApiProvider api={api}>
       <WorkspaceEditorHostProvider>
         <AppLayout />
       </WorkspaceEditorHostProvider>

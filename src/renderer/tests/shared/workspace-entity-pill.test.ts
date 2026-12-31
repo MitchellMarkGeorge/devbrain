@@ -40,7 +40,7 @@ async function render(onOpenEntity = vi.fn(), value = 'See [Old title](devbrain:
         { client: queryClient },
         createElement(
           WorkspaceApiProvider,
-          { workspaceId: WORK } as never,
+          { api: createWorkspaceApi(WORK) } as never,
           createElement(
             EditorHostProvider,
             { host: { onOpenEntity } },

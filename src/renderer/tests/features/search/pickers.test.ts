@@ -14,7 +14,7 @@ import {
   type SearchResult,
 } from '@common/types';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@renderer/components';
-import { queryClient } from '@renderer/ipc';
+import { createWorkspaceApi, queryClient } from '@renderer/ipc';
 import {
   NoteLinkItems,
   TaskPickerItems,
@@ -65,7 +65,7 @@ const render = (element: ReactElement) =>
     createElement(
       QueryClientProvider,
       { client: queryClient },
-      createElement(WorkspaceApiProvider, { workspaceId: WORK } as never, element),
+      createElement(WorkspaceApiProvider, { api: createWorkspaceApi(WORK) } as never, element),
     ),
   );
 

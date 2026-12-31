@@ -89,8 +89,10 @@ as an input, and main runs a route on a workspace's data **against that workspac
 
 - **A workspace's client names it on every call**, whatever the URL says: `createWorkspaceApi(id)`
   (`src/renderer/ipc`), `trpc` and `ipc` bound to one workspace. A client holds nothing, so any two for a workspace are
-  interchangeable, and none is kept in a module. A component takes its page's with
-  `useWorkspaceApi()`, a loader has it in its route's context (`enterWorkspace`), a query helper takes
+  interchangeable, and none is kept in a module. Only the workspace's route makes one
+  (`enterWorkspace`, its `beforeLoad`), into its context: a loader has it there, a component takes
+  its page's with `useWorkspaceApi()` (the context's when the page mounted, kept by
+  `WorkspaceApiProvider` while it is), a query helper takes
   it as its first argument, and `useModals` gives a dialog the client of the page that opened it. So
   a page's last saves reach its own workspace, and nothing it sends once hidden or gone reaches another.
 - **The app's client names none** (`trpc` and `ipc` from `@renderer/ipc`). It is for what belongs to
