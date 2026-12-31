@@ -80,6 +80,12 @@ export function forwardSyncTriggers(
  * has shut down. Electron does not wait on a promise returned from a quit listener: the first
  * `before-quit` is prevented, and the `app.quit()` after closing goes through. Quitting again
  * while closing does nothing more. A failed close is logged and the app still quits.
+ *
+ * That second quit is made on a later turn of the event loop, never as the close settles. A close
+ * with nothing to wait for settles in microtasks, which Electron runs before the `before-quit` it
+ * is emitting returns: a quit made there starts closing the windows, and the first quit, which was
+ * prevented, then marks the app as not quitting. On macOS, where closing the last window quits
+ * nothing, the window would go and DevBrain stay running until it was quit again.
  */
 export function closeBeforeQuit(
   app: QuittingApp,
@@ -100,7 +106,7 @@ export function closeBeforeQuit(
       })
       .finally(() => {
         closed = true;
-        app.quit();
+        setImmediate(() => app.quit());
       });
   });
 }
