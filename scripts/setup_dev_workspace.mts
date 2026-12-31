@@ -1387,7 +1387,7 @@ async function seedLargeExtras(
       return false;
     }
   };
-  const liveTasks = tasks.filter((task) => isLive(() => getTask(workspace.scope.db, task.id)));
+  const liveTasks = tasks.filter((task) => isLive(() => getTask(workspace.scope, task.id)));
   const liveNotes = notes.filter((note) => isLive(() => getNote(workspace.scope.db, note.id)));
   const liveProjects = projects.filter((project) =>
     isLive(() => getProject(workspace.scope.db, project.id)),

@@ -773,14 +773,11 @@ describe('notes — updateNoteContent', () => {
 });
 
 describe('archiveNote', () => {
-  it('sets archivedAt to a recent timestamp', async () => {
+  it('sets archivedAt to the current time', async () => {
     const note = await createNote(scope, { title: 'To archive' });
-    const before = new Date();
-    const archived = archiveNote(scope, note.id);
-    const after = new Date();
-    expect(archived.archivedAt).not.toBeNull();
-    expect(archived.archivedAt!.getTime()).toBeGreaterThanOrEqual(before.getTime());
-    expect(archived.archivedAt!.getTime()).toBeLessThanOrEqual(after.getTime());
+    const at = new Date(2026, 5, 22, 12);
+    const archived = archiveNote({ ...scope, now: () => at }, note.id);
+    expect(archived.archivedAt).toEqual(at);
   });
 
   it('returns the updated note row', async () => {

@@ -41,7 +41,7 @@ export const searchRouter = t.router({
         withMeetings: z.boolean().optional(),
       }),
     )
-    .query(({ ctx, input }): SearchResult[] => search(ctx.ws.db, input)),
+    .query(({ ctx, input }): SearchResult[] => search(ctx.ws, input)),
   // How many entries match, of each type, with no limit: ⌘K's type filter counts.
   counts: wsProcedure
     .input(z.object({ query: z.string() }))

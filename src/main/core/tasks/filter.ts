@@ -19,9 +19,9 @@ export type TasksTable = typeof tasks;
 /**
  * The conditions a task must meet to be listed under `filter`, on `table`: the tasks table itself,
  * or an alias of it, so a query can test a row's parent against the same filter as the row. Always
- * leaves out archived tasks.
+ * leaves out archived tasks. `now` is what scheduled time has or has not ended by.
  */
-export function taskFilterClauses(table: TasksTable, filter: TaskFilterOptions): SQL[] {
+export function taskFilterClauses(table: TasksTable, filter: TaskFilterOptions, now: Date): SQL[] {
   const clauses = [isNull(table.archivedAt)];
   if (filter.excludeSubtasks) clauses.push(isNull(table.parentTaskId));
   if (filter.excludeClosed) {
@@ -70,7 +70,7 @@ export function taskFilterClauses(table: TasksTable, filter: TaskFilterOptions):
 
   if (filter.scheduled !== undefined) {
     // as the scheduled pill reads it (`scheduledSummaries`): time that has not ended yet
-    const upcoming = sql`exists (select 1 from ${timeBlocks} where ${timeBlocks.taskId} = ${table.id} and ${gt(timeBlocks.endAt, new Date())})`;
+    const upcoming = sql`exists (select 1 from ${timeBlocks} where ${timeBlocks.taskId} = ${table.id} and ${gt(timeBlocks.endAt, now)})`;
     clauses.push(filter.scheduled ? upcoming : not(upcoming));
   }
 
@@ -79,7 +79,7 @@ export function taskFilterClauses(table: TasksTable, filter: TaskFilterOptions):
     clauses.push(filter.hasTaskNote ? noted : not(noted));
   }
 
-  if (filter.focus) clauses.push(focusClause(table, filter.focus));
+  if (filter.focus) clauses.push(focusClause(table, filter.focus, now));
 
   if (filter.upcoming) {
     // undated tasks fail the comparison, as with dueAfter
@@ -105,10 +105,14 @@ const CLOSED = [TaskStatus.COMPLETED, TaskStatus.CANCELLED];
  * - Completed: `completed` when it is the period's: due from `from` (the period's first day) to
  *   `until` (its last), with time scheduled within those days, or completed on `from` or later.
  * - Open and due before `today`, no earlier than the first day of the period before: `overdue`.
- * - Open and due from `today` to `until`, or with time scheduled that has not ended and starts
- *   before the day after `until`: `inProgress` or `todo`, by its status.
+ * - Open and due from `today` to `until`, or with time scheduled that has not ended by `now` and
+ *   starts before the day after `until`: `inProgress` or `todo`, by its status.
  */
-function focusBucketOf(table: TasksTable, focus: NonNullable<TaskFilterOptions['focus']>): SQL {
+function focusBucketOf(
+  table: TasksTable,
+  focus: NonNullable<TaskFilterOptions['focus']>,
+  now: Date,
+): SQL {
   const periodStart = fromDateString(focus.from);
   const dayAfter = fromDateString(addDaysToDateString(focus.until, 1));
   const overdueFrom = periodBefore(focus.from, focus.until);
@@ -126,21 +130,25 @@ function focusBucketOf(table: TasksTable, focus: NonNullable<TaskFilterOptions['
     when ${table.dueDate} < ${focus.today} and ${table.dueDate} >= ${overdueFrom}
       then ${bucket('overdue')}
     when (${table.dueDate} >= ${focus.today} and ${table.dueDate} <= ${focus.until})
-      or ${scheduled(new Date())}
+      or ${scheduled(now)}
       then case when ${table.status} = ${TaskStatus.IN_PROGRESS}
         then ${bucket('inProgress')} else ${bucket('todo')} end
   end)`;
 }
 
 /** The `focus` filter: the tasks of one Focus group, or without `bucket`, of any of them. */
-function focusClause(table: TasksTable, focus: NonNullable<TaskFilterOptions['focus']>): SQL {
-  const bucket = focusBucketOf(table, focus);
+function focusClause(
+  table: TasksTable,
+  focus: NonNullable<TaskFilterOptions['focus']>,
+  now: Date,
+): SQL {
+  const bucket = focusBucketOf(table, focus, now);
   return focus.bucket ? sql`${bucket} = ${focus.bucket}` : sql`${bucket} is not null`;
 }
 
 /** `taskFilterClauses` as one condition */
-export function taskFilter(table: TasksTable, filter: TaskFilterOptions): SQL {
-  return and(...taskFilterClauses(table, filter)) as SQL;
+export function taskFilter(table: TasksTable, filter: TaskFilterOptions, now: Date): SQL {
+  return and(...taskFilterClauses(table, filter, now)) as SQL;
 }
 
 function sortColumnOf(sortBy: TaskSortOptions['sortBy']): SQLiteColumn {

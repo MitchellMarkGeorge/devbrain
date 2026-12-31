@@ -57,6 +57,7 @@ import {
 
 const START = new Date(2026, 10, 2);
 const START_DAY = toDateString(START);
+const NOW = new Date(2026, 9, 20, 12);
 const DUE = new Date(2026, 10, 9);
 const DUE_DAY = toDateString(DUE);
 
@@ -90,7 +91,7 @@ function row(id: TaskId) {
 beforeEach(async () => {
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-convert-'));
-  scope = testScope(db, { notesPath: path.join(workspacePath, 'notes') });
+  scope = testScope(db, { notesPath: path.join(workspacePath, 'notes'), now: () => NOW });
   const integrationId = db
     .insert(integrations)
     .values({
@@ -154,7 +155,7 @@ describe('convertTaskToProject', () => {
       external: null,
     });
     // the favorite moved to the project
-    expect(project.favoritedAt).not.toBeNull();
+    expect(project.favoritedAt).toEqual(NOW);
     expect(getProject(db, project.id).favoritedAt).toEqual(project.favoritedAt);
 
     // the subtasks are top-level tasks of the project, keeping the link they took from the task;
@@ -181,8 +182,8 @@ describe('convertTaskToProject', () => {
       projectId: home.id,
       favoritedAt: null,
     });
-    expect(row(task.id).archivedAt).not.toBeNull();
-    expect(() => getTask(db, task.id)).toThrow(NotFoundError);
+    expect(row(task.id).archivedAt).toEqual(NOW);
+    expect(() => getTask(scope, task.id)).toThrow(NotFoundError);
 
     expect(changes).toHaveLength(1);
     const [change] = changes;
@@ -190,7 +191,7 @@ describe('convertTaskToProject', () => {
     if (change.type !== 'converted') return;
     expect(change.project.id).toBe(project.id);
     expect(change.task.id).toBe(task.id);
-    expect(change.task.archivedAt).not.toBeNull();
+    expect(change.task.archivedAt).toEqual(NOW);
     expect(change.movedTasks.map((moved) => moved.id).sort()).toEqual([first.id, second.id].sort());
     expect(change.note?.id).toBe(note.id);
   });
@@ -202,7 +203,7 @@ describe('convertTaskToProject', () => {
     const project = convertTaskToProject(scope, task.id);
 
     restoreTask(scope, task.id);
-    expect(getTask(db, task.id).archivedAt).toBeNull();
+    expect(getTask(scope, task.id).archivedAt).toBeNull();
     expect(row(subtask.id)).toMatchObject({ parentTaskId: null, projectId: project.id });
     expect(getNote(scope.db, note.id)).toMatchObject({ linkedTaskId: null, projectId: project.id });
   });
@@ -214,10 +215,10 @@ describe('convertTaskToProject', () => {
     const project = convertTaskToProject(scope, task.id);
 
     const changed = archiveProject(scope, project.id);
-    expect(changed.archivedAt).not.toBeNull();
-    expect(row(subtask.id).archivedAt).not.toBeNull();
+    expect(changed.archivedAt).toEqual(NOW);
+    expect(row(subtask.id).archivedAt).toEqual(NOW);
     const noteRow = db.select().from(notesTable).where(eq(notesTable.id, note.id)).get()!;
-    expect(noteRow.archivedAt).not.toBeNull();
+    expect(noteRow.archivedAt).toEqual(NOW);
   });
 
   it('maps the status, and a task with no project or note makes a plain project', () => {
@@ -232,7 +233,7 @@ describe('convertTaskToProject', () => {
     const fresh = createTask(scope, { title: 'Fresh' });
     const project = convertTaskToProject(scope, fresh.id);
     expect(project).toMatchObject({ status: ProjectStatus.NOT_STARTED, completedAt: null });
-    expect(getProjectStats(db, project.id).totalTasks).toBe(0);
+    expect(getProjectStats(scope, project.id).totalTasks).toBe(0);
   });
 
   it('converts a subtask, which leaves its parent', () => {
@@ -240,7 +241,7 @@ describe('convertTaskToProject', () => {
     const subtask = createSubtask(scope, parent.id, { title: 'Sub' });
     const project = convertTaskToProject(scope, subtask.id);
     expect(project.title).toBe('Sub');
-    expect(listSubtasks(db, parent.id).items).toEqual([]);
+    expect(listSubtasks(scope, parent.id).items).toEqual([]);
   });
 
   it('refuses a synced task and changes nothing; a detached one converts', () => {
@@ -248,7 +249,7 @@ describe('convertTaskToProject', () => {
     linkTask(synced.id);
     expect(() => convertTaskToProject(scope, synced.id)).toThrow(ExternalReadOnlyError);
     expect(row(synced.id).archivedAt).toBeNull();
-    expect(listProjects(db).items).toEqual([]);
+    expect(listProjects(scope).items).toEqual([]);
 
     const detached = createTask(scope, { title: 'Detached' });
     linkTask(detached.id, LinkState.DETACHED);
@@ -301,12 +302,12 @@ describe('duplicateTask', () => {
       external: null,
     });
     expect(copy.id).not.toBe(task.id);
-    const [copiedSub] = listSubtasks(db, copy.id).items;
+    const [copiedSub] = listSubtasks(scope, copy.id).items;
     expect(copiedSub).toMatchObject({ title: 'Outline' });
     expect(copiedSub.id).not.toBe(sub.id);
-    expect(listSubtasks(db, copiedSub.id).items.map((t) => t.title)).toEqual(['Headings']);
+    expect(listSubtasks(scope, copiedSub.id).items.map((t) => t.title)).toEqual(['Headings']);
     // the original is untouched
-    expect(listSubtasks(db, task.id).items.map((t) => t.title)).toEqual(['Outline']);
+    expect(listSubtasks(scope, task.id).items.map((t) => t.title)).toEqual(['Outline']);
 
     expect(changes.map((change) => change.type)).toEqual(['created', 'created', 'created']);
     expect(changes[0]).toMatchObject({ task: { id: copy.id } });
@@ -326,7 +327,7 @@ describe('duplicateTask', () => {
     const sub = createSubtask(scope, parent.id, { title: 'Sub' });
     const copy = duplicateTask(scope, sub.id);
     expect(copy.parentTaskId).toBe(parent.id);
-    expect(listSubtasks(db, parent.id).items).toHaveLength(2);
+    expect(listSubtasks(scope, parent.id).items).toHaveLength(2);
   });
 
   it('copies a synced task and its subtree as local tasks, top-level under a synced parent', () => {
@@ -346,8 +347,8 @@ describe('duplicateTask', () => {
       parentTaskId: null,
       external: null,
     });
-    expect(getTask(db, copy.id).external).toBeNull();
-    const [grandchild] = listSubtasks(db, copy.id).items;
+    expect(getTask(scope, copy.id).external).toBeNull();
+    const [grandchild] = listSubtasks(scope, copy.id).items;
     expect(grandchild).toMatchObject({ title: 'Synced grandchild', external: null });
 
     const parentCopy = duplicateTask(scope, parent.id);
@@ -448,7 +449,7 @@ describe('toMarkdown', () => {
     const trashed = createSubtask(scope, task.id, { title: 'Trashed' });
     archiveTask(scope, trashed.id);
 
-    expect(taskToMarkdown(db, task.id)).toBe(
+    expect(taskToMarkdown(scope, task.id)).toBe(
       [
         '# Ship PKCE',
         '',
@@ -473,7 +474,7 @@ describe('toMarkdown', () => {
 
   it('writes a bare task as its title and properties', () => {
     const task = createTask(scope, { title: 'Quick' });
-    expect(taskToMarkdown(db, task.id)).toBe(
+    expect(taskToMarkdown(scope, task.id)).toBe(
       '# Quick\n\n- **Status:** Not started\n- **Priority:** Low\n',
     );
   });
@@ -498,7 +499,7 @@ describe('toMarkdown', () => {
     archiveTask(scope, trashed.id);
     createTask(scope, { title: 'Elsewhere' });
 
-    expect(projectToMarkdown(db, project.id)).toBe(
+    expect(projectToMarkdown(scope, project.id)).toBe(
       [
         '# Launch',
         '',
@@ -540,15 +541,15 @@ describe('toMarkdown', () => {
     const note = await createNote(scope, { title: 'Note' });
     const changes: Change[] = [];
     scope.changes.add((change) => changes.push(change));
-    taskToMarkdown(db, task.id);
-    projectToMarkdown(db, project.id);
+    taskToMarkdown(scope, task.id);
+    projectToMarkdown(scope, project.id);
     await noteToMarkdown(scope, note.id);
     expect(changes).toEqual([]);
 
     archiveTask(scope, task.id);
     archiveProject(scope, project.id);
-    expect(() => taskToMarkdown(db, task.id)).toThrow(NotFoundError);
-    expect(() => projectToMarkdown(db, project.id)).toThrow(NotFoundError);
+    expect(() => taskToMarkdown(scope, task.id)).toThrow(NotFoundError);
+    expect(() => projectToMarkdown(scope, project.id)).toThrow(NotFoundError);
     await expect(noteToMarkdown(scope, 'nte_missing' as never)).rejects.toThrow(NotFoundError);
   });
 });

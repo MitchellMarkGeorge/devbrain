@@ -8,7 +8,7 @@ import { ChangeTracker } from '@main/ipc/changes';
 import type { Desktop } from '@main/ipc/desktop';
 import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
-import { createTask, listTasks } from '@main/core/tasks';
+import { createTask, listTasks, type TaskRead } from '@main/core/tasks';
 import type { Db } from '@main/core/shared/db';
 import { collectPages } from '@main/core/shared/pagination';
 import { setSetting } from '@main/core/settings';
@@ -22,7 +22,7 @@ import { createNote, listNotes } from '@main/core/notes';
 // DevBrain folder, with a fake desktop standing in for Electron's shell and dialogs.
 
 const oldestFirst = { sortBy: 'createdAt', direction: 'asc' } as const;
-const allTasks = (db: Db) => collectPages((page) => listTasks(db, {}, oldestFirst, page));
+const allTasks = (ws: TaskRead) => collectPages((page) => listTasks(ws, {}, oldestFirst, page));
 const allNotes = (db: Db) => collectPages((page) => listNotes(db, {}, oldestFirst, page));
 
 let devBrain: DevBrain;
@@ -172,13 +172,11 @@ describe('importing tasks', () => {
       }),
     );
     // the default priority comes from the settings
-    expect(allTasks(workspace.scope.db)).toEqual([
+    expect(allTasks(workspace.scope)).toEqual([
       expect.objectContaining({ title: 'Write the launch post', priority: TaskPriority.HIGH }),
     ]);
     expect(
-      search(workspace.scope.db, { query: 'launch', entityType: ['task'] }).map(
-        ({ title }) => title,
-      ),
+      search(workspace.scope, { query: 'launch', entityType: ['task'] }).map(({ title }) => title),
     ).toEqual(['Write the <b>launch</b> post']);
   });
 
@@ -208,7 +206,7 @@ describe('importing tasks', () => {
       'workspace_closed',
     );
     await devBrain.workspaces.open(workspace.info.id);
-    expect(allTasks(devBrain.currentWorkspace!.scope.db)).toEqual([]);
+    expect(allTasks(devBrain.currentWorkspace!.scope)).toEqual([]);
   });
 });
 

@@ -165,7 +165,7 @@ openUrl: wsProcedure.input(urlInput).mutation(({ ctx, input }) => ctx.desktop.op
 
 `ws.now()` is one function at the top of the scope, for any function that takes it. A test fixes it once, where it passes `now` to eight constructors today.
 
-The areas converted before this get the time in their own ways: an option of the function in search and transfer, `new Date()` in tasks. One sweep after step 4 moves them onto `ws.now()`. A query takes a `Db`, not the scope, so one that needs the time takes it as an argument or takes a slice with `db` and `now`.
+The areas converted before this got the time in their own ways: an option of the function in search and transfer, `new Date()` in tasks. One sweep after step 4 moved them onto `ws.now()`; what stays outside it is in [redesign.md](redesign.md#the-clock).
 
 ## The job runner says what is running
 
@@ -581,7 +581,7 @@ const sourceId = connectFake(ws, provider);
 const result = await runSource(ws, sourceId);
 
 expect(result).toMatchObject({ outcome: SyncRunOutcome.COMPLETED, itemsApplied: 2 });
-expect(listTasks(db, { origin: 'external' }).items).toHaveLength(2);
+expect(listTasks(ws, { origin: 'external' }).items).toHaveLength(2);
 ```
 
 ## What each class becomes
@@ -624,5 +624,5 @@ Each needs the one before on `main`, so they cannot run in parallel.
 
 1. **`ws.integrations`** holds the provider registry, the OAuth client and the cipher. It is on the workspace's scope, not `AppScope`, and only the integrations area reads it. The link opener moves to the IPC layer's `Desktop`.
 2. **`Jobs.isRunning(key)`** is how a second sign-in, a switch during a reconnect and a second run of a source are refused.
-3. **`ws.now()`** is the clock, one function on the scope for every function that takes it. The areas already converted move onto it in a sweep of their own.
+3. **`ws.now()`** is the clock, one function on the scope for every function that takes it. The areas converted before it were moved onto it in a sweep of their own (done).
 4. **`readCalendarRange` lives in sync.** It fetches older history when the range needs it, then calls the events area's plain read, so events never imports sync.

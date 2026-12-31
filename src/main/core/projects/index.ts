@@ -4,6 +4,7 @@ export {
   getProjectsByIds,
   getProjectStats,
   listProjects,
+  type ProjectRead,
   projectToMarkdown,
 } from './queries';
 export {

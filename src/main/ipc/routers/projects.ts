@@ -62,7 +62,7 @@ export const projectsRouter = t.router({
     )
     .query(
       ({ ctx, input: { filter, sort, ...page } }): Page<ProjectListItem> =>
-        listProjects(ctx.ws.db, filter, sort, page),
+        listProjects(ctx.ws, filter, sort, page),
     ),
 
   // a project, in the trash too (its `archivedAt` set): Trash opens it, and its page shows it
@@ -126,12 +126,12 @@ export const projectsRouter = t.router({
   // counts of the project's active tasks by status
   stats: wsProcedure
     .input(byId)
-    .query(({ ctx, input }): ProjectStats => getProjectStats(ctx.ws.db, input.id)),
+    .query(({ ctx, input }): ProjectStats => getProjectStats(ctx.ws, input.id)),
 
   // the project with its tasks grouped by status as Markdown, for the clipboard
   toMarkdown: wsProcedure
     .input(byId)
-    .query(({ ctx, input }): string => projectToMarkdown(ctx.ws.db, input.id)),
+    .query(({ ctx, input }): string => projectToMarkdown(ctx.ws, input.id)),
 
   // the state wanted, not a toggle: a repeat changes nothing. A synced project can be favorited.
   setFavorite: wsProcedure

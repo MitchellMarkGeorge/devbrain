@@ -259,7 +259,7 @@ describe('Workspace.close', () => {
     try {
       expect(await readNoteContent(reopened.scope, note.id)).toBe('written in flight');
       expect(getNote(reopened.scope.db, note.id).preview).toBe('written in flight');
-      expect(search(reopened.scope.db, { query: 'flight', entityType: [] })).toHaveLength(1);
+      expect(search(reopened.scope, { query: 'flight', entityType: [] })).toHaveLength(1);
     } finally {
       await reopened.close();
     }
@@ -348,7 +348,7 @@ describe('Workspace.close — sync', () => {
 
     const reopened = await Workspace.open(info, options);
     try {
-      expect(listTasks(reopened.scope.db).items).toEqual([]);
+      expect(listTasks(reopened.scope).items).toEqual([]);
       const [integration] = listIntegrations(reopened.scope.db);
       expect(integration.sources[0]).toMatchObject({ lastSyncedAt: null, lastError: null });
     } finally {
@@ -462,7 +462,7 @@ describe('Workspace — disconnect', () => {
       workspace.sync.start();
       provider.tasks.script({ tasks: [issue()] });
       const integration = await connectWithApiKey(workspace.scope, Provider.LINEAR, FAKE_API_KEY);
-      const found = () => search(workspace.scope.db, { query: 'Issue', entityType: ['task'] });
+      const found = () => search(workspace.scope, { query: 'Issue', entityType: ['task'] });
       await vi.waitFor(() => expect(found()).toHaveLength(1));
 
       await disconnect(workspace.scope, integration.id, { keepLocalCopies: false });
@@ -488,9 +488,9 @@ describe('Workspace — detach', () => {
       provider.tasks.script({ tasks: [item] });
       await connectWithApiKey(workspace.scope, Provider.LINEAR, FAKE_API_KEY);
       const found = (query: string) =>
-        search(workspace.scope.db, { query, entityType: ['task'] }).map(({ entity }) => entity.id);
+        search(workspace.scope, { query, entityType: ['task'] }).map(({ entity }) => entity.id);
       await vi.waitFor(() => expect(found('Issue')).toHaveLength(1));
-      const [{ id }] = listTasks(workspace.scope.db).items;
+      const [{ id }] = listTasks(workspace.scope).items;
       const changes = recordTaskLinkChanges(workspace.scope);
 
       const detached = detachTask(workspace.scope, id);
@@ -525,9 +525,9 @@ describe('Workspace — detach', () => {
       provider.tasks.script({ tasks: [issue()] });
       const integration = await connectWithApiKey(workspace.scope, Provider.LINEAR, FAKE_API_KEY);
       const found = (query: string) =>
-        search(workspace.scope.db, { query, entityType: ['task'] }).map(({ entity }) => entity.id);
+        search(workspace.scope, { query, entityType: ['task'] }).map(({ entity }) => entity.id);
       await vi.waitFor(() => expect(found('Issue')).toHaveLength(1));
-      const [{ id }] = listTasks(workspace.scope.db).items;
+      const [{ id }] = listTasks(workspace.scope).items;
       detachTask(workspace.scope, id);
       provider.tasks.respondToLookup = () => {
         throw new IntegrationAuthError('Linear rejected the credentials');
@@ -547,7 +547,7 @@ describe('Workspace — detach', () => {
 
       const [stored] = listIntegrations(workspace.scope.db);
       expect(stored.status).toBe(IntegrationStatus.NEEDS_REAUTH);
-      expect(getTask(workspace.scope.db, id).external?.state).toBe(LinkState.DETACHED);
+      expect(getTask(workspace.scope, id).external?.state).toBe(LinkState.DETACHED);
       // the run was aborted, so the page it was waiting on is never written
       await run;
       await new Promise((resolve) => setTimeout(resolve, 100));
@@ -578,7 +578,7 @@ describe('Workspace — search', () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
       const found = (query: string) =>
-        search(workspace.scope.db, { query, entityType: ['task', 'project', 'note'] }).map(
+        search(workspace.scope, { query, entityType: ['task', 'project', 'note'] }).map(
           ({ entity }) => entity.id,
         );
 
@@ -609,7 +609,7 @@ describe('Workspace — search', () => {
       expect(found('first')).toEqual([]);
       expect(found('Agenda')).toEqual([note.id]);
       expect(found('Minutes')).toEqual([]);
-      expect(search(workspace.scope.db, { query: 'bold', entityType: ['note'] })).toMatchObject([
+      expect(search(workspace.scope, { query: 'bold', entityType: ['note'] })).toMatchObject([
         { body: 'second <b>bold</b>' },
       ]);
     } finally {
@@ -627,7 +627,7 @@ describe('Workspace — search of a repeating event', () => {
     const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
     try {
       const found = (query: string) =>
-        search(workspace.scope.db, { query, entityType: ['event'] })
+        search(workspace.scope, { query, entityType: ['event'] })
           .map(({ entity }) => entity.id)
           .sort();
       const series = createEvent(workspace.scope, {
@@ -698,7 +698,7 @@ describe('Workspace — concurrent note saves', () => {
       await Promise.all(words.map((w) => updateNoteContent(workspace.scope, note.id, w)));
 
       const found = (query: string) =>
-        search(workspace.scope.db, { query, entityType: ['note'] }).map(({ entity }) => entity.id);
+        search(workspace.scope, { query, entityType: ['note'] }).map(({ entity }) => entity.id);
       const last = words[words.length - 1];
       expect(found(last)).toEqual([note.id]);
       for (const w of words.slice(0, -1)) expect(found(w)).toEqual([]);
@@ -711,7 +711,7 @@ describe('Workspace — concurrent note saves', () => {
 
 // the ids the search finds for `query`, across every entity type, sorted
 function searchIds(workspace: Workspace, query: string) {
-  return search(workspace.scope.db, { query, entityType: ['task', 'project', 'note', 'event'] })
+  return search(workspace.scope, { query, entityType: ['task', 'project', 'note', 'event'] })
     .map(({ entity }) => entity.id)
     .sort();
 }
@@ -791,7 +791,7 @@ describe('Workspace — permanent delete', () => {
       restoreTask(workspace.scope, task.id);
 
       expect(searchIds(workspace, 'Doomed')).toEqual([task.id]);
-      expect(getTask(workspace.scope.db, task.id).projectId).toBeNull();
+      expect(getTask(workspace.scope, task.id).projectId).toBeNull();
     } finally {
       await workspace.close();
     }
@@ -854,7 +854,7 @@ describe('Workspace — permanent delete', () => {
       expect(changes).toEqual(['archive emptied']);
       expect(listArchived(workspace.scope.db).items).toEqual([]);
       expect(searchIds(workspace, 'Doomed')).toEqual([kept.id]);
-      expect(getTask(workspace.scope.db, kept.id).projectId).toBeNull();
+      expect(getTask(workspace.scope, kept.id).projectId).toBeNull();
       expect(getNote(workspace.scope.db, keptNote.id).linkedTaskId).toBeNull();
       expect(await fs.readdir(path.join(tmpDir, 'notes'))).toEqual([`${keptNote.id}.md`]);
 
@@ -913,8 +913,8 @@ describe('Workspace — permanent delete', () => {
       provider.tasks.script({ tasks: [item] });
       const integration = await connectWithApiKey(workspace.scope, Provider.LINEAR, FAKE_API_KEY);
       const sourceId = integration.sources[0].id;
-      await vi.waitFor(() => expect(listTasks(workspace.scope.db).items).toHaveLength(1));
-      const [{ id }] = listTasks(workspace.scope.db).items;
+      await vi.waitFor(() => expect(listTasks(workspace.scope).items).toHaveLength(1));
+      const [{ id }] = listTasks(workspace.scope).items;
 
       // a synced task can't be put in the trash; detached, it can
       expect(() => archiveTask(workspace.scope, id)).toThrow(/read-only/);
@@ -928,11 +928,9 @@ describe('Workspace — permanent delete', () => {
       provider.tasks.script({ tasks: [{ ...item, title: 'Edited', updatedAt }, fresh] });
       await workspace.sync.syncNow(sourceId);
 
-      const titles = listTasks(workspace.scope.db).items.map((task) => task.title);
+      const titles = listTasks(workspace.scope).items.map((task) => task.title);
       expect(titles.sort()).toEqual(['Edited', 'Fresh']);
-      const [edited] = listTasks(workspace.scope.db).items.filter(
-        (task) => task.title === 'Edited',
-      );
+      const [edited] = listTasks(workspace.scope).items.filter((task) => task.title === 'Edited');
       expect(edited.id).not.toBe(id);
       expect(edited.external?.state).toBe(LinkState.SYNCED);
       expect(searchIds(workspace, 'Edited')).toEqual([edited.id]);
@@ -1783,7 +1781,7 @@ describe('Workspace — jobs', () => {
       expect(isSearchBuilt(reopened.scope.db)).toBe(true);
       expect(isMentionsBuilt(reopened.scope.db)).toBe(true);
       expect(searchIds(reopened, 'Apollo')).toEqual([task.id, note.id].sort());
-      expect(countMentions(reopened.scope.db, task.id)).toBe(1);
+      expect(countMentions(reopened.scope, task.id)).toBe(1);
     } finally {
       await reopened.close();
     }
@@ -1847,7 +1845,7 @@ describe('Workspace — jobs', () => {
       expect(getNote(reopened.scope.db, note.id).preview).toBe('yearly launch');
       expect(searchIds(reopened, 'yearly')).toEqual([note.id]);
       expect(searchIds(reopened, 'quarterly')).toEqual([]);
-      expect(countMentions(reopened.scope.db, task.id)).toBe(1);
+      expect(countMentions(reopened.scope, task.id)).toBe(1);
     } finally {
       await reopened.close();
     }
@@ -1914,7 +1912,7 @@ describe('Workspace — building indexes', () => {
         expect(isMentionsBuilt(workspace.scope.db)).toBe(true);
       });
       expect(searchIds(workspace, 'Apollo')).toEqual([task.id, note.id].sort());
-      expect(countMentions(workspace.scope.db, task.id)).toBe(1);
+      expect(countMentions(workspace.scope, task.id)).toBe(1);
 
       // built: a later start rebuilds nothing, so entries dropped meanwhile stay dropped
       sqlite.prepare('DELETE FROM search_index').run();

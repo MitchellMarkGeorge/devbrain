@@ -65,7 +65,7 @@ function trashedTask() {
   const task = createTask(scope, { title: 'Ship', dueDate: DUE });
   archiveTask(scope, task.id);
   sent.mockClear();
-  return getTask(db, task.id, { includeArchived: true });
+  return getTask(scope, task.id, { includeArchived: true });
 }
 
 describe('assertNotTrashed', () => {
@@ -104,8 +104,8 @@ describe('tasks in the trash', () => {
       expect(write, name).toThrow(AlreadyArchivedError);
     }
 
-    expect(getTask(db, task.id, { includeArchived: true })).toEqual(task);
-    expect(getTask(db, active.id).parentTaskId).toBeNull();
+    expect(getTask(scope, task.id, { includeArchived: true })).toEqual(task);
+    expect(getTask(scope, active.id).parentTaskId).toBeNull();
     expect(sent).not.toHaveBeenCalled();
   });
 
@@ -118,7 +118,7 @@ describe('tasks in the trash', () => {
       AlreadyArchivedError,
     );
 
-    expect(getTask(db, active.id).priority).toBe(TaskPriority.LOW);
+    expect(getTask(scope, active.id).priority).toBe(TaskPriority.LOW);
     expect(sent).not.toHaveBeenCalled();
   });
 
@@ -139,7 +139,7 @@ describe('tasks in the trash', () => {
     archiveTask(scope, task.id);
 
     expect(() => setTaskFavorite(scope, task.id, false)).toThrow(AlreadyArchivedError);
-    expect(getTask(db, task.id, { includeArchived: true }).favoritedAt).not.toBeNull();
+    expect(getTask(scope, task.id, { includeArchived: true }).favoritedAt).not.toBeNull();
 
     restoreTask(scope, task.id);
     expect(updateTask(scope, task.id, { title: 'Renamed' }).title).toBe('Renamed');
@@ -191,7 +191,7 @@ describe('projects in the trash', () => {
   it('refuses a write to a task archived with its project', () => {
     // a task archived with its project is in the trash too
     const project = createProject(scope, { title: 'Launch', tasks: [{ title: 'Ship' }] });
-    const [task] = listTasks(db, { projectId: project.id }).items;
+    const [task] = listTasks(scope, { projectId: project.id }).items;
     archiveProject(scope, project.id);
 
     expect(() => updateTaskProject(scope, task.id, null)).toThrow(AlreadyArchivedError);

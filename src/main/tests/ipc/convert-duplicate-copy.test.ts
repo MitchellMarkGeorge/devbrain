@@ -147,7 +147,7 @@ describe('tasks.duplicate', () => {
       changed: ['task'],
     });
     const copy = (result as { data: Task }).data;
-    expect(listSubtasks(workspace().scope.db, copy.id).items.map((t) => t.title)).toEqual(['Unit']);
+    expect(listSubtasks(workspace().scope, copy.id).items.map((t) => t.title)).toEqual(['Unit']);
   });
 
   it('copies a synced task as a local one', async () => {

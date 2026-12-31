@@ -28,7 +28,10 @@ import { NotFoundError } from '../../shared/errors';
 import { toDateString } from '@common/dates';
 import { createNote, getNote, getNotesByIds } from '../../notes';
 
-const TOMORROW = new Date(Date.now() + 24 * 60 * 60 * 1000);
+// the time it is, for the scope of each test; a test sets `now` to move it
+const NOW = new Date(2026, 5, 22, 12);
+let now: Date;
+const TOMORROW = new Date(NOW.getTime() + 24 * 60 * 60 * 1000);
 const TOMORROW_DAY = toDateString(TOMORROW);
 
 let db: BetterSQLite3Database;
@@ -36,19 +39,22 @@ let scope: ReturnType<typeof testScope>;
 let workspacePath: string;
 
 beforeEach(async () => {
+  now = NOW;
   db = createDb();
   workspacePath = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-recents-'));
   await fs.mkdir(path.join(workspacePath, 'notes'), { recursive: true });
 
-  scope = testScope(db, { notesPath: path.join(workspacePath, 'notes') });
+  scope = testScope(db, { notesPath: path.join(workspacePath, 'notes'), now: () => now });
 });
 
 afterEach(async () => {
   await fs.rm(workspacePath, { recursive: true, force: true });
 });
 
-// viewedAt is stamped with Date.now(), so views are spread out for a deterministic order
-const tick = () => new Promise((resolve) => setTimeout(resolve, 2));
+// moves the clock on, so the stamps have distinct times and a known order
+const tick = () => {
+  now = new Date(now.getTime() + 1);
+};
 
 function makeEvent(title: string) {
   const startAt = new Date(TOMORROW);
@@ -89,7 +95,7 @@ describe('recents — recordView', () => {
       expect(viewed).toEqual({
         entityType: created.entityType,
         entity: read(),
-        viewedAt: expect.any(Date),
+        viewedAt: NOW,
       });
       expect(viewed.entity.viewedAt).toEqual(viewed.viewedAt);
     }
@@ -99,13 +105,13 @@ describe('recents — recordView', () => {
     const task = createTask(scope, { title: 'T', dueDate: TOMORROW_DAY });
     const note = await createNote(scope, { title: 'N' });
     const event = makeEvent('E');
-    await tick();
+    tick();
 
     recordView(scope, task.id);
     recordView(scope, note.id);
     recordView(scope, event.id);
 
-    expect(getTask(db, task.id)).toMatchObject({ updatedAt: task.updatedAt, favoritedAt: null });
+    expect(getTask(scope, task.id)).toMatchObject({ updatedAt: task.updatedAt, favoritedAt: null });
     expect(getNote(scope.db, note.id).updatedAt).toEqual(note.updatedAt);
     expect(getEvent(db, event.id).updatedAt).toEqual(event.updatedAt);
     expect(listFavorites(db).items).toEqual([]);
@@ -114,12 +120,13 @@ describe('recents — recordView', () => {
   it('stamps again on every view, moving the entity back to the top', async () => {
     const [task, project] = await oneOfEach();
     const first = recordView(scope, task.id);
-    await tick();
+    tick();
     recordView(scope, project.id);
-    await tick();
+    tick();
 
     const again = recordView(scope, task.id);
-    expect(again.viewedAt.getTime()).toBeGreaterThan(first.viewedAt.getTime());
+    expect(first.viewedAt).toEqual(NOW);
+    expect(again.viewedAt).toEqual(new Date(NOW.getTime() + 2));
     expect(listRecents(db).items.map((e) => e.entity.id)).toEqual([task.id, project.id]);
   });
 
@@ -136,7 +143,7 @@ describe('recents — recordView', () => {
     const task = createTask(scope, { title: 'Synced', dueDate: TOMORROW_DAY });
     link({ taskId: task.id }, LinkState.SYNCED);
 
-    expect(recordView(scope, task.id).viewedAt).toBeInstanceOf(Date);
+    expect(recordView(scope, task.id).viewedAt).toEqual(NOW);
     expect(listRecents(db).items.map((e) => e.entity.id)).toEqual([task.id]);
   });
 });
@@ -147,7 +154,7 @@ describe('recents — changes', () => {
     const changes: Change[] = [];
     scope.changes.add((change) => changes.push(change));
 
-    const viewed = recordView(scope, task.id);
+    recordView(scope, task.id);
     recordView(scope, event.id);
 
     expect(changes).toEqual([
@@ -156,14 +163,14 @@ describe('recents — changes', () => {
         type: 'viewed',
         entityType: 'tasks',
         id: task.id,
-        viewedAt: viewed.viewedAt,
+        viewedAt: NOW,
       },
       {
         area: 'recent',
         type: 'viewed',
         entityType: 'events',
         id: event.id,
-        viewedAt: expect.any(Date),
+        viewedAt: NOW,
       },
     ]);
   });
@@ -176,7 +183,7 @@ describe('recents — changes', () => {
     });
 
     try {
-      expect(recordView(scope, task.id).viewedAt).toBeInstanceOf(Date);
+      expect(recordView(scope, task.id).viewedAt).toEqual(NOW);
     } finally {
       error.mockRestore();
     }
@@ -195,7 +202,7 @@ describe('recents — listRecents', () => {
     const viewed = [];
     for (const entity of created) {
       viewed.push(recordView(scope, entity.id));
-      await tick();
+      tick();
     }
 
     expect(listRecents(db).items).toEqual([...viewed].reverse());
@@ -253,7 +260,7 @@ describe('recents — listRecents', () => {
       const created = [...(await oneOfEach('0')), ...(await oneOfEach('1'))];
       for (const entity of created) {
         recordView(scope, entity.id);
-        await tick();
+        tick();
       }
 
       expect(listRecents(db, { entityType }).items.map((e) => e.entity.id)).toEqual(
@@ -288,7 +295,7 @@ describe('recents — what an entry carries', () => {
     });
     for (const id of [task.id, project.id, event.id]) {
       recordView(scope, id);
-      await tick();
+      tick();
     }
 
     const [eventEntry, projectEntry, taskEntry] = listRecents(db).items;
@@ -319,7 +326,10 @@ describe('recents — what an entry carries', () => {
       logger: { logQuery: () => (queries += 1) },
     });
     runMigrations(sqlite, counted, MIGRATIONS_PATH);
-    const countedScope = testScope(counted, { notesPath: path.join(workspacePath, 'notes') });
+    const countedScope = testScope(counted, {
+      notesPath: path.join(workspacePath, 'notes'),
+      now: () => now,
+    });
 
     // ten of each type, viewed in turn so every page holds all four; the events are series, so
     // their exdates are read too
@@ -335,7 +345,10 @@ describe('recents — what an entry carries', () => {
           recurrenceRule: 'RRULE:FREQ=WEEKLY',
         }).id,
       ];
-      for (const id of ids) recordView(countedScope, id);
+      for (const id of ids) {
+        recordView(countedScope, id);
+        tick();
+      }
     }
     const queriesFor = (limit: number) => {
       const before = queries;
@@ -355,16 +368,11 @@ describe('recents — listRecents cursor pagination', () => {
     for (const suffix of ['0', '1']) {
       for (const entity of await oneOfEach(suffix)) {
         recordView(scope, entity.id);
-        await tick();
+        tick();
       }
     }
     const tied = await oneOfEach('tied');
-    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 1000 });
-    try {
-      for (const entity of tied) recordView(scope, entity.id);
-    } finally {
-      vi.useRealTimers();
-    }
+    for (const entity of tied) recordView(scope, entity.id);
   }
 
   it.each(['all', 'tasks', 'projects', 'notes', 'events'] as const)(

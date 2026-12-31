@@ -131,8 +131,8 @@ Routes never use `t.procedure`. They start from one of three base procedures
 
 `ctx.ws` is the open workspace's scope (`Workspace.scope`, `src/main/core/scope.ts`): what an area
 written as functions takes. A route of such an area calls its function with it,
-`setCalendarVisible(ctx.ws, input.id, input.visible)`, or with `ctx.ws.db` for a read; the others
-still call a service on `ctx.workspace` ([the redesign](../core/redesign.md) moves them over an area at
+`setCalendarVisible(ctx.ws, input.id, input.visible)`, or with `ctx.ws.db` for a read that needs only
+the database; the others still call a service on `ctx.workspace` ([the redesign](../core/redesign.md) moves them over an area at
 a time).
 
 `ctx.app` is the app's scope (`DevBrain.app`), for what is outside any workspace: the settings routes

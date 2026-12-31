@@ -18,8 +18,9 @@ import type {
 import { copyTitle } from './utils';
 
 // The rows a task command inserts, from the options it was given. They write nothing and take no
-// scope: the settings come in as arguments, and `db` (which may be the caller's transaction) is
-// only read, to store an event link in normal form.
+// scope: the settings and the time (`now`, the completedAt of one made Completed) come in as
+// arguments, and `db` (which may be the caller's transaction) is only read, to store an event link in
+// normal form.
 
 // the columns a new task is inserted with; the database fills in its id (unless given) and stamps
 export type NewTaskValues = Pick<
@@ -64,7 +65,7 @@ export const PROJECT_STATUS_OF_TASK: Record<TaskStatus, ProjectStatus> = {
 
 // The row createTask inserts: a local top-level task, its event link normalized (linkColumns).
 // Throws InvalidInputError for both links, and what normalize refuses.
-export function newTaskValues(db: Db, options: CreateTaskOptions): NewTaskValues {
+export function newTaskValues(db: Db, options: CreateTaskOptions, now: Date): NewTaskValues {
   if (options.linkedEventId && options.linkedNoteId) {
     throw new InvalidInputError('Tasks cannot be linked to both an event and a note');
   }
@@ -82,7 +83,7 @@ export function newTaskValues(db: Db, options: CreateTaskOptions): NewTaskValues
     linkedNoteId: options.linkedNoteId ?? null,
     ...linkColumns(db, options.linkedEventId, options.linkedEventOriginalStart),
     pullRequestUrl: options.pullRequestUrl ?? null,
-    completedAt: options.status === TaskStatus.COMPLETED ? new Date() : null,
+    completedAt: options.status === TaskStatus.COMPLETED ? now : null,
   };
 }
 
@@ -104,6 +105,7 @@ export function newSubtaskValues(
   parent: SubtaskParent,
   options: CreateSubTaskOptions,
   inherits: SubtaskInheritanceRules,
+  now: Date,
 ): NewTaskValues {
   if (options.linkedEventId && options.linkedNoteId) {
     throw new InvalidInputError('Tasks cannot be linked to both an event and a note');
@@ -133,7 +135,7 @@ export function newSubtaskValues(
           : null,
     ...link,
     pullRequestUrl: options.pullRequestUrl ?? null,
-    completedAt: options.status === TaskStatus.COMPLETED ? new Date() : null,
+    completedAt: options.status === TaskStatus.COMPLETED ? now : null,
   };
 }
 
@@ -143,6 +145,7 @@ export function newTreeRows(
   db: Db,
   trees: CreateTaskTreeOptions[],
   inherits: SubtaskInheritanceRules,
+  now: Date,
 ): NewTaskRow[] {
   const rows: NewTaskRow[] = [];
   const add = (values: NewTaskValues): NewTaskRow => {
@@ -152,10 +155,10 @@ export function newTreeRows(
   };
   const addSubtasks = (parent: SubtaskParent, subtasks: CreateSubtaskTreeOptions[] = []) => {
     for (const subtask of subtasks) {
-      addSubtasks(add(newSubtaskValues(db, parent, subtask, inherits)), subtask.subtasks);
+      addSubtasks(add(newSubtaskValues(db, parent, subtask, inherits, now)), subtask.subtasks);
     }
   };
-  for (const tree of trees) addSubtasks(add(newTaskValues(db, tree)), tree.subtasks);
+  for (const tree of trees) addSubtasks(add(newTaskValues(db, tree, now)), tree.subtasks);
   return rows;
 }
 

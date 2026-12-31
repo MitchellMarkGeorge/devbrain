@@ -224,7 +224,7 @@ describe('startup shutdown', () => {
       await reopening;
       await vi.waitFor(() => expect(app.quit).toHaveBeenCalledOnce());
       expect(loaded!.currentWorkspace).toBeNull();
-      expect(() => listTasks(workspace.scope.db)).toThrow();
+      expect(() => listTasks(workspace.scope)).toThrow();
     } finally {
       release.resolve(undefined);
       spy.mockRestore();

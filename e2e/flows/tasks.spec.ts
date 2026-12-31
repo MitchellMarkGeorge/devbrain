@@ -14,10 +14,18 @@ test('tasks: create, change status, edit, add a subtask, trash, undo, restore', 
   const main = window.getByRole('main');
   const row = taskRow(main, 'Write release notes');
   await expect(row).toContainText('Launch');
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
+  // a list shows a date of another year as its month and year (formatListDate), as tomorrow is on
+  // December 31
+  const today = new Date();
+  const tomorrow = new Date(today);
+  tomorrow.setDate(today.getDate() + 1);
   await expect(row).toContainText(
-    tomorrow.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+    tomorrow.toLocaleDateString(
+      undefined,
+      tomorrow.getFullYear() === today.getFullYear()
+        ? { month: 'short', day: 'numeric' }
+        : { month: 'short', year: 'numeric' },
+    ),
   );
 
   // change its status from the list

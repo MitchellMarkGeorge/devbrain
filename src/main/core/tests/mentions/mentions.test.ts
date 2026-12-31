@@ -68,7 +68,7 @@ const link = (type: string, id: string, label = 'it') => `[${label}](devbrain://
 
 // the ids of what mentions `id`, as listed
 const mentionsOf = (id: MentionTargetId) =>
-  listMentions(workspace.scope.db, id).map((m) => m.source.id);
+  listMentions(workspace.scope, id).map((m) => m.source.id);
 
 describe('mentions', () => {
   it('indexes a note as it is created and saved', async () => {
@@ -110,7 +110,7 @@ describe('mentions', () => {
     stampUpdatedAt(projectsTable, project.id, 2_000);
     stampUpdatedAt(notesTable, eventNote.id, 3_000);
 
-    const list = listMentions(workspace.scope.db, target.id);
+    const list = listMentions(workspace.scope, target.id);
     expect(list.map((m) => m.source)).toEqual([
       {
         type: 'note',
@@ -122,7 +122,7 @@ describe('mentions', () => {
       { type: 'project', id: project.id, title: 'Auth', color: project.color },
       { type: 'task', id: task.id, title: 'PKCE', status: task.status },
     ]);
-    expect(countMentions(workspace.scope.db, target.id)).toBe(3);
+    expect(countMentions(workspace.scope, target.id)).toBe(3);
   });
 
   it('re-indexes a description on update, and announces only what changed', () => {
@@ -142,7 +142,7 @@ describe('mentions', () => {
   it("leaves out an item's links to itself", () => {
     const task = createTask(workspace.scope, { title: 'Self' });
     updateTask(workspace.scope, task.id, { description: link('task', task.id) });
-    expect(listMentions(workspace.scope.db, task.id)).toEqual([]);
+    expect(listMentions(workspace.scope, task.id)).toEqual([]);
   });
 
   it("indexes an event's description, and shows the event as its row does", () => {
@@ -153,7 +153,7 @@ describe('mentions', () => {
       endAt: new Date('2026-06-22T14:00:00Z'),
       description: `Walk through ${link('task', target.id)}`,
     });
-    expect(listMentions(workspace.scope.db, target.id)).toEqual([
+    expect(listMentions(workspace.scope, target.id)).toEqual([
       expect.objectContaining({
         source: {
           type: 'event',
@@ -168,7 +168,7 @@ describe('mentions', () => {
     ]);
 
     updateEvent(workspace.scope, event.id, { description: 'Nothing to see' });
-    expect(listMentions(workspace.scope.db, target.id)).toEqual([]);
+    expect(listMentions(workspace.scope, target.id)).toEqual([]);
   });
 
   it('ignores the text of a synced item, on save and on rebuild, but not a detached one', async () => {
@@ -259,7 +259,7 @@ describe('mentions', () => {
     expect(mentionsOf(other.id)).toEqual([note.id]);
     // the trashed note was indexed too, so restoring it shows it at once
     restoreNote(workspace.scope, trashed.id);
-    expect(countMentions(workspace.scope.db, target.id)).toBe(2);
+    expect(countMentions(workspace.scope, target.id)).toBe(2);
   });
 
   it('keeps the links of a note moved to a project while the first build reads its file', async () => {

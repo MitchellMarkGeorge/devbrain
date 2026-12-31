@@ -1,5 +1,5 @@
 // The search area: what other areas and the IPC layer import.
-export { isSearchBuilt, search, searchCounts } from './queries';
+export { isSearchBuilt, search, searchCounts, type SearchRead } from './queries';
 export {
   indexCreatedNote,
   indexCreatedTask,
