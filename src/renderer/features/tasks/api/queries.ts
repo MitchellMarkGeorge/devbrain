@@ -9,7 +9,9 @@ import type {
   TaskListItem,
   TaskTreeItem,
 } from '@common/types';
-import { ipc, trpc } from '@renderer/ipc';
+import { readSettings } from '@renderer/shared/api/app';
+import { type WorkspaceApi } from '@renderer/ipc';
+import { readRouteKey } from '@renderer/ipc/query-keys';
 import { taskListInput, type ResolvedTasksSearch, type TaskListInput } from './search';
 
 // The tasks page's reads, and the in-place patch its optimistic writes use
@@ -28,7 +30,11 @@ export const PROJECT_GROUPS_PAGE_SIZE = 20;
  * (`withTasks`, the page's own filter), so none of them is empty, in the projects list's order.
  * The view asks for the next page when the last group's heading comes into view.
  */
-export function projectGroupsQuery(resolved: ResolvedTasksSearch, today: Date) {
+export function projectGroupsQuery(
+  { trpc }: WorkspaceApi,
+  resolved: ResolvedTasksSearch,
+  today: Date,
+) {
   return trpc.projects.list.infiniteQueryOptions(
     {
       filter: { withTasks: taskListInput(resolved, today).filter },
@@ -38,7 +44,7 @@ export function projectGroupsQuery(resolved: ResolvedTasksSearch, today: Date) {
   );
 }
 
-export function taskListQuery(input: TaskListInput) {
+export function taskListQuery({ trpc }: WorkspaceApi, input: TaskListInput) {
   return trpc.tasks.list.infiniteQueryOptions(input, {
     getNextPageParam: (page) => page.nextCursor,
   });
@@ -48,7 +54,7 @@ export function taskListQuery(input: TaskListInput) {
  * The list view's rows: the task list as a tree (`tasks.tree`), one infinite list paged by root.
  * Each page is `limit` roots with their subtasks, so its rows vary in number.
  */
-export function taskTreeQuery(input: TaskListInput) {
+export function taskTreeQuery({ trpc }: WorkspaceApi, input: TaskListInput) {
   return trpc.tasks.tree.infiniteQueryOptions(input, {
     getNextPageParam: (page) => page.nextCursor,
   });
@@ -59,7 +65,7 @@ export function taskTreeQuery(input: TaskListInput) {
  * asks for a page more. A plain query, not an infinite one, so the view holds every group's in one
  * `useQueries`; its key starts with `tasks.tree`'s, so a change to tasks refetches it.
  */
-export function groupTasksQuery(input: TaskListInput, pages: number) {
+export function groupTasksQuery({ trpc, ipc }: WorkspaceApi, input: TaskListInput, pages: number) {
   return queryOptions({
     queryKey: [...trpc.tasks.tree.queryKey(input), { pages }],
     queryFn: async (): Promise<Page<TaskTreeItem>> => {
@@ -81,7 +87,11 @@ export function groupTasksQuery(input: TaskListInput, pages: number) {
  * is filtered (`resolved`: its period and its filters), its In progress, To do and Overdue groups
  * together, subtasks among them (`tasks.count`). The sidebar's figure at Focus's end.
  */
-export function focusCountQuery(resolved: ResolvedTasksSearch, today: Date) {
+export function focusCountQuery(
+  { trpc }: WorkspaceApi,
+  resolved: ResolvedTasksSearch,
+  today: Date,
+) {
   const { filter } = taskListInput(resolved, today, { excludeClosed: true });
   return trpc.tasks.count.queryOptions({ filter });
 }
@@ -90,7 +100,7 @@ export function focusCountQuery(resolved: ResolvedTasksSearch, today: Date) {
  * The subtasks of a root `tasks.tree` sent alone (its `subtreeSize`), under the list's filter and
  * sort, loaded once it is expanded.
  */
-export function subtreeQuery(id: TaskId, input: TaskListInput) {
+export function subtreeQuery({ trpc }: WorkspaceApi, id: TaskId, input: TaskListInput) {
   return trpc.tasks.subtree.queryOptions({ id, filter: input.filter, sort: input.sort });
 }
 
@@ -121,7 +131,7 @@ const SUBTASK_SORT_DIRECTION: Record<SubtaskSort, 'asc' | 'desc'> = {
  * tree order with siblings in `sort`'s order (`tasks.subtree`; depths count from its own
  * subtasks, 1). One read, not paged: the subtasks of one task.
  */
-export function subtaskTreeQuery(id: TaskId, sort: SubtaskSort) {
+export function subtaskTreeQuery({ trpc }: WorkspaceApi, id: TaskId, sort: SubtaskSort) {
   return trpc.tasks.subtree.queryOptions({
     id,
     sort: { sortBy: sort, direction: SUBTASK_SORT_DIRECTION[sort] },
@@ -133,16 +143,14 @@ export function subtaskTreeQuery(id: TaskId, sort: SubtaskSort) {
  * The settings are always in the cache (`useSettings`), so this reads them from there.
  */
 export async function primeSubtasks(
+  api: WorkspaceApi,
   queryClient: QueryClient,
   id: TaskId,
   staleTime: number | 'static',
 ) {
-  const settings = await queryClient.query({
-    ...trpc.settings.get.queryOptions(),
-    staleTime: Infinity,
-  });
+  const settings = await readSettings(queryClient);
   return queryClient.query({
-    ...subtaskTreeQuery(id, settings.tasks.subtaskSort),
+    ...subtaskTreeQuery(api, id, settings.tasks.subtaskSort),
     staleTime,
   });
 }
@@ -151,7 +159,11 @@ export async function primeSubtasks(
  * The task as a loaded list already holds it (a board column, the list, a group, an
  * expanded subtree or the calendar's range), for a sheet to draw at once while `tasks.get` loads the task itself.
  */
-export function listedTask(queryClient: QueryClient, id: TaskId): TaskListItem | undefined {
+export function listedTask(
+  { trpc }: WorkspaceApi,
+  queryClient: QueryClient,
+  id: TaskId,
+): TaskListItem | undefined {
   for (const pathKey of [
     trpc.tasks.list.pathKey(),
     trpc.tasks.listDueBetween.pathKey(),
@@ -182,7 +194,11 @@ export function listedTask(queryClient: QueryClient, id: TaskId): TaskListItem |
  * A note as a loaded `notes.list` holds it, to draw while `notes.get` loads it: a picker's (one
  * page) or the Notes page's (an infinite list's pages).
  */
-export function listedNote(queryClient: QueryClient, id: string): NoteListItem | undefined {
+export function listedNote(
+  { trpc }: WorkspaceApi,
+  queryClient: QueryClient,
+  id: string,
+): NoteListItem | undefined {
   for (const [, data] of queryClient.getQueriesData<
     Page<NoteListItem> | InfiniteData<Page<NoteListItem>>
   >({ queryKey: trpc.notes.list.pathKey() })) {
@@ -196,7 +212,11 @@ export function listedNote(queryClient: QueryClient, id: string): NoteListItem |
 }
 
 /** An event as a picker's or a calendar's loaded range holds it, to draw while `events.get` loads. */
-export function listedEvent(queryClient: QueryClient, id: string): Event | undefined {
+export function listedEvent(
+  { trpc }: WorkspaceApi,
+  queryClient: QueryClient,
+  id: string,
+): Event | undefined {
   for (const [, data] of queryClient.getQueriesData<EventMeetings[]>({
     queryKey: trpc.events.listMeetings.pathKey(),
   })) {
@@ -216,11 +236,11 @@ export function listedEvent(queryClient: QueryClient, id: string): Event | undef
  * Starts loading what the task sheet shows (the task and its subtasks) as a card is pointed at or
  * focused, so a click opens it drawn.
  */
-export function prefetchTaskSheet(queryClient: QueryClient, id: TaskId) {
+export function prefetchTaskSheet(api: WorkspaceApi, queryClient: QueryClient, id: TaskId) {
   // not again while what was loaded is a few seconds old: a change to it refetches it anyway
   const staleTime = 10_000;
-  queryClient.query({ ...trpc.tasks.get.queryOptions({ id }), staleTime }).catch(noop);
-  primeSubtasks(queryClient, id, staleTime).catch(noop);
+  queryClient.query({ ...api.trpc.tasks.get.queryOptions({ id }), staleTime }).catch(noop);
+  primeSubtasks(api, queryClient, id, staleTime).catch(noop);
 }
 
 export { isSynced } from '@renderer/components/types';
@@ -274,8 +294,7 @@ const PATCHED_ROUTERS = new Set(['tasks', 'favorites', 'recents']);
 
 /** The cached reads a task patch can reach: `tasks.*`, `favorites.*` and `recents.*`. */
 function patchedQueries(query: { queryKey: readonly unknown[] }): boolean {
-  const [path] = query.queryKey;
-  return Array.isArray(path) && PATCHED_ROUTERS.has(String(path[0]));
+  return PATCHED_ROUTERS.has(readRouteKey(query.queryKey).path[0]);
 }
 
 /**
@@ -301,14 +320,14 @@ export async function patchTaskInCaches(
 }
 
 /** The notes Link to › offers: the 50 edited last. */
-export const linkNotesQuery = () =>
+export const linkNotesQuery = ({ trpc }: WorkspaceApi) =>
   trpc.notes.list.queryOptions({ sort: { sortBy: 'updatedAt', direction: 'desc' }, limit: 50 });
 
 /**
  * The tasks Make subtask of › offers while nothing is typed: open local top-level tasks, the 100
  * changed last. A search's matches are narrowed the same way (`canBeParent`).
  */
-export const parentTasksQuery = () =>
+export const parentTasksQuery = ({ trpc }: WorkspaceApi) =>
   trpc.tasks.list.queryOptions({
     filter: { excludeSubtasks: true, excludeClosed: true, origin: 'local' },
     sort: { sortBy: 'updatedAt', direction: 'desc' },
@@ -316,6 +335,6 @@ export const parentTasksQuery = () =>
   });
 
 /** A task's note: the one whose `linkedTaskId` is the task. */
-export function taskNoteQuery(taskId: TaskId) {
+export function taskNoteQuery({ trpc }: WorkspaceApi, taskId: TaskId) {
   return trpc.notes.list.queryOptions({ filter: { linkedTaskId: taskId }, limit: 1 });
 }

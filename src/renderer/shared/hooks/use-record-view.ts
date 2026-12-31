@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import type { RecentId } from '@common/types';
-import { trpc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /**
  * Records a visit to an entity, on its page or in the sheet beside another, in Recents
@@ -10,6 +10,7 @@ import { trpc } from '@renderer/ipc';
  * names nothing is never recorded.
  */
 export function useRecordView(id: RecentId, loaded = true): void {
+  const { trpc } = useWorkspaceApi();
   const { mutate } = useMutation(trpc.recents.recordView.mutationOptions());
   useEffect(() => {
     if (!loaded) return;

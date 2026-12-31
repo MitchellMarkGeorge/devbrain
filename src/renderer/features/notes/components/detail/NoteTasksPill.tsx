@@ -12,6 +12,7 @@ import {
 } from '@renderer/components';
 import { TaskMenuItems } from '@renderer/features/tasks/components/menus/TaskMenus';
 import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { noteTasksQuery } from '../../api/queries';
 import styles from './NotePage.module.css';
 
@@ -31,7 +32,7 @@ export interface NoteTasksPillProps {
  * with no tasks there is no pill.
  */
 export function NoteTasksPill({ noteId, onNewTask, onOpenTask }: NoteTasksPillProps) {
-  const query = useInfiniteQuery(noteTasksQuery(noteId));
+  const query = useInfiniteQuery(noteTasksQuery(useWorkspaceApi(), noteId));
   const tasks = useMemo<TaskListItem[]>(
     () => query.data?.pages.flatMap((page) => page.items) ?? [],
     [query.data],

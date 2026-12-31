@@ -15,7 +15,7 @@ import {
   DraftTaskList,
   DraftTaskRow,
 } from '@renderer/components';
-import { ipc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { KeyScope } from '@renderer/keyboard';
 import type { ModalProps } from '@renderer/app/modals';
 import type { RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
@@ -45,6 +45,7 @@ export interface CreateProjectDialogProps extends ModalProps {
  * (C4). ⌘↵, or Enter in the name, creates it, then the project opens.
  */
 export function CreateProjectDialog({ onCreated, ...modal }: CreateProjectDialogProps) {
+  const { ipc } = useWorkspaceApi();
   const showError = useMutationErrorToast();
   const titleRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState('');

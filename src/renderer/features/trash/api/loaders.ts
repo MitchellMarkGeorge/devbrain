@@ -1,4 +1,4 @@
-import type { RouterContext } from '@renderer/app/router';
+import type { WorkspaceContext } from '@renderer/app/router';
 import { loadPage } from '@renderer/shared/api/loaders';
 import { trashListQuery } from './queries';
 import { trashEntityType, type TrashTab } from './search';
@@ -11,10 +11,11 @@ import { trashEntityType, type TrashTab } from './search';
  * know whether anything is in the trash before the page draws (`loadPage`). A slower read draws the
  * page's header at once and its rows' loading state.
  */
-export function loadTrash({ queryClient }: RouterContext, tab: TrashTab | undefined) {
+export function loadTrash(context: WorkspaceContext, tab: TrashTab | undefined) {
+  const { queryClient } = context;
   return loadPage(
     ...[...new Set([trashEntityType(tab), 'all' as const])].map((entityType) =>
-      queryClient.infiniteQuery({ ...trashListQuery(entityType), staleTime: 'static' }),
+      queryClient.infiniteQuery({ ...trashListQuery(context, entityType), staleTime: 'static' }),
     ),
   );
 }

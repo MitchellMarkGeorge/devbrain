@@ -1,11 +1,12 @@
 import { noop } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
-import type { RouterContext } from '@renderer/app/router';
+import type { WorkspaceContext } from '@renderer/app/router';
 import { loadPage } from '@renderer/shared/api/loaders';
 import { calendarEventsQuery, tasksDueBetweenQuery, timeBlocksBetweenQuery } from './queries';
 import { rangeOptionsOf, visibleRange } from '../lib/range';
 import { resolveCalendarSearch, tasksShown, type CalendarSearch } from './search';
 import { primeSheet } from '@renderer/sheets/load-sheet';
+import { readOpenWorkspace, readSettings } from '@renderer/shared/api/app';
 
 // What the calendar route loads before its first frame (routes/app/$workspaceId/calendar.tsx): it
 // only primes React Query's cache, which the page reads.
@@ -35,13 +36,13 @@ export function calendarLoaderDeps({ search }: { search: CalendarSearch }) {
  * draws from (`primeSheet`), so an event opened is drawn whole.
  */
 export async function loadCalendar(
-  context: RouterContext,
+  context: WorkspaceContext,
   search: Pick<CalendarSearch, 'view' | 'date' | 'sheet' | 'originalStart'>,
 ) {
-  const { queryClient, trpc } = context;
+  const { queryClient } = context;
   const [settings, workspace] = await Promise.all([
-    queryClient.query({ ...trpc.settings.get.queryOptions(), staleTime: 'static' }),
-    queryClient.query({ ...trpc.workspaces.current.queryOptions(), staleTime: 'static' }),
+    readSettings(queryClient),
+    readOpenWorkspace(queryClient),
   ]);
   const resolved = resolveCalendarSearch(search, settings, today());
   const range = visibleRange(resolved.view, resolved.date, rangeOptionsOf(settings, resolved.view));
@@ -58,17 +59,18 @@ export async function loadCalendar(
 
 /** The calendars, then the range's reads started (not awaited) once the visible ones are known. */
 async function primeRange(
-  { queryClient, trpc }: RouterContext,
+  context: WorkspaceContext,
   range: ReturnType<typeof visibleRange>,
   shown: ReturnType<typeof tasksShown>,
 ) {
-  if (shown.due) queryClient.query(tasksDueBetweenQuery(range)).catch(noop);
-  if (shown.scheduled) queryClient.query(timeBlocksBetweenQuery(range)).catch(noop);
+  const { queryClient, trpc } = context;
+  if (shown.due) queryClient.query(tasksDueBetweenQuery(context, range)).catch(noop);
+  if (shown.scheduled) queryClient.query(timeBlocksBetweenQuery(context, range)).catch(noop);
   const calendars = await queryClient.query({
     ...trpc.calendars.list.queryOptions(),
     staleTime: 'static',
   });
   for (const calendar of calendars.filter((c) => c.visible)) {
-    queryClient.query(calendarEventsQuery(calendar.id, range)).catch(noop);
+    queryClient.query(calendarEventsQuery(context, calendar.id, range)).catch(noop);
   }
 }

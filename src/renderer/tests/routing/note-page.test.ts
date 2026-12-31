@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Editor } from '@tiptap/core';
 import type { NoteId, WorkspaceId } from '@common/ids';
 import { TaskStatus, type NoteListItem, type SearchResult } from '@common/types';
-import { queryClient } from '@renderer/ipc';
+import { queryClient, createWorkspaceApi } from '@renderer/ipc';
 import { noteContentQuery } from '@renderer/features/notes/api/queries';
 import { FakeMain, workspace } from './fake-main';
 import { fakeCalendar, fakeEvent, FakeCalendar } from './fake-calendar';
@@ -198,7 +198,9 @@ describe('the note page', () => {
     expect(main.callsTo('notes.readContent')).toHaveLength(reads);
     expect(editor.getMarkdown()).toBe('Draft one two');
     expect(store.contents.get(NOTE)).toBe('Draft one two');
-    expect(queryClient.getQueryData(noteContentQuery(NOTE).queryKey)).toBe('Draft one two');
+    expect(
+      queryClient.getQueryData(noteContentQuery(createWorkspaceApi(WORK), NOTE).queryKey),
+    ).toBe('Draft one two');
   });
 
   it('keeps what was typed when a read of the file answers after a save', async () => {

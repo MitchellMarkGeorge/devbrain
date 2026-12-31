@@ -24,9 +24,10 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
 
 - **Its host.** What the editor can't do itself (`EditorHost` in `editor/types.ts`: "@" search and its Create note,
   opening a pill or a link, Turn into task, "/task") comes from the nearest `EditorHostProvider` (`editor/EditorHostProvider.tsx`), through React context,
-  as the date formats do. The root layout (`app/Root.tsx`) holds the workspace's,
-  `WorkspaceEditorHostProvider` (`shared/components`), around the dialogs as well as the pages: "@"
-  searches the open workspace and links open through
+  as the date formats do. The workspace's route (`routes/app/$workspaceId/route.tsx`) holds
+  the workspace's, `WorkspaceEditorHostProvider` (`shared/components`), around its pages, and
+  `useModals` passes it on to the dialogs they open, which are drawn outside them: "@" searches that
+  workspace and links open through
   `workspace.openUrl` (`useWorkspaceEditorHost`), and a pill opens its entity where it lives
   (`useOpenEntity`; an event on its day). So every editor acts the same, a page's or a
   design-system component's (`CreateDialogDescription`, `TaskComposer`'s description), and none
@@ -71,7 +72,8 @@ const { initialValue, editor, onChange } = useEditorAutosave(task.description ??
   changed: TipTap renders node views through portals inside the editor, so a pill is an ordinary
   component under the app's `QueryClientProvider`, re-rendered by its own query.
 - `useEditorAutosave` saves 500ms after typing stops, and at once on leaving the page, on the
-  window losing focus and when a workspace switch starts. It loads a change from outside the
+  window losing focus and when a workspace switch starts. Its save is made with the page's
+  client (`useWorkspaceApi`), which names its own workspace, as the URL has moved by then. It loads a change from outside the
   editor into it, and never its own saves coming back (below).
 - The editor is **uncontrolled**: `initialValue` is read once, when it is made, and the editor
   holds its text from then on; a later `initialValue` changes nothing. A text from outside (a sync,

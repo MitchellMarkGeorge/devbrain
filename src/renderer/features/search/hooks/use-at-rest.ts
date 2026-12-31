@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { Event, Note, Project, SearchEntityType, Task } from '@common/types';
-import { trpc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /** A task, note, project or event, tagged with its type as the recents list tags them. */
 export type EntityItem =
@@ -31,6 +31,7 @@ const LIMIT = 10;
  * same object until what it lists changes.
  */
 export function useAtRest(type: SearchEntityType | null): AtRest | undefined {
+  const { trpc } = useWorkspaceApi();
   const sort = { sortBy: 'updatedAt' as const, direction: 'desc' as const };
   const tasks = useQuery({
     ...trpc.tasks.list.queryOptions({ sort, limit: LIMIT }),

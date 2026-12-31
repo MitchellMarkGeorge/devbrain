@@ -39,7 +39,6 @@ import {
   useFormat,
 } from '@renderer/components';
 import { DateTime } from 'luxon';
-import { trpc } from '@renderer/ipc';
 import { useDebouncedValue } from '@renderer/shared/hooks/use-debounced-value';
 import { SEARCH_DEBOUNCE_MS } from '@renderer/features/search/components/SearchDialog';
 import { toScheduleGroups, type ToScheduleGrouping, type ToScheduleRow } from '../../lib/planning';
@@ -47,6 +46,7 @@ import type { DayRange } from '../../lib/range';
 import { useScheduleTime } from '@renderer/features/tasks/hooks/use-schedule-time';
 import { useToSchedule } from '../../hooks/use-to-schedule';
 import styles from './ToSchedule.module.css';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 export interface ToScheduleProps {
   /** the days the grid shows: what is due in them is listed too */
@@ -221,6 +221,7 @@ function ToScheduleList({
  * answer is on its way; a new search keeps the last answer drawn until its own arrives.
  */
 function useFoundTasks(query: string): TaskListItem[] | undefined {
+  const { trpc } = useWorkspaceApi();
   const results = useQuery({
     ...trpc.search.search.queryOptions({ query, entityType: ['task'], limit: 50 }),
     enabled: query !== '',

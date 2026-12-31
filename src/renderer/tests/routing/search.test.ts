@@ -7,7 +7,7 @@ import {
   type ExternalRef,
   type SearchResult,
 } from '@common/types';
-import { queryClient, trpc } from '@renderer/ipc';
+import { queryClient, createWorkspaceApi } from '@renderer/ipc';
 import { FakeMain, workspace } from './fake-main';
 import { fakeEvent } from './fake-calendar';
 import { eventually, startApp, stopApps } from './harness';
@@ -40,7 +40,7 @@ const filterButton = (label: string) =>
 
 // what search.counts answered for `query`, once it has
 const countsOf = (query: string) =>
-  queryClient.getQueryData(trpc.search.counts.queryKey({ query }));
+  queryClient.getQueryData(createWorkspaceApi(WORK).trpc.search.counts.queryKey({ query }));
 
 function type(text: string) {
   const field = input();
@@ -291,7 +291,7 @@ describe('⌘K search', () => {
     main.routes.set('tasks.list', () => {
       throw FakeMain.error('internal', 'The database is locked');
     });
-    queryClient.removeQueries({ queryKey: trpc.tasks.list.pathKey() });
+    queryClient.removeQueries({ queryKey: createWorkspaceApi(WORK).trpc.tasks.list.pathKey() });
     input()?.focus();
     key('Tab');
     await eventually(() => expect(optionTexts()).toEqual([]));

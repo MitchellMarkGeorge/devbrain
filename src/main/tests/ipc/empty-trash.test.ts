@@ -98,6 +98,6 @@ describe('archive.emptyTrash', () => {
   });
 
   it('needs an open workspace', async () => {
-    expect(code(await emptyTrash())).toBe('no_workspace_open');
+    expect(code(await emptyTrash())).toBe('workspace_not_open');
   });
 });

@@ -1,6 +1,6 @@
 import { LinkState, type Task } from '@common/types';
 import { ConfirmDialog, PROVIDER_LABELS, providerOf } from '@renderer/components';
-import { ipc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { KeyScope } from '@renderer/keyboard';
 import { useModals } from '@renderer/app/modals';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
@@ -11,6 +11,7 @@ import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
  * The page's "…" menu and its rail's source card both offer them.
  */
 export function useTaskSource(task: Task) {
+  const { ipc } = useWorkspaceApi();
   const modals = useModals();
   const showError = useMutationErrorToast();
   const external = task.external ?? null;

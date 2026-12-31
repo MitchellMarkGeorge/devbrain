@@ -4,20 +4,23 @@ import { taskListQuery, taskTreeQuery } from '@renderer/features/tasks/api/queri
 import { noteListQuery, noteTasksQuery } from '@renderer/features/notes/api/queries';
 import { projectListQuery, projectNotesQuery } from '@renderer/features/projects/api/queries';
 import { trashListQuery } from '@renderer/features/trash/api/queries';
-import type { NoteId, ProjectId } from '@common/ids';
+import { createWorkspaceApi } from '@renderer/ipc';
+import type { NoteId, ProjectId, WorkspaceId } from '@common/ids';
 
 // The paged lists keep every page they load. A list that dropped its first pages (React Query's
 // `maxPages`) stopped loading at that many pages, with no way to load the dropped ones again, so
 // the tasks list ended at 1,000 rows (docs/performance.md).
 
+const API = createWorkspaceApi('wsp_work' as WorkspaceId);
+
 const LISTS = {
-  'tasks.list': taskListQuery({ limit: 100 }),
-  'tasks.tree': taskTreeQuery({ limit: 100 }),
-  'notes.list': noteListQuery({ limit: 100 }),
-  "a note's tasks": noteTasksQuery('nte_note' as NoteId),
-  'projects.list': projectListQuery({ limit: 100 }),
-  "a project's notes": projectNotesQuery('prj_project' as ProjectId),
-  'archive.listArchived': trashListQuery('all'),
+  'tasks.list': taskListQuery(API, { limit: 100 }),
+  'tasks.tree': taskTreeQuery(API, { limit: 100 }),
+  'notes.list': noteListQuery(API, { limit: 100 }),
+  "a note's tasks": noteTasksQuery(API, 'nte_note' as NoteId),
+  'projects.list': projectListQuery(API, { limit: 100 }),
+  "a project's notes": projectNotesQuery(API, 'prj_project' as ProjectId),
+  'archive.listArchived': trashListQuery(API, 'all'),
 };
 
 describe.each(Object.entries(LISTS))('%s', (_, options) => {

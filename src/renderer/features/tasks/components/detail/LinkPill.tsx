@@ -11,7 +11,8 @@ import {
   DropdownMenuTrigger,
   EntityPill,
 } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
+import type { WorkspaceApi } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { eventInstanceQuery } from '@renderer/shared/api/events';
 import { instanceSummary } from '@renderer/shared/lib/entities';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
@@ -23,11 +24,12 @@ import { useSetTaskLink } from '../../hooks/use-task-link';
 // an event a picker listed, as the instance a link to it names, to draw while
 // `events.getInstance` loads: a series at the meeting picked
 function listedInstance(
+  api: WorkspaceApi,
   queryClient: QueryClient,
   id: EventId,
   originalStart: OriginalStart | null,
 ): EventInstance | undefined {
-  const event = listedEvent(queryClient, id);
+  const event = listedEvent(api, queryClient, id);
   if (!event) return undefined;
   // the time it is shown at: an all-day one from the start of its day here
   const start = originalStartToDate(
@@ -63,6 +65,8 @@ export function LinkPill({
   /** opens the linked item: in the app's place for it by default (`useOpenEntity`) */
   onOpen?: (entity: Parameters<ReturnType<typeof useOpenEntity>>[0]) => void;
 }) {
+  const api = useWorkspaceApi();
+  const { trpc } = api;
   const appOpen = useOpenEntity();
   const openEntity = onOpen ?? appOpen;
   const setLink = useSetTaskLink(task);
@@ -97,15 +101,19 @@ export function LinkPill({
         : null;
   // the instance the link names: one meeting of a series, or a one-off
   const event = useQuery({
-    ...eventInstanceQuery({ eventId: linkedEventId!, originalStart: linkedEventOriginalStart }),
+    ...eventInstanceQuery(api, {
+      eventId: linkedEventId!,
+      originalStart: linkedEventOriginalStart,
+    }),
     enabled: linkedEventId !== null,
-    placeholderData: () => listedInstance(queryClient, linkedEventId!, linkedEventOriginalStart),
+    placeholderData: () =>
+      listedInstance(api, queryClient, linkedEventId!, linkedEventOriginalStart),
   });
   const eventLink = event.data && instanceSummary(event.data, linkedEventOriginalStart);
   const note = useQuery({
     ...trpc.notes.get.queryOptions({ id: linkedNoteId! }),
     enabled: linkedNoteId !== null,
-    placeholderData: () => listedNote(queryClient, linkedNoteId!),
+    placeholderData: () => listedNote(api, queryClient, linkedNoteId!),
   });
   const open = () =>
     eventLink ? openEntity(eventLink) : note.data && openEntity({ id: note.data.id });

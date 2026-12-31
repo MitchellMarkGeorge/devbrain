@@ -3,7 +3,7 @@ import { notFound } from '@tanstack/react-router';
 import { DateTime } from 'luxon';
 import type { TaskId } from '@common/ids';
 import { isId } from '@common/ids';
-import type { RouterContext } from '@renderer/app/router';
+import type { WorkspaceContext } from '@renderer/app/router';
 import { loadPage, primeLinks, primeMentions } from '@renderer/shared/api/loaders';
 import { groupDefs, PRIMED_GROUPS } from '../lib/groups';
 import { groupTasksQuery, projectGroupsQuery, primeSubtasks, taskTreeQuery } from './queries';
@@ -17,6 +17,7 @@ import {
 import { primeSheet } from '@renderer/sheets/load-sheet';
 import { taskNoteQuery } from './queries';
 import type { SheetId } from '@renderer/shared/lib/sheet';
+import { readSettings } from '@renderer/shared/api/app';
 
 // What the tasks routes load before their first frame (routes/app/$workspaceId/tasks/): they only
 // prime React Query's cache, which the pages read.
@@ -42,7 +43,7 @@ export function sheetLoaderDeps({ search }: { search: { sheet?: SheetId } }) {
  * tab runs this again: a quick read draws the new view whole; a slow one draws the page's header at
  * once and the list's own loading state under it.
  */
-export function loadTasks(context: RouterContext, search: TasksSearch, scope?: TasksScope) {
+export function loadTasks(context: WorkspaceContext, search: TasksSearch, scope?: TasksScope) {
   return loadPage(primeTasks(context, search, scope));
 }
 
@@ -50,13 +51,14 @@ export function loadTasks(context: RouterContext, search: TasksSearch, scope?: T
  * The tasks views' reads, as `loadTasks` waits for them: the view's first data and its sheet's. A
  * project's Tasks tab primes the same, inside its own page's wait.
  */
-export async function primeTasks(context: RouterContext, search: TasksSearch, scope?: TasksScope) {
-  const { queryClient, trpc } = context;
+export async function primeTasks(
+  context: WorkspaceContext,
+  search: TasksSearch,
+  scope?: TasksScope,
+) {
+  const { queryClient } = context;
   // read by the workspace's route: already there
-  const settings = await queryClient.query({
-    ...trpc.settings.get.queryOptions(),
-    staleTime: 'static',
-  });
+  const settings = await readSettings(queryClient);
   const resolved = resolveTasksSearch(search, settings, scope);
   await Promise.allSettled([
     primeView(context, resolved),
@@ -65,10 +67,11 @@ export async function primeTasks(context: RouterContext, search: TasksSearch, sc
 }
 
 /** The view's first data: the list's first page, or the group view's projects and first groups. */
-async function primeView({ queryClient }: RouterContext, resolved: ResolvedTasksSearch) {
+async function primeView(context: WorkspaceContext, resolved: ResolvedTasksSearch) {
+  const { queryClient } = context;
   if (resolved.view === 'list') {
     await queryClient.infiniteQuery({
-      ...taskTreeQuery(taskListInput(resolved, today())),
+      ...taskTreeQuery(context, taskListInput(resolved, today())),
       staleTime: 'static',
     });
   }
@@ -78,7 +81,7 @@ async function primeView({ queryClient }: RouterContext, resolved: ResolvedTasks
       resolved.groupBy === 'project'
         ? (
             await queryClient.infiniteQuery({
-              ...projectGroupsQuery(resolved, today()),
+              ...projectGroupsQuery(context, resolved, today()),
               staleTime: 'static',
             })
           ).pages[0]
@@ -92,7 +95,7 @@ async function primeView({ queryClient }: RouterContext, resolved: ResolvedTasks
     await Promise.all(
       defs.map((def) =>
         queryClient.query({
-          ...groupTasksQuery(taskListInput(resolved, today(), def.filter), 1),
+          ...groupTasksQuery(context, taskListInput(resolved, today(), def.filter), 1),
           staleTime: 'static',
         }),
       ),
@@ -114,16 +117,16 @@ export const parseTaskParams = {
  * mentions it, for their pills; its subtasks after; and what the note in its sheet draws from. A
  * missing task is the page's to show (its not-found).
  */
-export function loadTask(context: RouterContext, id: TaskId, sheet?: SheetId) {
+export function loadTask(context: WorkspaceContext, id: TaskId, sheet?: SheetId) {
   const { queryClient, trpc } = context;
   return loadPage(
     primeMentions(context, id),
-    queryClient.query({ ...taskNoteQuery(id), staleTime: 'static' }),
+    queryClient.query({ ...taskNoteQuery(context, id), staleTime: 'static' }),
     primeSheet(context, { id: sheet }),
     queryClient
       .query({ ...trpc.tasks.get.queryOptions({ id }), staleTime: 'static' })
       .then((task) => {
-        primeSubtasks(queryClient, id, 'static').catch(noop);
+        primeSubtasks(context, queryClient, id, 'static').catch(noop);
         return primeLinks(context, task);
       }),
   );

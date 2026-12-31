@@ -14,7 +14,7 @@ type SettingUpdate = {
 
 const settingUpdateSchema = zPathUpdate<SettingUpdate>(workspaceSettingsSchema);
 
-// What the open workspace does that belongs to no feature router.
+// What the call's workspace does that belongs to no feature router.
 export const workspaceRouter = t.router({
   // Opens a link in the system browser: a synced item's provider page, a meeting link, a link in a
   // description. Only http and https URLs are opened: Desktop.openUrl goes through core's

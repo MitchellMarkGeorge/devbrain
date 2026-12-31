@@ -12,11 +12,11 @@ import {
   SyncStatus,
   useFormat,
 } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { entityLink, eventEntityRef } from '@renderer/shared/lib/entities';
 import { hasIntegration, summarizeSync } from '@renderer/shared/lib/sync-state';
 import { lowerFirst } from '@renderer/components/lib/text';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 // The sidebar's Recents, Favorites and sync line (docs/renderer/implementation-plan.md, "App
 // layout"), from core's lists; each item is a link to where its entity opens (entityLink).
@@ -75,6 +75,7 @@ function EventItem({ event }: { event: Event }) {
 
 /** The five entities viewed last; in a new workspace, what the group will hold. */
 export function SidebarRecents() {
+  const { trpc } = useWorkspaceApi();
   const recents = useQuery(trpc.recents.list.queryOptions({ limit: SHOWN }));
   const items = recents.data?.items ?? [];
   if (!recents.data) return null;
@@ -97,6 +98,7 @@ export function SidebarRecents() {
 
 /** The five favorited last, and "More" for the rest. */
 export function SidebarFavorites() {
+  const { trpc } = useWorkspaceApi();
   const [all, setAll] = useState(false);
   const favorites = useQuery(trpc.favorites.list.queryOptions({ limit: all ? MORE : SHOWN }));
   const items = favorites.data?.items ?? [];
@@ -141,6 +143,7 @@ function subscribeOnline(listener: () => void) {
  * `sync.now`. Signed out opens the provider's own page, where Reconnect is.
  */
 export function SidebarSync() {
+  const { trpc } = useWorkspaceApi();
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   const navigate = useNavigate();
   const format = useFormat('minute');

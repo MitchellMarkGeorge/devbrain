@@ -4,12 +4,15 @@ import type { AnyTRPCRouter } from '@trpc/server';
 import { observable } from '@trpc/server/observable';
 import type { ChangedEntity } from '@common/ipc/changes';
 import type { IpcBridge } from '@common/ipc/types';
+import type { WorkspaceId } from '@common/ids';
 import { defaultBridge } from './bridge';
 
 export interface IpcLinkOptions {
   // given each call's `changed`, success or failure; the call settles once it does, so what it
   // changed is refetched before the caller sees the result
   onChanged?: (changed: ChangedEntity[]) => void | Promise<void>;
+  // the workspace every call is for; none when not given
+  workspaceId?: WorkspaceId | null;
   // the preload's bridge, read at call time by default; tests pass their own
   bridge?: IpcBridge;
 }
@@ -27,7 +30,12 @@ export function ipcLink<TRouter extends AnyTRPCRouter>(
             throw new TRPCClientError("Subscriptions don't run over IPC");
           }
           const bridge = options.bridge ?? defaultBridge();
-          const result = await bridge.invoke({ path: op.path, type: op.type, input: op.input });
+          const result = await bridge.invoke({
+            path: op.path,
+            type: op.type,
+            input: op.input,
+            workspaceId: options.workspaceId ?? null,
+          });
           await options.onChanged?.(result.changed);
           if (!result.ok) throw TRPCClientError.from({ error: result.error });
           observer.next({ result: { type: 'data', data: result.data } });

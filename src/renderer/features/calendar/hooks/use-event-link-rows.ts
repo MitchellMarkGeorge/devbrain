@@ -15,6 +15,7 @@ import {
   type EventLink,
   type OccurrenceToPick,
 } from '@renderer/shared/lib/calendar/link-occurrences';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /** A link picker's event row: the event drawn, the day shown beside it, and what a pick links. */
 export interface EventLinkRow extends PickerRow<Event> {
@@ -44,8 +45,9 @@ export function useEventLinkRows({
   /** leave out the meetings that have a note, for a picker of what a note is for: each takes one */
   withoutNote?: boolean;
 } = {}): { rows: EventLinkRow[]; searching: boolean } {
+  const api = useWorkspaceApi();
   const { now } = useFormat();
-  const listed = useQuery({ ...linkMeetingsQuery({ withoutNote }), enabled: offered && load });
+  const listed = useQuery({ ...linkMeetingsQuery(api, { withoutNote }), enabled: offered && load });
   const search = usePickerSearch(EVENT_TYPES, {
     enabled: offered,
     exclude: withoutNote ? { linkedFrom: ['note'] } : undefined,

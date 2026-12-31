@@ -20,11 +20,12 @@ import {
   toast,
 } from '@renderer/components';
 import { usePlatformWords } from '@renderer/components/lib/platform';
-import { ipc, trpc } from '@renderer/ipc';
 import { KeyScope, useCommands, type Command } from '@renderer/keyboard';
 import { useModals, type ModalProps } from '@renderer/app/modals';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import styles from '../components/SettingsPage.module.css';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
+import { cachedOpenWorkspace, showFile } from '@renderer/shared/api/app';
 
 // Importing and exporting the open workspace's tasks and notes, as Settings › Import & export's
 // buttons and the app menu's File › Import and Export both run it (docs/import-export.md): the
@@ -168,6 +169,7 @@ export interface Transfers {
  * wrote (`app.showFile`, with the path its route returned).
  */
 export function useTransfers(): Transfers {
+  const { ipc } = useWorkspaceApi();
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -194,7 +196,7 @@ export function useTransfers(): Transfers {
   const showImport = (kind: 'tasks' | 'notes', summary: TaskImportSummary | NoteImportSummary) => {
     // read when shown, not watched: the open workspace's info is always in the cache (main
     // reports every change to it), and the layout needn't observe it
-    const workspace = queryClient.getQueryData(trpc.workspaces.current.queryKey());
+    const workspace = cachedOpenWorkspace(queryClient);
     modals.open((props) => (
       <ImportSummaryDialog
         {...props}
@@ -217,9 +219,7 @@ export function useTransfers(): Transfers {
       action: {
         label: `Show in ${fileManager}`,
         onClick: () =>
-          ipc.app.showFile
-            .mutate({ path })
-            .catch((error: unknown) => showError(error, "Couldn't show the export")),
+          showFile(path).catch((error: unknown) => showError(error, "Couldn't show the export")),
       },
     });
 

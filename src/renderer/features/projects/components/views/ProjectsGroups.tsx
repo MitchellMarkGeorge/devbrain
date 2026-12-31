@@ -19,6 +19,7 @@ import {
 import { ProjectListFrame } from './ProjectListFrame';
 import { ProjectsEmptyState, ProjectsErrorState, ProjectsLoading } from './ProjectsStates';
 import styles from './ProjectsView.module.css';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 export interface ProjectsGroupsProps {
   resolved: ResolvedProjectsSearch;
@@ -34,12 +35,14 @@ export interface ProjectsGroupsProps {
  * "Show more".
  */
 export function ProjectsGroups({ resolved, filtered, onClearFilters }: ProjectsGroupsProps) {
+  const api = useWorkspaceApi();
   const day = today();
   // every status's group at once: there are four
   const grouped = useGroupedPages(
     PROJECT_GROUPS.map((status) => ({
       id: String(status),
-      query: (pages: number) => projectGroupQuery(projectGroupInput(resolved, status, day), pages),
+      query: (pages: number) =>
+        projectGroupQuery(api, projectGroupInput(resolved, status, day), pages),
     })),
   );
 

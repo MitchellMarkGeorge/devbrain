@@ -27,7 +27,6 @@ import {
   Page,
   PageToolbar,
 } from '@renderer/components';
-import { ipc, trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useSheet } from '@renderer/sheets/use-sheet';
 import { KeyScope, useCalendarCommands } from '@renderer/keyboard';
@@ -67,6 +66,7 @@ import styles from './CalendarPage.module.css';
 import { useSettings } from '@renderer/shared/hooks/use-settings';
 import { useOpenWorkspace } from '@renderer/shared/hooks/use-open-workspace';
 import { LoadError } from '@renderer/shared/components/LoadError';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 // events in a month day, or in the all-day row's day, before "+N more"
 const CALENDAR_MAX_EVENTS = 3;
@@ -103,6 +103,7 @@ function daysOf(range: { start: Date; end: Date }): Date[] {
  * week has the whole page: nothing docks beside it but the sheet.
  */
 export function CalendarPage() {
+  const { trpc, ipc } = useWorkspaceApi();
   const { search, resolved, setSearch } = useCalendarSearch();
   const settings = useSettings();
   // the calendars, read by the loader for a moment at most: until they arrive the grid is drawn

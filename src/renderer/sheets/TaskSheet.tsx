@@ -14,7 +14,7 @@ import {
   Text,
 } from '@renderer/components';
 import { SheetBodySkeleton } from './SheetBodySkeleton';
-import { ipc, trpc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
@@ -54,13 +54,15 @@ export interface TaskSheetProps {
  * page and the calendar draw it in their `EntitySheet`. Its ⤢ opens the task's page.
  */
 export function TaskSheet({ taskId, block, onUnschedule, sheet }: TaskSheetProps) {
+  const api = useWorkspaceApi();
+  const { trpc } = api;
   const openEntity = useOpenEntity();
   const queryClient = useQueryClient();
   // drawn at once from the board's own row while the task itself loads, so moving from one task
   // to another never flashes the skeleton
   const query = useQuery({
     ...trpc.tasks.get.queryOptions({ id: taskId }),
-    placeholderData: () => listedTask(queryClient, taskId),
+    placeholderData: () => listedTask(api, queryClient, taskId),
   });
   // a property being added from "…" or "+ Add": its picker opens on its pill
   const [adding, setAdding] = useState<AddingProperty>(null);
@@ -119,6 +121,7 @@ function TaskSheetActions({
   sheet: SheetNavigation;
   onAdd: (property: AddingProperty) => void;
 }) {
+  const { ipc } = useWorkspaceApi();
   const actions = useTaskActions();
   const confirmRestore = useConfirmRestore();
   const trashActions = useTrashActions();
@@ -167,6 +170,7 @@ export interface ScheduledTimeSheetProps {
  * row's scheduled pill and a task's Scheduled pill open it.
  */
 export function ScheduledTimeSheet({ blockId, sheet }: ScheduledTimeSheetProps) {
+  const { trpc, ipc } = useWorkspaceApi();
   const showError = useMutationErrorToast("Couldn't unschedule the time");
   // set while Unschedule removes the time: the removal's change would otherwise have the sheet,
   // still open, read a time that is gone (`not_found`) before it closes
@@ -219,6 +223,7 @@ export function ScheduledTimeSheet({ blockId, sheet }: ScheduledTimeSheetProps) 
 
 // the title, editable in place for a local task: saved on Enter or when it loses focus
 function SheetTitle({ task }: { task: Task }) {
+  const { trpc } = useWorkspaceApi();
   const [title, setTitle] = useState(task.title);
   const showError = useMutationErrorToast("Couldn't rename the task");
   const rename = useMutation(trpc.tasks.update.mutationOptions({ onError: (e) => showError(e) }));
@@ -272,6 +277,7 @@ function TaskSheetBody({
   adding: AddingProperty;
   onAddingChange: (adding: AddingProperty) => void;
 }) {
+  const { trpc } = useWorkspaceApi();
   const actions = useTaskActions();
   const openEntity = useOpenEntity();
   const trashed = task.archivedAt !== null;

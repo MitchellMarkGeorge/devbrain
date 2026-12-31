@@ -26,6 +26,7 @@ import { HomeSectionView } from '../components/HomeSections';
 import { useHomeData } from '../hooks/use-home-data';
 import { pausedProviders, summarizeHome, type SummaryPart } from '../lib/summary';
 import styles from './Home.module.css';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 const PROVIDER_NAMES: Record<Provider, string> = {
   [Provider.GOOGLE_CALENDAR]: 'Google Calendar',
@@ -133,6 +134,7 @@ function Summary({ parts }: { parts: readonly SummaryPart[] }) {
  * integration's page, or to Integrations when more than one needs you.
  */
 function HomeFooter() {
+  const { trpc } = useWorkspaceApi();
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   const navigate = useNavigate();
   const integrations = useQuery(trpc.integrations.list.queryOptions()).data;

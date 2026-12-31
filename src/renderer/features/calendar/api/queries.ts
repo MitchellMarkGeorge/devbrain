@@ -2,8 +2,8 @@ import type { QueryClient } from '@tanstack/react-query';
 import type { CalendarId, EventId } from '@common/ids';
 import { toDateString } from '@common/dates';
 import { TaskStatus, type Event } from '@common/types';
-import { trpc } from '@renderer/ipc';
 import type { DayRange } from '../lib/range';
+import type { WorkspaceApi } from '@renderer/ipc';
 
 // The calendar page's reads, as React Query options, so the route's loader, the grid and "To
 // schedule" share one cache entry per range, which the query invalidator keeps fresh.
@@ -13,7 +13,11 @@ import type { DayRange } from '../lib/range';
  * (`useCalendarItems`). Never stale by time, but invalidated, and so fetched again while the grid
  * shows it, when core reports an `event` or `calendar` change.
  */
-export function calendarEventsQuery(calendarId: CalendarId, range: DayRange) {
+export function calendarEventsQuery(
+  { trpc }: WorkspaceApi,
+  calendarId: CalendarId,
+  range: DayRange,
+) {
   return {
     ...trpc.events.listForCalendar.queryOptions({
       start: range.start,
@@ -29,7 +33,11 @@ export function calendarEventsQuery(calendarId: CalendarId, range: DayRange) {
  * occurrences), or undefined when none has it: what the event sheet draws from while the event
  * itself (`events.get`) loads.
  */
-export function listedEvent(queryClient: QueryClient, id: EventId): Event | undefined {
+export function listedEvent(
+  { trpc }: WorkspaceApi,
+  queryClient: QueryClient,
+  id: EventId,
+): Event | undefined {
   // Not from a range that is out of date: a change refetches only the ranges on screen, and one
   // left behind (the week, once the day view is shown) keeps the event as it was before it. A move
   // planned from that row shifts the series from its old start, or by its old rule.
@@ -49,7 +57,7 @@ export function listedEvent(queryClient: QueryClient, id: EventId): Event | unde
  * Its key starts with `tasks`', so a change to tasks refetches it. Like `calendarEventsQuery`,
  * never stale by time.
  */
-export function tasksDueBetweenQuery(range: DayRange) {
+export function tasksDueBetweenQuery({ trpc }: WorkspaceApi, range: DayRange) {
   return trpc.tasks.listDueBetween.queryOptions(
     // due dates are days: from the range's first day up to the day it ends on
     { start: toDateString(range.start), end: toDateString(range.end) },
@@ -62,7 +70,7 @@ export function tasksDueBetweenQuery(range: DayRange) {
  * when they show tasks. Like `calendarEventsQuery`, never stale by time: invalidated, and so
  * fetched again while the grid shows it, when core reports a `timeBlock` or `task` change.
  */
-export function timeBlocksBetweenQuery(range: DayRange) {
+export function timeBlocksBetweenQuery({ trpc }: WorkspaceApi, range: DayRange) {
   return {
     ...trpc.timeBlocks.listBetween.queryOptions({ start: range.start, end: range.end }),
     staleTime: Infinity,
@@ -76,7 +84,7 @@ const TO_SCHEDULE_LIMIT = 20;
  * The open tasks due before `dueBefore`, overdue ones among them, that have no time scheduled
  * from `from` on, soonest due first: the first part of "To schedule".
  */
-export function dueToScheduleQuery(from: Date, dueBefore: Date) {
+export function dueToScheduleQuery({ trpc }: WorkspaceApi, from: Date, dueBefore: Date) {
   return trpc.tasks.list.queryOptions({
     filter: { excludeClosed: true, dueBefore: toDateString(dueBefore), notScheduledFrom: from },
     sort: { sortBy: 'dueDate', direction: 'asc' },
@@ -85,7 +93,7 @@ export function dueToScheduleQuery(from: Date, dueBefore: Date) {
 }
 
 /** The tasks in progress with no time scheduled from `from` on, the last changed first. */
-export function inProgressToScheduleQuery(from: Date) {
+export function inProgressToScheduleQuery({ trpc }: WorkspaceApi, from: Date) {
   return trpc.tasks.list.queryOptions({
     filter: { status: TaskStatus.IN_PROGRESS, notScheduledFrom: from },
     sort: { sortBy: 'updatedAt', direction: 'desc' },

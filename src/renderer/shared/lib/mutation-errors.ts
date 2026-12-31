@@ -68,7 +68,6 @@ export function mutationErrorCopy(
     case 'provider_unavailable':
     case 'provider_api':
       return { title: action, description: "The service didn't answer. Try again later." };
-    case 'no_workspace_open':
     case 'workspace_closed':
     case 'workspace_not_open':
       return { title: action, description: 'The workspace was closed.' };

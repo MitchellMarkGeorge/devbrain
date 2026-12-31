@@ -21,7 +21,6 @@ import {
   type CalendarViewSelection,
 } from '@renderer/components';
 import type { ModalProps } from '@renderer/app/modals';
-import { ipc, trpc } from '@renderer/ipc';
 import { KeyScope, calendarCommands } from '@renderer/keyboard';
 import { LoadError } from '@renderer/shared/components/LoadError';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
@@ -35,6 +34,8 @@ import { draftFromSelection, SCHEDULED_MINUTES } from '../create/CreateEventDial
 import { CalendarHeaderStart } from '../header/CalendarHeader';
 import { DayPill, TimePill } from '../pickers';
 import styles from './ScheduleTimeDialog.module.css';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
+import { settingsQuery } from '@renderer/shared/api/app';
 
 export interface ScheduleTimeDialogProps extends ModalProps {
   /** the task time is scheduled for */
@@ -104,9 +105,10 @@ function ScheduleTime({
   /** the task's heading, where it starts otherwise */
   head: RefObject<HTMLDivElement>;
 }) {
+  const { trpc, ipc } = useWorkspaceApi();
   const { now } = useFormat('minute');
   const showError = useMutationErrorToast();
-  const settings = useQuery(trpc.settings.get.queryOptions()).data;
+  const settings = useQuery(settingsQuery()).data;
   const calendars = useQuery(trpc.calendars.list.queryOptions()).data ?? [];
   const taskQuery = useQuery(trpc.tasks.get.queryOptions({ id: taskId }));
   const blocksQuery = useQuery(trpc.timeBlocks.listForTask.queryOptions({ taskId }));

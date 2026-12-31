@@ -7,12 +7,13 @@ import {
   type CalendarViewChange,
   type CalendarViewEvent,
 } from '@renderer/components';
-import { ipc, trpc } from '@renderer/ipc';
 import { patchTaskInCaches } from '@renderer/features/tasks/api/queries';
 import { useUndoStack } from '@renderer/keyboard';
 import { toDateString } from '@common/dates';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import type { TrackMove } from './use-pending-moves';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
+import type { WorkspaceApi } from '@renderer/ipc';
 
 /** What a task's item dragged or resized on the calendar saves. */
 export type TaskMove =
@@ -47,6 +48,8 @@ const FAILED: Record<TaskMove['kind'], string> = {
  * 5. Put it on the undo stack (⌘Z), which saves the move that takes it back (`undoTaskMove`).
  */
 export function useMoveTask(track: TrackMove) {
+  const api = useWorkspaceApi();
+  const { trpc } = api;
   const queryClient = useQueryClient();
   const undoStack = useUndoStack();
   const showError = useMutationErrorToast();
@@ -65,7 +68,7 @@ export function useMoveTask(track: TrackMove) {
       // 3. saved, or put back
       let created: TimeBlockId | undefined;
       try {
-        created = await saveTaskMove(queryClient, move);
+        created = await saveTaskMove(api, queryClient, move);
       } catch (error) {
         revert();
         settle();
@@ -84,11 +87,11 @@ export function useMoveTask(track: TrackMove) {
       undoStack.push({
         label: taskMoveLabel(move, event.title),
         undo: async () => {
-          await saveTaskMove(queryClient, undo);
+          await saveTaskMove(api, queryClient, undo);
         },
       });
     },
-    [queryClient, undoStack, showError, track],
+    [api, trpc, queryClient, undoStack, showError, track],
   );
 }
 
@@ -173,6 +176,7 @@ export function taskMoveLabel(move: TaskMove, title: string): string {
  * rows are read again.
  */
 async function saveTaskMove(
+  { ipc }: WorkspaceApi,
   queryClient: QueryClient,
   move: TaskMove,
 ): Promise<TimeBlockId | undefined> {

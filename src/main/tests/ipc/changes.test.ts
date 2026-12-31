@@ -16,7 +16,7 @@ import { attachRouter } from '@main/ipc/server';
 import { t } from '@main/ipc/trpc';
 import { wsProcedure } from '@main/ipc/procedures';
 import { invokeHandler, resetElectronMock } from '../__mocks__/electron';
-import { createWorkspace, tempDevBrain, testContext } from './helpers';
+import { createWorkspace, openWorkspaceId, tempDevBrain, testContext } from './helpers';
 import { toDateString } from '@common/dates';
 import { createEvent, deleteOccurrence } from '@main/core/events';
 import { createTask, updateTask } from '@main/core/tasks';
@@ -77,6 +77,7 @@ function act(
     path: type === 'mutation' ? 'act' : 'peek',
     type,
     input: undefined,
+    workspaceId: openWorkspaceId(),
   }) as Promise<IpcResult<unknown>>;
 }
 

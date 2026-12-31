@@ -3,7 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { vi } from 'vitest';
 import type { IpcMainInvokeEvent } from 'electron';
-import type { IpcResult } from '@common/ipc/types';
+import type { WorkspaceId } from '@common/ids';
+import type { IpcRequest, IpcResult } from '@common/ipc/types';
 import { openDevBrain, type DevBrain, type WorkspaceOptions } from '@main/core';
 import { openMemorySettingsStore } from '@main/core/tests/__mocks__/memory-settings-store';
 import { WORKSPACE_OPTIONS } from '@main/core/tests/utils';
@@ -14,20 +15,31 @@ import { invokeHandler } from '../__mocks__/electron';
 // What the IPC tests share: a context over a DevBrain, and a DevBrain folder in a temporary
 // directory.
 
+// the DevBrain the routes were last attached over
+let attached: DevBrain | null = null;
+
 export function testContext(devBrain: DevBrain | null = null, desktop?: Desktop) {
+  attached = devBrain;
   const log = { debug: vi.fn() };
-  return (call: Pick<CreateContextOptions, 'event'>) =>
+  return (call: Pick<CreateContextOptions, 'event' | 'workspaceId'>) =>
     createContext({ ...call, devBrain, desktop, log });
 }
 
-// calls a procedure through the transport, as the renderer's link would
+// the workspace a page of the app would name in its calls: the open one, as it shows no other
+export const openWorkspaceId = (): WorkspaceId | null =>
+  attached?.currentWorkspace?.info.id ?? null;
+
+// Calls a procedure through the transport, as the renderer's link would, naming the open workspace
+// unless `workspaceId` says another
 export function call<T = unknown>(
   path: string,
   input?: unknown,
   type: 'query' | 'mutation' = 'query',
+  workspaceId: WorkspaceId | null = openWorkspaceId(),
 ): Promise<IpcResult<T>> {
   const event = {} as IpcMainInvokeEvent;
-  return invokeHandler('ipc:call', event, { path, type, input }) as Promise<IpcResult<T>>;
+  const request: IpcRequest = { path, type, input, workspaceId };
+  return invokeHandler('ipc:call', event, request) as Promise<IpcResult<T>>;
 }
 
 // a new DevBrain folder in a temporary directory; `cleanup` closes it and removes the directory

@@ -13,7 +13,7 @@ import {
   useFormat,
   Page,
 } from '@renderer/components';
-import { ipc, trpc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { NotFoundPage } from '@renderer/shared/components/NotFoundPage';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { goBack } from '@renderer/shared/lib/go-back';
@@ -47,6 +47,7 @@ import { lowerFirst } from '@renderer/components/lib/text';
  * open shows not-found.
  */
 export function NotePage() {
+  const { trpc } = useWorkspaceApi();
   const { noteId } = noteRoute.useParams();
   const note = useQuery(trpc.notes.get.queryOptions({ id: noteId }));
   // a visit to what is there: once it has loaded, not to an id that names nothing
@@ -76,6 +77,7 @@ export function NotePage() {
 }
 
 function NotePageContent({ note }: { note: NoteListItem }) {
+  const { ipc } = useWorkspaceApi();
   const { workspaceId } = noteRoute.useParams();
   const router = useRouter();
   const navigate = useNavigate();

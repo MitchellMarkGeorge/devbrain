@@ -27,7 +27,6 @@ import {
   useFormat,
   type Format,
 } from '@renderer/components';
-import { ipc, trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useEventActions } from '../../hooks/use-event-actions';
 import { listedTask } from '@renderer/features/tasks/api/queries';
@@ -35,6 +34,7 @@ import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions'
 import { useScheduleTime } from '@renderer/features/tasks/hooks/use-schedule-time';
 import { listedEvent } from '../../api/queries';
 import { scheduleWeekOf } from '../../lib/schedule-time';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /**
  * What a card is open on: an event's occurrence as it was clicked, or a task (from its pill or
@@ -181,11 +181,13 @@ function EventCardContent({
   onClose,
   onKeyDown,
 }: ContentProps & { target: Extract<CardTarget, { kind: 'event' }> }) {
+  const api = useWorkspaceApi();
+  const { trpc } = api;
   const format = useFormat('minute');
   const queryClient = useQueryClient();
   const event = useQuery({
     ...trpc.events.get.queryOptions({ id: target.id }),
-    placeholderData: () => listedEvent(queryClient, target.id),
+    placeholderData: () => listedEvent(api, queryClient, target.id),
   }).data;
   // the task and the note of the instance clicked, as its sheet reads them
   const instance = { eventId: target.id, originalStart: target.originalStart };
@@ -287,11 +289,13 @@ function TaskCardContent({
   /** the time scheduled for it that was clicked: the trash unschedules it */
   block?: TimeBlockId;
 }) {
+  const api = useWorkspaceApi();
+  const { trpc, ipc } = api;
   const format = useFormat('minute');
   const queryClient = useQueryClient();
   const task = useQuery({
     ...trpc.tasks.get.queryOptions({ id }),
-    placeholderData: () => listedTask(queryClient, id),
+    placeholderData: () => listedTask(api, queryClient, id),
   }).data;
   const project = useQuery({
     ...trpc.projects.get.queryOptions({ id: task?.projectId ?? ('prj_none' as never) }),

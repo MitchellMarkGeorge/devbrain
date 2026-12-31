@@ -145,8 +145,10 @@ async function main() {
 
   const found = await page.evaluate(async () => {
     const bridge = (window as any).ipcBridge;
+    // the workspace of the page shown, as the app's own calls name it
+    const workspaceId = /^#\/app\/([^/?]+)/.exec(location.hash)?.[1] ?? null;
     const call = async (route: string, input: unknown) => {
-      const result = await bridge.invoke({ path: route, type: 'query', input });
+      const result = await bridge.invoke({ path: route, type: 'query', input, workspaceId });
       if (!result.ok) throw new Error(`${route}: ${JSON.stringify(result.error)}`);
       return result.data;
     };

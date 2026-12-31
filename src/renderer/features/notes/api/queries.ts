@@ -1,13 +1,14 @@
 import { queryOptions } from '@tanstack/react-query';
 import type { NoteId } from '@common/ids';
 import { TaskStatus, type NoteListItem, type Page } from '@common/types';
-import { ipc, trpc } from '@renderer/ipc';
+import type { WorkspaceApi } from '@renderer/ipc';
 import type { NoteListInput } from './search';
 
-// The notes pages' reads (docs/renderer/implementation-plan.md, "How the infinite lists work").
+// The notes pages' reads (docs/renderer/implementation-plan.md, "How the infinite lists work"). Each
+// takes the workspace's client: a component's `useWorkspaceApi()`, a loader's context.
 
 /** The notes list (`notes.list`), paged by core's cursor. */
-export function noteListQuery(input: NoteListInput) {
+export function noteListQuery({ trpc }: WorkspaceApi, input: NoteListInput) {
   return trpc.notes.list.infiniteQueryOptions(input, {
     getNextPageParam: (page) => page.nextCursor,
   });
@@ -18,7 +19,7 @@ export function noteListQuery(input: NoteListInput) {
  * the groups are one `useQueries` and "Show more" asks for one page more. Under `notes.list`'s key,
  * so a change to notes refetches it.
  */
-export function noteGroupQuery(input: NoteListInput, pages: number) {
+export function noteGroupQuery({ trpc, ipc }: WorkspaceApi, input: NoteListInput, pages: number) {
   return queryOptions({
     queryKey: [...trpc.notes.list.queryKey(input), { pages }],
     queryFn: async (): Promise<Page<NoteListItem>> => {
@@ -40,12 +41,12 @@ export function noteGroupQuery(input: NoteListInput, pages: number) {
  * editor writes each save into it (docs/editor.md), so a page opened again reads its latest save
  * from the cache.
  */
-export function noteContentQuery(id: NoteId) {
+export function noteContentQuery({ trpc }: WorkspaceApi, id: NoteId) {
   return trpc.notes.readContent.queryOptions({ id }, { staleTime: Infinity });
 }
 
 /** The tasks made from a note (`linkedNoteId`): its "3 tasks" pill and the popover it opens. */
-export function noteTasksQuery(id: NoteId) {
+export function noteTasksQuery({ trpc }: WorkspaceApi, id: NoteId) {
   return trpc.tasks.list.infiniteQueryOptions(
     { filter: { noteId: id }, sort: { sortBy: 'createdAt', direction: 'asc' }, limit: 100 },
     { getNextPageParam: (page) => page.nextCursor },

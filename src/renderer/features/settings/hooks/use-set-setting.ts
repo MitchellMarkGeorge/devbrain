@@ -1,11 +1,11 @@
 import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { AppSettings } from '@common/types';
-import { ipc, trpc } from '@renderer/ipc';
+import { ipc, trpc, type RouteInputs } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 
 /** One write `settings.set` takes: a dot path under `settings` and a value of its type. */
-export type SettingUpdate = Parameters<typeof ipc.settings.set.mutate>[0];
+export type SettingUpdate = RouteInputs['settings']['set'];
 
 /** The settings with the value at `path` ('settings.general.timeFormat') replaced. */
 export function withSetting(settings: AppSettings, { path, value }: SettingUpdate): AppSettings {

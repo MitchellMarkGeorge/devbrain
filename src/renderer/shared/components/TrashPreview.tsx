@@ -2,7 +2,7 @@ import { Notes } from '@renderer/components/ui/icons';
 import { useQuery } from '@tanstack/react-query';
 import type { TrashSelection } from '@common/types';
 import { ConfirmDialogItems, Icon, StatusIcon } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 // rows listed before "and N more"
 const MAX_ROWS = 6;
@@ -17,6 +17,7 @@ function count(n: number, noun: string): string {
  * Draws nothing until it has loaded, or when nothing else goes.
  */
 export function TrashPreview({ selection }: { selection: TrashSelection }) {
+  const { trpc } = useWorkspaceApi();
   const { data } = useQuery(trpc.archive.previewArchive.queryOptions(selection));
   if (!data || data.tasks.length + data.notes.length === 0) return null;
   // a chosen project's tasks are its own, not subtasks

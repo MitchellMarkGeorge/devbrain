@@ -16,12 +16,12 @@ import {
   toast,
 } from '@renderer/components';
 import { usePlatformWords } from '@renderer/components/lib/platform';
-import { trpc } from '@renderer/ipc';
 import { KeyScope } from '@renderer/keyboard';
 import type { ModalProps } from '@renderer/app/modals';
 import { mutationErrorCopy } from '@renderer/shared/lib/mutation-errors';
 import { ipcErrorOf } from '@renderer/shared/lib/workspace/errors';
 import styles from './IntegrationsPage.module.css';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 export interface LinearConnectDialogProps extends ModalProps {
   /** the workspace's name, for "To the ‹name› workspace" */
@@ -67,6 +67,7 @@ export function LinearConnectDialog({
   onSignIn,
   ...modal
 }: LinearConnectDialogProps) {
+  const { trpc } = useWorkspaceApi();
   const [method, setMethod] = useState<'sign-in' | 'key'>(
     onSignIn && !reconnect ? 'sign-in' : 'key',
   );

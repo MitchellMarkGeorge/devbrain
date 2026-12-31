@@ -2,7 +2,6 @@ import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import type { Event } from '@common/types';
-import { ipc, trpc } from '@renderer/ipc';
 import { useModals } from '@renderer/app/modals';
 import { useConfirm } from '@renderer/shared/hooks/use-confirm';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
@@ -20,19 +19,21 @@ import {
   type OccurrenceScope,
 } from '../lib/occurrence';
 import { ScopeDialog } from '../components/edit/ScopeDialog';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
+import type { WorkspaceApi } from '@renderer/ipc';
 
 /** "Mon, Jun 22" */
 export function dayText(date: Date): string {
   return DateTime.fromJSDate(date).toFormat('ccc, LLL d');
 }
 
-export function runEdit(call: EditCall): Promise<Event> {
+export function runEdit({ ipc }: WorkspaceApi, call: EditCall): Promise<Event> {
   return call.route === 'update'
     ? ipc.events.update.mutate(call.input)
     : ipc.events.updateOccurrence.mutate(call.input);
 }
 
-function runDelete(call: DeleteCall): Promise<void> {
+function runDelete({ ipc }: WorkspaceApi, call: DeleteCall): Promise<void> {
   return call.route === 'delete'
     ? ipc.events.delete.mutate(call.input)
     : ipc.events.deleteOccurrence.mutate(call.input);
@@ -60,6 +61,8 @@ export interface EditOptions {
  * (`ScopeDialog`), then calls that choice's route (`planEdit`, `planDelete`).
  */
 export function useEventActions() {
+  const api = useWorkspaceApi();
+  const { trpc, ipc } = api;
   const modals = useModals();
   const confirm = useConfirm();
   const queryClient = useQueryClient();
@@ -72,13 +75,13 @@ export function useEventActions() {
       target.event.id === seriesId
         ? target.event
         : queryClient.query(trpc.events.get.queryOptions({ id: seriesId })),
-    [queryClient],
+    [trpc, queryClient],
   );
 
   const edit = useCallback(
     async (target: EventTarget, patch: EventPatch, options: EditOptions = {}) => {
       const save = (scope: OccurrenceScope, series?: Event) =>
-        runEdit(planEdit(target, scope, patch, series)).then(
+        runEdit(api, planEdit(target, scope, patch, series)).then(
           (saved) => options.onSaved?.(saved, scope, series),
           (error: unknown) => {
             options.onNotSaved?.();
@@ -133,13 +136,13 @@ export function useEventActions() {
         />
       ));
     },
-    [modals, seriesOf, showEditError],
+    [api, modals, seriesOf, showEditError],
   );
 
   const remove = useCallback(
     async (target: EventTarget, onDeleted?: () => void) => {
       const del = (scope: OccurrenceScope) =>
-        runDelete(planDelete(target, scope))
+        runDelete(api, planDelete(target, scope))
           .then(() => onDeleted?.())
           .catch((error: unknown) => showDeleteError(error));
       const description =
@@ -186,7 +189,7 @@ export function useEventActions() {
         />
       ));
     },
-    [confirm, modals, seriesOf, showDeleteError],
+    [api, confirm, modals, seriesOf, showDeleteError],
   );
 
   // stars the event (a series as a whole, a synced one too), as a task's or note's "…" does
@@ -196,7 +199,7 @@ export function useEventActions() {
       void ipc.events.setFavorite
         .mutate({ id: event.id, favorite })
         .catch((error: unknown) => showFavoriteError(error)),
-    [showFavoriteError],
+    [ipc, showFavoriteError],
   );
 
   return { edit, remove, setFavorite };

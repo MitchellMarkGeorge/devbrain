@@ -25,12 +25,12 @@ import {
   useFormat,
 } from '@renderer/components';
 import { Restore, Search } from '@renderer/components/ui/icons';
-import { trpc } from '@renderer/ipc';
 import { SettingsSectionPage } from '@renderer/features/settings/components/SettingsSectionPage';
 import { useConnecting, useIntegrationFlows } from '../hooks/use-integration-flows';
 import { accountsLine, PROVIDER_SLUGS, providerHealth } from '../lib/providers';
 import styles from '../components/IntegrationsPage.module.css';
 import { LoadError } from '@renderer/shared/components/LoadError';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 type View = 'all' | 'connected';
 
@@ -64,6 +64,7 @@ const INTEGRATIONS_LEAD =
   "Your events and issues, brought into this workspace and kept in sync. They're read-only here.";
 
 export function IntegrationsPage() {
+  const { trpc } = useWorkspaceApi();
   // read by the loader for a moment at most: until the accounts and how each provider connects
   // have arrived, the page with its rows held
   const list = useQuery(trpc.integrations.list.queryOptions());
@@ -86,6 +87,7 @@ export function IntegrationsPage() {
 }
 
 function IntegrationsIndex({ integrations }: { integrations: Integration[] }) {
+  const { trpc } = useWorkspaceApi();
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   const statuses = useQuery(trpc.sync.status.queryOptions()).data ?? [];
   const format = useFormat('minute');

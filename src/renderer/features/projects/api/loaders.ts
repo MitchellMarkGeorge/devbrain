@@ -1,7 +1,7 @@
 import { notFound } from '@tanstack/react-router';
 import type { ProjectId } from '@common/ids';
 import { isId } from '@common/ids';
-import type { RouterContext } from '@renderer/app/router';
+import type { WorkspaceContext } from '@renderer/app/router';
 import { primeTasks } from '@renderer/features/tasks/api/loaders';
 import { loadPage, primeMentions } from '@renderer/shared/api/loaders';
 import {
@@ -34,17 +34,18 @@ import { today } from '@renderer/features/tasks/api/loaders';
  * URL; in the All view's list, the first page of each status's group. A slower read draws the
  * page's header at once and the list's loading state under it.
  */
-export function loadProjects(context: RouterContext, search: ProjectsSearch) {
+export function loadProjects(context: WorkspaceContext, search: ProjectsSearch) {
   return loadPage(primeProjects(context, search));
 }
 
-async function primeProjects({ queryClient }: RouterContext, search: ProjectsSearch) {
+async function primeProjects(context: WorkspaceContext, search: ProjectsSearch) {
+  const { queryClient } = context;
   const resolved = resolveProjectsSearch(search);
   if (isGroupedProjects(resolved)) {
     await Promise.all(
       PROJECT_GROUPS.map((status) =>
         queryClient.query({
-          ...projectGroupQuery(projectGroupInput(resolved, status, today()), 1),
+          ...projectGroupQuery(context, projectGroupInput(resolved, status, today()), 1),
           staleTime: 'static',
         }),
       ),
@@ -52,7 +53,7 @@ async function primeProjects({ queryClient }: RouterContext, search: ProjectsSea
     return;
   }
   await queryClient.infiniteQuery({
-    ...projectListQuery(projectListInput(resolved, today())),
+    ...projectListQuery(context, projectListInput(resolved, today())),
     staleTime: 'static',
   });
 }
@@ -77,7 +78,7 @@ export function projectLoaderDeps({ search }: { search: ProjectSearch }): Projec
  * tab's view (as the tasks page reads it), or the notes. A missing project is the page's to show
  * (its not-found).
  */
-export function loadProject(context: RouterContext, id: ProjectId, search: ProjectSearch) {
+export function loadProject(context: WorkspaceContext, id: ProjectId, search: ProjectSearch) {
   const { queryClient, trpc } = context;
   const tab = search.tab ?? 'overview';
   return loadPage(
@@ -85,14 +86,14 @@ export function loadProject(context: RouterContext, id: ProjectId, search: Proje
     queryClient.query({ ...trpc.projects.stats.queryOptions({ id }), staleTime: 'static' }),
     primeMentions(context, id),
     ...(tab === 'notes'
-      ? [queryClient.infiniteQuery({ ...projectNotesQuery(id), staleTime: 'static' })]
+      ? [queryClient.infiniteQuery({ ...projectNotesQuery(context, id), staleTime: 'static' })]
       : tab === 'tasks'
         ? [primeTasks(context, projectTasksSearch(search, id))]
         : [
-            queryClient.query({ ...upNextQuery(id), staleTime: 'static' }),
-            queryClient.query({ ...upNextInProgressQuery(id), staleTime: 'static' }),
-            queryClient.query({ ...upNextCountQuery(id), staleTime: 'static' }),
-            queryClient.query({ ...overviewNotesQuery(id), staleTime: 'static' }),
+            queryClient.query({ ...upNextQuery(context, id), staleTime: 'static' }),
+            queryClient.query({ ...upNextInProgressQuery(context, id), staleTime: 'static' }),
+            queryClient.query({ ...upNextCountQuery(context, id), staleTime: 'static' }),
+            queryClient.query({ ...overviewNotesQuery(context, id), staleTime: 'static' }),
           ]),
   );
 }

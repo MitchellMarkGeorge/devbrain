@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { Project } from '@common/types';
-import { ipc, trpc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import { writeSaveToCache, useEditorAutosave } from '@renderer/shared/hooks/use-autosave';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
@@ -27,6 +27,7 @@ export function ProjectDescription({
    */
   fill?: boolean;
 }) {
+  const { trpc, ipc } = useWorkspaceApi();
   const showError = useMutationErrorToast();
   const createTask = useCreateTask();
   const readOnly = isSynced(project) || project.archivedAt !== null;

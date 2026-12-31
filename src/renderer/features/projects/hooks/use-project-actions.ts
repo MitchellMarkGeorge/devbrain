@@ -3,7 +3,7 @@ import type { ProjectId } from '@common/ids';
 import { toDateString } from '@common/dates';
 import type { DateString, ExternalRef, ProjectStatus } from '@common/types';
 import { toast } from '@renderer/components';
-import { ipc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useMoveToTrash } from '@renderer/shared/hooks/use-move-to-trash';
 import { useUndoStack } from '@renderer/keyboard';
@@ -73,6 +73,7 @@ const UNDOABLE_FIELDS = {
 } as const satisfies Partial<Record<keyof ProjectFields, string>>;
 
 export function useProjectActions(): ProjectActions {
+  const { ipc } = useWorkspaceApi();
   const showError = useMutationErrorToast();
   const moveToTrash = useMoveToTrash();
   const undoStack = useUndoStack();
@@ -176,5 +177,5 @@ export function useProjectActions(): ProjectActions {
         return moveToTrash(projects);
       },
     };
-  }, [showError, moveToTrash, undoStack]);
+  }, [showError, moveToTrash, undoStack, ipc]);
 }

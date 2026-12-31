@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
   EntityPill,
 } from '@renderer/components';
-import { ipc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { TaskParentPicker } from './TaskLinkPicker';
@@ -40,6 +40,7 @@ export function ParentPill({
   /** opens the parent: in the sheet, where it shows tasks; left out, its page */
   onOpen?: (target: Parameters<ReturnType<typeof useOpenEntity>>[0]) => void;
 }) {
+  const { ipc } = useWorkspaceApi();
   const appOpen = useOpenEntity();
   const openEntity = onOpen ?? appOpen;
   const showError = useMutationErrorToast();

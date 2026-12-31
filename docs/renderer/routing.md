@@ -53,10 +53,19 @@ to open it when it isn't open.
 | `createAppRouter`                     | `src/renderer/app/router.tsx`                             | The router, its options and context                                             |
 | `followOutsideChanges`                | `src/renderer/app/router.tsx`                             | A delete or an open elsewhere moves the window                                  |
 | `openWorkspaceOf`                     | `src/renderer/app/workspace-route.ts`                     | `/app/$workspaceId`'s beforeLoad: skips preloads, opens (taking 600ms at least) |
+| `enterWorkspace`, `WorkspaceContext`  | `src/renderer/app/workspace-route.ts`, `router.tsx`       | The workspace's client in the route's context, for its loaders                  |
 | `Splash`, `SPLASH_DELAY_MS`           | `src/renderer/app/Splash.tsx`                             | `/app/$workspaceId`'s pending component, and when it shows                      |
 | `AppWindow`                           | `src/renderer/app/AppWindow.tsx`                          | The router, or the DevBrain-unavailable screen in its place                     |
 | `RootLayout`, `useSwitchingWorkspace` | `src/renderer/app/Root.tsx`, `use-switching-workspace.ts` | Toasts, dialogs and the page; dialogs dropped as a switch starts                |
 | `initialRoute`, `saveLastPageOnClose` | `src/main/runtime/last-page.ts`                           | The window's first route; the last page of each workspace, saved as it closes   |
+
+**Which workspace a call is for.** A workspace's pages, loaders and dialogs call with its own client
+(`useWorkspaceApi`, provided by `/app/$workspaceId`; the route's context in a loader), which names
+that workspace on every call ([ipc/design.md](../ipc/design.md#the-workspace-a-call-is-for)). A page
+keeps the client it mounted with, so a save it makes as it goes reaches its own workspace, though the
+URL moved as the navigation started: an editor's last autosave, a title saved on blur as the splash
+hides its page (`tests/routing/leaving-saves.test.ts`). The app's client is for what belongs to no workspace (the settings,
+the workspaces).
 
 There is no state of the renderer's own about which workspace is open: it is `workspaces.current`
 in React Query's cache, seeded from the initial load context, set by an open's answer, and marked
@@ -107,7 +116,8 @@ From Work's tasks page, the menu picks Home:
    by React, and is never drawn again; its queries don't refetch, as the query invalidator removes
    their data (`removeQueries`) rather than marking it stale. Main sends `workspace.changed` three
    times before answering (`{work, home}`, `{null, home}`, `{home, null}`), and the answer, Home's
-   `WorkspaceInfo`, is put in `workspaces.current`'s cache: the next page's loaders fetch from Home.
+   `WorkspaceInfo`, is put in `workspaces.current`'s cache. The next page's loaders
+   fetch from Home.
 4. The index route redirects to Home's last page or landing page; that page's loaders prime its
    queries.
 5. The navigation resolves: the splash goes (once shown, it stays until Home's page has loaded,
@@ -136,7 +146,7 @@ while the router loads belong to this window's own open, whose route shows how i
 **Preloads never open a workspace.** With `defaultPreload: 'intent'`, hovering a link runs its
 route's `beforeLoad` and loaders. A preload into a workspace that isn't open throws `PreloadSkipped`
 from `/app/$workspaceId`'s `beforeLoad`, which ends it before any loader of its pages runs: they
-would read whichever workspace is open now. Preloads within the open workspace prime its pages as
+would read whichever workspace is open now, as hovering moves no URL. Preloads within the open workspace prime its pages as
 usual. (During a switch nothing can be hovered: the splash is all the window shows.)
 
 **Startup** is the same flow on the first load: the window opens on `#/app/<id>`, nothing is open,

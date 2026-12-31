@@ -264,8 +264,10 @@ async function findTargets(page: Page) {
 async function findEntities(page: Page) {
   return page.evaluate(async () => {
     const bridge = (window as any).ipcBridge;
+    // the workspace of the page shown, as the app's own calls name it
+    const workspaceId = /^#\/app\/([^/?]+)/.exec(location.hash)?.[1] ?? null;
     const call = async (path: string, input: unknown) => {
-      const result = await bridge.invoke({ path, type: 'query', input });
+      const result = await bridge.invoke({ path, type: 'query', input, workspaceId });
       if (!result.ok) throw new Error(`${path}: ${JSON.stringify(result.error)}`);
       return result.data;
     };

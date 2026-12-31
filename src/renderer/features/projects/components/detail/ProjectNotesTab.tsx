@@ -24,6 +24,7 @@ import {
 import { projectNotesQuery } from '../../api/queries';
 import { ProjectTabsBar } from './ProjectTabs';
 import styles from './ProjectPage.module.css';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /**
  * The Notes tab: the project's tabs with New note at the row's end, over the Notes page's rows, the
@@ -65,7 +66,8 @@ export function ProjectNotesTab({
 }
 
 function ProjectNotesList({ project, onNewNote }: { project: Project; onNewNote: () => void }) {
-  const query = useInfiniteQuery(projectNotesQuery(project.id));
+  const api = useWorkspaceApi();
+  const query = useInfiniteQuery(projectNotesQuery(api, project.id));
   const notes = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data]);
   const byId = useMemo(() => new Map(notes.map((note) => [note.id as string, note])), [notes]);
   // the rows as drawn: without their project, which is this page's

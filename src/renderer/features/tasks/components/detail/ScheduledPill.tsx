@@ -13,7 +13,7 @@ import {
   PopoverTrigger,
   useFormat,
 } from '@renderer/components';
-import { ipc, trpc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { TimePill } from '@renderer/features/calendar/components/pickers';
 import { dayText } from '@renderer/features/calendar/hooks/use-event-actions';
 import { useFreeTime } from '@renderer/features/calendar/hooks/use-free-time';
@@ -59,6 +59,7 @@ export function ScheduledPill({
   short = false,
   glyph = Scheduled,
 }: ScheduledPillProps) {
+  const { trpc } = useWorkspaceApi();
   const { now } = useFormat('minute');
   const scheduleTime = useScheduleTime();
   const query = useQuery(trpc.timeBlocks.listForTask.queryOptions({ taskId: task.id }));
@@ -179,6 +180,7 @@ function ScheduledTimes({
  * times: one click schedules it, and the list stays open with it added.
  */
 function FreeHours({ taskId }: { taskId: TaskId }) {
+  const { ipc } = useWorkspaceApi();
   const { formatTime } = useFormat('minute');
   const free = useFreeTime();
   const showError = useMutationErrorToast("Couldn't schedule the time");
@@ -228,6 +230,7 @@ function ScheduledRow({
   current: boolean;
   onUnschedule?: () => void;
 }) {
+  const { ipc } = useWorkspaceApi();
   const showChangeError = useMutationErrorToast("Couldn't change the time");
   const showRemoveError = useMutationErrorToast("Couldn't unschedule the time");
   const save = (startAt: Date, endAt: Date) =>

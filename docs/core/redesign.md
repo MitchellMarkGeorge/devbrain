@@ -57,7 +57,7 @@ Each of these is a cost paid again with every feature.
    again when a row fails, a drain at close. Nothing watches the folder: an edit made outside
    DevBrain is never read.
 8. **Which workspace a call is for is a global.** A route reads `devBrain.currentWorkspace` when
-   the call arrives.
+   the call arrives. (Fixed: step 5's first half, in [Order of work](#order-of-work).)
 
 ## The design in one page
 
@@ -190,8 +190,8 @@ Opening a workspace stays as heavy as it is (a backup, the migrations, sync and 
 started), and stays where it is: `/app/$workspaceId`'s `beforeLoad`. What changes is how a call
 finds the workspace it is for.
 
-- The renderer's tRPC link adds the workspace id of the current route to every call's envelope, so
-  no route lists it as an input.
+- The renderer's tRPC client is one a workspace, and its link adds that workspace's id to every
+  call's envelope, so no route lists it as an input.
 - `wsProcedure`'s middleware looks it up: `ctx.app.open.get(workspaceId)`. One that is not open
   fails with `workspace_not_open`. **A call never opens a workspace.**
 - `ctx.ws` is that workspace's scope; `ctx.workspace` the `OpenWorkspace`, for the few routes that
@@ -614,8 +614,15 @@ Each step leaves the app working and changes no behaviour, but the last two.
    detaching (`integrations/detach.ts`), the history fetch and `readCalendarRange`
    (`sync/history.ts`) as functions, and the scheduler's runs as jobs, queued per source.
 5. **The workspace named by the call**, and `DevBrain`, `WorkspaceService` and `Workspace` as
-   `openApp` and `openWorkspace`. It starts from a `Workspace` of three parts: the SQLite connection,
-   `scope` and `sync`. Beside them it has opening and migrating the file (static), `startIndexes` and
+   `openApp` and `openWorkspace`. **Done:** the first half. Each workspace has a client of its own in the
+   renderer (`createWorkspaceApi`), which names it on every call, and `wsProcedure` looks it up with `WorkspaceService.getOpen`, over the one workspace
+   that service holds open, failing with `workspace_not_open`
+   ([ipc/design.md](../ipc/design.md#the-workspace-a-call-is-for)). **Left:** `openApp` and
+   `openWorkspace` in place of the three classes, with the lookup moving onto `app.open`, and
+   `DevBrain.currentWorkspace` going with them: what still reads it is `workspaces.current`, the
+   initial load context, the change tracker and `runtime` (the menu, the window's last page, the
+   sync on focus and wake). It starts from a `Workspace` of three parts: the SQLite connection, `scope`
+   and `sync`. Beside them it has opening and migrating the file (static), `startIndexes` and
    `close`, and one listener: a calendar chosen or dropped asks `sync` for a run of its source, as the
    scheduler is not on the scope a command takes.
 6. **The notes reconciler**, once what the file holds is decided.

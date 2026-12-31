@@ -46,6 +46,19 @@ export interface Call {
   input: unknown;
   // the workspace open when the call arrived
   open: WorkspaceId | null;
+  // the workspace the call named
+  workspaceId: WorkspaceId | null;
+}
+
+// the routers that need no open workspace; every other route runs against the one its call names
+const ROUTERS_OUTSIDE_WORKSPACES = new Set(['app', 'settings', 'updates', 'workspaces']);
+
+/** Whether a call was refused with `workspace_not_open`: it named a workspace not open then. */
+export function wasRefused({ path, open, workspaceId }: Call): boolean {
+  return (
+    !ROUTERS_OUTSIDE_WORKSPACES.has(path.split('.')[0]) &&
+    (workspaceId === null || workspaceId !== open)
+  );
 }
 
 const PAGE_ROUTES = new Set([
@@ -271,7 +284,13 @@ export class FakeMain {
   }
 
   private async invoke(request: IpcRequest): Promise<IpcResult<unknown>> {
-    this.calls.push({ path: request.path, input: request.input, open: this.open });
+    const call: Call = {
+      path: request.path,
+      input: request.input,
+      open: this.open,
+      workspaceId: request.workspaceId,
+    };
+    this.calls.push(call);
     // an IPC round trip: never synchronous
     await Promise.resolve();
     const hold = this.holds.get(request.path);
@@ -279,6 +298,11 @@ export class FakeMain {
     const all = this.holdingAll;
     if (all && request.type === 'query' && !all.except.includes(request.path)) await all.promise;
     try {
+      // as main's requireWorkspace, when the call arrives; and one held until its workspace closed
+      // fails rather than answer from the workspace open by then
+      if (wasRefused(call) || wasRefused({ ...call, open: this.open })) {
+        throw new RemoteError('workspace_not_open', 'The workspace is not open');
+      }
       const [data, changed] = await this.answer(request.path, request.input);
       return { ok: true, data, changed };
     } catch (error) {
@@ -298,7 +322,7 @@ export class FakeMain {
   /** The open workspace's tasks and notes: those set for it, or one of each naming the workspace. */
   tasksOf(id: WorkspaceId | null = this.open): FakeTasks {
     const open = this.workspaces.find((w) => w.id === id);
-    if (!open) throw new RemoteError('no_workspace_open', 'No workspace is open');
+    if (!open) throw new RemoteError('workspace_not_open', 'The workspace is not open');
     let store = this.taskStores.get(open.id);
     if (!store) {
       store = new FakeTasks(
@@ -317,7 +341,7 @@ export class FakeMain {
    */
   calendarOf(id: WorkspaceId | null = this.open): FakeCalendar {
     const open = this.workspaces.find((w) => w.id === id);
-    if (!open) throw new RemoteError('no_workspace_open', 'No workspace is open');
+    if (!open) throw new RemoteError('workspace_not_open', 'The workspace is not open');
     let store = this.calendarStores.get(open.id);
     if (!store) {
       store = new FakeCalendar(
@@ -933,7 +957,7 @@ export class FakeMain {
   // a page's list, for the open workspace: one row naming the workspace and the route
   private page(path: string): unknown {
     const open = this.workspaces.find((w) => w.id === this.open);
-    if (!open) throw new RemoteError('no_workspace_open', 'No workspace is open');
+    if (!open) throw new RemoteError('workspace_not_open', 'The workspace is not open');
     const title = `${open.name} ${path}`;
     const id = `${open.id}-${path}`;
     switch (path) {

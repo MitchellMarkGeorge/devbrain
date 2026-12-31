@@ -48,11 +48,11 @@ describe('the base procedures', () => {
     expect(await call('app.ping')).toMatchObject({ ok: true });
   });
 
-  it('fail with no_workspace_open while none is open', async () => {
+  it('fail with workspace_not_open while none is open', async () => {
     attach();
 
     expect(code(await call('workspace.openUrl', { url: 'https://a.example' }, 'mutation'))).toBe(
-      'no_workspace_open',
+      'workspace_not_open',
     );
   });
 });

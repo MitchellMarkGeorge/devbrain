@@ -4,7 +4,7 @@ import type { DateString, Event, OriginalStart } from '@common/types';
 import { addDaysToDateString, fromDateString, toDateString } from '@common/dates';
 import { daysBetween } from '@common/recurrence';
 import { originalStartToDate, originalStartOf } from '@common/original-starts';
-import type { ipc } from '@renderer/ipc';
+import type { RouteInputs } from '@renderer/ipc';
 import { canSplit, shiftWeekdays } from './repeat';
 
 // Which route an edit or delete of an event calls, per docs/calendar/fullcalendar-adapter.md,
@@ -23,7 +23,7 @@ export interface EventTarget {
 }
 
 /** The fields an edit changes, as `events.update` takes them. */
-export type EventPatch = Omit<Parameters<typeof ipc.events.update.mutate>[0], 'id'>;
+export type EventPatch = Omit<RouteInputs['events']['update'], 'id'>;
 
 /** An occurrence of a series: the series, its original start in it, and the time it is shown at now. */
 export interface SeriesOccurrence {
@@ -138,12 +138,12 @@ export function deleteScopes(seriesRule: string | null): ScopeChoice[] {
 }
 
 export type EditCall =
-  | { route: 'update'; input: Parameters<typeof ipc.events.update.mutate>[0] }
-  | { route: 'updateOccurrence'; input: Parameters<typeof ipc.events.updateOccurrence.mutate>[0] };
+  | { route: 'update'; input: RouteInputs['events']['update'] }
+  | { route: 'updateOccurrence'; input: RouteInputs['events']['updateOccurrence'] };
 
 export type DeleteCall =
-  | { route: 'delete'; input: Parameters<typeof ipc.events.delete.mutate>[0] }
-  | { route: 'deleteOccurrence'; input: Parameters<typeof ipc.events.deleteOccurrence.mutate>[0] };
+  | { route: 'delete'; input: RouteInputs['events']['delete'] }
+  | { route: 'deleteOccurrence'; input: RouteInputs['events']['deleteOccurrence'] };
 
 /**
  * The call an edit makes. `series` is the series itself, needed for "All events" from an

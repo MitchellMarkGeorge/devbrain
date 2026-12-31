@@ -21,10 +21,13 @@ export const requireDevBrain = t.middleware(({ ctx, next }) => {
   return next({ ctx: { devBrain, app: devBrain.app } });
 });
 
+// The workspace the call names, which must be open: a call never opens one, and never runs against
+// another that is open in its place
 export const requireWorkspace = t.middleware(({ ctx, next }) => {
-  const { devBrain, workspace } = ctx;
+  const { devBrain, workspaceId } = ctx;
   if (devBrain === null) throw devBrainUnavailable();
-  if (workspace === null) throw new IpcError('no_workspace_open', 'Open a workspace first');
+  const workspace = workspaceId === null ? null : devBrain.workspaces.getOpen(workspaceId);
+  if (workspace === null) throw new IpcError('workspace_not_open', 'The workspace is not open');
   // `ws`: the workspace's scope, what core's functions take
   return next({ ctx: { devBrain, app: devBrain.app, workspace, ws: workspace.scope } });
 });

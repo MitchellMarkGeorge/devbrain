@@ -1,12 +1,12 @@
 import type { ChangedEntity } from './changes';
 import type { CoreErrorCode } from '../errors';
+import type { WorkspaceId } from '../ids';
 import type { AppSettings, Page, WorkspaceInfo } from '../types';
 
-// Every error code a call can fail with: core's own, and the IPC layer's.
+// Every error code a call can fail with: core's own, and the IPC layer's. A route on a workspace's
+// data fails with core's `workspace_not_open` when the call names none, or one that isn't open.
 export type IpcErrorCode =
   | CoreErrorCode
-  // the route needs a workspace and none is open
-  | 'no_workspace_open'
   // DevBrain failed to start, so nothing that needs it can run
   | 'devbrain_unavailable'
   // anything not thrown on purpose; its message is generic
@@ -40,6 +40,10 @@ export interface IpcRequest {
   path: string;
   type: 'query' | 'mutation';
   input: unknown;
+  // the workspace the call is for: the one whose client made it (createWorkspaceApi,
+  // src/renderer/ipc/index.ts), null from the app's client. Main runs a route on a workspace's data
+  // against this one or not at all
+  workspaceId: WorkspaceId | null;
 }
 
 // What the preload exposes on `window` (IPC_BRIDGE_KEY). Generic: nothing in it is per route.

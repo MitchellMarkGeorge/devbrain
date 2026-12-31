@@ -52,7 +52,6 @@ import {
 } from '@renderer/components';
 import { SheetBodySkeleton } from './SheetBodySkeleton';
 import { eventCountdown } from '@renderer/components/event-text';
-import { trpc } from '@renderer/ipc';
 import { RichTextEditor, type RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
 import { ipcErrorCode } from '@renderer/shared/lib/workspace/errors';
 import { dayText, useEventActions } from '@renderer/features/calendar/hooks/use-event-actions';
@@ -96,6 +95,7 @@ import {
 } from '@renderer/features/calendar/lib/timing';
 import styles from './EventSheet.module.css';
 import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 export const RESPONSE_LABELS: Record<EventResponse, string> = {
   [EventResponse.ACCEPTED]: 'Going',
@@ -127,12 +127,14 @@ export interface EventSheetProps {
  * Recents, a mention of the series) its next occurrence, or its last once it has ended.
  */
 export function EventSheet({ eventId, originalStart, sheet, eventDraft }: EventSheetProps) {
+  const api = useWorkspaceApi();
+  const { trpc } = api;
   const queryClient = useQueryClient();
   // drawn at once from the grid's own row while the event itself loads, so moving from one event
   // to another never flashes the skeleton
   const query = useQuery({
     ...trpc.events.get.queryOptions({ id: eventId }),
-    placeholderData: () => listedEvent(queryClient, eventId),
+    placeholderData: () => listedEvent(api, queryClient, eventId),
   });
   const calendars = useQuery(trpc.calendars.list.queryOptions()).data ?? [];
   const { now } = useFormat('minute');
@@ -220,9 +222,10 @@ function EventSheetTarget({
   saving: boolean;
   onSaving: (saving: boolean) => void;
 }) {
+  const api = useWorkspaceApi();
   const asked = asksInstance(event, occurrenceStart);
   const instance = useQuery({
-    ...eventInstanceQuery({ eventId: event.id, originalStart: occurrenceStart }),
+    ...eventInstanceQuery(api, { eventId: event.id, originalStart: occurrenceStart }),
     enabled: asked,
   });
   // Recents holds the event shown: a series, or an occurrence's own row where it has one
@@ -290,6 +293,8 @@ function EventSheetBody({
   saving,
   onSaving,
 }: BodyProps) {
+  const api = useWorkspaceApi();
+  const { trpc } = api;
   // another event in the sheet: the row an edit of one occurrence made, a new series
   const showEvent = (id: EventId, start?: OriginalStart) =>
     sheet.show(id, { originalStart: start && originalStartParam(start) });
@@ -383,7 +388,7 @@ function EventSheetBody({
   );
   // whether anything mentions it (its pill reads the same list): if so, the links group is drawn
   const mentioned =
-    (useQuery(mentionsQuery(eventRef.eventId, eventRef.originalStart)).data?.length ?? 0) > 0;
+    (useQuery(mentionsQuery(api, eventRef.eventId, eventRef.originalStart)).data?.length ?? 0) > 0;
   // a location or meeting link being added from "+ Add": its field opens, focused, among the pills
   const [adding, setAdding] = useState<'location' | 'meeting' | null>(null);
   // an emptied location is saved as "", not null: it is none all the same, or its empty field
@@ -762,6 +767,7 @@ function InlineText({
 }
 
 function JoinButton({ url }: { url: string }) {
+  const { trpc } = useWorkspaceApi();
   const openUrl = useMutation(trpc.workspace.openUrl.mutationOptions());
   return (
     <Button size="sm" icon={Meeting} onClick={() => openUrl.mutate({ url })}>

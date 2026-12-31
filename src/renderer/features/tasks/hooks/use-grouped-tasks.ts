@@ -7,6 +7,7 @@ import {
 import { groupTasksQuery } from '../api/queries';
 import { taskListInput, type ResolvedTasksSearch } from '../api/search';
 import { PRIMED_GROUPS, type TaskGroupDef } from '../lib/groups';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /** One group's tasks as the group view draws them. */
 export type GroupState = GroupedPagesState<TaskTreeItem>;
@@ -21,10 +22,12 @@ export function useGroupedTasks(
   today: Date,
   defs: readonly TaskGroupDef[],
 ): GroupedPages<TaskTreeItem> {
+  const api = useWorkspaceApi();
   return useGroupedPages(
     defs.map((def) => ({
       id: def.id,
-      query: (pages: number) => groupTasksQuery(taskListInput(resolved, today, def.filter), pages),
+      query: (pages: number) =>
+        groupTasksQuery(api, taskListInput(resolved, today, def.filter), pages),
     })),
     { primed: PRIMED_GROUPS },
   );

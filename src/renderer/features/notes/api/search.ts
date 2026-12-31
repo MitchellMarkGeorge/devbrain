@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { DateTime } from 'luxon';
 import { isId, type ProjectId } from '@common/ids';
 import { NOTE_LINK_KINDS } from '@common/types';
-import type { ipc } from '@renderer/ipc';
+import type { RouteInputs } from '@renderer/ipc';
 import { multiParam } from '@renderer/shared/lib/search-params';
 import { sheetParam } from '@renderer/shared/lib/sheet';
 
@@ -62,7 +62,7 @@ export type EditedFilter = (typeof EDITED_FILTERS)[number];
 export type TasksFilter = (typeof TASKS_FILTERS)[number];
 
 /** What `notes.list` takes. */
-export type NoteListInput = NonNullable<Parameters<typeof ipc.notes.list.query>[0]>;
+export type NoteListInput = NonNullable<RouteInputs['notes']['list']>;
 type NoteFilter = NonNullable<NoteListInput['filter']>;
 type NoteSort = NonNullable<NoteListInput['sort']>;
 

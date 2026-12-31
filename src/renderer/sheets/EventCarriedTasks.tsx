@@ -4,10 +4,11 @@ import { occurrenceBefore } from '@common/occurrences';
 import type { EventId } from '@common/ids';
 import type { Event, OriginalStart } from '@common/types';
 import { CarriedTasksLine, useFormat } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
 import { eventInstanceQuery } from '@renderer/shared/api/events';
 import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions';
 import type { SeriesOccurrence } from '@renderer/features/calendar/lib/occurrence';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
+import type { WorkspaceApi } from '@renderer/ipc';
 
 /**
  * The occurrence whose open tasks one still to come is offered: the latest earlier one of its
@@ -22,7 +23,11 @@ export function carriedFrom(
 }
 
 /** The tasks an occurrence left open: not started or in progress, and not archived. */
-export function carriedTasksQuery(seriesId: EventId, before: OriginalStart | undefined) {
+export function carriedTasksQuery(
+  { trpc }: WorkspaceApi,
+  seriesId: EventId,
+  before: OriginalStart | undefined,
+) {
   return trpc.tasks.list.queryOptions({
     filter: { eventId: seriesId, eventOriginalStart: before, excludeClosed: true },
     limit: 50,
@@ -51,6 +56,7 @@ export function EventCarriedTasks({
   /** shows an occurrence of the series, by its original start */
   onOpenOccurrence: (originalStart: OriginalStart) => void;
 }) {
+  const api = useWorkspaceApi();
   const { now } = useFormat('minute');
   const actions = useTaskActions();
   const { start, originalStartAt } = occurrence;
@@ -59,12 +65,12 @@ export function EventCarriedTasks({
     [series, start, originalStartAt, now],
   );
   const tasks = useQuery({
-    ...carriedTasksQuery(series.id, before),
+    ...carriedTasksQuery(api, series.id, before),
     enabled: before !== undefined,
   });
   // the occurrence before as it is now: an override is on its own day, not its original start's
   const instance = useQuery({
-    ...eventInstanceQuery({ eventId: series.id, originalStart: before ?? null }),
+    ...eventInstanceQuery(api, { eventId: series.id, originalStart: before ?? null }),
     enabled: before !== undefined,
   });
   const open = tasks.data?.items ?? [];

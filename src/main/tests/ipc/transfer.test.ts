@@ -76,7 +76,7 @@ describe('Show in Finder', () => {
 
   it("opens the open workspace's folder, and needs one open", async () => {
     expect(code(await call('workspace.showInFolder', undefined, 'mutation'))).toBe(
-      'no_workspace_open',
+      'workspace_not_open',
     );
     const workspace = await openWorkspace();
     expect(await call('workspace.showInFolder', undefined, 'mutation')).toMatchObject({ ok: true });
@@ -92,7 +92,7 @@ describe('Show in Finder', () => {
           'mutation',
         ),
       ),
-    ).toBe('no_workspace_open');
+    ).toBe('workspace_not_open');
     const workspace = await openWorkspace();
     expect(
       await call('workspace.setSetting', { path: 'calendar.showTasks', value: false }, 'mutation'),

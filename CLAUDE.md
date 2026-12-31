@@ -168,7 +168,7 @@ Voice"; a new term or pattern is added to it.
 Every place the user writes or reads markdown uses `RichTextEditor` (`src/renderer/editor`), TipTap
 with markdown in and out. Pages and design-system components render it directly: the app's actions
 ("@" search, opening links and items, Turn into task) reach every editor through
-`EditorHostProvider`, which the root layout fills from the open workspace
+`EditorHostProvider`, which the workspace's route fills for its pages, and `useModals` for their dialogs
 (`WorkspaceEditorHostProvider`, `src/renderer/shared/components`); an editor's own props say what
 is its own (`ownerId`, `newTaskOptions`, the "/task" opener `openNewTaskDialog`) and draw its pills
 (`entityPill`: pages pass `WorkspaceEntityPill`, and a component that draws an editor takes it as
@@ -297,6 +297,17 @@ The renderer reaches core through the typed tRPC router in `src/main/ipc`, run o
   defined once, in `src/common/types`, and imported from `@common/types` by core and the renderer
   alike. Database rows, service options and sync's provider shapes stay in core. `src/common`
   never imports `src/main`, Drizzle, Electron or Node (ESLint enforces it).
+- Every call names the workspace it is for in its envelope, so no route on a workspace's data lists it
+  as an input. Code for a workspace's data calls with its client, which names it on every call:
+  `useWorkspaceApi()` in a component or hook, the route's context in a loader, the first argument of a
+  query helper. The app's client (`@renderer/ipc`'s `trpc` and `ipc`) is only for what belongs to no
+  workspace: the settings, the workspaces, the app and its updates, in a workspace's page too
+  through `shared/api/app.ts` (`settingsQuery`, `readSettings`, `readOpenWorkspace`) and the hooks
+  over it (`useSettings`, `useOpenWorkspace`), as a workspace's client has no router of those. A workspace's
+  query keys start with its id: read a cached query's key with `readRouteKey`
+  (`src/renderer/ipc/query-keys.ts`), never by position. A page's loader takes a `WorkspaceContext`. `wsProcedure` runs the route against that
+  workspace or fails with `workspace_not_open`; a call never opens one, and a route never reads
+  `devBrain.currentWorkspace` in its place.
 - Handlers return core's data as it is: one call to a service, with an input schema, and no
   reshaping or extra lookups.
 - A write the renderer must hear about is announced by core (`ws.changes`, or a class's `onChange`),
@@ -399,7 +410,7 @@ The renderer routes with TanStack Router: file routes in `src/renderer/routes`, 
 - Route files stay thin (`params`, `validateSearch`, `beforeLoad`, `loader`, a page component).
   `src/renderer/components` stays the design system: its components never import IPC, the router,
   React Query or app code themselves, nor does the editor (ESLint enforces both). Behaviour that needs
-  the workspace reaches them through a context the app provides at its root, as the date formats
+  the workspace reaches them through a context the app provides, at its root or around a workspace's pages, as the date formats
   (`FormatProvider`), the pills' hover cards (`PillHoverCardsProvider`) and the editor's host
   (`EditorHostProvider`) do, so a component renders the editor itself rather than taking it as a
   slot.

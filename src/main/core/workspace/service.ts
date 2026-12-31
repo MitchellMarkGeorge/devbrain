@@ -77,6 +77,11 @@ export class WorkspaceService {
     return this.current;
   }
 
+  /** The workspace with this id if it is open, else null. It never opens one. */
+  getOpen(id: WorkspaceId): Workspace | null {
+    return this.current?.info.id === id ? this.current : null;
+  }
+
   // Only lifecycle transitions queue. A rejected transition must not poison later calls.
   private serialize<T>(action: () => Promise<T>): Promise<T> {
     const result = this.transition.then(action);
