@@ -5,6 +5,7 @@ import {
   EventResponse,
   EventStatus,
   type Calendar,
+  type DateString,
   type DayRange,
   type Event,
   type ExternalRef,
@@ -35,10 +36,50 @@ export interface EventInputProps extends CalendarViewEventProps {
   draft?: boolean;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The days a timed event that lasts a day or longer is drawn across, on the all-day row and as a
+ * chip in the month, as Google Calendar draws it: its first day, and (exclusive, as an all-day
+ * event's end) the day after its last. Null for a shorter one, which stays on the hours. On the
+ * hours such an event is a full-height column on each of its days, and a calendar of them (a
+ * company's holidays, each a day in its own country's zone) hides the week.
+ */
+export function spanDays(start: Date, end: Date): { start: DateString; end: DateString } | null {
+  if (end.getTime() - start.getTime() < DAY_MS) return null;
+  // one that ends at a midnight ends with the day before
+  const last = new Date(end.getTime() - 1);
+  const after = new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1);
+  return { start: toDateString(start), end: toDateString(after) };
+}
+
+/**
+ * A timed event's start and end as FullCalendar input: its instants, or for one a day or longer
+ * the days it is drawn across (`spanDays`), all-day to FullCalendar, with its instants in
+ * `extendedProps.timed`, which CalendarView hands on as the item's. Such an item is not moved on
+ * the grid (`editable: false`): a drag on days would say nothing of its hours, which its sheet
+ * changes.
+ */
+export function timedInput(
+  start: Date,
+  end: Date,
+  props: object | undefined,
+): Pick<EventInput, 'start' | 'end' | 'allDay' | 'editable' | 'extendedProps'> {
+  const days = spanDays(start, end);
+  if (!days) return { start, end, allDay: false, extendedProps: { ...props } };
+  return {
+    ...days,
+    allDay: true,
+    editable: false,
+    extendedProps: { ...props, timed: { start, end } },
+  };
+}
+
 /**
  * One event `listForCalendar` returned, as FullCalendar input for the days shown (`range`):
  *
- * - a timed one-off or occurrence row: one input, `start`/`end` instants;
+ * - a timed one-off or occurrence row: one input, `start`/`end` instants; one a day or longer is
+ *   drawn across its days instead (`timedInput`), as is such an occurrence of a series;
  * - an all-day one-off: one input, `start`/`end` dates passed through as text, the end exclusive;
  * - a series: one input per occurrence overlapping the range (`occurrencesBetween`, the same
  *   expansion core, Home and the agenda use), each with an id of its own (the series' and its
@@ -66,24 +107,18 @@ export function toEventInputs(event: Event, calendar: Calendar, range: DayRange)
   if (event.external) base.editable = false;
 
   if (!event.recurrenceRule) {
-    const input: EventInput = { ...base, extendedProps: eventProps(event) };
-    if (event.allDay) {
-      input.start = event.startDate;
-      input.end = event.endDate;
-    } else {
-      input.start = event.startAt;
-      input.end = event.endAt;
-    }
-    return [input];
+    const props = eventProps(event);
+    if (!event.allDay) return [{ ...base, ...timedInput(event.startAt, event.endAt, props) }];
+    return [{ ...base, start: event.startDate, end: event.endDate, extendedProps: props }];
   }
   const props: EventInputProps = { ...eventProps(event), occurrenceOf: event.id };
   return occurrencesBetween(event, range.start, range.end).map(({ start, end }) => ({
     ...base,
     // its own id, as FullCalendar draws inputs sharing one as one; CalendarView hands on the series'
     id: `${event.id}@${start.toISOString()}`,
-    start: event.allDay ? toDateString(start) : start,
-    end: event.allDay ? toDateString(end) : end,
-    extendedProps: props,
+    ...(event.allDay
+      ? { start: toDateString(start), end: toDateString(end), extendedProps: props }
+      : timedInput(start, end, props)),
   }));
 }
 

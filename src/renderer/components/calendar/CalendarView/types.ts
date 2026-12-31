@@ -49,6 +49,13 @@ export interface CalendarViewEventProps {
    * hours it is scheduled there), or `'times'` when its due date is its provider's
    */
   dropOn?: 'days' | 'times' | 'both';
+  /**
+   * a timed item a day or longer, which its input draws across its days (`allDay: true`, on the
+   * all-day row and as a chip in the month, as Google Calendar draws one): the instants it starts
+   * and ends. The view hands these on as the item's `start` and `end`, with `allDay: false`, and
+   * compares `selectedStart` with its start
+   */
+  timed?: { start: Date; end: Date };
 }
 
 /** An event as CalendarView hands it to a callback: one occurrence, as drawn. */

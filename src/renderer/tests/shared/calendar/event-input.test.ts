@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { EventInput } from '@fullcalendar/react';
 import { EventKind, EventResponse, EventStatus } from '@common/types';
 import { toEventInputs } from '@renderer/shared/lib/calendar';
+import { spanDays } from '@renderer/shared/lib/calendar/event-input';
 import { WORK, allDaySeries, event, id, timedSeries } from '../../fixtures/calendar';
 import { parseDateString } from '@common/dates';
 
@@ -218,6 +219,70 @@ describe('toEventInputs', () => {
     expect(props({ response: EventResponse.TENTATIVE })).toMatchObject({
       kind: 'event',
       tentative: true,
+    });
+  });
+});
+
+// A timed event a day or longer is drawn across its days, as Google Calendar draws it: a
+// company's holidays, each a day in its own country's zone, were full-height columns on the hours
+describe('a timed event a day or longer', () => {
+  it('is drawn across the days it touches, with its instants handed on', () => {
+    process.env.TZ = 'America/Toronto';
+    // Boxing Day in Germany: midnight to midnight in Berlin, 6 PM to 6 PM in Toronto
+    const holiday = event({
+      id: id('evt_holiday'),
+      startAt: new Date('2026-12-27T23:00:00Z'),
+      endAt: new Date('2026-12-28T23:00:00Z'),
+      external: { provider: 'google-calendar' } as never,
+    });
+    const input = one(toEventInputs(holiday, WORK, WEEK));
+    expect(input).toMatchObject({
+      allDay: true,
+      start: '2026-12-27',
+      end: '2026-12-29',
+      editable: false,
+    });
+    expect(input.extendedProps?.timed).toEqual({ start: holiday.startAt, end: holiday.endAt });
+    expectNoUndefined(input);
+  });
+
+  it('ends with the day before a midnight it ends at', () => {
+    process.env.TZ = 'America/Toronto';
+    expect(spanDays(new Date('2026-12-28T05:00:00Z'), new Date('2026-12-30T05:00:00Z'))).toEqual({
+      start: '2026-12-28',
+      end: '2026-12-30',
+    });
+  });
+
+  it('leaves a shorter one on the hours, overnight too', () => {
+    process.env.TZ = 'America/Toronto';
+    const late = event({
+      id: id('evt_late'),
+      startAt: new Date('2026-12-28T23:00:00Z'),
+      endAt: new Date('2026-12-29T22:59:00Z'),
+    });
+    const input = one(toEventInputs(late, WORK, WEEK));
+    expect(input.allDay).toBe(false);
+    expect(input.start).toEqual(late.startAt);
+    expect(input.extendedProps?.timed).toBeUndefined();
+    expect(input).not.toHaveProperty('editable');
+  });
+
+  it("draws a series' occurrences so too, each still named by its start", () => {
+    process.env.TZ = 'America/Toronto';
+    // every Monday for a day and a half
+    const series = timedSeries(
+      'evt_long',
+      '2026-10-05T13:00:00Z',
+      36 * 60,
+      'America/Toronto',
+      'RRULE:FREQ=WEEKLY;BYDAY=MO',
+    );
+    const input = one(toEventInputs(series, WORK, WEEK));
+    expect(input).toMatchObject({ allDay: true, start: '2026-10-05', end: '2026-10-07' });
+    expect(input.extendedProps).toMatchObject({
+      occurrenceOf: series.id,
+      timed: { start: new Date('2026-10-05T13:00:00Z'), end: new Date('2026-10-07T01:00:00Z') },
     });
   });
 });

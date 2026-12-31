@@ -19,11 +19,11 @@ The page leaves finished meetings out. Tomorrow's first meeting is `muted`: dimm
 - a 16px glyph (`icon`): the project's folder, in its colour;
 - the title;
 - its own parts (`children`): a 96px `Progress` bar and "3/12" as a 36px `HomeRowNote`;
-- `meta` at the right: the due date ("Due Jul 1") or the status ("On hold"), in 12px `muted-foreground`, right-aligned in 72px. `metaTone="today"` or `"overdue"` colours it.
+- `meta` at the right: the due date ("Due Jul 1") or the status ("On hold"), in 12px `muted-foreground`, right-aligned in a 104px column: wide enough for a date in another year ("Due Dec 31, 2027"), so the bars and counts before it line up from row to row. Anything longer widens the column; it never runs out of the row. `metaTone="today"` or `"overdue"` colours it.
 
 **Motion:** the hover fill fades in `duration-fast`.
 
-**Loading.** `HomeRowSkeleton`, on the row's own classes: the 16px glyph's square, the title's bar and a bar in the meta's 72px column. Home draws three under its section's heading while its reads are slow (story **Loading**).
+**Loading.** `HomeRowSkeleton`, on the row's own classes: the 16px glyph's square, the title's bar and a bar in the meta's 104px column. Home draws three under its section's heading while its reads are slow (story **Loading**).
 
 **Base UI:** none. It is plain markup around the `Button`.
 

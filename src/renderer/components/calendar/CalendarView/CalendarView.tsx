@@ -202,7 +202,7 @@ export function CalendarView({
         ((itemId(event) === selectedEventId &&
           (!hints.occurrenceOf ||
             selectedTime === undefined ||
-            event.start?.getTime() === selectedTime)) ||
+            (hints.timed?.start ?? event.start)?.getTime() === selectedTime)) ||
           hints.selectionId === selectedEventId);
       return cn(styles.event, hints.declined && styles.declined, selected && styles.selected);
     },
@@ -394,13 +394,16 @@ function itemId(event: EventApi): string {
 
 /** FullCalendar's event as the view hands it to a callback: one occurrence, as drawn. */
 function viewEventOf(event: EventApi): CalendarViewEvent {
+  const props = event.extendedProps as CalendarViewEvent['props'];
+  // a timed item drawn across its days is handed on as the timed item it is
+  const { timed } = props;
   return {
     id: itemId(event),
     title: event.title,
-    start: event.start!,
-    end: event.end,
-    allDay: event.allDay,
-    props: event.extendedProps as CalendarViewEvent['props'],
+    start: timed?.start ?? event.start!,
+    end: timed ? timed.end : event.end,
+    allDay: timed ? false : event.allDay,
+    props,
   };
 }
 

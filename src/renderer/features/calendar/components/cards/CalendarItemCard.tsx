@@ -13,6 +13,7 @@ import {
   PopoverContent,
   PriorityIcon,
   PRIORITY_LABELS,
+  PROVIDER_LABELS,
   ProviderLogo,
   StatusIcon,
   SwatchDot,
@@ -34,6 +35,7 @@ import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions'
 import { useScheduleTime } from '@renderer/features/tasks/hooks/use-schedule-time';
 import { listedEvent } from '../../api/queries';
 import { scheduleWeekOf } from '../../lib/schedule-time';
+import { endTimeText } from '../pickers';
 import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /**
@@ -162,16 +164,20 @@ function dayLabel(day: Date, now: Date): string {
   return DateTime.fromJSDate(day).toFormat('ccc, LLL d');
 }
 
-/** "Today, 10:30 AM – 11:00 AM", or "Thu, Jun 25" for an all-day event. */
+/**
+ * "Today, 10:30 AM – 11:00 AM", or "Thu, Jun 25" for an all-day event; one that ends on a later
+ * day says which ("Mon, Dec 28, 6:00 PM – Tue, Dec 29, 6:00 PM").
+ */
 function whenText(start: Date, end: Date, allDay: boolean, format: Format): string {
   const day = dayLabel(start, format.now);
   if (allDay) return day;
-  return `${day}, ${format.formatTime(start)} – ${format.formatTime(end)}`;
+  return `${day}, ${format.formatTime(start)} – ${endTimeText(start, end, format.formatTime)}`;
 }
 
 /**
  * An event's card: its colour bar and title; when, how soon (in the today colour while it is
- * today) and whether it repeats; its calendar, place, task and note; Join when it has a link.
+ * today) and whether it repeats; its calendar, place, where it is synced from, task and note; Join
+ * when it has a link.
  */
 function EventCardContent({
   cardRef,
@@ -216,6 +222,7 @@ function EventCardContent({
   const countdown = eventCountdown(occurrence, format);
   const repeats = repeatLabel(event.recurrenceRule, 'long');
   const ended = target.end <= format.now;
+  const provider = event.external ? providerOf(event.external) : undefined;
   return (
     <CalendarCard
       ref={cardRef}
@@ -256,6 +263,12 @@ function EventCardContent({
         {calendar.name}
       </CalendarCardRow>
       {event.location && <CalendarCardRow icon={Place}>{event.location}</CalendarCardRow>}
+      {/* where a synced one comes from, as a task's card says with its key */}
+      {provider && (
+        <CalendarCardRow icon={<ProviderLogo provider={provider} size={14} />}>
+          {PROVIDER_LABELS[provider]}
+        </CalendarCardRow>
+      )}
       {task?.[0] && (
         <CalendarCardRow icon={<StatusIcon status={task[0].status} size={14} />}>
           {task[0].title}

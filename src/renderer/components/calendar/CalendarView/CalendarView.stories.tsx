@@ -126,6 +126,34 @@ export const AcrossMidnight: Story = {
   args: { events: inputs(OVERNIGHT), startHour: 0, scrollToHour: 20, selectedEventId: 'deploy' },
 };
 
+/**
+ * Timed events a day or longer (holidays kept as a day in each country's zone): drawn across
+ * their days on the all-day row, as an all-day event is, their instants in `timed`; on the hours
+ * each was a full-height column on every day it touched. A click hands on the timed event
+ */
+export const DayLongTimed: Story = {
+  name: 'Timed, a day or longer',
+  args: {
+    events: [
+      ...inputs(WEEK_EVENTS),
+      ...[
+        { id: 'de', title: 'DE – Boxing Day', from: at(22, 18), to: at(23, 18) },
+        { id: 'jp', title: 'JP – Year end pause', from: at(22, 10), to: at(26, 10) },
+      ].map(({ id, title, from, to }) => ({
+        id,
+        title,
+        color: 'purple',
+        allDay: true,
+        start: new Date(from.getFullYear(), from.getMonth(), from.getDate()),
+        end: new Date(to.getFullYear(), to.getMonth(), to.getDate() + 1),
+        editable: false,
+        extendedProps: { timed: { start: from, end: to } },
+      })),
+    ],
+    onEventClick: () => {},
+  },
+};
+
 /** The event whose sheet is open */
 export const Selected: Story = {
   args: { selectedEventId: 'design', onEventClick: () => {} },

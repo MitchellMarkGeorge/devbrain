@@ -17,7 +17,7 @@ export interface HomeRowProps extends Omit<ComponentPropsWithoutRef<'div'>, 'tit
   title: ReactNode;
   /** parts before `meta`: Join, a project's bar and "3/12" */
   children?: ReactNode;
-  /** the date at the right, 12px in a 72px column: "Due Jul 1", "On hold" */
+  /** the date at the right, 12px in a 104px column: "Due Jul 1", "Due Dec 31, 2027", "On hold" */
   meta?: ReactNode;
   /** colours `meta`: `today` (`date-today`) or `overdue` (`date-overdue`) */
   metaTone?: 'today' | 'overdue';
