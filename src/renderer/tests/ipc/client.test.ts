@@ -58,22 +58,16 @@ describe('ipcLink', () => {
     });
   });
 
-  it('names the workspace a call is for, read as the call is made', async () => {
+  it('names its workspace on every call', async () => {
     const bridge = fakeBridge();
-    let shown: WorkspaceId | null = 'wsp_work' as WorkspaceId;
-    const ipc = client({ bridge, workspaceId: () => shown });
+    const ipc = client({ bridge, workspaceId: 'wsp_work' as WorkspaceId });
 
-    const pending = ipc.tasks.archive.mutate({ id: 'tsk_1' });
-    shown = 'wsp_home' as WorkspaceId;
-    await pending;
+    await ipc.tasks.archive.mutate({ id: 'tsk_1' });
     await ipc.tasks.get.query({ id: 'tsk_2' });
-    shown = null;
-    await ipc.tasks.get.query({ id: 'tsk_3' });
 
     expect(bridge.invoke.mock.calls.map(([request]) => request.workspaceId)).toEqual([
       'wsp_work',
-      'wsp_home',
-      null,
+      'wsp_work',
     ]);
   });
 

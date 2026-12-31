@@ -1,12 +1,10 @@
 import { isCancelledError, noop } from '@tanstack/react-query';
 import { notFound } from '@tanstack/react-router';
 import { isId, type WorkspaceId } from '@common/ids';
-import { workspaceIdOfPage } from '@common/types';
 import { workspaceApiOf, type WorkspaceApi } from '@renderer/ipc';
-import { SPLASH_MINIMUM_MS, type AppRouter, type RouterContext } from './router';
+import { SPLASH_MINIMUM_MS, type RouterContext } from './router';
 
-// What the /app/$workspaceId route does before any page in it loads (routes/app/$workspaceId/route.tsx),
-// and which workspace the pages' calls are for.
+// What the /app/$workspaceId route does before any page in it loads (routes/app/$workspaceId/route.tsx).
 
 /** The URL's workspace id, checked: anything but a workspace id is no page. */
 export const parseWorkspaceParams = {
@@ -89,15 +87,6 @@ export async function enterWorkspace(
 ): Promise<WorkspaceApi> {
   await openWorkspaceOf(options);
   return workspaceApiOf(options.params.workspaceId);
-}
-
-/**
- * The workspace a call by the app's client (`trpc` and `ipc` from `@renderer/ipc`) is for: the one
- * the URL names, or null on a page outside any. A workspace's own client (`workspaceApiOf`) names
- * its workspace instead.
- */
-export function workspaceOfCalls(router: AppRouter): WorkspaceId | null {
-  return workspaceIdOfPage(router.latestLocation.pathname);
 }
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));

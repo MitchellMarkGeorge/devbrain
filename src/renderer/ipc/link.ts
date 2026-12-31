@@ -11,8 +11,8 @@ export interface IpcLinkOptions {
   // given each call's `changed`, success or failure; the call settles once it does, so what it
   // changed is refetched before the caller sees the result
   onChanged?: (changed: ChangedEntity[]) => void | Promise<void>;
-  // the workspace a call is for, read as each call is made; none when not given
-  workspaceId?: () => WorkspaceId | null;
+  // the workspace every call is for; none when not given
+  workspaceId?: WorkspaceId | null;
   // the preload's bridge, read at call time by default; tests pass their own
   bridge?: IpcBridge;
 }
@@ -34,7 +34,7 @@ export function ipcLink<TRouter extends AnyTRPCRouter>(
             path: op.path,
             type: op.type,
             input: op.input,
-            workspaceId: options.workspaceId?.() ?? null,
+            workspaceId: options.workspaceId ?? null,
           });
           await options.onChanged?.(result.changed);
           if (!result.ok) throw TRPCClientError.from({ error: result.error });

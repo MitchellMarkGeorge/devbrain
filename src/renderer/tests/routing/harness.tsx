@@ -5,17 +5,9 @@ import { expect, vi } from 'vitest';
 import type { InitialLoadContext } from '@common/ipc/types';
 import { WindowFrameProvider, type Platform } from '@renderer/components/lib/platform';
 import { PinnedShellSizesContext, type PageSize, type WindowSize } from '@renderer/components';
-import {
-  events,
-  ipc,
-  nameWorkspaceOfCalls,
-  queryClient,
-  queryInvalidator,
-  trpc,
-} from '@renderer/ipc';
+import { events, ipc, queryClient, queryInvalidator, trpc } from '@renderer/ipc';
 import { seedQueryCache } from '@renderer/ipc/initial-load-context';
 import { createAppRouter, followOutsideChanges, type AppRouter } from '@renderer/app/router';
-import { workspaceOfCalls } from '@renderer/app/workspace-route';
 import { AppWindow } from '@renderer/app/AppWindow';
 import type { FakeMain } from './fake-main';
 import { fakeNavigation } from './fake-navigation';
@@ -106,7 +98,6 @@ export function startApp(main: FakeMain, options: StartOptions): App {
       splashMinimumMs: options.splashMinimumMs ?? 0,
     },
   });
-  nameWorkspaceOfCalls(() => workspaceOfCalls(router));
   const stopFollowing = followOutsideChanges(router, events);
 
   const container = document.createElement('div');
@@ -136,7 +127,6 @@ export function startApp(main: FakeMain, options: StartOptions): App {
     container.remove();
     stopInvalidator();
     stopFollowing();
-    nameWorkspaceOfCalls(() => null);
     delete window.ipcBridge;
     delete (window as { navigation?: unknown }).navigation;
   };

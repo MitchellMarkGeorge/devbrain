@@ -53,7 +53,7 @@ to open it when it isn't open.
 | `createAppRouter`                     | `src/renderer/app/router.tsx`                             | The router, its options and context                                             |
 | `followOutsideChanges`                | `src/renderer/app/router.tsx`                             | A delete or an open elsewhere moves the window                                  |
 | `openWorkspaceOf`                     | `src/renderer/app/workspace-route.ts`                     | `/app/$workspaceId`'s beforeLoad: skips preloads, opens (taking 600ms at least) |
-| `workspaceOfCalls`                    | `src/renderer/app/workspace-route.ts`                     | The workspace the calls made now are for                                        |
+| `enterWorkspace`, `WorkspaceContext`  | `src/renderer/app/workspace-route.ts`, `router.tsx`       | The workspace's client in the route's context, for its loaders                  |
 | `Splash`, `SPLASH_DELAY_MS`           | `src/renderer/app/Splash.tsx`                             | `/app/$workspaceId`'s pending component, and when it shows                      |
 | `AppWindow`                           | `src/renderer/app/AppWindow.tsx`                          | The router, or the DevBrain-unavailable screen in its place                     |
 | `RootLayout`, `useSwitchingWorkspace` | `src/renderer/app/Root.tsx`, `use-switching-workspace.ts` | Toasts, dialogs and the page; dialogs dropped as a switch starts                |

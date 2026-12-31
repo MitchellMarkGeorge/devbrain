@@ -13,7 +13,7 @@ import {
   watchDom,
 } from './harness';
 import { SPLASH_DELAY_MS } from '@renderer/app/Splash';
-import { ipc, queryClient, workspaceApiOf } from '@renderer/ipc';
+import { ipc, queryClient, trpc, workspaceApiOf } from '@renderer/ipc';
 import { isAppRouter, readRouteKey } from '@renderer/ipc/query-keys';
 import { ipcErrorOf } from '@renderer/shared/lib/workspace/errors';
 
@@ -383,24 +383,6 @@ describe('the workspace a call names', () => {
     }
   });
 
-  it("is the URL's from the start of a switch: refused until that one is open", async () => {
-    const main = main3();
-    const app = await onWorkTasks(main);
-    const releaseOpen = main.hold('open');
-    const navigation = app.router.navigate({
-      to: '/app/$workspaceId/notes',
-      params: { workspaceId: HOME },
-    });
-    await eventually(() => expect(main.events.at(-1)).toEqual({ id: WORK, opening: HOME }));
-    // Work is still open, and isn't written to by a call that names Home
-    expect(await ended(ipc.tasks.create.mutate({ title: 'Early' }))).toBe('workspace_not_open');
-    expect(named(main.callsTo('tasks.create'))).toEqual([HOME]);
-    releaseOpen();
-    await navigation;
-    await eventually(() => expect(app.text()).toContain('Home notes.list'));
-    expect(main.tasksOf(WORK).tasks.map((task) => task.title)).toEqual(['Work tasks.list']);
-  });
-
   it("is always its client's for a call made with a workspace's client", async () => {
     const main = main3();
     const app = await onWorkTasks(main, { splashMinimumMs: 200 });
@@ -418,29 +400,33 @@ describe('the workspace a call names', () => {
     expect(main.tasksOf(HOME).notes.map((note) => note.title)).toEqual(['Home notes.list']);
   });
 
-  it("is still the page's own when another workspace is opened elsewhere: the call is refused", async () => {
+  it('is the page its client came from, when another workspace is opened elsewhere', async () => {
     const main = main3();
     await onWorkTasks(main);
-    // Side is open in main, and the window hasn't heard yet: once it has, its URL is Side's
+    const work = workspaceApiOf(WORK).ipc;
+    // Side is open in main, and the window hasn't heard yet
     main.open = SIDE;
-    expect(await ended(ipc.tasks.create.mutate({ title: "Work's" }))).toBe('workspace_not_open');
+    expect(await ended(work.tasks.create.mutate({ title: "Work's" }))).toBe('workspace_not_open');
     expect(named(main.callsTo('tasks.create'))).toEqual([WORK]);
     expect(main.tasksOf(SIDE).tasks.map((task) => task.title)).toEqual(['Side tasks.list']);
   });
 
-  it('is none on a page outside any, though one is open', async () => {
+  it("is none for the app's client, wherever the window is", async () => {
     const main = main3();
     const app = await onWorkTasks(main);
+    await app.router.navigate({ to: '/app/$workspaceId/notes', params: { workspaceId: HOME } });
+    await eventually(() => expect(app.text()).toContain('Home notes.list'));
     await app.router.navigate({ to: '/workspaces/new' });
     await eventually(() => expect(app.path()).toBe('/workspaces/new'));
     await tick();
-    expect(await ended(ipc.tasks.create.mutate({ title: 'Nowhere' }))).toBe('workspace_not_open');
-    expect(named(main.callsTo('tasks.create'))).toEqual([null]);
-    expect(main.calls.filter(wasRefused)).toHaveLength(1);
-
-    app.router.history.back();
-    await eventually(() => expect(app.text()).toContain('Work tasks.list'));
-    expect(await ended(ipc.tasks.create.mutate({ title: 'In Work' }))).toBe('ok');
+    const calls = main.calls.filter((call) => isAppRouter(call.path.split('.')[0]));
+    expect(calls.map((call) => call.path)).toContain('workspaces.open');
+    expect(new Set(named(calls))).toEqual(new Set([null]));
+    // so what belongs to a workspace isn't on it: its types have no such router
+    // @ts-expect-error tasks are a workspace's
+    void ipc.tasks;
+    // @ts-expect-error nor their queries
+    void trpc.tasks;
   });
 });
 

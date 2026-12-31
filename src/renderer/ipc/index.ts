@@ -1,6 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { createTRPCClient } from '@trpc/client';
 import { createTRPCOptionsProxy } from '@trpc/tanstack-react-query';
+import type { inferRouterInputs } from '@trpc/server';
 import type { AppEvents } from '@common/ipc/app-events';
 import type { WorkspaceId } from '@common/ids';
 import type { AppRouter } from '@main/ipc/router';
@@ -9,7 +10,7 @@ import { createQueryInvalidator } from './query-invalidator';
 import { ipcLink } from './link';
 import { isAppRouter, type AppRouterName } from './query-keys';
 
-// The app's client, cache and events. A component reads with
+// The clients, the cache and the events. A component reads with
 // `useQuery(trpc.app.version.queryOptions())` and writes with
 // `useMutation(trpc.….mutationOptions())`; it never says what to refetch: what a call changed is
 // refetched before it settles, and what changed elsewhere when main says so (./query-invalidator.ts).
@@ -28,38 +29,42 @@ export const events = createEventClient<AppEvents>();
 
 export const queryInvalidator = createQueryInvalidator({ queryClient });
 
-// Which workspace a call is for. The router knows (`workspaceOfCalls`, app/workspace-route.ts), and
-// it is made after the client, which its routes load with: until it is, calls name none
-let readWorkspaceId: () => WorkspaceId | null = () => null;
+// a client whose every call names a workspace, or none
+const clientFor = (workspaceId: WorkspaceId | null) =>
+  createTRPCClient<AppRouter>({
+    links: [ipcLink({ onChanged: (changed) => queryInvalidator.onChanged(changed), workspaceId })],
+  });
 
-/** Has every call from now on name the workspace `read` answers, as the call is made. */
-export function nameWorkspaceOfCalls(read: () => WorkspaceId | null): void {
-  readWorkspaceId = read;
+type Client = ReturnType<typeof clientFor>;
+
+const appClient = clientFor(null);
+
+// The app's client, for what belongs to no workspace: the settings, the workspaces, the app and its
+// updates. Its types have no other router: a workspace's data is read and written with that
+// workspace's client (`useWorkspaceApi`), and main would refuse a call for it that names none.
+
+/** The app's plain client: `ipc.settings.set.mutate(…)`. */
+export const ipc: Pick<Client, AppRouterName> = appClient;
+
+/** The app's client for React Query: `useQuery(trpc.settings.get.queryOptions())`. */
+export const trpc: Pick<ReturnType<typeof appOptions>, AppRouterName> = appOptions(appClient);
+
+function appOptions(client: Client) {
+  return createTRPCOptionsProxy<AppRouter>({ client, queryClient });
 }
 
-export const ipc = createTRPCClient<AppRouter>({
-  links: [
-    ipcLink({
-      onChanged: (changed) => queryInvalidator.onChanged(changed),
-      workspaceId: () => readWorkspaceId(),
-    }),
-  ],
-});
-
-export const trpc = createTRPCOptionsProxy<AppRouter>({ client: ipc, queryClient });
-
-type AppTrpc = typeof trpc;
+/** What each route takes, by router and route: `RouteInputs['tasks']['list']`. */
+export type RouteInputs = inferRouterInputs<AppRouter>;
 
 // a workspace's client's options, whose query keys start with the workspace's id
-const workspaceOptions = (client: typeof ipc, id: WorkspaceId) =>
+const workspaceOptions = (client: Client, id: WorkspaceId) =>
   createTRPCOptionsProxy<AppRouter, { keyPrefix: true }>({ client, queryClient, keyPrefix: id });
 
-type WorkspaceTrpc = Omit<ReturnType<typeof workspaceOptions>, AppRouterName> &
-  Pick<AppTrpc, AppRouterName>;
+type WorkspaceTrpc = Omit<ReturnType<typeof workspaceOptions>, AppRouterName> & typeof trpc;
 
 /**
- * The client of one workspace: every call it makes names that workspace, whatever the URL says as
- * it is made, so a page's last save reaches its own workspace, and nothing it sends reaches another.
+ * The client of one workspace: every call it makes names that workspace, so a page's last save
+ * reaches its own workspace, and nothing it sends reaches another.
  * A component takes its page's with `useWorkspaceApi` (shared/hooks), a loader has it in its
  * route's context. Its queries are its own in the cache: their keys start with the workspace's id
  * (./query-keys.ts), so no page reads what another workspace's page read, or a call it was refused.
@@ -71,7 +76,7 @@ export interface WorkspaceApi {
    */
   trpc: WorkspaceTrpc;
   /** the plain client: `ipc.notes.update.mutate({ id, title })` */
-  ipc: typeof ipc;
+  ipc: Client;
 }
 
 const workspaceApis = new Map<WorkspaceId, WorkspaceApi>();
@@ -80,14 +85,7 @@ const workspaceApis = new Map<WorkspaceId, WorkspaceApi>();
 export function workspaceApiOf(id: WorkspaceId): WorkspaceApi {
   let api = workspaceApis.get(id);
   if (!api) {
-    const client = createTRPCClient<AppRouter>({
-      links: [
-        ipcLink({
-          onChanged: (changed) => queryInvalidator.onChanged(changed),
-          workspaceId: () => id,
-        }),
-      ],
-    });
+    const client = clientFor(id);
     const own = workspaceOptions(client, id);
     api = {
       ipc: client,

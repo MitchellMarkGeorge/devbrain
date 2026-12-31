@@ -1,14 +1,12 @@
 import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { WorkspaceInfo } from '@common/types';
-import { trpc, type WorkspaceApi } from '@renderer/ipc';
+import { trpc, type RouteInputs } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /** One write `workspace.setSetting` takes: a dot path into its settings and a value of its type. */
-export type WorkspaceSettingUpdate = Parameters<
-  WorkspaceApi['ipc']['workspace']['setSetting']['mutate']
->[0];
+export type WorkspaceSettingUpdate = RouteInputs['workspace']['setSetting'];
 
 /** The workspace with the value at `path` ('calendar.showTasks') of its settings replaced. */
 export function withWorkspaceSetting(

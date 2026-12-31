@@ -14,7 +14,7 @@ import {
   type SearchResult,
 } from '@common/types';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@renderer/components';
-import { nameWorkspaceOfCalls, queryClient } from '@renderer/ipc';
+import { queryClient } from '@renderer/ipc';
 import {
   NoteLinkItems,
   TaskPickerItems,
@@ -47,7 +47,6 @@ let root: Root;
 beforeEach(() => {
   main = new FakeMain([workspace(WORK, 'Work')], WORK);
   window.ipcBridge = main.bridge();
-  nameWorkspaceOfCalls(() => WORK);
   queryClient.clear();
   container = document.createElement('div');
   document.body.append(container);
@@ -59,7 +58,6 @@ afterEach(() => {
   container.remove();
   document.body.innerHTML = '';
   delete window.ipcBridge;
-  nameWorkspaceOfCalls(() => null);
 });
 
 const render = (element: ReactElement) =>

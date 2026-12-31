@@ -3,7 +3,7 @@ import { DateTime } from 'luxon';
 import { isId, type ProjectId, type TaskId } from '@common/ids';
 import { addDaysToDateString, fromDateString, periodBefore, toDateString } from '@common/dates';
 import { TaskPriority, TaskStatus, type AppSettings, type FocusBucket } from '@common/types';
-import type { ipc } from '@renderer/ipc';
+import type { RouteInputs } from '@renderer/ipc';
 import { multiParam } from '@renderer/shared/lib/search-params';
 import { sheetParam } from '@renderer/shared/lib/sheet';
 
@@ -123,7 +123,7 @@ export type ScheduledFilter = (typeof SCHEDULED_FILTERS)[number];
 export type ProjectFilter = ProjectId | 'none';
 
 /** What `tasks.list` takes. */
-export type TaskListInput = NonNullable<Parameters<typeof ipc.tasks.list.query>[0]>;
+export type TaskListInput = NonNullable<RouteInputs['tasks']['list']>;
 export type TaskFilter = NonNullable<TaskListInput['filter']>;
 export type TaskSort = NonNullable<TaskListInput['sort']>;
 

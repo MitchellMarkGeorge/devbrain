@@ -92,16 +92,15 @@ as an input, and main runs a route on a workspace's data **against that workspac
   `useWorkspaceApi()`, a loader has it in its route's context (`enterWorkspace`), a query helper takes
   it as its first argument, and `useModals` gives a dialog the client of the page that opened it. So
   a page's last saves reach its own workspace, and nothing it sends once hidden or gone reaches another.
-- **The app's client is for what belongs to no workspace** (`trpc` and `ipc` from `@renderer/ipc`):
-  the settings, the workspaces, the app and its updates. It still names the URL's workspace, read as
-  each call is made (`nameWorkspaceOfCalls`, `workspaceOfCalls`), though no route it is used for reads
-  it. A workspace's client reads these through it.
+- **The app's client names none** (`trpc` and `ipc` from `@renderer/ipc`). It is for what belongs to
+  no workspace: the settings, the workspaces, the app and its updates (`APP_ROUTERS`), and its types
+  have no other router, so a workspace's data can't be read or written with it. A workspace's client
+  reads these through it.
 - **Each workspace's queries are its own in the cache.** A workspace's client puts its id at the start
   of every query and mutation key (`[['wsp_…'], ['tasks', 'list'], { input, type }]`), so no page
   shares a read, or its failure, with another workspace's. What belongs to no workspace keeps the
   app's keys, so it is cached once. Code that looks through the cache rather than for one key reads
   keys with `readRouteKey` ([`query-keys.ts`](../../src/renderer/ipc/query-keys.ts)), never by position.
-- **A page outside any workspace** (onboarding, Create workspace) names none.
 - **Main looks it up** among the open ones (`WorkspaceService.getOpen`) and fails with
   `workspace_not_open` when the call names none or one that isn't open. A call never opens a
   workspace: only `workspaces.open` does.

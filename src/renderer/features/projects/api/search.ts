@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { addDaysToDateString, toDateString } from '@common/dates';
 import { ProjectStatus } from '@common/types';
 import type { ProjectId } from '@common/ids';
-import type { ipc } from '@renderer/ipc';
+import type { RouteInputs } from '@renderer/ipc';
 import { tasksPageSearchSchema, type TasksSearch } from '@renderer/features/tasks/api/search';
 
 // The projects routes' search params (docs/renderer/implementation-plan.md, "Search params"):
@@ -47,7 +47,7 @@ export type ProjectDueFilter = (typeof PROJECT_DUE_FILTERS)[number];
 export type ProjectGroupBy = (typeof PROJECT_GROUP_BYS)[number];
 
 /** What `projects.list` takes. */
-export type ProjectListInput = NonNullable<Parameters<typeof ipc.projects.list.query>[0]>;
+export type ProjectListInput = NonNullable<RouteInputs['projects']['list']>;
 
 export const PROJECT_STATUS_OF: Record<Exclude<ProjectStatusFilter, 'all'>, ProjectStatus> = {
   active: ProjectStatus.ACTIVE,
