@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
   EntityPill,
 } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { ItemMentionsPill } from '@renderer/shared/components/ItemMentions';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { eventInstanceQuery } from '@renderer/shared/api/events';
@@ -26,6 +26,7 @@ import type { NoteActions } from '../../hooks/use-note-actions';
  * meeting, or cancelled.
  */
 function LinkPill({ note }: { note: Note }) {
+  const { trpc } = useWorkspaceApi();
   const openEntity = useOpenEntity();
   const task = useQuery({
     ...trpc.tasks.get.queryOptions({ id: note.linkedTaskId! }),

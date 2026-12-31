@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useNavigate, useParams } from '@tanstack/react-router';
 import type { ProjectId } from '@common/ids';
-import { ipc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 
 declare module '@tanstack/history' {
@@ -23,6 +23,7 @@ export interface CreateNoteOptions {
  */
 export function useCreateNote(): (options?: CreateNoteOptions) => Promise<void> {
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
+  const { ipc } = useWorkspaceApi();
   const navigate = useNavigate();
   const showError = useMutationErrorToast();
   return useCallback(
@@ -38,6 +39,6 @@ export function useCreateNote(): (options?: CreateNoteOptions) => Promise<void> 
         showError(error, "Couldn't create the note");
       }
     },
-    [workspaceId, navigate, showError],
+    [ipc, workspaceId, navigate, showError],
   );
 }

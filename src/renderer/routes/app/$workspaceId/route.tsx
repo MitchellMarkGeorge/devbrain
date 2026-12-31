@@ -1,17 +1,18 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { AppLayout } from '@renderer/layouts/workspace/AppLayout';
 import { NotFoundPage } from '@renderer/shared/components/NotFoundPage';
+import { WorkspaceApiProvider } from '@renderer/shared/hooks/use-workspace-api';
 import { Splash, SPLASH_DELAY_MS } from '@renderer/app/Splash';
 import { WorkspaceOpenError } from '@renderer/layouts/workspace/WorkspaceOpenError';
 import { workspacePagesOptions } from '@renderer/features/workspaces/api/queries';
-import { openWorkspaceOf, parseWorkspaceParams } from '@renderer/app/workspace-route';
+import { enterWorkspace, parseWorkspaceParams } from '@renderer/app/workspace-route';
 
 // Every page in a workspace: /app/<its id>/…. The route opens the workspace its URL names when
 // it isn't the open one, before any page's loader runs, with the splash as its pending component;
 // it does nothing when it is (a reload, a navigation within it). See docs/renderer/routing.md.
 export const Route = createFileRoute('/app/$workspaceId')({
   params: parseWorkspaceParams,
-  beforeLoad: openWorkspaceOf,
+  beforeLoad: enterWorkspace,
   // what every page in it may draw from without waiting (and so suspend on): the open workspace,
   // the workspaces and the settings, read here under the splash
   loader: ({ context: { queryClient, trpc } }) =>
@@ -22,7 +23,7 @@ export const Route = createFileRoute('/app/$workspaceId')({
       queryClient.infiniteQuery({ ...workspacePagesOptions(), staleTime: Infinity }),
       queryClient.query({ ...trpc.settings.get.queryOptions(), staleTime: 'static' }),
     ]),
-  component: AppLayout,
+  component: WorkspaceRoute,
   // shows once a load takes SPLASH_DELAY_MS, which only an open does; the open itself holds it for
   // SPLASH_MINIMUM_MS, so it needs no minimum of its own
   pendingComponent: Splash,
@@ -35,3 +36,13 @@ export const Route = createFileRoute('/app/$workspaceId')({
   errorComponent: WorkspaceOpenError,
   notFoundComponent: NotFoundPage,
 });
+
+// the layout and its pages, with the workspace's client
+function WorkspaceRoute() {
+  const { workspaceId } = Route.useParams();
+  return (
+    <WorkspaceApiProvider workspaceId={workspaceId}>
+      <AppLayout />
+    </WorkspaceApiProvider>
+  );
+}

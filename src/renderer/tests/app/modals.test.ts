@@ -17,6 +17,9 @@ import {
   type ModalProps,
   type Modals,
 } from '@renderer/app/modals';
+import type { WorkspaceId } from '@common/ids';
+import { workspaceApiOf, type WorkspaceApi } from '@renderer/ipc';
+import { useWorkspaceApi, WorkspaceApiProvider } from '@renderer/shared/hooks/use-workspace-api';
 
 // The modal API (src/renderer/app/modals.tsx): dialogs shown from anywhere, drawn by the provider.
 
@@ -95,6 +98,32 @@ describe('useModals', () => {
     await vi.waitFor(() => expect(app.shown()).toEqual(['modal-aDone']));
     close();
     await vi.waitFor(() => expect(app.shown()).toEqual([]));
+  });
+
+  it("gives a dialog the client of the workspace whose page opened it, though it's drawn outside", async () => {
+    const WORK = 'wsp_work' as WorkspaceId;
+    let modals: Modals | undefined;
+    const onModals = (next: Modals) => {
+      modals = next;
+    };
+    const root = createRoot(document.createElement('div'));
+    cleanups.push(() => root.unmount());
+    root.render(
+      h(ModalProvider, {
+        children: h(WorkspaceApiProvider, { workspaceId: WORK, children: h(Page, { onModals }) }),
+      }),
+    );
+    await vi.waitFor(() => expect(modals).toBeDefined());
+    let given: WorkspaceApi | undefined;
+    function Reads() {
+      const api = useWorkspaceApi();
+      useEffect(() => {
+        given = api;
+      }, [api]);
+      return null;
+    }
+    modals!.open(() => h(Reads));
+    await vi.waitFor(() => expect(given).toBe(workspaceApiOf(WORK)));
   });
 
   it('removes a dialog that closes itself', async () => {

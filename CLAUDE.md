@@ -299,7 +299,10 @@ The renderer reaches core through the typed tRPC router in `src/main/ipc`, run o
   never imports `src/main`, Drizzle, Electron or Node (ESLint enforces it).
 - Every call names the workspace it is for in its envelope: the link adds the
   URL's, so no route on a workspace's data lists it as an input. A save made on blur, on unmount or
-  as a switch starts passes `usePageCall()` as its options, as the URL has moved by then. `wsProcedure` runs
+  as a switch starts passes `usePageCall()` as its options, as the URL has moved by then. Features are
+  moving to a workspace's own client, which names it on every call and needs neither: `useWorkspaceApi()`
+  in a component or hook, the route's context in a loader, the first argument of a query helper. Notes
+  use it; write new code for a workspace's data that way. `wsProcedure` runs
   the route against that workspace or fails with `workspace_not_open`; a call never opens one, and a
   route never reads `devBrain.currentWorkspace` in its place.
 - Handlers return core's data as it is: one call to a service, with an input schema, and no

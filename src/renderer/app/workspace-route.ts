@@ -2,6 +2,7 @@ import { isCancelledError, noop } from '@tanstack/react-query';
 import { notFound } from '@tanstack/react-router';
 import { isId, type WorkspaceId } from '@common/ids';
 import { workspaceIdOfPage } from '@common/types';
+import { workspaceApiOf, type WorkspaceApi } from '@renderer/ipc';
 import { SPLASH_MINIMUM_MS, type AppRouter, type RouterContext } from './router';
 
 // What the /app/$workspaceId route does before any page in it loads (routes/app/$workspaceId/route.tsx),
@@ -77,6 +78,17 @@ export async function openWorkspaceOf({
     await queryClient.query({ ...trpc.workspaces.current.queryOptions(), staleTime: 0 });
     throw error;
   }
+}
+
+/**
+ * `/app/$workspaceId`'s beforeLoad: opens the workspace (`openWorkspaceOf`), then puts its client in
+ * the route's context (`trpc`, `ipc`), for its own loader and every loader below.
+ */
+export async function enterWorkspace(
+  options: Parameters<typeof openWorkspaceOf>[0],
+): Promise<WorkspaceApi> {
+  await openWorkspaceOf(options);
+  return workspaceApiOf(options.params.workspaceId);
 }
 
 /**

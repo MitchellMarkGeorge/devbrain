@@ -17,7 +17,8 @@ import {
   StatusIcon,
   useFormat,
 } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
+import type { WorkspaceApi } from '@renderer/ipc';
 import { useCommandShortcut } from '@renderer/keyboard';
 import {
   PickerEmpty,
@@ -40,7 +41,10 @@ import type { NoteActions, NoteLink } from '../../hooks/use-note-actions';
  * while nothing is typed: open tasks, the 100 changed last. A search's matches leave out closed
  * tasks too.
  */
-const openTasksQuery = (filter: { hasTaskNote: false } | { noteId: null; eventId: null }) =>
+const openTasksQuery = (
+  { trpc }: WorkspaceApi,
+  filter: { hasTaskNote: false } | { noteId: null; eventId: null },
+) =>
   trpc.tasks.list.queryOptions({
     filter: { ...filter, excludeClosed: true },
     sort: { sortBy: 'updatedAt', direction: 'desc' },
@@ -64,7 +68,7 @@ export function NoteLinkItems({
 }) {
   const { formatDate } = useFormat();
   const events = useEventLinkRows({ withoutNote: true });
-  const tasks = useQuery(openTasksQuery({ hasTaskNote: false }));
+  const tasks = useQuery(openTasksQuery(useWorkspaceApi(), { hasTaskNote: false }));
   const taskSearch = usePickerSearch(TASK_TYPES, { exclude: { linkedFrom: ['note'] } });
   const taskRows = pickerRows(taskSearch.results, tasks.data?.items ?? []).filter(
     ({ entity }) => !isClosed(entity.status),
@@ -140,7 +144,7 @@ export function LinkSubmenu({
  */
 export function TaskPickerItems({ onPick }: { onPick: (id: TaskId) => void }) {
   const { formatDate } = useFormat();
-  const tasks = useQuery(openTasksQuery({ noteId: null, eventId: null }));
+  const tasks = useQuery(openTasksQuery(useWorkspaceApi(), { noteId: null, eventId: null }));
   const search = usePickerSearch(TASK_TYPES, { exclude: { linksTo: ['event', 'note'] } });
   const candidates = pickerRows(search.results, tasks.data?.items ?? []).filter(
     ({ entity }) => !isClosed(entity.status) && (entity.parentTaskId === null || isSynced(entity)),

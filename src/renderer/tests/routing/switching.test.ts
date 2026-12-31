@@ -13,7 +13,7 @@ import {
   watchDom,
 } from './harness';
 import { SPLASH_DELAY_MS } from '@renderer/app/Splash';
-import { ipc, queryClient } from '@renderer/ipc';
+import { ipc, queryClient, workspaceApiOf } from '@renderer/ipc';
 import { ipcErrorOf } from '@renderer/shared/lib/workspace/errors';
 
 // Switching workspaces is navigating to a page of another workspace (docs/renderer/routing.md).
@@ -357,6 +357,23 @@ describe('the workspace a call names', () => {
     await navigation;
     await eventually(() => expect(app.text()).toContain('Home notes.list'));
     expect(main.tasksOf(WORK).tasks.map((task) => task.title)).toEqual(['Work tasks.list']);
+  });
+
+  it("is always its client's for a call made with a workspace's client", async () => {
+    const main = main3();
+    const app = await onWorkTasks(main, { splashMinimumMs: 200 });
+    const work = workspaceApiOf(WORK).ipc;
+    const navigation = app.router.navigate({
+      to: '/app/$workspaceId/notes',
+      params: { workspaceId: HOME },
+    });
+    await eventually(() => expect(main.open).toBe(HOME));
+    // Home is open and Work's page is still mounted, hidden: what it creates can't land in Home
+    expect(await ended(work.notes.create.mutate({ title: "Work's" }))).toBe('workspace_not_open');
+    expect(named(main.callsTo('notes.create'))).toEqual([WORK]);
+    await navigation;
+    await eventually(() => expect(app.text()).toContain('Home notes.list'));
+    expect(main.tasksOf(HOME).notes.map((note) => note.title)).toEqual(['Home notes.list']);
   });
 
   it("is still the page's own when another workspace is opened elsewhere: the call is refused", async () => {

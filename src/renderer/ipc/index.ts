@@ -46,3 +46,36 @@ export const ipc = createTRPCClient<AppRouter>({
 });
 
 export const trpc = createTRPCOptionsProxy<AppRouter>({ client: ipc, queryClient });
+
+/**
+ * The client of one workspace: every call it makes names that workspace, whatever the URL says as
+ * it is made, so a page's last save reaches its own workspace, and nothing it sends reaches another.
+ * A component takes its page's with `useWorkspaceApi` (shared/hooks), a loader has it in its
+ * route's context. Its queries share the app's cache.
+ */
+export interface WorkspaceApi {
+  /** for React Query: `useQuery(trpc.notes.get.queryOptions({ id }))` */
+  trpc: typeof trpc;
+  /** the plain client: `ipc.notes.update.mutate({ id, title })` */
+  ipc: typeof ipc;
+}
+
+const workspaceApis = new Map<WorkspaceId, WorkspaceApi>();
+
+/** A workspace's client, the same one each time. */
+export function workspaceApiOf(id: WorkspaceId): WorkspaceApi {
+  let api = workspaceApis.get(id);
+  if (!api) {
+    const client = createTRPCClient<AppRouter>({
+      links: [
+        ipcLink({
+          onChanged: (changed) => queryInvalidator.onChanged(changed),
+          workspaceId: () => id,
+        }),
+      ],
+    });
+    api = { ipc: client, trpc: createTRPCOptionsProxy<AppRouter>({ client, queryClient }) };
+    workspaceApis.set(id, api);
+  }
+  return api;
+}

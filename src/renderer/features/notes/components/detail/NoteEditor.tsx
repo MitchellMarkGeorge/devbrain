@@ -1,8 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Editor } from '@tiptap/react';
 import type { NoteId } from '@common/ids';
-import { ipc, trpc } from '@renderer/ipc';
-import { usePageCall } from '@renderer/shared/hooks/use-page-call';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import { writeSaveToCache, useEditorAutosave } from '@renderer/shared/hooks/use-autosave';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
@@ -29,7 +28,7 @@ export function NoteEditor({
   onReady?: (editor: Editor) => void;
   editable?: boolean;
 }) {
-  const content = useQuery(noteContentQuery(noteId));
+  const content = useQuery(noteContentQuery(useWorkspaceApi(), noteId));
   if (content.data === undefined) {
     // The note's file couldn't be read (moved or removed outside DevBrain, its front matter
     // broken): said where its text would be, with Retry, as any failed read. With nothing drawn
@@ -66,15 +65,16 @@ function NoteEditorLoaded({
   editable: boolean;
 }) {
   const showError = useMutationErrorToast();
-  const pageCall = usePageCall();
+  const api = useWorkspaceApi();
+  const { trpc, ipc } = api;
   const createTask = useCreateTask();
   // a task made from the note's text is linked to the note, in its project (the page has read it)
   const projectId = useQuery(trpc.notes.get.queryOptions({ id: noteId })).data?.projectId;
   const queryClient = useQueryClient();
   const { initialValue, editor, onChange } = useEditorAutosave(content, (markdown) => {
-    writeSaveToCache(queryClient, noteContentQuery(noteId).queryKey, () => markdown);
+    writeSaveToCache(queryClient, noteContentQuery(api, noteId).queryKey, () => markdown);
     ipc.notes.updateContent
-      .mutate({ id: noteId, content: markdown }, pageCall)
+      .mutate({ id: noteId, content: markdown })
       .catch((error: unknown) => showError(error, "Couldn't save the note"));
   });
   return (

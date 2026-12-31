@@ -2,8 +2,7 @@ import { useMemo } from 'react';
 import type { EventId, NoteId, ProjectId, TaskId } from '@common/ids';
 import type { Note, OriginalStart } from '@common/types';
 import { toast } from '@renderer/components';
-import { ipc } from '@renderer/ipc';
-import { usePageCall } from '@renderer/shared/hooks/use-page-call';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useMoveToTrash } from '@renderer/shared/hooks/use-move-to-trash';
 import { useUndoStack } from '@renderer/keyboard';
@@ -60,7 +59,7 @@ const noun = (notes: readonly NoteRef[]) =>
 
 export function useNoteActions(): NoteActions {
   const showError = useMutationErrorToast();
-  const pageCall = usePageCall();
+  const { ipc } = useWorkspaceApi();
   const moveToTrash = useMoveToTrash();
   const undoStack = useUndoStack();
   return useMemo(() => {
@@ -91,8 +90,7 @@ export function useNoteActions(): NoteActions {
     return {
       rename: (note, title) => {
         const before = note.title;
-        // a title is renamed as it is left, so perhaps as its page goes
-        ipc.notes.update.mutate({ id: note.id, title }, pageCall).then(
+        ipc.notes.update.mutate({ id: note.id, title }).then(
           () =>
             undoStack.push({
               label: 'Note renamed',
@@ -153,5 +151,5 @@ export function useNoteActions(): NoteActions {
       trash: (notes) =>
         moveToTrash(notes.map((note) => ({ id: note.id, title: note.title || 'Untitled' }))),
     };
-  }, [showError, moveToTrash, undoStack, pageCall]);
+  }, [ipc, showError, moveToTrash, undoStack]);
 }

@@ -27,6 +27,7 @@ import {
   type ResolvedNotesSearch,
 } from '../../api/search';
 import { today } from '@renderer/features/tasks/api/loaders';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { useNoteActions } from '../../hooks/use-note-actions';
 import { NotesEmptyState, NotesErrorState, NotesLoading } from './NotesStates';
 import { NotesSelectionBar } from './NotesSelectionBar';
@@ -54,7 +55,9 @@ export function NotesView(props: NotesViewProps) {
 
 /** The plain list and the cards' notes: `notes.list`'s pages, the next loading as the end nears. */
 function useNotePages(resolved: ResolvedNotesSearch) {
-  const query = useInfiniteQuery(noteListQuery(noteListInput(resolved, today())));
+  const query = useInfiniteQuery(
+    noteListQuery(useWorkspaceApi(), noteListInput(resolved, today())),
+  );
   const notes = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data]);
   const more = () => {
     if (query.hasNextPage && !query.isFetchingNextPage) query.fetchNextPage();
@@ -129,6 +132,7 @@ function NotesList({ resolved, search, onClearFilters, onNewNote }: NotesViewPro
  * "Show more"; one with none for these filters is left out. A date group has no glyph and no "+".
  */
 function NotesGroups({ resolved, search, onClearFilters, onNewNote }: NotesViewProps) {
+  const api = useWorkspaceApi();
   const day = today();
   const defs = noteGroups(resolved, day);
   const [collapsed, setCollapsed] = useState<readonly string[]>([]);
@@ -136,7 +140,8 @@ function NotesGroups({ resolved, search, onClearFilters, onNewNote }: NotesViewP
   const grouped = useGroupedPages(
     defs.map((def) => ({
       id: def.id,
-      query: (pages: number) => noteGroupQuery(noteListInput(resolved, day, def.edited), pages),
+      query: (pages: number) =>
+        noteGroupQuery(api, noteListInput(resolved, day, def.edited), pages),
     })),
   );
 

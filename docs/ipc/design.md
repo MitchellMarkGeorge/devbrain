@@ -93,6 +93,13 @@ as an input, and main runs a route on a workspace's data **against that workspac
 - **A save made as its page goes names its own**: by then the URL names the next page's workspace.
   It passes the page's in the call's options (`usePageCall`, over the link's `forWorkspace`), which
   the link uses instead ([routing.md](../renderer/routing.md)).
+- **A workspace's client names it on every call**, whatever the URL says: `workspaceApiOf(id)`
+  (`src/renderer/ipc`), the same `trpc` and `ipc` bound to one workspace. A component takes its
+  page's with `useWorkspaceApi()`, a loader has it in its route's context (`enterWorkspace`), a query
+  helper takes it as its first argument, and `useModals` gives a dialog the client of the page that
+  opened it. The renderer is moving onto it a feature at a time: notes are there, and what is left
+  uses the app's client, named by the URL, with `usePageCall` for those saves. The two share one
+  cache and the same keys.
 - **A page outside any workspace** (onboarding, Create workspace) names none.
 - **Main looks it up** among the open ones (`WorkspaceService.getOpen`) and fails with
   `workspace_not_open` when the call names none or one that isn't open. A call never opens a

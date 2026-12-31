@@ -26,14 +26,15 @@ export function loadNotes(context: RouterContext, search: NotesSearch) {
   return loadPage(primeNotes(context, search));
 }
 
-async function primeNotes({ queryClient }: RouterContext, search: NotesSearch) {
+async function primeNotes(context: RouterContext, search: NotesSearch) {
+  const { queryClient } = context;
   const resolved = resolveNotesSearch(search);
   const day = today();
   if (isGrouped(resolved)) {
     await Promise.all(
       noteGroups(resolved, day).map((group) =>
         queryClient.query({
-          ...noteGroupQuery(noteListInput(resolved, day, group.edited), 1),
+          ...noteGroupQuery(context, noteListInput(resolved, day, group.edited), 1),
           staleTime: 'static',
         }),
       ),
@@ -41,7 +42,7 @@ async function primeNotes({ queryClient }: RouterContext, search: NotesSearch) {
     return;
   }
   await queryClient.infiniteQuery({
-    ...noteListQuery(noteListInput(resolved, day)),
+    ...noteListQuery(context, noteListInput(resolved, day)),
     staleTime: 'static',
   });
 }
@@ -64,9 +65,9 @@ export const parseNoteParams = {
 export function loadNote(context: RouterContext, id: NoteId, sheet?: SheetId) {
   const { queryClient, trpc } = context;
   return loadPage(
-    queryClient.infiniteQuery({ ...noteTasksQuery(id), staleTime: 'static' }),
+    queryClient.infiniteQuery({ ...noteTasksQuery(context, id), staleTime: 'static' }),
     primeMentions(context, id),
-    queryClient.query({ ...noteContentQuery(id), staleTime: 'static' }),
+    queryClient.query({ ...noteContentQuery(context, id), staleTime: 'static' }),
     queryClient
       .query({ ...trpc.notes.get.queryOptions({ id }), staleTime: 'static' })
       .then((note) => primeLinks(context, note)),

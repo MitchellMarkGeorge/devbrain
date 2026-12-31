@@ -29,6 +29,7 @@ import {
 } from '@renderer/features/tasks/components/detail/TaskLinkPicker';
 import { ProjectItems } from '@renderer/features/tasks/components/menus/TaskMenus';
 import { useProjectFilterField } from '@renderer/features/tasks/hooks/use-project-options';
+import { WorkspaceApiProvider } from '@renderer/shared/hooks/use-workspace-api';
 import { click, eventually } from '../../routing/harness';
 import { FakeMain, workspace } from '../../routing/fake-main';
 
@@ -62,7 +63,13 @@ afterEach(() => {
 });
 
 const render = (element: ReactElement) =>
-  root.render(createElement(QueryClientProvider, { client: queryClient }, element));
+  root.render(
+    createElement(
+      QueryClientProvider,
+      { client: queryClient },
+      createElement(WorkspaceApiProvider, { workspaceId: WORK } as never, element),
+    ),
+  );
 
 // a menu of its own, as the Notes pages' pickers are drawn
 const inMenu = (items: ReactElement) =>

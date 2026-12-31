@@ -83,9 +83,9 @@ async function primeNoteSheet(context: RouterContext, id: NoteId) {
   const prime = primer(context);
   // alongside the note, as they don't depend on it
   const sections = Promise.allSettled([
-    prime(noteContentQuery(id)),
+    prime(noteContentQuery(context, id)),
     prime(mentionsQuery(id)),
-    context.queryClient.infiniteQuery({ ...noteTasksQuery(id), staleTime: 'static' }),
+    context.queryClient.infiniteQuery({ ...noteTasksQuery(context, id), staleTime: 'static' }),
   ]);
   const note = await prime(context.trpc.notes.get.queryOptions({ id }));
   await Promise.allSettled([

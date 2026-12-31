@@ -32,7 +32,7 @@ afterEach(async () => {
 const createTask = (title: string, workspaceId: WorkspaceId | null) =>
   call<Task>('tasks.create', { title }, 'mutation', workspaceId);
 const refused = { ok: false, error: { data: { code: 'workspace_not_open' } }, changed: [] };
-const titles = () => listTasks(devBrain.currentWorkspace!.scope.db).items.map((task) => task.title);
+const titles = () => listTasks(devBrain.currentWorkspace!.scope).items.map((task) => task.title);
 
 describe('a call on a workspace', () => {
   it('runs against the open workspace it names', async () => {

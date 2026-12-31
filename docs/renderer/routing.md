@@ -66,7 +66,8 @@ workspace being switched to, or none on the way to Create workspace, and be refu
 names its page's own workspace instead, kept from when the page mounted: `usePageCall`
 (`src/renderer/shared/hooks`), passed as the call's options. The editors' autosaves and the titles
 saved on blur (the browser blurs one as the splash hides its page) use it; a new save made on blur,
-on unmount or as a switch starts must too. `tests/routing/leaving-saves.test.ts` covers them.
+on unmount or as a switch starts must too. Notes need none of it: they use their workspace's own
+client (`useWorkspaceApi`), which names it on every call, and the other features are moving to it. `tests/routing/leaving-saves.test.ts` covers them.
 
 There is no state of the renderer's own about which workspace is open: it is `workspaces.current`
 in React Query's cache, seeded from the initial load context, set by an open's answer, and marked
