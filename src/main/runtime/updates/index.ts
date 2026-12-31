@@ -55,7 +55,12 @@ export async function startAppUpdates(options: AppUpdatesOptions): Promise<Updat
     mode,
     currentVersion,
     automatic: () => appScope === null || getSetting(appScope, 'settings.general.automaticUpdates'),
-    onAutomaticChange: appScope ? (listener) => appScope.changes.add(listener) : undefined,
+    onAutomaticChange: appScope
+      ? (listener) =>
+          appScope.changes.add((change) => {
+            if (change.area === 'settings') listener();
+          })
+      : undefined,
     isOnline: options.isOnline,
     beforeInstall: options.beforeInstall,
     openDownloadPage: () => options.openExternal(DOWNLOAD_PAGE_URL),

@@ -3,9 +3,11 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { WorkspaceId } from '@common/ids';
-import type { DevBrain } from '@main/core';
+
 import { lastPageOf, saveLastPageOnClose } from '@main/runtime/last-page';
-import { createWorkspace, tempDevBrain } from '../ipc/helpers';
+import { createWorkspace, tempDevBrain, openWorkspace } from '../ipc/helpers';
+import { closeApp, type AppScope } from '@main/core';
+import { deleteWorkspace, getWorkspace } from '@main/core/workspace';
 
 // "Reopen last page": the page read from the window's URL, and saved when the workspace closes.
 
@@ -46,11 +48,11 @@ function fakeApp() {
 }
 
 describe('saveLastPageOnClose', () => {
-  let devBrain: DevBrain;
+  let app: AppScope;
   let cleanup: () => Promise<void>;
 
   beforeEach(async () => {
-    ({ devBrain, cleanup } = await tempDevBrain());
+    ({ app, cleanup } = await tempDevBrain());
   });
 
   afterEach(async () => {
@@ -59,90 +61,87 @@ describe('saveLastPageOnClose', () => {
 
   function attach() {
     const window = fakeApp();
-    saveLastPageOnClose(window.app, devBrain);
+    saveLastPageOnClose(window.app, app);
     window.openWindow();
     return window;
   }
 
-  const savedPage = (id: WorkspaceId) => devBrain.workspaces.getById(id).lastPage;
+  const savedPage = (id: WorkspaceId) => getWorkspace(app, id).lastPage;
 
   const url = (page: string) => `http://localhost:5173/#${page}`;
 
   it("saves the page the window was on in the workspace's manifest when it closes", async () => {
     const window = attach();
-    const work = await createWorkspace(devBrain, 'Work');
-    await devBrain.workspaces.open(work);
+    const work = await createWorkspace(app, 'Work');
+    await openWorkspace(app, work);
 
     window.navigate(url(`/app/${work}/calendar?view=month`));
     // navigating saves nothing
     expect(savedPage(work)).toBeNull();
 
-    await devBrain.close();
+    await closeApp(app);
     expect(savedPage(work)).toBe(`/app/${work}/calendar?view=month`);
     const manifest = JSON.parse(
-      await fs.readFile(
-        path.join(devBrain.workspaces.getById(work).path, 'workspace.json'),
-        'utf8',
-      ),
+      await fs.readFile(path.join(getWorkspace(app, work).path, 'workspace.json'), 'utf8'),
     );
     expect(manifest.lastPage).toBe(`/app/${work}/calendar?view=month`);
   });
 
   it('saves the last page the window showed, after a load and filter changes', async () => {
     const window = attach();
-    const work = await createWorkspace(devBrain, 'Work');
-    await devBrain.workspaces.open(work);
+    const work = await createWorkspace(app, 'Work');
+    await openWorkspace(app, work);
 
     window.navigate(url(`/app/${work}/home`), false);
     window.navigate(url(`/app/${work}/tasks?view=list`));
     window.navigate(url(`/app/${work}/tasks?view=board`));
     // onboarding shows no page of a workspace, and changes nothing
     window.navigate(url('/onboarding'));
-    await devBrain.close();
+    await closeApp(app);
     expect(savedPage(work)).toBe(`/app/${work}/tasks?view=board`);
   });
 
   it("saves the closing workspace's own page, though the window is on the next one's", async () => {
     const window = attach();
-    const work = await createWorkspace(devBrain, 'Work');
-    const home = await createWorkspace(devBrain, 'Home');
-    await devBrain.workspaces.open(work);
+    const work = await createWorkspace(app, 'Work');
+    const home = await createWorkspace(app, 'Home');
+    await openWorkspace(app, work);
     window.navigate(url(`/app/${work}/tasks/tsk_1`));
 
     // a switch: the router moves the URL to Home's page first, then Home opens (closing Work)
     window.navigate(url(`/app/${home}`));
     window.navigate(url(`/app/${home}/home`));
-    const opened = await devBrain.workspaces.open(home);
+    const opened = await openWorkspace(app, home);
     expect(savedPage(work)).toBe(`/app/${work}/tasks/tsk_1`);
-    expect(opened.info.lastPage).toBeNull();
+    expect(opened.scope.info.lastPage).toBeNull();
 
     window.navigate(url(`/app/${home}/notes`));
     // and back: Back moves the URL to Work's page before Work reopens
     window.navigate(url(`/app/${work}/tasks/tsk_1`));
-    const reopened = await devBrain.workspaces.open(work);
+    const reopened = await openWorkspace(app, work);
     expect(savedPage(home)).toBe(`/app/${home}/notes`);
     // the workspace opened says where it was
-    expect(reopened.info.lastPage).toBe(`/app/${work}/tasks/tsk_1`);
+    expect(reopened.scope.info.lastPage).toBe(`/app/${work}/tasks/tsk_1`);
   });
 
   it("never gives a workspace another's page", async () => {
     const window = attach();
-    const work = await createWorkspace(devBrain, 'Work');
-    const home = await createWorkspace(devBrain, 'Home');
-    await devBrain.workspaces.open(work);
+    const work = await createWorkspace(app, 'Work');
+    const home = await createWorkspace(app, 'Home');
+    await openWorkspace(app, work);
     window.navigate(url(`/app/${work}/projects`));
-    await devBrain.workspaces.open(home);
+    await openWorkspace(app, home);
     // the window never reached a page of Home's before it closed
-    await devBrain.close();
+    await closeApp(app);
     expect(savedPage(work)).toBe(`/app/${work}/projects`);
     expect(savedPage(home)).toBeNull();
   });
 
   it('remembers the last page seen in each workspace, for the window made next', async () => {
     const window = fakeApp();
-    const pages = saveLastPageOnClose(window.app, devBrain);
+    const pages = saveLastPageOnClose(window.app, app);
     window.openWindow();
-    const work = await createWorkspace(devBrain, 'Work');
+    const work = await createWorkspace(app, 'Work');
     expect(pages.of(work)).toBeNull();
     window.navigate(url(`/app/${work}/notes`));
     expect(pages.of(work)).toBe(`/app/${work}/notes`);
@@ -150,9 +149,9 @@ describe('saveLastPageOnClose', () => {
 
   it('saves nothing for a deleted workspace', async () => {
     const window = attach();
-    const work = await createWorkspace(devBrain, 'Work');
-    await devBrain.workspaces.open(work);
+    const work = await createWorkspace(app, 'Work');
+    await openWorkspace(app, work);
     window.navigate(url(`/app/${work}/notes`));
-    await expect(devBrain.workspaces.delete(work)).resolves.toBeUndefined();
+    await expect(deleteWorkspace(app, work)).resolves.toBeUndefined();
   });
 });

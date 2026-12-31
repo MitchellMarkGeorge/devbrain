@@ -12,6 +12,7 @@ import {
   recordIntegrationChanges,
   testScope,
   type TestScope,
+  testAppScope,
   WORKSPACE_OPTIONS,
 } from '../utils';
 import { FakeCipher } from '../__mocks__/fake-cipher';
@@ -34,7 +35,7 @@ import {
   IntegrationDisabledError,
   NotFoundError,
 } from '../../shared/errors';
-import { Workspace } from '../../workspace/workspace';
+import { connectNewWorkspace, connectWorkspace } from '../../workspace/connection';
 import { SyncSkipReason } from '../../sync/types';
 import {
   connectWithApiKey,
@@ -698,7 +699,11 @@ describe('Integrations — workspaces', () => {
     await fs.mkdir(info.path);
     return {
       info,
-      workspace: await Workspace.create(info, { ...WORKSPACE_OPTIONS, cipher, fetch }),
+      workspace: await connectNewWorkspace(
+        testAppScope(),
+        { ...WORKSPACE_OPTIONS, cipher, fetch },
+        info,
+      ),
     };
   }
 
@@ -743,7 +748,7 @@ describe('Integrations — workspaces', () => {
     const connected = await connectWithApiKey(workspace.scope, ProviderId.LINEAR, API_KEY);
     await workspace.close();
 
-    const reopened = await Workspace.open(info, { ...WORKSPACE_OPTIONS, cipher });
+    const reopened = await connectWorkspace(testAppScope(), { ...WORKSPACE_OPTIONS, cipher }, info);
     try {
       expect(listIntegrations(reopened.scope.db)).toEqual([connected]);
     } finally {
@@ -754,10 +759,14 @@ describe('Integrations — workspaces', () => {
   it('a workspace opened without a cipher refuses to connect and writes nothing', async () => {
     const info = makeInfo('plain');
     await fs.mkdir(info.path);
-    const workspace = await Workspace.create(info, {
-      ...WORKSPACE_OPTIONS,
-      fetch: scriptedFetch([{ body: viewerFixture }]),
-    });
+    const workspace = await connectNewWorkspace(
+      testAppScope(),
+      {
+        ...WORKSPACE_OPTIONS,
+        fetch: scriptedFetch([{ body: viewerFixture }]),
+      },
+      info,
+    );
 
     try {
       await expect(connectWithApiKey(workspace.scope, ProviderId.LINEAR, API_KEY)).rejects.toThrow(

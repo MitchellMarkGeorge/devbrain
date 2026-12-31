@@ -13,7 +13,7 @@ import { timing } from '../../events/timing';
 import { createTask, getTask, listTasks } from '../../tasks';
 import { createProject, getProject, listProjects } from '../../projects';
 import { type DateString, TaskStatus } from '@common/types';
-import { DEFAULT_CALENDAR_ID } from '../../calendars/types';
+import { DEFAULT_CALENDAR_ID } from '@common/types';
 import { createDb, testScope } from '../utils';
 import { parseDateString } from '@common/dates';
 

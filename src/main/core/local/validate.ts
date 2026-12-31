@@ -46,7 +46,7 @@ export async function validateDevBrainFolderStructure(rootPath: string): Promise
     return { valid: false, error: 'Provided rootPath must be a directory' };
   }
 
-  // 3. a readable settings file must exist. What it holds is not checked: DevBrain.open keeps
+  // 3. a readable settings file must exist. What it holds is not checked: openApp keeps
   //    every valid value in it and resets the rest (see recoverSettings), so a damaged file never
   //    locks the user out
   try {
@@ -59,7 +59,7 @@ export async function validateDevBrainFolderStructure(rootPath: string): Promise
   }
 
   // 4. a valid workspaces registry must exist, or be recoverable from its backup or the workspace
-  //    directories; DevBrain.open then restores it (see recoverRegistry)
+  //    directories; openApp then restores it (see recoverRegistry)
   let inspection: RegistryInspection;
   try {
     inspection = await inspectRegistry(rootPath);

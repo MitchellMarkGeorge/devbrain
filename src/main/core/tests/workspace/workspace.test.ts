@@ -27,14 +27,15 @@ import {
   type WorkspaceInfo,
 } from '@common/types';
 import type { WorkspaceOptions } from '../../workspace/types';
-import { Workspace } from '../../workspace/workspace';
+import { connectNewWorkspace, connectWorkspace, startIndexes } from '../../workspace/connection';
+import type { OpenWorkspace } from '../../scope';
 import {
   AlreadyArchivedError,
   IntegrationAuthError,
   WorkspaceClosedError,
   WorkspaceMigrationError,
 } from '../../shared/errors';
-import { migrationsWithExtra, WORKSPACE_OPTIONS } from '../utils';
+import { migrationsWithExtra, testAppScope, WORKSPACE_OPTIONS } from '../utils';
 import Database from 'better-sqlite3';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import { createFakeProvider, FAKE_API_KEY, fakeRegistry } from '../sync/fake-provider';
@@ -66,6 +67,11 @@ import {
 } from '../../integrations';
 
 const OPTIONS: WorkspaceOptions = WORKSPACE_OPTIONS;
+const app = testAppScope();
+
+// a workspace's SQLite connection, which only its module reaches: drizzle keeps it as `$client`
+const sqliteOf = ({ scope }: OpenWorkspace) =>
+  (scope.db as unknown as { $client: Database.Database }).$client;
 
 const makeInfo = (
   workspacePath: string,
@@ -92,16 +98,16 @@ afterEach(async () => {
   await fs.rm(tmpDir, { recursive: true });
 });
 
-describe('Workspace.create', () => {
+describe('connectNewWorkspace', () => {
   it('creates a db.sqlite file in the workspace directory', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     await workspace.close();
     const stat = await fs.stat(path.join(tmpDir, 'db.sqlite'));
     expect(stat.isFile()).toBe(true);
   });
 
   it('creates a non-empty db.sqlite file (migrations have run)', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     await workspace.close();
     const stat = await fs.stat(path.join(tmpDir, 'db.sqlite'));
     expect(stat.size).toBeGreaterThan(0);
@@ -109,8 +115,8 @@ describe('Workspace.create', () => {
 
   it('exposes the provided workspace info', async () => {
     const info = makeInfo(tmpDir);
-    const workspace = await Workspace.create(info, OPTIONS);
-    expect(workspace.info).toBe(info);
+    const workspace = await connectNewWorkspace(app, OPTIONS, info);
+    expect(workspace.scope.info).toBe(info);
     await workspace.close();
   });
 
@@ -121,30 +127,30 @@ describe('Workspace.create', () => {
       color: '#ff0000',
       lastOpenedAt: 1_700_000_000_000,
     });
-    const workspace = await Workspace.create(info, OPTIONS);
-    expect(workspace.info.id).toBe('wsp_custom1');
-    expect(workspace.info.name).toBe('Custom Name');
-    expect(workspace.info.color).toBe('#ff0000');
-    expect(workspace.info.lastOpenedAt).toBe(1_700_000_000_000);
+    const workspace = await connectNewWorkspace(app, OPTIONS, info);
+    expect(workspace.scope.info.id).toBe('wsp_custom1');
+    expect(workspace.scope.info.name).toBe('Custom Name');
+    expect(workspace.scope.info.color).toBe('#ff0000');
+    expect(workspace.scope.info.lastOpenedAt).toBe(1_700_000_000_000);
     await workspace.close();
   });
 
   it('throws when a database already exists at the workspace path', async () => {
     const info = makeInfo(tmpDir);
-    const first = await Workspace.create(info, OPTIONS);
+    const first = await connectNewWorkspace(app, OPTIONS, info);
     await first.close();
-    await expect(Workspace.create(info, OPTIONS)).rejects.toThrow(/already exists/);
+    await expect(connectNewWorkspace(app, OPTIONS, info)).rejects.toThrow(/already exists/);
   });
 });
 
-describe('Workspace.open', () => {
+describe('connectWorkspace', () => {
   it('opens an existing workspace', async () => {
     const info = makeInfo(tmpDir);
-    const created = await Workspace.create(info, OPTIONS);
+    const created = await connectNewWorkspace(app, OPTIONS, info);
     await created.close();
 
-    const opened = await Workspace.open(info, OPTIONS);
-    expect(opened.info).toMatchObject({ id: info.id, name: info.name });
+    const opened = await connectWorkspace(app, OPTIONS, info);
+    expect(opened.scope.info).toMatchObject({ id: info.id, name: info.name });
     await opened.close();
   });
 
@@ -154,22 +160,22 @@ describe('Workspace.open', () => {
       name: 'Open Test',
       color: '#00ff00',
     });
-    const created = await Workspace.create(info, OPTIONS);
+    const created = await connectNewWorkspace(app, OPTIONS, info);
     await created.close();
 
-    const opened = await Workspace.open(info, OPTIONS);
-    expect(opened.info.id).toBe('wsp_opentest');
-    expect(opened.info.name).toBe('Open Test');
-    expect(opened.info.color).toBe('#00ff00');
+    const opened = await connectWorkspace(app, OPTIONS, info);
+    expect(opened.scope.info.id).toBe('wsp_opentest');
+    expect(opened.scope.info.name).toBe('Open Test');
+    expect(opened.scope.info.color).toBe('#00ff00');
     await opened.close();
   });
 
   it('creates a db.sqlite.backup file on open', async () => {
     const info = makeInfo(tmpDir);
-    const created = await Workspace.create(info, OPTIONS);
+    const created = await connectNewWorkspace(app, OPTIONS, info);
     await created.close();
 
-    const opened = await Workspace.open(info, OPTIONS);
+    const opened = await connectWorkspace(app, OPTIONS, info);
     await opened.close();
 
     const stat = await fs.stat(path.join(tmpDir, 'db.sqlite.backup'));
@@ -178,10 +184,10 @@ describe('Workspace.open', () => {
 
   it('backup file is non-empty', async () => {
     const info = makeInfo(tmpDir);
-    const created = await Workspace.create(info, OPTIONS);
+    const created = await connectNewWorkspace(app, OPTIONS, info);
     await created.close();
 
-    const opened = await Workspace.open(info, OPTIONS);
+    const opened = await connectWorkspace(app, OPTIONS, info);
     await opened.close();
 
     const stat = await fs.stat(path.join(tmpDir, 'db.sqlite.backup'));
@@ -190,11 +196,11 @@ describe('Workspace.open', () => {
 
   it('overwrites an existing backup on repeated opens', async () => {
     const info = makeInfo(tmpDir);
-    const first = await Workspace.create(info, OPTIONS);
+    const first = await connectNewWorkspace(app, OPTIONS, info);
     await first.close();
 
     // First open creates the backup
-    const second = await Workspace.open(info, OPTIONS);
+    const second = await connectWorkspace(app, OPTIONS, info);
     await second.close();
 
     const firstBackupStat = await fs.stat(path.join(tmpDir, 'db.sqlite.backup'));
@@ -204,7 +210,7 @@ describe('Workspace.open', () => {
     await new Promise((r) => setTimeout(r, 10));
 
     // Second open should overwrite the backup without throwing
-    const third = await Workspace.open(info, OPTIONS);
+    const third = await connectWorkspace(app, OPTIONS, info);
     await third.close();
 
     await expect(fs.stat(path.join(tmpDir, 'db.sqlite.backup'))).resolves.toBeDefined();
@@ -214,7 +220,7 @@ describe('Workspace.open', () => {
   });
 
   it('throws when no database exists at the workspace path', async () => {
-    await expect(Workspace.open(makeInfo(tmpDir), OPTIONS)).rejects.toMatchObject({
+    await expect(connectWorkspace(app, OPTIONS, makeInfo(tmpDir))).rejects.toMatchObject({
       code: 'workspace_data_missing',
       message: expect.stringMatching(/No workspace database found/),
     });
@@ -222,23 +228,23 @@ describe('Workspace.open', () => {
 
   it('a created-then-closed workspace can be re-opened', async () => {
     const info = makeInfo(tmpDir);
-    const created = await Workspace.create(info, OPTIONS);
+    const created = await connectNewWorkspace(app, OPTIONS, info);
     await created.close();
 
-    const opened = await Workspace.open(info, OPTIONS);
-    expect(opened.info.id).toBe(info.id);
+    const opened = await connectWorkspace(app, OPTIONS, info);
+    expect(opened.scope.info.id).toBe(info.id);
     await opened.close();
   });
 });
 
-describe('Workspace.close', () => {
+describe('OpenWorkspace.close', () => {
   it('closes the SQLite connection without throwing', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     await expect(workspace.close()).resolves.toBeUndefined();
   });
 
   it('calling close() a second time does not throw', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     await workspace.close();
     // better-sqlite3 silently no-ops on double-close
     await expect(workspace.close()).resolves.toBeUndefined();
@@ -247,7 +253,7 @@ describe('Workspace.close', () => {
   // a save writes the note's file, then its row: closing between the two left the file ahead of
   // the row and of search, for good
   it('waits for a note content save in flight, so the row and search match the file', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     const note = await createNote(workspace.scope, { title: 'Plan', content: 'old' });
 
     const saving = updateNoteContent(workspace.scope, note.id, 'written in flight');
@@ -255,7 +261,7 @@ describe('Workspace.close', () => {
     await expect(saving).resolves.toMatchObject({ id: note.id });
     await closing;
 
-    const reopened = await Workspace.open(makeInfo(tmpDir), OPTIONS);
+    const reopened = await connectWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       expect(await readNoteContent(reopened.scope, note.id)).toBe('written in flight');
       expect(getNote(reopened.scope.db, note.id).preview).toBe('written in flight');
@@ -278,18 +284,18 @@ describe('Workspace — WAL', () => {
 
   it('creates and opens the database in WAL mode', async () => {
     const info = makeInfo(tmpDir);
-    const created = await Workspace.create(info, OPTIONS);
+    const created = await connectNewWorkspace(app, OPTIONS, info);
     await created.close();
     expect(journalMode(path.join(tmpDir, 'db.sqlite'))).toBe('wal');
 
-    const opened = await Workspace.open(info, OPTIONS);
+    const opened = await connectWorkspace(app, OPTIONS, info);
     await opened.close();
     expect(journalMode(path.join(tmpDir, 'db.sqlite'))).toBe('wal');
   });
 
   it('the backup taken on open includes writes still in the WAL', async () => {
     const info = makeInfo(tmpDir);
-    const created = await Workspace.create(info, OPTIONS);
+    const created = await connectNewWorkspace(app, OPTIONS, info);
     await created.close();
 
     // another connection writes and stays open, so its write is in the WAL, not the main file
@@ -303,7 +309,7 @@ describe('Workspace — WAL', () => {
         .run();
       expect((await fs.stat(`${dbPath}-wal`)).size).toBeGreaterThan(0);
 
-      const opened = await Workspace.open(info, OPTIONS);
+      const opened = await connectWorkspace(app, OPTIONS, info);
       await opened.close();
     } finally {
       writer.close();
@@ -319,12 +325,12 @@ describe('Workspace — WAL', () => {
   });
 });
 
-describe('Workspace.close — sync', () => {
+describe('OpenWorkspace.close — sync', () => {
   it('closing mid-sync waits for the run, writes nothing and does not throw', async () => {
     const info = makeInfo(tmpDir);
     const provider = createFakeProvider();
     const options = { ...OPTIONS, cipher: new FakeCipher(), providers: fakeRegistry(provider) };
-    const workspace = await Workspace.create(info, options);
+    const workspace = await connectNewWorkspace(app, options, info);
     workspace.sync.start();
 
     // connecting starts the initial sync; the provider answers after the close has begun
@@ -346,7 +352,7 @@ describe('Workspace.close — sync', () => {
     // anything still running would have thrown "database is closed" by now
     await new Promise((resolve) => setTimeout(resolve, 100));
 
-    const reopened = await Workspace.open(info, options);
+    const reopened = await connectWorkspace(app, options, info);
     try {
       expect(listTasks(reopened.scope).items).toEqual([]);
       const [integration] = listIntegrations(reopened.scope.db);
@@ -360,7 +366,11 @@ describe('Workspace.close — sync', () => {
     const info = makeInfo(tmpDir);
     // connecting reads the viewer; the sync it starts then waits on a request that never answers
     const fetch = scriptedFetch([{ body: viewerFixture }, { hang: true }]);
-    const workspace = await Workspace.create(info, { ...OPTIONS, cipher: new FakeCipher(), fetch });
+    const workspace = await connectNewWorkspace(
+      app,
+      { ...OPTIONS, cipher: new FakeCipher(), fetch },
+      info,
+    );
     workspace.sync.start();
     await connectWithApiKey(workspace.scope, Provider.LINEAR, 'lin_api_test');
     await vi.waitFor(() => expect(fetch.requests).toHaveLength(2));
@@ -381,12 +391,16 @@ describe('Workspace.close — sync', () => {
       client: { clientId: 'test-client', clientSecret: 'test-secret' },
     });
     const browser = vi.fn(async () => {});
-    const workspace = await Workspace.create(makeInfo(tmpDir), {
-      ...OPTIONS,
-      cipher: new FakeCipher(),
-      openExternal: browser,
-      providers: new Map([...fakeRegistry(provider), [Provider.GOOGLE_CALENDAR, google]]),
-    });
+    const workspace = await connectNewWorkspace(
+      app,
+      {
+        ...OPTIONS,
+        cipher: new FakeCipher(),
+        openExternal: browser,
+        providers: new Map([...fakeRegistry(provider), [Provider.GOOGLE_CALENDAR, google]]),
+      },
+      makeInfo(tmpDir),
+    );
     workspace.sync.start();
     const signIn = connectWithOAuth(workspace.scope, Provider.GOOGLE_CALENDAR);
     const rejected = expect(signIn).rejects.toBeInstanceOf(WorkspaceClosedError);
@@ -399,21 +413,25 @@ describe('Workspace.close — sync', () => {
     const closing = workspace.close();
     await rejected;
     expect(workspace.scope.jobs.isRunning(`sync:${sources[0].id}`)).toBe(true);
-    expect(workspace['sqliteClient'].open).toBe(true);
+    expect(sqliteOf(workspace).open).toBe(true);
 
     await closing;
-    expect(workspace['sqliteClient'].open).toBe(false);
+    expect(sqliteOf(workspace).open).toBe(false);
   });
 
   it("logs a listener that throws on a page with the page's source", async () => {
     const provider = createFakeProvider();
     const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-    const workspace = await Workspace.create(makeInfo(tmpDir), {
-      ...OPTIONS,
-      cipher: new FakeCipher(),
-      providers: fakeRegistry(provider),
-      logger,
-    });
+    const workspace = await connectNewWorkspace(
+      app,
+      {
+        ...OPTIONS,
+        cipher: new FakeCipher(),
+        providers: fakeRegistry(provider),
+        logger,
+      },
+      makeInfo(tmpDir),
+    );
     try {
       const integration = await connectWithApiKey(workspace.scope, Provider.LINEAR, FAKE_API_KEY);
       const [{ id: sourceId }] = integration.sources;
@@ -439,7 +457,7 @@ describe('Workspace.close — sync', () => {
   it('closing an idle started workspace leaves no timers behind', async () => {
     vi.useFakeTimers();
     try {
-      const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+      const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
       workspace.sync.start();
       expect(vi.getTimerCount()).toBeGreaterThan(0);
       await workspace.close();
@@ -453,11 +471,15 @@ describe('Workspace.close — sync', () => {
 describe('Workspace — disconnect', () => {
   it('drops the items a disconnect deleted from search', async () => {
     const provider = createFakeProvider();
-    const workspace = await Workspace.create(makeInfo(tmpDir), {
-      ...OPTIONS,
-      cipher: new FakeCipher(),
-      providers: fakeRegistry(provider),
-    });
+    const workspace = await connectNewWorkspace(
+      app,
+      {
+        ...OPTIONS,
+        cipher: new FakeCipher(),
+        providers: fakeRegistry(provider),
+      },
+      makeInfo(tmpDir),
+    );
     try {
       workspace.sync.start();
       provider.tasks.script({ tasks: [issue()] });
@@ -477,11 +499,15 @@ describe('Workspace — disconnect', () => {
 describe('Workspace — detach', () => {
   it('detaches, renames and reattaches a task, keeping search up to date', async () => {
     const provider = createFakeProvider();
-    const workspace = await Workspace.create(makeInfo(tmpDir), {
-      ...OPTIONS,
-      cipher: new FakeCipher(),
-      providers: fakeRegistry(provider),
-    });
+    const workspace = await connectNewWorkspace(
+      app,
+      {
+        ...OPTIONS,
+        cipher: new FakeCipher(),
+        providers: fakeRegistry(provider),
+      },
+      makeInfo(tmpDir),
+    );
     try {
       workspace.sync.start();
       const item = issue();
@@ -515,11 +541,15 @@ describe('Workspace — detach', () => {
 
   it('moves the integration to needs_reauth when Linear rejects a reattach, aborting its runs', async () => {
     const provider = createFakeProvider();
-    const workspace = await Workspace.create(makeInfo(tmpDir), {
-      ...OPTIONS,
-      cipher: new FakeCipher(),
-      providers: fakeRegistry(provider),
-    });
+    const workspace = await connectNewWorkspace(
+      app,
+      {
+        ...OPTIONS,
+        cipher: new FakeCipher(),
+        providers: fakeRegistry(provider),
+      },
+      makeInfo(tmpDir),
+    );
     try {
       workspace.sync.start();
       provider.tasks.script({ tasks: [issue()] });
@@ -560,7 +590,7 @@ describe('Workspace — detach', () => {
 
 describe('Workspace — search', () => {
   it('keeps a note trashed while its content was saving out of the index', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       const note = await createNote(workspace.scope, { title: 'Minutes', content: 'first' });
       const save = updateNoteContent(workspace.scope, note.id, 'zebra crossing');
@@ -575,7 +605,7 @@ describe('Workspace — search', () => {
   });
 
   it("indexes the user's own tasks, projects and notes as they are written", async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       const found = (query: string) =>
         search(workspace.scope, { query, entityType: ['task', 'project', 'note'] }).map(
@@ -624,7 +654,7 @@ describe('Workspace — search of a repeating event', () => {
   const week = (n: number) => new Date(MONDAY.getTime() + n * 7 * 86_400_000);
 
   it('finds a series once, and an edited meeting only while its text differs', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       const found = (query: string) =>
         search(workspace.scope, { query, entityType: ['event'] })
@@ -690,7 +720,7 @@ describe('Workspace — search of a repeating event', () => {
 
 describe('Workspace — concurrent note saves', () => {
   it('indexes the last of many parallel saves to one note', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       const note = await createNote(workspace.scope, { title: 'Minutes' });
       const words = Array.from({ length: 20 }, (_, i) => `word${String(i).padStart(2, '0')}`);
@@ -710,7 +740,7 @@ describe('Workspace — concurrent note saves', () => {
 });
 
 // the ids the search finds for `query`, across every entity type, sorted
-function searchIds(workspace: Workspace, query: string) {
+function searchIds(workspace: OpenWorkspace, query: string) {
   return search(workspace.scope, { query, entityType: ['task', 'project', 'note', 'event'] })
     .map(({ entity }) => entity.id)
     .sort();
@@ -718,7 +748,7 @@ function searchIds(workspace: Workspace, query: string) {
 
 describe('Workspace — search of events', () => {
   it('indexes local events as they are created and updated, and drops them when deleted', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       const startAt = new Date('2026-06-10T10:00:00.000Z');
       const endAt = new Date('2026-06-10T11:00:00.000Z');
@@ -749,7 +779,7 @@ describe('Workspace — search of events', () => {
 
 describe('Workspace — permanent delete', () => {
   it('keeps a deleted task and its subtasks out of search, and unlinks its task note', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       const dueDate = parseDateString('2026-12-01');
       const task = createTask(workspace.scope, { title: 'Doomed parent', dueDate });
@@ -775,7 +805,7 @@ describe('Workspace — permanent delete', () => {
   });
 
   it('keeps a deleted project out of search; its tasks come back from the trash without it', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       const dueDate = parseDateString('2026-12-01');
       const project = createProject(workspace.scope, { title: 'Doomed project', dueDate });
@@ -798,7 +828,7 @@ describe('Workspace — permanent delete', () => {
   });
 
   it('keeps a deleted note out of search and removes its file', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       const note = await createNote(workspace.scope, { title: 'Doomed note' });
       await updateNoteContent(workspace.scope, note.id, 'secret body');
@@ -819,7 +849,7 @@ describe('Workspace — permanent delete', () => {
   });
 
   it('empties the trash in one transaction, then removes the note files', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       const dueDate = parseDateString('2026-12-01');
       const project = createProject(workspace.scope, { title: 'Doomed project', dueDate });
@@ -873,7 +903,7 @@ describe('Workspace — permanent delete', () => {
   });
 
   it('keeps going when a note file cannot be removed', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       const dueDate = parseDateString('2026-12-01');
       const task = createTask(workspace.scope, { title: 'Doomed task', dueDate });
@@ -902,11 +932,15 @@ describe('Workspace — permanent delete', () => {
 
   it("deletes only the user's copy of a detached Linear task; sync brings the issue back as new", async () => {
     const provider = createFakeProvider();
-    const workspace = await Workspace.create(makeInfo(tmpDir), {
-      ...OPTIONS,
-      cipher: new FakeCipher(),
-      providers: fakeRegistry(provider),
-    });
+    const workspace = await connectNewWorkspace(
+      app,
+      {
+        ...OPTIONS,
+        cipher: new FakeCipher(),
+        providers: fakeRegistry(provider),
+      },
+      makeInfo(tmpDir),
+    );
     try {
       workspace.sync.start();
       const item = issue();
@@ -942,7 +976,7 @@ describe('Workspace — permanent delete', () => {
 
 describe('Workspace — search of archived and restored rows', () => {
   it('archiving drops a project, its tasks and their notes; restoring brings them back', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       const project = createProject(workspace.scope, {
         title: 'Apollo',
@@ -987,7 +1021,7 @@ describe('Workspace — search of archived and restored rows', () => {
   });
 
   it('archiving drops a task, its subtree and their notes; restoring brings them back', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       const task = createTask(workspace.scope, {
         title: 'Draft',
@@ -1017,7 +1051,7 @@ describe('Workspace — search of archived and restored rows', () => {
   });
 
   it('archiving and restoring a note re-indexes its content from its file', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       const note = await createNote(workspace.scope, { title: 'Minutes' });
       await updateNoteContent(workspace.scope, note.id, 'quarterly');
@@ -1039,7 +1073,7 @@ describe('Workspace — search of archived and restored rows', () => {
   });
 
   it('a write to an archived task or project is refused, and lands in search once restored', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       const project = createProject(workspace.scope, {
         title: 'Apollo',
@@ -1071,7 +1105,7 @@ describe('Workspace — search of archived and restored rows', () => {
   });
 
   it('a note archived again while its restore is read stays out of search', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       const note = await createNote(workspace.scope, { title: 'Minutes' });
       archiveNote(workspace.scope, note.id);
@@ -1080,7 +1114,7 @@ describe('Workspace — search of archived and restored rows', () => {
       archiveNote(workspace.scope, note.id);
       await workspace.close();
 
-      const reopened = await Workspace.open(makeInfo(tmpDir), OPTIONS);
+      const reopened = await connectWorkspace(app, OPTIONS, makeInfo(tmpDir));
       try {
         expect(searchIds(reopened, 'Minutes')).toEqual([]);
       } finally {
@@ -1092,7 +1126,7 @@ describe('Workspace — search of archived and restored rows', () => {
   });
 
   it('a content write while a restored note is read keeps its newer content', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       const note = await createNote(workspace.scope, { title: 'Minutes' });
       await updateNoteContent(workspace.scope, note.id, 'older');
@@ -1112,7 +1146,7 @@ describe('Workspace — search of archived and restored rows', () => {
   });
 
   it('a note renamed while its restore is read is found by its new title and its content', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       const note = await createNote(workspace.scope, { title: 'Minutes', content: 'quarterly' });
       archiveNote(workspace.scope, note.id);
@@ -1133,13 +1167,13 @@ describe('Workspace — search of archived and restored rows', () => {
   });
 
   it('closing waits for restored notes to be indexed', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     const note = await createNote(workspace.scope, { title: 'Minutes' });
     archiveNote(workspace.scope, note.id);
     restoreNote(workspace.scope, note.id);
     await workspace.close();
 
-    const reopened = await Workspace.open(makeInfo(tmpDir), OPTIONS);
+    const reopened = await connectWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       expect(searchIds(reopened, 'Minutes')).toEqual([note.id]);
     } finally {
@@ -1148,9 +1182,9 @@ describe('Workspace — search of archived and restored rows', () => {
   });
 
   it("writes search in the archive's transaction", async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     // private, but it is the connection the archive's transaction runs on
-    const sqlite = workspace['sqliteClient'];
+    const sqlite = sqliteOf(workspace);
     try {
       const task = createTask(workspace.scope, {
         title: 'Draft',
@@ -1179,7 +1213,7 @@ describe('Workspace — search of archived and restored rows', () => {
 
 describe('Workspace — search rebuild', () => {
   it('rebuilds a drifted index from the current rows and note files', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       const project = createProject(workspace.scope, {
         title: 'Apollo',
@@ -1208,7 +1242,7 @@ describe('Workspace — search rebuild', () => {
       expect(searchIds(workspace, 'Apollo')).toEqual(expected);
 
       // drift: entries lost, a stale one left behind, an archived row back in
-      const sqlite = workspace['sqliteClient'];
+      const sqlite = sqliteOf(workspace);
       sqlite.prepare('DELETE FROM search_index WHERE entity_id IN (?, ?)').run(note.id, task.id);
       sqlite
         .prepare('UPDATE search_index SET title = ? WHERE entity_id = ?')
@@ -1238,7 +1272,7 @@ describe('Workspace — search rebuild', () => {
   });
 
   it('reports a note whose file cannot be read and indexes the rest', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
       const lost = await createNote(workspace.scope, { title: 'Minutes lost' });
@@ -1256,7 +1290,7 @@ describe('Workspace — search rebuild', () => {
   });
 
   it('keeps a note content write made while the files are read', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       const note = await createNote(workspace.scope, { title: 'Minutes' });
       await updateNoteContent(workspace.scope, note.id, 'older');
@@ -1275,16 +1309,16 @@ describe('Workspace — search rebuild', () => {
   });
 
   it('closing waits for a rebuild still reading note files', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     const note = await createNote(workspace.scope, { title: 'Minutes' });
     await updateNoteContent(workspace.scope, note.id, 'quarterly');
-    workspace['sqliteClient'].prepare('DELETE FROM search_index').run();
+    sqliteOf(workspace).prepare('DELETE FROM search_index').run();
 
     const rebuilding = rebuildSearch(workspace.scope);
     await workspace.close();
 
     await expect(rebuilding).resolves.toEqual({ indexed: 1, unreadableNoteIds: [] });
-    const reopened = await Workspace.open(makeInfo(tmpDir), OPTIONS);
+    const reopened = await connectWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       expect(searchIds(reopened, 'quarterly')).toEqual([note.id]);
     } finally {
@@ -1294,7 +1328,7 @@ describe('Workspace — search rebuild', () => {
 
   it('closing settles when a restored note has no file to index', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       const note = await createNote(workspace.scope, { title: 'Minutes' });
       await fs.rm(path.join(tmpDir, 'notes', `${note.id}.md`));
@@ -1310,10 +1344,10 @@ describe('Workspace — search rebuild', () => {
   });
 
   it('indexes a note renamed while the first build reads its file', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       const note = await createNote(workspace.scope, { title: 'Minutes', content: 'quarterly' });
-      workspace['sqliteClient'].prepare('DELETE FROM search_index').run();
+      sqliteOf(workspace).prepare('DELETE FROM search_index').run();
 
       const files = holdNoteReads();
       const rebuilding = rebuildSearch(workspace.scope);
@@ -1329,7 +1363,7 @@ describe('Workspace — search rebuild', () => {
   });
 
   it('keeps the entry of a note created while the files are read', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       await createNote(workspace.scope, { title: 'Minutes' });
 
@@ -1346,7 +1380,7 @@ describe('Workspace — search rebuild', () => {
   });
 
   it('leaves out a note archived while the files are read', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       const note = await createNote(workspace.scope, { title: 'Minutes' });
 
@@ -1361,7 +1395,7 @@ describe('Workspace — search rebuild', () => {
   });
 });
 
-describe('Workspace.open — failed migrations', () => {
+describe('connectWorkspace — failed migrations', () => {
   // the workspace lives in its own folder so the extra migrations folder sits beside it
   let workspaceDir: string;
   let info: WorkspaceInfo;
@@ -1371,7 +1405,7 @@ describe('Workspace.open — failed migrations', () => {
     workspaceDir = path.join(tmpDir, 'workspace');
     await fs.mkdir(workspaceDir);
     info = makeInfo(workspaceDir);
-    const created = await Workspace.create(info, OPTIONS);
+    const created = await connectNewWorkspace(app, OPTIONS, info);
     projectId = createProject(created.scope, {
       title: 'Kept',
       dueDate: toDateString(new Date()),
@@ -1388,7 +1422,11 @@ describe('Workspace.open — failed migrations', () => {
   }
 
   async function openFailure(): Promise<WorkspaceMigrationError> {
-    const error = await Workspace.open(info, { ...OPTIONS, migrationsPath: extraMigrations }).then(
+    const error = await connectWorkspace(
+      app,
+      { ...OPTIONS, migrationsPath: extraMigrations },
+      info,
+    ).then(
       () => null,
       (e: unknown) => e,
     );
@@ -1430,7 +1468,7 @@ describe('Workspace.open — failed migrations', () => {
     });
 
     // with the bad migration gone, the restored workspace opens normally
-    const opened = await Workspace.open(info, OPTIONS);
+    const opened = await connectWorkspace(app, OPTIONS, info);
     expect(getProject(opened.scope.db, projectId as never).title).toBe('Kept');
     await opened.close();
   });
@@ -1457,7 +1495,7 @@ INSERT INTO no_such_table VALUES (1);`,
     });
 
     // the failed open closed its connection, so the workspace opens again straight away
-    const opened = await Workspace.open(info, OPTIONS);
+    const opened = await connectWorkspace(app, OPTIONS, info);
     await opened.close();
   });
 
@@ -1573,7 +1611,7 @@ describe('Workspace — integration cancellation', () => {
       const cipher = new FakeCipher();
       const info = makeInfo(tmpDir);
       const options = { ...OPTIONS, cipher, providers: fakeRegistry(provider) };
-      const workspace = await Workspace.create(info, options);
+      const workspace = await connectNewWorkspace(app, options, info);
       const existing =
         operation === 'reconnect'
           ? await connectWithApiKey(workspace.scope, Provider.LINEAR, FAKE_API_KEY)
@@ -1620,7 +1658,7 @@ describe('Workspace — integration cancellation', () => {
       } finally {
         closeSqlite.mockRestore();
       }
-      const reopened = await Workspace.open(info, options);
+      const reopened = await connectWorkspace(app, options, info);
       try {
         expect(listIntegrations(reopened.scope.db)).toHaveLength(existing ? 1 : 0);
       } finally {
@@ -1635,11 +1673,15 @@ describe('Workspace — integration cancellation', () => {
       const fetch = scriptedFetch(
         operation === 'connect' ? [{ hang: true }] : [{ body: viewerFixture }, { hang: true }],
       );
-      const workspace = await Workspace.create(makeInfo(tmpDir), {
-        ...OPTIONS,
-        cipher: new FakeCipher(),
-        fetch,
-      });
+      const workspace = await connectNewWorkspace(
+        app,
+        {
+          ...OPTIONS,
+          cipher: new FakeCipher(),
+          fetch,
+        },
+        makeInfo(tmpDir),
+      );
       const existing =
         operation === 'reconnect'
           ? await connectWithApiKey(workspace.scope, Provider.LINEAR, 'lin_api_test')
@@ -1663,20 +1705,24 @@ describe('Workspace — integration cancellation', () => {
 
   it('cancels OAuth while waiting for the browser callback', async () => {
     const browser = vi.fn(async () => {});
-    const workspace = await Workspace.create(makeInfo(tmpDir), {
-      ...OPTIONS,
-      cipher: new FakeCipher(),
-      openExternal: browser,
-      providers: new Map([
-        [
-          Provider.GOOGLE_CALENDAR,
-          createGoogleCalendarProvider({
-            fetch,
-            client: { clientId: 'test-client', clientSecret: 'test-secret' },
-          }),
-        ],
-      ]),
-    });
+    const workspace = await connectNewWorkspace(
+      app,
+      {
+        ...OPTIONS,
+        cipher: new FakeCipher(),
+        openExternal: browser,
+        providers: new Map([
+          [
+            Provider.GOOGLE_CALENDAR,
+            createGoogleCalendarProvider({
+              fetch,
+              client: { clientId: 'test-client', clientSecret: 'test-secret' },
+            }),
+          ],
+        ]),
+      },
+      makeInfo(tmpDir),
+    );
     const pending = connectWithOAuth(workspace.scope, Provider.GOOGLE_CALENDAR);
     const rejected = expect(pending).rejects.toMatchObject({
       name: 'WorkspaceClosedError',
@@ -1702,7 +1748,7 @@ describe('Workspace — failed opening cleanup', () => {
     'closes SQLite when %s fails during open',
     async (stage) => {
       const info = makeInfo(tmpDir);
-      const created = await Workspace.create(info, OPTIONS);
+      const created = await connectNewWorkspace(app, OPTIONS, info);
       await created.close();
       const failure = new Error(`${stage} failed`);
       const options = { ...OPTIONS };
@@ -1716,24 +1762,28 @@ describe('Workspace — failed opening cleanup', () => {
             : failingOnce(options, failure);
       const close = vi.spyOn(Database.prototype, 'close');
       try {
-        await expect(Workspace.open(info, options)).rejects.toBe(failure);
+        await expect(connectWorkspace(app, options, info)).rejects.toBe(failure);
         expect(close).toHaveBeenCalledOnce();
       } finally {
         fail?.mockRestore();
         close.mockRestore();
       }
-      const reopened = await Workspace.open(info, OPTIONS);
+      const reopened = await connectWorkspace(app, OPTIONS, info);
       await reopened.close();
     },
   );
 
   it('prevents an insert when encryption finishes after close', async () => {
     const cipher = new FakeCipher();
-    const workspace = await Workspace.create(makeInfo(tmpDir), {
-      ...OPTIONS,
-      cipher,
-      providers: fakeRegistry(createFakeProvider()),
-    });
+    const workspace = await connectNewWorkspace(
+      app,
+      {
+        ...OPTIONS,
+        cipher,
+        providers: fakeRegistry(createFakeProvider()),
+      },
+      makeInfo(tmpDir),
+    );
     const encrypt = cipher.encrypt.bind(cipher);
     const release = deferred<void>();
     const encrypting = vi.spyOn(cipher, 'encrypt').mockImplementationOnce(async (plain) => {
@@ -1749,7 +1799,7 @@ describe('Workspace — failed opening cleanup', () => {
     await workspace.close();
     release.resolve(undefined);
     await rejected;
-    const reopened = await Workspace.open(makeInfo(tmpDir), OPTIONS);
+    const reopened = await connectWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       expect(listIntegrations(reopened.scope.db)).toEqual([]);
     } finally {
@@ -1760,23 +1810,23 @@ describe('Workspace — failed opening cleanup', () => {
 
 describe('Workspace — jobs', () => {
   it('closing waits for the index builds it started, then refuses jobs', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     const task = createTask(workspace.scope, { title: 'Apollo launch' });
     const note = await createNote(workspace.scope, {
       title: 'Apollo plan',
       content: `See [launch](devbrain://task/${task.id})`,
     });
-    const sqlite = workspace['sqliteClient'];
+    const sqlite = sqliteOf(workspace);
     sqlite.prepare('DELETE FROM search_index').run();
     sqlite.prepare('DELETE FROM mentions').run();
 
-    workspace.startIndexes();
+    startIndexes(workspace.scope);
     await workspace.close();
 
     await expect(workspace.scope.jobs.run('late', async () => {})).rejects.toBeInstanceOf(
       WorkspaceClosedError,
     );
-    const reopened = await Workspace.open(makeInfo(tmpDir), OPTIONS);
+    const reopened = await connectWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       expect(isSearchBuilt(reopened.scope.db)).toBe(true);
       expect(isMentionsBuilt(reopened.scope.db)).toBe(true);
@@ -1788,7 +1838,7 @@ describe('Workspace — jobs', () => {
   });
 
   it('closes SQLite only once a job that ignores its signal has settled', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     const gate = deferred<void>();
     const job = workspace.scope.jobs.run('slow', async () => {
       await gate.promise;
@@ -1797,16 +1847,16 @@ describe('Workspace — jobs', () => {
 
     const closing = workspace.close();
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(workspace['sqliteClient'].open).toBe(true);
+    expect(sqliteOf(workspace).open).toBe(true);
     gate.resolve();
 
     await closing;
     await expect(job).resolves.toBe('Written while closing');
-    expect(workspace['sqliteClient'].open).toBe(false);
+    expect(sqliteOf(workspace).open).toBe(false);
   });
 
   it('closing waits for a note save in flight and the one behind it, and refuses later ones', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     const task = createTask(workspace.scope, { title: 'Launch' });
     const note = await createNote(workspace.scope, { title: 'Minutes', content: 'draft' });
     // the first save's file is written, and put in place only once released
@@ -1826,7 +1876,7 @@ describe('Workspace — jobs', () => {
       const closing = workspace.close();
       await new Promise((resolve) => setTimeout(resolve, 20));
       expect(renaming).toHaveBeenCalledOnce();
-      expect(workspace['sqliteClient'].open).toBe(true);
+      expect(sqliteOf(workspace).open).toBe(true);
 
       await expect(updateNoteContent(workspace.scope, note.id, 'late')).rejects.toBeInstanceOf(
         WorkspaceClosedError,
@@ -1839,7 +1889,7 @@ describe('Workspace — jobs', () => {
       renaming.mockRestore();
     }
 
-    const reopened = await Workspace.open(makeInfo(tmpDir), OPTIONS);
+    const reopened = await connectWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       expect(await readNoteContent(reopened.scope, note.id)).toContain('yearly');
       expect(getNote(reopened.scope.db, note.id).preview).toBe('yearly launch');
@@ -1852,7 +1902,7 @@ describe('Workspace — jobs', () => {
   });
 
   it('indexes the notes of a restore made as closing starts, with a note save in flight', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     const trashed = await createNote(workspace.scope, { title: 'Minutes' });
     const other = await createNote(workspace.scope, { title: 'Other' });
     archiveNote(workspace.scope, trashed.id);
@@ -1862,7 +1912,7 @@ describe('Workspace — jobs', () => {
     restoreNote(workspace.scope, trashed.id);
     await Promise.all([save, closing]);
 
-    const reopened = await Workspace.open(makeInfo(tmpDir), OPTIONS);
+    const reopened = await connectWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       expect(searchIds(reopened, 'Minutes')).toEqual([trashed.id]);
     } finally {
@@ -1872,10 +1922,10 @@ describe('Workspace — jobs', () => {
 
   it("logs a failed index build to the workspace's logger, by its class only", async () => {
     const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-    const workspace = await Workspace.create(makeInfo(tmpDir), { ...OPTIONS, logger });
+    const workspace = await connectNewWorkspace(app, { ...OPTIONS, logger }, makeInfo(tmpDir));
     try {
-      workspace['sqliteClient'].prepare('DROP TABLE search_index').run();
-      workspace.startIndexes();
+      sqliteOf(workspace).prepare('DROP TABLE search_index').run();
+      startIndexes(workspace.scope);
       await vi.waitFor(() =>
         expect(logger.error).toHaveBeenCalledExactlyOnceWith(
           'Job search index build failed error=DrizzleError',
@@ -1889,7 +1939,7 @@ describe('Workspace — jobs', () => {
 
 describe('Workspace — building indexes', () => {
   it('builds search and mentions once, on the first start after they never were', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
       const task = createTask(workspace.scope, {
         title: 'Apollo launch',
@@ -1900,13 +1950,13 @@ describe('Workspace — building indexes', () => {
         content: `See [launch](devbrain://task/${task.id})`,
       });
       // a workspace from before index_builds: what it saved isn't indexed, and nothing is built
-      const sqlite = workspace['sqliteClient'];
+      const sqlite = sqliteOf(workspace);
       sqlite.prepare('DELETE FROM search_index').run();
       sqlite.prepare('DELETE FROM mentions').run();
       expect(isSearchBuilt(workspace.scope.db)).toBe(false);
       expect(isMentionsBuilt(workspace.scope.db)).toBe(false);
 
-      workspace.startIndexes();
+      startIndexes(workspace.scope);
       await vi.waitFor(() => {
         expect(isSearchBuilt(workspace.scope.db)).toBe(true);
         expect(isMentionsBuilt(workspace.scope.db)).toBe(true);
@@ -1917,7 +1967,7 @@ describe('Workspace — building indexes', () => {
       // built: a later start rebuilds nothing, so entries dropped meanwhile stay dropped
       sqlite.prepare('DELETE FROM search_index').run();
       const job = vi.spyOn(workspace.scope.jobs, 'shared');
-      workspace.startIndexes();
+      startIndexes(workspace.scope);
       expect(job).not.toHaveBeenCalled();
       expect(searchIds(workspace, 'Apollo')).toEqual([]);
     } finally {
@@ -1926,9 +1976,9 @@ describe('Workspace — building indexes', () => {
   });
 
   it('builds again an index whose row a migration deleted', async () => {
-    const workspace = await Workspace.create(makeInfo(tmpDir), OPTIONS);
+    const workspace = await connectNewWorkspace(app, OPTIONS, makeInfo(tmpDir));
     try {
-      workspace.startIndexes();
+      startIndexes(workspace.scope);
       await vi.waitFor(() => {
         expect(isSearchBuilt(workspace.scope.db)).toBe(true);
         expect(isMentionsBuilt(workspace.scope.db)).toBe(true);
@@ -1937,12 +1987,12 @@ describe('Workspace — building indexes', () => {
         title: 'Apollo launch',
         dueDate: toDateString(new Date()),
       });
-      const sqlite = workspace['sqliteClient'];
+      const sqlite = sqliteOf(workspace);
       // what a migration changing search does: drop its entries and its row
       sqlite.prepare('DELETE FROM search_index').run();
       sqlite.prepare("DELETE FROM index_builds WHERE name = 'search'").run();
 
-      workspace.startIndexes();
+      startIndexes(workspace.scope);
       await vi.waitFor(() => expect(isSearchBuilt(workspace.scope.db)).toBe(true));
       expect(searchIds(workspace, 'Apollo')).toEqual([task.id]);
       expect(isMentionsBuilt(workspace.scope.db)).toBe(true);

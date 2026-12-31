@@ -5,9 +5,9 @@ needs, and how two parts of its data model change. The code as it is stays descr
 and the other notes in `docs/`; this note says where it is going and why, so the work can be picked
 up a piece at a time. [Order of work](#order-of-work) says how far it has got.
 
-Agreed in outline in December 2026. Two parts wait on something first: the items and links tables
-on a measurement ([The items and links spine](#the-items-and-links-spine)), and the notes
-reconciler on a decision about what a note's file holds
+Agreed in outline in December 2026. The structure is done (steps 1 to 5). Of the two parts that
+change the data model, the items and links tables wait on the owner's decision
+([The items and links spine](#the-items-and-links-spine)), and the notes reconciler is shelved
 ([Notes as a reconciled source](#notes-as-a-reconciled-source)).
 
 ## What stays
@@ -91,11 +91,15 @@ export interface AppScope {
   rootPath: string;
   // the open settings.json
   settingsFile: SettingsStore;
-  // settings and registry changes
+  // settings and workspace changes
   changes: ChangeListeners<AppChange>;
+  logger: Logger;
   // the workspaces open now, by id
   open: Map<WorkspaceId, OpenWorkspace>;
-  logger: Logger;
+  // app-level work: opening, closing and deleting a workspace run one at a time
+  jobs: Jobs;
+  // the current time, for what the app stamps outside any workspace
+  now: () => Date;
 }
 
 export interface WorkspaceScope {
@@ -121,8 +125,15 @@ export interface WorkspaceScope {
 export interface OpenWorkspace {
   scope: WorkspaceScope;
   sync: SyncScheduler;
+  // stops its sync, waits for its jobs and closes SQLite, whose connection nothing else here holds
+  close: () => Promise<void>;
 }
 ```
+
+**What a workspace is built with is an argument.** The keychain cipher, `fetch`, the providers, the
+browser opener, the migrations folder and sync's logger (`WorkspaceOptions`) are on neither scope. They
+are passed to what opens, creates or imports a workspace, `openWorkspace(app, workspaceOptions, id)`:
+most commands take `app`, so on `AppScope` every one of them could reach the network.
 
 **A function takes the slice it uses.** With every dependency on one object, a function that took
 the whole scope would hide what it depends on. So a signature narrows it:
@@ -165,6 +176,9 @@ A workspace's own settings (its manifest) are functions over `WorkspaceScope` in
 ### The clock
 
 `ws.now()` is the one clock of a workspace's functions, which a test fixes through `testScope`.
+`app.now()` is the app's, for what is stamped outside any workspace (a workspace's `createdAt` and
+`lastOpenedAt`, the name of a backup set aside), and an open workspace's `now` reads it, so fixing the
+app's (`testAppScope({ now })`) fixes both.
 
 - **A command** reads it once for everything it stamps in a call.
 - **A query that needs the time** takes a slice with `db` and `now` (`TaskRead`, `ProjectRead`,
@@ -181,8 +195,8 @@ What stays outside it:
   own) and the OAuth loopback's timeouts.
 - **The provider clients and the OAuth client**, built with a clock of their own (`now` in their
   options, the real one by default): when a rate limit ends and when a token expires.
-- **What runs outside an open workspace**: `WorkspaceService`'s `createdAt` and `lastOpenedAt`, and
-  the names of the copies kept of a broken registry, settings file or backup. `AppScope` has no clock.
+- **What runs before there is a scope**: `openApp` recovers a broken registry or settings file first,
+  so the names of the copies it keeps take the real time.
 
 ### The call names its workspace
 
@@ -350,7 +364,7 @@ It takes the scope, starts its runs through `ws.jobs`, and is the one thing besi
 
 ## The items and links spine
 
-**Waits on a measurement.**
+**Waits on the owner's decision**, after the measurement in pull request #587 (not for merging).
 
 A second brain is items and what connects them. Two tables say so:
 
@@ -426,7 +440,10 @@ The areas follow: `archive`, `favorites`, `recents` and `mentions` become one `i
 
 ## Notes as a reconciled source
 
-**Waits on a decision about the file.**
+**Shelved for now, by the owner's decision.** Editing notes outside DevBrain is not wanted yet, which
+is what this is for. `notes.contentHash`, added on the way to it, stays: search and mentions compare it
+to leave a note saved while they were reading its file to that save. What follows is the design as it
+was proposed, for when it is taken up.
 
 Today a note's file holds its `id`, its `title` and its content (`core/local/notes.ts`). Its
 project, its links, its dates and whether it is in the trash are in its row alone. A save writes
@@ -491,12 +508,12 @@ editor is read. It is what [workspaces used in place](../follow-ups.md) would st
 
 | Today                                                                  | Becomes                                                                                                             |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `DevBrain`, `WorkspaceService`                                         | `openApp(options): AppScope`; `openWorkspace`, `closeWorkspace`, `createWorkspace`, … over `AppScope`               |
-| `Workspace`                                                            | `OpenWorkspace`: built by `openWorkspace`, with no listeners to wire                                                |
+| `DevBrain`, `WorkspaceService`                                         | `openApp(options): AppScope`; `openWorkspace`, `closeWorkspace`, `createWorkspace`, … over `AppScope` (done)        |
+| `Workspace`                                                            | `OpenWorkspace`: built by `connectWorkspace`, with one listener, which syncs a calendar chosen or dropped (done)    |
 | `SettingsService`                                                      | `getSetting`, `setSetting`, `resetSettings` over `AppScope` (done)                                                  |
 | `TaskService`, `ProjectService`, `CalendarService`, `TimeBlockService` | `queries.ts` and `commands.ts` in each area                                                                         |
 | `EventService`                                                         | the same (done); its `fetchHistory` argument is a use case in sync, `readCalendarRange`                             |
-| `NoteService`                                                          | queries and commands, its save queue `jobs.inOrder` (done); and `reconcile.ts`                                      |
+| `NoteService`                                                          | queries and commands, its save queue `jobs.inOrder` (done); `reconcile.ts` is shelved                               |
 | `ArchiveService`, `FavoritesService`, `RecentsService`                 | functions (done); with the spine, one `items` area                                                                  |
 | `SearchService`, `MentionService`                                      | `search(ws, …)`, `listMentions(ws, …)` and `index*(tx, …)`; a rebuild is a job                                      |
 | `TransferService`                                                      | functions; an import is a use case over the areas' commands (done)                                                  |
@@ -522,7 +539,7 @@ create: wsProcedure
   .mutation(({ ctx, input }) => createTask(ctx.ws, input)),
 
 // routers/settings.ts
-set: devBrainProcedure
+set: appProcedure
   .input(setSettingInput)
   .mutation(({ ctx, input }) => setSetting(ctx.app, input.path, input.value)),
 
@@ -559,7 +576,7 @@ Considered in the same discussion, and left out as more abstract than what they 
 
 ## Open questions
 
-- The two the spine and the reconciler wait on, in their sections.
+- What the spine waits on, in its section, and the reconciler's, for when it is taken up.
 - **Emitting inside a transaction** relies on every listener only telling. This is a convention: no
   lint rule holds it.
 - **The archive still writes three areas' tables.** Its commands (`core/archive/commands.ts`) set
@@ -573,14 +590,15 @@ Considered in the same discussion, and left out as more abstract than what they 
 
 ## Order of work
 
-Each step leaves the app working and changes no behaviour, but the last two.
+Each step leaves the app working and changes no behaviour, but the last two. Steps 1 to 5 are done.
 
 1. **The scope and one small area. Done:** `WorkspaceScope` (`core/scope.ts`) with `info`, `db`,
    `changes` and `logger`, built by `Workspace` as `scope`; `ctx.ws`; and `calendars` as functions,
    with the classes still there for the rest. The scope gains a field when the first area needs it
    (`jobs` came with step 3, `now` and `integrations` with step 4). `AppScope` is there too, with `rootPath`,
    `settingsFile`, `changes` and `logger`: built by `DevBrain` as `app`, `ctx.app` in a route and
-   `ws.app` on each workspace's scope. Its map of open workspaces comes at step 5.
+   `ws.app` on each workspace's scope. Its map of open workspaces, its jobs and its
+   clock came with step 5.
 2. **The other areas. Done**, one a pull request: time blocks, recents, projects, tasks, notes, events,
    search, mentions, transfer, archive. As each went, its listeners in `Workspace` became index calls in
    its commands, and its `onChange` became `ws.changes`. As built: recents, favorites
@@ -589,8 +607,8 @@ Each step leaves the app working and changes no behaviour, but the last two.
    read `getSetting(ws.app, 'settings.tasks')` themselves; notes, without the reconciler (step 6);
    projects; transfer, whose imports are use cases over the task and note commands and send no
    change of their own; and the archive, which still writes three areas' tables
-   ([Open questions](#open-questions)). What is still a class goes at step 5: `DevBrain`, `Workspace` and `WorkspaceService`, with the workspace's own settings
-   (its manifest).
+   ([Open questions](#open-questions)). The last classes, `DevBrain`, `Workspace` and
+   `WorkspaceService`, with the workspace's own settings (its manifest), went at step 5.
 3. **Jobs**, then note saves, index rebuilds and the history fetch onto it, and `Workspace.close()`
    onto `jobs.shutdown()`. **Done:** `Jobs` (`core/shared/jobs.ts`), on the scope; every
    index write that waits on note files (search's and mentions' rebuilds, the notes read after a
@@ -614,19 +632,21 @@ Each step leaves the app working and changes no behaviour, but the last two.
    detaching (`integrations/detach.ts`), the history fetch and `readCalendarRange`
    (`sync/history.ts`) as functions, and the scheduler's runs as jobs, queued per source.
 5. **The workspace named by the call**, and `DevBrain`, `WorkspaceService` and `Workspace` as
-   `openApp` and `openWorkspace`. **Done:** the first half. Each workspace has a client of its own in the
-   renderer (`createWorkspaceApi`), which names it on every call, and `wsProcedure` looks it up with `WorkspaceService.getOpen`, over the one workspace
-   that service holds open, failing with `workspace_not_open`
-   ([ipc/design.md](../ipc/design.md#the-workspace-a-call-is-for)). **Left:** `openApp` and
-   `openWorkspace` in place of the three classes, with the lookup moving onto `app.open`, and
-   `DevBrain.currentWorkspace` going with them: what still reads it is `workspaces.current`, the
-   initial load context, the change tracker and `runtime` (the menu, the window's last page, the
-   sync on focus and wake). It starts from a `Workspace` of three parts: the SQLite connection, `scope`
-   and `sync`. Beside them it has opening and migrating the file (static), `startIndexes` and
-   `close`, and one listener: a calendar chosen or dropped asks `sync` for a run of its source, as the
-   scheduler is not on the scope a command takes.
-6. **The notes reconciler**, once what the file holds is decided.
-7. **The spine**, once it is measured.
+   functions over the app's scope. **Done**, in two halves. The first: each workspace has a client of
+   its own in the renderer (`createWorkspaceApi`), which names it on every call, and `wsProcedure` looks
+   it up, failing with `workspace_not_open`
+   ([ipc/design.md](../ipc/design.md#the-workspace-a-call-is-for)). The second: `openApp` and `closeApp`
+   (`core/app.ts`) in place of `DevBrain`; `core/workspace` as functions over `AppScope` in place of
+   `WorkspaceService`, its queue `app.jobs.inOrder` under one key (`order.ts`), its changes on
+   `app.changes` and which workspace is open `app.open`; and an `OpenWorkspace` in place of
+   `Workspace`, built in `connection.ts`, which alone holds the SQLite connection. One listener is left
+   there: a calendar chosen or dropped asks `sync` for a run of its source, as the scheduler is not on
+   the scope a command takes. The app's jobs are never shut down: closing the app closes its workspace,
+   and it can open one again.
+6. **The notes reconciler. Shelved** by the owner's decision, as editing notes outside DevBrain is not
+   wanted yet ([Notes as a reconciled source](#notes-as-a-reconciled-source)). `notes.contentHash` stays
+   in use by search and mentions.
+7. **The spine**, which waits on the owner's decision after the measurement in pull request #587.
 
 ## What changes with it
 

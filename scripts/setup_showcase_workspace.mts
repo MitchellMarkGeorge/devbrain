@@ -2,7 +2,7 @@ import path from 'node:path';
 import fs from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
-import { openDevBrain } from '@main/core';
+import { closeApp, openApp, type OpenWorkspace, type WorkspaceOptions } from '@main/core';
 import { openElectronSettingsStore } from '@main/runtime/settings-store';
 import { devCipher } from '@main/runtime/dev-cipher';
 import {
@@ -17,7 +17,7 @@ import type { TaskId } from '@common/ids';
 import { toDateString } from '@common/dates';
 import { createEvent } from '@main/core/events';
 import { createTimeBlock } from '@main/core/time-blocks';
-import type { Workspace } from '@main/core/workspace/workspace';
+import { createWorkspace, openWorkspace } from '@main/core/workspace';
 import { entityUrl, escapeLinkLabel, type EntityLinkType } from '@common/entity-links';
 import { createNote } from '@main/core/notes';
 import { createSubtask, createTask } from '@main/core/tasks';
@@ -43,6 +43,11 @@ import { createProject } from '@main/core/projects';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS_PATH = path.join(SCRIPT_DIR, '..', 'src/main/db/migrations');
+const WORKSPACE_OPTIONS: WorkspaceOptions = {
+  migrationsPath: MIGRATIONS_PATH,
+  cipher: devCipher,
+  fetch,
+};
 
 const argv = process.argv.slice(2);
 const option = (name: string): string | undefined => {
@@ -86,7 +91,7 @@ function minutesAfter(date: Date, minutes: number): Date {
 const { NOT_STARTED, IN_PROGRESS, COMPLETED } = TaskStatus;
 const { LOW, MEDIUM, HIGH } = TaskPriority;
 
-function seedProjects(workspace: Workspace) {
+function seedProjects(workspace: OpenWorkspace) {
   const create = (
     title: string,
     description: string,
@@ -149,7 +154,7 @@ function seedProjects(workspace: Workspace) {
   };
 }
 
-async function seedWorkspace(workspace: Workspace) {
+async function seedWorkspace(workspace: OpenWorkspace) {
   const projects = seedProjects(workspace);
 
   // the note the proration task links to (a task links one note or one event)
@@ -545,21 +550,23 @@ async function main() {
     console.error(`${root} already exists`);
     process.exit(1);
   }
-  const devBrain = await openDevBrain({
+  const app = await openApp({
     settingsStore: openElectronSettingsStore,
     path: root,
     createIfMissing: true,
-    workspace: { migrationsPath: MIGRATIONS_PATH, cipher: devCipher, fetch },
   });
   let workspaceId: string;
   try {
-    const created = await devBrain.workspaces.create({ name: WORKSPACE_NAME, color: '#6366f1' });
+    const created = await createWorkspace(app, WORKSPACE_OPTIONS, {
+      name: WORKSPACE_NAME,
+      color: '#6366f1',
+    });
     workspaceId = created.id;
-    const workspace = await devBrain.workspaces.open(created.id);
-    // search indexes each row as its service creates it (Workspace)
+    const workspace = await openWorkspace(app, WORKSPACE_OPTIONS, created.id);
+    // search indexes each row as its service creates it (its command)
     await seedWorkspace(workspace);
   } finally {
-    await devBrain.close();
+    await closeApp(app);
   }
   dateRows(path.join(root, 'workspaces', workspaceId, 'db.sqlite'), new Date());
   console.log(`Showcase workspace "${WORKSPACE_NAME}" at ${root}`);

@@ -20,7 +20,8 @@ import {
 import { eventExceptions, events as eventsTable } from '@main/db/schema/events';
 import { calendars } from '@main/db/schema/calendars';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
-import { Workspace } from '../../workspace/workspace';
+import { connectNewWorkspace } from '../../workspace/connection';
+import type { OpenWorkspace } from '../../scope';
 import {
   createEvent,
   deleteOccurrence,
@@ -37,7 +38,7 @@ import {
 } from '../../integrations/providers/google-calendar/mapper';
 import { InvalidInputError } from '../../shared/errors';
 import { fromDateString, toDateString } from '../../shared/dates';
-import { WORKSPACE_OPTIONS, createDb, testScope } from '../utils';
+import { testAppScope, WORKSPACE_OPTIONS, createDb, testScope } from '../utils';
 import { parseDateString } from '@common/dates';
 import { listMentions } from '../../mentions';
 import { createTask, getTask, listTasks } from '../../tasks';
@@ -79,7 +80,7 @@ function shown(events: Event[]): string[] {
 
 describe.each(ZONES)('an all-day series written in %s, read in %s', (written, read) => {
   let tmpDir: string;
-  let workspace: Workspace;
+  let workspace: OpenWorkspace;
 
   beforeEach(async () => {
     inZone(written);
@@ -94,7 +95,7 @@ describe.each(ZONES)('an all-day series written in %s, read in %s', (written, re
       lastPage: null,
       settings: defaultWorkspaceSettings(),
     };
-    workspace = await Workspace.create(info, WORKSPACE_OPTIONS);
+    workspace = await connectNewWorkspace(testAppScope(), WORKSPACE_OPTIONS, info);
   });
 
   afterEach(async () => {

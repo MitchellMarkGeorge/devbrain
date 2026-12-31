@@ -37,7 +37,7 @@ describe('Core — module boundary', () => {
   it('finds the core sources, tests included', () => {
     const relative = files.map((file) => path.relative(coreDir, file));
     expect(relative).toEqual(
-      expect.arrayContaining(['devbrain.ts', 'workspace/workspace.ts', 'sync/scheduler.ts']),
+      expect.arrayContaining(['app.ts', 'workspace/connection.ts', 'sync/scheduler.ts']),
     );
     expect(relative.some((file) => file.startsWith(`tests${path.sep}`))).toBe(true);
   });

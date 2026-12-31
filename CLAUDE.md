@@ -45,21 +45,17 @@ never imports `db`, or `runtime` but for the update service its routes call
 
 `core` has one folder per area (`tasks`, `notes`, `events`, `sync`, …). What its files hold:
 
-- `queries.ts`, `commands.ts` and `index.ts`: its reads, its writes and what others import (below). An
-  area still a class has `service.ts` instead: the service class and its `*Change` union.
+- `queries.ts`, `commands.ts` and `index.ts`: its reads, its writes and what others import (below).
 - `types.ts`: the options its functions take, and its `*Change` union.
 - `details.ts`: rows as the read model core returns (`with*Details`), each lookup one query for a
   whole page.
 - `filter.ts`: a list's conditions and its pager.
 - Its tests are in `core/tests/<area>/`.
 
-Core is functions over a scope, moved to it from service classes an area at a time
-(`docs/core/redesign.md`, "Order of work"). Every area of a workspace's content is in this shape, as
-are integrations and sync, and `settings` over the app's scope. Only `SyncScheduler` is a class there,
-and stays one: it holds timers and what each source's runs have done, and takes the scope like
-anything else. Still classes are `WorkspaceService`, `DevBrain` and `Workspace` (a connection, a scope
-and the scheduler), which step 5 moves. Write a new area this way, and leave those in the shape they
-have unless the change is their move:
+Core is functions over a scope (`docs/core/redesign.md`), and no area is a service class. The classes
+left are `SyncScheduler`, which holds timers and what each source's runs have done, the generic tools
+in `core/shared` (`ChangeListeners`, `Jobs`), and what sync and the providers are built from (a
+provider's client, a syncer, `PageWrite`). Write a new area this way:
 
 - `queries.ts`: reads, as functions taking a `Db` (`listCalendars(db)`), or a slice of the scope when
   they need more than it.
@@ -73,9 +69,18 @@ have unless the change is their move:
 - A read that may have to ask a provider first is a use case in `sync` over the area's plain query
   (`readCalendarRange`, `core/sync/history.ts`): sync imports the areas it writes, never the other
   way.
-- `Workspace.scope` is the open workspace's scope and `ctx.ws` a route's; a test builds one with
-  `testScope(db)` (`core/tests/utils.ts`).
-- The time is `ws.now()`, which a test fixes (`testScope(db, { now })`): never `new Date()` or
+- An open workspace is an `OpenWorkspace` (`core/scope.ts`): its `scope`, its scheduler (`sync`) and
+  `close`. `ctx.ws` is a route's workspace's scope; a test builds one with `testScope(db)`
+  (`core/tests/utils.ts`).
+- `core/workspace` opens, imports, updates, deletes and closes them one at a time, in the order asked
+  (`inWorkspaceOrder`), and one is open at most. `app.open` says which: `app.open.get(id)`, or
+  `currentWorkspace(app)` for whichever is. Its `connection.ts` alone holds a SQLite connection, and
+  nothing outside the area imports it.
+- What a workspace is built with (`WorkspaceOptions`: the keychain, the network, the migrations) is
+  an argument of what opens, creates or imports one, never on `AppScope`, which most commands take. In
+  IPC only `workspaceBuildingProcedure`'s routes see it.
+- The time is `ws.now()` (`app.now()` outside a workspace, the same clock), which a test fixes
+  (`testScope(db, { now })`, `testAppScope({ now })`): never `new Date()` or
   `Date.now()`, nor a `now` option of a function's own. A command reads it once for all it stamps. A
   query that needs it takes a slice with `db` and `now` (`TaskRead`), and a pure function or a helper
   takes the time. What stays outside it is in `docs/core/redesign.md` ("The clock").
@@ -83,8 +88,8 @@ have unless the change is their move:
   `withSource`, `forEachSource`, `withProvider`) and takes `ProviderAccess`. Only `core/integrations`
   reads `ws.integrations`.
 - What is outside any workspace takes the app's scope instead (`AppScope`, in the same file:
-  `getSetting(app, path)`), and announces on `app.changes`. It is `DevBrain.app`, `ctx.app` in a
-  route, `ws.app` in a workspace's function and `testAppScope()` in a test.
+  `getSetting(app, path)`, `openWorkspace(app, workspaceOptions, id)`), and announces on
+  `app.changes`. `openApp` returns it for the DevBrain folder. It is `ctx.app` in a route, `ws.app` in a workspace's function and `testAppScope()` in a test.
 
 `core/shared` holds what several areas use (`Db`, errors, change listeners, pagination, dates);
 `core/local` reads and writes files on disk.
@@ -102,9 +107,8 @@ and the write after it.
 - Drizzle's types stay in `src/main/db/schema`. A signature elsewhere never names a row type
   (`typeof tasks.$inferSelect`, or an alias of one): it uses a type from `@common/types`, or one
   core names (an interface of the columns it reads, which it then selects). It takes the database
-  or a transaction as `Db` (`src/main/core/shared/db.ts`); a service's constructor takes the open
-  connection. A helper takes a query type (`SQL`, a table) only when it builds part of a query
-  other queries use, such as `isLinked`.
+  or a transaction as `Db` (`src/main/core/shared/db.ts`). A helper takes a query type (`SQL`,
+  a table) only when it builds part of a query other queries use, such as `isLinked`.
 
 ## Change events
 
@@ -120,10 +124,10 @@ listener set or a callback option of its own:
   must happen because of a write is a direct call in the command, such as removing deleted items
   from search in the same transaction.
 - A listener that throws is logged by its error class only and never fails the call.
-- Nothing in a workspace exposes listeners but `ws.changes`. `WorkspaceService.onChange`, outside any
-  workspace, is the one of its own left, until step 5 moves it; it is a `ChangeListeners` too.
+- Nothing in core exposes listeners but `ws.changes` and `app.changes`. A listener of either checks the
+  `area` it is for: every area's changes reach it.
   `{ logger }` sends a throwing listener's line to that logger, and `{ report }` replaces the line with
-  one that adds context (`Workspace` names a sync change's source).
+  one that adds context (an open workspace's names a sync change's source).
 
 ## Design system
 
@@ -265,9 +269,9 @@ never overridden per workspace.
   `useSetSetting`): how DevBrain behaves in every workspace (theme, time format, default views).
   Shown in Settings under **All workspaces**. A workspace's function reads one with
   `getSetting(ws.app, …)`.
-- **The workspace's manifest** (`workspace.json` in its folder; `WorkspaceService`,
+- **The workspace's manifest** (`workspace.json` in its folder; `core/workspace`,
   `workspaces.current`): the workspace's identity (name, colour) and its own `settings`
-  (`workspaceSettingsSchema`, `WorkspaceService.setSetting`, `workspace.setSetting`,
+  (`workspaceSettingsSchema`, `setWorkspaceSetting`, `workspace.setSetting`,
   `useSetWorkspaceSetting`), such as whether its calendar shows tasks. They move with the folder.
 
 Choosing where a new one goes:
@@ -306,14 +310,14 @@ The renderer reaches core through the typed tRPC router in `src/main/ipc`, run o
   over it (`useSettings`, `useOpenWorkspace`), as a workspace's client has no router of those. A workspace's
   query keys start with its id: read a cached query's key with `readRouteKey`
   (`src/renderer/ipc/query-keys.ts`), never by position. A page's loader takes a `WorkspaceContext`. `wsProcedure` runs the route against that
-  workspace or fails with `workspace_not_open`; a call never opens one, and a route never reads
-  `devBrain.currentWorkspace` in its place.
-- Handlers return core's data as it is: one call to a service, with an input schema, and no
-  reshaping or extra lookups.
-- A write the renderer must hear about is announced by core (`ws.changes`, or a class's `onChange`),
+  workspace or fails with `workspace_not_open`; a call never opens one, and a route on a
+  workspace's data never reads `currentWorkspace(ctx.app)` in its place.
+- Handlers return core's data as it is: one call to a function of core's, with an input schema, and
+  no reshaping or extra lookups.
+- A write the renderer must hear about is announced by core (`ws.changes` or `app.changes`),
   never by a route: the `ChangeTracker` (`src/main/ipc/changes.ts`) only hears core's events.
-- A new core change type must be mapped to its `ChangedEntity` list in the `ChangeTracker` (an
-  area on the scope's changes: in `entitiesOfChange`), and a new router added to
+- A new core change type must be mapped to its `ChangedEntity` list in the `ChangeTracker`
+  (`entitiesOfChange`, or `entitiesOfAppChange` for one on `app.changes`), and a new router added to
   `ENTITIES_READ_BY_ROUTE` (`src/renderer/ipc/query-invalidator.ts`).
 
 ## Renderer layout

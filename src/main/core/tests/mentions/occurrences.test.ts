@@ -9,9 +9,10 @@ import { formatOriginalStart } from '@common/original-starts';
 import { defaultWorkspaceSettings, type WorkspaceInfo } from '@common/types';
 import { mentions, occurrenceMentions } from '@main/db/schema/mentions';
 import { archiveTask, emptyTrash } from '../../archive';
-import { Workspace } from '../../workspace/workspace';
+import { connectNewWorkspace } from '../../workspace/connection';
+import type { OpenWorkspace } from '../../scope';
 import { instanceOf } from '../../events/refs';
-import { WORKSPACE_OPTIONS } from '../utils';
+import { testAppScope, WORKSPACE_OPTIONS } from '../utils';
 import { countMentions, listMentions } from '../../mentions';
 import {
   createEvent,
@@ -40,7 +41,7 @@ const eventLink = (id: string, at?: Date, label = '1:1') =>
   `[${label}](devbrain://event/${id}${at ? `/${basic(at)}` : ''})`;
 
 let tmpDir: string;
-let workspace: Workspace;
+let workspace: OpenWorkspace;
 
 beforeEach(async () => {
   tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-mention-occurrences-'));
@@ -54,7 +55,7 @@ beforeEach(async () => {
     lastPage: null,
     settings: defaultWorkspaceSettings(),
   };
-  workspace = await Workspace.create(info, WORKSPACE_OPTIONS);
+  workspace = await connectNewWorkspace(testAppScope(), WORKSPACE_OPTIONS, info);
 });
 
 afterEach(async () => {

@@ -1,5 +1,5 @@
 import { defaultWorkspaceSettings } from '@common/types';
-import { deferred, WORKSPACE_OPTIONS } from '../utils';
+import { deferred, onWorkspaceChange, testAppScope, WORKSPACE_OPTIONS } from '../utils';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
@@ -16,12 +16,11 @@ import {
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import { readManifest, writeManifest } from '../../workspace/manifest';
 
-// Mock the Workspace class so WorkspaceService tests don't need SQLite
-vi.mock('../../workspace/workspace', () => ({
-  Workspace: {
-    create: vi.fn(),
-    open: vi.fn(),
-  },
+// Mock what connects to a workspace's database, so these tests don't need SQLite
+vi.mock('../../workspace/connection', () => ({
+  connectNewWorkspace: vi.fn(),
+  connectWorkspace: vi.fn(),
+  startIndexes: vi.fn(),
 }));
 
 // and so that they need no integrations' rows
@@ -32,9 +31,24 @@ vi.mock('../../integrations', () => ({
 }));
 
 import { disconnect, listIntegrations } from '../../integrations';
-import type { WorkspaceScope } from '../../scope';
-import { WorkspaceService, type WorkspaceChange } from '../../workspace/service';
-import { Workspace } from '../../workspace/workspace';
+import type { AppScope, OpenWorkspace } from '../../scope';
+import type { Logger } from '../../shared/logger';
+import {
+  closeWorkspace,
+  createWorkspace,
+  currentWorkspace,
+  deleteWorkspace,
+  getWorkspace,
+  getWorkspaceByName,
+  listWorkspaces,
+  openIfNoneOpen,
+  openWorkspace,
+  setLastPage,
+  setWorkspaceSetting,
+  updateWorkspace,
+  type WorkspaceChange,
+} from '../../workspace';
+import { connectNewWorkspace, connectWorkspace, startIndexes } from '../../workspace/connection';
 
 const makeInfo = (overrides: Partial<WorkspaceInfo> = {}): WorkspaceInfo => ({
   id: 'wsp_test001' as WorkspaceId,
@@ -56,9 +70,6 @@ const fakeIntegrations = (ids: string[], calls: string[] = []) => {
     return {} as DisconnectResult;
   });
 };
-
-// the scope of a workspace with no database, for those fakes
-const SCOPE = {} as WorkspaceScope;
 
 // a registry from before manifests, with each workspace's details in its entry (the last page was
 // never kept there)
@@ -92,90 +103,88 @@ const writeRegistry = (dir: string, infos: Omit<WorkspaceInfo, 'lastPage'>[]) =>
   );
 };
 
-// Establish state through the public lifecycle API rather than mutating currentWorkspace.
-async function setOpenWorkspace(service: WorkspaceService, workspace: { info: WorkspaceInfo }) {
-  const info = service.listAll().items.find((item) => item.id === workspace.info.id) ?? {
-    ...workspace.info,
-    path: path.join(tmpDir, 'fixtures', workspace.info.id),
+// Establish state through the public lifecycle API rather than mutating app.open.
+async function setOpenWorkspace(app: AppScope, workspace: { scope: { info: WorkspaceInfo } }) {
+  const info = listWorkspaces(app).items.find((item) => item.id === workspace.scope.info.id) ?? {
+    ...workspace.scope.info,
+    path: path.join(tmpDir, 'fixtures', workspace.scope.info.id),
   };
   await fs.mkdir(info.path, { recursive: true });
-  const registry = makeRegistry(service.listAll().items);
+  const registry = makeRegistry(listWorkspaces(app).items);
   registry[info.id] ??= info;
   writeRegistry(tmpDir, Object.values(registry));
-  if (!('sync' in workspace))
-    Object.assign(workspace, { sync: { start: vi.fn() }, startIndexes: vi.fn() });
-  vi.mocked(Workspace.open).mockResolvedValueOnce(workspace as never);
-  await service.open(info.id);
+  if (!('sync' in workspace)) Object.assign(workspace, { sync: { start: vi.fn() } });
+  vi.mocked(connectWorkspace).mockResolvedValueOnce(workspace as never);
+  await openWorkspace(app, WORKSPACE_OPTIONS, info.id);
 }
 
-describe('WorkspaceService — registry reads', () => {
+describe('Workspaces — registry reads', () => {
   it('listAll() returns empty array when workspaces.json is absent', () => {
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    expect(service.listAll().items).toEqual([]);
+    const app = testAppScope({ rootPath: tmpDir });
+    expect(listWorkspaces(app).items).toEqual([]);
   });
 
   it('listAll() returns all workspace infos', () => {
     const infos = [makeInfo(), makeInfo({ id: 'wsp_test002' as WorkspaceId, name: 'Second' })];
     writeRegistry(tmpDir, infos);
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    expect(service.listAll().items).toHaveLength(2);
+    const app = testAppScope({ rootPath: tmpDir });
+    expect(listWorkspaces(app).items).toHaveLength(2);
   });
 
   it('getById() returns matching workspace info', () => {
     const info = makeInfo();
     writeRegistry(tmpDir, [info]);
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    expect(service.getById(info.id)).toMatchObject({ id: info.id, name: info.name });
+    const app = testAppScope({ rootPath: tmpDir });
+    expect(getWorkspace(app, info.id)).toMatchObject({ id: info.id, name: info.name });
   });
 
   it('getById() throws NotFoundError for unknown id', () => {
     writeRegistry(tmpDir, [makeInfo()]);
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    expect(() => service.getById('wsp_unknown' as WorkspaceId)).toThrow(NotFoundError);
+    const app = testAppScope({ rootPath: tmpDir });
+    expect(() => getWorkspace(app, 'wsp_unknown' as WorkspaceId)).toThrow(NotFoundError);
   });
 
   it('getByName() returns matching workspace info', () => {
     const info = makeInfo({ name: 'Unique Name' });
     writeRegistry(tmpDir, [info]);
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    expect(service.getByName('Unique Name')).toMatchObject({ id: info.id });
+    const app = testAppScope({ rootPath: tmpDir });
+    expect(getWorkspaceByName(app, 'Unique Name')).toMatchObject({ id: info.id });
   });
 
   it('getByName() returns null for unknown name', () => {
     writeRegistry(tmpDir, [makeInfo()]);
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    expect(service.getByName('Unknown')).toBeNull();
+    const app = testAppScope({ rootPath: tmpDir });
+    expect(getWorkspaceByName(app, 'Unknown')).toBeNull();
   });
 
   it('getByName() is case-sensitive', () => {
     const info = makeInfo({ name: 'MyWorkspace' });
     writeRegistry(tmpDir, [info]);
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    expect(service.getByName('myworkspace')).toBeNull();
-    expect(service.getByName('MYWORKSPACE')).toBeNull();
-    expect(service.getByName('MyWorkspace')).not.toBeNull();
+    const app = testAppScope({ rootPath: tmpDir });
+    expect(getWorkspaceByName(app, 'myworkspace')).toBeNull();
+    expect(getWorkspaceByName(app, 'MYWORKSPACE')).toBeNull();
+    expect(getWorkspaceByName(app, 'MyWorkspace')).not.toBeNull();
   });
 });
 
-describe('WorkspaceService — create', () => {
+describe('Workspaces — create', () => {
   it('adds a new entry to workspaces.json', async () => {
     writeRegistry(tmpDir, []);
     const workspacesDir = path.join(tmpDir, 'workspaces');
     await fs.mkdir(workspacesDir);
 
     const fakeWorkspace = {
-      info: makeInfo(),
+      scope: { info: makeInfo() },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      startIndexes: vi.fn(),
     };
-    vi.mocked(Workspace.create).mockResolvedValue(fakeWorkspace as never);
+    vi.mocked(connectNewWorkspace).mockResolvedValue(fakeWorkspace as never);
 
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await service.create({ name: 'New WS', color: '#ff0000' });
+    const app = testAppScope({ rootPath: tmpDir });
+    await createWorkspace(app, WORKSPACE_OPTIONS, { name: 'New WS', color: '#ff0000' });
 
-    expect(service.listAll().items).toHaveLength(1);
-    expect(service.listAll().items[0].name).toBe('New WS');
+    expect(listWorkspaces(app).items).toHaveLength(1);
+    expect(listWorkspaces(app).items[0].name).toBe('New WS');
   });
 
   it('persists the workspace color', async () => {
@@ -183,35 +192,33 @@ describe('WorkspaceService — create', () => {
     await fs.mkdir(path.join(tmpDir, 'workspaces'));
 
     const fakeWorkspace = {
-      info: makeInfo(),
+      scope: { info: makeInfo() },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      startIndexes: vi.fn(),
     };
-    vi.mocked(Workspace.create).mockResolvedValue(fakeWorkspace as never);
+    vi.mocked(connectNewWorkspace).mockResolvedValue(fakeWorkspace as never);
 
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await service.create({ name: 'Colored', color: '#aabbcc' });
+    const app = testAppScope({ rootPath: tmpDir });
+    await createWorkspace(app, WORKSPACE_OPTIONS, { name: 'Colored', color: '#aabbcc' });
 
-    expect(service.listAll().items[0].color).toBe('#aabbcc');
+    expect(listWorkspaces(app).items[0].color).toBe('#aabbcc');
   });
 
   it('creates unique ids for multiple workspaces', async () => {
     writeRegistry(tmpDir, []);
     await fs.mkdir(path.join(tmpDir, 'workspaces'));
 
-    vi.mocked(Workspace.create).mockResolvedValue({
-      info: makeInfo(),
+    vi.mocked(connectNewWorkspace).mockResolvedValue({
+      scope: { info: makeInfo() },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      startIndexes: vi.fn(),
     } as never);
 
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await service.create({ name: 'WS 1', color: '#000000' });
-    await service.create({ name: 'WS 2', color: '#000000' });
+    const app = testAppScope({ rootPath: tmpDir });
+    await createWorkspace(app, WORKSPACE_OPTIONS, { name: 'WS 1', color: '#000000' });
+    await createWorkspace(app, WORKSPACE_OPTIONS, { name: 'WS 2', color: '#000000' });
 
-    const all = service.listAll().items;
+    const all = listWorkspaces(app).items;
     expect(all).toHaveLength(2);
     expect(all[0].id).not.toBe(all[1].id);
   });
@@ -219,42 +226,46 @@ describe('WorkspaceService — create', () => {
   it('sends created once the workspace is registered, and nothing when creating fails', async () => {
     writeRegistry(tmpDir, []);
     await fs.mkdir(path.join(tmpDir, 'workspaces'));
-    vi.mocked(Workspace.create)
-      .mockResolvedValueOnce({ info: makeInfo(), close: vi.fn() } as never)
+    vi.mocked(connectNewWorkspace)
+      .mockResolvedValueOnce({ scope: { info: makeInfo() }, close: vi.fn() } as never)
       .mockRejectedValueOnce(new Error('migration failed'));
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
+    const app = testAppScope({ rootPath: tmpDir });
     const sent: { type: string; registered: boolean }[] = [];
-    service.onChange((change) =>
+    onWorkspaceChange(app, (change) =>
       sent.push({
         type: change.type,
-        registered: change.type === 'created' && service.listAll().items.length === 1,
+        registered: change.type === 'created' && listWorkspaces(app).items.length === 1,
       }),
     );
 
-    const created = await service.create({ name: 'New WS', color: '#ff0000' });
-    await expect(service.create({ name: 'Broken', color: '#ff0000' })).rejects.toThrow();
+    const created = await createWorkspace(app, WORKSPACE_OPTIONS, {
+      name: 'New WS',
+      color: '#ff0000',
+    });
+    await expect(
+      createWorkspace(app, WORKSPACE_OPTIONS, { name: 'Broken', color: '#ff0000' }),
+    ).rejects.toThrow();
 
     expect(sent).toEqual([{ type: 'created', registered: true }]);
     expect(created.name).toBe('New WS');
   });
 
-  it('calls Workspace.create with the generated workspace info', async () => {
+  it('calls connectNewWorkspace with the generated workspace info', async () => {
     writeRegistry(tmpDir, []);
     await fs.mkdir(path.join(tmpDir, 'workspaces'));
 
     const fakeWorkspace = {
-      info: makeInfo(),
+      scope: { info: makeInfo() },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      startIndexes: vi.fn(),
     };
-    vi.mocked(Workspace.create).mockResolvedValue(fakeWorkspace as never);
+    vi.mocked(connectNewWorkspace).mockResolvedValue(fakeWorkspace as never);
 
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await service.create({ name: 'Check Args', color: '#000' });
+    const app = testAppScope({ rootPath: tmpDir });
+    await createWorkspace(app, WORKSPACE_OPTIONS, { name: 'Check Args', color: '#000' });
 
-    expect(Workspace.create).toHaveBeenCalledOnce();
-    const calledInfo = vi.mocked(Workspace.create).mock.calls[0][0];
+    expect(connectNewWorkspace).toHaveBeenCalledOnce();
+    const calledInfo = vi.mocked(connectNewWorkspace).mock.calls[0][2];
     expect(calledInfo.name).toBe('Check Args');
     expect(calledInfo.id).toMatch(/^wsp_/);
   });
@@ -264,18 +275,17 @@ describe('WorkspaceService — create', () => {
     await fs.mkdir(path.join(tmpDir, 'workspaces'));
 
     const before = Date.now();
-    vi.mocked(Workspace.create).mockResolvedValue({
-      info: makeInfo(),
+    vi.mocked(connectNewWorkspace).mockResolvedValue({
+      scope: { info: makeInfo() },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      startIndexes: vi.fn(),
     } as never);
 
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await service.create({ name: 'Timestamp', color: '#000000' });
+    const app = testAppScope({ rootPath: tmpDir });
+    await createWorkspace(app, WORKSPACE_OPTIONS, { name: 'Timestamp', color: '#000000' });
     const after = Date.now();
 
-    const created = service.listAll().items[0];
+    const created = listWorkspaces(app).items[0];
     expect(created.createdAt).toBeGreaterThanOrEqual(before);
     expect(created.createdAt).toBeLessThanOrEqual(after);
   });
@@ -284,22 +294,21 @@ describe('WorkspaceService — create', () => {
     writeRegistry(tmpDir, []);
     await fs.mkdir(path.join(tmpDir, 'workspaces'));
 
-    vi.mocked(Workspace.create).mockResolvedValue({
-      info: makeInfo(),
+    vi.mocked(connectNewWorkspace).mockResolvedValue({
+      scope: { info: makeInfo() },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      startIndexes: vi.fn(),
     } as never);
 
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await service.create({ name: 'New', color: '#000000' });
+    const app = testAppScope({ rootPath: tmpDir });
+    await createWorkspace(app, WORKSPACE_OPTIONS, { name: 'New', color: '#000000' });
 
-    expect(service.listAll().items[0].lastOpenedAt).toBeNull();
+    expect(listWorkspaces(app).items[0].lastOpenedAt).toBeNull();
   });
 });
 
-describe('WorkspaceService — update', () => {
-  // two workspaces in the registry, and a service recording every change it sends
+describe('Workspaces — update', () => {
+  // two workspaces in the registry, and an app recording every change it sends
   function setup() {
     const infos = [
       makeInfo({
@@ -317,45 +326,45 @@ describe('WorkspaceService — update', () => {
     ];
     writeRegistry(tmpDir, infos);
     for (const info of infos) fsSync.mkdirSync(info.path, { recursive: true });
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
+    const app = testAppScope({ rootPath: tmpDir });
     const changes: WorkspaceChange[] = [];
-    service.onChange((change) => changes.push(change));
-    return { service, infos, changes };
+    onWorkspaceChange(app, (change) => changes.push(change));
+    return { app, infos, changes };
   }
 
   const readRegistryFile = (file = 'workspaces.json') =>
     JSON.parse(fsSync.readFileSync(path.join(tmpDir, file), 'utf8'));
 
   it('renames a workspace, trimming the name, and keeps its colour', async () => {
-    const { service, infos } = setup();
+    const { app, infos } = setup();
 
-    const updated = await service.update(infos[0].id, { name: '  Side projects ' });
+    const updated = await updateWorkspace(app, infos[0].id, { name: '  Side projects ' });
 
     expect(updated).toEqual({ ...infos[0], name: 'Side projects' });
-    expect(service.getById(infos[0].id)).toEqual(updated);
-    expect(service.getById(infos[1].id)).toEqual(infos[1]);
+    expect(getWorkspace(app, infos[0].id)).toEqual(updated);
+    expect(getWorkspace(app, infos[1].id)).toEqual(infos[1]);
   });
 
   it('recolours a workspace and keeps its name', async () => {
-    const { service, infos } = setup();
+    const { app, infos } = setup();
 
-    const updated = await service.update(infos[0].id, { color: '#00bc7d' });
+    const updated = await updateWorkspace(app, infos[0].id, { color: '#00bc7d' });
 
     expect(updated).toEqual({ ...infos[0], color: '#00bc7d' });
-    expect(service.getById(infos[0].id)).toEqual(updated);
+    expect(getWorkspace(app, infos[0].id)).toEqual(updated);
   });
 
   it('changes both at once', async () => {
-    const { service, infos } = setup();
-    const updated = await service.update(infos[1].id, { name: 'Work', color: '#615fff' });
-    expect(service.getById(infos[1].id)).toEqual({ ...infos[1], name: 'Work', color: '#615fff' });
-    expect(updated).toEqual(service.getById(infos[1].id));
+    const { app, infos } = setup();
+    const updated = await updateWorkspace(app, infos[1].id, { name: 'Work', color: '#615fff' });
+    expect(getWorkspace(app, infos[1].id)).toEqual({ ...infos[1], name: 'Work', color: '#615fff' });
+    expect(updated).toEqual(getWorkspace(app, infos[1].id));
   });
 
   it('keeps the name and colour only in the folder, dropping the copy an older registry had', async () => {
-    const { service, infos } = setup();
+    const { app, infos } = setup();
 
-    await service.update(infos[0].id, { name: 'Renamed', color: '#f6339a' });
+    await updateWorkspace(app, infos[0].id, { name: 'Renamed', color: '#f6339a' });
 
     const expected = {
       ...makeRegistry([infos[1]]),
@@ -363,13 +372,13 @@ describe('WorkspaceService — update', () => {
     };
     expect(readRegistryFile()).toEqual(expected);
     expect(readRegistryFile('workspaces.json.bak')).toEqual(expected);
-    expect(service.getById(infos[0].id)).toMatchObject({ name: 'Renamed', color: '#f6339a' });
+    expect(getWorkspace(app, infos[0].id)).toMatchObject({ name: 'Renamed', color: '#f6339a' });
   });
 
   it("rewrites the folder's manifest, so a copy carries the new name and colour", async () => {
-    const { service, infos } = setup();
+    const { app, infos } = setup();
 
-    await service.update(infos[0].id, { name: 'Renamed' });
+    await updateWorkspace(app, infos[0].id, { name: 'Renamed' });
     expect(readManifest(infos[0].path)).toEqual({
       id: infos[0].id,
       name: 'Renamed',
@@ -379,69 +388,69 @@ describe('WorkspaceService — update', () => {
       settings: defaultWorkspaceSettings(),
     });
 
-    await service.update(infos[0].id, { color: '#00bc7d' });
+    await updateWorkspace(app, infos[0].id, { color: '#00bc7d' });
     expect(readManifest(infos[0].path)).toMatchObject({ name: 'Renamed', color: '#00bc7d' });
     // the other workspace's folder is left alone
     expect(readManifest(infos[1].path)).toBeNull();
   });
 
   it('throws WorkspaceDataMissingError when the folder is gone, changing and sending nothing', async () => {
-    const { service, infos, changes } = setup();
+    const { app, infos, changes } = setup();
     await fs.rm(infos[0].path, { recursive: true });
     const before = readRegistryFile();
 
-    await expect(service.update(infos[0].id, { name: 'Renamed' })).rejects.toBeInstanceOf(
+    await expect(updateWorkspace(app, infos[0].id, { name: 'Renamed' })).rejects.toBeInstanceOf(
       WorkspaceDataMissingError,
     );
 
     expect(readRegistryFile()).toEqual(before);
-    expect(service.getById(infos[0].id).name).toBe('First');
+    expect(getWorkspace(app, infos[0].id).name).toBe('First');
     // and the folder is not brought back empty
     expect(fsSync.existsSync(infos[0].path)).toBe(false);
     expect(changes).toEqual([]);
   });
 
   it('sends updated with the new info once it is written', async () => {
-    const { service, infos, changes } = setup();
+    const { app, infos, changes } = setup();
     let registeredWhenSent: WorkspaceInfo | undefined;
-    service.onChange(() => (registeredWhenSent = service.getById(infos[0].id)));
+    onWorkspaceChange(app, () => (registeredWhenSent = getWorkspace(app, infos[0].id)));
 
-    const updated = await service.update(infos[0].id, { name: 'Renamed' });
+    const updated = await updateWorkspace(app, infos[0].id, { name: 'Renamed' });
 
     expect(changes).toEqual([{ type: 'updated', workspace: updated }]);
     expect(registeredWhenSent).toEqual(updated);
   });
 
   it("updates the open workspace's info when it is the one changed", async () => {
-    const { service, infos } = setup();
-    const open = { info: { ...infos[0] }, sync: { start: vi.fn() }, startIndexes: vi.fn() };
-    await setOpenWorkspace(service, open);
+    const { app, infos } = setup();
+    const open = { scope: { info: { ...infos[0] } }, sync: { start: vi.fn() } };
+    await setOpenWorkspace(app, open);
 
-    await service.update(infos[0].id, { name: 'Renamed', color: '#fe9a00' });
+    await updateWorkspace(app, infos[0].id, { name: 'Renamed', color: '#fe9a00' });
 
-    expect(service.currentWorkspace).toBe(open);
-    expect(open.info).toMatchObject({ id: infos[0].id, name: 'Renamed', color: '#fe9a00' });
+    expect(currentWorkspace(app)).toBe(open);
+    expect(open.scope.info).toMatchObject({ id: infos[0].id, name: 'Renamed', color: '#fe9a00' });
   });
 
   it("leaves the open workspace's info alone when another one is changed", async () => {
-    const { service, infos } = setup();
-    const open = { info: { ...infos[0] }, sync: { start: vi.fn() }, startIndexes: vi.fn() };
-    await setOpenWorkspace(service, open);
+    const { app, infos } = setup();
+    const open = { scope: { info: { ...infos[0] } }, sync: { start: vi.fn() } };
+    await setOpenWorkspace(app, open);
 
-    await service.update(infos[1].id, { name: 'Other' });
+    await updateWorkspace(app, infos[1].id, { name: 'Other' });
 
-    expect(open.info).toMatchObject({ name: 'First', color: '#fb2c36' });
+    expect(open.scope.info).toMatchObject({ name: 'First', color: '#fb2c36' });
   });
 
   it('writes and sends nothing when no value changes', async () => {
-    const { service, infos, changes } = setup();
+    const { app, infos, changes } = setup();
     // an old mtime, which a write would replace
     fsSync.utimesSync(path.join(tmpDir, 'workspaces.json'), 0, 0);
 
-    expect(await service.update(infos[0].id, { name: ' First ', color: '#fb2c36' })).toEqual(
+    expect(await updateWorkspace(app, infos[0].id, { name: ' First ', color: '#fb2c36' })).toEqual(
       infos[0],
     );
-    expect(await service.update(infos[0].id, {})).toEqual(infos[0]);
+    expect(await updateWorkspace(app, infos[0].id, {})).toEqual(infos[0]);
 
     expect(changes).toEqual([]);
     expect(fsSync.statSync(path.join(tmpDir, 'workspaces.json')).mtimeMs).toBe(0);
@@ -455,29 +464,31 @@ describe('WorkspaceService — update', () => {
     ['a short hex colour', { color: '#fff' }],
     ['a colour with alpha', { color: '#fb2c36ff' }],
   ])('refuses %s, changing nothing', async (_label, options) => {
-    const { service, infos, changes } = setup();
+    const { app, infos, changes } = setup();
     const registry = readRegistryFile();
 
-    await expect(service.update(infos[0].id, options)).rejects.toBeInstanceOf(InvalidInputError);
+    await expect(updateWorkspace(app, infos[0].id, options)).rejects.toBeInstanceOf(
+      InvalidInputError,
+    );
 
     expect(readRegistryFile()).toEqual(registry);
     expect(changes).toEqual([]);
   });
 
   it('refuses an invalid value even when the other one is valid', async () => {
-    const { service, infos } = setup();
+    const { app, infos } = setup();
     await expect(
-      service.update(infos[0].id, { name: 'Fine', color: 'nope' }),
+      updateWorkspace(app, infos[0].id, { name: 'Fine', color: 'nope' }),
     ).rejects.toBeInstanceOf(InvalidInputError);
-    expect(service.getById(infos[0].id)).toEqual(infos[0]);
+    expect(getWorkspace(app, infos[0].id)).toEqual(infos[0]);
   });
 
   it('throws NotFoundError for an unknown id, changing nothing', async () => {
-    const { service, changes } = setup();
+    const { app, changes } = setup();
     const registry = readRegistryFile();
 
     await expect(
-      service.update('wsp_missing' as WorkspaceId, { name: 'Ghost' }),
+      updateWorkspace(app, 'wsp_missing' as WorkspaceId, { name: 'Ghost' }),
     ).rejects.toBeInstanceOf(NotFoundError);
 
     expect(readRegistryFile()).toEqual(registry);
@@ -485,24 +496,24 @@ describe('WorkspaceService — update', () => {
   });
 
   it('waits for a running transition, so it never writes over the registry mid-open', async () => {
-    const { service, infos } = setup();
+    const { app, infos } = setup();
     const opening = deferred<unknown>();
-    vi.mocked(Workspace.open).mockReturnValueOnce(opening.promise as never);
+    vi.mocked(connectWorkspace).mockReturnValueOnce(opening.promise as never);
 
-    const open = service.open(infos[0].id);
-    const update = service.update(infos[0].id, { name: 'Renamed' });
-    opening.resolve({ info: { ...infos[0] }, sync: { start: vi.fn() }, startIndexes: vi.fn() });
+    const open = openWorkspace(app, WORKSPACE_OPTIONS, infos[0].id);
+    const update = updateWorkspace(app, infos[0].id, { name: 'Renamed' });
+    opening.resolve({ scope: { info: { ...infos[0] } }, sync: { start: vi.fn() } });
     await Promise.all([open, update]);
 
     // open's lastOpenedAt write and the rename both landed
-    const saved = service.getById(infos[0].id);
+    const saved = getWorkspace(app, infos[0].id);
     expect(saved.name).toBe('Renamed');
     expect(saved.lastOpenedAt).not.toBeNull();
-    expect(service.currentWorkspace?.info.name).toBe('Renamed');
+    expect(currentWorkspace(app)?.scope.info.name).toBe('Renamed');
   });
 });
 
-describe('WorkspaceService — setSetting', () => {
+describe('Workspaces — setSetting', () => {
   function setup() {
     const info = makeInfo({
       id: 'wsp_a' as WorkspaceId,
@@ -511,19 +522,19 @@ describe('WorkspaceService — setSetting', () => {
     writeRegistry(tmpDir, [info]);
     fsSync.mkdirSync(info.path, { recursive: true });
     writeManifest(info.path, info);
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
+    const app = testAppScope({ rootPath: tmpDir });
     const changes: WorkspaceChange[] = [];
-    service.onChange((change) => changes.push(change));
-    return { service, info, changes };
+    onWorkspaceChange(app, (change) => changes.push(change));
+    return { app, info, changes };
   }
   const manifestFile = (folder: string) => path.join(folder, 'workspace.json');
 
   it("keeps one value in the folder's manifest, and sends updated", () => {
-    const { service, info, changes } = setup();
-    expect(service.getById(info.id).settings).toEqual({
+    const { app, info, changes } = setup();
+    expect(getWorkspace(app, info.id).settings).toEqual({
       calendar: { showTasks: true },
     });
-    const updated = service.setSetting(info.id, 'calendar.showTasks', false);
+    const updated = setWorkspaceSetting(app, info.id, 'calendar.showTasks', false);
     expect(updated.settings).toEqual({
       calendar: { showTasks: false },
     });
@@ -531,26 +542,26 @@ describe('WorkspaceService — setSetting', () => {
       name: info.name,
       settings: { calendar: { showTasks: false } },
     });
-    expect(service.getById(info.id).settings.calendar.showTasks).toBe(false);
+    expect(getWorkspace(app, info.id).settings.calendar.showTasks).toBe(false);
     expect(changes).toEqual([{ type: 'updated', workspace: updated }]);
   });
 
   it('writes a group whole, and nothing when the value is unchanged', () => {
-    const { service, info, changes } = setup();
-    service.setSetting(info.id, 'calendar', { showTasks: false });
-    expect(service.getById(info.id).settings.calendar.showTasks).toBe(false);
+    const { app, info, changes } = setup();
+    setWorkspaceSetting(app, info.id, 'calendar', { showTasks: false });
+    expect(getWorkspace(app, info.id).settings.calendar.showTasks).toBe(false);
     const before = fsSync.statSync(manifestFile(info.path)).mtimeMs;
-    service.setSetting(info.id, 'calendar.showTasks', false);
+    setWorkspaceSetting(app, info.id, 'calendar.showTasks', false);
     expect(fsSync.statSync(manifestFile(info.path)).mtimeMs).toBe(before);
     expect(changes).toHaveLength(1);
   });
 
   it('keeps the settings through a rename and a saved page', async () => {
-    const { service, info } = setup();
-    service.setSetting(info.id, 'calendar.showTasks', false);
-    await service.update(info.id, { name: 'Renamed' });
-    service.setLastPage(info.id, '/app/wsp_a/notes');
-    expect(service.getById(info.id)).toMatchObject({
+    const { app, info } = setup();
+    setWorkspaceSetting(app, info.id, 'calendar.showTasks', false);
+    await updateWorkspace(app, info.id, { name: 'Renamed' });
+    setLastPage(app, info.id, '/app/wsp_a/notes');
+    expect(getWorkspace(app, info.id)).toMatchObject({
       name: 'Renamed',
       lastPage: '/app/wsp_a/notes',
       settings: { calendar: { showTasks: false } },
@@ -558,19 +569,19 @@ describe('WorkspaceService — setSetting', () => {
   });
 
   it('reads a manifest without settings, or with a wrong one, as the defaults, keeping its name', () => {
-    const { service, info } = setup();
+    const { app, info } = setup();
     const file = manifestFile(info.path);
     const manifest = JSON.parse(fsSync.readFileSync(file, 'utf8')) as Record<string, unknown>;
     // written before it had settings
     delete manifest.settings;
     fsSync.writeFileSync(file, JSON.stringify(manifest));
-    expect(service.getById(info.id)).toMatchObject({
+    expect(getWorkspace(app, info.id)).toMatchObject({
       name: info.name,
       settings: { calendar: { showTasks: true } },
     });
     // a group without a value added since, and a wrong value
     fsSync.writeFileSync(file, JSON.stringify({ ...manifest, settings: { calendar: {} } }));
-    expect(service.getById(info.id).settings).toEqual({
+    expect(getWorkspace(app, info.id).settings).toEqual({
       calendar: { showTasks: true },
     });
     // written while "Only scheduled" was the workspace's: it is the settings file's now, and the
@@ -582,35 +593,35 @@ describe('WorkspaceService — setSetting', () => {
         settings: { calendar: { showTasks: false, onlyScheduledTasks: true } },
       }),
     );
-    expect(service.getById(info.id).settings).toEqual({
+    expect(getWorkspace(app, info.id).settings).toEqual({
       calendar: { showTasks: false },
     });
     fsSync.writeFileSync(
       file,
       JSON.stringify({ ...manifest, settings: { calendar: { showTasks: 'yes' } } }),
     );
-    expect(service.getById(info.id)).toMatchObject({
+    expect(getWorkspace(app, info.id)).toMatchObject({
       name: info.name,
       settings: { calendar: { showTasks: true } },
     });
   });
 
   it('refuses a wrong value, an unknown workspace and a missing folder', () => {
-    const { service, info } = setup();
-    expect(() => service.setSetting(info.id, 'calendar.showTasks', 'yes' as never)).toThrow(
+    const { app, info } = setup();
+    expect(() => setWorkspaceSetting(app, info.id, 'calendar.showTasks', 'yes' as never)).toThrow(
       InvalidInputError,
     );
     expect(() =>
-      service.setSetting('wsp_nope' as WorkspaceId, 'calendar.showTasks', false),
+      setWorkspaceSetting(app, 'wsp_nope' as WorkspaceId, 'calendar.showTasks', false),
     ).toThrow(NotFoundError);
     fsSync.rmSync(info.path, { recursive: true });
-    expect(() => service.setSetting(info.id, 'calendar.showTasks', false)).toThrow(
+    expect(() => setWorkspaceSetting(app, info.id, 'calendar.showTasks', false)).toThrow(
       WorkspaceDataMissingError,
     );
   });
 });
 
-describe('WorkspaceService — setLastPage', () => {
+describe('Workspaces — setLastPage', () => {
   function setup() {
     const infos = [
       makeInfo({ id: 'wsp_a' as WorkspaceId, path: path.join(tmpDir, 'workspaces', 'wsp_a') }),
@@ -620,53 +631,53 @@ describe('WorkspaceService — setLastPage', () => {
       fsSync.mkdirSync(info.path, { recursive: true });
       writeManifest(info.path, info);
     }
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
+    const app = testAppScope({ rootPath: tmpDir });
     const changes: WorkspaceChange[] = [];
-    service.onChange((change) => changes.push(change));
-    return { service, info: infos[0], changes };
+    onWorkspaceChange(app, (change) => changes.push(change));
+    return { app, info: infos[0], changes };
   }
 
   it("keeps the page in the folder's manifest, sending no change", () => {
-    const { service, info, changes } = setup();
-    service.setLastPage(info.id, '/app/wsp_a/projects?view=card');
+    const { app, info, changes } = setup();
+    setLastPage(app, info.id, '/app/wsp_a/projects?view=card');
     expect(readManifest(info.path)).toMatchObject({
       name: info.name,
       lastPage: '/app/wsp_a/projects?view=card',
     });
-    expect(service.getById(info.id).lastPage).toBe('/app/wsp_a/projects?view=card');
+    expect(getWorkspace(app, info.id).lastPage).toBe('/app/wsp_a/projects?view=card');
     expect(changes).toEqual([]);
   });
 
   it('keeps the page through a rename', async () => {
-    const { service, info } = setup();
-    service.setLastPage(info.id, '/app/wsp_a/notes');
-    await service.update(info.id, { name: 'Renamed' });
-    expect(service.getById(info.id)).toMatchObject({
+    const { app, info } = setup();
+    setLastPage(app, info.id, '/app/wsp_a/notes');
+    await updateWorkspace(app, info.id, { name: 'Renamed' });
+    expect(getWorkspace(app, info.id)).toMatchObject({
       name: 'Renamed',
       lastPage: '/app/wsp_a/notes',
     });
   });
 
   it("refuses a page outside the app, another workspace's page, an unknown workspace and a missing folder", () => {
-    const { service, info } = setup();
-    expect(() => service.setLastPage(info.id, '/onboarding')).toThrow(InvalidInputError);
-    expect(() => service.setLastPage(info.id, '/app/tasks')).toThrow(InvalidInputError);
-    expect(() => service.setLastPage(info.id, '/app/wsp_b/tasks')).toThrow(InvalidInputError);
-    expect(() => service.setLastPage('wsp_nope' as WorkspaceId, '/app/wsp_nope')).toThrow(
+    const { app, info } = setup();
+    expect(() => setLastPage(app, info.id, '/onboarding')).toThrow(InvalidInputError);
+    expect(() => setLastPage(app, info.id, '/app/tasks')).toThrow(InvalidInputError);
+    expect(() => setLastPage(app, info.id, '/app/wsp_b/tasks')).toThrow(InvalidInputError);
+    expect(() => setLastPage(app, 'wsp_nope' as WorkspaceId, '/app/wsp_nope')).toThrow(
       NotFoundError,
     );
     fsSync.rmSync(info.path, { recursive: true });
-    expect(() => service.setLastPage(info.id, '/app/wsp_a')).toThrow(WorkspaceDataMissingError);
+    expect(() => setLastPage(app, info.id, '/app/wsp_a')).toThrow(WorkspaceDataMissingError);
   });
 });
 
-describe('WorkspaceService — delete', () => {
-  // a service whose open workspace is `info`, as WorkspaceService.open leaves it
-  async function openService(info: WorkspaceInfo) {
-    const workspace = { info, close: vi.fn(), scope: SCOPE };
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await setOpenWorkspace(service, workspace);
-    return { service, workspace };
+describe('Workspaces — delete', () => {
+  // an app whose open workspace is `info`, as openWorkspace leaves it
+  async function openApp(info: WorkspaceInfo) {
+    const workspace = { scope: { info }, close: vi.fn() };
+    const app = testAppScope({ rootPath: tmpDir });
+    await setOpenWorkspace(app, workspace);
+    return { app, workspace };
   }
 
   it('removes the workspace from the registry', async () => {
@@ -674,10 +685,10 @@ describe('WorkspaceService — delete', () => {
     writeRegistry(tmpDir, [info]);
     await fs.mkdir(info.path, { recursive: true });
 
-    const { service } = await openService(info);
-    await service.delete(info.id);
+    const { app } = await openApp(info);
+    await deleteWorkspace(app, info.id);
 
-    expect(service.listAll().items).toHaveLength(0);
+    expect(listWorkspaces(app).items).toHaveLength(0);
   });
 
   it('removes the workspace directory from the filesystem', async () => {
@@ -685,29 +696,29 @@ describe('WorkspaceService — delete', () => {
     writeRegistry(tmpDir, [info]);
     await fs.mkdir(info.path, { recursive: true });
 
-    const { service } = await openService(info);
-    await service.delete(info.id);
+    const { app } = await openApp(info);
+    await deleteWorkspace(app, info.id);
 
     await expect(fs.stat(info.path)).rejects.toThrow();
   });
 
   it('throws when no matching workspace exists in registry', async () => {
     writeRegistry(tmpDir, []);
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await expect(service.delete('wsp_missing' as WorkspaceId)).rejects.toThrow(NotFoundError);
+    const app = testAppScope({ rootPath: tmpDir });
+    await expect(deleteWorkspace(app, 'wsp_missing' as WorkspaceId)).rejects.toThrow(NotFoundError);
   });
 
   it('throws WorkspaceDataMissingError when the workspace directory is gone', async () => {
     const info = makeInfo({ path: path.join(tmpDir, 'workspaces', 'wsp_test001') });
     writeRegistry(tmpDir, [info]);
 
-    const { service } = await openService(info);
+    const { app } = await openApp(info);
     await fs.rm(info.path, { recursive: true });
-    await expect(service.delete(info.id)).rejects.toMatchObject({
+    await expect(deleteWorkspace(app, info.id)).rejects.toMatchObject({
       code: 'workspace_data_missing',
       workspaceId: info.id,
     });
-    expect(service.listAll().items).toHaveLength(1);
+    expect(listWorkspaces(app).items).toHaveLength(1);
   });
 
   it('refuses a workspace that is not open, changing nothing', async () => {
@@ -720,17 +731,17 @@ describe('WorkspaceService — delete', () => {
     await fs.mkdir(info.path, { recursive: true });
 
     // nothing open, then another workspace open
-    await expect(new WorkspaceService(tmpDir, WORKSPACE_OPTIONS).delete(info.id)).rejects.toThrow(
+    await expect(deleteWorkspace(testAppScope({ rootPath: tmpDir }), info.id)).rejects.toThrow(
       WorkspaceNotOpenError,
     );
-    const { service, workspace } = await openService(other);
-    await expect(service.delete(info.id)).rejects.toThrow(WorkspaceNotOpenError);
+    const { app, workspace } = await openApp(other);
+    await expect(deleteWorkspace(app, info.id)).rejects.toThrow(WorkspaceNotOpenError);
 
-    expect(Workspace.open).toHaveBeenCalledOnce();
+    expect(connectWorkspace).toHaveBeenCalledOnce();
     expect(disconnect).not.toHaveBeenCalled();
     expect(workspace.close).not.toHaveBeenCalled();
-    expect(service.currentWorkspace).toBe(workspace);
-    expect(service.listAll().items).toHaveLength(2);
+    expect(currentWorkspace(app)).toBe(workspace);
+    expect(listWorkspaces(app).items).toHaveLength(2);
     await expect(fs.stat(info.path)).resolves.toBeDefined();
   });
 
@@ -740,9 +751,9 @@ describe('WorkspaceService — delete', () => {
     // Do NOT create the directory
 
     fakeIntegrations(['int_a']);
-    const { service } = await openService(info);
+    const { app } = await openApp(info);
     await fs.rm(info.path, { recursive: true });
-    await expect(service.delete(info.id)).rejects.toThrow(/directory not found/i);
+    await expect(deleteWorkspace(app, info.id)).rejects.toThrow(/directory not found/i);
     expect(disconnect).not.toHaveBeenCalled();
   });
 
@@ -751,11 +762,11 @@ describe('WorkspaceService — delete', () => {
     writeRegistry(tmpDir, [info]);
     await fs.mkdir(info.path, { recursive: true });
 
-    const { service, workspace } = await openService(info);
-    await service.delete(info.id);
+    const { app, workspace } = await openApp(info);
+    await deleteWorkspace(app, info.id);
 
     expect(workspace.close).toHaveBeenCalled();
-    expect(service.currentWorkspace).toBeNull();
+    expect(currentWorkspace(app)).toBeNull();
   });
 
   it('disconnects its integrations, keeping copies, before closing it', async () => {
@@ -764,13 +775,13 @@ describe('WorkspaceService — delete', () => {
     await fs.mkdir(info.path, { recursive: true });
     const calls: string[] = [];
     fakeIntegrations(['int_a', 'int_b'], calls);
-    const { service, workspace } = await openService(info);
+    const { app, workspace } = await openApp(info);
     workspace.close.mockImplementation(() => calls.push('close'));
 
-    await service.delete(info.id);
+    await deleteWorkspace(app, info.id);
 
     expect(calls).toEqual(['disconnect int_a', 'disconnect int_b', 'close']);
-    expect(disconnect).toHaveBeenCalledWith(SCOPE, 'int_a', {
+    expect(disconnect).toHaveBeenCalledWith(workspace.scope, 'int_a', {
       keepLocalCopies: true,
     });
   });
@@ -782,8 +793,8 @@ describe('WorkspaceService — delete', () => {
     fakeIntegrations(['int_a', 'int_b']);
     vi.mocked(disconnect).mockRejectedValueOnce(new Error('database is locked'));
 
-    const { service } = await openService(info);
-    await service.delete(info.id);
+    const { app } = await openApp(info);
+    await deleteWorkspace(app, info.id);
 
     expect(disconnect).toHaveBeenCalledTimes(2);
     await expect(fs.stat(info.path)).rejects.toThrow();
@@ -803,29 +814,33 @@ describe('WorkspaceService — delete', () => {
     await fs.mkdir(a.path, { recursive: true });
     await fs.mkdir(b.path, { recursive: true });
 
-    const { service } = await openService(a);
-    await service.delete(a.id);
+    const { app } = await openApp(a);
+    await deleteWorkspace(app, a.id);
 
-    const remaining = service.listAll().items;
+    const remaining = listWorkspaces(app).items;
     expect(remaining).toHaveLength(1);
     expect(remaining[0].id).toBe('wsp_bbb');
     await expect(fs.stat(b.path)).resolves.toBeDefined();
   });
 });
 
-describe('WorkspaceService — open', () => {
+describe('Workspaces — open', () => {
   it('throws when workspace id is not in registry', async () => {
     writeRegistry(tmpDir, []);
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await expect(service.open('wsp_unknown' as WorkspaceId)).rejects.toThrow(NotFoundError);
+    const app = testAppScope({ rootPath: tmpDir });
+    await expect(
+      openWorkspace(app, WORKSPACE_OPTIONS, 'wsp_unknown' as WorkspaceId),
+    ).rejects.toThrow(NotFoundError);
   });
 
   it('throws when workspace directory does not exist', async () => {
     const info = makeInfo({ path: path.join(tmpDir, 'workspaces', 'wsp_missing') });
     writeRegistry(tmpDir, [info]);
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await expect(service.open(info.id)).rejects.toThrow(WorkspaceDataMissingError);
-    await expect(service.open(info.id)).rejects.toMatchObject({
+    const app = testAppScope({ rootPath: tmpDir });
+    await expect(openWorkspace(app, WORKSPACE_OPTIONS, info.id)).rejects.toThrow(
+      WorkspaceDataMissingError,
+    );
+    await expect(openWorkspace(app, WORKSPACE_OPTIONS, info.id)).rejects.toMatchObject({
       code: 'workspace_data_missing',
       workspaceId: info.id,
     });
@@ -837,17 +852,16 @@ describe('WorkspaceService — open', () => {
     await fs.mkdir(info.path, { recursive: true });
 
     const fakeWorkspace = {
-      info,
+      scope: { info },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      startIndexes: vi.fn(),
     };
-    vi.mocked(Workspace.open).mockResolvedValue(fakeWorkspace as never);
+    vi.mocked(connectWorkspace).mockResolvedValue(fakeWorkspace as never);
 
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await service.open(info.id);
+    const app = testAppScope({ rootPath: tmpDir });
+    await openWorkspace(app, WORKSPACE_OPTIONS, info.id);
 
-    expect(service.currentWorkspace).toBe(fakeWorkspace);
+    expect(currentWorkspace(app)).toBe(fakeWorkspace);
   });
 
   it('updates lastOpenedAt in the registry', async () => {
@@ -856,19 +870,18 @@ describe('WorkspaceService — open', () => {
     await fs.mkdir(info.path, { recursive: true });
 
     const fakeWorkspace = {
-      info,
+      scope: { info },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      startIndexes: vi.fn(),
     };
-    vi.mocked(Workspace.open).mockResolvedValue(fakeWorkspace as never);
+    vi.mocked(connectWorkspace).mockResolvedValue(fakeWorkspace as never);
 
     const before = Date.now();
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await service.open(info.id);
+    const app = testAppScope({ rootPath: tmpDir });
+    await openWorkspace(app, WORKSPACE_OPTIONS, info.id);
     const after = Date.now();
 
-    const updated = service.getById(info.id);
+    const updated = getWorkspace(app, info.id);
     expect(updated.lastOpenedAt).toBeTypeOf('number');
     expect(updated.lastOpenedAt).toBeGreaterThanOrEqual(before);
     expect(updated.lastOpenedAt).toBeLessThanOrEqual(after);
@@ -880,80 +893,76 @@ describe('WorkspaceService — open', () => {
     await fs.mkdir(info.path, { recursive: true });
 
     const fakeWorkspace = {
-      info,
+      scope: { info },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      startIndexes: vi.fn(),
     };
-    vi.mocked(Workspace.open).mockResolvedValue(fakeWorkspace as never);
+    vi.mocked(connectWorkspace).mockResolvedValue(fakeWorkspace as never);
 
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    const result = await service.open(info.id);
+    const app = testAppScope({ rootPath: tmpDir });
+    const result = await openWorkspace(app, WORKSPACE_OPTIONS, info.id);
 
     expect(result).toBe(fakeWorkspace);
   });
 
-  it('calls Workspace.open (not Workspace.create)', async () => {
+  it('calls connectWorkspace (not connectNewWorkspace)', async () => {
     const info = makeInfo({ path: path.join(tmpDir, 'workspaces', 'wsp_test001') });
     writeRegistry(tmpDir, [info]);
     await fs.mkdir(info.path, { recursive: true });
 
-    vi.mocked(Workspace.open).mockResolvedValue({
-      info,
+    vi.mocked(connectWorkspace).mockResolvedValue({
+      scope: { info },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      startIndexes: vi.fn(),
     } as never);
 
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await service.open(info.id);
+    const app = testAppScope({ rootPath: tmpDir });
+    await openWorkspace(app, WORKSPACE_OPTIONS, info.id);
 
-    expect(Workspace.open).toHaveBeenCalledOnce();
-    expect(Workspace.create).not.toHaveBeenCalled();
+    expect(connectWorkspace).toHaveBeenCalledOnce();
+    expect(connectNewWorkspace).not.toHaveBeenCalled();
   });
 });
 
-describe('WorkspaceService — sync', () => {
+describe('Workspaces — sync', () => {
   it('open starts syncing the opened workspace, and building its indexes if they never were', async () => {
     const info = makeInfo({ path: path.join(tmpDir, 'workspaces', 'wsp_test001') });
     writeRegistry(tmpDir, [info]);
     await fs.mkdir(info.path, { recursive: true });
 
     const fakeWorkspace = {
-      info,
+      scope: { info },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      startIndexes: vi.fn(),
     };
-    vi.mocked(Workspace.open).mockResolvedValue(fakeWorkspace as never);
+    vi.mocked(connectWorkspace).mockResolvedValue(fakeWorkspace as never);
 
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await service.open(info.id);
+    const app = testAppScope({ rootPath: tmpDir });
+    await openWorkspace(app, WORKSPACE_OPTIONS, info.id);
 
     expect(fakeWorkspace.sync.start).toHaveBeenCalledOnce();
-    expect(fakeWorkspace.startIndexes).toHaveBeenCalledOnce();
+    expect(startIndexes).toHaveBeenCalledExactlyOnceWith(fakeWorkspace.scope);
   });
 
   it('create leaves the workspace closed and not current: only an opened one is', async () => {
     const created = {
-      info: makeInfo(),
+      scope: { info: makeInfo() },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      startIndexes: vi.fn(),
     };
-    vi.mocked(Workspace.create).mockResolvedValue(created as never);
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
+    vi.mocked(connectNewWorkspace).mockResolvedValue(created as never);
+    const app = testAppScope({ rootPath: tmpDir });
     const types: string[] = [];
-    service.onChange((change) => types.push(change.type));
+    onWorkspaceChange(app, (change) => types.push(change.type));
 
-    const info = await service.create({ name: 'New', color: '#000000' });
+    const info = await createWorkspace(app, WORKSPACE_OPTIONS, { name: 'New', color: '#000000' });
 
     expect(created.sync.start).not.toHaveBeenCalled();
     expect(created.close).toHaveBeenCalledOnce();
-    expect(service.currentWorkspace).toBeNull();
+    expect(currentWorkspace(app)).toBeNull();
     // it never became current, so neither opened nor closed is sent, only that it was registered
     expect(types).toEqual(['created']);
-    expect(info).toEqual(service.getById(info.id));
+    expect(info).toEqual(getWorkspace(app, info.id));
   });
 
   it('open waits for the current workspace to close before opening the next', async () => {
@@ -963,24 +972,23 @@ describe('WorkspaceService — sync', () => {
 
     let finishClose!: () => void;
     const prevWorkspace = {
-      info: makeInfo({ id: 'wsp_prev' as WorkspaceId }),
+      scope: { info: makeInfo({ id: 'wsp_prev' as WorkspaceId }) },
       close: vi.fn(() => new Promise<void>((resolve) => (finishClose = resolve))),
     };
     const nextWorkspace = {
-      info,
+      scope: { info },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      startIndexes: vi.fn(),
     };
-    vi.mocked(Workspace.open).mockResolvedValue(nextWorkspace as never);
+    vi.mocked(connectWorkspace).mockResolvedValue(nextWorkspace as never);
 
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await setOpenWorkspace(service, prevWorkspace);
+    const app = testAppScope({ rootPath: tmpDir });
+    await setOpenWorkspace(app, prevWorkspace);
 
-    const switching = service.open(info.id);
+    const switching = openWorkspace(app, WORKSPACE_OPTIONS, info.id);
     await vi.waitFor(() => expect(prevWorkspace.close).toHaveBeenCalled());
     await new Promise((resolve) => setImmediate(resolve));
-    expect(Workspace.open).toHaveBeenCalledOnce();
+    expect(connectWorkspace).toHaveBeenCalledOnce();
 
     finishClose();
     await expect(switching).resolves.toBe(nextWorkspace);
@@ -992,17 +1000,19 @@ describe('WorkspaceService — sync', () => {
     writeRegistry(tmpDir, [info]);
     await fs.mkdir(info.path, { recursive: true });
 
-    const prevWorkspace = { info: makeInfo({ id: 'wsp_prev' as WorkspaceId }), close: vi.fn() };
-    vi.mocked(Workspace.open).mockResolvedValue({
-      info,
+    const prevWorkspace = {
+      scope: { info: makeInfo({ id: 'wsp_prev' as WorkspaceId }) },
+      close: vi.fn(),
+    };
+    vi.mocked(connectWorkspace).mockResolvedValue({
+      scope: { info },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      startIndexes: vi.fn(),
     } as never);
 
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await setOpenWorkspace(service, prevWorkspace);
-    await service.open(info.id);
+    const app = testAppScope({ rootPath: tmpDir });
+    await setOpenWorkspace(app, prevWorkspace);
+    await openWorkspace(app, WORKSPACE_OPTIONS, info.id);
 
     expect(prevWorkspace.close).toHaveBeenCalledOnce();
   });
@@ -1014,14 +1024,13 @@ describe('WorkspaceService — sync', () => {
 
     let finishClose!: () => void;
     const current = {
-      info,
+      scope: { info },
       close: vi.fn(() => new Promise<void>((resolve) => (finishClose = resolve))),
-      scope: SCOPE,
     };
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await setOpenWorkspace(service, current);
+    const app = testAppScope({ rootPath: tmpDir });
+    await setOpenWorkspace(app, current);
 
-    const deleting = service.delete(info.id);
+    const deleting = deleteWorkspace(app, info.id);
     await vi.waitFor(() => expect(current.close).toHaveBeenCalled());
     await new Promise((resolve) => setImmediate(resolve));
     expect(fsSync.existsSync(info.path)).toBe(true);
@@ -1032,33 +1041,31 @@ describe('WorkspaceService — sync', () => {
   });
 });
 
-describe('WorkspaceService — opening while another is open', () => {
+describe('Workspaces — opening while another is open', () => {
   it('closes current workspace before opening new one', async () => {
     const info = makeInfo({ path: path.join(tmpDir, 'workspaces', 'wsp_test001') });
     writeRegistry(tmpDir, [info]);
     await fs.mkdir(info.path, { recursive: true });
 
     const prevWorkspace = {
-      info: makeInfo({ id: 'wsp_prev' as WorkspaceId }),
+      scope: { info: makeInfo({ id: 'wsp_prev' as WorkspaceId }) },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      startIndexes: vi.fn(),
     };
     const nextWorkspace = {
-      info,
+      scope: { info },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      startIndexes: vi.fn(),
     };
-    vi.mocked(Workspace.open).mockResolvedValue(nextWorkspace as never);
+    vi.mocked(connectWorkspace).mockResolvedValue(nextWorkspace as never);
 
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await setOpenWorkspace(service, prevWorkspace);
+    const app = testAppScope({ rootPath: tmpDir });
+    await setOpenWorkspace(app, prevWorkspace);
 
-    await service.open(info.id);
+    await openWorkspace(app, WORKSPACE_OPTIONS, info.id);
 
     expect(prevWorkspace.close).toHaveBeenCalled();
-    expect(service.currentWorkspace).toBe(nextWorkspace);
+    expect(currentWorkspace(app)).toBe(nextWorkspace);
   });
 
   it('returns the newly opened workspace', async () => {
@@ -1067,15 +1074,14 @@ describe('WorkspaceService — opening while another is open', () => {
     await fs.mkdir(info.path, { recursive: true });
 
     const nextWorkspace = {
-      info,
+      scope: { info },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      startIndexes: vi.fn(),
     };
-    vi.mocked(Workspace.open).mockResolvedValue(nextWorkspace as never);
+    vi.mocked(connectWorkspace).mockResolvedValue(nextWorkspace as never);
 
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    const result = await service.open(info.id);
+    const app = testAppScope({ rootPath: tmpDir });
+    const result = await openWorkspace(app, WORKSPACE_OPTIONS, info.id);
 
     expect(result).toBe(nextWorkspace);
   });
@@ -1086,62 +1092,65 @@ describe('WorkspaceService — opening while another is open', () => {
     await fs.mkdir(info.path, { recursive: true });
 
     const nextWorkspace = {
-      info,
+      scope: { info },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      startIndexes: vi.fn(),
     };
-    vi.mocked(Workspace.open).mockResolvedValue(nextWorkspace as never);
+    vi.mocked(connectWorkspace).mockResolvedValue(nextWorkspace as never);
 
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    expect(service.currentWorkspace).toBeNull();
+    const app = testAppScope({ rootPath: tmpDir });
+    expect(currentWorkspace(app)).toBeNull();
 
-    await expect(service.open(info.id)).resolves.toBe(nextWorkspace);
+    await expect(openWorkspace(app, WORKSPACE_OPTIONS, info.id)).resolves.toBe(nextWorkspace);
   });
 
   it('throws when the target workspace does not exist', async () => {
     writeRegistry(tmpDir, []);
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await expect(service.open('wsp_nope' as WorkspaceId)).rejects.toThrow();
+    const app = testAppScope({ rootPath: tmpDir });
+    await expect(
+      openWorkspace(app, WORKSPACE_OPTIONS, 'wsp_nope' as WorkspaceId),
+    ).rejects.toThrow();
   });
 });
 
-describe('WorkspaceService — workspace options', () => {
+describe('Workspaces — workspace options', () => {
   const options = { ...WORKSPACE_OPTIONS, cipher: new FakeCipher(), fetch: vi.fn() };
 
   it('passes its options to every workspace it creates', async () => {
     writeRegistry(tmpDir, []);
     await fs.mkdir(path.join(tmpDir, 'workspaces'));
-    vi.mocked(Workspace.create).mockResolvedValue({
-      info: makeInfo(),
+    vi.mocked(connectNewWorkspace).mockResolvedValue({
+      scope: { info: makeInfo() },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      startIndexes: vi.fn(),
     } as never);
 
-    await new WorkspaceService(tmpDir, options).create({ name: 'WS', color: '#000000' });
+    await createWorkspace(testAppScope({ rootPath: tmpDir }), options, {
+      name: 'WS',
+      color: '#000000',
+    });
 
-    expect(vi.mocked(Workspace.create).mock.calls[0][1]).toBe(options);
+    expect(vi.mocked(connectNewWorkspace).mock.calls[0][1]).toBe(options);
   });
 
   it('passes its options to every workspace it opens', async () => {
     const info = makeInfo({ path: path.join(tmpDir, 'workspaces', 'wsp_test001') });
     writeRegistry(tmpDir, [info]);
     await fs.mkdir(info.path, { recursive: true });
-    vi.mocked(Workspace.open).mockResolvedValue({
-      info,
+    vi.mocked(connectWorkspace).mockResolvedValue({
+      scope: { info },
       close: vi.fn(),
       sync: { start: vi.fn() },
-      startIndexes: vi.fn(),
     } as never);
 
-    await new WorkspaceService(tmpDir, options).open(info.id);
+    const app = testAppScope({ rootPath: tmpDir });
+    await openWorkspace(app, options, info.id);
 
-    expect(vi.mocked(Workspace.open)).toHaveBeenCalledWith(info, options);
+    expect(vi.mocked(connectWorkspace)).toHaveBeenCalledWith(app, options, info);
   });
 });
 
-describe('WorkspaceService — cursor pagination', () => {
+describe('Workspaces — cursor pagination', () => {
   const infos = Array.from({ length: 5 }, (_, i) =>
     makeInfo({
       id: `wsp_p${i}` as WorkspaceId,
@@ -1153,19 +1162,19 @@ describe('WorkspaceService — cursor pagination', () => {
 
   it('returns a null nextCursor when everything fits', () => {
     writeRegistry(tmpDir, infos);
-    const page = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS).listAll();
+    const page = listWorkspaces(testAppScope({ rootPath: tmpDir }));
     expect(page.items).toHaveLength(5);
     expect(page.nextCursor).toBeNull();
   });
 
   it('pages through every workspace exactly once', () => {
     writeRegistry(tmpDir, infos);
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
+    const app = testAppScope({ rootPath: tmpDir });
     const ids: string[] = [];
     let cursor: string | undefined;
     let pages = 0;
     do {
-      const page = service.listAll({ limit: 2, cursor });
+      const page = listWorkspaces(app, { limit: 2, cursor });
       ids.push(...page.items.map((w) => w.id));
       cursor = page.nextCursor ?? undefined;
       pages++;
@@ -1176,15 +1185,15 @@ describe('WorkspaceService — cursor pagination', () => {
 
   it('rejects invalid limit and garbage cursor', () => {
     writeRegistry(tmpDir, infos);
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    expect(() => service.listAll({ limit: 0 })).toThrow(RangeError);
-    expect(() => service.listAll({ cursor: 'bad' })).toThrow();
+    const app = testAppScope({ rootPath: tmpDir });
+    expect(() => listWorkspaces(app, { limit: 0 })).toThrow(RangeError);
+    expect(() => listWorkspaces(app, { cursor: 'bad' })).toThrow();
   });
 });
 
-describe('WorkspaceService — onChange', () => {
-  // two workspaces in the registry, with directories, and a service recording every change
-  async function setup(options = WORKSPACE_OPTIONS) {
+describe('Workspaces — changes', () => {
+  // two workspaces in the registry, with directories, and an app recording every change
+  async function setup(logger?: Logger) {
     const infos = ['first', 'second'].map((name) =>
       makeInfo({ id: `wsp_${name}` as WorkspaceId, name, path: path.join(tmpDir, name) }),
     );
@@ -1193,31 +1202,29 @@ describe('WorkspaceService — onChange', () => {
     // what happened, in order: lifecycle calls on the workspaces and the changes sent
     const log: string[] = [];
     const workspaces = infos.map((info) => ({
-      info,
+      scope: { info },
       close: vi.fn(async () => log.push(`close ${info.id}`)),
       sync: { start: vi.fn() },
-      startIndexes: vi.fn(),
-      scope: SCOPE,
     }));
-    const service = new WorkspaceService(tmpDir, options);
+    const app = testAppScope({ rootPath: tmpDir, logger });
     const changes: WorkspaceChange[] = [];
-    service.onChange((change) => {
+    onWorkspaceChange(app, (change) => {
       changes.push(change);
       if (change.type === 'opening') log.push(`opening ${change.workspaceId}`);
-      if (change.type === 'opened') log.push(`opened ${change.workspace.info.id}`);
+      if (change.type === 'opened') log.push(`opened ${change.workspace.scope.info.id}`);
       if (change.type === 'openFailed') log.push(`openFailed ${change.workspaceId}`);
       if (change.type === 'closed') log.push(`closed ${change.workspaceId}`);
     });
-    return { service, infos, workspaces, changes, log };
+    return { app, infos, workspaces, changes, log };
   }
 
   it('open sends opening as it starts, and opened once the workspace is current', async () => {
-    const { service, infos, workspaces, changes } = await setup();
-    vi.mocked(Workspace.open).mockResolvedValueOnce(workspaces[0] as never);
+    const { app, infos, workspaces, changes } = await setup();
+    vi.mocked(connectWorkspace).mockResolvedValueOnce(workspaces[0] as never);
     let currentWhenSent: unknown;
-    service.onChange(() => (currentWhenSent = service.currentWorkspace));
+    onWorkspaceChange(app, () => (currentWhenSent = currentWorkspace(app)));
 
-    await service.open(infos[0].id);
+    await openWorkspace(app, WORKSPACE_OPTIONS, infos[0].id);
 
     expect(changes).toEqual([
       { type: 'opening', workspaceId: infos[0].id },
@@ -1227,21 +1234,23 @@ describe('WorkspaceService — onChange', () => {
   });
 
   it('sends nothing for a workspace that is not there to open', async () => {
-    const { service, changes } = await setup();
+    const { app, changes } = await setup();
 
-    await expect(service.open('wsp_missing' as WorkspaceId)).rejects.toThrow();
+    await expect(
+      openWorkspace(app, WORKSPACE_OPTIONS, 'wsp_missing' as WorkspaceId),
+    ).rejects.toThrow();
 
     expect(changes).toEqual([]);
   });
 
   it('sends openFailed when the open fails, once the old workspace has closed', async () => {
-    const { service, infos, workspaces, changes, log } = await setup();
-    vi.mocked(Workspace.open)
+    const { app, infos, workspaces, changes, log } = await setup();
+    vi.mocked(connectWorkspace)
       .mockResolvedValueOnce(workspaces[0] as never)
       .mockRejectedValueOnce(new Error('corrupt'));
-    await service.open(infos[0].id);
+    await openWorkspace(app, WORKSPACE_OPTIONS, infos[0].id);
 
-    await expect(service.open(infos[1].id)).rejects.toThrow('corrupt');
+    await expect(openWorkspace(app, WORKSPACE_OPTIONS, infos[1].id)).rejects.toThrow('corrupt');
 
     expect(changes.slice(2)).toEqual([
       { type: 'opening', workspaceId: infos[1].id },
@@ -1254,17 +1263,17 @@ describe('WorkspaceService — onChange', () => {
       'closed wsp_first',
       'openFailed wsp_second',
     ]);
-    expect(service.currentWorkspace).toBeNull();
+    expect(currentWorkspace(app)).toBeNull();
   });
 
   it('opening another sends opening first, then closed for the old workspace once it has closed, then opened', async () => {
-    const { service, infos, workspaces, changes, log } = await setup();
-    vi.mocked(Workspace.open)
+    const { app, infos, workspaces, changes, log } = await setup();
+    vi.mocked(connectWorkspace)
       .mockResolvedValueOnce(workspaces[0] as never)
       .mockResolvedValueOnce(workspaces[1] as never);
-    await service.open(infos[0].id);
+    await openWorkspace(app, WORKSPACE_OPTIONS, infos[0].id);
 
-    await service.open(infos[1].id);
+    await openWorkspace(app, WORKSPACE_OPTIONS, infos[1].id);
 
     expect(changes).toEqual([
       { type: 'opening', workspaceId: infos[0].id },
@@ -1284,22 +1293,22 @@ describe('WorkspaceService — onChange', () => {
   });
 
   it('close sends closed once the workspace has closed', async () => {
-    const { service, infos, workspaces, changes, log } = await setup();
-    vi.mocked(Workspace.open).mockResolvedValueOnce(workspaces[0] as never);
-    await service.open(infos[0].id);
+    const { app, infos, workspaces, changes, log } = await setup();
+    vi.mocked(connectWorkspace).mockResolvedValueOnce(workspaces[0] as never);
+    await openWorkspace(app, WORKSPACE_OPTIONS, infos[0].id);
 
-    await service.close();
+    await closeWorkspace(app);
 
     expect(changes.at(-1)).toEqual({ type: 'closed', workspaceId: infos[0].id });
     expect(log.slice(-2)).toEqual(['close wsp_first', 'closed wsp_first']);
   });
 
   it('delete sends closed once the workspace has closed', async () => {
-    const { service, infos, workspaces, changes, log } = await setup();
-    vi.mocked(Workspace.open).mockResolvedValueOnce(workspaces[0] as never);
-    await service.open(infos[0].id);
+    const { app, infos, workspaces, changes, log } = await setup();
+    vi.mocked(connectWorkspace).mockResolvedValueOnce(workspaces[0] as never);
+    await openWorkspace(app, WORKSPACE_OPTIONS, infos[0].id);
 
-    await service.delete(infos[0].id);
+    await deleteWorkspace(app, infos[0].id);
 
     expect(changes).toEqual([
       { type: 'opening', workspaceId: infos[0].id },
@@ -1310,120 +1319,126 @@ describe('WorkspaceService — onChange', () => {
   });
 
   it('create registers the workspace only once its database is created and closed', async () => {
-    const { service } = await setup();
+    const { app } = await setup();
     let registeredWhenClosed: boolean | null = null;
-    vi.mocked(Workspace.create).mockImplementationOnce(
-      async (info) =>
+    vi.mocked(connectNewWorkspace).mockImplementationOnce(
+      async (_app, _options, info) =>
         ({
-          info,
+          scope: { info },
           close: vi.fn(async () => {
-            registeredWhenClosed = service.getByName('New') !== null;
+            registeredWhenClosed = getWorkspaceByName(app, 'New') !== null;
           }),
         }) as never,
     );
 
-    const info = await service.create({ name: 'New', color: '#000000' });
+    const info = await createWorkspace(app, WORKSPACE_OPTIONS, { name: 'New', color: '#000000' });
 
     expect(registeredWhenClosed).toBe(false);
-    expect(service.getById(info.id)).toEqual(info);
+    expect(getWorkspace(app, info.id)).toEqual(info);
   });
 
   it('a create whose database fails registers nothing, removes its directory and sends nothing', async () => {
-    const { service, changes } = await setup();
+    const { app, changes } = await setup();
     let createdPath: string | null = null;
-    vi.mocked(Workspace.create).mockImplementationOnce(async (info) => {
+    vi.mocked(connectNewWorkspace).mockImplementationOnce(async (_app, _options, info) => {
       createdPath = info.path;
       throw new Error('migration failed');
     });
 
-    await expect(service.create({ name: 'New', color: '#000000' })).rejects.toThrow(
-      'migration failed',
-    );
+    await expect(
+      createWorkspace(app, WORKSPACE_OPTIONS, { name: 'New', color: '#000000' }),
+    ).rejects.toThrow('migration failed');
 
-    expect(service.getByName('New')).toBeNull();
+    expect(getWorkspaceByName(app, 'New')).toBeNull();
     expect(createdPath).not.toBeNull();
     expect(fsSync.existsSync(createdPath!)).toBe(false);
     expect(changes).toEqual([]);
   });
 
   it('sends nothing when nothing changes', async () => {
-    const { service, infos, changes } = await setup();
+    const { app, infos, changes } = await setup();
     // closing with no workspace open
-    await service.close();
+    await closeWorkspace(app);
     // opening an unknown workspace, or one whose directory is gone
-    await expect(service.open('wsp_nope' as WorkspaceId)).rejects.toThrow(NotFoundError);
+    await expect(openWorkspace(app, WORKSPACE_OPTIONS, 'wsp_nope' as WorkspaceId)).rejects.toThrow(
+      NotFoundError,
+    );
     await fs.rm(infos[1].path, { recursive: true });
-    await expect(service.open(infos[1].id)).rejects.toThrow(WorkspaceDataMissingError);
+    await expect(openWorkspace(app, WORKSPACE_OPTIONS, infos[1].id)).rejects.toThrow(
+      WorkspaceDataMissingError,
+    );
     // deleting a workspace that is not open
-    await expect(service.delete(infos[0].id)).rejects.toThrow(WorkspaceNotOpenError);
+    await expect(deleteWorkspace(app, infos[0].id)).rejects.toThrow(WorkspaceNotOpenError);
 
     expect(changes).toEqual([]);
-    expect(service.currentWorkspace).toBeNull();
+    expect(currentWorkspace(app)).toBeNull();
   });
 
   it('a workspace that fails to start syncing never becomes current: opening, then openFailed', async () => {
-    const { service, infos, workspaces, changes } = await setup();
+    const { app, infos, workspaces, changes } = await setup();
     workspaces[0].sync.start.mockImplementationOnce(() => {
       throw new Error('start failed');
     });
-    vi.mocked(Workspace.open).mockResolvedValueOnce(workspaces[0] as never);
+    vi.mocked(connectWorkspace).mockResolvedValueOnce(workspaces[0] as never);
 
-    await expect(service.open(infos[0].id)).rejects.toThrow('start failed');
+    await expect(openWorkspace(app, WORKSPACE_OPTIONS, infos[0].id)).rejects.toThrow(
+      'start failed',
+    );
 
     expect(changes).toEqual([
       { type: 'opening', workspaceId: infos[0].id },
       { type: 'openFailed', workspaceId: infos[0].id },
     ]);
-    expect(service.currentWorkspace).toBeNull();
+    expect(currentWorkspace(app)).toBeNull();
   });
 
   it('sends closed even when closing fails, as the workspace is no longer current', async () => {
-    const { service, infos, workspaces, changes } = await setup();
-    vi.mocked(Workspace.open).mockResolvedValueOnce(workspaces[0] as never);
-    await service.open(infos[0].id);
+    const { app, infos, workspaces, changes } = await setup();
+    vi.mocked(connectWorkspace).mockResolvedValueOnce(workspaces[0] as never);
+    await openWorkspace(app, WORKSPACE_OPTIONS, infos[0].id);
     workspaces[0].close.mockRejectedValueOnce(new Error('close failed'));
 
-    await expect(service.close()).rejects.toThrow('close failed');
+    await expect(closeWorkspace(app)).rejects.toThrow('close failed');
 
     expect(changes.at(-1)).toEqual({ type: 'closed', workspaceId: infos[0].id });
-    expect(service.currentWorkspace).toBeNull();
+    expect(currentWorkspace(app)).toBeNull();
   });
 
   it('a listener that throws is logged and fails neither the call nor the other listeners', async () => {
     const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-    const { service, infos, workspaces, changes } = await setup({ ...WORKSPACE_OPTIONS, logger });
-    service.onChange(() => {
+    const { app, infos, workspaces, changes } = await setup(logger);
+    onWorkspaceChange(app, () => {
       throw new TypeError('listener failed');
     });
     const after = vi.fn();
-    service.onChange(after);
-    vi.mocked(Workspace.open).mockResolvedValueOnce(workspaces[0] as never);
+    onWorkspaceChange(app, after);
+    vi.mocked(connectWorkspace).mockResolvedValueOnce(workspaces[0] as never);
 
-    await expect(service.open(infos[0].id)).resolves.toBe(workspaces[0]);
-    await expect(service.close()).resolves.toBeUndefined();
+    await expect(openWorkspace(app, WORKSPACE_OPTIONS, infos[0].id)).resolves.toBe(workspaces[0]);
+    await expect(closeWorkspace(app)).resolves.toBeUndefined();
 
     expect(changes.map((change) => change.type)).toEqual(['opening', 'opened', 'closed']);
     expect(after).toHaveBeenCalledTimes(3);
-    expect(logger.error).toHaveBeenCalledWith('Workspace change listener threw error=TypeError');
+    expect(logger.error).toHaveBeenCalledWith('Test change listener threw error=TypeError');
     expect(workspaces[0].close).toHaveBeenCalledOnce();
   });
 
   it('stops sending to a listener once it unsubscribes', async () => {
-    const { service, infos, workspaces } = await setup();
+    const { app, infos, workspaces } = await setup();
     const listener = vi.fn();
-    const unsubscribe = service.onChange(listener);
-    vi.mocked(Workspace.open).mockResolvedValueOnce(workspaces[0] as never);
-    await service.open(infos[0].id);
+    const unsubscribe = onWorkspaceChange(app, listener);
+    vi.mocked(connectWorkspace).mockResolvedValueOnce(workspaces[0] as never);
+    await openWorkspace(app, WORKSPACE_OPTIONS, infos[0].id);
 
     unsubscribe();
-    await service.close();
+    await closeWorkspace(app);
 
     // opening and opened, nothing after
     expect(listener).toHaveBeenCalledTimes(2);
   });
 });
 
-describe('WorkspaceService — overlapping transitions', () => {
+describe('Workspaces — overlapping transitions', () => {
   async function setup() {
     const infos = ['first', 'second'].map((name) =>
       makeInfo({
@@ -1435,61 +1450,59 @@ describe('WorkspaceService — overlapping transitions', () => {
     writeRegistry(tmpDir, infos);
     await Promise.all(infos.map((info) => fs.mkdir(info.path)));
     const workspaces = infos.map((info) => ({
-      info,
+      scope: { info },
       close: vi.fn(async () => {}),
       sync: { start: vi.fn() },
-      startIndexes: vi.fn(),
-      scope: SCOPE,
     }));
-    return { service: new WorkspaceService(tmpDir, WORKSPACE_OPTIONS), infos, workspaces };
+    return { app: testAppScope({ rootPath: tmpDir }), infos, workspaces };
   }
 
   it('serializes opens and closes, including repeated closes', async () => {
-    const { service, infos, workspaces } = await setup();
-    const opening = deferred<Workspace>();
-    vi.mocked(Workspace.open)
+    const { app, infos, workspaces } = await setup();
+    const opening = deferred<OpenWorkspace>();
+    vi.mocked(connectWorkspace)
       .mockReturnValueOnce(opening.promise)
       .mockResolvedValueOnce(workspaces[1] as never);
-    const first = service.open(infos[0].id);
-    const switching = service.open(infos[1].id);
-    const closing = service.close();
-    const closingAgain = service.close();
-    await vi.waitFor(() => expect(Workspace.open).toHaveBeenCalledOnce());
-    expect(service.currentWorkspace).toBeNull();
+    const first = openWorkspace(app, WORKSPACE_OPTIONS, infos[0].id);
+    const switching = openWorkspace(app, WORKSPACE_OPTIONS, infos[1].id);
+    const closing = closeWorkspace(app);
+    const closingAgain = closeWorkspace(app);
+    await vi.waitFor(() => expect(connectWorkspace).toHaveBeenCalledOnce());
+    expect(currentWorkspace(app)).toBeNull();
     opening.resolve(workspaces[0] as never);
     await Promise.all([first, switching, closing, closingAgain]);
     expect(workspaces[0].close).toHaveBeenCalledOnce();
     expect(workspaces[1].close).toHaveBeenCalledOnce();
-    expect(service.currentWorkspace).toBeNull();
+    expect(currentWorkspace(app)).toBeNull();
   });
 
   it('finishes deletion before opening the next workspace', async () => {
-    const { service, infos, workspaces } = await setup();
-    vi.mocked(Workspace.open)
+    const { app, infos, workspaces } = await setup();
+    vi.mocked(connectWorkspace)
       .mockResolvedValueOnce(workspaces[0] as never)
       .mockResolvedValueOnce(workspaces[1] as never);
-    await service.open(infos[0].id);
+    await openWorkspace(app, WORKSPACE_OPTIONS, infos[0].id);
     const closed = deferred<void>();
     workspaces[0].close.mockReturnValueOnce(closed.promise);
-    const deleting = service.delete(infos[0].id);
-    const switching = service.open(infos[1].id);
+    const deleting = deleteWorkspace(app, infos[0].id);
+    const switching = openWorkspace(app, WORKSPACE_OPTIONS, infos[1].id);
     await vi.waitFor(() => expect(workspaces[0].close).toHaveBeenCalledOnce());
-    expect(Workspace.open).toHaveBeenCalledOnce();
+    expect(connectWorkspace).toHaveBeenCalledOnce();
     expect(fsSync.existsSync(infos[0].path)).toBe(true);
     closed.resolve(undefined);
     await Promise.all([deleting, switching]);
     expect(fsSync.existsSync(infos[0].path)).toBe(false);
-    expect(service.currentWorkspace).toBe(workspaces[1]);
+    expect(currentWorkspace(app)).toBe(workspaces[1]);
   });
 
   it('drains an opening workspace on shutdown even when no workspace is current yet', async () => {
-    const { service, infos, workspaces } = await setup();
-    const opened = deferred<Workspace>();
-    vi.mocked(Workspace.open).mockReturnValueOnce(opened.promise);
-    const opening = service.open(infos[0].id);
-    await vi.waitFor(() => expect(Workspace.open).toHaveBeenCalledOnce());
+    const { app, infos, workspaces } = await setup();
+    const opened = deferred<OpenWorkspace>();
+    vi.mocked(connectWorkspace).mockReturnValueOnce(opened.promise);
+    const opening = openWorkspace(app, WORKSPACE_OPTIONS, infos[0].id);
+    await vi.waitFor(() => expect(connectWorkspace).toHaveBeenCalledOnce());
     let closed = false;
-    const closing = service.close().then(() => {
+    const closing = closeWorkspace(app).then(() => {
       closed = true;
     });
     await new Promise((resolve) => setImmediate(resolve));
@@ -1497,32 +1510,33 @@ describe('WorkspaceService — overlapping transitions', () => {
     opened.resolve(workspaces[0] as never);
     await Promise.all([opening, closing]);
     expect(workspaces[0].close).toHaveBeenCalledOnce();
-    expect(service.currentWorkspace).toBeNull();
+    expect(currentWorkspace(app)).toBeNull();
   });
 
   it('cleans up a failed open and allows the next queued transition', async () => {
-    const { service, infos, workspaces } = await setup();
+    const { app, infos, workspaces } = await setup();
     workspaces[0].sync.start.mockImplementationOnce(() => {
       throw new Error('start failed');
     });
-    vi.mocked(Workspace.open)
+    vi.mocked(connectWorkspace)
       .mockResolvedValueOnce(workspaces[0] as never)
       .mockResolvedValueOnce(workspaces[1] as never);
-    const failed = expect(service.open(infos[0].id)).rejects.toThrow('start failed');
-    const next = service.open(infos[1].id);
+    const failed = expect(openWorkspace(app, WORKSPACE_OPTIONS, infos[0].id)).rejects.toThrow(
+      'start failed',
+    );
+    const next = openWorkspace(app, WORKSPACE_OPTIONS, infos[1].id);
     await failed;
     await next;
     expect(workspaces[0].close).toHaveBeenCalledOnce();
-    expect(service.currentWorkspace).toBe(workspaces[1]);
+    expect(currentWorkspace(app)).toBe(workspaces[1]);
   });
 });
 
-describe('WorkspaceService — openIfNoneOpen', () => {
+describe('Workspaces — openIfNoneOpen', () => {
   const fakeOf = (info: WorkspaceInfo) => ({
-    info,
+    scope: { info },
     close: vi.fn(),
     sync: { start: vi.fn() },
-    startIndexes: vi.fn(),
   });
 
   it('opens the workspace it is given while none is open', async () => {
@@ -1530,30 +1544,30 @@ describe('WorkspaceService — openIfNoneOpen', () => {
     writeRegistry(tmpDir, [info]);
     await fs.mkdir(info.path, { recursive: true });
     const workspace = fakeOf(info);
-    vi.mocked(Workspace.open).mockResolvedValue(workspace as never);
+    vi.mocked(connectWorkspace).mockResolvedValue(workspace as never);
 
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await expect(service.openIfNoneOpen(() => info.id)).resolves.toBe(workspace);
-    expect(service.currentWorkspace).toBe(workspace);
+    const app = testAppScope({ rootPath: tmpDir });
+    await expect(openIfNoneOpen(app, WORKSPACE_OPTIONS, () => info.id)).resolves.toBe(workspace);
+    expect(currentWorkspace(app)).toBe(workspace);
   });
 
   it('returns null, opening nothing, when it is given none', async () => {
     writeRegistry(tmpDir, []);
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await expect(service.openIfNoneOpen(() => null)).resolves.toBeNull();
-    expect(Workspace.open).not.toHaveBeenCalled();
+    const app = testAppScope({ rootPath: tmpDir });
+    await expect(openIfNoneOpen(app, WORKSPACE_OPTIONS, () => null)).resolves.toBeNull();
+    expect(connectWorkspace).not.toHaveBeenCalled();
   });
 
   it('returns the open workspace without asking for an id or reopening it', async () => {
     const open = fakeOf(makeInfo({ id: 'wsp_open' as WorkspaceId }));
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await setOpenWorkspace(service, open);
+    const app = testAppScope({ rootPath: tmpDir });
+    await setOpenWorkspace(app, open);
     const chooseId = vi.fn(() => 'wsp_other' as WorkspaceId);
 
-    await expect(service.openIfNoneOpen(chooseId)).resolves.toBe(open);
+    await expect(openIfNoneOpen(app, WORKSPACE_OPTIONS, chooseId)).resolves.toBe(open);
     expect(chooseId).not.toHaveBeenCalled();
     expect(open.close).not.toHaveBeenCalled();
-    expect(Workspace.open).toHaveBeenCalledOnce();
+    expect(connectWorkspace).toHaveBeenCalledOnce();
   });
 
   it('opens once when called twice at once: the second finds the first one open', async () => {
@@ -1561,23 +1575,56 @@ describe('WorkspaceService — openIfNoneOpen', () => {
     writeRegistry(tmpDir, [info]);
     await fs.mkdir(info.path, { recursive: true });
     const opening = deferred<unknown>();
-    vi.mocked(Workspace.open).mockReturnValue(opening.promise as never);
+    vi.mocked(connectWorkspace).mockReturnValue(opening.promise as never);
 
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    const first = service.openIfNoneOpen(() => info.id);
-    const second = service.openIfNoneOpen(() => info.id);
+    const app = testAppScope({ rootPath: tmpDir });
+    const first = openIfNoneOpen(app, WORKSPACE_OPTIONS, () => info.id);
+    const second = openIfNoneOpen(app, WORKSPACE_OPTIONS, () => info.id);
     const workspace = fakeOf(info);
     opening.resolve(workspace);
 
     await expect(Promise.all([first, second])).resolves.toEqual([workspace, workspace]);
-    expect(Workspace.open).toHaveBeenCalledOnce();
+    expect(connectWorkspace).toHaveBeenCalledOnce();
   });
 
   it('throws what open throws', async () => {
     writeRegistry(tmpDir, []);
-    const service = new WorkspaceService(tmpDir, WORKSPACE_OPTIONS);
-    await expect(service.openIfNoneOpen(() => 'wsp_gone' as WorkspaceId)).rejects.toThrow(
+    const app = testAppScope({ rootPath: tmpDir });
+    await expect(
+      openIfNoneOpen(app, WORKSPACE_OPTIONS, () => 'wsp_gone' as WorkspaceId),
+    ).rejects.toThrow(NotFoundError);
+  });
+});
+
+describe('Workspaces — one at a time', () => {
+  it("sends opening only after the caller's turn, with nothing to wait for", async () => {
+    const info = makeInfo({ path: path.join(tmpDir, 'workspaces', 'wsp_test001') });
+    writeRegistry(tmpDir, [info]);
+    await fs.mkdir(info.path, { recursive: true });
+    vi.mocked(connectWorkspace).mockResolvedValue({
+      scope: { info },
+      close: vi.fn(),
+      sync: { start: vi.fn() },
+    } as never);
+    const app = testAppScope({ rootPath: tmpDir });
+    const read = vi.spyOn(fsSync, 'readFileSync');
+
+    const opening = openWorkspace(app, WORKSPACE_OPTIONS, info.id);
+    // not even the registry has been read yet
+    expect(read).not.toHaveBeenCalled();
+    read.mockRestore();
+    await opening;
+  });
+
+  it('logs a failed one once, by its error class only', async () => {
+    writeRegistry(tmpDir, []);
+    const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    const app = testAppScope({ rootPath: tmpDir, logger });
+
+    await expect(openWorkspace(app, WORKSPACE_OPTIONS, 'wsp_nope' as WorkspaceId)).rejects.toThrow(
       NotFoundError,
     );
+
+    expect(logger.error.mock.calls).toEqual([['Job workspaces failed error=NotFoundError']]);
   });
 });

@@ -6,9 +6,10 @@ import fsPromises from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { vi } from 'vitest';
+import type { WorkspaceId } from '@common/ids';
 import { createIntegrationAccess, type IntegrationAccess } from '../integrations';
-import type { WorkspaceOptions } from '../workspace/types';
-import type { AppChange, AppScope, Change, WorkspaceScope } from '../scope';
+import type { WorkspaceChange, WorkspaceOptions } from '../workspace';
+import type { AppChange, AppScope, Change, OpenWorkspace, WorkspaceScope } from '../scope';
 import { openSettingsFile } from '../settings';
 import { ChangeListeners } from '../shared/changes';
 import { Jobs } from '../shared/jobs';
@@ -20,22 +21,46 @@ export const MIGRATIONS_PATH = path.resolve(
   '../../db/migrations',
 );
 
-/** An app's scope over default settings in memory, for a DevBrain folder that isn't there. */
-export function testAppScope(): AppScope {
-  const rootPath = '/fake/path';
+export interface TestAppScopeOptions {
+  // the DevBrain folder, for what reads or writes the registry and the workspaces: a temporary one of
+  // the test's own. One that isn't there when left out.
+  rootPath?: string;
+  // a fixed clock, or one the test moves, for the app and each workspace it opens; the real one when
+  // left out
+  now?: () => Date;
+  // where failed jobs and listeners are logged; the console when left out
+  logger?: Logger;
+}
+
+/** An app's scope over default settings in memory, with no workspace open. */
+export function testAppScope(options: TestAppScopeOptions = {}): AppScope {
+  const rootPath = options.rootPath ?? '/fake/path';
+  const logger = options.logger ?? consoleLogger;
   return {
     rootPath,
     settingsFile: openSettingsFile(rootPath, openMemorySettingsStore),
-    changes: new ChangeListeners<AppChange>('Test'),
-    logger: consoleLogger,
+    changes: new ChangeListeners<AppChange>('Test', { logger }),
+    logger,
+    open: new Map<WorkspaceId, OpenWorkspace>(),
+    jobs: new Jobs(logger),
+    now: options.now ?? (() => new Date()),
   };
 }
 
-// the workspace options every test passes, with nothing else configured
+// what every test's workspaces are built with: nothing else configured
 export const WORKSPACE_OPTIONS: WorkspaceOptions = {
-  app: testAppScope(),
   migrationsPath: MIGRATIONS_PATH,
 };
+
+/** Calls `listener` with each workspace change sent on `app` from now on; returns what stops it. */
+export function onWorkspaceChange(
+  app: Pick<AppScope, 'changes'>,
+  listener: (change: WorkspaceChange) => void,
+): () => void {
+  return app.changes.add(({ area, ...change }) => {
+    if (area === 'workspace') listener(change as WorkspaceChange);
+  });
+}
 
 // A notes folder nothing can be written to: it is under a file (this one), so making it or writing
 // in it fails with this path in the error, for root too. An empty path is the folder the tests run
@@ -66,7 +91,7 @@ export type TestScope = Omit<WorkspaceScope, 'info'>;
 export function testScope(db: BetterSQLite3Database, options: TestScopeOptions = {}): TestScope {
   const logger = options.logger ?? consoleLogger;
   return {
-    app: testAppScope(),
+    app: testAppScope({ now: options.now, logger: options.logger }),
     db,
     notesPath: options.notesPath ?? NO_NOTES_PATH,
     changes: new ChangeListeners<Change>('Test', { logger }),

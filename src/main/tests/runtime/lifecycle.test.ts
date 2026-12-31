@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { EventEmitter } from 'node:events';
-import type { DevBrain } from '@main/core';
+import type { AppScope } from '@main/core';
 import {
   closeBeforeQuit,
   forwardSyncTriggers,
@@ -14,18 +14,22 @@ function quietLogger() {
   return { warn: vi.fn() };
 }
 
-// a DevBrain whose open workspace, if any, records the triggers its scheduler gets
-function fakeDevBrain() {
+// an app whose open workspace, if any, records the triggers its scheduler gets
+function fakeApp() {
   const workspace = (name: string) => ({
     name,
     sync: { trigger: vi.fn<(reason: string) => Promise<void>>(async () => undefined) },
   });
-  const brain = { currentWorkspace: null as ReturnType<typeof workspace> | null, workspace };
-  return brain;
+  const open = new Map<string, ReturnType<typeof workspace>>();
+  // the one open, in place of any before it
+  const show = (next: ReturnType<typeof workspace>) => {
+    open.clear();
+    open.set(next.name, next);
+  };
+  return { open, workspace, show };
 }
 
-const asDevBrain = (brain: ReturnType<typeof fakeDevBrain>) =>
-  brain as unknown as Pick<DevBrain, 'currentWorkspace'>;
+const asAppScope = (fake: ReturnType<typeof fakeApp>) => fake as unknown as Pick<AppScope, 'open'>;
 
 class FakeApp extends EventEmitter {
   quit = vi.fn(() => {
@@ -47,28 +51,28 @@ class FakeApp extends EventEmitter {
 describe('Lifecycle — sync triggers', () => {
   it('does nothing while no workspace is open', () => {
     const logger = quietLogger();
-    const brain = fakeDevBrain();
-    expect(() => triggerSync(asDevBrain(brain), 'resume', logger)).not.toThrow();
+    const appScope = fakeApp();
+    expect(() => triggerSync(asAppScope(appScope), 'resume', logger)).not.toThrow();
     expect(logger.warn).not.toHaveBeenCalled();
   });
 
   it('forwards window focus and system resume to the open workspace', () => {
     const app = new EventEmitter();
     const powerMonitor = new EventEmitter();
-    const brain = fakeDevBrain();
-    forwardSyncTriggers({ app, powerMonitor }, asDevBrain(brain), quietLogger());
+    const appScope = fakeApp();
+    forwardSyncTriggers({ app, powerMonitor }, asAppScope(appScope), quietLogger());
 
     // no workspace yet: nothing to sync
     app.emit('browser-window-focus');
-    const first = brain.workspace('first');
-    brain.currentWorkspace = first;
+    const first = appScope.workspace('first');
+    appScope.show(first);
     app.emit('browser-window-focus');
     powerMonitor.emit('resume');
     expect(first.sync.trigger.mock.calls).toEqual([['focus'], ['resume']]);
 
     // after a switch, only the workspace open now is asked
-    const second = brain.workspace('second');
-    brain.currentWorkspace = second;
+    const second = appScope.workspace('second');
+    appScope.show(second);
     app.emit('browser-window-focus');
     expect(first.sync.trigger).toHaveBeenCalledTimes(2);
     expect(second.sync.trigger.mock.calls).toEqual([['focus']]);
@@ -76,12 +80,12 @@ describe('Lifecycle — sync triggers', () => {
 
   it('logs a trigger that fails, by its error class only', async () => {
     const logger = quietLogger();
-    const brain = fakeDevBrain();
-    const workspace = brain.workspace('first');
+    const appScope = fakeApp();
+    const workspace = appScope.workspace('first');
     workspace.sync.trigger.mockRejectedValueOnce(new TypeError('secret detail'));
-    brain.currentWorkspace = workspace;
+    appScope.show(workspace);
 
-    triggerSync(asDevBrain(brain), 'focus', logger);
+    triggerSync(asAppScope(appScope), 'focus', logger);
     await vi.waitFor(() => expect(logger.warn).toHaveBeenCalledOnce());
     expect(logger.warn.mock.calls[0][0]).toBe('Sync trigger threw reason=focus error=TypeError');
   });

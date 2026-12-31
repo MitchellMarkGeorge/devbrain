@@ -12,7 +12,7 @@ import { FileExistsError } from '../../shared/errors';
 import { recoverRegistry, writeRegistry, type WorkspaceRegistry } from '../../workspace/registry';
 
 import { openMemorySettingsStore } from '../__mocks__/memory-settings-store';
-import { WORKSPACE_OPTIONS } from '../utils';
+import { onWorkspaceChange, testAppScope, WORKSPACE_OPTIONS } from '../utils';
 
 // Faults injected into node:fs, for atomically as much as our own code: vitest.config.ts inlines
 // atomically and stubborn-fs so this mock reaches them. afterEach clears them.
@@ -59,8 +59,8 @@ vi.mock('node:fs', async (importOriginal) => {
   return { ...mocked, default: mocked };
 });
 
-import { DevBrain } from '../../devbrain';
-import { WorkspaceService } from '../../workspace/service';
+import { closeApp, openApp } from '../../index';
+import { createWorkspace, getWorkspace, listWorkspaces, updateWorkspace } from '../../workspace';
 
 let rootPath: string;
 
@@ -104,7 +104,7 @@ const entryOf = (info: WorkspaceInfo) =>
 const registryOf = (...infos: WorkspaceInfo[]): WorkspaceRegistry =>
   Object.fromEntries(infos.map((info) => [info.id, entryOf(info)])) as WorkspaceRegistry;
 
-// a workspace directory with a database file, as WorkspaceService.create leaves one
+// a workspace directory with a database file, as createWorkspace leaves one
 async function makeWorkspaceDirectory(id: string): Promise<void> {
   const dir = path.join(rootPath, 'workspaces', id);
   await fs.mkdir(dir, { recursive: true });
@@ -179,7 +179,7 @@ describe('writeRegistry', () => {
   });
 });
 
-describe('WorkspaceService — failed registry writes', () => {
+describe('Workspaces — failed registry writes', () => {
   // the directories under workspaces/, which create makes before writing the registry
   async function workspaceDirectories(): Promise<string[]> {
     return fs.readdir(path.join(rootPath, 'workspaces')).catch(() => []);
@@ -189,10 +189,12 @@ describe('WorkspaceService — failed registry writes', () => {
     const existing = registryOf(makeInfo('wsp_a'));
     writeRegistry(rootPath, existing);
     faults.failRename = () => true;
-    const service = new WorkspaceService(rootPath, WORKSPACE_OPTIONS);
-    await expect(service.create({ name: 'New', color: '#000000' })).rejects.toThrow(/EIO/);
+    const app = testAppScope({ rootPath });
+    await expect(
+      createWorkspace(app, WORKSPACE_OPTIONS, { name: 'New', color: '#000000' }),
+    ).rejects.toThrow(/EIO/);
     expect(await readJson(registryPath())).toEqual(existing);
-    expect(service.listAll().items.map((info) => info.id)).toEqual(['wsp_a']);
+    expect(listWorkspaces(app).items.map((info) => info.id)).toEqual(['wsp_a']);
     // its directory, database included, is removed, so recoverRegistry can't bring it back
     expect(await workspaceDirectories()).toEqual([]);
   });
@@ -202,18 +204,18 @@ describe('WorkspaceService — failed registry writes', () => {
     writeRegistry(rootPath, existing);
     // the name is written into the workspace's folder, so it has to be there
     await makeWorkspaceDirectory('wsp_a');
-    const service = new WorkspaceService(rootPath, WORKSPACE_OPTIONS);
+    const app = testAppScope({ rootPath });
     const changes = vi.fn();
-    service.onChange(changes);
+    onWorkspaceChange(app, changes);
     faults.failRename = () => true;
 
-    await expect(service.update('wsp_a' as WorkspaceId, { name: 'Renamed' })).rejects.toThrow(
+    await expect(updateWorkspace(app, 'wsp_a' as WorkspaceId, { name: 'Renamed' })).rejects.toThrow(
       /EIO/,
     );
 
     faults.failRename = null;
     expect(await readJson(registryPath())).toEqual(existing);
-    expect(service.getById('wsp_a' as WorkspaceId)).toEqual(makeInfo('wsp_a'));
+    expect(getWorkspace(app, 'wsp_a' as WorkspaceId)).toEqual(makeInfo('wsp_a'));
     expect(changes).not.toHaveBeenCalled();
   });
 
@@ -221,8 +223,10 @@ describe('WorkspaceService — failed registry writes', () => {
     const existing = registryOf(makeInfo('wsp_a'));
     writeRegistry(rootPath, existing);
     faults.writeHalfway = true;
-    const service = new WorkspaceService(rootPath, WORKSPACE_OPTIONS);
-    await expect(service.create({ name: 'New', color: '#000000' })).rejects.toThrow(/ENOSPC/);
+    const app = testAppScope({ rootPath });
+    await expect(
+      createWorkspace(app, WORKSPACE_OPTIONS, { name: 'New', color: '#000000' }),
+    ).rejects.toThrow(/ENOSPC/);
     expect(await readJson(registryPath())).toEqual(existing);
     expect(await workspaceDirectories()).toEqual([]);
   });
@@ -279,8 +283,8 @@ describe('recoverRegistry', () => {
       path: path.join(rootPath, 'workspaces', 'wsp_a'),
       lastOpenedAt: null,
     });
-    const service = new WorkspaceService(rootPath, WORKSPACE_OPTIONS);
-    expect(service.getById('wsp_a' as WorkspaceId).name).toBe('Recovered workspace wsp_a');
+    const app = testAppScope({ rootPath });
+    expect(getWorkspace(app, 'wsp_a' as WorkspaceId).name).toBe('Recovered workspace wsp_a');
     expect(await readJson(backupPath())).toEqual(restored);
   });
 
@@ -291,7 +295,7 @@ describe('recoverRegistry', () => {
   });
 });
 
-describe('DevBrain.open — a corrupt registry', () => {
+describe('openApp — a corrupt registry', () => {
   it('starts from the backup, and every workspace in it is listed', async () => {
     const registry = registryOf(
       makeInfo('wsp_a'),
@@ -302,13 +306,12 @@ describe('DevBrain.open — a corrupt registry', () => {
     await fs.writeFile(registryPath(), '');
     vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-    const devBrain = await DevBrain.open({
+    const app = await openApp({
       path: rootPath,
       settingsStore: openMemorySettingsStore,
-      workspace: WORKSPACE_OPTIONS,
     });
-    expect(devBrain.workspaces.listAll().items.map((info) => info.id)).toEqual(['wsp_a', 'wsp_b']);
+    expect(listWorkspaces(app).items.map((info) => info.id)).toEqual(['wsp_a', 'wsp_b']);
     expect(console.warn).toHaveBeenCalledOnce();
-    await devBrain.close();
+    await closeApp(app);
   });
 });

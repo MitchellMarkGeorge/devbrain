@@ -12,7 +12,7 @@ import {
 import type { AppEventName, AppEvents } from '@common/ipc/app-events';
 import { generateId, type ExternalSourceId } from '@common/ids';
 import type { IpcResult } from '@common/ipc/types';
-import type { DevBrain, Workspace } from '@main/core';
+
 import type { Auth } from '@main/core/integrations/auth';
 import type { OAuthConfig, OpenExternal } from '@main/core/integrations/oauth/types';
 import type { ExternalAccount } from '@main/core/integrations/providers/provider';
@@ -29,7 +29,7 @@ import {
   TaskPriority,
   TaskStatus,
 } from '@common/types';
-import { DEFAULT_CALENDAR_ID } from '@main/core/calendars/types';
+import { DEFAULT_CALENDAR_ID } from '@common/types';
 import { type ExternalEvent, type ExternalTask } from '@main/core/integrations/types';
 import { IntegrationAuthError } from '@main/core/shared/errors';
 import { FakeCipher } from '@main/core/tests/__mocks__/fake-cipher';
@@ -46,7 +46,10 @@ import { ChangeTracker } from '@main/ipc/changes';
 import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
 import { resetElectronMock } from '../__mocks__/electron';
-import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
+import { call, createWorkspace, tempDevBrain, testContext, openWorkspace } from './helpers';
+import type { AppScope, OpenWorkspace, WorkspaceOptions } from '@main/core';
+import { currentWorkspace } from '@main/core/workspace';
+import { WORKSPACE_OPTIONS } from '@main/core/tests/utils';
 
 // The integrations, sources, sync and calendars routes end to end: through the transport, over a
 // real DevBrain folder with fake providers, a fake OAuth server and a change tracker watching it.
@@ -60,7 +63,7 @@ const CALENDAR_ACCOUNT: ExternalAccount = {
 
 let server: FakeAuthServer;
 let oauthConfig: OAuthConfig;
-let devBrain: DevBrain;
+let app: AppScope;
 let cleanup: () => Promise<void>;
 let linear: FakeProvider;
 let calendarProvider: FakeCalendarProvider;
@@ -104,16 +107,21 @@ beforeEach(async () => {
       return CALENDAR_ACCOUNT;
     },
   };
-  ({ devBrain, cleanup } = await tempDevBrain({
+  ({ app, cleanup } = await tempDevBrain());
+  const workspaceOptions: WorkspaceOptions = {
+    ...WORKSPACE_OPTIONS,
     cipher: new FakeCipher(),
     providers: fakeRegistry(linear, calendarProvider),
     openExternal: (url) => browser(url),
-  }));
-  await devBrain.workspaces.open(await createWorkspace(devBrain, 'Work'));
+  };
+  await openWorkspace(app, await createWorkspace(app, 'Work'), workspaceOptions);
   sendToWindows = vi.fn();
   const tracker = new ChangeTracker(sendToWindows);
-  tracker.watch(devBrain);
-  attachRouter(appRouter, { createContext: testContext(devBrain), changeTracker: tracker });
+  tracker.watch(app);
+  attachRouter(appRouter, {
+    createContext: testContext(app, undefined, workspaceOptions),
+    changeTracker: tracker,
+  });
 });
 
 afterEach(async () => {
@@ -121,8 +129,8 @@ afterEach(async () => {
   await cleanup();
 });
 
-function workspace(): Workspace {
-  return devBrain.currentWorkspace!;
+function workspace(): OpenWorkspace {
+  return currentWorkspace(app)!;
 }
 
 const code = (result: IpcResult<unknown>) => (result.ok ? undefined : result.error.data.code);

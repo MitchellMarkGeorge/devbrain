@@ -2,18 +2,20 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
 import type { AppEventName, AppEvents } from '@common/ipc/app-events';
 import type { TaskId } from '@common/ids';
 import { TaskStatus, type TimeBlock } from '@common/types';
-import type { DevBrain, Workspace } from '@main/core';
+
 import { ChangeTracker } from '@main/ipc/changes';
 import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
 import { resetElectronMock } from '../__mocks__/electron';
-import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
+import { call, createWorkspace, tempDevBrain, testContext, openWorkspace } from './helpers';
 import { createTask, updateTaskStatus } from '@main/core/tasks';
+import type { AppScope, OpenWorkspace } from '@main/core';
+import { currentWorkspace } from '@main/core/workspace';
 
 // The time block routes end to end, through the transport and the change tracker, over a real
 // DevBrain folder: what each returns, what it refuses, and which entities it reports changed.
 
-let devBrain: DevBrain;
+let app: AppScope;
 let cleanup: () => Promise<void>;
 let sendToWindows: Mock<
   (name: AppEventName, payload: AppEvents[AppEventName], skipWindow?: unknown) => void
@@ -28,12 +30,12 @@ const DAY = {
 };
 
 beforeEach(async () => {
-  ({ devBrain, cleanup } = await tempDevBrain());
-  await devBrain.workspaces.open(await createWorkspace(devBrain, 'Work'));
+  ({ app, cleanup } = await tempDevBrain());
+  await openWorkspace(app, await createWorkspace(app, 'Work'));
   sendToWindows = vi.fn();
   const tracker = new ChangeTracker(sendToWindows);
-  tracker.watch(devBrain);
-  attachRouter(appRouter, { createContext: testContext(devBrain), changeTracker: tracker });
+  tracker.watch(app);
+  attachRouter(appRouter, { createContext: testContext(app), changeTracker: tracker });
   taskId = createTask(workspace().scope, { title: 'Refresh token rotation' }).id;
 });
 
@@ -42,8 +44,8 @@ afterEach(async () => {
   await cleanup();
 });
 
-function workspace(): Workspace {
-  return devBrain.currentWorkspace!;
+function workspace(): OpenWorkspace {
+  return currentWorkspace(app)!;
 }
 
 // what a call returned, for one that succeeded

@@ -5,7 +5,7 @@ import path from 'node:path';
 import type { IpcMainInvokeEvent } from 'electron';
 import type { AppEventName, AppEvents } from '@common/ipc/app-events';
 import type { IpcResult } from '@common/ipc/types';
-import type { DevBrain, Workspace } from '@main/core';
+
 import { DEFAULT_CALENDAR_ID, setCalendarVisible } from '@main/core/calendars';
 import { recordView } from '@main/core/recents';
 import { setTaskFavorite } from '@main/core/favorites';
@@ -16,17 +16,25 @@ import { attachRouter } from '@main/ipc/server';
 import { t } from '@main/ipc/trpc';
 import { wsProcedure } from '@main/ipc/procedures';
 import { invokeHandler, resetElectronMock } from '../__mocks__/electron';
-import { createWorkspace, openWorkspaceId, tempDevBrain, testContext } from './helpers';
+import {
+  createWorkspace,
+  openWorkspaceId,
+  tempDevBrain,
+  testContext,
+  openWorkspace,
+} from './helpers';
 import { toDateString } from '@common/dates';
 import { createEvent, deleteOccurrence } from '@main/core/events';
 import { createTask, updateTask } from '@main/core/tasks';
 import { createProject } from '@main/core/projects';
 import { createNote } from '@main/core/notes';
+import type { AppScope, OpenWorkspace } from '@main/core';
+import { currentWorkspace, getWorkspace } from '@main/core/workspace';
 
 // What reaches the renderer when core changes rows: the change tracker over a real DevBrain folder,
 // through the transport.
 
-let devBrain: DevBrain;
+let app: AppScope;
 let cleanup: () => Promise<void>;
 let tracker: ChangeTracker;
 // a new one per test: a previous test's tracker may still send what its cleanup changed
@@ -38,11 +46,11 @@ const DUE = new Date('2026-11-02T00:00:00.000Z');
 const DUE_DAY = toDateString(DUE);
 
 beforeEach(async () => {
-  ({ devBrain, cleanup } = await tempDevBrain());
-  await devBrain.workspaces.open(await createWorkspace(devBrain, 'Work'));
+  ({ app, cleanup } = await tempDevBrain());
+  await openWorkspace(app, await createWorkspace(app, 'Work'));
   sendToWindows = vi.fn();
   tracker = new ChangeTracker(sendToWindows);
-  tracker.watch(devBrain);
+  tracker.watch(app);
 });
 
 afterEach(async () => {
@@ -50,12 +58,12 @@ afterEach(async () => {
   await cleanup();
 });
 
-function workspace(): Workspace {
-  return devBrain.currentWorkspace!;
+function workspace(): OpenWorkspace {
+  return currentWorkspace(app)!;
 }
 
 // the app's routes, and two that do what a test passes them, against the open workspace
-let action: (ws: Workspace) => unknown;
+let action: (ws: OpenWorkspace) => unknown;
 const testRouter = t.router({
   ...appRouter._def.record,
   act: wsProcedure.mutation(({ ctx }) => action(ctx.workspace)),
@@ -63,11 +71,11 @@ const testRouter = t.router({
 });
 
 function attach() {
-  attachRouter(testRouter, { createContext: testContext(devBrain), changeTracker: tracker });
+  attachRouter(testRouter, { createContext: testContext(app), changeTracker: tracker });
 }
 
 function act(
-  run: (ws: Workspace) => unknown,
+  run: (ws: OpenWorkspace) => unknown,
   sender: unknown = undefined,
   type: 'mutation' | 'query' = 'mutation',
 ) {
@@ -101,8 +109,8 @@ describe('a mutation', () => {
 
   it("reports a change of the app's settings, so the settings refetch", async () => {
     const result = await act(() =>
-      setSetting(devBrain.app, 'settings', {
-        ...getSetting(devBrain.app, 'settings'),
+      setSetting(app, 'settings', {
+        ...getSetting(app, 'settings'),
         theme: 'light',
       }),
     );
@@ -246,7 +254,7 @@ describe('changes outside any mutation', () => {
   });
 
   it('send nothing once the tracker stops watching', async () => {
-    tracker.watch(devBrain)();
+    tracker.watch(app)();
     createTask(workspace().scope, { title: 'Unseen', dueDate: DUE_DAY });
     await afterBackgroundBatchSent();
 
@@ -257,9 +265,9 @@ describe('changes outside any mutation', () => {
 describe('switching workspace', () => {
   it('sends workspace.changed for each step, opening first, and follows the new workspace', async () => {
     const old = workspace();
-    const next = await createWorkspace(devBrain, 'Home');
+    const next = await createWorkspace(app, 'Home');
 
-    await devBrain.workspaces.open(next);
+    await openWorkspace(app, next);
 
     expect(
       sendToWindows.mock.calls
@@ -267,7 +275,7 @@ describe('switching workspace', () => {
         .map(([, payload]) => payload),
     ).toEqual([
       // the new one opening while the old one is still open, then the old one closed, then open
-      { id: old.info.id, opening: next },
+      { id: old.scope.info.id, opening: next },
       { id: null, opening: next },
       { id: next, opening: null },
     ]);
@@ -281,7 +289,7 @@ describe('switching workspace', () => {
 
   it('returns workspace in the switching mutation, and sends workspace.changed to every window', async () => {
     attach();
-    const next = await createWorkspace(devBrain, 'Home');
+    const next = await createWorkspace(app, 'Home');
     const event = { sender: 'window-a' } as unknown as IpcMainInvokeEvent;
 
     const result = (await invokeHandler('ipc:call', event, {
@@ -295,11 +303,11 @@ describe('switching workspace', () => {
   });
 
   it('says nothing is opening once an open fails', async () => {
-    const next = await createWorkspace(devBrain, 'Home');
+    const next = await createWorkspace(app, 'Home');
     // its database can't be opened
-    await fs.writeFile(path.join(devBrain.workspaces.getById(next).path, 'db.sqlite'), 'not a db');
+    await fs.writeFile(path.join(getWorkspace(app, next).path, 'db.sqlite'), 'not a db');
 
-    await expect(devBrain.workspaces.open(next)).rejects.toThrow();
+    await expect(openWorkspace(app, next)).rejects.toThrow();
 
     expect(sendToWindows).toHaveBeenLastCalledWith('workspace.changed', {
       id: null,
@@ -327,13 +335,13 @@ describe('switching workspace', () => {
     const result = (await invokeHandler('ipc:call', {} as IpcMainInvokeEvent, {
       path: 'workspaces.update',
       type: 'mutation',
-      input: { id: open.info.id, name: 'Renamed' },
+      input: { id: open.scope.info.id, name: 'Renamed' },
     })) as IpcResult<unknown>;
 
     expect(result).toMatchObject({ ok: true, changed: ['workspace'] });
     expect(sendToWindows.mock.calls.filter(([name]) => name === 'workspace.changed')).toEqual([]);
     expect(workspace()).toBe(open);
-    expect(open.info.name).toBe('Renamed');
+    expect(open.scope.info.name).toBe('Renamed');
 
     // still listening to its services
     await afterBackgroundBatchSent();

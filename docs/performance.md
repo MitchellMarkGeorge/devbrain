@@ -246,7 +246,7 @@ was connected here.
 the window; the page's first paint comes 140 ms after that and its first content at 210 ms (the
 3 MB bundle is read and run in about 90 ms, so splitting it would save nothing a person sees); the
 rest is the workspace opening (21–28 ms realistic, 81–108 ms heavy, nearly all of it the backup
-copy `Workspace.open` makes) behind the splash's minimum of 600 ms (`SPLASH_MINIMUM_MS`). A switch
+copy `connectWorkspace` makes) behind the splash's minimum of 600 ms (`SPLASH_MINIMUM_MS`). A switch
 is the same open behind the same splash. So about 350 ms of a start, and most of a switch, is the
 splash holding itself up, by design.
 

@@ -134,8 +134,7 @@ when the open failed before anything closed (a missing folder), the workspace op
 is, and "Back to ‹name›" returns to it; otherwise "Choose a Workspace" goes to onboarding.
 
 **Rapid Back and Forward.** Each navigation supersedes the last (the router aborts its wait), but
-the opens it started still run in main, one at a time and in order (`WorkspaceService` serialises
-them), so the last navigation's workspace ends up open. Opens aren't merged: the same workspace can
+the opens it started still run in main, one at a time and in order (`inWorkspaceOrder`, `core/workspace/order.ts`), so the last navigation's workspace ends up open. Opens aren't merged: the same workspace can
 be opened twice in a row.
 
 **Changes that come from no navigation** arrive as `workspace.changed` while the router is idle
@@ -190,7 +189,7 @@ location like any other, with Back and Forward.
 
 Each workspace keeps the last page shown in it in its folder's manifest (`workspace.json`,
 `WorkspaceInfo.lastPage`), e.g. `/app/wsp_…/tasks?view=board`. The page names its workspace, and
-`WorkspaceService.setLastPage` refuses another workspace's.
+`setLastPage` (`core/workspace`) refuses another workspace's.
 
 Main follows the window's navigations (`did-navigate`, `did-navigate-in-page`) and keeps **the last
 page seen in each workspace**, then saves the closing workspace's own page when it closes (on a

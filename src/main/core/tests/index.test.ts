@@ -10,7 +10,14 @@ import viewerFixture from './integrations/fixtures/linear/viewer.json';
 
 import { openMemorySettingsStore } from './__mocks__/memory-settings-store';
 
-import { openDevBrain, DevBrain } from '../index';
+import { closeApp, openApp } from '../index';
+import {
+  closeWorkspace,
+  createWorkspace,
+  currentWorkspace,
+  listWorkspaces,
+  openWorkspace,
+} from '../workspace';
 import { getSetting } from '../settings';
 import { connectWithApiKey, listIntegrations } from '../integrations';
 
@@ -65,66 +72,60 @@ afterEach(async () => {
   await fs.rm(tmpDir, { recursive: true });
 });
 
-describe('openDevBrain — an existing folder', () => {
-  it('returns a DevBrain instance for a valid folder', async () => {
+describe('openApp — an existing folder', () => {
+  it("returns the app's scope for a valid folder", async () => {
     await writeValidStructure(tmpDir);
-    const brain = await openDevBrain({
+    const app = await openApp({
       settingsStore: openMemorySettingsStore,
       path: tmpDir,
-      workspace: WORKSPACE_OPTIONS,
     });
-    expect(brain).toBeInstanceOf(DevBrain);
+    expect(app.rootPath).toBe(tmpDir);
   });
 
-  it('returned instance exposes a settings service', async () => {
+  it('returned instance exposes the settings', async () => {
     await writeValidStructure(tmpDir);
-    const brain = await openDevBrain({
+    const app = await openApp({
       settingsStore: openMemorySettingsStore,
       path: tmpDir,
-      workspace: WORKSPACE_OPTIONS,
     });
-    expect(brain.app).toBeDefined();
+    expect(app.settingsFile).toBeDefined();
   });
 
-  it('returned instance exposes a workspaces service', async () => {
+  it('returned instance exposes the open workspaces', async () => {
     await writeValidStructure(tmpDir);
-    const brain = await openDevBrain({
+    const app = await openApp({
       settingsStore: openMemorySettingsStore,
       path: tmpDir,
-      workspace: WORKSPACE_OPTIONS,
     });
-    expect(brain.workspaces).toBeDefined();
+    expect(app.open.size).toBe(0);
   });
 
   it('currentWorkspace is null before any workspace is opened', async () => {
     await writeValidStructure(tmpDir);
-    const brain = await openDevBrain({
+    const app = await openApp({
       settingsStore: openMemorySettingsStore,
       path: tmpDir,
-      workspace: WORKSPACE_OPTIONS,
     });
-    expect(brain.currentWorkspace).toBeNull();
+    expect(currentWorkspace(app)).toBeNull();
   });
 
   // the memory store starts from the defaults; it never reads settings.json
   it('getSetting returns the default theme', async () => {
     await writeValidStructure(tmpDir);
-    const brain = await openDevBrain({
+    const app = await openApp({
       settingsStore: openMemorySettingsStore,
       path: tmpDir,
-      workspace: WORKSPACE_OPTIONS,
     });
-    expect(getSetting(brain.app, 'settings.theme')).toBe('system');
+    expect(getSetting(app, 'settings.theme')).toBe('system');
   });
 
   it('workspaces.listAll().items returns an empty array for an empty registry', async () => {
     await writeValidStructure(tmpDir);
-    const brain = await openDevBrain({
+    const app = await openApp({
       settingsStore: openMemorySettingsStore,
       path: tmpDir,
-      workspace: WORKSPACE_OPTIONS,
     });
-    expect(brain.workspaces.listAll().items).toEqual([]);
+    expect(listWorkspaces(app).items).toEqual([]);
   });
 
   it('opens a valid folder as it is with createIfMissing, keeping its contents', async () => {
@@ -132,26 +133,24 @@ describe('openDevBrain — an existing folder', () => {
     await fs.writeFile(path.join(tmpDir, 'sentinel.txt'), 'kept');
     const settings = await fs.readFile(path.join(tmpDir, 'settings.json'), 'utf8');
     await expect(
-      openDevBrain({
+      openApp({
         settingsStore: openMemorySettingsStore,
         path: tmpDir,
-        workspace: WORKSPACE_OPTIONS,
         createIfMissing: true,
       }),
-    ).resolves.toBeInstanceOf(DevBrain);
+    ).resolves.toMatchObject({ rootPath: tmpDir });
     expect(await fs.readFile(path.join(tmpDir, 'settings.json'), 'utf8')).toBe(settings);
     expect(await fs.readFile(path.join(tmpDir, 'sentinel.txt'), 'utf8')).toBe('kept');
   });
 });
 
-describe('openDevBrain — no folder yet', () => {
+describe('openApp — no folder yet', () => {
   it('refuses a path that does not exist, creating nothing', async () => {
     const missing = path.join(tmpDir, 'missing');
     await expect(
-      openDevBrain({
+      openApp({
         settingsStore: openMemorySettingsStore,
         path: missing,
-        workspace: WORKSPACE_OPTIONS,
       }),
     ).rejects.toMatchObject({
       code: 'devbrain_folder',
@@ -162,10 +161,9 @@ describe('openDevBrain — no folder yet', () => {
 
   it('refuses an empty directory, leaving it empty', async () => {
     await expect(
-      openDevBrain({
+      openApp({
         settingsStore: openMemorySettingsStore,
         path: tmpDir,
-        workspace: WORKSPACE_OPTIONS,
       }),
     ).rejects.toMatchObject({ reason: 'missing' });
     expect(await fs.readdir(tmpDir)).toEqual([]);
@@ -173,25 +171,23 @@ describe('openDevBrain — no folder yet', () => {
 
   it('with createIfMissing, creates the folder with its settings and empty registry', async () => {
     const initPath = path.join(tmpDir, 'new', 'brain');
-    const brain = await openDevBrain({
+    const app = await openApp({
       settingsStore: openMemorySettingsStore,
       path: initPath,
-      workspace: WORKSPACE_OPTIONS,
       createIfMissing: true,
     });
-    expect(brain).toBeInstanceOf(DevBrain);
-    expect(brain.currentWorkspace).toBeNull();
-    expect(brain.workspaces.listAll().items).toEqual([]);
+    expect(app.rootPath).toBe(initPath);
+    expect(currentWorkspace(app)).toBeNull();
+    expect(listWorkspaces(app).items).toEqual([]);
     await expect(fs.stat(path.join(initPath, 'settings.json'))).resolves.toBeDefined();
     await expect(fs.stat(path.join(initPath, 'workspaces.json'))).resolves.toBeDefined();
   });
 
   it('with createIfMissing, creates it in an empty directory, junk files aside', async () => {
     await fs.writeFile(path.join(tmpDir, '.DS_Store'), '');
-    await openDevBrain({
+    await openApp({
       settingsStore: openMemorySettingsStore,
       path: tmpDir,
-      workspace: WORKSPACE_OPTIONS,
       createIfMissing: true,
     });
     expect((await fs.readdir(tmpDir)).sort()).toEqual(
@@ -201,30 +197,27 @@ describe('openDevBrain — no folder yet', () => {
 
   it('a created folder opens again without createIfMissing', async () => {
     const initPath = path.join(tmpDir, 'new');
-    await openDevBrain({
+    await openApp({
       settingsStore: openMemorySettingsStore,
       path: initPath,
-      workspace: WORKSPACE_OPTIONS,
       createIfMissing: true,
     });
     await expect(
-      openDevBrain({
+      openApp({
         settingsStore: openMemorySettingsStore,
         path: initPath,
-        workspace: WORKSPACE_OPTIONS,
       }),
-    ).resolves.toBeInstanceOf(DevBrain);
+    ).resolves.toMatchObject({ rootPath: initPath });
   });
 });
 
-describe('openDevBrain — invalid folders', () => {
+describe('openApp — invalid folders', () => {
   // with or without createIfMissing: what is there is refused and left as it is
   describe.each([false, true])('createIfMissing: %s', (createIfMissing) => {
     const open = (folder: string) =>
-      openDevBrain({
+      openApp({
         settingsStore: openMemorySettingsStore,
         path: folder,
-        workspace: WORKSPACE_OPTIONS,
         createIfMissing,
       });
     const invalid = { code: 'devbrain_folder', reason: 'invalid' };
@@ -267,13 +260,13 @@ describe('openDevBrain — invalid folders', () => {
       await fs.writeFile(path.join(tmpDir, 'settings.json'), 'not json', 'utf8');
       await fs.writeFile(path.join(tmpDir, 'workspaces.json'), '{}', 'utf8');
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      const devBrain = await open(tmpDir);
+      const app = await open(tmpDir);
       expect(warn).toHaveBeenCalledOnce();
       warn.mockRestore();
       const corrupt = (await fs.readdir(tmpDir)).filter((name) => name.includes('.corrupt-'));
       expect(corrupt).toHaveLength(1);
       expect(await fs.readFile(path.join(tmpDir, corrupt[0]), 'utf8')).toBe('not json');
-      await devBrain.close();
+      await closeApp(app);
     });
 
     // a later version may have written it, and the user may go back to that version
@@ -285,11 +278,11 @@ describe('openDevBrain — invalid folders', () => {
       );
       await fs.writeFile(path.join(tmpDir, 'workspaces.json'), '{}', 'utf8');
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      const devBrain = await open(tmpDir);
+      const app = await open(tmpDir);
       warn.mockRestore();
       const written = JSON.parse(await fs.readFile(path.join(tmpDir, 'settings.json'), 'utf8'));
       expect(written).toHaveProperty('newerSetting', true);
-      await devBrain.close();
+      await closeApp(app);
     });
 
     // with no backup and no workspace directories, the registry it stood for was empty
@@ -301,14 +294,14 @@ describe('openDevBrain — invalid folders', () => {
       );
       await fs.writeFile(path.join(tmpDir, 'workspaces.json'), 'not json', 'utf8');
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      const devBrain = await open(tmpDir);
+      const app = await open(tmpDir);
       expect(warn).toHaveBeenCalledOnce();
       warn.mockRestore();
-      expect(devBrain.workspaces.listAll().items).toEqual([]);
+      expect(listWorkspaces(app).items).toEqual([]);
       const corrupt = (await fs.readdir(tmpDir)).filter((name) => name.includes('.corrupt-'));
       expect(corrupt).toHaveLength(1);
       expect(await fs.readFile(path.join(tmpDir, corrupt[0]), 'utf8')).toBe('not json');
-      await devBrain.close();
+      await closeApp(app);
     });
   });
 });
@@ -321,26 +314,31 @@ describe('DevBrain — workspace options', () => {
     const cipher = new FakeCipher();
     const fetch = scriptedFetch([{ body: viewerFixture }]);
 
-    const brain = await openDevBrain({
+    const app = await openApp({
       settingsStore: openMemorySettingsStore,
       path: initPath,
       createIfMissing: true,
-      workspace: { ...WORKSPACE_OPTIONS, cipher, fetch },
     });
-    const created = await brain.workspaces.create({ name: 'Work', color: '#000000' });
-    const workspace = await brain.workspaces.open(created.id);
+    const created = await createWorkspace(
+      app,
+      { ...WORKSPACE_OPTIONS, cipher, fetch },
+      {
+        name: 'Work',
+        color: '#000000',
+      },
+    );
+    const workspace = await openWorkspace(app, { ...WORKSPACE_OPTIONS, cipher, fetch }, created.id);
     const connected = await connectWithApiKey(workspace.scope, Provider.LINEAR, API_KEY);
-    await brain.workspaces.close();
+    await closeWorkspace(app);
 
-    const reloaded = await openDevBrain({
+    const reloaded = await openApp({
       settingsStore: openMemorySettingsStore,
       path: initPath,
-      workspace: { ...WORKSPACE_OPTIONS, cipher },
     });
-    const opened = await reloaded.workspaces.open(created.id);
+    const opened = await openWorkspace(reloaded, { ...WORKSPACE_OPTIONS, cipher }, created.id);
     try {
-      // the scope each workspace gets is DevBrain's own, so its functions read the app's settings
-      expect(opened.scope.app).toBe(reloaded.app);
+      // the scope each workspace gets has the app's own as `app`, so its functions read the app's settings
+      expect(opened.scope.app).toBe(reloaded);
       expect(listIntegrations(opened.scope.db)).toEqual([connected]);
     } finally {
       await opened.close();

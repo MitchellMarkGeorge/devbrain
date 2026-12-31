@@ -10,29 +10,31 @@ import {
   SourceType,
   type Task,
 } from '@common/types';
-import type { DevBrain, Workspace } from '@main/core';
+
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
 import { ChangeTracker } from '@main/ipc/changes';
 import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
 import { resetElectronMock } from '../__mocks__/electron';
-import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
+import { call, createWorkspace, tempDevBrain, testContext, openWorkspace } from './helpers';
 import { createSubtask, createTask, listSubtasks } from '@main/core/tasks';
 import { createProject } from '@main/core/projects';
 import { createNote } from '@main/core/notes';
+import type { AppScope, OpenWorkspace } from '@main/core';
+import { currentWorkspace } from '@main/core/workspace';
 
 // Convert to project, duplicate and copy as Markdown (C1–C3) end to end, through the transport and
 // the change tracker, over a real DevBrain folder.
 
-let devBrain: DevBrain;
+let app: AppScope;
 let cleanup: () => Promise<void>;
 
 beforeEach(async () => {
-  ({ devBrain, cleanup } = await tempDevBrain());
-  await devBrain.workspaces.open(await createWorkspace(devBrain, 'Work'));
+  ({ app, cleanup } = await tempDevBrain());
+  await openWorkspace(app, await createWorkspace(app, 'Work'));
   const tracker = new ChangeTracker(vi.fn());
-  tracker.watch(devBrain);
-  attachRouter(appRouter, { createContext: testContext(devBrain), changeTracker: tracker });
+  tracker.watch(app);
+  attachRouter(appRouter, { createContext: testContext(app), changeTracker: tracker });
 });
 
 afterEach(async () => {
@@ -40,8 +42,8 @@ afterEach(async () => {
   await cleanup();
 });
 
-function workspace(): Workspace {
-  return devBrain.currentWorkspace!;
+function workspace(): OpenWorkspace {
+  return currentWorkspace(app)!;
 }
 
 async function data<T>(...args: Parameters<typeof call>): Promise<T> {

@@ -1,7 +1,8 @@
 import type { WorkspaceId } from '@common/ids';
 import { lastPageSchema, workspaceIdOfPage } from '@common/types';
-import type { DevBrain } from '@main/core';
+import type { AppScope } from '@main/core';
 import { getSetting } from '@main/core/settings';
+import { currentWorkspace, getWorkspace, setLastPage } from '@main/core/workspace';
 import { lastOpenedWorkspace } from './start';
 
 // The window's URL says which workspace it shows and where (docs/renderer/routing.md): the
@@ -58,24 +59,27 @@ export interface LastPages {
  * the close: on Windows and Linux the window has gone by the time the workspace closes. Attach
  * before the first window.
  */
-export function saveLastPageOnClose(app: WindowCreatingApp, devBrain: DevBrain): LastPages {
+export function saveLastPageOnClose(
+  electronApp: WindowCreatingApp,
+  app: Pick<AppScope, 'rootPath' | 'open' | 'changes'>,
+): LastPages {
   const pages = new Map<WorkspaceId, string>();
   const onNavigate = (_event: unknown, url: string) => {
     const page = lastPageOf(url);
     const id = page === null ? null : workspaceIdOfPage(page);
     if (page !== null && id !== null) pages.set(id, page);
   };
-  app.on('browser-window-created', (_event, window) => {
+  electronApp.on('browser-window-created', (_event, window) => {
     // a load (and a reload); then the router's pushState and replaceState, which change the hash
     window.webContents.on('did-navigate', onNavigate);
     window.webContents.on('did-navigate-in-page', onNavigate);
   });
-  devBrain.workspaces.onChange((change) => {
-    if (change.type !== 'closed') return;
+  app.changes.add((change) => {
+    if (change.area !== 'workspace' || change.type !== 'closed') return;
     const page = pages.get(change.workspaceId);
     if (page === undefined) return;
     try {
-      devBrain.workspaces.setLastPage(change.workspaceId, page);
+      setLastPage(app, change.workspaceId, page);
     } catch {
       // deleted with its folder (a delete closes it first): there is nothing to save it in
     }
@@ -93,17 +97,17 @@ export const ONBOARDING_ROUTE = '/onboarding';
  * deleted since, or DevBrain did not load (the renderer then shows why). The renderer opens the
  * workspace its route names; main opens nothing here.
  */
-export function initialRoute(devBrain: DevBrain | null, lastPages?: LastPages): string {
-  if (devBrain === null) return ONBOARDING_ROUTE;
-  const current = devBrain.currentWorkspace?.info ?? null;
-  const id = current?.id ?? lastOpenedWorkspace(devBrain);
+export function initialRoute(app: AppScope | null, lastPages?: LastPages): string {
+  if (app === null) return ONBOARDING_ROUTE;
+  const current = currentWorkspace(app)?.scope.info ?? null;
+  const id = current?.id ?? lastOpenedWorkspace(app);
   if (id === null) return ONBOARDING_ROUTE;
   const workspaceRoute = `/app/${id}`;
-  if (!getSetting(devBrain.app, 'settings.general.openToLastPage')) return workspaceRoute;
+  if (!getSetting(app, 'settings.general.openToLastPage')) return workspaceRoute;
   let page = lastPages?.of(id) ?? null;
   if (page === null) {
     try {
-      page = current?.lastPage ?? devBrain.workspaces.getById(id).lastPage;
+      page = current?.lastPage ?? getWorkspace(app, id).lastPage;
     } catch {
       page = null;
     }

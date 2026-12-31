@@ -18,7 +18,7 @@ import { withDefaults } from '../settings/defaults';
 // shows tasks). One file for everything that is the workspace's own, as the
 // DevBrain folder's settings.json is for what every workspace shares.
 // This is the only place they are stored, so they move with the folder to another computer
-// (WorkspaceService.import), and a lost workspaces.json, which keeps only where each folder is
+// (importWorkspace), and a lost workspaces.json, which keeps only where each folder is
 // (registry.ts), loses none of them.
 export const MANIFEST_FILE = 'workspace.json';
 
@@ -80,7 +80,7 @@ export function writeManifest(folder: string, info: WorkspaceManifest): void {
 /**
  * Whether `folder` holds a manifest this app can't read: invalid JSON, or another version (a newer
  * DevBrain's). The workspace then lists under a recovered name, and a close leaves the file as it is
- * (WorkspaceService.setLastPage).
+ * (setLastPage).
  */
 export function hasUnreadableManifest(folder: string): boolean {
   try {

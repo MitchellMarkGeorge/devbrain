@@ -1,5 +1,6 @@
-import type { DevBrain } from '@main/core';
+import type { AppScope } from '@main/core';
 import type { Logger as CoreLogger } from '@main/core/shared/logger';
+import { currentWorkspace } from '@main/core/workspace';
 
 // What the app's lifecycle does: keep DevBrain to one instance, forward window focus and system
 // resume to the open workspace's scheduler, and close it before the app quits. Electron's app and powerMonitor are passed in,
@@ -51,11 +52,11 @@ export function holdSingleInstance(app: SingleInstanceApp, showWindow: () => voi
  * while one is being switched or closed. Never throws: nothing waits on the trigger.
  */
 export function triggerSync(
-  devBrain: Pick<DevBrain, 'currentWorkspace'>,
+  app: Pick<AppScope, 'open'>,
   reason: 'focus' | 'resume',
   logger: Logger,
 ): void {
-  const workspace = devBrain.currentWorkspace;
+  const workspace = currentWorkspace(app);
   if (!workspace) return;
   workspace.sync.trigger(reason).catch((error: unknown) => {
     const name = error instanceof Error ? error.name : typeof error;
@@ -67,11 +68,11 @@ export function triggerSync(
 // switch is followed
 export function forwardSyncTriggers(
   sources: { app: FocusSource; powerMonitor: ResumeSource },
-  devBrain: Pick<DevBrain, 'currentWorkspace'>,
+  app: Pick<AppScope, 'open'>,
   logger: Logger,
 ): void {
-  sources.app.on('browser-window-focus', () => triggerSync(devBrain, 'focus', logger));
-  sources.powerMonitor.on('resume', () => triggerSync(devBrain, 'resume', logger));
+  sources.app.on('browser-window-focus', () => triggerSync(app, 'focus', logger));
+  sources.powerMonitor.on('resume', () => triggerSync(app, 'resume', logger));
 }
 
 /**

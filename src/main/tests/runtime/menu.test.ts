@@ -1,7 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { BrowserWindow, MenuItemConstructorOptions } from 'electron';
-import type { DevBrain } from '@main/core';
+import type { AppScope, OpenWorkspace } from '@main/core';
 import { NotFoundError } from '@main/core/shared/errors';
+import { testAppScope, WORKSPACE_OPTIONS } from '@main/core/tests/utils';
+import { getSetting, setSetting } from '@main/core/settings';
+import { importWorkspace, openWorkspace } from '@main/core/workspace';
 import type { Desktop } from '../../ipc/desktop';
 import {
   buildMenuTemplate,
@@ -259,9 +262,16 @@ describe('buildMenuTemplate', () => {
 
 // --- Actions --------------------------------------------------------------
 
+// what adds and opens the folder chosen, without one on disk
+vi.mock('@main/core/workspace', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@main/core/workspace')>()),
+  importWorkspace: vi.fn(),
+  openWorkspace: vi.fn(),
+}));
+
 function fakeWorkspace(name = 'Work') {
   return {
-    info: { id: 'workspace_1', name, path: `/devbrain/${name}` },
+    scope: { info: { id: 'workspace_1', name, path: `/devbrain/${name}` } },
     sync: { syncNow: vi.fn(async () => undefined) },
   };
 }
@@ -281,25 +291,30 @@ function fakeDesktop(): { [K in keyof Desktop]: ReturnType<typeof vi.fn> } {
 
 const WINDOW = { id: 'the window' } as unknown as BrowserWindow;
 
+// makes `workspace` the one open, in place of any before it
+function show(app: AppScope, workspace: ReturnType<typeof fakeWorkspace>): OpenWorkspace {
+  const open = workspace as unknown as OpenWorkspace;
+  app.open.clear();
+  app.open.set(open.scope.info.id, open);
+  return open;
+}
+
 function setup() {
   const workspace = fakeWorkspace();
   const imported = fakeWorkspace('Imported');
-  const devBrain = {
-    path: '/devbrain',
-    currentWorkspace: workspace as ReturnType<typeof fakeWorkspace> | null,
-    app: { settingsFile: { set: vi.fn() } },
-    workspaces: {
-      import: vi.fn(async () => imported.info),
-      open: vi.fn(async () => {
-        devBrain.currentWorkspace = imported;
-        return imported;
-      }),
-    },
-  };
+  const app = testAppScope({ rootPath: '/devbrain' });
+  show(app, workspace);
+  vi.mocked(importWorkspace)
+    .mockReset()
+    .mockResolvedValue(imported.scope.info as never);
+  vi.mocked(openWorkspace)
+    .mockReset()
+    .mockImplementation(async () => show(app, imported));
   const desktop = fakeDesktop();
   const dialog = { showMessageBox: vi.fn(async () => ({ response: 0, checkboxChecked: false })) };
   const deps = {
-    devBrain: devBrain as unknown as DevBrain,
+    app,
+    workspaceOptions: WORKSPACE_OPTIONS,
     window: () => WINDOW,
     send: vi.fn(),
     desktop: () => desktop as unknown as Desktop,
@@ -308,29 +323,26 @@ function setup() {
     logFilePath: () => '/logs/main.log',
     logger: { warn: vi.fn() },
   };
-  return { actions: createMenuActions(deps), devBrain, workspace, desktop, dialog, deps };
+  return { actions: createMenuActions(deps), app, workspace, desktop, dialog, deps };
 }
 
 describe('createMenuActions', () => {
   it('adds the chosen folder as a workspace, opens it and remembers it', async () => {
-    const { actions, devBrain, desktop } = setup();
+    const { actions, app, desktop } = setup();
     await actions.openWorkspaceFolder();
     expect(desktop.chooseFolder).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Open Workspace Folder' }),
     );
-    expect(devBrain.workspaces.import).toHaveBeenCalledWith('/chosen');
-    expect(devBrain.workspaces.open).toHaveBeenCalledWith('workspace_1');
-    expect(devBrain.app.settingsFile.set).toHaveBeenCalledWith(
-      'state.lastWorkspaceId',
-      'workspace_1',
-    );
+    expect(importWorkspace).toHaveBeenCalledWith(app, WORKSPACE_OPTIONS, '/chosen');
+    expect(openWorkspace).toHaveBeenCalledWith(app, WORKSPACE_OPTIONS, 'workspace_1');
+    expect(getSetting(app, 'state.lastWorkspaceId')).toBe('workspace_1');
   });
 
   it('does nothing when a dialog is cancelled', async () => {
-    const { actions, devBrain, desktop, dialog } = setup();
+    const { actions, desktop, dialog } = setup();
     desktop.chooseFolder.mockResolvedValue(null);
     await actions.openWorkspaceFolder();
-    expect(devBrain.workspaces.import).not.toHaveBeenCalled();
+    expect(importWorkspace).not.toHaveBeenCalled();
     expect(dialog.showMessageBox).not.toHaveBeenCalled();
   });
 
@@ -344,13 +356,13 @@ describe('createMenuActions', () => {
   });
 
   it('sends a command to the window with the open workspace, and nothing without one', () => {
-    const { actions, devBrain, deps } = setup();
+    const { actions, app, deps } = setup();
     actions.runCommand('task.new');
     expect(deps.send).toHaveBeenCalledWith(WINDOW, 'app.command', {
       command: 'task.new',
       workspaceId: 'workspace_1',
     });
-    devBrain.currentWorkspace = null;
+    app.open.clear();
     actions.runCommand('nav.home');
     expect(deps.send).toHaveBeenCalledOnce();
   });
@@ -384,23 +396,14 @@ describe('createMenuActions', () => {
 
 describe('installAppMenu', () => {
   it('sets the menu again whenever the workspaces change', () => {
-    let listener: (() => void) | null = null;
-    const devBrain = {
-      currentWorkspace: null as { info: { name: string } } | null,
-      workspaces: {
-        onChange: vi.fn((next: () => void) => {
-          listener = next;
-          return () => (listener = null);
-        }),
-      },
-    };
+    const app = testAppScope();
     const setApplicationMenu = vi.fn();
     const stop = installAppMenu({
       setApplicationMenu,
       platform: 'linux',
       appName: 'DevBrain',
       isPackaged: true,
-      devBrain: devBrain as unknown as DevBrain,
+      app,
       actions: fakeActions(),
     });
     const syncEnabled = () =>
@@ -408,13 +411,18 @@ describe('installAppMenu', () => {
         .enabled;
     expect(syncEnabled()).toBe(false);
 
-    devBrain.currentWorkspace = { info: { name: 'Work' } };
-    listener!();
+    const workspace = show(app, fakeWorkspace());
+    app.changes.emit({ area: 'workspace', type: 'opened', workspace });
     expect(setApplicationMenu).toHaveBeenCalledTimes(2);
     expect(syncEnabled()).toBe(true);
 
+    // a setting changes nothing in the menu
+    setSetting(app, 'settings.theme', 'dark');
+    expect(setApplicationMenu).toHaveBeenCalledTimes(2);
+
     stop();
-    expect(listener).toBeNull();
+    app.changes.emit({ area: 'workspace', type: 'opened', workspace });
+    expect(setApplicationMenu).toHaveBeenCalledTimes(2);
   });
 
   it('sets a menu with DevBrain commands disabled when DevBrain did not load', () => {
@@ -424,7 +432,7 @@ describe('installAppMenu', () => {
       platform: 'darwin',
       appName: 'DevBrain',
       isPackaged: true,
-      devBrain: null,
+      app: null,
       actions: fakeActions(),
     });
     const items = setApplicationMenu.mock.lastCall![0] as MenuItemConstructorOptions[];

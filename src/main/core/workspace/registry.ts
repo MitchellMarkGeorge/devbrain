@@ -97,7 +97,7 @@ export function registryEntry(
  * its folder's manifest, then drops them from the registry, so each is stored once. A folder that
  * already has a manifest keeps it (it wins over the registry). An entry whose folder is gone, or
  * refuses the write (reported), keeps its details, so nothing is lost; the next start tries again. Run at
- * start (DevBrain.open), after recoverRegistry. Returns the ids moved.
+ * start (openApp), after recoverRegistry. Returns the ids moved.
  */
 export function moveDetailsToManifests(
   rootPath: string,
@@ -142,6 +142,23 @@ export function moveDetailsToManifests(
   }
   if (moved.length > 0) writeRegistry(rootPath, registry, report);
   return moved;
+}
+
+/**
+ * workspaces.json: where each workspace's folder is, as it is now (locateWorkspaces). Its name and
+ * colour are in the folder's manifest; describeWorkspace puts the two together. Empty when there
+ * is no file; throws what reading or parsing one throws.
+ */
+export function readRegistry(rootPath: string): WorkspaceRegistry {
+  try {
+    return locateWorkspaces(
+      rootPath,
+      parseRegistry(fsSync.readFileSync(path.join(rootPath, REGISTRY_FILE), 'utf8')),
+    );
+  } catch (error) {
+    if (isNotFound(error)) return {} as WorkspaceRegistry;
+    throw error;
+  }
 }
 
 // throws a SyntaxError for invalid JSON and a ZodError for JSON that is not a registry

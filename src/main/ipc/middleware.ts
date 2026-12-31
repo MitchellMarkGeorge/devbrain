@@ -15,22 +15,28 @@ export const logging = t.middleware(async ({ ctx, path, type, next }) => {
 });
 
 // `app`: the app's scope, what core's functions outside any workspace take
-export const requireDevBrain = t.middleware(({ ctx, next }) => {
-  const { devBrain } = ctx;
-  if (devBrain === null) throw devBrainUnavailable();
-  return next({ ctx: { devBrain, app: devBrain.app } });
+export const requireApp = t.middleware(({ ctx, next }) => {
+  const { app } = ctx;
+  if (app === null) throw devBrainUnavailable();
+  return next({ ctx: { app } });
 });
 
 // The workspace the call names, which must be open: a call never opens one, and never runs against
 // another that is open in its place
 export const requireWorkspace = t.middleware(({ ctx, next }) => {
-  const { devBrain, workspaceId } = ctx;
-  if (devBrain === null) throw devBrainUnavailable();
-  const workspace = workspaceId === null ? null : devBrain.workspaces.getOpen(workspaceId);
-  if (workspace === null) throw new IpcError('workspace_not_open', 'The workspace is not open');
+  const { app, workspaceId } = ctx;
+  if (app === null) throw devBrainUnavailable();
+  const workspace = workspaceId === null ? undefined : app.open.get(workspaceId);
+  if (!workspace) throw new IpcError('workspace_not_open', 'The workspace is not open');
   // `ws`: the workspace's scope, what core's functions take
-  return next({ ctx: { devBrain, app: devBrain.app, workspace, ws: workspace.scope } });
+  return next({ ctx: { app, workspace, ws: workspace.scope } });
 });
+
+// Takes what a workspace is built with away from a route that builds none, so it can reach neither
+// the keychain nor a provider but through its workspace's scope
+export const withoutWorkspaceOptions = t.middleware(({ next }) =>
+  next({ ctx: { workspaceOptions: undefined } }),
+);
 
 function devBrainUnavailable(): IpcError {
   return new IpcError('devbrain_unavailable', 'DevBrain could not start');

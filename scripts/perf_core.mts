@@ -15,7 +15,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
-import { openDevBrain } from '@main/core';
+import { closeApp, openApp, type OpenWorkspace, type WorkspaceOptions } from '@main/core';
 import {
   archiveProject,
   archiveTasks,
@@ -30,7 +30,7 @@ import { listRecents } from '@main/core/recents';
 import { search, searchCounts } from '@main/core/search';
 import { openElectronSettingsStore } from '@main/runtime/settings-store';
 import { devCipher } from '@main/runtime/dev-cipher';
-import type { Workspace } from '@main/core/workspace/workspace';
+import { closeWorkspace, listWorkspaces, openWorkspace } from '@main/core/workspace';
 import { toDateString } from '@common/dates';
 import { meetingRange } from '@common/occurrences';
 import { listNotes, readNoteContent } from '@main/core/notes';
@@ -125,17 +125,17 @@ function report(name: string, row: Record<string, unknown>) {
 }
 
 async function main() {
-  const devBrain = await openDevBrain({
+  const app = await openApp({
     settingsStore: openElectronSettingsStore,
     path: ROOT_PATH,
     createIfMissing: false,
-    workspace: {
-      migrationsPath: path.join(REPO_ROOT, 'src/main/db/migrations'),
-      cipher: devCipher,
-      fetch,
-    },
   });
-  const infos = devBrain.workspaces.listAll({ limit: 100 }).items;
+  const workspaceOptions: WorkspaceOptions = {
+    migrationsPath: path.join(REPO_ROOT, 'src/main/db/migrations'),
+    cipher: devCipher,
+    fetch,
+  };
+  const infos = listWorkspaces(app, { limit: 100 }).items;
   // the largest workspace in the folder: the one seed:large made
   const sizes = await Promise.all(
     infos.map(async (info) => (await fs.stat(path.join(info.path, 'db.sqlite'))).size),
@@ -149,9 +149,9 @@ async function main() {
   const opens: number[] = [];
   for (let i = 0; i < 3; i++) {
     const start = performance.now();
-    await devBrain.workspaces.open(info.id);
+    await openWorkspace(app, workspaceOptions, info.id);
     opens.push(performance.now() - start);
-    await devBrain.workspaces.close();
+    await closeWorkspace(app);
   }
   opens.sort((a, b) => a - b);
   report('workspaces.open', { p50: quantile(opens, 0.5), p95: quantile(opens, 0.95) });
@@ -164,8 +164,8 @@ async function main() {
   await fs.rm(backupPath, { force: true });
   report('  of which a copy of the database (sqlite.backup)', backup);
 
-  const workspace: Workspace = await devBrain.workspaces.open(info.id);
-  const sqlite = (workspace as unknown as { sqliteClient: Database.Database }).sqliteClient;
+  const workspace: OpenWorkspace = await openWorkspace(app, workspaceOptions, info.id);
+  const sqlite = (workspace.scope.db as unknown as { $client: Database.Database }).$client;
   captureStatements(sqlite);
   // what each route's handler calls (src/main/ipc/routers), with the inputs the pages send
   const w = workspace;
@@ -539,7 +539,7 @@ async function main() {
     for (const row of before) restore.run(row.status, row.completed_at, row.id);
   })();
 
-  await devBrain.close();
+  await closeApp(app);
   if (JSON_OUT) await fs.writeFile(JSON_OUT, JSON.stringify(results, null, 1));
 }
 

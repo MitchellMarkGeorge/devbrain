@@ -52,7 +52,8 @@ export function followLaunchAtLogin(
     const name = error instanceof Error ? error.name : typeof error;
     logger.warn(`Login item read failed error=${name}`);
   }
-  appScope.changes.add(({ settings: { general } }) =>
-    applyLaunchAtLogin(app, general.launchOnStartup, logger),
-  );
+  appScope.changes.add((change) => {
+    if (change.area !== 'settings') return;
+    applyLaunchAtLogin(app, change.settings.general.launchOnStartup, logger);
+  });
 }

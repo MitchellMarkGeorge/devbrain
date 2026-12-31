@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Migrates a database seeded at an older migration to the latest one through runMigrations, as
-// Workspace.open does, and checks that table rebuilds keep every row, every relationship and every
+// connectWorkspace does, and checks that table rebuilds keep every row, every relationship and every
 // index and check constraint.
 
 const MIGRATIONS_PATH = path.resolve(

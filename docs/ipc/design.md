@@ -65,7 +65,7 @@ ipcLink ◄───────────────────────
    procedure with tRPC's `callTRPCProcedure`, which finds the path, validates the input and runs
    the middleware and the resolver. An unknown path, or a type that isn't the procedure's, fails.
    A mutation runs inside the `ChangeTracker` (see below); a query runs untracked.
-4. **Core.** The resolver calls a service on `ctx.workspace` or `ctx.devBrain` and returns what it
+4. **Core.** The resolver calls one of core's functions with `ctx.ws` or `ctx.app` and returns what it
    returns. Database calls are synchronous, so most resolvers are one line with no `await`.
 5. **Back.** Main answers with an `IpcResult`. The link hands `changed` to
    `queryInvalidator.onChanged`, waits for the mounted queries reading those entities to refetch,
@@ -73,7 +73,9 @@ ipcLink ◄───────────────────────
    settles.
 
 The context ([`context.ts`](../../src/main/ipc/context.ts)) is built fresh for every call:
-`{ event, devBrain, workspaceId, desktop, updates, log }`. `desktop` ([`desktop.ts`](../../src/main/ipc/desktop.ts))
+`{ event, app, workspaceOptions, workspaceId, desktop, updates, log }`. `app` is the app's scope
+(`AppScope`), `null` when DevBrain could not be loaded. `workspaceOptions` is what a workspace is
+built with, which [only three routes see](#base-procedures-and-middleware). `desktop` ([`desktop.ts`](../../src/main/ipc/desktop.ts))
 is the file manager and the system dialogs, built over Electron's `shell` and `dialog`
 ([`runtime/desktop.ts`](../../src/main/runtime/desktop.ts)) with each dialog modal to the calling
 window; tests pass a fake. `workspaceId` is the workspace the call names, `null` for none, which
@@ -107,7 +109,7 @@ as an input, and main runs a route on a workspace's data **against that workspac
   shares a read, or its failure, with another workspace's. What belongs to no workspace keeps the
   app's keys, so it is cached once. Code that looks through the cache rather than for one key reads
   keys with `readRouteKey` ([`query-keys.ts`](../../src/renderer/ipc/query-keys.ts)), never by position.
-- **Main looks it up** among the open ones (`WorkspaceService.getOpen`) and fails with
+- **Main looks it up** among the open ones (`app.open.get(workspaceId)`) and fails with
   `workspace_not_open` when the call names none or one that isn't open. A call never opens a
   workspace: only `workspaces.open` does.
 
@@ -146,29 +148,35 @@ a warning with the code for an expected one, an error with the original for `int
 
 ## Base procedures and middleware
 
-Routes never use `t.procedure`. They start from one of three base procedures
+Routes never use `t.procedure`. They start from one of four base procedures
 ([`procedures.ts`](../../src/main/ipc/procedures.ts)), each usable for a query or a mutation:
 
-| Procedure           | Middleware ([`middleware.ts`](../../src/main/ipc/middleware.ts)) | Context it guarantees                                | Used by                           |
-| ------------------- | ---------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------- |
-| `publicProcedure`   | `logging`                                                        | nothing                                              | `app`                             |
-| `devBrainProcedure` | `logging`, `requireDevBrain`                                     | `ctx.devBrain`, `ctx.app`                            | `workspaces`, `settings`          |
-| `wsProcedure`       | `logging`, `requireWorkspace`                                    | `ctx.devBrain`, `ctx.app`, `ctx.workspace`, `ctx.ws` | every route on a workspace's data |
+| Procedure                    | Middleware ([`middleware.ts`](../../src/main/ipc/middleware.ts)) | Context it guarantees                | Used by                                        |
+| ---------------------------- | ---------------------------------------------------------------- | ------------------------------------ | ---------------------------------------------- |
+| `publicProcedure`            | `logging`                                                        | nothing                              | `app`, `updates`                               |
+| `appProcedure`               | `logging`, `requireApp`                                          | `ctx.app`                            | `workspaces`, `settings`                       |
+| `workspaceBuildingProcedure` | `logging`, `requireApp`                                          | `ctx.app`, `ctx.workspaceOptions`    | `workspaces.open`, `create` and `importFolder` |
+| `wsProcedure`                | `logging`, `requireWorkspace`                                    | `ctx.app`, `ctx.workspace`, `ctx.ws` | every route on a workspace's data              |
 
 - `logging` writes each call's type, path and duration at debug level, never its input (which can
   be a note's content or an API key).
-- `requireDevBrain` fails with `devbrain_unavailable`; `requireWorkspace` with that or
+- `requireApp` fails with `devbrain_unavailable`; `requireWorkspace` with that or
   `workspace_not_open`, unless the workspace the call names is open. Each narrows the context type, so a resolver reads `ctx.workspace` without
   a null check.
 
-`ctx.ws` is that workspace's scope (`Workspace.scope`, `src/main/core/scope.ts`): what an area
-written as functions takes. A route of such an area calls its function with it,
+`ctx.ws` is that workspace's scope (`WorkspaceScope`, `src/main/core/scope.ts`): what core's
+functions take. A route calls one with it,
 `setCalendarVisible(ctx.ws, input.id, input.visible)`, or with `ctx.ws.db` for a read that needs only
-the database; the others still call a service on `ctx.workspace` ([the redesign](../core/redesign.md) moves them over an area at
-a time).
+the database. `ctx.workspace` is the `OpenWorkspace` itself, for the few that need its scheduler (`ctx.workspace.sync`).
 
-`ctx.app` is the app's scope (`DevBrain.app`), for what is outside any workspace: the settings routes
-call `getSetting(ctx.app, 'settings')` and `setSetting(ctx.app, path, value)`.
+`ctx.app` is the app's scope (`AppScope`, in the same file), for what is outside any workspace: the settings routes
+call `getSetting(ctx.app, 'settings')` and `setSetting(ctx.app, path, value)`, the workspaces ones
+`listWorkspaces(ctx.app, input)`.
+
+`ctx.workspaceOptions` (core's `WorkspaceOptions`) holds the keychain, the network and the
+migrations folder: what opening, creating or importing a workspace takes as an argument. Every base
+procedure but `workspaceBuildingProcedure` takes it off the context (`withoutWorkspaceOptions`), so
+no other route can reach a provider or a credential except through its workspace's scope.
 
 Shared input schemas are in [`zod.ts`](../../src/main/ipc/zod.ts): `zId(entity)` checks an id's
 prefix and gives the resolver a branded id; `zPage` and `zPageFields` are core's page options, with
@@ -204,13 +212,13 @@ not obvious from one file:
 - **`recents.recordView`** takes any task, project, note or event id and stamps it as viewed now;
   the renderer calls it when a page or a sheet for one opens. It reports `changed: ['recent']`, never the
   entity's own kind, so a view refetches the recents list and not every list of that entity.
-- **`workspaces`** returns `WorkspaceInfo`, never a `Workspace`. `create` doesn't open the new
+- **`workspaces`** returns `WorkspaceInfo`, never an `OpenWorkspace`. `create` doesn't open the new
   workspace; `open` closes the open one first and remembers the new one for the next launch, when
   main opens the window on its route. The renderer calls `open` when its route names a workspace
   that isn't open, never on a reload ([routing.md](../renderer/routing.md)); no route opens "the
   last one".
-- **Which workspace a `workspaces` or `workspace` route is about.** Every `workspaces` route is a
-  `devBrainProcedure`: it is about the registry, or a workspace that may be closed or not be the
+- **Which workspace a `workspaces` or `workspace` route is about.** Every `workspaces` route is an
+  `appProcedure` (or a `workspaceBuildingProcedure`): it is about the registry, or a workspace that may be closed or not be the
   page's, so `get`, `open`, `update` and `delete` take its id as input. `current` takes none and
   can't be a `wsProcedure`, as it is what says which one is open: `/app/$workspaceId` asks it
   whether to open its own. The `workspace` routes (`setSetting`, `showInFolder`, `openUrl`) act for
@@ -240,7 +248,7 @@ value: '24' }`), or one group (`settings.calendar`), checking the value against 
 - **Dialogs and the file manager.** `transfer` (import and export, see
   [import-export.md](../import-export.md)) asks for a file or folder through `ctx.desktop`, then
   makes one call to `core/transfer`; a cancelled dialog returns `null`.
-  `settings.showDataFolder` and `workspace.showInFolder` open `devBrain.path` and the open
+  `settings.showDataFolder` and `workspace.showInFolder` open `app.rootPath` and the open
   workspace's folder; `notes.showInFolder({ id })` shows the note's markdown file selected in its
   folder (Electron's `shell.showItemInFolder`), at the path `filePathOfNote` gives, or
   shows the notes folder, selected in its own, when the file is missing (revealed too, never
@@ -268,10 +276,10 @@ value: '24' }`), or one group (`settings.calendar`), checking the value against 
 
 [`ChangeTracker`](../../src/main/ipc/changes.ts) listens to the open workspace's
 `scope.changes`, where everything in a workspace sends its changes (`tasks`, `notes`, `events`,
-`integrations`, `sync`, …), and to `devBrain.workspaces.onChange`. It maps each change to `ChangedEntity[]` and decides where those go:
+`integrations`, `sync`, …), and to the app's `app.changes`, where the settings and the workspaces send theirs. It maps each change to `ChangedEntity[]` and decides where those go:
 
 ```
-            a core service emits a change
+            a core command emits a change
                         │
                         ▼
           mapped to ChangedEntity[] (task, note, …)
@@ -414,10 +422,10 @@ The renderer starts a switch by navigating to a page of the other workspace; its
 `/app/$workspaceId` route calls `workspaces.open` ([routing.md](../renderer/routing.md)).
 
 1. `workspaces.open` opens the workspace through core's
-   `WorkspaceService`, closing the open one first, if any. Core sends `opening` first, before
+   `openWorkspace`, closing the open one first, if any. Core sends `opening` first, before
    anything closes, then the old one's `closed` once it has closed, then `opened` once the new one
    is current, or `openFailed` when it could not be opened (nothing is open then). The tracker
-   stops listening to the old workspace's services on `closed` and starts on the new one's on
+   stops listening to the old workspace's changes on `closed` and starts on the new one's on
    `opened`, and for each sends `workspace.changed` to every window: `{ id, opening }`, the
    workspace open and the one opening. A switch sends three: `{ old, new }`, `{ null, new }`,
    `{ new, null }`.
@@ -465,7 +473,7 @@ The renderer starts a switch by navigating to a page of the other workspace; its
 ## Adding a route
 
 1. **Add the procedure** to its feature router in `src/main/ipc/routers`, starting from
-   `wsProcedure` (or `devBrainProcedure` for app-wide data), with an input schema: `zId` for ids,
+   `wsProcedure` (or `appProcedure` for app-wide data), with an input schema: `zId` for ids,
    `zPage`/`zPageFields` for lists, and core's own schemas where they exist.
 2. **Return what core returns.** No reshaping, no extra lookups, no credentials (core's types
    already hold none). A new type a route returns goes in `src/common/types`, not in core.

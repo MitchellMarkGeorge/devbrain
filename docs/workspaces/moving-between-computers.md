@@ -23,7 +23,7 @@ returned. `importFolder` returns null when the dialog is cancelled.
 
 ## What happens
 
-`WorkspaceService.import` (`src/main/core/workspace/service.ts`):
+`importWorkspace` (`src/main/core/workspace/import.ts`):
 
 - **The folder is copied in, not used in place.** DevBrain copies it into its own folder as
   `workspaces/<wsp_id>/` and works on the copy. The folder you picked is never changed: it isn't
