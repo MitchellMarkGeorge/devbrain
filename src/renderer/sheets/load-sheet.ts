@@ -1,6 +1,6 @@
 import { noop, type QueryClient } from '@tanstack/react-query';
 import { isId, type EventId, type NoteId, type TaskId, type TimeBlockId } from '@common/ids';
-import type { RouterContext } from '@renderer/app/router';
+import type { WorkspaceContext } from '@renderer/app/router';
 import { eventInstanceQuery } from '@renderer/shared/api/events';
 import { primeLinks } from '@renderer/shared/api/loaders';
 import { mentionsQuery } from '@renderer/shared/api/mentions';
@@ -32,7 +32,7 @@ export interface SheetToLoad {
  * It only primes React Query's cache; the sheet's content still reads its own data, with the same
  * queries. Never fails: an item that is gone, or a read that fails, is the sheet's to show.
  */
-export async function primeSheet(context: RouterContext, { id, originalStart }: SheetToLoad) {
+export async function primeSheet(context: WorkspaceContext, { id, originalStart }: SheetToLoad) {
   if (!id) return;
   const reads = isId('task', id)
     ? primeTaskSheet(context, id)
@@ -48,7 +48,7 @@ export async function primeSheet(context: RouterContext, { id, originalStart }: 
 
 // `TaskSheet`: the task, its link's and its parent's pills, its subtasks, its note's row
 // and what mentions it
-async function primeTaskSheet(context: RouterContext, id: TaskId) {
+async function primeTaskSheet(context: WorkspaceContext, id: TaskId) {
   const { queryClient, trpc } = context;
   const prime = primer(context);
   // alongside the task, as they don't depend on it
@@ -72,14 +72,14 @@ async function primeTaskSheet(context: RouterContext, id: TaskId) {
 }
 
 // `ScheduledTimeSheet`: the time, then its task's sheet
-async function primeTimeSheet(context: RouterContext, id: TimeBlockId) {
+async function primeTimeSheet(context: WorkspaceContext, id: TimeBlockId) {
   const block = await primer(context)(context.trpc.timeBlocks.get.queryOptions({ id }));
   await primeTaskSheet(context, block.taskId);
 }
 
 // `NoteSheet`: the note and its markdown, the occurrence over it (its strip and "‹ Event"), and
 // its pills: the task it links to, the tasks made from it and what mentions it
-async function primeNoteSheet(context: RouterContext, id: NoteId) {
+async function primeNoteSheet(context: WorkspaceContext, id: NoteId) {
   const prime = primer(context);
   // alongside the note, as they don't depend on it
   const sections = Promise.allSettled([
@@ -104,7 +104,7 @@ async function primeNoteSheet(context: RouterContext, id: NoteId) {
 // `EventSheet`: the event, the instance of it shown (as `EventSheetTarget` works it out), an
 // occurrence row's series, and that instance's note, tasks, mentions and carried tasks
 async function primeEventSheet(
-  context: RouterContext,
+  context: WorkspaceContext,
   id: EventId,
   originalStart: string | undefined,
 ) {
@@ -138,7 +138,7 @@ async function primeEventSheet(
 }
 
 // reads a query into the cache, or takes what the cache holds: as every loader primes
-function primer({ queryClient }: RouterContext): QueryClient['query'] {
+function primer({ queryClient }: WorkspaceContext): QueryClient['query'] {
   return ((options) =>
     queryClient.query({ ...options, staleTime: 'static' })) as QueryClient['query'];
 }

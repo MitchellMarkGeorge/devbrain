@@ -1,6 +1,6 @@
 import { notFound } from '@tanstack/react-router';
 import { Provider, SourceType } from '@common/types';
-import type { RouterContext } from '@renderer/app/router';
+import type { WorkspaceContext } from '@renderer/app/router';
 import { loadPage } from '@renderer/shared/api/loaders';
 import { PROVIDER_SLUGS, providerOfSlug } from '../lib/providers';
 
@@ -11,7 +11,7 @@ import { PROVIDER_SLUGS, providerOfSlug } from '../lib/providers';
  * The index (`loadPage`): every account and how each source's sync is going, and how each provider
  * signs in. Slower, the page draws what needs nothing read at once, over its rows' loading state.
  */
-export function loadIntegrations({ queryClient, trpc }: RouterContext): Promise<void> {
+export function loadIntegrations({ queryClient, trpc }: WorkspaceContext): Promise<void> {
   return loadPage(
     queryClient.query({ ...trpc.integrations.list.queryOptions(), staleTime: 'static' }),
     queryClient.query({ ...trpc.sync.status.queryOptions(), staleTime: 'static' }),
@@ -24,7 +24,7 @@ export function loadIntegrations({ queryClient, trpc }: RouterContext): Promise<
  * in: Google's calendars, and for an account with tasks, the copies a disconnect kept that it can
  * reattach.
  */
-export function loadProvider(context: RouterContext, provider: Provider): Promise<void> {
+export function loadProvider(context: WorkspaceContext, provider: Provider): Promise<void> {
   const { queryClient, trpc } = context;
   return loadPage(
     queryClient.query({ ...trpc.sync.status.queryOptions(), staleTime: 'static' }),

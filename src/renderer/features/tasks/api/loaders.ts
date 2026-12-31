@@ -3,7 +3,7 @@ import { notFound } from '@tanstack/react-router';
 import { DateTime } from 'luxon';
 import type { TaskId } from '@common/ids';
 import { isId } from '@common/ids';
-import type { RouterContext } from '@renderer/app/router';
+import type { WorkspaceContext } from '@renderer/app/router';
 import { loadPage, primeLinks, primeMentions } from '@renderer/shared/api/loaders';
 import { groupDefs, PRIMED_GROUPS } from '../lib/groups';
 import { groupTasksQuery, projectGroupsQuery, primeSubtasks, taskTreeQuery } from './queries';
@@ -42,7 +42,7 @@ export function sheetLoaderDeps({ search }: { search: { sheet?: SheetId } }) {
  * tab runs this again: a quick read draws the new view whole; a slow one draws the page's header at
  * once and the list's own loading state under it.
  */
-export function loadTasks(context: RouterContext, search: TasksSearch, scope?: TasksScope) {
+export function loadTasks(context: WorkspaceContext, search: TasksSearch, scope?: TasksScope) {
   return loadPage(primeTasks(context, search, scope));
 }
 
@@ -50,7 +50,11 @@ export function loadTasks(context: RouterContext, search: TasksSearch, scope?: T
  * The tasks views' reads, as `loadTasks` waits for them: the view's first data and its sheet's. A
  * project's Tasks tab primes the same, inside its own page's wait.
  */
-export async function primeTasks(context: RouterContext, search: TasksSearch, scope?: TasksScope) {
+export async function primeTasks(
+  context: WorkspaceContext,
+  search: TasksSearch,
+  scope?: TasksScope,
+) {
   const { queryClient, trpc } = context;
   // read by the workspace's route: already there
   const settings = await queryClient.query({
@@ -65,7 +69,7 @@ export async function primeTasks(context: RouterContext, search: TasksSearch, sc
 }
 
 /** The view's first data: the list's first page, or the group view's projects and first groups. */
-async function primeView(context: RouterContext, resolved: ResolvedTasksSearch) {
+async function primeView(context: WorkspaceContext, resolved: ResolvedTasksSearch) {
   const { queryClient } = context;
   if (resolved.view === 'list') {
     await queryClient.infiniteQuery({
@@ -115,7 +119,7 @@ export const parseTaskParams = {
  * mentions it, for their pills; its subtasks after; and what the note in its sheet draws from. A
  * missing task is the page's to show (its not-found).
  */
-export function loadTask(context: RouterContext, id: TaskId, sheet?: SheetId) {
+export function loadTask(context: WorkspaceContext, id: TaskId, sheet?: SheetId) {
   const { queryClient, trpc } = context;
   return loadPage(
     primeMentions(context, id),

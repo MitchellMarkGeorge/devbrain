@@ -1,6 +1,6 @@
 import { notFound } from '@tanstack/react-router';
 import { isId, type NoteId } from '@common/ids';
-import type { RouterContext } from '@renderer/app/router';
+import type { WorkspaceContext } from '@renderer/app/router';
 import { loadPage, primeLinks, primeMentions } from '@renderer/shared/api/loaders';
 import { noteContentQuery, noteGroupQuery, noteListQuery, noteTasksQuery } from './queries';
 import {
@@ -22,11 +22,11 @@ import type { SheetId } from '@renderer/shared/lib/sheet';
  * each group's first page. A slower read draws the page's header at once and the list's loading
  * state under it.
  */
-export function loadNotes(context: RouterContext, search: NotesSearch) {
+export function loadNotes(context: WorkspaceContext, search: NotesSearch) {
   return loadPage(primeNotes(context, search));
 }
 
-async function primeNotes(context: RouterContext, search: NotesSearch) {
+async function primeNotes(context: WorkspaceContext, search: NotesSearch) {
   const { queryClient } = context;
   const resolved = resolveNotesSearch(search);
   const day = today();
@@ -62,7 +62,7 @@ export const parseNoteParams = {
  * from it) draws from. The tasks and mentions are read alongside the note, as they don't depend on
  * it. A missing note is the page's to show (its not-found).
  */
-export function loadNote(context: RouterContext, id: NoteId, sheet?: SheetId) {
+export function loadNote(context: WorkspaceContext, id: NoteId, sheet?: SheetId) {
   const { queryClient, trpc } = context;
   return loadPage(
     queryClient.infiniteQuery({ ...noteTasksQuery(context, id), staleTime: 'static' }),

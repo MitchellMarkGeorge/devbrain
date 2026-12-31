@@ -1,7 +1,12 @@
 import { createRouter, type RouterHistory } from '@tanstack/react-router';
 import type { QueryClient } from '@tanstack/react-query';
 import { workspaceIdOfPage } from '@common/types';
-import type { events as appEvents, ipc as appIpc, trpc as appTrpc } from '@renderer/ipc';
+import type {
+  events as appEvents,
+  ipc as appIpc,
+  trpc as appTrpc,
+  WorkspaceApi,
+} from '@renderer/ipc';
 import { routeTree } from '@renderer/routeTree.gen';
 import { PAGE_SCROLLER_SELECTOR } from '@renderer/components';
 import { NotFoundPage } from '@renderer/shared/components/NotFoundPage';
@@ -19,6 +24,12 @@ export interface RouterContext {
   /** how long an open shows the splash at least, 600ms by default (tests set 0) */
   splashMinimumMs?: number;
 }
+
+/**
+ * What the loaders of a workspace's pages get: its client in place of the app's (`enterWorkspace`,
+ * ./workspace-route.ts)
+ */
+export type WorkspaceContext = Omit<RouterContext, keyof WorkspaceApi> & WorkspaceApi;
 
 /** How long an open shows the splash at least, so a quick switch doesn't flicker. */
 export const SPLASH_MINIMUM_MS = 600;

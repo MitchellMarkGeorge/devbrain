@@ -3,7 +3,6 @@ import { notFound } from '@tanstack/react-router';
 import { isId, type WorkspaceId } from '@common/ids';
 import { workspaceIdOfPage } from '@common/types';
 import { workspaceApiOf, type WorkspaceApi } from '@renderer/ipc';
-import { dropWorkspaceData } from '@renderer/ipc/query-invalidator';
 import { SPLASH_MINIMUM_MS, type AppRouter, type RouterContext } from './router';
 
 // What the /app/$workspaceId route does before any page in it loads (routes/app/$workspaceId/route.tsx),
@@ -73,10 +72,6 @@ export async function openWorkspaceOf({
       delay(context.splashMinimumMs ?? SPLASH_MINIMUM_MS),
     ]);
     queryClient.setQueryData(trpc.workspaces.current.queryKey(), info);
-    // What the old page has read since the workspace opened, hidden under the splash: main refused
-    // it, as its client names a workspace no longer open. The two workspaces' queries have the same
-    // keys, so this one's page would share a read still on its way, and show its error
-    await dropWorkspaceData(queryClient);
   } catch (error) {
     // the error page offers the way back to the workspace still open, or none: ask main which,
     // as the open may have closed the one before

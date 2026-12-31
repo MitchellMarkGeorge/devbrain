@@ -1,6 +1,6 @@
 import { noop } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
-import type { RouterContext } from '@renderer/app/router';
+import type { WorkspaceContext } from '@renderer/app/router';
 import { loadPage } from '@renderer/shared/api/loaders';
 import { calendarEventsQuery, tasksDueBetweenQuery, timeBlocksBetweenQuery } from './queries';
 import { rangeOptionsOf, visibleRange } from '../lib/range';
@@ -35,7 +35,7 @@ export function calendarLoaderDeps({ search }: { search: CalendarSearch }) {
  * draws from (`primeSheet`), so an event opened is drawn whole.
  */
 export async function loadCalendar(
-  context: RouterContext,
+  context: WorkspaceContext,
   search: Pick<CalendarSearch, 'view' | 'date' | 'sheet' | 'originalStart'>,
 ) {
   const { queryClient, trpc } = context;
@@ -58,7 +58,7 @@ export async function loadCalendar(
 
 /** The calendars, then the range's reads started (not awaited) once the visible ones are known. */
 async function primeRange(
-  context: RouterContext,
+  context: WorkspaceContext,
   range: ReturnType<typeof visibleRange>,
   shown: ReturnType<typeof tasksShown>,
 ) {

@@ -10,6 +10,7 @@ import type {
   TaskTreeItem,
 } from '@common/types';
 import type { WorkspaceApi } from '@renderer/ipc';
+import { readRouteKey } from '@renderer/ipc/query-keys';
 import { taskListInput, type ResolvedTasksSearch, type TaskListInput } from './search';
 
 // The tasks page's reads, and the in-place patch its optimistic writes use
@@ -295,8 +296,7 @@ const PATCHED_ROUTERS = new Set(['tasks', 'favorites', 'recents']);
 
 /** The cached reads a task patch can reach: `tasks.*`, `favorites.*` and `recents.*`. */
 function patchedQueries(query: { queryKey: readonly unknown[] }): boolean {
-  const [path] = query.queryKey;
-  return Array.isArray(path) && PATCHED_ROUTERS.has(String(path[0]));
+  return PATCHED_ROUTERS.has(readRouteKey(query.queryKey).path[0]);
 }
 
 /**

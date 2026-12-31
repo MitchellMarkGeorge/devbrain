@@ -5,6 +5,7 @@ import type { AppEvents } from '@common/ipc/app-events';
 import type { WorkspaceId } from '@common/ids';
 import type { AppRouter } from '@main/ipc/router';
 import type { EventClient } from './events';
+import { isAppRouter, readRouteKey } from './query-keys';
 
 // Keeps what the renderer has cached in step with main (docs/ipc/change-propagation-research.md).
 // Main says which entities changed: in a call's response, which the link hands to `onChanged`
@@ -97,24 +98,6 @@ export const ENTITIES_READ_BY_ROUTE: {
   transfer: [],
 };
 
-// Routers whose data belongs to no workspace, kept when the open one changes.
-const ROUTERS_OUTSIDE_WORKSPACES = new Set<string>([
-  'app',
-  'settings',
-  'updates',
-  'workspaces',
-] satisfies RoutePath[]);
-
-// a tRPC query key starts with its path, split: [['tasks', 'list'], { input, type }]
-function routePathOf(query: Query): string[] {
-  const [path] = query.queryKey;
-  return Array.isArray(path) ? path.map(String) : [];
-}
-
-function inputOf(query: Query): unknown {
-  return (query.queryKey[1] as { input?: unknown } | undefined)?.input;
-}
-
 // the table, looked up by a cached query's path, which may name no route
 const ENTITIES_BY_PATH: Readonly<
   Record<
@@ -131,7 +114,7 @@ export function entitiesReadBy(
   return typeof read === 'function' ? read(input as never) : read;
 }
 
-const outsideWorkspaces = (query: Query) => ROUTERS_OUTSIDE_WORKSPACES.has(routePathOf(query)[0]);
+const outsideWorkspaces = (query: Query) => isAppRouter(readRouteKey(query.queryKey).path[0] ?? '');
 
 /**
  * Cancels what is in flight for the old workspace and drops what was cached, refetching nothing: a
@@ -140,7 +123,7 @@ const outsideWorkspaces = (query: Query) => ROUTERS_OUTSIDE_WORKSPACES.has(route
  * holding it, so that page doesn't render again; the next page's loaders fetch its data from the
  * workspace now open.
  */
-export async function dropWorkspaceData(queryClient: QueryClient): Promise<void> {
+async function dropWorkspaceData(queryClient: QueryClient): Promise<void> {
   const filters = { predicate: (query: Query) => !outsideWorkspaces(query) };
   await queryClient.cancelQueries(filters);
   queryClient.removeQueries(filters);
@@ -179,7 +162,8 @@ export function createQueryInvalidator(options: QueryInvalidatorOptions): QueryI
     return queryClient.invalidateQueries({
       predicate: (query) => {
         if (switching && !outsideWorkspaces(query)) return false;
-        const entitiesRead = entitiesReadBy(routePathOf(query), inputOf(query));
+        const { path, input } = readRouteKey(query.queryKey);
+        const entitiesRead = entitiesReadBy(path, input);
         return (
           entitiesRead === 'everything' || entitiesRead.some((entity) => entities.includes(entity))
         );

@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon';
 import { addDaysToDateString, toDateString } from '@common/dates';
 import { loadPage } from '@renderer/shared/api/loaders';
-import type { RouterContext } from '@renderer/app/router';
+import type { WorkspaceContext } from '@renderer/app/router';
 import { PROJECT_DAYS, SECTION_ROWS } from '../lib/summary';
 import type { WorkspaceApi } from '@renderer/ipc';
 
@@ -74,7 +74,7 @@ export function homeQueries(api: WorkspaceApi, today: Date) {
  * The route's loader (`loadPage`): Home's reads, so the page usually draws whole on its first
  * frame. Slower, Home draws its logomark and its composer at once, over its loading state.
  */
-export function loadHome(context: RouterContext): Promise<void> {
+export function loadHome(context: WorkspaceContext): Promise<void> {
   const { queryClient } = context;
   const queries = homeQueries(context, startOfToday());
   return loadPage(

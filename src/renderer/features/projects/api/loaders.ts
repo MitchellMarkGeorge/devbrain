@@ -1,7 +1,7 @@
 import { notFound } from '@tanstack/react-router';
 import type { ProjectId } from '@common/ids';
 import { isId } from '@common/ids';
-import type { RouterContext } from '@renderer/app/router';
+import type { WorkspaceContext } from '@renderer/app/router';
 import { primeTasks } from '@renderer/features/tasks/api/loaders';
 import { loadPage, primeMentions } from '@renderer/shared/api/loaders';
 import {
@@ -34,11 +34,11 @@ import { today } from '@renderer/features/tasks/api/loaders';
  * URL; in the All view's list, the first page of each status's group. A slower read draws the
  * page's header at once and the list's loading state under it.
  */
-export function loadProjects(context: RouterContext, search: ProjectsSearch) {
+export function loadProjects(context: WorkspaceContext, search: ProjectsSearch) {
   return loadPage(primeProjects(context, search));
 }
 
-async function primeProjects(context: RouterContext, search: ProjectsSearch) {
+async function primeProjects(context: WorkspaceContext, search: ProjectsSearch) {
   const { queryClient } = context;
   const resolved = resolveProjectsSearch(search);
   if (isGroupedProjects(resolved)) {
@@ -78,7 +78,7 @@ export function projectLoaderDeps({ search }: { search: ProjectSearch }): Projec
  * tab's view (as the tasks page reads it), or the notes. A missing project is the page's to show
  * (its not-found).
  */
-export function loadProject(context: RouterContext, id: ProjectId, search: ProjectSearch) {
+export function loadProject(context: WorkspaceContext, id: ProjectId, search: ProjectSearch) {
   const { queryClient, trpc } = context;
   const tab = search.tab ?? 'overview';
   return loadPage(

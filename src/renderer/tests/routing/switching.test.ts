@@ -14,6 +14,7 @@ import {
 } from './harness';
 import { SPLASH_DELAY_MS } from '@renderer/app/Splash';
 import { ipc, queryClient, workspaceApiOf } from '@renderer/ipc';
+import { isAppRouter, readRouteKey } from '@renderer/ipc/query-keys';
 import { ipcErrorOf } from '@renderer/shared/lib/workspace/errors';
 
 // Switching workspaces is navigating to a page of another workspace (docs/renderer/routing.md).
@@ -317,49 +318,23 @@ describe('the workspace a call names', () => {
     }
   });
 
-  it('never shows the next page the error of a read the old one started as it closed', async () => {
-    const main = main3();
-    const app = await onWorkTasks(main);
-    // what Work's page reads, and Home's will: the cache keys them alike
-    const { queryKey, options } = queryClient
-      .getQueryCache()
-      .getAll()
-      .find((query) => JSON.stringify(query.queryKey[0]) === '["tasks","tree"]')!;
-    const releaseClose = main.hold('close');
-    const navigation = app.router.navigate({
-      to: '/app/$workspaceId/tasks',
-      params: { workspaceId: HOME },
-    });
-    await eventually(() => expect(main.open).toBeNull());
-    // named by the URL, so Home's, which isn't open: refused, and still on its way as Home opens
-    const release = main.hold('tasks.tree');
-    const read = main.callsTo('tasks.tree').length;
-    queryClient.query({ ...options, queryKey, staleTime: 0 } as never).catch(() => {});
-    await eventually(() => expect(main.callsTo('tasks.tree')).toHaveLength(read + 1));
-    expect(wasRefused(main.callsTo('tasks.tree').at(-1)!)).toBe(true);
-    releaseClose();
-    // Home's loaders read for themselves
-    await eventually(() => expect(main.callsTo('tasks.tree').length).toBeGreaterThan(read + 1));
-    release();
-    await navigation;
-    await eventually(() => expect(visibleText(app.container)).toContain('Home tasks.list'));
-    expect(visibleText(app.container)).not.toContain("couldn't be loaded");
-  });
-
-  it('nor of a read it started once the next workspace was open', async () => {
+  it('never shares a read of the old page with the next one, whenever it was started', async () => {
     const main = main3();
     const app = await onWorkTasks(main, { splashMinimumMs: 200 });
-    const { queryKey, options } = queryClient
-      .getQueryCache()
-      .getAll()
-      .find((query) => JSON.stringify(query.queryKey[0]) === '["tasks","tree"]')!;
+    const pageOf = (id: WorkspaceId) => {
+      const { trpc } = workspaceApiOf(id);
+      return queryClient
+        .getQueryCache()
+        .find({ queryKey: trpc.tasks.tree.pathKey(), exact: false });
+    };
+    const { queryKey, options } = pageOf(WORK)!;
     const navigation = app.router.navigate({
       to: '/app/$workspaceId/tasks',
       params: { workspaceId: HOME },
     });
     await eventually(() => expect(main.open).toBe(HOME));
     await tick();
-    // Work's client names Work, which has closed: refused, and still on its way as Home's loaders run
+    // Work's page, hidden under the splash, reads again: refused, and on its way as Home's loaders run
     const release = main.hold('tasks.tree');
     queryClient.query({ ...options, queryKey, staleTime: 0 } as never).catch(() => {});
     await eventually(() => expect(main.callsTo('tasks.tree').at(-1)?.workspaceId).toBe(WORK));
@@ -369,6 +344,43 @@ describe('the workspace a call names', () => {
     await navigation;
     await eventually(() => expect(visibleText(app.container)).toContain('Home tasks.list'));
     expect(visibleText(app.container)).not.toContain("couldn't be loaded");
+    // each under its own key: the failure is Work's alone
+    await eventually(() => expect(pageOf(WORK)?.state.status).toBe('error'));
+    expect(pageOf(HOME)?.state.status).toBe('success');
+  });
+
+  it('reads a workspace afresh when it is switched back to, never what was cached before', async () => {
+    const main = main3();
+    const app = await onWorkTasks(main);
+    await app.router.navigate({ to: '/app/$workspaceId/tasks', params: { workspaceId: HOME } });
+    await eventually(() => expect(visibleText(app.container)).toContain('Home tasks.list'));
+    // changed while it was closed, which main reports to no window
+    main.tasksOf(WORK).tasks[0].title = 'Changed meanwhile';
+    const dom = watchDom(app.container, ['Work tasks.list']);
+    await app.router.navigate({ to: '/app/$workspaceId/tasks', params: { workspaceId: WORK } });
+    await eventually(() => expect(visibleText(app.container)).toContain('Changed meanwhile'));
+    dom.flush();
+    dom.stop();
+    expect(dom.log.map((entry) => entry.what)).not.toContain('Work tasks.list');
+  });
+
+  it("reads the settings and the workspaces once for the app, not under each workspace's keys", async () => {
+    const main = main3();
+    const app = await onWorkTasks(main);
+    await app.router.navigate({ to: '/app/$workspaceId/tasks', params: { workspaceId: HOME } });
+    await eventually(() => expect(visibleText(app.container)).toContain('Home tasks.list'));
+    // seeded as the window loads, and never read again
+    expect(main.callsTo('settings.get')).toEqual([]);
+    const keys = queryClient
+      .getQueryCache()
+      .getAll()
+      .map((query) => readRouteKey(query.queryKey));
+    for (const { workspaceId, path } of keys) {
+      expect([path.join('.'), workspaceId === null]).toEqual([
+        path.join('.'),
+        isAppRouter(path[0]),
+      ]);
+    }
   });
 
   it("is the URL's from the start of a switch: refused until that one is open", async () => {

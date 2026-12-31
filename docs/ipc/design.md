@@ -95,7 +95,12 @@ as an input, and main runs a route on a workspace's data **against that workspac
 - **The app's client is for what belongs to no workspace** (`trpc` and `ipc` from `@renderer/ipc`):
   the settings, the workspaces, the app and its updates. It still names the URL's workspace, read as
   each call is made (`nameWorkspaceOfCalls`, `workspaceOfCalls`), though no route it is used for reads
-  it. The two share one cache and the same keys.
+  it. A workspace's client reads these through it.
+- **Each workspace's queries are its own in the cache.** A workspace's client puts its id at the start
+  of every query and mutation key (`[['wsp_…'], ['tasks', 'list'], { input, type }]`), so no page
+  shares a read, or its failure, with another workspace's. What belongs to no workspace keeps the
+  app's keys, so it is cached once. Code that looks through the cache rather than for one key reads
+  keys with `readRouteKey` ([`query-keys.ts`](../../src/renderer/ipc/query-keys.ts)), never by position.
 - **A page outside any workspace** (onboarding, Create workspace) names none.
 - **Main looks it up** among the open ones (`WorkspaceService.getOpen`) and fails with
   `workspace_not_open` when the call names none or one that isn't open. A call never opens a
@@ -373,7 +378,7 @@ and answers `null` when building the context throws.
 
 ### Invalidation in the renderer
 
-Main says which entities changed, but React Query caches by route, and many views read entities
+Main says which entities changed, but React Query caches by route (and workspace), and many views read entities
 other than their own. [`ENTITIES_READ_BY_ROUTE`](../../src/renderer/ipc/query-invalidator.ts)
 maps one to the other: the entities each router's queries read, keyed by router, or by full path
 to override its router (`integrations.previewDisconnect`, which counts synced rows of every kind). An entry can be a function
@@ -425,9 +430,8 @@ The renderer starts a switch by navigating to a page of the other workspace; its
    runs settle, and their last `db.changes`, `sources.changed` and `integrations.changed` would
    otherwise refetch the hidden old page's queries and fail with `workspace_not_open`.
 4. The old page's client goes on naming the old workspace: its last saves reach it before it closes,
-   and what it sends later is refused. A refused read the old page started is dropped with
-   its data (step 3), and again once the new one is open, before its loaders run (`openWorkspaceOf`),
-   so the new page, whose queries have the same keys, never shares it.
+   and what it sends later is refused. The
+   refusal stays under the old workspace's keys, so the new page never shares it.
 5. The mutation's response carries `changed: ['workspace']`, which only refetches the workspace
    list. Creating, renaming or recolouring a workspace (`workspaces.update`), or adding one from a
    folder (`workspaces.importFolder`, see

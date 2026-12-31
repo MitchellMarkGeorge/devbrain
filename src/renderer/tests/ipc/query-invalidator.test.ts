@@ -9,6 +9,7 @@ import {
   entitiesReadBy,
   type QueryInvalidator,
 } from '@renderer/ipc/query-invalidator';
+import { isAppRouter } from '@renderer/ipc/query-keys';
 
 // What the renderer refetches when main says what changed, over a real QueryClient.
 
@@ -33,8 +34,9 @@ afterEach(() => {
   queryClient.clear();
 });
 
-// a tRPC query key, as @trpc/tanstack-react-query builds it
+// a tRPC query key, as @trpc/tanstack-react-query builds it: a workspace's data under its id
 const key = (path: string, input?: unknown): QueryKey => [
+  ...(isAppRouter(path.split('.')[0]) ? [] : [[WORK]]),
   path.split('.'),
   { ...(input === undefined ? {} : { input }), type: 'query' },
 ];
