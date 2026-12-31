@@ -3,13 +3,14 @@ import type { IpcMainEvent } from 'electron';
 import { IPC_INITIAL_LOAD_CONTEXT_CHANNEL } from '@common/ipc/constants';
 import type { InitialLoadContext } from '@common/ipc/types';
 import type { Page, WorkspaceInfo } from '@common/types';
-import type { DevBrain } from '@main/core';
+import type { AppScope } from '@main/core';
 import { getSetting } from '@main/core/settings';
+import { currentWorkspace, listWorkspaces } from '@main/core/workspace';
 
 const NO_WORKSPACES: Page<WorkspaceInfo> = { items: [], nextCursor: null };
 
-export function initialLoadContext(devBrain: DevBrain | null): InitialLoadContext {
-  if (devBrain === null) {
+export function initialLoadContext(app: AppScope | null): InitialLoadContext {
+  if (app === null) {
     return {
       devBrainAvailable: false,
       current: null,
@@ -19,9 +20,9 @@ export function initialLoadContext(devBrain: DevBrain | null): InitialLoadContex
   }
   return {
     devBrainAvailable: true,
-    current: devBrain.currentWorkspace?.info ?? null,
-    workspaces: devBrain.workspaces.listAll(),
-    settings: getSetting(devBrain.app, 'settings'),
+    current: currentWorkspace(app)?.scope.info ?? null,
+    workspaces: listWorkspaces(app),
+    settings: getSetting(app, 'settings'),
   };
 }
 

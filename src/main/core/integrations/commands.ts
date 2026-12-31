@@ -171,7 +171,7 @@ export function markNeedsReauth(ws: StatusWrite, id: IntegrationId): void {
 /**
  * Moves every connected integration whose credentials can't be decrypted here to needs_reauth,
  * as a sync run would on its first try. Run when a workspace arrives from another computer
- * (WorkspaceService.import): safeStorage's key stays in the other computer's keychain, so its
+ * (importWorkspace): safeStorage's key stays in the other computer's keychain, so its
  * integrations show as needing sign-in from the start rather than after a failed sync. Returns
  * the ids it moved.
  */

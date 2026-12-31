@@ -2,13 +2,14 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import type { ChangedEntity } from '@common/ipc/changes';
 import type { WorkspaceId } from '@common/ids';
 import type { AppEventName, AppEvents } from '@common/ipc/app-events';
-import type { AppChange, Change, DevBrain, Workspace } from '@main/core';
+import type { AppChange, AppScope, Change, OpenWorkspace } from '@main/core';
 import type { ArchiveChange } from '@main/core/archive';
 import type { FavoriteChange } from '@main/core/favorites';
 import type { IntegrationChange } from '@main/core/integrations';
 import type { ProjectChange } from '@main/core/projects';
 import type { TaskChange } from '@main/core/tasks';
 import type { SyncChange, SyncProgress } from '@main/core/sync';
+import { currentWorkspace, type WorkspaceChange } from '@main/core/workspace';
 
 // Sends an event to the app's windows, skipping `skipWindow` when given: the window a mutation came
 // from, which has these changes in its response already. The tracker never sees a window:
@@ -55,18 +56,15 @@ export class ChangeTracker {
 
   constructor(private readonly sendToWindows: SendToWindows) {}
 
-  /** Follows `devBrain`'s settings and workspaces from now on. Returns the function that stops. */
-  watch(devBrain: Pick<DevBrain, 'currentWorkspace' | 'workspaces' | 'app'>): () => void {
+  /** Follows the app's settings and workspaces from now on. Returns the function that stops. */
+  watch(app: Pick<AppScope, 'open' | 'changes'>): () => void {
     this.stopWatching?.();
-    const current = devBrain.currentWorkspace;
+    const current = currentWorkspace(app);
     let stopListeningToWorkspace = current ? this.listenToWorkspace(current) : () => {};
     // which workspace is open, and which is opening, as workspace.changed says
-    let open: WorkspaceId | null = current?.info.id ?? null;
+    let open: WorkspaceId | null = current?.scope.info.id ?? null;
     let opening: WorkspaceId | null = null;
-    const unsubscribe = devBrain.workspaces.onChange((change) => {
-      // the registry changed: the workspace list refetches; for a new, renamed or recoloured
-      // workspace, nothing else did
-      this.recordChange('workspace');
+    const followWorkspace = (change: WorkspaceChange) => {
       switch (change.type) {
         case 'created':
         case 'updated':
@@ -83,7 +81,7 @@ export class ChangeTracker {
         case 'opened':
           stopListeningToWorkspace();
           stopListeningToWorkspace = this.listenToWorkspace(change.workspace);
-          open = change.workspace.info.id;
+          open = change.workspace.scope.info.id;
           opening = null;
           break;
         case 'openFailed':
@@ -93,14 +91,14 @@ export class ChangeTracker {
       // to every window, the one that switched too: this event alone says which workspace is
       // open, and which is opening
       this.sendToWindows('workspace.changed', { id: open, opening });
+    };
+    // the workspaces, and the settings, from Settings or the menu
+    const unsubscribe = app.changes.add((change) => {
+      this.recordChange(...entitiesOfAppChange(change));
+      if (change.area === 'workspace') followWorkspace(change);
     });
-    // the app's settings, from Settings or the menu
-    const unsubscribeApp = devBrain.app.changes.add((change) =>
-      this.recordChange(...entitiesOfAppChange(change)),
-    );
     this.stopWatching = () => {
       unsubscribe();
-      unsubscribeApp();
       stopListeningToWorkspace();
       this.stopWatching = null;
     };
@@ -171,7 +169,7 @@ export class ChangeTracker {
 
   // listens to what changes rows of `workspace`, all of it on its scope's stream; returns the
   // function that stops
-  private listenToWorkspace(workspace: Workspace): () => void {
+  private listenToWorkspace(workspace: OpenWorkspace): () => void {
     return workspace.scope.changes.add((change) => {
       this.recordChange(...entitiesOfChange(change));
       if (change.area === 'integration') this.sendIntegrationStatus(change);
@@ -216,6 +214,10 @@ export function entitiesOfAppChange(change: AppChange): ChangedEntity[] {
   switch (change.area) {
     case 'settings':
       return ['settings'];
+    case 'workspace':
+      // the registry changed: the workspace list refetches; for a new, renamed or recoloured
+      // workspace, nothing else did
+      return ['workspace'];
   }
 }
 

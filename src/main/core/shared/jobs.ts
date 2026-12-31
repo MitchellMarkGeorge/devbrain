@@ -15,7 +15,8 @@ interface Job {
 
 /**
  * The work of one workspace that outlives the call that started it: everything here is waited for
- * before the workspace closes SQLite (docs/core/redesign.md, "Jobs").
+ * before the workspace closes SQLite (docs/core/redesign.md, "Jobs"). The app has one too, never
+ * shut down, whose work is opening and closing workspaces (`AppScope.jobs`).
  *
  * - Each job has a signal of its own, so cancelling one leaves the others running. Aborting asks;
  *   it never drops a job. Work that must finish (a token refresh, a save) ignores its signal and is

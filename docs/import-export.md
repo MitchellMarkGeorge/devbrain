@@ -35,7 +35,7 @@ the dialog.
 
 "Show in Finder" opens the folder itself (`shell.openPath`), so the user sees its contents
 (`settings.json`, `workspaces/`; or a workspace's `db.sqlite` and `notes/`). The data folder is the
-folder DevBrain opened (`DevBrain.path`), not the `devBrainPath` setting: the renderer can write the
+folder DevBrain opened (`AppScope.rootPath`), not the `devBrainPath` setting: the renderer can write the
 setting, so it is input, and main opens nothing it is handed.
 
 If the workspace is closed or switched while a dialog is open (from another window), the route

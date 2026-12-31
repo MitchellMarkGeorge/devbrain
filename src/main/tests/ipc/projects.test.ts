@@ -1,27 +1,29 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DevBrain, Workspace } from '@main/core';
+
 import { type Page, type Project, type ProjectListItem, TaskStatus } from '@common/types';
 import { ChangeTracker } from '@main/ipc/changes';
 import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
 import { resetElectronMock } from '../__mocks__/electron';
-import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
+import { call, createWorkspace, tempDevBrain, testContext, openWorkspace } from './helpers';
 import { search } from '@main/core/search';
 import { listTasks, updateTaskStatus } from '@main/core/tasks';
 import { listProjects } from '@main/core/projects';
+import type { AppScope, OpenWorkspace } from '@main/core';
+import { currentWorkspace } from '@main/core/workspace';
 
 // The projects router end to end, through the transport, over a real DevBrain folder. The change
 // tracker fills each mutation's `changed`.
 
-let devBrain: DevBrain;
+let app: AppScope;
 let cleanup: () => Promise<void>;
 
 beforeEach(async () => {
-  ({ devBrain, cleanup } = await tempDevBrain());
-  await devBrain.workspaces.open(await createWorkspace(devBrain, 'Work'));
+  ({ app, cleanup } = await tempDevBrain());
+  await openWorkspace(app, await createWorkspace(app, 'Work'));
   const tracker = new ChangeTracker(vi.fn());
-  tracker.watch(devBrain);
-  attachRouter(appRouter, { createContext: testContext(devBrain), changeTracker: tracker });
+  tracker.watch(app);
+  attachRouter(appRouter, { createContext: testContext(app), changeTracker: tracker });
 });
 
 afterEach(async () => {
@@ -29,8 +31,8 @@ afterEach(async () => {
   await cleanup();
 });
 
-function workspace(): Workspace {
-  return devBrain.currentWorkspace!;
+function workspace(): OpenWorkspace {
+  return currentWorkspace(app)!;
 }
 
 const mutate = <T>(path: string, input: unknown) => call<T>(path, input, 'mutation');

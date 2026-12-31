@@ -666,7 +666,7 @@ start, and an override it dropped with its series' change as a cancelled id (`Ca
   `tests/events/refs.test.ts` for `normalize`, `resolve` and `instanceOf`; the sync writer's tests
   for the override, the adopted row, a synced one-off's original start and an event that became a
   series; `tests/notes/occurrence-links.test.ts` and `tests/tasks/occurrence-links.test.ts` for the
-  links, their filters and subtasks; search through `Workspace` and the sync writer's pages.
+  links, their filters and subtasks; search through an open workspace and the sync writer's pages.
 - Mentions: the tokenizer and round trip (`src/common/tests/entity-links.test.ts`,
   `markdown.test.ts`); extraction and the tables (`tests/mentions/extract.test.ts`,
   `tests/mentions/occurrences.test.ts`); each write under "Mentions are static"; the "@" menu

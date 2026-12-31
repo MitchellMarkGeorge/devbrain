@@ -5,8 +5,7 @@ import path from 'node:path';
 import { settingsFileSchema, TaskPriority } from '@common/types';
 import { recoverSettings } from '../../settings/recover';
 import { getDefaults } from '../../settings/defaults';
-import { openDevBrain } from '../../index';
-import { WORKSPACE_OPTIONS } from '../utils';
+import { closeApp, openApp } from '../../index';
 import { openMemorySettingsStore } from '../__mocks__/memory-settings-store';
 
 // A settings.json this version can't use as it is (a truncated file, a hand edit, a value a later
@@ -224,37 +223,35 @@ describe('recoverSettings', () => {
   });
 });
 
-describe('DevBrain.open with a damaged settings.json', () => {
+describe('openApp with a damaged settings.json', () => {
   it('opens the folder, with the settings it could keep', async () => {
     await fs.writeFile(path.join(rootPath, 'workspaces.json'), '{}');
     const file = userSettings();
     await writeSettings({ ...file, settings: { ...file.settings, theme: 'purple' } });
     const warn = vi.fn();
 
-    const devBrain = await openDevBrain({
+    const app = await openApp({
       settingsStore: openMemorySettingsStore,
       path: rootPath,
-      workspace: WORKSPACE_OPTIONS,
       logger: { info: vi.fn(), warn, error: vi.fn() },
     });
 
     expect(warn).toHaveBeenCalledOnce();
     expect((await readSettings()).settings).toEqual({ ...file.settings, theme: 'system' });
-    await devBrain.close();
+    await closeApp(app);
   });
 
   it('opens the folder when settings.json is not JSON', async () => {
     await fs.writeFile(path.join(rootPath, 'workspaces.json'), '{}');
     await writeSettings('{"settings": ');
 
-    const devBrain = await openDevBrain({
+    const app = await openApp({
       settingsStore: openMemorySettingsStore,
       path: rootPath,
-      workspace: WORKSPACE_OPTIONS,
       logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
     });
 
     expect(await readSettings()).toEqual(getDefaults(rootPath));
-    await devBrain.close();
+    await closeApp(app);
   });
 });

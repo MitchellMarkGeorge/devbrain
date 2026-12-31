@@ -29,7 +29,7 @@ import { fakeCalendar, FakeCalendar } from './fake-calendar';
 import { fakeNote, fakeProject, fakeTask, FakeTasks } from './fake-tasks';
 
 // A main process for the renderer's routing tests, over the IPC bridge: a registry of workspaces
-// that opens them as core's WorkspaceService does (opening, then closed, then opened or
+// that opens them as core's openWorkspace does (opening, then closed, then opened or
 // openFailed, each as workspace.changed, before the call answers), the settings, and the pages'
 // list routes, which answer for the open workspace only. Every call is recorded with the
 // workspace open when it arrived. A route can be held, to make a page slow.
@@ -923,7 +923,7 @@ export class FakeMain {
     }
   }
 
-  // core's WorkspaceService.open, with its events
+  // core's openWorkspace, with its events
   private async openWorkspace(id: WorkspaceId): Promise<WorkspaceInfo> {
     const target = this.workspaces.find((w) => w.id === id);
     if (!target) throw new RemoteError('not_found', `${id} not found`);

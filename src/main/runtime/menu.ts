@@ -4,9 +4,10 @@ import type {
   MenuItemConstructorOptions,
   MessageBoxOptions,
 } from 'electron';
-import type { DevBrain, Workspace } from '@main/core';
+import type { AppScope, OpenWorkspace, WorkspaceOptions } from '@main/core';
 import { setSetting } from '@main/core/settings';
 import { CoreError } from '@main/core/shared/errors';
+import { currentWorkspace, importWorkspace, openWorkspace } from '@main/core/workspace';
 import type { AppEventName, AppEvents, MenuCommandId, MenuPage } from '@common/ipc/app-events';
 import type { Desktop } from '../ipc/desktop';
 
@@ -301,7 +302,9 @@ export function buildMenuTemplate({
 
 export interface MenuActionDeps {
   // null when DevBrain could not be loaded
-  devBrain: DevBrain | null;
+  app: AppScope | null;
+  // what Open Workspace Folder… builds the workspace it adds and opens with
+  workspaceOptions: WorkspaceOptions;
   // the window the dialogs are modal to, and commands and reports go to: the focused one when a
   // command runs, or null
   window: () => BrowserWindow | null;
@@ -333,7 +336,7 @@ class WorkspaceSwitchedError extends Error {
 }
 
 export function createMenuActions(deps: MenuActionDeps): MenuActions {
-  const { devBrain, logger } = deps;
+  const { app, workspaceOptions, logger } = deps;
 
   const showMessage = async (options: MessageBoxOptions) => {
     const window = deps.window();
@@ -362,42 +365,42 @@ export function createMenuActions(deps: MenuActionDeps): MenuActions {
 
   const desktop = () => deps.desktop(deps.window());
 
-  const currentWorkspace = (): Workspace => {
-    const workspace = devBrain?.currentWorkspace;
+  const requireWorkspace = (): OpenWorkspace => {
+    const workspace = app && currentWorkspace(app);
     if (!workspace) throw new WorkspaceSwitchedError();
     return workspace;
   };
 
   return {
     runCommand: (command) => {
-      const workspace = devBrain?.currentWorkspace;
+      const workspace = app && currentWorkspace(app);
       if (!workspace) return;
-      deps.send(deps.window(), 'app.command', { command, workspaceId: workspace.info.id });
+      deps.send(deps.window(), 'app.command', { command, workspaceId: workspace.scope.info.id });
     },
 
     // asks for a folder, adds it as a workspace, and opens it, remembering it as the last one
     // (as the workspaces.importFolder and workspaces.open routes do in turn)
     openWorkspaceFolder: guard('openWorkspaceFolder', async () => {
-      if (!devBrain) return;
+      if (!app) return;
       const folder = await desktop().chooseFolder({
         title: 'Open Workspace Folder',
         buttonLabel: 'Open',
       });
       if (folder === null) return;
-      const entry = await devBrain.workspaces.import(folder);
-      await devBrain.workspaces.open(entry.id);
-      setSetting(devBrain.app, 'state.lastWorkspaceId', entry.id);
+      const entry = await importWorkspace(app, workspaceOptions, folder);
+      await openWorkspace(app, workspaceOptions, entry.id);
+      setSetting(app, 'state.lastWorkspaceId', entry.id);
     }),
 
     // every enabled source, with the reconcile pass; how each ended shows in the sync status
-    syncNow: guard('syncNow', () => currentWorkspace().sync.syncNow()),
+    syncNow: guard('syncNow', () => requireWorkspace().sync.syncNow()),
 
     showWorkspaceFolder: guard('showWorkspaceFolder', () =>
-      desktop().openFolder(currentWorkspace().info.path),
+      desktop().openFolder(requireWorkspace().scope.info.path),
     ),
 
     showDevBrainFolder: guard('showDevBrainFolder', async () => {
-      if (devBrain) await desktop().openFolder(devBrain.path);
+      if (app) await desktop().openFolder(app.rootPath);
     }),
 
     // as the app.showLogFile route does: the file selected in its folder, or the folder when the
@@ -419,7 +422,7 @@ export interface AppMenuDeps {
   platform: NodeJS.Platform;
   appName: string;
   isPackaged: boolean;
-  devBrain: Pick<DevBrain, 'currentWorkspace' | 'workspaces'> | null;
+  app: Pick<AppScope, 'open' | 'changes'> | null;
   actions: MenuActions;
 }
 
@@ -429,7 +432,7 @@ export interface AppMenuDeps {
  * following the workspaces.
  */
 export function installAppMenu(deps: AppMenuDeps): () => void {
-  const { devBrain } = deps;
+  const { app } = deps;
   const apply = () =>
     deps.setApplicationMenu(
       buildMenuTemplate({
@@ -438,11 +441,14 @@ export function installAppMenu(deps: AppMenuDeps): () => void {
         isPackaged: deps.isPackaged,
         actions: deps.actions,
         state: {
-          devBrainLoaded: devBrain !== null,
-          workspaceName: devBrain?.currentWorkspace?.info.name ?? null,
+          devBrainLoaded: app !== null,
+          workspaceName: (app && currentWorkspace(app))?.scope.info.name ?? null,
         },
       }),
     );
   apply();
-  return devBrain ? devBrain.workspaces.onChange(() => apply()) : () => {};
+  if (app === null) return () => {};
+  return app.changes.add((change) => {
+    if (change.area === 'workspace') apply();
+  });
 }

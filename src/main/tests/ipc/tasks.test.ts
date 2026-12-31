@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TaskId } from '@common/ids';
-import type { DevBrain, Workspace } from '@main/core';
+
 import {
   type Page,
   ProjectStatus,
@@ -22,17 +22,20 @@ import { ChangeTracker } from '@main/ipc/changes';
 import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
 import { resetElectronMock } from '../__mocks__/electron';
-import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
+import { call, createWorkspace, tempDevBrain, testContext, openWorkspace } from './helpers';
 import { parseDateString } from '@common/dates';
 import { createSubtask, createTask, getTask, listTasks } from '@main/core/tasks';
 import { createProject, updateProjectStatus } from '@main/core/projects';
 import { createNote } from '@main/core/notes';
 import { connectWithApiKey } from '@main/core/integrations';
+import type { AppScope, OpenWorkspace } from '@main/core';
+import { currentWorkspace } from '@main/core/workspace';
+import { WORKSPACE_OPTIONS } from '@main/core/tests/utils';
 
 // The tasks router end to end, through the transport, over a real DevBrain folder whose workspace
 // syncs through a fake Linear. The change tracker fills each mutation's `changed`.
 
-let devBrain: DevBrain;
+let app: AppScope;
 let cleanup: () => Promise<void>;
 let provider: FakeProvider;
 
@@ -40,16 +43,21 @@ const DUE = parseDateString('2026-11-02');
 
 beforeEach(async () => {
   provider = createFakeProvider();
-  ({ devBrain, cleanup } = await tempDevBrain({
+  ({ app, cleanup } = await tempDevBrain());
+  const workspaceOptions = {
+    ...WORKSPACE_OPTIONS,
     cipher: new FakeCipher(),
     providers: fakeRegistry(provider),
-  }));
-  await devBrain.workspaces.open(await createWorkspace(devBrain, 'Work'));
+  };
+  await openWorkspace(app, await createWorkspace(app, 'Work'), workspaceOptions);
   // the open pass runs on the next turn; a connect after it starts exactly one sync run
   await new Promise((resolve) => setImmediate(resolve));
   const tracker = new ChangeTracker(vi.fn());
-  tracker.watch(devBrain);
-  attachRouter(appRouter, { createContext: testContext(devBrain), changeTracker: tracker });
+  tracker.watch(app);
+  attachRouter(appRouter, {
+    createContext: testContext(app, undefined, workspaceOptions),
+    changeTracker: tracker,
+  });
 });
 
 afterEach(async () => {
@@ -57,8 +65,8 @@ afterEach(async () => {
   await cleanup();
 });
 
-function workspace(): Workspace {
-  return devBrain.currentWorkspace!;
+function workspace(): OpenWorkspace {
+  return currentWorkspace(app)!;
 }
 
 const mutate = <T>(path: string, input: unknown) => call<T>(path, input, 'mutation');
@@ -181,7 +189,7 @@ describe('tasks', () => {
   });
 
   it('reads a task with its list details: its project, though completed, and its parent', async () => {
-    const ws = devBrain.currentWorkspace!;
+    const ws = currentWorkspace(app)!;
     const project = createProject(ws.scope, { title: 'Shipped', dueDate: DUE });
     updateProjectStatus(ws.scope, project.id, ProjectStatus.COMPLETED);
     const parent = createTask(ws.scope, { title: 'Parent', dueDate: DUE, projectId: project.id });

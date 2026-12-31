@@ -133,8 +133,8 @@ describe('validateDevBrainFolderStructure', () => {
       });
     });
 
-    // DevBrain.open keeps the valid values and resets the rest (recoverSettings)
-    it('accepts settings.json whatever it holds, which DevBrain.open recovers', async () => {
+    // openApp keeps the valid values and resets the rest (recoverSettings)
+    it('accepts settings.json whatever it holds, which openApp recovers', async () => {
       const damaged = [
         'not json',
         '{"settings": {',
@@ -193,7 +193,7 @@ describe('validateDevBrainFolderStructure', () => {
       expect(await validateDevBrainFolderStructure(rootPath)).toMatchObject({ valid: false });
     });
 
-    it('accepts a missing workspaces.json with a valid backup, which DevBrain.open restores', async () => {
+    it('accepts a missing workspaces.json with a valid backup, which openApp restores', async () => {
       await fs.rename(
         path.join(rootPath, 'workspaces.json'),
         path.join(rootPath, 'workspaces.json.bak'),
@@ -215,7 +215,7 @@ describe('validateDevBrainFolderStructure', () => {
         'an invalid workspace entry',
         JSON.stringify({ wsp_test001: { id: 'wsp_test001', name: 'Incomplete' } }),
       ],
-    ])('accepts a workspaces.json with %s, which DevBrain.open restores', async (_, content) => {
+    ])('accepts a workspaces.json with %s, which openApp restores', async (_, content) => {
       await fs.writeFile(path.join(rootPath, 'workspaces.json'), content);
       expect(await validateDevBrainFolderStructure(rootPath)).toEqual({ valid: true });
     });

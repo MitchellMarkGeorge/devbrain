@@ -170,7 +170,7 @@ Colours from core are untrusted (docs/security/untrusted-content.md): parse them
 
 _Found while adding "Open folder…"._
 
-`WorkspaceService.import` copies the folder picked into the DevBrain folder (see [moving between computers](workspaces/moving-between-computers.md)). The Figma Welcome screen shows workspaces at paths such as `~/Documents/Side projects`, which suggests workspaces that live where the user put them. Doing that needs:
+`importWorkspace` copies the folder picked into the DevBrain folder (see [moving between computers](workspaces/moving-between-computers.md)). The Figma Welcome screen shows workspaces at paths such as `~/Documents/Side projects`, which suggests workspaces that live where the user put them. Doing that needs:
 
 - `delete` to stop removing a folder outside `workspaces/` (remove it from the list only, or ask), since today it removes the workspace directory recursively.
 - A decision on folders inside sync tools (Dropbox, iCloud): a live SQLite database with its WAL can be corrupted when a sync tool copies it mid-write.
@@ -188,3 +188,25 @@ page. The code still says archive: `core/archive`, the `archive` router (`archiv
 `listArchived`, …), `archivedAt`, `AlreadyArchivedError`/`NotArchivedError` and the `not_archived`
 code the deletes use. Renaming them touches the schema's column names (a rename migration) and every
 caller, so it was left for its own change.
+
+## Core
+
+### The database layer throws core's errors
+
+_Found while moving the last of core onto its scopes._
+
+`db` sits below `core` (`CLAUDE.md`, "Main layout"), but `src/main/db/migrate.ts` imports two values
+from it: `WorkspaceMigrationError` and `WorkspaceTooNewError`, from `core/shared/errors.ts`, which
+`runMigrations` and `assertNotNewerThanApp` throw. It works today only because `core/shared/errors.ts`
+imports nothing from `db`: an import the other way would be a cycle, and no lint rule can hold the
+layers apart while this one is allowed. Both are `CoreError`s with codes the renderer switches on, so
+where the `CoreError`s `db` throws should live needs deciding:
+
+- **`CoreError` and these two in `src/common`,** which both layers may import. `src/common/errors.ts`
+  already has the codes, but the renderer would then see classes it never gets: errors reach it
+  serialized.
+- **`CoreError` and these two in `db`,** exported again by `core/shared/errors.ts`. The smallest
+  move, though the base of every core error would sit in the layer that throws two of them.
+- **Plain errors in `db`,** which `core/workspace/connection.ts` turns into the two it throws. The
+  layers stay clean, at the cost of a second pair of types, and of carrying `committed` across, which
+  decides whether the backup is restored.

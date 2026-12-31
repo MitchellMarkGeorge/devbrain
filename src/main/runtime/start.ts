@@ -1,11 +1,7 @@
 import type { WorkspaceId } from '@common/ids';
-import {
-  DevBrain,
-  openDevBrain,
-  type OpenDevBrainOptions,
-  type OpenSettingsStore,
-} from '@main/core';
+import { openApp, type AppScope, type OpenSettingsStore } from '@main/core';
 import { getSetting } from '@main/core/settings';
+import { getWorkspace } from '@main/core/workspace';
 import { DevBrainFolderError } from '@main/core/shared/errors';
 import type { Logger as CoreLogger } from '@main/core/shared/logger';
 
@@ -17,23 +13,20 @@ export interface LoadDevBrainOptions {
   createIfMissing: boolean;
   // opens the folder's settings file: electron-store in the app
   settingsStore: OpenSettingsStore;
-  // the cipher, fetch and browser opener every workspace gets
-  workspace: OpenDevBrainOptions['workspace'];
   logger: CoreLogger;
 }
 
 /**
- * Opens the DevBrain folder, and no workspace: whatever follows DevBrain (sync triggers, change
+ * Opens the DevBrain folder, and no workspace, as the app's scope: whatever follows DevBrain (sync triggers, change
  * listeners) attaches to it before the renderer opens the one its route names. Returns null when
  * there is no folder and none is to be created. Throws when the folder is invalid.
  */
-export async function loadDevBrain(options: LoadDevBrainOptions): Promise<DevBrain | null> {
+export async function loadDevBrain(options: LoadDevBrainOptions): Promise<AppScope | null> {
   try {
-    return await openDevBrain({
+    return await openApp({
       path: options.rootPath,
       settingsStore: options.settingsStore,
       createIfMissing: options.createIfMissing,
-      workspace: options.workspace,
       logger: options.logger,
     });
   } catch (error) {
@@ -50,11 +43,11 @@ export async function loadDevBrain(options: LoadDevBrainOptions): Promise<DevBra
  * one the window opens on (runtime/last-page.ts, initialRoute). Null when none was recorded or it
  * has been deleted since.
  */
-export function lastOpenedWorkspace(devBrain: DevBrain): WorkspaceId | null {
-  const lastId = getSetting(devBrain.app, 'state.lastWorkspaceId') as WorkspaceId | null;
+export function lastOpenedWorkspace(app: AppScope): WorkspaceId | null {
+  const lastId = getSetting(app, 'state.lastWorkspaceId') as WorkspaceId | null;
   if (lastId === null) return null;
   try {
-    return devBrain.workspaces.getById(lastId).id;
+    return getWorkspace(app, lastId).id;
   } catch {
     // deleted since, or from another DevBrain folder
     return null;

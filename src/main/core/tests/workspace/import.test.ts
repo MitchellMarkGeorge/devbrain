@@ -10,7 +10,18 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { eq } from 'drizzle-orm';
 import type { WorkspaceId } from '@common/ids';
 import { integrations } from '@main/db/schema/integrations';
-import { WorkspaceService, type WorkspaceChange } from '../../workspace/service';
+import {
+  closeWorkspace,
+  createWorkspace,
+  currentWorkspace,
+  deleteWorkspace,
+  getWorkspace,
+  importWorkspace,
+  openWorkspace,
+  setLastPage,
+  type WorkspaceChange,
+} from '../../workspace';
+import type { AppScope } from '../../scope';
 import { MANIFEST_FILE, readManifest, writeManifest } from '../../workspace/manifest';
 import {
   moveDetailsToManifests,
@@ -18,7 +29,7 @@ import {
   REGISTRY_BACKUP_FILE,
   REGISTRY_FILE,
 } from '../../workspace/registry';
-import { DevBrain } from '../../devbrain';
+import { closeApp, openApp } from '../../index';
 import { scaffoldDevBrain } from '../../local/scaffold';
 import { openMemorySettingsStore } from '../__mocks__/memory-settings-store';
 import { AuthType, IntegrationStatus, Provider, type WorkspaceInfo } from '@common/types';
@@ -29,7 +40,7 @@ import {
   WorkspaceTooNewError,
 } from '../../shared/errors';
 import { FakeCipher } from '../__mocks__/fake-cipher';
-import { MIGRATIONS_PATH, WORKSPACE_OPTIONS } from '../utils';
+import { MIGRATIONS_PATH, onWorkspaceChange, testAppScope, WORKSPACE_OPTIONS } from '../utils';
 import { toDateString } from '@common/dates';
 import { createTask, listTasks } from '../../tasks';
 import { createNote, getNote, updateNoteContent } from '../../notes';
@@ -39,33 +50,32 @@ import { getIntegration } from '../../integrations';
 // own computer sees it, and `carried` is where the user puts a folder copied from one to the other.
 
 let dir: string;
-let there: WorkspaceService;
-let here: WorkspaceService;
+let there: AppScope;
+let here: AppScope;
 let hereRoot: string;
 let carried: string;
 
 const thereCipher = new FakeCipher();
 const hereCipher = new FakeCipher();
+const thereOptions = { ...WORKSPACE_OPTIONS, cipher: thereCipher };
+const hereOptions = { ...WORKSPACE_OPTIONS, cipher: hereCipher };
 
 beforeEach(async () => {
   dir = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-import-'));
   // each computer's safeStorage has its own key: a blob from there doesn't decrypt here
   thereCipher.keyVersion = 2;
   hereCipher.keyVersion = 1;
-  there = new WorkspaceService(path.join(dir, 'there'), {
-    ...WORKSPACE_OPTIONS,
-    cipher: thereCipher,
-  });
+  there = testAppScope({ rootPath: path.join(dir, 'there') });
   hereRoot = path.join(dir, 'here');
   await fs.mkdir(path.join(hereRoot, 'workspaces'), { recursive: true });
-  here = new WorkspaceService(hereRoot, { ...WORKSPACE_OPTIONS, cipher: hereCipher });
+  here = testAppScope({ rootPath: hereRoot });
   carried = path.join(dir, 'carried');
   await fs.mkdir(carried);
 });
 
 afterEach(async () => {
-  await there.close();
-  await here.close();
+  await closeWorkspace(there);
+  await closeWorkspace(here);
   vi.restoreAllMocks();
   await fs.rm(dir, { recursive: true, force: true });
 });
@@ -76,12 +86,12 @@ async function carryWorkspace(folderName = 'My workspace'): Promise<{
   folder: string;
   noteId: string;
 }> {
-  const original = await there.create({ name: 'Acme', color: '#3b82f6' });
-  const workspace = await there.open(original.id);
+  const original = await createWorkspace(there, thereOptions, { name: 'Acme', color: '#3b82f6' });
+  const workspace = await openWorkspace(there, thereOptions, original.id);
   createTask(workspace.scope, { title: 'Ship the importer', dueDate: toDateString(new Date()) });
   const note = await createNote(workspace.scope, { title: 'Plan' });
   await updateNoteContent(workspace.scope, note.id, 'Bring the folder over');
-  await there.close();
+  await closeWorkspace(there);
   const folder = path.join(carried, folderName);
   await fs.cp(original.path, folder, { recursive: true });
   return { original, folder, noteId: note.id };
@@ -102,13 +112,13 @@ function withDatabase<T>(folder: string, run: (sqlite: Database.Database) => T):
   }
 }
 
-describe('WorkspaceService.import — success', () => {
+describe('importWorkspace — success', () => {
   it('copies the folder in, keeps its id, name and colour, and opens with its data', async () => {
     const { original, folder, noteId } = await carryWorkspace();
     const changes: WorkspaceChange[] = [];
-    here.onChange((change) => changes.push(change));
+    onWorkspaceChange(here, (change) => changes.push(change));
 
-    const info = await here.import(folder);
+    const info = await importWorkspace(here, hereOptions, folder);
 
     expect(info).toMatchObject({
       id: original.id,
@@ -118,10 +128,10 @@ describe('WorkspaceService.import — success', () => {
       lastOpenedAt: null,
       path: path.join(await fs.realpath(path.join(hereRoot, 'workspaces')), original.id),
     });
-    expect(here.getById(original.id)).toEqual(info);
+    expect(getWorkspace(here, original.id)).toEqual(info);
     expect(changes).toEqual([{ type: 'imported', workspace: info }]);
 
-    const workspace = await here.open(info.id);
+    const workspace = await openWorkspace(here, hereOptions, info.id);
     expect(listTasks(workspace.scope).items.map((task) => task.title)).toEqual([
       'Ship the importer',
     ]);
@@ -132,14 +142,16 @@ describe('WorkspaceService.import — success', () => {
   });
 
   it('brings the page the workspace was last on', async () => {
-    const original = await there.create({ name: 'Acme', color: '#3b82f6' });
-    there.setLastPage(original.id, `/app/${original.id}/notes?view=card`);
+    const original = await createWorkspace(there, thereOptions, { name: 'Acme', color: '#3b82f6' });
+    setLastPage(there, original.id, `/app/${original.id}/notes?view=card`);
     const folder = path.join(carried, 'Acme');
     await fs.cp(original.path, folder, { recursive: true });
 
-    const info = await here.import(folder);
+    const info = await importWorkspace(here, hereOptions, folder);
     expect(info.lastPage).toBe(`/app/${original.id}/notes?view=card`);
-    expect((await here.open(info.id)).info.lastPage).toBe(`/app/${original.id}/notes?view=card`);
+    expect((await openWorkspace(here, hereOptions, info.id)).scope.info.lastPage).toBe(
+      `/app/${original.id}/notes?view=card`,
+    );
   });
 
   it('leaves the chosen folder as it was, and a delete removes only the copy', async () => {
@@ -147,9 +159,9 @@ describe('WorkspaceService.import — success', () => {
     const before = (await fs.readdir(folder)).sort();
     const dbBefore = await fs.readFile(path.join(folder, 'db.sqlite'));
 
-    const info = await here.import(folder);
-    await here.open(info.id);
-    await here.delete(info.id);
+    const info = await importWorkspace(here, hereOptions, folder);
+    await openWorkspace(here, hereOptions, info.id);
+    await deleteWorkspace(here, info.id);
 
     expect((await fs.readdir(folder)).sort()).toEqual(before);
     // Compare bytes directly: Vitest's deep equality walks every byte of the SQLite database,
@@ -164,7 +176,7 @@ describe('WorkspaceService.import — success', () => {
     await fs.writeFile(path.join(folder, 'db.sqlite.backup'), 'old');
     await fs.writeFile(path.join(folder, 'db.sqlite-shm'), 'stale');
 
-    const info = await here.import(folder);
+    const info = await importWorkspace(here, hereOptions, folder);
 
     expect(fsSync.existsSync(path.join(info.path, 'db.sqlite-shm'))).toBe(false);
     // the backup there now is the one taken by this import's own open
@@ -175,7 +187,7 @@ describe('WorkspaceService.import — success', () => {
     const { folder, original } = await carryWorkspace('Side projects');
     await fs.rm(path.join(folder, MANIFEST_FILE));
 
-    const info = await here.import(folder);
+    const info = await importWorkspace(here, hereOptions, folder);
 
     expect(info.name).toBe('Side projects');
     expect(info.color).toBe('#808080');
@@ -191,7 +203,7 @@ describe('WorkspaceService.import — success', () => {
     const named = path.join(carried, original.id);
     await fs.rename(folder, named);
 
-    expect((await here.import(named)).id).toBe(original.id);
+    expect((await importWorkspace(here, hereOptions, named)).id).toBe(original.id);
   });
 
   it('registers in place a folder already in workspaces/ but not in the list', async () => {
@@ -199,7 +211,7 @@ describe('WorkspaceService.import — success', () => {
     const destination = path.join(hereRoot, 'workspaces', original.id);
     await fs.cp(folder, destination, { recursive: true });
 
-    const info = await here.import(destination);
+    const info = await importWorkspace(here, hereOptions, destination);
 
     expect(info.path).toBe(await fs.realpath(destination));
     expect(registryIds(hereRoot)).toEqual([original.id]);
@@ -213,11 +225,9 @@ describe('WorkspaceService.import — success', () => {
     const latest = journal.entries.length;
     journal.entries = journal.entries.slice(0, -2);
     fsSync.writeFileSync(journalPath, JSON.stringify(journal));
-    const older = new WorkspaceService(path.join(dir, 'older'), {
-      ...WORKSPACE_OPTIONS,
-      migrationsPath: olderMigrations,
-    });
-    const original = await older.create({ name: 'Old', color: '#000000' });
+    const older = testAppScope({ rootPath: path.join(dir, 'older') });
+    const olderOptions = { ...WORKSPACE_OPTIONS, migrationsPath: olderMigrations };
+    const original = await createWorkspace(older, olderOptions, { name: 'Old', color: '#000000' });
     const folder = path.join(carried, 'old');
     await fs.cp(original.path, folder, { recursive: true });
     const count = (f: string) =>
@@ -229,7 +239,7 @@ describe('WorkspaceService.import — success', () => {
       );
     expect(count(folder)).toBe(latest - 2);
 
-    const info = await here.import(folder);
+    const info = await importWorkspace(here, hereOptions, folder);
 
     expect(count(info.path)).toBe(latest);
     // the chosen folder is never migrated
@@ -237,9 +247,9 @@ describe('WorkspaceService.import — success', () => {
   });
 });
 
-describe('WorkspaceService.import — errors', () => {
+describe('importWorkspace — errors', () => {
   async function expectImportError(folder: string, reason: string): Promise<void> {
-    const error = await here.import(folder).catch((e: unknown) => e);
+    const error = await importWorkspace(here, hereOptions, folder).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(WorkspaceImportError);
     expect(error).toMatchObject({ code: 'workspace_import', reason });
   }
@@ -251,7 +261,9 @@ describe('WorkspaceService.import — errors', () => {
   }
 
   it('refuses a relative path', async () => {
-    await expect(here.import('carried/x')).rejects.toBeInstanceOf(InvalidInputError);
+    await expect(importWorkspace(here, hereOptions, 'carried/x')).rejects.toBeInstanceOf(
+      InvalidInputError,
+    );
   });
 
   it('refuses a folder without a workspace database', async () => {
@@ -322,11 +334,11 @@ describe('WorkspaceService.import — errors', () => {
 
   it('refuses a workspace already in the list by id', async () => {
     const { folder, original } = await carryWorkspace();
-    await here.import(folder);
+    await importWorkspace(here, hereOptions, folder);
     const again = path.join(carried, 'again');
     await fs.cp(folder, again, { recursive: true });
 
-    const error = await here.import(again).catch((e: unknown) => e);
+    const error = await importWorkspace(here, hereOptions, again).catch((e: unknown) => e);
     expect(error).toMatchObject({
       code: 'workspace_import',
       reason: 'already_added',
@@ -336,10 +348,10 @@ describe('WorkspaceService.import — errors', () => {
   });
 
   it('refuses a folder already in the list, even when its manifest names another id', async () => {
-    const existing = await here.create({ name: 'Mine', color: '#000000' });
+    const existing = await createWorkspace(here, hereOptions, { name: 'Mine', color: '#000000' });
     writeManifest(existing.path, { ...existing, id: 'wsp_other' as WorkspaceId });
 
-    const error = await here.import(existing.path).catch((e: unknown) => e);
+    const error = await importWorkspace(here, hereOptions, existing.path).catch((e: unknown) => e);
     expect(error).toMatchObject({ reason: 'already_added', workspaceId: existing.id });
     // the registered folder is untouched
     expect(fsSync.existsSync(path.join(existing.path, 'db.sqlite'))).toBe(true);
@@ -351,7 +363,9 @@ describe('WorkspaceService.import — errors', () => {
     await fs.mkdir(taken);
     await fs.writeFile(path.join(taken, 'keep.txt'), 'mine');
 
-    await expect(here.import(folder)).rejects.toBeInstanceOf(FileExistsError);
+    await expect(importWorkspace(here, hereOptions, folder)).rejects.toBeInstanceOf(
+      FileExistsError,
+    );
     expect(await fs.readFile(path.join(taken, 'keep.txt'), 'utf8')).toBe('mine');
     expect(registryIds(hereRoot)).toEqual([]);
   });
@@ -364,7 +378,7 @@ describe('WorkspaceService.import — errors', () => {
         .run('from-the-future', Date.now() + 365 * 24 * 3600 * 1000),
     );
 
-    const error = await here.import(folder).catch((e: unknown) => e);
+    const error = await importWorkspace(here, hereOptions, folder).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(WorkspaceTooNewError);
     expect(error).toMatchObject({ code: 'workspace_too_new' });
     await expectNothingAdded();
@@ -377,7 +391,7 @@ describe('WorkspaceService.import — errors', () => {
     await fs.writeFile(manifestPath, JSON.stringify({ ...manifest, id: 'wsp_x/../../../outside' }));
 
     // the manifest is not one DevBrain wrote, so it is ignored: a new id, named after the folder
-    const info = await here.import(folder);
+    const info = await importWorkspace(here, hereOptions, folder);
 
     expect(fsSync.existsSync(path.join(dir, 'outside'))).toBe(false);
     expect(path.dirname(info.path)).toBe(await fs.realpath(path.join(hereRoot, 'workspaces')));
@@ -394,7 +408,7 @@ describe('WorkspaceService.import — errors', () => {
   });
 });
 
-describe('WorkspaceService.import — integrations', () => {
+describe('importWorkspace — integrations', () => {
   function addIntegration(folder: string, blob: Buffer, status = IntegrationStatus.CONNECTED) {
     return withDatabase(
       folder,
@@ -438,7 +452,7 @@ describe('WorkspaceService.import — integrations', () => {
       IntegrationStatus.DISABLED,
     );
 
-    const info = await here.import(folder);
+    const info = await importWorkspace(here, hereOptions, folder);
 
     expect(statusOf(info.path, foreign)).toBe(IntegrationStatus.NEEDS_REAUTH);
     expect(statusOf(info.path, readable)).toBe(IntegrationStatus.CONNECTED);
@@ -447,18 +461,18 @@ describe('WorkspaceService.import — integrations', () => {
     // the chosen folder keeps what it had
     expect(statusOf(folder, foreign)).toBe(IntegrationStatus.CONNECTED);
 
-    const workspace = await here.open(info.id);
+    const workspace = await openWorkspace(here, hereOptions, info.id);
     expect(getIntegration(workspace.scope.db, foreign as never).status).toBe(
       IntegrationStatus.NEEDS_REAUTH,
     );
   });
 
   it('with no cipher configured, every connected integration needs sign-in', async () => {
-    const plain = new WorkspaceService(path.join(dir, 'plain'), WORKSPACE_OPTIONS);
+    const plain = testAppScope({ rootPath: path.join(dir, 'plain') });
     const { folder } = await carryWorkspace();
     const id = addIntegration(folder, await thereCipher.encrypt(apiKey));
 
-    const info = await plain.import(folder);
+    const info = await importWorkspace(plain, WORKSPACE_OPTIONS, folder);
 
     expect(statusOf(info.path, id)).toBe(IntegrationStatus.NEEDS_REAUTH);
   });
@@ -467,17 +481,19 @@ describe('WorkspaceService.import — integrations', () => {
 // workspaces.json stores each folder's absolute path, but a workspace lives in workspaces/<id>
 describe('a DevBrain folder that was moved or copied', () => {
   const open = (root: string, createIfMissing = false) =>
-    DevBrain.open({
+    openApp({
       path: root,
       settingsStore: openMemorySettingsStore,
       createIfMissing,
-      workspace: WORKSPACE_OPTIONS,
     });
 
   async function folderWithWorkspace(root: string): Promise<WorkspaceId> {
-    const devBrain = await open(root, true);
-    const { id } = await devBrain.workspaces.create({ name: 'Acme', color: '#3b82f6' });
-    await devBrain.close();
+    const app = await open(root, true);
+    const { id } = await createWorkspace(app, WORKSPACE_OPTIONS, {
+      name: 'Acme',
+      color: '#3b82f6',
+    });
+    await closeApp(app);
     return id;
   }
 
@@ -485,12 +501,12 @@ describe('a DevBrain folder that was moved or copied', () => {
     const id = await folderWithWorkspace(path.join(dir, 'before'));
     await fs.rename(path.join(dir, 'before'), path.join(dir, 'after'));
 
-    const devBrain = await open(path.join(dir, 'after'));
+    const app = await open(path.join(dir, 'after'));
     try {
-      const workspace = await devBrain.workspaces.open(id);
-      expect(workspace.info.path).toBe(path.join(dir, 'after', 'workspaces', id));
+      const workspace = await openWorkspace(app, WORKSPACE_OPTIONS, id);
+      expect(workspace.scope.info.path).toBe(path.join(dir, 'after', 'workspaces', id));
     } finally {
-      await devBrain.close();
+      await closeApp(app);
     }
   });
 
@@ -500,13 +516,13 @@ describe('a DevBrain folder that was moved or copied', () => {
     const copy = path.join(dir, 'copy');
     await fs.cp(original, copy, { recursive: true });
 
-    const devBrain = await open(copy);
+    const app = await open(copy);
     try {
-      expect(devBrain.workspaces.getById(id).path).toBe(path.join(copy, 'workspaces', id));
-      await devBrain.workspaces.open(id);
-      await devBrain.workspaces.delete(id);
+      expect(getWorkspace(app, id).path).toBe(path.join(copy, 'workspaces', id));
+      await openWorkspace(app, WORKSPACE_OPTIONS, id);
+      await deleteWorkspace(app, id);
     } finally {
-      await devBrain.close();
+      await closeApp(app);
     }
 
     expect(fsSync.existsSync(path.join(copy, 'workspaces', id))).toBe(false);
@@ -517,7 +533,7 @@ describe('a DevBrain folder that was moved or copied', () => {
 describe('workspace manifest', () => {
   // the manifest is the only place the name, colour and settings are kept
   it("is left alone by a close's last page when a newer DevBrain wrote it", async () => {
-    const info = await here.create({ name: 'Acme', color: '#3b82f6' });
+    const info = await createWorkspace(here, hereOptions, { name: 'Acme', color: '#3b82f6' });
     const manifestPath = path.join(info.path, MANIFEST_FILE);
     const newer = JSON.stringify({
       ...JSON.parse(await fs.readFile(manifestPath, 'utf8')),
@@ -526,13 +542,13 @@ describe('workspace manifest', () => {
     });
     await fs.writeFile(manifestPath, newer);
 
-    here.setLastPage(info.id, `/app/${info.id}/tasks`);
+    setLastPage(here, info.id, `/app/${info.id}/tasks`);
 
     expect(await fs.readFile(manifestPath, 'utf8')).toBe(newer);
   });
 
   it('is written on create and read back as the same name, colour, id and creation time', async () => {
-    const info = await here.create({ name: 'Personal', color: '#ec4899' });
+    const info = await createWorkspace(here, hereOptions, { name: 'Personal', color: '#ec4899' });
     const raw = JSON.parse(await fs.readFile(path.join(info.path, MANIFEST_FILE), 'utf8'));
     expect(raw).toEqual({
       version: 1,
@@ -554,26 +570,26 @@ describe('workspace manifest', () => {
   });
 
   it('keeps the last page, and reads one written before it was kept as none', async () => {
-    const info = await here.create({ name: 'Personal', color: '#ec4899' });
+    const info = await createWorkspace(here, hereOptions, { name: 'Personal', color: '#ec4899' });
     const page = `/app/${info.id}/tasks?view=board`;
-    here.setLastPage(info.id, page);
+    setLastPage(here, info.id, page);
     expect(readManifest(info.path)?.lastPage).toBe(page);
-    expect(here.getById(info.id).lastPage).toBe(page);
+    expect(getWorkspace(here, info.id).lastPage).toBe(page);
 
     // a manifest from before: no lastPage key
     const file = path.join(info.path, MANIFEST_FILE);
     const older = JSON.parse(await fs.readFile(file, 'utf8'));
     delete older.lastPage;
     await fs.writeFile(file, JSON.stringify(older));
-    expect(here.getById(info.id)).toMatchObject({ name: 'Personal', lastPage: null });
+    expect(getWorkspace(here, info.id)).toMatchObject({ name: 'Personal', lastPage: null });
   });
 
   it('drops a bad last page alone, keeping the name and colour', async () => {
-    const info = await here.create({ name: 'Personal', color: '#ec4899' });
+    const info = await createWorkspace(here, hereOptions, { name: 'Personal', color: '#ec4899' });
     const file = path.join(info.path, MANIFEST_FILE);
     const manifest = JSON.parse(await fs.readFile(file, 'utf8'));
     await fs.writeFile(file, JSON.stringify({ ...manifest, lastPage: 'https://example.com' }));
-    expect(here.getById(info.id)).toMatchObject({
+    expect(getWorkspace(here, info.id)).toMatchObject({
       name: 'Personal',
       color: '#ec4899',
       lastPage: null,
@@ -582,35 +598,38 @@ describe('workspace manifest', () => {
   });
 
   it('is the only place the name, colour and creation time are kept', async () => {
-    const info = await here.create({ name: 'Personal', color: '#ec4899' });
-    await here.open(info.id);
+    const info = await createWorkspace(here, hereOptions, { name: 'Personal', color: '#ec4899' });
+    await openWorkspace(here, hereOptions, info.id);
 
     const registry = JSON.parse(await fs.readFile(path.join(hereRoot, REGISTRY_FILE), 'utf8'));
     expect(Object.keys(registry[info.id]).sort()).toEqual(['id', 'lastOpenedAt', 'path']);
     // edited in the folder, the name changes everywhere
     writeManifest(info.path, { ...info, name: 'Edited' });
-    expect(here.getById(info.id).name).toBe('Edited');
+    expect(getWorkspace(here, info.id).name).toBe('Edited');
   });
 
   it('lists a workspace whose manifest is gone as recovered, grey, dated by its database', async () => {
-    const info = await here.create({ name: 'Lost', color: '#ec4899' });
+    const info = await createWorkspace(here, hereOptions, { name: 'Lost', color: '#ec4899' });
     await fs.rm(path.join(info.path, MANIFEST_FILE));
 
-    const listed = here.getById(info.id);
+    const listed = getWorkspace(here, info.id);
     expect(listed).toMatchObject({ name: `Recovered workspace ${info.id}`, color: '#808080' });
     expect(listed.createdAt).toBeGreaterThan(0);
   });
 
   it("ignores a manifest that names another workspace's id", async () => {
-    const info = await here.create({ name: 'Mine', color: '#000000' });
+    const info = await createWorkspace(here, hereOptions, { name: 'Mine', color: '#000000' });
     writeManifest(info.path, { ...info, id: 'wsp_someone_else' as WorkspaceId, name: 'Theirs' });
-    expect(here.getById(info.id).name).toBe(`Recovered workspace ${info.id}`);
+    expect(getWorkspace(here, info.id).name).toBe(`Recovered workspace ${info.id}`);
   });
 
   describe('a workspaces.json from before manifests', () => {
     // what an older DevBrain wrote: every detail in the registry, no manifest in the folder
-    async function olderRegistry(service = here, root = hereRoot) {
-      const kept = await service.create({ name: 'Unused', color: '#000000' });
+    async function olderRegistry(app = here, root = hereRoot) {
+      const kept = await createWorkspace(app, WORKSPACE_OPTIONS, {
+        name: 'Unused',
+        color: '#000000',
+      });
       await fs.rm(path.join(kept.path, MANIFEST_FILE));
       const gone = path.join(root, 'workspaces', 'wsp_gone');
       const registry = {
@@ -630,23 +649,22 @@ describe('workspace manifest', () => {
 
     it('still lists each workspace with its details before they are moved', async () => {
       const { id } = await olderRegistry();
-      expect(here.getById(id)).toMatchObject({ name: 'Work', color: '#22c55e' });
+      expect(getWorkspace(here, id)).toMatchObject({ name: 'Work', color: '#22c55e' });
     });
 
     it('moves them into each folder and drops them from the registry, once, at start', async () => {
-      // a whole DevBrain folder, as DevBrain.open checks it
+      // a whole DevBrain folder, as openApp checks it
       const root = path.join(dir, 'brain');
       await scaffoldDevBrain(root);
-      const service = new WorkspaceService(root, WORKSPACE_OPTIONS);
-      const { id, folder } = await olderRegistry(service, root);
+      const app = testAppScope({ rootPath: root });
+      const { id, folder } = await olderRegistry(app, root);
       vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-      const devBrain = await DevBrain.open({
+      const opened = await openApp({
         path: root,
         settingsStore: openMemorySettingsStore,
-        workspace: WORKSPACE_OPTIONS,
       });
-      await devBrain.close();
+      await closeApp(opened);
 
       expect(readManifest(folder)).toEqual({
         id,
@@ -661,7 +679,7 @@ describe('workspace manifest', () => {
       // a folder that is gone keeps its details in the registry, so nothing is lost, and quietly
       expect(registry.wsp_gone).toMatchObject({ name: 'Gone', color: '#ef4444' });
       expect(console.warn).not.toHaveBeenCalled();
-      expect(service.getById(id)).toMatchObject({ name: 'Work', createdAt: 1_700_000_000_000 });
+      expect(getWorkspace(app, id)).toMatchObject({ name: 'Work', createdAt: 1_700_000_000_000 });
     });
 
     it('keeps a manifest already in the folder, which wins over the registry', async () => {
@@ -694,13 +712,13 @@ describe('workspace manifest', () => {
   });
 
   it('gives a registry rebuilt from the directories its names and colours', async () => {
-    const info = await here.create({ name: 'Work', color: '#22c55e' });
+    const info = await createWorkspace(here, hereOptions, { name: 'Work', color: '#22c55e' });
     await fs.rm(path.join(hereRoot, REGISTRY_FILE));
     await fs.rm(path.join(hereRoot, REGISTRY_BACKUP_FILE));
 
     await recoverRegistry(hereRoot, () => {});
 
-    expect(here.getById(info.id)).toMatchObject({
+    expect(getWorkspace(here, info.id)).toMatchObject({
       name: 'Work',
       color: '#22c55e',
       createdAt: info.createdAt,
@@ -710,7 +728,7 @@ describe('workspace manifest', () => {
 
 describe('opening a workspace a newer DevBrain migrated', () => {
   it('refuses it without changing the database', async () => {
-    const info = await here.create({ name: 'Shared', color: '#000000' });
+    const info = await createWorkspace(here, hereOptions, { name: 'Shared', color: '#000000' });
     const future = Date.now() + 365 * 24 * 3600 * 1000;
     withDatabase(info.path, (sqlite) =>
       sqlite
@@ -718,7 +736,9 @@ describe('opening a workspace a newer DevBrain migrated', () => {
         .run('from-the-future', future),
     );
 
-    await expect(here.open(info.id)).rejects.toBeInstanceOf(WorkspaceTooNewError);
-    expect(here.currentWorkspace).toBeNull();
+    await expect(openWorkspace(here, hereOptions, info.id)).rejects.toBeInstanceOf(
+      WorkspaceTooNewError,
+    );
+    expect(currentWorkspace(here)).toBeNull();
   });
 });

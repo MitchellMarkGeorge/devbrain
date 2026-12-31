@@ -51,7 +51,7 @@ import { toDateString } from '@common/dates';
 import { occurrenceBefore } from '@common/occurrences';
 import { originalStartsBetween, seriesRule } from '@common/recurrence';
 import { originalStartToDate } from '@common/original-starts';
-import { openDevBrain } from '@main/core';
+import { closeApp, openApp, type OpenWorkspace, type WorkspaceOptions } from '@main/core';
 import { archiveNote, archiveProject, archiveTask } from '@main/core/archive';
 import {
   setEventFavorite,
@@ -77,7 +77,7 @@ import {
   TaskStatus,
 } from '@common/types';
 import { createTimeBlock } from '@main/core/time-blocks';
-import type { Workspace } from '@main/core/workspace/workspace';
+import { createWorkspace, openWorkspace } from '@main/core/workspace';
 import { createNote, getNote, updateNoteContent } from '@main/core/notes';
 import { createSubtask, createTask, getTask, updateTask } from '@main/core/tasks';
 import { createProject, getProject } from '@main/core/projects';
@@ -85,6 +85,11 @@ import { createProject, getProject } from '@main/core/projects';
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '..');
 const MIGRATIONS_PATH = path.join(REPO_ROOT, 'src/main/db/migrations');
+const WORKSPACE_OPTIONS: WorkspaceOptions = {
+  migrationsPath: MIGRATIONS_PATH,
+  cipher: devCipher,
+  fetch,
+};
 
 // load the repo's .env (DEV_PATH, DEV_WORKSPACE_NAME, ...) — doesn't override
 // anything already set in the environment, same as dotenvx in src/main/index.ts
@@ -885,7 +890,7 @@ function projectDef(i: number): { title: string; description: string } {
   return { ...def, title: `${team}: ${def.title}${round > 0 ? ` ${round + 1}` : ''}` };
 }
 
-async function seedProjects(workspace: Workspace): Promise<Project[]> {
+async function seedProjects(workspace: OpenWorkspace): Promise<Project[]> {
   const now = new Date();
   const statusPlan: ProjectStatus[] = [
     ...Array(3).fill(ProjectStatus.NOT_STARTED),
@@ -933,7 +938,7 @@ async function seedProjects(workspace: Workspace): Promise<Project[]> {
   return projects;
 }
 
-async function seedEvents(workspace: Workspace): Promise<Event[]> {
+async function seedEvents(workspace: OpenWorkspace): Promise<Event[]> {
   const now = new Date();
   const events: Event[] = [];
 
@@ -1041,7 +1046,7 @@ function pickTaskPriority(): SettablePriority {
   ]);
 }
 
-async function seedRegularTasks(workspace: Workspace, projects: Project[]): Promise<Task[]> {
+async function seedRegularTasks(workspace: OpenWorkspace, projects: Project[]): Promise<Task[]> {
   // weight active projects highest, completed/on-hold lowest, and leave a
   // slice of tasks unassigned (personal/quick-capture tasks)
   const projectWeights: Array<[Project | null, number]> = [
@@ -1098,7 +1103,7 @@ interface Instance {
 }
 
 async function seedEventFollowups(
-  workspace: Workspace,
+  workspace: OpenWorkspace,
   events: Event[],
   projects: Project[],
 ): Promise<{ notes: Note[]; tasks: Task[] }> {
@@ -1167,7 +1172,7 @@ async function seedEventFollowups(
   return { notes, tasks };
 }
 
-async function seedFreeformNotes(workspace: Workspace, projects: Project[]): Promise<Note[]> {
+async function seedFreeformNotes(workspace: OpenWorkspace, projects: Project[]): Promise<Note[]> {
   const notes: Note[] = [];
 
   // project-scoped notes: a couple per project (design docs, context, etc.)
@@ -1199,7 +1204,7 @@ async function seedFreeformNotes(workspace: Workspace, projects: Project[]): Pro
   return notes;
 }
 
-async function seedNoteDerivedTasks(workspace: Workspace, notes: Note[]): Promise<Task[]> {
+async function seedNoteDerivedTasks(workspace: OpenWorkspace, notes: Note[]): Promise<Task[]> {
   const candidates = shuffle(notes).slice(0, Math.round(notes.length * NOTE_DERIVED_TASK_RATE));
   const tasks: Task[] = [];
 
@@ -1221,7 +1226,7 @@ async function seedNoteDerivedTasks(workspace: Workspace, notes: Note[]): Promis
   return tasks;
 }
 
-async function seedTaskNotes(workspace: Workspace, tasks: Task[]): Promise<Note[]> {
+async function seedTaskNotes(workspace: OpenWorkspace, tasks: Task[]): Promise<Note[]> {
   const candidates = shuffle(tasks).slice(0, Math.round(tasks.length * TASK_NOTE_RATE));
   const notes: Note[] = [];
 
@@ -1239,7 +1244,7 @@ async function seedTaskNotes(workspace: Workspace, tasks: Task[]): Promise<Note[
   return notes;
 }
 
-async function seedSubtasks(workspace: Workspace, tasks: Task[]): Promise<Task[]> {
+async function seedSubtasks(workspace: OpenWorkspace, tasks: Task[]): Promise<Task[]> {
   const candidates = shuffle(tasks).slice(0, Math.round(tasks.length * SUBTASK_RATE));
   const subtasks: Task[] = [];
 
@@ -1286,7 +1291,7 @@ function workStretch(days: number): { startAt: Date; endAt: Date } {
  * due soon or in progress get one or two stretches this week and next (the rest stay among the
  * calendar's "To schedule"), and a few completed ones keep the time they were worked on last week.
  */
-function seedScheduledTime(workspace: Workspace, tasks: Task[]): number {
+function seedScheduledTime(workspace: OpenWorkspace, tasks: Task[]): number {
   const soon = toDateString(addDays(new Date(), 14));
   const open = shuffle(
     tasks.filter(
@@ -1324,7 +1329,7 @@ const BIG_PARENT_TITLE = 'Migrate every endpoint to v2 (1,000 subtasks)';
 const BIG_PARENT_SUBTASKS = 1000;
 
 async function seedLargeExtras(
-  workspace: Workspace,
+  workspace: OpenWorkspace,
   {
     tasks,
     projects,
@@ -1436,7 +1441,7 @@ async function seedLargeExtras(
 //
 // Nothing is synced here. Connecting a source asks the workspace's scheduler for a first sync, so
 // the scheduler is stopped first; the app syncs every source when it opens the workspace.
-async function connectLinear(workspace: Workspace): Promise<string> {
+async function connectLinear(workspace: OpenWorkspace): Promise<string> {
   if (!CONNECT_LINEAR) return 'not connected (pass --linear to connect it)';
   if (!LINEAR_API_KEY) {
     console.warn('--linear needs DEV_LINEAR_API_KEY, which is unset, so Linear is not connected.');
@@ -1477,18 +1482,17 @@ async function main() {
 
   // --reset wipes the folder here: opening a DevBrain folder never deletes anything
   if (alreadyExists) await fs.rm(ROOT_PATH, { recursive: true, force: true });
-  const devBrain = await openDevBrain({
+  const app = await openApp({
     settingsStore: openElectronSettingsStore,
     path: ROOT_PATH,
     createIfMissing: true,
-    workspace: { migrationsPath: MIGRATIONS_PATH, cipher: devCipher, fetch },
   });
-  const created = await devBrain.workspaces.create({
+  const created = await createWorkspace(app, WORKSPACE_OPTIONS, {
     name: WORKSPACE_NAME,
     color: pick(PALETTE),
   });
   // create leaves it closed; seed it open
-  const workspace = await devBrain.workspaces.open(created.id);
+  const workspace = await openWorkspace(app, WORKSPACE_OPTIONS, created.id);
 
   try {
     console.log('Creating projects...');
@@ -1546,7 +1550,7 @@ async function main() {
 
     const linear = await connectLinear(workspace);
 
-    await devBrain.close();
+    await closeApp(app);
 
     const elapsedSeconds = ((Date.now() - startedAt) / 1000).toFixed(1);
     console.log('');
@@ -1566,11 +1570,11 @@ async function main() {
       }),
     });
     console.log(`Linear: ${linear}`);
-    console.log(`Workspace: ${WORKSPACE_NAME} (${workspace.info.id})`);
+    console.log(`Workspace: ${WORKSPACE_NAME} (${workspace.scope.info.id})`);
     console.log(`Path: ${ROOT_PATH}`);
     console.log(`Elapsed: ${elapsedSeconds}s`);
   } catch (err) {
-    await devBrain.close();
+    await closeApp(app);
     throw err;
   }
 }

@@ -3,7 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { describe, expect, it } from 'vitest';
-import { openDevBrain } from '../../index';
+import { closeApp, openApp } from '../../index';
+import { createWorkspace, openWorkspace } from '../../workspace';
 import { openMemorySettingsStore } from '../__mocks__/memory-settings-store';
 import { WORKSPACE_OPTIONS } from '../utils';
 import { exportTasks, importTasks } from '../../transfer';
@@ -31,15 +32,17 @@ function csv(rows: number): string {
 
 async function timeImport(rows: number): Promise<number> {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'devbrain-import-perf-'));
-  const devBrain = await openDevBrain({
+  const app = await openApp({
     path: path.join(dir, 'brain'),
     settingsStore: openMemorySettingsStore,
     createIfMissing: true,
-    workspace: WORKSPACE_OPTIONS,
   });
   try {
-    const { id } = await devBrain.workspaces.create({ name: 'Perf', color: '#000000' });
-    const workspace = await devBrain.workspaces.open(id);
+    const { id } = await createWorkspace(app, WORKSPACE_OPTIONS, {
+      name: 'Perf',
+      color: '#000000',
+    });
+    const workspace = await openWorkspace(app, WORKSPACE_OPTIONS, id);
     const text = csv(rows);
     const started = performance.now();
     const { created } = importTasks(workspace.scope, text, 'csv');
@@ -57,7 +60,7 @@ async function timeImport(rows: number): Promise<number> {
     expect(exportTook).toBeLessThan(5_000);
     return took;
   } finally {
-    await devBrain.close();
+    await closeApp(app);
     await fs.rm(dir, { recursive: true, force: true });
   }
 }

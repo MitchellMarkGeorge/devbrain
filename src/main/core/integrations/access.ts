@@ -39,7 +39,7 @@ export const unavailableBrowser: OpenExternal = async () => {
   throw new OAuthUnavailableError('No browser is configured to open the sign-in page');
 };
 
-/** Built by Workspace from what the runtime hands it, one per open workspace. */
+/** Built with each open workspace, from its WorkspaceOptions (workspace/connection.ts). */
 export function createIntegrationAccess(options: IntegrationAccessOptions = {}): IntegrationAccess {
   const fetchFn = options.fetch ?? fetch;
   return {

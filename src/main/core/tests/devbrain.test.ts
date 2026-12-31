@@ -16,16 +16,18 @@ import { ExternalTask } from '../integrations/types';
 
 import { openMemorySettingsStore } from './__mocks__/memory-settings-store';
 
-import { DevBrain, openDevBrain } from '../index';
+import { closeApp, openApp, type AppScope, type WorkspaceOptions } from '../index';
+import { createWorkspace, currentWorkspace, getWorkspace, openWorkspace } from '../workspace';
 import { listTasks } from '../tasks';
 import { connectWithApiKey, disconnect, listIntegrations } from '../integrations';
 
-// DevBrain as the main process runs it: one DevBrain over a folder, with the cipher, fetch and
+// DevBrain as the main process runs it: one app scope over a folder, with the cipher, fetch and
 // providers passed in, opening a workspace that syncs. Everything Electron is a fake here, and
 // nothing under src/main/core imports it (see boundary.test.ts).
 
 let tmpDir: string;
-let devBrain: DevBrain;
+let app: AppScope;
+let options: WorkspaceOptions;
 let itemCount = 0;
 
 function issue(overrides: Partial<ExternalTask> = {}): ExternalTask {
@@ -56,28 +58,28 @@ function issue(overrides: Partial<ExternalTask> = {}): ExternalTask {
 }
 
 // a DevBrain over a fresh folder whose workspaces sync through `provider`
-async function devBrainWith(provider: FakeProvider): Promise<DevBrain> {
-  return openDevBrain({
+async function devBrainWith(provider: FakeProvider): Promise<AppScope> {
+  options = {
+    ...WORKSPACE_OPTIONS,
+    cipher: new FakeCipher(),
+    providers: fakeRegistry(provider),
+  };
+  return openApp({
     settingsStore: openMemorySettingsStore,
     path: path.join(tmpDir, 'brain'),
     createIfMissing: true,
-    workspace: {
-      ...WORKSPACE_OPTIONS,
-      cipher: new FakeCipher(),
-      providers: fakeRegistry(provider),
-    },
   });
 }
 
 // registers a workspace, which create leaves closed; returns its info
-function createWorkspace(name: string) {
-  return devBrain.workspaces.create({ name, color: '#000000' });
+function register(name: string) {
+  return createWorkspace(app, options, { name, color: '#000000' });
 }
 
 // Opens a workspace and lets its open pass run, which it defers to the next turn of the event loop.
 // A connect after it starts exactly one run; one before it could be joined by the pass's own.
-async function openWorkspace(id: WorkspaceId) {
-  const workspace = await devBrain.workspaces.open(id);
+async function openAndSettle(id: WorkspaceId) {
+  const workspace = await openWorkspace(app, options, id);
   await new Promise((resolve) => setImmediate(resolve));
   return workspace;
 }
@@ -97,7 +99,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await devBrain?.close();
+  if (app) await closeApp(app);
   await fs.rm(tmpDir, { recursive: true, force: true });
 });
 
@@ -108,14 +110,14 @@ describe('DevBrain — connect, sync and close', () => {
       { body: page1Fixture },
       { body: page2Fixture },
     ]);
-    devBrain = await openDevBrain({
+    options = { ...WORKSPACE_OPTIONS, cipher: new FakeCipher(), fetch };
+    app = await openApp({
       settingsStore: openMemorySettingsStore,
       path: path.join(tmpDir, 'brain'),
       createIfMissing: true,
-      workspace: { ...WORKSPACE_OPTIONS, cipher: new FakeCipher(), fetch },
     });
-    const { id } = await createWorkspace('Work');
-    const workspace = await openWorkspace(id);
+    const { id } = await register('Work');
+    const workspace = await openAndSettle(id);
     const progress = recordSyncProgress(workspace.scope);
 
     // connecting starts the first sync of its tasks source
@@ -135,20 +137,20 @@ describe('DevBrain — connect, sync and close', () => {
     expect(items.every((task) => task.external?.provider === Provider.LINEAR)).toBe(true);
     expect(items.every((task) => task.external?.state === LinkState.SYNCED)).toBe(true);
 
-    await devBrain.close();
-    expect(devBrain.currentWorkspace).toBeNull();
+    await closeApp(app);
+    expect(currentWorkspace(app)).toBeNull();
 
     // the synced rows and the connection outlive the close
-    const reopened = await devBrain.workspaces.open(id);
+    const reopened = await openWorkspace(app, options, id);
     expect(listTasks(reopened.scope).items).toHaveLength(items.length);
     expect(listIntegrations(reopened.scope.db).map((i) => i.id)).toEqual([integration.id]);
   });
 
   it('closing mid-sync waits for the run, and nothing is written after it resolves', async () => {
     const provider = createFakeProvider();
-    devBrain = await devBrainWith(provider);
-    const { id, path: workspacePath } = await createWorkspace('Work');
-    const workspace = await openWorkspace(id);
+    app = await devBrainWith(provider);
+    const { id, path: workspacePath } = await register('Work');
+    const workspace = await openAndSettle(id);
     let pullStartedAt = 0;
     const pulled = new Promise<void>((resolve) =>
       provider.tasks.script({
@@ -163,7 +165,7 @@ describe('DevBrain — connect, sync and close', () => {
     await connectWithApiKey(workspace.scope, Provider.LINEAR, FAKE_API_KEY);
     await pulled;
 
-    await devBrain.close();
+    await closeApp(app);
     // close waited for the pull to answer; the page was discarded, and no run is left to write it
     expect(performance.now() - pullStartedAt).toBeGreaterThanOrEqual(195);
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -174,11 +176,11 @@ describe('DevBrain — connect, sync and close', () => {
 describe('DevBrain — switching workspaces', () => {
   it("waits for the old workspace's runs to settle before the next one starts syncing", async () => {
     const provider = createFakeProvider();
-    devBrain = await devBrainWith(provider);
-    const first = await createWorkspace('First');
-    const second = await createWorkspace('Second');
+    app = await devBrainWith(provider);
+    const first = await register('First');
+    const second = await register('Second');
 
-    const workspace = await openWorkspace(first.id);
+    const workspace = await openAndSettle(first.id);
     let pullStartedAt = 0;
     const pulled = new Promise<void>((resolve) =>
       provider.tasks.script({
@@ -193,12 +195,12 @@ describe('DevBrain — switching workspaces', () => {
     await connectWithApiKey(workspace.scope, Provider.LINEAR, FAKE_API_KEY);
     await pulled;
 
-    const opened = await devBrain.workspaces.open(second.id);
+    const opened = await openWorkspace(app, options, second.id);
 
     // the switch resolved only once the first workspace's pull had answered and its run settled,
     // discarding the page
     expect(performance.now() - pullStartedAt).toBeGreaterThanOrEqual(195);
-    expect(devBrain.currentWorkspace).toBe(opened);
+    expect(currentWorkspace(app)).toBe(opened);
     expect(countRows(path.join(first.path, 'db.sqlite'), 'tasks')).toBe(0);
     // the second workspace has no integration, so nothing else asked the provider for a page
     expect(provider.tasks.pulls).toHaveLength(1);
@@ -208,9 +210,9 @@ describe('DevBrain — switching workspaces', () => {
 describe('DevBrain — disconnect during a sync', () => {
   it('leaves no rows written by the run after disconnect resolves', async () => {
     const provider = createFakeProvider();
-    devBrain = await devBrainWith(provider);
-    const { id, path: workspacePath } = await createWorkspace('Work');
-    const workspace = await openWorkspace(id);
+    app = await devBrainWith(provider);
+    const { id, path: workspacePath } = await register('Work');
+    const workspace = await openAndSettle(id);
     // the first page commits; the second answers after the disconnect has resolved
     const secondPull = new Promise<void>((resolve) =>
       provider.tasks.script(
@@ -238,5 +240,42 @@ describe('DevBrain — disconnect during a sync', () => {
       ),
     ).toEqual([0, 0, 0, 0]);
     expect(provider.tasks.pending).toBe(0);
+  });
+});
+
+describe('DevBrain — closing', () => {
+  it('can be closed twice, and opens a workspace again after', async () => {
+    app = await devBrainWith(createFakeProvider());
+    const { id } = await register('Work');
+    await openAndSettle(id);
+
+    await Promise.all([closeApp(app), closeApp(app)]);
+    await closeApp(app);
+    expect(currentWorkspace(app)).toBeNull();
+
+    const reopened = await openWorkspace(app, options, id);
+    expect(currentWorkspace(app)).toBe(reopened);
+    expect(listTasks(reopened.scope).items).toEqual([]);
+  });
+});
+
+describe('DevBrain — the clock', () => {
+  it("stamps the registry and the manifest with the app's, which is each workspace's too", async () => {
+    app = await devBrainWith(createFakeProvider());
+    let time = new Date('2026-05-04T09:00:00Z');
+    app.now = () => time;
+    const created = await register('Work');
+    expect(getWorkspace(app, created.id).createdAt).toBe(time.getTime());
+
+    time = new Date('2026-05-05T10:00:00Z');
+    const workspace = await openAndSettle(created.id);
+    expect(getWorkspace(app, created.id)).toMatchObject({
+      createdAt: created.createdAt,
+      lastOpenedAt: time.getTime(),
+    });
+    expect(workspace.scope.now()).toBe(time);
+
+    time = new Date('2026-05-06T11:00:00Z');
+    expect(workspace.scope.now()).toBe(time);
   });
 });

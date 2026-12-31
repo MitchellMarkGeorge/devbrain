@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { workspaceSettingsSchema, type WorkspaceInfo, type WorkspaceSettings } from '@common/types';
 import type { DotPathValue, DotPaths } from '@main/core/settings/types';
+import { setWorkspaceSetting } from '@main/core/workspace';
 import { wsProcedure } from '../procedures';
 import { t } from '../trpc';
 import { zPathUpdate } from '../zod';
@@ -32,10 +33,10 @@ export const workspaceRouter = t.router({
     .input(settingUpdateSchema)
     .mutation(
       ({ ctx, input: { path, value } }): WorkspaceInfo =>
-        ctx.devBrain.workspaces.setSetting(ctx.workspace.info.id, path, value),
+        setWorkspaceSetting(ctx.app, ctx.ws.info.id, path, value),
     ),
 
   // Shows the open workspace's folder (its database and note files) in the file manager. The path
   // is the workspace's own, never input
-  showInFolder: wsProcedure.mutation(({ ctx }) => ctx.desktop.openFolder(ctx.workspace.info.path)),
+  showInFolder: wsProcedure.mutation(({ ctx }) => ctx.desktop.openFolder(ctx.ws.info.path)),
 });

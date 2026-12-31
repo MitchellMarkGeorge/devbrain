@@ -6,7 +6,7 @@ export type IndexName = 'search' | 'mentions';
 
 /**
  * The indexes that have been built from everything in the workspace, by name, so opening it builds
- * one only if it never was (Workspace.startIndexes): each rebuild (rebuildSearch, rebuildMentions)
+ * one only if it never was (startIndexes, core/workspace): each rebuild (rebuildSearch, rebuildMentions)
  * writes its row in the same transaction as the entries it builds, and saves keep it in step after
  * that. A migration that changes an index deletes its row, in a data migration of its own, so the
  * next open fills it again.

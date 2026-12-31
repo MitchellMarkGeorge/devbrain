@@ -363,7 +363,7 @@ export type WorkspaceImportReason =
   // the folder or its files can't be read
   | 'unreadable';
 
-// A folder that can't be added to the workspace list (WorkspaceService.import). Nothing was
+// A folder that can't be added to the workspace list (importWorkspace). Nothing was
 // registered, and the folder chosen was left as it was
 export class WorkspaceImportError extends CoreError {
   readonly code = 'workspace_import';

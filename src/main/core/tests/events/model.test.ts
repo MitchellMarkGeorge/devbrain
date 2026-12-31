@@ -20,7 +20,7 @@ import {
   setCalendarSelected,
   setCalendarVisible,
 } from '../../calendars';
-import { DEFAULT_CALENDAR_ID } from '../../calendars/types';
+import { DEFAULT_CALENDAR_ID } from '@common/types';
 import {
   AuthType,
   type DateString,

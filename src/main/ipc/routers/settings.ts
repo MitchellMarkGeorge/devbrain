@@ -6,7 +6,7 @@ import {
   type DotPathValue,
   type DotPaths,
 } from '@main/core/settings';
-import { devBrainProcedure } from '../procedures';
+import { appProcedure } from '../procedures';
 import { t } from '../trpc';
 import { zPathUpdate } from '../zod';
 
@@ -26,18 +26,18 @@ type SettingUpdate = {
 const settingUpdateSchema = zPathUpdate<SettingUpdate>(appSettingsSchema, 'settings');
 
 export const settingsRouter = t.router({
-  get: devBrainProcedure.query(({ ctx }): AppSettings => getSetting(ctx.app, 'settings')),
+  get: appProcedure.query(({ ctx }): AppSettings => getSetting(ctx.app, 'settings')),
 
   // Replaces the settings with the ones given, checked against core's schema, and returns them.
   // Two quick edits can race here, each sending every setting; prefer `set`.
-  update: devBrainProcedure.input(appSettingsSchema).mutation(({ ctx, input }): AppSettings => {
+  update: appProcedure.input(appSettingsSchema).mutation(({ ctx, input }): AppSettings => {
     setSetting(ctx.app, 'settings', input);
     return getSetting(ctx.app, 'settings');
   }),
 
   // Writes one setting, or one group of them ('settings.calendar'), leaving the others as they
   // are, and returns every setting. The value is checked against the path's part of core's schema.
-  set: devBrainProcedure
+  set: appProcedure
     .input(settingUpdateSchema)
     .mutation(({ ctx, input: { path, value } }): AppSettings => {
       setSetting(ctx.app, path, value);
@@ -45,14 +45,12 @@ export const settingsRouter = t.router({
     }),
 
   // puts every setting back to its default and returns them; the app's state is kept
-  reset: devBrainProcedure.mutation(({ ctx }): AppSettings => {
+  reset: appProcedure.mutation(({ ctx }): AppSettings => {
     resetSettings(ctx.app);
     return getSetting(ctx.app, 'settings');
   }),
 
   // Shows the data folder (the DevBrain folder that is open) in the file manager. The path is the
   // one DevBrain opened, never input, not even the devBrainPath setting the renderer can write
-  showDataFolder: devBrainProcedure.mutation(({ ctx }) =>
-    ctx.desktop.openFolder(ctx.devBrain.path),
-  ),
+  showDataFolder: appProcedure.mutation(({ ctx }) => ctx.desktop.openFolder(ctx.app.rootPath)),
 });

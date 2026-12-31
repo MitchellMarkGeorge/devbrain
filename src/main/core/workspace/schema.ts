@@ -11,7 +11,7 @@ export const registryEntrySchema = z.object({
   id: workspaceId,
   path: z.string(),
   lastOpenedAt: z.number().nullable(),
-  // Written by DevBrain before manifests. DevBrain.open moves them into the manifest and drops them
+  // Written by DevBrain before manifests. openApp moves them into the manifest and drops them
   // (moveDetailsToManifests); until then, and for a workspace whose folder is gone, they stand in
   // for a missing manifest.
   name: z.string().optional(),

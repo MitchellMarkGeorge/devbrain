@@ -19,7 +19,7 @@ import {
   SourceType,
   TaskStatus,
 } from '@common/types';
-import type { DevBrain, Workspace } from '@main/core';
+
 import { listCalendars } from '@main/core/calendars';
 import { calendars } from '@main/db/schema/calendars';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
@@ -27,18 +27,20 @@ import { ChangeTracker } from '@main/ipc/changes';
 import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
 import { resetElectronMock } from '../__mocks__/electron';
-import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
+import { call, createWorkspace, tempDevBrain, testContext, openWorkspace } from './helpers';
 import { toDateString } from '@common/dates';
 import { search } from '@main/core/search';
 import { createEvent, getEvent } from '@main/core/events';
 import { createTask, updateTaskStatus } from '@main/core/tasks';
 import { createProject } from '@main/core/projects';
 import { createNote } from '@main/core/notes';
+import type { AppScope, OpenWorkspace } from '@main/core';
+import { currentWorkspace } from '@main/core/workspace';
 
 // The notes, projects, events, favorites, recents, search and mentions routes end to end, through the transport and
 // the change tracker, over a real DevBrain folder.
 
-let devBrain: DevBrain;
+let app: AppScope;
 let cleanup: () => Promise<void>;
 
 const DUE = new Date('2026-11-02T00:00:00.000Z');
@@ -47,11 +49,11 @@ const NINE = new Date('2026-11-02T09:00:00.000Z');
 const TEN = new Date('2026-11-02T10:00:00.000Z');
 
 beforeEach(async () => {
-  ({ devBrain, cleanup } = await tempDevBrain());
-  await devBrain.workspaces.open(await createWorkspace(devBrain, 'Work'));
+  ({ app, cleanup } = await tempDevBrain());
+  await openWorkspace(app, await createWorkspace(app, 'Work'));
   const tracker = new ChangeTracker(vi.fn());
-  tracker.watch(devBrain);
-  attachRouter(appRouter, { createContext: testContext(devBrain), changeTracker: tracker });
+  tracker.watch(app);
+  attachRouter(appRouter, { createContext: testContext(app), changeTracker: tracker });
 });
 
 afterEach(async () => {
@@ -59,8 +61,8 @@ afterEach(async () => {
   await cleanup();
 });
 
-function workspace(): Workspace {
-  return devBrain.currentWorkspace!;
+function workspace(): OpenWorkspace {
+  return currentWorkspace(app)!;
 }
 
 // what a call returned, for one that succeeded
@@ -75,7 +77,7 @@ const mutate = (path: string, input: unknown) => call(path, input, 'mutation');
 // Rows as sync writes them, straight into the workspace's database: nothing in core writes a link
 // outside sync.
 
-function dbOf(ws: Workspace): BetterSQLite3Database {
+function dbOf(ws: OpenWorkspace): BetterSQLite3Database {
   return ws.scope.db as BetterSQLite3Database;
 }
 

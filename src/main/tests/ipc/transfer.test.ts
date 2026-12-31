@@ -2,7 +2,7 @@ import { archiveNote } from '@main/core/archive';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DevBrain, Workspace } from '@main/core';
+
 import { type TaskImportSummary, TaskPriority } from '@common/types';
 import { ChangeTracker } from '@main/ipc/changes';
 import type { Desktop } from '@main/ipc/desktop';
@@ -13,10 +13,12 @@ import type { Db } from '@main/core/shared/db';
 import { collectPages } from '@main/core/shared/pagination';
 import { setSetting } from '@main/core/settings';
 import { resetElectronMock } from '../__mocks__/electron';
-import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
+import { call, createWorkspace, tempDevBrain, testContext, openWorkspace } from './helpers';
 import { parseDateString } from '@common/dates';
 import { search } from '@main/core/search';
 import { createNote, listNotes } from '@main/core/notes';
+import type { AppScope, OpenWorkspace } from '@main/core';
+import { closeWorkspace, currentWorkspace } from '@main/core/workspace';
 
 // Show in Finder and the import and export routes, end to end through the transport, over a real
 // DevBrain folder, with a fake desktop standing in for Electron's shell and dialogs.
@@ -25,14 +27,14 @@ const oldestFirst = { sortBy: 'createdAt', direction: 'asc' } as const;
 const allTasks = (ws: TaskRead) => collectPages((page) => listTasks(ws, {}, oldestFirst, page));
 const allNotes = (db: Db) => collectPages((page) => listNotes(db, {}, oldestFirst, page));
 
-let devBrain: DevBrain;
+let app: AppScope;
 let cleanup: () => Promise<void>;
 let desktop: { [K in keyof Desktop]: ReturnType<typeof vi.fn> };
 let files: string;
 
 beforeEach(async () => {
-  ({ devBrain, cleanup } = await tempDevBrain());
-  files = path.join(devBrain.path, '..', 'files');
+  ({ app, cleanup } = await tempDevBrain());
+  files = path.join(app.rootPath, '..', 'files');
   await fs.mkdir(files);
   desktop = {
     openUrl: vi.fn(async () => {}),
@@ -45,9 +47,9 @@ beforeEach(async () => {
     showLogFile: vi.fn(async () => {}),
   };
   const tracker = new ChangeTracker(vi.fn());
-  tracker.watch(devBrain);
+  tracker.watch(app);
   attachRouter(appRouter, {
-    createContext: testContext(devBrain, desktop as unknown as Desktop),
+    createContext: testContext(app, desktop as unknown as Desktop),
     changeTracker: tracker,
   });
 });
@@ -57,8 +59,8 @@ afterEach(async () => {
   await cleanup();
 });
 
-async function openWorkspace(): Promise<Workspace> {
-  return devBrain.workspaces.open(await createWorkspace(devBrain, 'Work'));
+async function openNew(): Promise<OpenWorkspace> {
+  return openWorkspace(app, await createWorkspace(app, 'Work'));
 }
 
 const code = (result: { ok: boolean }) =>
@@ -66,21 +68,21 @@ const code = (result: { ok: boolean }) =>
 
 describe('Show in Finder', () => {
   it('opens the data folder DevBrain opened, whatever the devBrainPath setting says', async () => {
-    setSetting(devBrain.app, 'settings.devBrainPath', '/somewhere/else');
+    setSetting(app, 'settings.devBrainPath', '/somewhere/else');
     expect(await call('settings.showDataFolder', undefined, 'mutation')).toMatchObject({
       ok: true,
       changed: [],
     });
-    expect(desktop.openFolder).toHaveBeenCalledWith(devBrain.path);
+    expect(desktop.openFolder).toHaveBeenCalledWith(app.rootPath);
   });
 
   it("opens the open workspace's folder, and needs one open", async () => {
     expect(code(await call('workspace.showInFolder', undefined, 'mutation'))).toBe(
       'workspace_not_open',
     );
-    const workspace = await openWorkspace();
+    const workspace = await openNew();
     expect(await call('workspace.showInFolder', undefined, 'mutation')).toMatchObject({ ok: true });
-    expect(desktop.openFolder).toHaveBeenCalledWith(workspace.info.path);
+    expect(desktop.openFolder).toHaveBeenCalledWith(workspace.scope.info.path);
   });
 
   it("writes one of the open workspace's own settings, checked against its schema", async () => {
@@ -93,15 +95,15 @@ describe('Show in Finder', () => {
         ),
       ),
     ).toBe('workspace_not_open');
-    const workspace = await openWorkspace();
+    const workspace = await openNew();
     expect(
       await call('workspace.setSetting', { path: 'calendar.showTasks', value: false }, 'mutation'),
     ).toMatchObject({
       ok: true,
-      data: { id: workspace.info.id, settings: { calendar: { showTasks: false } } },
+      data: { id: workspace.scope.info.id, settings: { calendar: { showTasks: false } } },
       changed: ['workspace'],
     });
-    expect(devBrain.currentWorkspace?.info.settings.calendar.showTasks).toBe(false);
+    expect(currentWorkspace(app)?.scope.info.settings.calendar.showTasks).toBe(false);
     // a wrong value and a path outside its settings are refused before core
     for (const input of [
       { path: 'calendar.showTasks', value: 'yes' },
@@ -112,7 +114,7 @@ describe('Show in Finder', () => {
   });
 
   it("shows a note's file, from core's path, and refuses a trashed or unknown note", async () => {
-    const workspace = await openWorkspace();
+    const workspace = await openNew();
     const note = await createNote(workspace.scope, { title: 'Plan' });
 
     expect(await call('notes.showInFolder', { id: note.id }, 'mutation')).toEqual({
@@ -121,7 +123,7 @@ describe('Show in Finder', () => {
       changed: [],
     });
     expect(desktop.showItem).toHaveBeenCalledWith(
-      path.join(workspace.info.path, 'notes', `${note.id}.md`),
+      path.join(workspace.scope.info.path, 'notes', `${note.id}.md`),
     );
 
     archiveNote(workspace.scope, note.id);
@@ -133,7 +135,7 @@ describe('Show in Finder', () => {
   });
 
   it('takes no path from the renderer', async () => {
-    const workspace = await openWorkspace();
+    const workspace = await openNew();
     const note = await createNote(workspace.scope, { title: 'Plan' });
     await call('workspace.showInFolder', { path: '/etc' }, 'mutation');
     await call('settings.showDataFolder', { path: '/etc' }, 'mutation');
@@ -145,7 +147,7 @@ describe('Show in Finder', () => {
 
 describe('importing tasks', () => {
   it('returns null and changes nothing when the dialog is cancelled', async () => {
-    await openWorkspace();
+    await openNew();
     expect(await call('transfer.importTasks', undefined, 'mutation')).toEqual({
       ok: true,
       data: null,
@@ -154,11 +156,11 @@ describe('importing tasks', () => {
   });
 
   it('imports the file chosen through the task commands, so search and changed follow', async () => {
-    const workspace = await openWorkspace();
+    const workspace = await openNew();
     const file = path.join(files, 'tasks.csv');
     await fs.writeFile(file, 'title,priority\nWrite the launch post,\nBad,urgent\n');
     desktop.chooseFiles.mockResolvedValueOnce([file]);
-    setSetting(devBrain.app, 'settings.tasks.defaultPriority', TaskPriority.HIGH);
+    setSetting(app, 'settings.tasks.defaultPriority', TaskPriority.HIGH);
 
     const result = await call<TaskImportSummary>('transfer.importTasks', undefined, 'mutation');
     expect(result).toMatchObject({
@@ -181,7 +183,7 @@ describe('importing tasks', () => {
   });
 
   it("fails with core's import_file for a file it can't read", async () => {
-    await openWorkspace();
+    await openNew();
     const file = path.join(files, 'tasks.json');
     await fs.writeFile(file, '{oops');
     desktop.chooseFiles.mockResolvedValueOnce([file]);
@@ -195,24 +197,24 @@ describe('importing tasks', () => {
   });
 
   it('writes nothing to a workspace closed while the dialog was open', async () => {
-    const workspace = await openWorkspace();
+    const workspace = await openNew();
     const file = path.join(files, 'tasks.csv');
     await fs.writeFile(file, 'title\nLate\n');
     desktop.chooseFiles.mockImplementationOnce(async () => {
-      await devBrain.workspaces.close();
+      await closeWorkspace(app);
       return [file];
     });
     expect(code(await call('transfer.importTasks', undefined, 'mutation'))).toBe(
       'workspace_closed',
     );
-    await devBrain.workspaces.open(workspace.info.id);
-    expect(allTasks(devBrain.currentWorkspace!.scope)).toEqual([]);
+    await openWorkspace(app, workspace.scope.info.id);
+    expect(allTasks(currentWorkspace(app)!.scope)).toEqual([]);
   });
 });
 
 describe('importing notes', () => {
   it('imports the Markdown files chosen', async () => {
-    const workspace = await openWorkspace();
+    const workspace = await openNew();
     const a = path.join(files, 'a.md');
     const b = path.join(files, 'b.md');
     await fs.writeFile(a, '---\ntitle: Standup\n---\nNotes');
@@ -230,7 +232,7 @@ describe('importing notes', () => {
 
 describe('exporting', () => {
   it('writes tasks to the file the save dialog returns, named for the format', async () => {
-    const workspace = await openWorkspace();
+    const workspace = await openNew();
     createTask(workspace.scope, { title: 'Exported', dueDate: parseDateString('2026-11-02') });
     const target = path.join(files, 'tasks.json');
     desktop.chooseSaveFile.mockResolvedValueOnce(target);
@@ -250,7 +252,7 @@ describe('exporting', () => {
   });
 
   it('writes notes into a new folder inside the one chosen', async () => {
-    const workspace = await openWorkspace();
+    const workspace = await openNew();
     await createNote(workspace.scope, { title: 'Plan', content: 'Steps' });
     desktop.chooseFolder.mockResolvedValueOnce(files);
 
@@ -266,7 +268,7 @@ describe('exporting', () => {
   });
 
   it('returns null when a dialog is cancelled', async () => {
-    await openWorkspace();
+    await openNew();
     expect(await call('transfer.exportTasks', { format: 'csv' }, 'mutation')).toMatchObject({
       data: null,
     });

@@ -141,7 +141,7 @@ export class SyncScheduler {
    * start() itself only subscribes and arms timers; the first pass (the "open pass") begins on the
    * next turn of the event loop, through setImmediate. Correctness does not depend on this: a run
    * is aborted and waited for at close whenever it lands. The deferral is
-   * for the caller, typically WorkspaceService.open and then whatever opened the workspace:
+   * for the caller, typically openWorkspace and then whatever opened the workspace:
    *
    * - The caller finishes its own promise-chained work first. A listener it adds after further
    *   awaits that need no I/O (e.g. after reading the integration list) still sees every event of

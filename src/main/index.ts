@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import log from 'electron-log';
 import os from 'node:os';
-import type { DevBrain } from '@main/core';
+import { closeApp, type AppScope, type WorkspaceOptions } from '@main/core';
 import { getSetting } from '@main/core/settings';
 import { createSafeStorageCipher } from './runtime/safe-storage-cipher';
 import { migrationsPath } from './runtime/migrations';
@@ -108,36 +108,41 @@ function devBrainRootPath(): string {
 
 // Opens the DevBrain folder, and no workspace yet: the window opens on the last workspace's route,
 // and the renderer opens the workspace its route names (runtime/last-page.ts, initialRoute).
-// Must run after `ready`: net.fetch and safeStorage's async API are only usable from then. Null
-// when there is no DevBrain folder in development, or the folder is invalid. Never rejects: a
+// Null when there is no DevBrain folder in development, or the folder is invalid. Never rejects: a
 // failure is logged, and the window stays up.
-async function loadCore(): Promise<DevBrain | null> {
+async function loadCore(): Promise<AppScope | null> {
   try {
     return await loadDevBrain({
       rootPath: devBrainRootPath(),
       createIfMissing: app.isPackaged,
       settingsStore: openElectronSettingsStore,
-      workspace: {
-        migrationsPath: migrationsPath({
-          isPackaged: app.isPackaged,
-          resourcesPath: process.resourcesPath,
-          repoRoot: REPO_ROOT,
-          override: process.env.DB_MIGRATIONS_PATH,
-        }),
-        // the key stays in the OS keychain; in development the seed script's dev blobs are read too
-        cipher: createSafeStorageCipher(safeStorage, { readDevBlobs: !app.isPackaged }),
-        // Chromium's network stack: honours the system proxy (PAC files included) and the OS
-        // certificate store, which Node's fetch does not
-        fetch: (url, init) => net.fetch(url, init),
-        openExternal: (url) => shell.openExternal(url),
-        logger: log.scope('sync'),
-      },
       logger: devBrainLog,
     });
   } catch (error) {
     devBrainLog.error('Loading DevBrain failed', error);
     return null;
   }
+}
+
+// What every workspace is built with. Handed only to what opens, creates or imports one: the IPC
+// context, for those routes (src/main/ipc/procedures.ts), and the menu's Open Workspace Folder…
+// Used only after `ready`: net.fetch and safeStorage's async API are only usable from then.
+function createWorkspaceOptions(): WorkspaceOptions {
+  return {
+    migrationsPath: migrationsPath({
+      isPackaged: app.isPackaged,
+      resourcesPath: process.resourcesPath,
+      repoRoot: REPO_ROOT,
+      override: process.env.DB_MIGRATIONS_PATH,
+    }),
+    // the key stays in the OS keychain; in development the seed script's dev blobs are read too
+    cipher: createSafeStorageCipher(safeStorage, { readDevBlobs: !app.isPackaged }),
+    // Chromium's network stack: honours the system proxy (PAC files included) and the OS
+    // certificate store, which Node's fetch does not
+    fetch: (url, init) => net.fetch(url, init),
+    openExternal: (url) => shell.openExternal(url),
+    logger: log.scope('sync'),
+  };
 }
 
 // --- IPC ------------------------------------------------------------------
@@ -154,14 +159,19 @@ const changeTracker = new ChangeTracker((name, payload, skipWindow) => {
 
 // The typed router (src/main/ipc/router.ts); the renderer reaches it through the generic bridge in
 // src/preload/index.ts. Attached before the window is created, so its first calls find it.
-function attachIpc(devBrain: DevBrain | null, updates: UpdateService) {
+function attachIpc(
+  appScope: AppScope | null,
+  workspaceOptions: WorkspaceOptions,
+  updates: UpdateService,
+) {
   attachRouter(appRouter, {
     isTrustedSender: (event) => isAppSender(event, APP_URL),
     // the dialogs are modal to the window the call came from
     createContext: (call) =>
       createContext({
         ...call,
-        devBrain,
+        app: appScope,
+        workspaceOptions,
         desktop: createElectronDesktop(
           desktopDeps,
           BrowserWindow.fromWebContents(call.event.sender),
@@ -181,7 +191,7 @@ function attachIpc(devBrain: DevBrain | null, updates: UpdateService) {
   });
   // what each page load renders first, read fresh every time (src/main/ipc/initial-load-context.ts)
   attachInitialLoadContext(
-    () => initialLoadContext(devBrain),
+    () => initialLoadContext(appScope),
     (error) => ipcLog.error('Building the initial load context failed', error),
     (event) => isAppSender(event, APP_URL),
   );
@@ -196,7 +206,7 @@ let quitting = false;
 // set once startup has made the first window: a launch before that waits for it
 let started = false;
 // what the window's first route is read from: DevBrain, and the last page seen in each workspace
-let devBrainLoaded: DevBrain | null = null;
+let loadedApp: AppScope | null = null;
 let lastPages: LastPages | undefined;
 
 // where the window's size and position are kept from one launch to the next (window-state.ts):
@@ -273,7 +283,7 @@ function createWindow() {
   // time, on its last page when "Reopen last page" is on, or onboarding. The renderer's hash
   // history reads it from the URL's hash; a reload keeps it.
   const url = new URL(APP_URL);
-  url.hash = initialRoute(devBrainLoaded, lastPages);
+  url.hash = initialRoute(loadedApp, lastPages);
   win.loadURL(url.toString());
   if (DEV_SERVER_URL !== null) win.webContents.openDevTools({ mode: 'detach' });
 }
@@ -294,9 +304,11 @@ function showMainWindow() {
 // --- Theme ----------------------------------------------------------------
 // Follows the theme setting from startup on, before the window is made, so it opens in the
 // setting's colours. Without DevBrain there is no setting, and the system's appearance is used.
-function followThemeSetting(devBrain: DevBrain | null) {
-  applyTheme(nativeTheme, devBrain ? getSetting(devBrain.app, 'settings.theme') : 'system');
-  devBrain?.app.changes.add(({ settings }) => applyTheme(nativeTheme, settings.theme));
+function followThemeSetting(appScope: AppScope | null) {
+  applyTheme(nativeTheme, appScope ? getSetting(appScope, 'settings.theme') : 'system');
+  appScope?.changes.add((change) => {
+    if (change.area === 'settings') applyTheme(nativeTheme, change.settings.theme);
+  });
   // a new theme setting, or the system switching appearance while it is 'system': the window's
   // background, and the controls Windows draws over the page, follow it
   nativeTheme.on('updated', () => {
@@ -307,20 +319,20 @@ function followThemeSetting(devBrain: DevBrain | null) {
 // --- Launch at login ------------------------------------------------------
 // The general.launchOnStartup setting registers DevBrain as an OS login item
 // (src/main/runtime/login-item.ts). Not in development, nor on Linux, which Electron doesn't cover.
-function followLaunchAtLoginSetting(devBrain: DevBrain | null) {
-  if (devBrain === null || !supportsLoginItem(process.platform, app.isPackaged)) return;
-  followLaunchAtLogin(app, devBrain.app, log.scope('login-item'));
+function followLaunchAtLoginSetting(appScope: AppScope | null) {
+  if (appScope === null || !supportsLoginItem(process.platform, app.isPackaged)) return;
+  followLaunchAtLogin(app, appScope, log.scope('login-item'));
 }
 
 // --- Updates --------------------------------------------------------------
 // Looks for a newer DevBrain on its schedule, downloads it and installs it on a restart or the
 // next quit (src/main/runtime/updates, docs/releasing.md). A development build never looks.
-function startUpdates(devBrain: DevBrain | null): Promise<UpdateService> {
+function startUpdates(appScope: AppScope | null): Promise<UpdateService> {
   return startAppUpdates({
     app,
     platform: process.platform,
     appImage: process.env.APPIMAGE,
-    appScope: devBrain?.app ?? null,
+    appScope,
     isOnline: () => net.isOnline(),
     // Restart to update: the workspace closes first, as for any quit (closeBeforeQuit then finds
     // nothing left to close). `quitting` lets the window close on macOS, where Electron's updater
@@ -329,7 +341,7 @@ function startUpdates(devBrain: DevBrain | null): Promise<UpdateService> {
     // lock given up first, or it would hand over to this one and quit.
     beforeInstall: async () => {
       quitting = true;
-      await devBrain?.close();
+      if (appScope !== null) await closeApp(appScope);
       app.releaseSingleInstanceLock();
     },
     openExternal: (url) => shell.openExternal(url),
@@ -346,16 +358,17 @@ app.on('web-contents-created', (_event, contents) => hardenWebContents(contents)
 // --- Menu ---------------------------------------------------------------
 // The menu bar (src/main/runtime/menu.ts): its commands run in main, with their dialogs modal to
 // the focused window. Set after DevBrain has loaded, so it follows the open workspace.
-function attachMenu(devBrain: DevBrain | null) {
+function attachMenu(appScope: AppScope | null, workspaceOptions: WorkspaceOptions) {
   const focusedWindow = () => BrowserWindow.getFocusedWindow() ?? mainWindow;
   installAppMenu({
     setApplicationMenu: (template) => Menu.setApplicationMenu(Menu.buildFromTemplate(template)),
     platform: process.platform,
     appName: app.name,
     isPackaged: app.isPackaged,
-    devBrain,
+    app: appScope,
     actions: createMenuActions({
-      devBrain,
+      app: appScope,
+      workspaceOptions,
       licensesPath: path.join(process.resourcesPath, 'THIRD-PARTY-NOTICES.txt'),
       openPath: (fullPath) => shell.openPath(fullPath),
       window: focusedWindow,
@@ -392,26 +405,27 @@ app.whenReady().then(async () => {
   // the built renderer, from the asar when packaged; the dev server serves its own
   if (DEV_SERVER_URL === null) serveApp(protocol, APP_RENDERER_ROOT, (url) => net.fetch(url));
 
-  const devBrain = await loadCore();
-  devBrainLoaded = devBrain;
-  const updates = await startUpdates(devBrain);
+  const appScope = await loadCore();
+  loadedApp = appScope;
+  const workspaceOptions = createWorkspaceOptions();
+  const updates = await startUpdates(appScope);
   changeTracker.watchUpdates(updates);
-  attachIpc(devBrain, updates);
-  if (devBrain !== null) {
+  attachIpc(appScope, workspaceOptions, updates);
+  if (appScope !== null) {
     // before the last workspace opens, so the tracker follows it from the start
-    changeTracker.watch(devBrain);
+    changeTracker.watch(appScope);
     // "Reopen last page": the page the window was on when the workspace closed, quitting included
-    lastPages = saveLastPageOnClose(app, devBrain);
+    lastPages = saveLastPageOnClose(app, appScope);
     // Holds the quit until DevBrain has closed. A close waits for a workspace still opening, as
-    // WorkspaceService queues its transitions
-    closeBeforeQuit(app, () => devBrain.close(), devBrainLog);
+    // they run one at a time (core/workspace/order.ts)
+    closeBeforeQuit(app, () => closeApp(appScope), devBrainLog);
     // window focus and system resume sync the workspace open at the time, if any
-    forwardSyncTriggers({ app, powerMonitor }, devBrain, devBrainLog);
+    forwardSyncTriggers({ app, powerMonitor }, appScope, devBrainLog);
   }
 
-  attachMenu(devBrain);
-  followThemeSetting(devBrain);
-  followLaunchAtLoginSetting(devBrain);
+  attachMenu(appScope, workspaceOptions);
+  followThemeSetting(appScope);
+  followLaunchAtLoginSetting(appScope);
   createWindow();
   started = true;
   // the Dock icon on macOS: shows the hidden window, or makes one if it is gone

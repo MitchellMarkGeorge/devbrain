@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WorkspaceId } from '@common/ids';
 import type { WorkspaceInfo } from '@common/types';
-import type { DevBrain } from '@main/core';
+
 import { getSetting } from '@main/core/settings';
 import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
@@ -12,15 +12,17 @@ import { ChangeTracker } from '@main/ipc/changes';
 import { createElectronDesktop } from '@main/runtime/desktop';
 import { resetElectronMock } from '../__mocks__/electron';
 import type { Desktop } from '@main/ipc/desktop';
-import { call, createWorkspace, tempDevBrain, testContext } from './helpers';
+import { call, createWorkspace, tempDevBrain, testContext, openWorkspace } from './helpers';
+import type { AppScope } from '@main/core';
+import { currentWorkspace, getWorkspace, listWorkspaces } from '@main/core/workspace';
 
 // The first routes end to end, through the transport, over a real DevBrain folder.
 
-let devBrain: DevBrain;
+let app: AppScope;
 let cleanup: () => Promise<void>;
 
 beforeEach(async () => {
-  ({ devBrain, cleanup } = await tempDevBrain());
+  ({ app, cleanup } = await tempDevBrain());
 });
 
 afterEach(async () => {
@@ -29,7 +31,7 @@ afterEach(async () => {
 });
 
 function attach(router: Parameters<typeof attachRouter>[0] = appRouter) {
-  attachRouter(router, { createContext: testContext(devBrain) });
+  attachRouter(router, { createContext: testContext(app) });
 }
 
 const code = (result: { ok: boolean }) =>
@@ -128,7 +130,7 @@ describe('workspaces', () => {
       data: { name: 'Work', color: '#112233', lastOpenedAt: null },
     });
     const work = (created as { data: WorkspaceInfo }).data.id;
-    const home = await createWorkspace(devBrain, 'Home');
+    const home = await createWorkspace(app, 'Home');
 
     const list = await call<{ items: WorkspaceInfo[] }>('workspaces.list', {});
     expect(list.ok && list.data.items.map(({ name }) => name)).toEqual(['Work', 'Home']);
@@ -147,25 +149,25 @@ describe('workspaces', () => {
       data: { id: work },
     });
     expect(await call('workspaces.current')).toMatchObject({ data: { id: work } });
-    expect(getSetting(devBrain.app, 'state.lastWorkspaceId')).toBe(work);
+    expect(getSetting(app, 'state.lastWorkspaceId')).toBe(work);
 
     expect(await call('workspaces.open', { id: home }, 'mutation')).toMatchObject({
       ok: true,
       data: { id: home },
     });
-    expect(getSetting(devBrain.app, 'state.lastWorkspaceId')).toBe(home);
+    expect(getSetting(app, 'state.lastWorkspaceId')).toBe(home);
 
     expect(await call('workspaces.delete', { id: home }, 'mutation')).toEqual({
       ok: true,
       data: undefined,
       changed: [],
     });
-    expect(getSetting(devBrain.app, 'state.lastWorkspaceId')).toBeNull();
+    expect(getSetting(app, 'state.lastWorkspaceId')).toBeNull();
     expect(await call('workspaces.current')).toMatchObject({ data: null });
   });
 
   it("passes core's errors through", async () => {
-    const closed = await createWorkspace(devBrain, 'Closed');
+    const closed = await createWorkspace(app, 'Closed');
 
     expect(await call('workspaces.delete', { id: closed }, 'mutation')).toMatchObject({
       ok: false,
@@ -177,9 +179,9 @@ describe('workspaces', () => {
   });
 
   it('renames and recolours a workspace, open or not', async () => {
-    const work = await createWorkspace(devBrain, 'Work');
-    const home = await createWorkspace(devBrain, 'Home');
-    await devBrain.workspaces.open(work);
+    const work = await createWorkspace(app, 'Work');
+    const home = await createWorkspace(app, 'Home');
+    await openWorkspace(app, work);
 
     expect(
       await call(
@@ -209,7 +211,7 @@ describe('workspaces', () => {
   });
 
   it('refuses to update an unknown workspace, a blank name and a colour that is not #rrggbb', async () => {
-    const work = await createWorkspace(devBrain, 'Work');
+    const work = await createWorkspace(app, 'Work');
     expect(
       code(await call('workspaces.update', { id: 'wsp_missing', name: 'X' }, 'mutation')),
     ).toBe('not_found');
@@ -219,7 +221,7 @@ describe('workspaces', () => {
     expect(code(await call('workspaces.update', { id: work, color: 'blue' }, 'mutation'))).toBe(
       'invalid_input',
     );
-    expect(devBrain.workspaces.getById(work).name).toBe('Work');
+    expect(getWorkspace(app, work).name).toBe('Work');
   });
 
   it('refuses an id of another entity, a blank name and a colour that is not #rrggbb', async () => {
@@ -249,14 +251,14 @@ describe('workspaces.importFolder', () => {
     sendToWindows.mockReset();
     const desktop = { chooseFolder } as Partial<Desktop> as Desktop;
     const tracker = new ChangeTracker(sendToWindows);
-    tracker.watch(devBrain);
+    tracker.watch(app);
     attachRouter(appRouter, {
-      createContext: testContext(devBrain, desktop),
+      createContext: testContext(app, desktop),
       changeTracker: tracker,
     });
     other = await tempDevBrain();
-    otherId = await createWorkspace(other.devBrain, 'Laptop');
-    const otherPath = other.devBrain.workspaces.getById(otherId).path;
+    otherId = await createWorkspace(other.app, 'Laptop');
+    const otherPath = getWorkspace(other.app, otherId).path;
     // beside the other DevBrain folder, so its cleanup removes it
     folder = path.join(otherPath, '..', '..', '..', 'carried');
     await fs.cp(otherPath, folder, { recursive: true });
@@ -282,8 +284,8 @@ describe('workspaces.importFolder', () => {
       title: 'Open Workspace Folder',
       buttonLabel: 'Open',
     });
-    expect(devBrain.currentWorkspace).toBeNull();
-    expect(devBrain.workspaces.listAll().items.map((w) => w.id)).toEqual([otherId]);
+    expect(currentWorkspace(app)).toBeNull();
+    expect(listWorkspaces(app).items.map((w) => w.id)).toEqual([otherId]);
   });
 
   it('leaves the open workspace open and tells the windows nothing about the copy it checks', async () => {
@@ -300,20 +302,20 @@ describe('workspaces.importFolder', () => {
     } finally {
       sqlite.close();
     }
-    const open = await createWorkspace(devBrain, 'Open now');
-    await devBrain.workspaces.open(open);
+    const open = await createWorkspace(app, 'Open now');
+    await openWorkspace(app, open);
     sendToWindows.mockClear();
     pick(folder);
 
     const result = await call<WorkspaceInfo>('workspaces.importFolder', undefined, 'mutation');
 
     expect(result).toMatchObject({ ok: true, changed: ['workspace'] });
-    expect(devBrain.currentWorkspace?.info.id).toBe(open);
+    expect(currentWorkspace(app)?.scope.info.id).toBe(open);
     const sent = sendToWindows.mock.calls.map(([name]) => name);
     expect(sent).not.toContain('workspace.changed');
     expect(sent).not.toContain('integrations.changed');
     // the change did happen, in the copy
-    const copy = new Database(path.join(devBrain.workspaces.getById(otherId).path, 'db.sqlite'));
+    const copy = new Database(path.join(getWorkspace(app, otherId).path, 'db.sqlite'));
     try {
       expect(copy.prepare("SELECT status FROM integrations WHERE id = 'int_1'").get()).toEqual({
         status: 'needs_reauth',
@@ -329,7 +331,7 @@ describe('workspaces.importFolder', () => {
       data: null,
       changed: [],
     });
-    expect(devBrain.workspaces.listAll().items).toEqual([]);
+    expect(listWorkspaces(app).items).toEqual([]);
   });
 
   it("passes core's workspace_import error with its reason", async () => {
@@ -361,7 +363,7 @@ describe('settings', () => {
   });
 
   it('replaces the settings and returns them', async () => {
-    const settings = getSetting(devBrain.app, 'settings');
+    const settings = getSetting(app, 'settings');
     const changed = { ...settings, general: { ...settings.general, timeFormat: '24' as const } };
 
     expect(await call('settings.update', changed, 'mutation')).toEqual({
@@ -369,11 +371,11 @@ describe('settings', () => {
       data: changed,
       changed: [],
     });
-    expect(getSetting(devBrain.app, 'settings.general.timeFormat')).toBe('24');
+    expect(getSetting(app, 'settings.general.timeFormat')).toBe('24');
   });
 
   it("refuses settings core's schema refuses, writing nothing", async () => {
-    const settings = getSetting(devBrain.app, 'settings');
+    const settings = getSetting(app, 'settings');
     const refused = [
       { ...settings, general: { ...settings.general, timeFormat: '13' } },
       { ...settings, general: undefined },
@@ -384,7 +386,7 @@ describe('settings', () => {
         error: { data: { code: 'invalid_input' } },
       });
     }
-    expect(getSetting(devBrain.app, 'settings')).toEqual(settings);
+    expect(getSetting(app, 'settings')).toEqual(settings);
   });
 });
 
@@ -395,8 +397,8 @@ describe('workspace.openUrl', () => {
   beforeEach(async () => {
     openExternal.mockClear();
     const desktop = createElectronDesktop({ shell: { openExternal } } as never, null);
-    attachRouter(appRouter, { createContext: testContext(devBrain, desktop) });
-    await devBrain.workspaces.open(await createWorkspace(devBrain, 'A'));
+    attachRouter(appRouter, { createContext: testContext(app, desktop) });
+    await openWorkspace(app, await createWorkspace(app, 'A'));
   });
 
   it('opens a web link in the browser', async () => {

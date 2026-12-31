@@ -21,8 +21,9 @@ import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { eq } from 'drizzle-orm';
 import { archiveNote, archiveTask, emptyTrash, restoreNote } from '../../archive';
 import { isSearchBuilt } from '../../search';
-import { Workspace } from '../../workspace/workspace';
-import { holdNoteReads, WORKSPACE_OPTIONS } from '../utils';
+import { connectNewWorkspace, startIndexes } from '../../workspace/connection';
+import type { OpenWorkspace } from '../../scope';
+import { holdNoteReads, testAppScope, WORKSPACE_OPTIONS } from '../utils';
 import {
   countMentions,
   indexMentions,
@@ -36,7 +37,7 @@ import { createProject } from '../../projects';
 import { createNote, deleteNote, updateNote, updateNoteContent } from '../../notes';
 
 let tmpDir: string;
-let workspace: Workspace;
+let workspace: OpenWorkspace;
 let changes: MentionChange[];
 
 beforeEach(async () => {
@@ -51,7 +52,7 @@ beforeEach(async () => {
     lastPage: null,
     settings: defaultWorkspaceSettings(),
   };
-  workspace = await Workspace.create(info, WORKSPACE_OPTIONS);
+  workspace = await connectNewWorkspace(testAppScope(), WORKSPACE_OPTIONS, info);
   changes = [];
   workspace.scope.changes.add((change) => {
     if (change.area !== 'mention') return;
@@ -316,7 +317,7 @@ describe('mentions', () => {
     clearIndex();
     expect(isMentionsBuilt(workspace.scope.db)).toBe(false);
 
-    workspace.startIndexes();
+    startIndexes(workspace.scope);
     await vi.waitFor(() => expect(isMentionsBuilt(workspace.scope.db)).toBe(true));
     expect(mentionsOf(target.id)).toEqual([note.id]);
 
@@ -324,7 +325,7 @@ describe('mentions', () => {
     clearIndex();
     await vi.waitFor(() => expect(isSearchBuilt(workspace.scope.db)).toBe(true));
     const job = vi.spyOn(workspace.scope.jobs, 'shared');
-    workspace.startIndexes();
+    startIndexes(workspace.scope);
     expect(job).not.toHaveBeenCalled();
     expect(mentionsOf(target.id)).toEqual([]);
   });
@@ -393,6 +394,6 @@ function rowsOf(sourceId: TaskId | NoteId) {
 }
 
 // the workspace's database, for checking and clearing the index directly
-function dbOf(ws: Workspace) {
+function dbOf(ws: OpenWorkspace) {
   return ws.scope.db as import('drizzle-orm/better-sqlite3').BetterSQLite3Database;
 }

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Workspace } from '@main/core';
+import type { AppScope, OpenWorkspace } from '@main/core';
 import { toDateString } from '@main/core/shared/dates';
 import { WorkspaceClosedError } from '@main/core/shared/errors';
 import {
@@ -15,7 +15,6 @@ import type {
   TaskExportResult,
   TaskImportSummary,
 } from '@common/types';
-import type { AppContext } from '../context';
 import { wsProcedure } from '../procedures';
 import { t } from '../trpc';
 
@@ -27,9 +26,8 @@ import { t } from '../trpc';
 
 // The workspace the call started on, once the dialog has closed: one switched or closed meanwhile
 // (from another window) gets nothing written to it, and the call fails with workspace_closed.
-function stillOpen(ctx: Pick<AppContext, 'devBrain'>, workspace: Workspace): Workspace {
-  if (ctx.devBrain?.workspaces.getOpen(workspace.info.id) !== workspace)
-    throw new WorkspaceClosedError();
+function stillOpen(ctx: { app: AppScope }, workspace: OpenWorkspace): OpenWorkspace {
+  if (ctx.app.open.get(workspace.scope.info.id) !== workspace) throw new WorkspaceClosedError();
   return workspace;
 }
 
