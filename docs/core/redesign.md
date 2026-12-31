@@ -271,7 +271,8 @@ commands. Moving to trash, converting a task to a project, disconnecting an inte
 importing are these. An area writes its own tables only; today the archive writes three other
 areas' ([Open questions](#open-questions)).
 
-**Areas import each other through `index.ts`** only, which ESLint enforces.
+**Areas import each other through `index.ts`**, unless that would make a circle. This is a convention:
+no lint rule holds it.
 
 ## Changes
 
@@ -559,8 +560,8 @@ Considered in the same discussion, and left out as more abstract than what they 
 ## Open questions
 
 - The two the spine and the reconciler wait on, in their sections.
-- **Emitting inside a transaction** relies on every listener only telling. An ESLint rule or a
-  type that keeps `ws.changes.add` to `ipc` and the scheduler would hold it.
+- **Emitting inside a transaction** relies on every listener only telling. This is a convention: no
+  lint rule holds it.
 - **The archive still writes three areas' tables.** Its commands (`core/archive/commands.ts`) set
   `archivedAt` on tasks, projects and notes and delete their rows, as `ArchiveService` did. Moving
   the writes means each area offering its own steps (stamp these ids, restore those stamped at this
@@ -625,5 +626,4 @@ Each step leaves the app working and changes no behaviour, but the last two.
 - `CLAUDE.md`: "Main layout" (what an area's files hold), "Database access" (who takes a `Db`, who
   a scope), "Change events" (one stream, the two rules) and "Settings" (read through the scope).
 - [ipc/design.md](../ipc/design.md): the context, and the workspace id on a call.
-- ESLint: areas import each other through `index.ts`; who may listen to `ws.changes`.
 - [testing.md](../testing.md): the scope helper.

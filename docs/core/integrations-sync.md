@@ -132,7 +132,7 @@ export function createIntegrationAccess(options: WorkspaceOptions): IntegrationA
 }
 ```
 
-An ESLint rule holds the comment: only `core/integrations` reads `ws.integrations`. A signature then says who can reach a provider:
+By convention only `core/integrations` reads `ws.integrations`. A signature then says who can reach a provider:
 
 ```ts
 // cannot reach a provider
