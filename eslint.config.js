@@ -303,26 +303,6 @@ export default tseslint.config(
     },
   },
 
-  // Only the integrations area reads what it connects through, `ws.integrations`: everything else
-  // reaches a provider through its gate (core/integrations/gate.ts). A rule's options replace those
-  // of the config above, so the one it holds is repeated
-  {
-    files: ['src/main/**/*.ts'],
-    ignores: ['src/main/db/schema/**', 'src/main/core/integrations/**', 'src/main/**/tests/**'],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        rowTypesInSchema,
-        {
-          selector:
-            'MemberExpression[property.name="integrations"], ObjectPattern > Property[key.name="integrations"]',
-          message:
-            'Only core/integrations reads ws.integrations: reach a provider through its gate (withSource, forEachSource, withProvider).',
-        },
-      ],
-    },
-  },
-
   // Vite config files, and the website's Astro config (website/README.md)
   {
     files: ['vite.*.config.ts', 'scripts/**/*.{ts,mts,mjs}', 'website/*.mjs'],

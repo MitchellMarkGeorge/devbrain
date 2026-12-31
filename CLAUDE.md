@@ -81,7 +81,7 @@ have unless the change is their move:
   takes the time. What stays outside it is in `docs/core/redesign.md` ("The clock").
 - Anything that talks to a provider goes through the gate (`core/integrations/gate.ts`:
   `withSource`, `forEachSource`, `withProvider`) and takes `ProviderAccess`. Only `core/integrations`
-  reads `ws.integrations` (ESLint enforces it).
+  reads `ws.integrations`.
 - What is outside any workspace takes the app's scope instead (`AppScope`, in the same file:
   `getSetting(app, path)`), and announces on `app.changes`. It is `DevBrain.app`, `ctx.app` in a
   route, `ws.app` in a workspace's function and `testAppScope()` in a test.

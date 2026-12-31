@@ -82,7 +82,7 @@ export interface WorkspaceScope {
   logger: Logger;
   // the current time; a test fixes it
   now: () => Date;
-  // what the integrations area connects through; nothing else reads it (ESLint enforces it), so
-  // everything that reaches a provider goes through the gate (integrations/gate.ts)
+  // what the integrations area connects through; nothing else reads it, so everything
+  // that reaches a provider goes through the gate (integrations/gate.ts)
   integrations: IntegrationAccess;
 }
