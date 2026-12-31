@@ -12,7 +12,7 @@ import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { projects as projectsTable } from '@main/db/schema/projects';
 import { events as eventsTable } from '@main/db/schema/events';
 import { calendars as calendarsTable } from '@main/db/schema/calendars';
-import { createDb, recordIntegrationChanges, testScope } from '../utils';
+import { createDb, recordIntegrationChanges, testScope, recordTaskLinkChanges } from '../utils';
 import { FakeCipher } from '../__mocks__/fake-cipher';
 import {
   createFakeCalendarProvider,
@@ -28,7 +28,6 @@ import {
 import { runSource } from '../../sync/run';
 import { SyncRunOutcome, SyncSkipReason } from '../../sync/types';
 import { CURSOR_OVERLAP_MS, REVOKE_TIMEOUT_MS } from '../../sync/constants';
-import { DetachService, TaskLinkChange } from '../../integrations/detach';
 import { OAuthClient } from '../../integrations/oauth/types';
 import {
   AuthType,
@@ -66,6 +65,11 @@ import {
   reconnect,
   setIntegrationEnabled,
   setSourceEnabled,
+  detachTask,
+  keepKeptLocal,
+  keptCopies,
+  reattachKept,
+  reattachTask,
 } from '../../integrations';
 import { isReconnecting } from '../../integrations/connect';
 
@@ -86,7 +90,6 @@ let oauth: {
   refresh: ReturnType<typeof vi.fn<OAuthClient['refresh']>>;
   revoke: ReturnType<typeof vi.fn<OAuthClient['revoke']>>;
 };
-let detach: DetachService;
 let scope: ReturnType<typeof testScope>;
 let itemCount = 0;
 
@@ -284,7 +287,6 @@ beforeEach(async () => {
     integrations: { providers, oauth, cipher: new FakeCipher() },
     logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
   });
-  detach = new DetachService(scope);
 });
 
 afterEach(async () => {
@@ -544,7 +546,7 @@ describe('Integrations — disconnect, removing synced items', () => {
     const synced = issue();
     await syncTasks(tasksSource.sourceId, [detachedItem, synced]);
     await syncEvents(calendar.sourceId, [event()]);
-    detach.detachTask(taskIdOf(detachedItem));
+    detachTask(scope, taskIdOf(detachedItem));
     const before = snapshot();
 
     const result = await disconnect(scope, tasksSource.id, { keepLocalCopies: false });
@@ -903,7 +905,7 @@ describe('Integrations — connecting the same account again', () => {
     linear.tasks.respondToLookup = ({ externalIds }) => ({
       tasks: externalIds.includes(loose.externalId) ? [{ ...loose, title: 'Fresh' }] : [],
     });
-    const reattached = await detach.reattachTask(taskIdOf(loose));
+    const reattached = await reattachTask(scope, taskIdOf(loose));
     expect(reattached).toMatchObject({ title: 'Fresh', external: { state: LinkState.SYNCED } });
 
     // reattaching its task brings the project back into scope, synced again
@@ -911,7 +913,7 @@ describe('Integrations — connecting the same account again', () => {
       tasks: externalIds.includes(inProject.externalId) ? [inProject] : [],
       projects: [mirrored],
     });
-    await detach.reattachTask(taskIdOf(inProject));
+    await reattachTask(scope, taskIdOf(inProject));
     expect(linkOf(mirrored)!.state).toBe(LinkState.SYNCED);
   });
 
@@ -983,7 +985,7 @@ describe('Integrations — connecting the same account again', () => {
   });
 });
 
-describe('DetachService — kept copies after connecting the same account again', () => {
+describe('Detach — kept copies after connecting the same account again', () => {
   // answers a reattach's lookup with these items, by external id; anything else is gone
   function provide(...items: ExternalTask[]) {
     linear.tasks.respondToLookup = ({ externalIds }) => ({
@@ -998,15 +1000,15 @@ describe('DetachService — kept copies after connecting the same account again'
     const child = issue({ parentExternalId: parent.externalId });
     const ownChoice = issue();
     await syncTasks(first.sourceId, [parent, child, ownChoice]);
-    detach.detachTask(taskIdOf(ownChoice));
+    detachTask(scope, taskIdOf(ownChoice));
     await disconnect(scope, first.id, { keepLocalCopies: true });
 
     const second = await connectLinear();
     // not matched yet: the copies have no source until the first sync sees them
-    expect(detach.keptCopies(second.id)).toEqual({ tasks: 0 });
+    expect(keptCopies(db, second.id)).toEqual({ tasks: 0 });
     await syncTasks(second.sourceId, [parent, child, ownChoice]);
 
-    expect(detach.keptCopies(second.id)).toEqual({ tasks: 2 });
+    expect(keptCopies(db, second.id)).toEqual({ tasks: 2 });
   });
 
   it('counts a task kept for its note when the disconnect removed the rest', async () => {
@@ -1019,7 +1021,7 @@ describe('DetachService — kept copies after connecting the same account again'
     const second = await connectLinear();
     await syncTasks(second.sourceId, [noted]);
 
-    expect(detach.keptCopies(second.id)).toEqual({ tasks: 1 });
+    expect(keptCopies(db, second.id)).toEqual({ tasks: 1 });
   });
 
   it('reattaches each kept task with its subtasks, replacing local edits', async () => {
@@ -1033,12 +1035,11 @@ describe('DetachService — kept copies after connecting the same account again'
     const second = await connectLinear();
     await syncTasks(second.sourceId, [parent, child, loose]);
     provide(parent, child, { ...loose, title: 'From Linear' });
-    const changes: TaskLinkChange[] = [];
-    detach.onChange((change) => changes.push(change));
+    const changes = recordTaskLinkChanges(scope);
 
     const lookupsBefore = linear.tasks.lookups.length;
 
-    const result = await detach.reattachKept(second.id);
+    const result = await reattachKept(scope, second.id);
 
     expect(result).toEqual({ reattached: 3, failed: [] });
     // one provider lookup for both kept tasks and the subtask
@@ -1055,10 +1056,10 @@ describe('DetachService — kept copies after connecting the same account again'
       ['reattached', taskIdOf(parent)],
       ['reattached', taskIdOf(loose)],
     ]);
-    expect(detach.keptCopies(second.id)).toEqual({ tasks: 0 });
+    expect(keptCopies(db, second.id)).toEqual({ tasks: 0 });
     // the marker went with the reattach, so a later detach is the user's own
-    detach.detachTask(taskIdOf(loose));
-    expect(detach.keptCopies(second.id)).toEqual({ tasks: 0 });
+    detachTask(scope, taskIdOf(loose));
+    expect(keptCopies(db, second.id)).toEqual({ tasks: 0 });
   });
 
   it('leaves a task whose issue is gone local, reports why, and offers it no more', async () => {
@@ -1070,10 +1071,9 @@ describe('DetachService — kept copies after connecting the same account again'
     const second = await connectLinear();
     await syncTasks(second.sourceId, [kept, gone]);
     provide(kept);
-    const changes: TaskLinkChange[] = [];
-    detach.onChange((change) => changes.push(change));
+    const changes = recordTaskLinkChanges(scope);
 
-    const result = await detach.reattachKept(second.id);
+    const result = await reattachKept(scope, second.id);
 
     expect(result).toEqual({
       reattached: 1,
@@ -1086,8 +1086,9 @@ describe('DetachService — kept copies after connecting the same account again'
     });
     expect(linkOf(gone)!.state).toBe(LinkState.DETACHED);
     // refused for good: no longer offered, as if kept local
-    expect(detach.keptCopies(second.id)).toEqual({ tasks: 0 });
+    expect(keptCopies(db, second.id)).toEqual({ tasks: 0 });
     expect(changes).toContainEqual({
+      area: 'taskLink',
       type: 'kept_local',
       integrationId: second.id,
       taskIds: [taskIdOf(gone)],
@@ -1103,10 +1104,10 @@ describe('DetachService — kept copies after connecting the same account again'
     await syncTasks(second.sourceId, [kept]);
     setSourceEnabled(scope, second.sourceId, false);
 
-    const result = await detach.reattachKept(second.id);
+    const result = await reattachKept(scope, second.id);
 
     expect(result.failed).toHaveLength(1);
-    expect(detach.keptCopies(second.id)).toEqual({ tasks: 1 });
+    expect(keptCopies(db, second.id)).toEqual({ tasks: 1 });
   });
 
   it('stops on rejected credentials, moving nothing more', async () => {
@@ -1120,15 +1121,14 @@ describe('DetachService — kept copies after connecting the same account again'
       throw new IntegrationAuthError('rejected');
     };
 
-    const changes: TaskLinkChange[] = [];
-    detach.onChange((change) => changes.push(change));
+    const changes = recordTaskLinkChanges(scope);
 
-    await expect(detach.reattachKept(second.id)).rejects.toThrow(IntegrationAuthError);
+    await expect(reattachKept(scope, second.id)).rejects.toThrow(IntegrationAuthError);
     // both asked for in the one lookup, and the integration moved to needs_reauth
     expect(linear.tasks.lookups.at(-1)!.externalIds).toEqual(items.map((item) => item.externalId));
     expect(changes).toEqual([]);
     expect(getIntegration(scope.db, second.id).status).toBe(IntegrationStatus.NEEDS_REAUTH);
-    expect(detach.keptCopies(second.id)).toEqual({ tasks: 2 });
+    expect(keptCopies(db, second.id)).toEqual({ tasks: 2 });
   });
 
   it('writes nothing when the provider is down', async () => {
@@ -1141,12 +1141,11 @@ describe('DetachService — kept copies after connecting the same account again'
     linear.tasks.respondToLookup = () => {
       throw new ProviderUnavailableError('Linear is down');
     };
-    const changes: TaskLinkChange[] = [];
-    detach.onChange((change) => changes.push(change));
+    const changes = recordTaskLinkChanges(scope);
 
-    await expect(detach.reattachKept(second.id)).rejects.toThrow(ProviderUnavailableError);
+    await expect(reattachKept(scope, second.id)).rejects.toThrow(ProviderUnavailableError);
 
-    expect(detach.keptCopies(second.id)).toEqual({ tasks: 2 });
+    expect(keptCopies(db, second.id)).toEqual({ tasks: 2 });
     expect(items.map((item) => linkOf(item)!.state)).toEqual([
       LinkState.DETACHED,
       LinkState.DETACHED,
@@ -1162,27 +1161,26 @@ describe('DetachService — kept copies after connecting the same account again'
     const second = await connectLinear();
     await syncTasks(second.sourceId, [item]);
     const before = taskRow(taskIdOf(item));
-    const changes: TaskLinkChange[] = [];
-    detach.onChange((change) => changes.push(change));
+    const changes = recordTaskLinkChanges(scope);
 
-    detach.keepKeptLocal(second.id);
+    keepKeptLocal(scope, second.id);
 
-    expect(detach.keptCopies(second.id)).toEqual({ tasks: 0 });
+    expect(keptCopies(db, second.id)).toEqual({ tasks: 0 });
     expect(linkOf(item)!.state).toBe(LinkState.DETACHED);
     expect(taskRow(taskIdOf(item))).toEqual(before);
     expect(changes).toEqual([
-      { type: 'kept_local', integrationId: second.id, taskIds: [taskIdOf(item)] },
+      { area: 'taskLink', type: 'kept_local', integrationId: second.id, taskIds: [taskIdOf(item)] },
     ]);
     // nothing left to keep: no change
-    detach.keepKeptLocal(second.id);
+    keepKeptLocal(scope, second.id);
     expect(changes).toHaveLength(1);
   });
 
   it('throws NotFoundError for an unknown integration', async () => {
     const missing = 'int_missing' as IntegrationId;
-    expect(() => detach.keptCopies(missing)).toThrow(NotFoundError);
-    expect(() => detach.keepKeptLocal(missing)).toThrow(NotFoundError);
-    await expect(detach.reattachKept(missing)).rejects.toThrow(NotFoundError);
+    expect(() => keptCopies(db, missing)).toThrow(NotFoundError);
+    expect(() => keepKeptLocal(scope, missing)).toThrow(NotFoundError);
+    await expect(reattachKept(scope, missing)).rejects.toThrow(NotFoundError);
   });
 });
 

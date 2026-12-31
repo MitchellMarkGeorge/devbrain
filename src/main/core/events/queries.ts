@@ -11,17 +11,12 @@ import {
   type SearchExclude,
 } from '@common/types';
 import { hasLinkInState } from '../integrations/refs';
-import type { WorkspaceScope } from '../scope';
 import type { Db } from '../shared/db';
 import { NotFoundError } from '../shared/errors';
 import { inRange, withEventDetails } from './details';
 import { withMeetings } from './meetings';
 import { instanceOf, type EventRefInput } from './refs';
-import type { CalendarRangeOptions, FetchHistory } from './types';
-
-// what a calendar read works with: the database, and the changes that say what a history fetch it
-// waited for saved
-export type CalendarRead = Pick<WorkspaceScope, 'db' | 'changes'>;
+import type { CalendarRangeOptions } from './types';
 
 export function getEvent(db: Db, id: EventId): Event {
   const event = db.select().from(events).where(eq(events.id, id)).get();
@@ -62,47 +57,16 @@ export function getEventsByIds(db: Db, ids: EventId[]): Event[] {
  * the flag, and its events stay stored until the next sync run deletes them, which may not
  * happen soon (offline, or an account that needs reconnecting). A local calendar is always read.
  *
- * Synced calendars are mirrored from EVENT_HISTORY_WINDOW_MS back. When the range starts before
- * what a synced calendar of the read has, that calendar's older events are fetched from its
- * provider and saved first (`fetchHistory`), and the read waits for that before reading the database. Other
- * readers hear of it through `events_fetched`. A fetch that fails is logged and tried again by
- * the next read; this one returns what the database has. Reads inside what is fetched wait on
- * nothing.
+ * It reads what the database has. Synced calendars are mirrored from EVENT_HISTORY_WINDOW_MS back,
+ * so the calendar view reads through sync's readCalendarRange (core/sync/history.ts), which fetches
+ * older events first when the range needs them.
  */
-export async function listEventsForCalendar(
-  ws: CalendarRead,
-  fetchHistory: FetchHistory,
+export function listEventsForCalendar(
+  db: Db,
   start: Date,
   end: Date,
   options: CalendarRangeOptions = {},
-): Promise<Event[]> {
-  const fetched = await fetchHistory(start, options.calendarIds);
-  if (fetched.length > 0) {
-    ws.changes.emit({ area: 'event', type: 'events_fetched', calendarIds: fetched });
-  }
-  return readRange(ws.db, start, end, options);
-}
-
-/**
- * The events `listEventsForCalendar` reads around `now` (`meetingRange`), each with its meetings
- * then: what a link picker lists while nothing is typed. An override is its own event here, whatever
- * its title, as it is drawn from its own row. `exclude.linkedFrom` leaves out the meetings any of those link to, as
- * a search does, and an event left with none.
- */
-export async function listMeetings(
-  ws: CalendarRead,
-  fetchHistory: FetchHistory,
-  exclude: Pick<SearchExclude, 'linkedFrom'> = {},
-  // fixed in tests
-  now: Date = new Date(),
-): Promise<EventMeetings[]> {
-  const range = meetingRange(now);
-  const listed = await listEventsForCalendar(ws, fetchHistory, range.start, range.end);
-  return withMeetings(ws.db, listed, range, exclude.linkedFrom ?? []);
-}
-
-// the database's events for listEventsForCalendar
-function readRange(db: Db, start: Date, end: Date, options: CalendarRangeOptions): Event[] {
+): Event[] {
   const rows = db
     .select({ event: events })
     .from(events)
@@ -124,6 +88,22 @@ function readRange(db: Db, start: Date, end: Date, options: CalendarRangeOptions
     db,
     rows.map((row) => row.event),
   ).sort(byStart);
+}
+
+/**
+ * The events `listEventsForCalendar` reads around `now` (`meetingRange`), each with its meetings
+ * then: what a link picker lists while nothing is typed. An override is its own event here, whatever
+ * its title, as it is drawn from its own row. `exclude.linkedFrom` leaves out the meetings any of those link to, as
+ * a search does, and an event left with none. The routes read it through sync's readMeetings.
+ */
+export function listMeetings(
+  db: Db,
+  exclude: Pick<SearchExclude, 'linkedFrom'> = {},
+  now: Date = new Date(),
+): EventMeetings[] {
+  const range = meetingRange(now);
+  const listed = listEventsForCalendar(db, range.start, range.end);
+  return withMeetings(db, listed, range, exclude.linkedFrom ?? []);
 }
 
 // the order listEventsForCalendar returns events in: by when each starts here (an all-day one at the

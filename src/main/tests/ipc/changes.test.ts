@@ -10,7 +10,7 @@ import { DEFAULT_CALENDAR_ID, setCalendarVisible } from '@main/core/calendars';
 import { recordView } from '@main/core/recents';
 import { setTaskFavorite } from '@main/core/favorites';
 import { getSetting, setSetting } from '@main/core/settings';
-import { ChangeTracker, entitiesOfChange, entitiesOfTaskLinkChange } from '@main/ipc/changes';
+import { ChangeTracker, entitiesOfChange } from '@main/ipc/changes';
 import { appRouter } from '@main/ipc/router';
 import { attachRouter } from '@main/ipc/server';
 import { t } from '@main/ipc/trpc';
@@ -477,7 +477,8 @@ describe('the entities of each change', () => {
       }),
     ).toEqual(['event']);
     expect(
-      entitiesOfTaskLinkChange({
+      entitiesOfChange({
+        area: 'taskLink',
         type: 'reattached',
         taskId: 'tsk_1' as never,
         taskIds: [],
@@ -485,7 +486,8 @@ describe('the entities of each change', () => {
       } as never),
     ).toEqual(['task', 'task', 'project']);
     expect(
-      entitiesOfTaskLinkChange({
+      entitiesOfChange({
+        area: 'taskLink',
         type: 'kept_local',
         integrationId: 'int_1' as never,
         taskIds: ['tsk_1' as never],

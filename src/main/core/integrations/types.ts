@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ExternalSourceId, IntegrationId } from '@common/ids';
+import type { ExternalSourceId, IntegrationId, TaskId } from '@common/ids';
 import type {
   AuthType,
   DateString,
@@ -150,6 +150,21 @@ export type IntegrationChange =
       deleted: DisconnectedItems;
       changed: SyncEntityType[];
     };
+
+// What detaching and reattaching send (detach.ts): the IPC layer forwards it, so the renderer refetches
+// the tasks, and the projects too when a reattach wrote one. Ids only, never credentials.
+export type TaskLinkChange =
+  | {
+      type: 'detached' | 'reattached';
+      // the task asked for
+      taskId: TaskId;
+      // every task whose link changed state: the task and the part of its subtree that moved with it
+      taskIds: TaskId[];
+      changed: SyncEntityType[];
+    }
+  // the user chose to keep an account's kept copies local, or the provider refused them for good, so
+  // they are no longer offered for reattaching (the tasks themselves are unchanged)
+  | { type: 'kept_local'; integrationId: IntegrationId; taskIds: TaskId[] };
 
 // what a reconnect authenticates with: a new API key, or the provider's OAuth flow run again
 export type ReconnectWith = { type: AuthType.API_KEY; apiKey: string } | { type: AuthType.OAUTH };

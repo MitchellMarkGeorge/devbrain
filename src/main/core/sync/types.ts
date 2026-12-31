@@ -169,11 +169,19 @@ export interface SyncStatusChange {
   retryAt: Date | null;
 }
 
+// The scheduler started syncing a source: its status now says it is running (SyncScheduler.getStatus).
+// Without it nothing said so until the run's first page or its end, and a status UI never showed a
+// run in progress. Sent once for a run and the follow-up asked for while it was going.
+export interface SyncRunStarted {
+  type: 'run_started';
+  sourceId: ExternalSourceId;
+}
+
 /**
- * What sync's runs report on the workspace's changes: each page once it has committed, so the
- * renderer can refetch what it wrote, and how the run ended once its source says so.
+ * What sync reports on the workspace's changes: that a run started, each page once it has committed,
+ * so the renderer can refetch what it wrote, and how the run ended once its source says so.
  */
-export type SyncChange = ({ type: 'progress' } & SyncProgress) | SyncStatusChange;
+export type SyncChange = SyncRunStarted | ({ type: 'progress' } & SyncProgress) | SyncStatusChange;
 
 // why a run did nothing
 export enum SyncSkipReason {

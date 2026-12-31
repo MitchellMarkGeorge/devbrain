@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,7 +9,6 @@ import { calendars } from '@main/db/schema/calendars';
 import { events } from '@main/db/schema/events';
 import { externalLinks, externalSources, integrations } from '@main/db/schema/integrations';
 import { FakeCipher } from '../__mocks__/fake-cipher';
-import { EventFetcher } from '../../events/fetcher';
 import {
   AuthType,
   EventKind,
@@ -24,14 +23,15 @@ import type {
   Provider,
 } from '../../integrations/providers/provider';
 import { ExternalEvent } from '../../integrations/types';
-import { IntegrationAuthError } from '../../shared/errors';
+import { IntegrationAuthError, WorkspaceClosedError } from '../../shared/errors';
 import { readSyncTarget } from '../../sync/state';
-import { createFakeCalendarProvider } from '../sync/fake-provider';
-import { createDb, testScope } from '../utils';
+import { fetchEventHistory, readCalendarRange, readMeetings } from '../../sync/history';
+import { createDb, deferred, testScope, type TestScope } from '../utils';
+import { createFakeCalendarProvider } from './fake-provider';
 import { getIntegration } from '../../integrations';
 import { saveCredentials, sealCredentials } from '../../integrations/credentials';
 
-// EventFetcher against a real database and sync's writes, with a scripted calendar source.
+// The history fetch and the reads that wait for it, against a real database and sync's writes, with a scripted calendar source.
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = new Date('2026-11-03T12:00:00.000Z');
@@ -50,8 +50,7 @@ let provider: Provider;
 let pages: (Partial<CalendarEventPage> | Error | ((query: EventsQuery) => void))[];
 let queries: EventsQuery[];
 let logged: string[];
-let closing: AbortController;
-let fetcher: EventFetcher;
+let ws: TestScope;
 
 function event(overrides: Partial<ExternalEvent> = {}): ExternalEvent {
   const startAt = overrides.startAt ?? new Date(TWO_YEARS_AGO.getTime() + DAY);
@@ -135,9 +134,8 @@ beforeEach(async () => {
     return { ...emptyPage(), ...next };
   };
   logged = [];
-  closing = new AbortController();
   // the real gate, over the rows above
-  const ws = testScope(db, {
+  ws = testScope(db, {
     integrations: {
       providers: new Map([[ProviderId.GOOGLE_CALENDAR, provider]]),
       cipher: new FakeCipher(),
@@ -152,7 +150,6 @@ beforeEach(async () => {
     expiresAt: null,
   });
   saveCredentials(db, integrationId, sealed);
-  fetcher = new EventFetcher({ ws, signal: closing.signal });
 });
 
 afterEach(async () => {
@@ -170,11 +167,11 @@ function emptyPage(): CalendarEventPage {
   };
 }
 
-describe('EventFetcher — fetchHistory', () => {
+describe('fetchEventHistory', () => {
   it('lists the gap before the window and saves it as a sync run would', async () => {
     pages = [{ events: [event()] }];
 
-    expect(await fetcher.fetchHistory(TWO_YEARS_AGO)).toEqual([calendarId]);
+    expect(await fetchEventHistory(ws, TWO_YEARS_AGO)).toEqual([calendarId]);
 
     expect(queries).toEqual([
       { from: TWO_YEARS_AGO.toISOString(), until: WINDOW_FROM.toISOString() },
@@ -203,7 +200,7 @@ describe('EventFetcher — fetchHistory', () => {
       () => expect(calendarRow().historyLoadedFrom).toBeNull(),
     ];
 
-    await fetcher.fetchHistory(TWO_YEARS_AGO);
+    await fetchEventHistory(ws, TWO_YEARS_AGO);
 
     const range = { from: TWO_YEARS_AGO.toISOString(), until: WINDOW_FROM.toISOString() };
     expect(queries).toEqual([range, { ...range, pageToken: 'page-2' }]);
@@ -224,15 +221,15 @@ describe('EventFetcher — fetchHistory', () => {
       .where(eq(calendars.id, calendarId))
       .run();
 
-    expect(await fetcher.fetchHistory(new Date(NOW.getTime() - 10 * DAY))).toEqual([]);
-    expect(await fetcher.fetchHistory(TWO_YEARS_AGO)).toEqual([]);
-    expect(await fetcher.fetchHistory(new Date(TWO_YEARS_AGO.getTime() + DAY))).toEqual([]);
+    expect(await fetchEventHistory(ws, new Date(NOW.getTime() - 10 * DAY))).toEqual([]);
+    expect(await fetchEventHistory(ws, TWO_YEARS_AGO)).toEqual([]);
+    expect(await fetchEventHistory(ws, new Date(TWO_YEARS_AGO.getTime() + DAY))).toEqual([]);
     // the hidden one is behind, but the read asks only for the other
-    expect(await fetcher.fetchHistory(TWO_YEARS_AGO, [calendarId])).toEqual([]);
+    expect(await fetchEventHistory(ws, TWO_YEARS_AGO, [calendarId])).toEqual([]);
     expect(queries).toEqual([]);
 
     // asked for directly, a hidden calendar is still left out
-    expect(await fetcher.fetchHistory(TWO_YEARS_AGO, [hidden])).toEqual([]);
+    expect(await fetchEventHistory(ws, TWO_YEARS_AGO, [hidden])).toEqual([]);
     expect(queries).toEqual([]);
   });
 
@@ -243,14 +240,14 @@ describe('EventFetcher — fetchHistory', () => {
       .run();
     const older = new Date(TWO_YEARS_AGO.getTime() - 30 * DAY);
 
-    await fetcher.fetchHistory(older);
+    await fetchEventHistory(ws, older);
 
     expect(queries).toEqual([{ from: older.toISOString(), until: TWO_YEARS_AGO.toISOString() }]);
     expect(calendarRow().historyLoadedFrom).toEqual(older);
   });
 
   it('records the history but returns no calendar when the gap had no events', async () => {
-    expect(await fetcher.fetchHistory(TWO_YEARS_AGO)).toEqual([]);
+    expect(await fetchEventHistory(ws, TWO_YEARS_AGO)).toEqual([]);
     expect(calendarRow().historyLoadedFrom).toEqual(TWO_YEARS_AGO);
   });
 
@@ -259,13 +256,13 @@ describe('EventFetcher — fetchHistory', () => {
       .set({ retryAt: new Date(NOW.getTime() + 60_000) })
       .where(eq(externalSources.id, sourceId))
       .run();
-    expect(await fetcher.fetchHistory(TWO_YEARS_AGO)).toEqual([]);
+    expect(await fetchEventHistory(ws, TWO_YEARS_AGO)).toEqual([]);
 
     db.update(externalSources)
       .set({ retryAt: null, enabled: false })
       .where(eq(externalSources.id, sourceId))
       .run();
-    expect(await fetcher.fetchHistory(TWO_YEARS_AGO)).toEqual([]);
+    expect(await fetchEventHistory(ws, TWO_YEARS_AGO)).toEqual([]);
 
     expect(queries).toEqual([]);
     expect(calendarRow().historyLoadedFrom).toBeNull();
@@ -274,35 +271,164 @@ describe('EventFetcher — fetchHistory', () => {
   it('keeps what it saved but records nothing when a later page fails, so the next read tries again', async () => {
     pages = [{ events: [event()], nextPageToken: 'page-2' }, new Error('offline')];
 
-    expect(await fetcher.fetchHistory(TWO_YEARS_AGO)).toEqual([]);
+    expect(await fetchEventHistory(ws, TWO_YEARS_AGO)).toEqual([]);
 
     expect(titles()).toEqual(['Old review']);
     expect(calendarRow().historyLoadedFrom).toBeNull();
     expect(logged).toEqual([`Fetching calendar history failed calendar=${calendarId} error=Error`]);
 
     pages = [{ events: [event()] }];
-    await fetcher.fetchHistory(TWO_YEARS_AGO);
+    await fetchEventHistory(ws, TWO_YEARS_AGO);
     expect(calendarRow().historyLoadedFrom).toEqual(TWO_YEARS_AGO);
   });
 
   it('marks rejected credentials for re-authentication', async () => {
     pages = [new IntegrationAuthError('rejected')];
 
-    expect(await fetcher.fetchHistory(TWO_YEARS_AGO)).toEqual([]);
+    expect(await fetchEventHistory(ws, TWO_YEARS_AGO)).toEqual([]);
 
     expect(getIntegration(db, integrationId).status).toBe(IntegrationStatus.NEEDS_REAUTH);
     expect(calendarRow().historyLoadedFrom).toBeNull();
   });
 
   it('saves nothing once the workspace closes', async () => {
+    let closed: Promise<void> | undefined;
     // closed while the request is in flight
     provider.calendars!.getEventPage = async (_auth, _calendarId, query) => {
       queries.push(query);
-      closing.abort();
+      closed = ws.jobs.shutdown();
       return { ...emptyPage(), events: [event()] };
     };
-    expect(await fetcher.fetchHistory(TWO_YEARS_AGO)).toEqual([]);
+    expect(await fetchEventHistory(ws, TWO_YEARS_AGO)).toEqual([]);
     expect(titles()).toEqual([]);
+    expect(calendarRow().historyLoadedFrom).toBeNull();
+    await closed;
+  });
+
+  it('asks nothing once the workspace has closed', async () => {
+    await ws.jobs.shutdown();
+
+    expect(await fetchEventHistory(ws, TWO_YEARS_AGO)).toEqual([]);
+
+    expect(queries).toEqual([]);
+  });
+
+  it('closing waits for a fetch whose provider ignores cancellation, and nothing is saved', async () => {
+    const answer = deferred<CalendarEventPage>();
+    let signal: AbortSignal | undefined;
+    provider.calendars!.getEventPage = (_auth, _calendarId, _query, options) => {
+      signal = options?.signal;
+      return answer.promise;
+    };
+    const fetching = fetchEventHistory(ws, TWO_YEARS_AGO);
+    await vi.waitFor(() => expect(signal).toBeDefined());
+
+    let settled = false;
+    const closed = ws.jobs.shutdown().then(() => (settled = true));
+    expect(signal?.reason).toBeInstanceOf(WorkspaceClosedError);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(settled).toBe(false);
+
+    answer.resolve({ ...emptyPage(), events: [event()] });
+    expect(await fetching).toEqual([]);
+    await closed;
+    expect(titles()).toEqual([]);
+  });
+
+  it('two reads of the same gap share one fetch, which is announced once', async () => {
+    const answer = deferred<CalendarEventPage>();
+    provider.calendars!.getEventPage = (_auth, _calendarId, query) => {
+      queries.push(query);
+      return answer.promise;
+    };
+    const changes = recordChanges();
+
+    const first = readCalendarRange(ws, TWO_YEARS_AGO, WINDOW_FROM);
+    const second = readCalendarRange(ws, TWO_YEARS_AGO, WINDOW_FROM);
+    await vi.waitFor(() => expect(queries).toHaveLength(1));
+    answer.resolve({ ...emptyPage(), events: [event()] });
+
+    // both waited for it
+    for (const listed of await Promise.all([first, second])) {
+      expect(listed.map((found) => found.title)).toEqual(['Old review']);
+    }
+    expect(queries).toHaveLength(1);
+    expect(changes).toEqual([{ area: 'event', type: 'events_fetched', calendarIds: [calendarId] }]);
+  });
+
+  it('logs a failed fetch two reads shared once', async () => {
+    pages = [new Error('offline')];
+
+    await Promise.all([fetchEventHistory(ws, TWO_YEARS_AGO), fetchEventHistory(ws, TWO_YEARS_AGO)]);
+
+    expect(queries).toHaveLength(1);
+    expect(logged).toEqual([`Fetching calendar history failed calendar=${calendarId} error=Error`]);
+  });
+
+  it('a read reaching further back than the fetch under way fetches its own gap', async () => {
+    const older = new Date(TWO_YEARS_AGO.getTime() - 30 * DAY);
+
+    await Promise.all([fetchEventHistory(ws, TWO_YEARS_AGO), fetchEventHistory(ws, older)]);
+
+    expect(queries.map((query) => 'from' in query && query.from)).toEqual([
+      TWO_YEARS_AGO.toISOString(),
+      older.toISOString(),
+    ]);
+    expect(calendarRow().historyLoadedFrom).toEqual(older);
+  });
+});
+
+describe('readCalendarRange', () => {
+  it('fetches history from the range start before reading, so the read returns what it saved', async () => {
+    pages = [{ events: [event()] }];
+    const changes = recordChanges();
+
+    const listed = await readCalendarRange(ws, TWO_YEARS_AGO, WINDOW_FROM, {
+      calendarIds: [calendarId],
+    });
+
+    expect(queries.map((query) => 'from' in query && query.from)).toEqual([
+      TWO_YEARS_AGO.toISOString(),
+    ]);
+    expect(listed.map((found) => found.title)).toEqual(['Old review']);
+    expect(changes).toEqual([{ area: 'event', type: 'events_fetched', calendarIds: [calendarId] }]);
+  });
+
+  it('announces nothing when the fetch saved nothing', async () => {
+    const changes = recordChanges();
+
+    expect(await readCalendarRange(ws, TWO_YEARS_AGO, WINDOW_FROM)).toEqual([]);
+    expect(changes).toEqual([]);
+  });
+
+  it('fetches only for the calendars asked for', async () => {
+    const other = db
+      .insert(calendars)
+      .values({ sourceId, externalId: 'other', name: 'Other', selected: true })
+      .returning()
+      .get().id;
+
+    await readCalendarRange(ws, TWO_YEARS_AGO, WINDOW_FROM, { calendarIds: [other] });
+
+    expect(queries).toHaveLength(1);
     expect(calendarRow().historyLoadedFrom).toBeNull();
   });
 });
+
+describe('readMeetings', () => {
+  it("lists the meetings around the workspace's now, inside what sync keeps", async () => {
+    pages = [{ events: [event({ startAt: new Date(NOW.getTime() - DAY) })] }];
+    await readCalendarRange(ws, TWO_YEARS_AGO, NOW);
+    queries = [];
+
+    expect((await readMeetings(ws)).map((found) => found.event.title)).toEqual(['Old review']);
+    expect(queries).toEqual([]);
+  });
+});
+
+// every change sent on the scope from now on
+function recordChanges(): unknown[] {
+  const changes: unknown[] = [];
+  ws.changes.add((change) => changes.push(change));
+  return changes;
+}

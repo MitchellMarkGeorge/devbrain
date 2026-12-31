@@ -1,6 +1,6 @@
 # Core: integrations and sync as functions
 
-The plan for step 4 of [the redesign](redesign.md), with sample code. **The first two of its three pull requests are built; the code here is a sketch from before them, and was never compiled.** It uses the names the codebase had, so each sample can be read against the class it replaces. The four decisions it needed are made, and are written in below.
+The plan for step 4 of [the redesign](redesign.md), with sample code. **All three of its pull requests are built; the code here is a sketch from before them, and was never compiled.** It uses the names the codebase had, so each sample can be read against the class it replaces. The four decisions it needed are made, and are written in below.
 
 Where the first pull request differs from its sketch, the code is right:
 
@@ -21,11 +21,19 @@ Where the second differs:
 - **A page's listener that throws is logged by the workspace's stream**, in one line for every area, so it no longer names the source.
 - **A run that throws is logged twice**, by its job and by the scheduler: only for a source that is gone, or a database that can't be written.
 
-Left for the third:
+Where the third differs:
 
-- `DetachService`, `EventFetcher` and `readCalendarRange`, and `Workspace`'s `closing` signal and last listeners.
-- **`SyncScheduler` onto `ws.jobs`.** The sketch below has it run `runSource` inside `inOrder('sync:<sourceId>', …)`, the key `runSource` now takes: as sketched, every run would be skipped as already running. One of the two has to own the key, or the scheduler's has to be another.
-- **The sketch's job covers a run and its reconcile pass.** Today each is a job of its own.
+- **The scheduler queues under a key of its own**, `sync-queue:<sourceId>` (`queueKey`, `core/sync/scheduler.ts`), and `runSource` and `reconcileSource` keep `sync:<sourceId>`. As sketched, with one key for both, every run would have been skipped as already running. Two keys are two rules: `sync:` refuses a second run whoever asks, a direct call included, and the queue makes the scheduler's own runs wait for each other. Giving the scheduler the only key would have left a direct call unguarded.
+- **A run's follow-up is in its job**, not a job queued behind it: the job is the run, its reconcile pass, then the follow-up if one was asked for. So switching the source off drops the follow-up with the run, as before, where the sketch's would have started and been skipped by the gate. `run_started` is sent once for the job.
+- **The scheduler keeps an `aborted` flag for each source's run.** `Jobs.cancel` leaves a job waiting its turn to run. Without the flag, a source switched off, on, off and on again during a run would sync twice after it.
+- **The gate still stops a queued run** in one case: a sync asked for by id once its source is off, behind the run that switching it off aborted.
+- **A job starts in its caller's turn**, so the scheduler's yields first: the caller may be an integration change's listener, inside the command that sent it.
+- **`stop()` aborts the runs**, and no longer waits for them.
+- **The history fetch's key has the read's start in it** (`history:<calendarId>:<from>`), as a read that reaches further back is other work. Sharing is new: before, two reads of one gap each asked the provider. The read that joined leaves the announcement (`events_fetched`) and any log line to the one that started the fetch.
+- **`fetchEventHistory` announces what it saved**, and the meetings' use case is `readMeetings`.
+- **A reattach's refusal is thrown outside its job**, which would otherwise log it as failed. Closing the workspace stops a reattach waiting on its provider.
+- **`close()` yields once before `jobs.shutdown()`**, which the sketch lacks. A note restored in the turn that closes the workspace is indexed by a job, and one asked for after the shutdown is refused.
+- **Both log lines the second left are put right**: `Workspace`'s stream names the source when a listener throws on a sync change, and a run that throws is logged by its job alone (`Job sync:<sourceId> failed`).
 
 ## The plan in brief
 
@@ -184,6 +192,7 @@ What each piece of state becomes:
 | `IntegrationService.oauthFlow`        | `isRunning('connect')` refuses; `cancel('connect')` cancels |
 | `IntegrationService.reconnecting`     | `isRunning('reconnect:<integrationId>')` refuses            |
 | `SyncEngine.running`                  | `isRunning('sync:<sourceId>')` skips                        |
+| `SyncScheduler.unsettledRuns`         | `inOrder('sync-queue:<sourceId>')`; `close()` waits for it  |
 | `credentials.whenIdle()` in `close()` | Gone: a refresh is a job                                    |
 | `Workspace`'s `closing` signal        | Gone: each job has its own signal                           |
 
@@ -471,7 +480,7 @@ export class SyncScheduler {
 
 Two things this relies on:
 
-- **`inOrder`, not `shared`.** After a cancel, `shared` frees its key at once, so a new run could start while the aborted one is still settling. The redesign note's jobs table says `shared` and needs correcting.
+- **`inOrder`, not `shared`.** After a cancel, `shared` frees its key at once, so a new run could start while the aborted one is still settling. The redesign note's jobs table said `shared`.
 - **The gate stops a queued follow-up.** A follow-up waiting behind a run still starts after its source is switched off. `sourceProvider`'s check at the start of every run is what stops it, as it stops any run today.
 
 ## The calendar read that fetches history

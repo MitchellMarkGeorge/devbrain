@@ -4,7 +4,7 @@ import type { CalendarChange } from './calendars/types';
 import type { EventChange } from './events/types';
 import type { FavoriteChange } from './favorites/types';
 import type { IntegrationAccess } from './integrations/access';
-import type { IntegrationChange } from './integrations/types';
+import type { IntegrationChange, TaskLinkChange } from './integrations/types';
 import type { MentionChange } from './mentions/types';
 import type { NoteChange } from './notes/types';
 import type { ProjectChange } from './projects/types';
@@ -56,6 +56,7 @@ export type Change =
   | ({ area: 'recent' } & RecentChange)
   | ({ area: 'sync' } & SyncChange)
   | ({ area: 'task' } & TaskChange)
+  | ({ area: 'taskLink' } & TaskLinkChange)
   | ({ area: 'timeBlock' } & TimeBlockChange);
 
 /**

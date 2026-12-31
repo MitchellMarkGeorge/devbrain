@@ -76,7 +76,7 @@ const mutate = (path: string, input: unknown) => call(path, input, 'mutation');
 // outside sync.
 
 function dbOf(ws: Workspace): BetterSQLite3Database {
-  return (ws as unknown as { db: BetterSQLite3Database }).db;
+  return ws.scope.db as BetterSQLite3Database;
 }
 
 function source(provider: Provider, sourceType: SourceType) {

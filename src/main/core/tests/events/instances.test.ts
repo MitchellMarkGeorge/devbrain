@@ -13,7 +13,7 @@ import {
 } from '../../events';
 import { createTask, getTask } from '../../tasks';
 import { InvalidInputError } from '../../shared/errors';
-import { createDb, testScope, noHistory } from '../utils';
+import { createDb, testScope } from '../utils';
 import { archiveNote } from '../../archive';
 import { listCalendars, setCalendarVisible } from '../../calendars';
 import { parseDateString } from '@common/dates';
@@ -218,12 +218,9 @@ describe('listMeetings', () => {
     );
     return { series, moved, oneOff: kickoff() };
   }
-  const listed = async (exclude?: Parameters<typeof listMeetings>[2]) =>
+  const listed = async (exclude?: Parameters<typeof listMeetings>[1]) =>
     Object.fromEntries(
-      (await listMeetings(scope, noHistory, exclude, NOW)).map(({ event, meetings }) => [
-        event.id,
-        meetings,
-      ]),
+      listMeetings(db, exclude, NOW).map(({ event, meetings }) => [event.id, meetings]),
     );
 
   it('lists each event of the last week and the next four with its meetings, an override as its own', async () => {

@@ -13,7 +13,7 @@ const nullableString = () => z.string().nullable().default(null);
 // written with json_extract, json_set and json_remove only.
 //
 // Cleared:
-// - explicitly, with json_remove, by DetachService: keepKeptLocal (Keep Local), and stopOffering
+// - explicitly, with json_remove, by detach.ts: keepKeptLocal (Keep Local), and stopOffering
 //   for tasks Reattach All refused for good (gone, or assigned to someone else);
 // - by a reattach (applyReattach, core/sync/write/apply.ts): the upsert writes the link's whole metadata from
 //   taskLinkMetadataSchema, which drops it. A write that merged into the metadata instead would

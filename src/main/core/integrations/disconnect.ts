@@ -155,7 +155,7 @@ export function countPlan(plan: DisconnectPlan): DisconnectCounts {
  *    subtasks.
  * 2. Delete the deleted items; their links go with them.
  * 3. Detach every synced link left, marking the task links KEPT_BY_DISCONNECT so a later connect
- *    of the same account can offer to reattach them (DetachService.reattachKept). Removed ones
+ *    of the same account can offer to reattach them (reattachKept, detach.ts). Removed ones
  *    stay removed: their rows are archived or hidden, and that connect can still restore them.
  * 4. Delete the integration's calendars left with no events, which hold nothing of the user's.
  *    Kept ones become local calendars when the cascade nulls their source.

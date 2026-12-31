@@ -5,7 +5,6 @@ import type { AppEventName, AppEvents } from '@common/ipc/app-events';
 import type { AppChange, Change, DevBrain, Workspace } from '@main/core';
 import type { ArchiveChange } from '@main/core/archive';
 import type { FavoriteChange } from '@main/core/favorites';
-import type { TaskLinkChange } from '@main/core/integrations/detach';
 import type { IntegrationChange } from '@main/core/integrations';
 import type { ProjectChange } from '@main/core/projects';
 import type { TaskChange } from '@main/core/tasks';
@@ -30,8 +29,8 @@ interface RunningMutation {
 
 /**
  * Turns what core's services change into the entities the renderer refetches for
- * (docs/ipc/change-propagation-research.md). It listens to every service of the open workspace,
- * following a switch.
+ * (docs/ipc/change-propagation-research.md). It listens to the open workspace's changes, following a
+ * switch.
  *
  * - A change made while an IPC mutation runs goes in that mutation's `changed`, so the renderer
  *   refetches before the mutation settles. Once it has answered, the other windows get the same
@@ -170,25 +169,14 @@ export class ChangeTracker {
     return mutation && !mutation.answered ? mutation : undefined;
   }
 
-  // listens to what changes rows of `workspace`: its scope's stream, and what is still a class; returns
-  // the function that stops
+  // listens to what changes rows of `workspace`, all of it on its scope's stream; returns the
+  // function that stops
   private listenToWorkspace(workspace: Workspace): () => void {
-    const { sync } = workspace;
-    const unsubscribes = [
-      // the areas that are functions send their changes on the scope
-      workspace.scope.changes.add((change) => {
-        this.recordChange(...entitiesOfChange(change));
-        if (change.area === 'integration') this.sendIntegrationStatus(change);
-        if (change.area === 'sync') this.sendSyncStatus(change);
-      }),
-      workspace.detach.onChange((change) => this.recordChange(...entitiesOfTaskLinkChange(change))),
-      // a source's run started: its status now says it is running
-      sync.onRunStarted(({ sourceId }) => {
-        this.recordChange('externalSource');
-        this.sendToWindows('sources.changed', { sourceId });
-      }),
-    ];
-    return () => unsubscribes.forEach((unsubscribe) => unsubscribe());
+    return workspace.scope.changes.add((change) => {
+      this.recordChange(...entitiesOfChange(change));
+      if (change.area === 'integration') this.sendIntegrationStatus(change);
+      if (change.area === 'sync') this.sendSyncStatus(change);
+    });
   }
 
   // The status deltas, for a status UI: sent at once to every window, the one whose mutation
@@ -203,7 +191,8 @@ export class ChangeTracker {
   }
 
   // a run's status deltas, sent as sendIntegrationStatus does: how far it has got after each page it
-  // committed, and that its source's last sync, error or retry time changed when it ended
+  // committed, and that its source changed: it is running once a run started, and has another last
+  // sync, error or retry time once it ended
   private sendSyncStatus(change: SyncChange): void {
     if (change.type === 'progress') {
       this.sendToWindows('sync.progress', syncProgressEvent(change));
@@ -267,10 +256,13 @@ export function entitiesOfChange(change: Change): ChangedEntity[] {
     case 'recent':
       return ['recent'];
     case 'sync':
-      // a page's own rows, or the source's: how its last run went
+      // a page's own rows, or the source's: that it is running, or how its last run went
       return change.type === 'progress' ? change.summary.changed : ['externalSource'];
     case 'task':
       return entitiesOfTaskChange(change);
+    case 'taskLink':
+      // keeping copies local changes only the offer to reattach them, which reads the tasks' links
+      return change.type === 'kept_local' ? ['task'] : ['task', ...change.changed];
     case 'timeBlock':
       return ['timeBlock'];
   }
@@ -316,9 +308,3 @@ const FAVORITE_ENTITIES = {
   notes: 'note',
   events: 'event',
 } as const satisfies Record<FavoriteChange['entityType'], ChangedEntity>;
-
-export function entitiesOfTaskLinkChange(change: TaskLinkChange): ChangedEntity[] {
-  // only the offer to reattach them changed, which reads the tasks' links
-  if (change.type === 'kept_local') return ['task'];
-  return ['task', ...change.changed];
-}

@@ -11,6 +11,7 @@ import {
   TaskStatus,
 } from '@common/types';
 import { setTaskFavorite } from '@main/core/favorites';
+import { detachTask, reattachTask } from '@main/core/integrations';
 import {
   convertTaskToProject,
   countTasks,
@@ -38,7 +39,7 @@ import { t } from '../trpc';
 import { zId, zOneOrMany, zPageFields } from '../zod';
 
 // Tasks, subtasks and their links. Archiving one is the archive router's; detach and reattach hand
-// a synced task to the user and back (DetachService).
+// a synced task to the user and back (core/integrations/detach.ts).
 
 const byId = z.object({ id: zId('task') });
 
@@ -275,13 +276,9 @@ export const tasksRouter = t.router({
     .mutation(({ ctx, input }): TaskDeleteResult => deleteTask(ctx.ws, input.id)),
 
   // makes a synced task and its synced subtree local, editable copies
-  detach: wsProcedure
-    .input(byId)
-    .mutation(({ ctx, input }) => ctx.workspace.detach.detachTask(input.id)),
+  detach: wsProcedure.input(byId).mutation(({ ctx, input }) => detachTask(ctx.ws, input.id)),
 
   // hands a detached task back to its provider and refreshes it from there; core moves the
   // integration to needs_reauth when the provider rejects its credentials
-  reattach: wsProcedure
-    .input(byId)
-    .mutation(({ ctx, input }) => ctx.workspace.detach.reattachTask(input.id)),
+  reattach: wsProcedure.input(byId).mutation(({ ctx, input }) => reattachTask(ctx.ws, input.id)),
 });

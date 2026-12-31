@@ -58,7 +58,7 @@ const code = (result: { ok: boolean }) =>
 // a task mirrored from Linear, written as sync writes it
 function syncedTask(): TaskId {
   const ws = workspace();
-  const db = (ws as unknown as { db: BetterSQLite3Database }).db;
+  const db = ws.scope.db as BetterSQLite3Database;
   const { id } = createTask(ws.scope, { title: 'From Linear' });
   const integrationId = db
     .insert(integrations)

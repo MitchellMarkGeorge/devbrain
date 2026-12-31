@@ -11,7 +11,7 @@ import {
 } from '../../events';
 import { tasks as tasksTable } from '@main/db/schema/tasks';
 import { eq } from 'drizzle-orm';
-import { createDb, testScope, noHistory } from '../utils';
+import { createDb, testScope } from '../utils';
 import {
   createSubtask,
   createTask,
@@ -264,9 +264,7 @@ describe('refs — events', () => {
     expect(fromIds.get(synced.id)).toEqual(expectedRef);
     expect(fromIds.get(local.id)).toBeNull();
 
-    const fromRange = new Map(
-      (await listEventsForCalendar(scope, noHistory, ...range)).map((r) => [r.id, r.external]),
-    );
+    const fromRange = new Map(listEventsForCalendar(db, ...range).map((r) => [r.id, r.external]));
     expect(fromRange.get(synced.id)).toEqual(expectedRef);
     expect(fromRange.get(local.id)).toBeNull();
   });
@@ -278,7 +276,7 @@ describe('refs — events', () => {
     link({ eventId: removed.id }, { state: LinkState.REMOVED, removedAt: SYNCED_AT });
     link({ eventId: synced.id });
 
-    const items = await listEventsForCalendar(scope, noHistory, ...range);
+    const items = listEventsForCalendar(db, ...range);
     expect(ids(items)).toEqual(ids([synced, local]));
     // still readable directly, for the notes linked to it
     expect(getEvent(db, removed.id).external?.state).toBe(LinkState.REMOVED);

@@ -8,7 +8,7 @@ import { TaskSource } from '../integrations/providers/provider';
 import { LinkState, SourceType, TaskStatus } from '@common/types';
 import { ExternalProject, ExternalTask } from '../integrations/types';
 import { CLOSED_ISSUE_WINDOW_MS } from './constants';
-import { withSource, type ProviderAccess } from '../integrations';
+import { withSource, type ProviderAccess, type ProviderCallOptions } from '../integrations';
 import { PendingReconcile } from './syncer';
 import {
   ReattachRefusal,
@@ -20,6 +20,7 @@ import {
 import { keepsTask } from './presence';
 import { applyReattach, applyReconcile, type SyncWrite } from './write/apply';
 import { chunks } from '../shared/collections';
+import { untilAborted } from '../shared/abort';
 
 // What a tasks source's pages cannot see, and putting it right: the reconcile pass, and the reattach
 // of detached tasks. Both ask the provider's TaskSource about specific tasks (resolveTasks,
@@ -162,24 +163,30 @@ function planReconcile(db: Db, sourceId: ExternalSourceId, assignedIds: string[]
 }
 
 /**
- * Refreshes detached tasks from the provider and hands them back to sync: the reattach behind
- * DetachService. Not a run: no cursor moves, no outcome is recorded on the source, and a run in
- * flight is not waited for, as each write is its own transaction. One root and its detached
- * descendants; see reattachGroups.
+ * Refreshes detached tasks from the provider and hands them back to sync: the part of reattachTask
+ * (integrations/detach.ts) that talks to the provider. Not a run: no cursor moves, no outcome is
+ * recorded on the source, and a run in flight is not waited for, as each write is its own
+ * transaction. One root and its detached descendants; see reattachGroups.
  */
 export async function reattachTasks(
   ws: ProviderAccess,
   sourceId: ExternalSourceId,
   rootExternalId: string,
   descendantExternalIds: string[],
+  options: ProviderCallOptions = {},
 ): Promise<ReattachResult> {
-  const results = await reattachGroups(ws, sourceId, [{ rootExternalId, descendantExternalIds }]);
+  const results = await reattachGroups(
+    ws,
+    sourceId,
+    [{ rootExternalId, descendantExternalIds }],
+    options,
+  );
   return results.get(rootExternalId)!;
 }
 
 /**
  * reattachTasks for several roots of one source at once, from a single provider lookup:
- * DetachService.reattachKept hands back every task a disconnect kept this way.
+ * reattachKept (integrations/detach.ts) hands back every task a disconnect kept this way.
  *
  * 1. Refuse every group, as a run would be skipped, when the source or its integration is off,
  *    the integration needs re-authentication, the provider asked to wait, or it has no tasks.
@@ -193,12 +200,16 @@ export async function reattachTasks(
  *    transaction. Descendants gone, reassigned, hidden while open or unreadable stay detached. A root no longer detached by then (changed
  *    while the provider answered) is refused alone.
  *
+ * An abort before the provider has answered rejects with the signal's reason, having written
+ * nothing. From then on nothing awaits, so every group is written.
+ *
  * Returns each group's result by its root's external id.
  */
 export async function reattachGroups(
   ws: ProviderAccess,
   sourceId: ExternalSourceId,
   groups: ReattachGroup[],
+  { signal }: ProviderCallOptions = {},
 ): Promise<Map<string, ReattachResult>> {
   const results = new Map<string, ReattachResult>();
   const refuseAll = (reason: SyncSkipReason) => {
@@ -209,9 +220,15 @@ export async function reattachGroups(
 
   // 1-2.
   const ids = groups.flatMap((group) => [group.rootExternalId, ...group.descendantExternalIds]);
-  const lookup = await withSource(ws, sourceId, SourceType.TASKS, ({ source, auth }) =>
-    source.resolveTasks(auth, ids),
+  const lookup = await withSource(
+    ws,
+    sourceId,
+    SourceType.TASKS,
+    // raced with the signal, so a provider that ignores it doesn't hold up a close
+    ({ source, auth }) => untilAborted(source.resolveTasks(auth, ids, { signal }), signal),
+    { signal },
   );
+  signal?.throwIfAborted();
   if (!lookup.ok) return refuseAll(lookup.reason);
   const resolved = lookup.value;
   const found = new Map(resolved.found.map((task) => [task.externalId, task]));

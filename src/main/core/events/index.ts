@@ -5,7 +5,6 @@ export {
   getEventsByIds,
   listEventsForCalendar,
   listMeetings,
-  type CalendarRead,
 } from './queries';
 export {
   createEvent,
@@ -19,7 +18,6 @@ export type {
   CalendarRangeOptions,
   CreateEventOptions,
   EventChange,
-  FetchHistory,
   OccurrenceRef,
   OccurrenceScope,
   UpdateEventOptions,

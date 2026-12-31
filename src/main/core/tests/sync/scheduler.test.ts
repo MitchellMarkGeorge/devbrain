@@ -13,7 +13,7 @@ import { createFakeProvider, FAKE_API_KEY, FakeProvider } from './fake-provider'
 import { reconcileSource, runSource, type RunOptions } from '../../sync/run';
 import { readSyncTarget, recordSyncOutcome, saveCursor } from '../../sync/state';
 import { backoffDelay, SyncScheduler } from '../../sync/scheduler';
-import { SyncRunOutcome, SyncRunResult, SyncStatusChange } from '../../sync/types';
+import { SyncRunOutcome, SyncRunResult, SyncSkipReason, SyncStatusChange } from '../../sync/types';
 import {
   INCREMENTAL_INTERVAL_MS,
   MIN_TRIGGER_GAP_MS,
@@ -207,7 +207,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   // a run still in flight settles once its fake time passes
-  const stopping = scheduler.stop();
+  const stopping = stopAndSettle();
   await vi.runAllTimersAsync();
   await stopping;
   vi.useRealTimers();
@@ -221,6 +221,12 @@ function quietLogger() {
 async function start() {
   scheduler.start();
   await vi.advanceTimersByTimeAsync(0);
+}
+
+// what closing the workspace does: stops the scheduler, and waits for the runs, which are jobs
+function stopAndSettle(): Promise<void> {
+  scheduler.stop();
+  return ws.jobs.shutdown();
 }
 
 // hears how each run ended, as the change tracker does; returns the function that unsubscribes
@@ -250,9 +256,11 @@ describe('SyncScheduler — start', () => {
   // a status UI shows "Syncing…" from this: until it, nothing said a run was under way
   it('says a run started, once for each, with the source already running', async () => {
     const started: boolean[] = [];
-    scheduler.onRunStarted(({ sourceId }) =>
-      started.push(scheduler.getStatus().find((s) => s.sourceId === sourceId)!.running),
-    );
+    ws.changes.add((change) => {
+      if (change.area !== 'sync' || change.type !== 'run_started') return;
+      const { sourceId } = change;
+      started.push(scheduler.getStatus().find((s) => s.sourceId === sourceId)!.running);
+    });
 
     await start();
     expect(started).toEqual([true]);
@@ -271,7 +279,7 @@ describe('SyncScheduler — start', () => {
   it('runs nothing until the next turn of the event loop, so a stop straight after start sends nothing', async () => {
     const read = vi.spyOn(db, 'select');
     scheduler.start();
-    await scheduler.stop();
+    await stopAndSettle();
     await vi.advanceTimersByTimeAsync(RECONCILE_INTERVAL_MS);
 
     expect(fake.calls).toEqual([]);
@@ -771,7 +779,7 @@ describe('SyncScheduler — stop', () => {
     const [run] = fake.runs();
 
     let stopped = false;
-    const stopping = scheduler.stop().then(() => {
+    const stopping = stopAndSettle().then(() => {
       stopped = true;
     });
     await vi.advanceTimersByTimeAsync(5 * SECOND);
@@ -786,7 +794,7 @@ describe('SyncScheduler — stop', () => {
 
   it('nothing runs or is listened to after stop', async () => {
     await start();
-    await scheduler.stop();
+    await stopAndSettle();
 
     setSourceEnabled(ws, calendarSourceId, true);
     await scheduler.syncNow();
@@ -798,10 +806,120 @@ describe('SyncScheduler — stop', () => {
 
   it('can be started again after a stop', async () => {
     await start();
-    await scheduler.stop();
+    scheduler.stop();
     await start();
 
     expect(fake.runs()).toHaveLength(2);
+  });
+});
+
+describe('SyncScheduler — one run at a time', () => {
+  it('says a run started once for a run and its follow-up', async () => {
+    fake.durationMs = 10 * SECOND;
+    const started = vi.fn();
+    ws.changes.add((change) => {
+      if (change.area === 'sync' && change.type === 'run_started') started(change);
+    });
+    await start();
+
+    scheduler.syncNow(linearSourceId);
+    await vi.advanceTimersByTimeAsync(20 * SECOND);
+
+    expect(fake.runs()).toHaveLength(2);
+    expect(started).toHaveBeenCalledExactlyOnceWith({
+      area: 'sync',
+      type: 'run_started',
+      sourceId: linearSourceId,
+    });
+  });
+
+  it('the follow-up reconciles if any trigger asked for it, and not otherwise', async () => {
+    fake.durationMs = 10 * SECOND;
+    await start();
+    await vi.advanceTimersByTimeAsync(10 * SECOND);
+    // the open pass
+    expect(fake.reconciles()).toHaveLength(1);
+
+    await vi.advanceTimersByTimeAsync(2 * MINUTE);
+    scheduler.trigger('focus');
+    await vi.advanceTimersByTimeAsync(SECOND);
+    // under way for a second; the gap is measured from the run before
+    scheduler.trigger('focus');
+    await vi.advanceTimersByTimeAsync(30 * SECOND);
+    expect(fake.runs()).toHaveLength(3);
+    expect(fake.reconciles()).toHaveLength(1);
+
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    scheduler.trigger('focus');
+    await vi.advanceTimersByTimeAsync(SECOND);
+    scheduler.syncNow(linearSourceId);
+    // asks for no reconcile, and doesn't take back the one asked for
+    scheduler.trigger('focus');
+    // short of the first tick
+    await vi.advanceTimersByTimeAsync(30 * SECOND);
+    expect(fake.runs()).toHaveLength(5);
+    expect(fake.reconciles()).toHaveLength(2);
+    expect(fake.overlapped).toBe(false);
+  });
+
+  it('switching a source off drops the follow-up asked for during its run', async () => {
+    fake.durationMs = 10 * SECOND;
+    await start();
+    scheduler.syncNow(linearSourceId);
+
+    setSourceEnabled(ws, linearSourceId, false);
+    await vi.advanceTimersByTimeAsync(MINUTE);
+
+    expect(fake.runs()).toHaveLength(1);
+  });
+
+  // the job waiting its turn isn't cancelled with the one under way: the scheduler keeps it from
+  // starting
+  it('a source switched off, on and off again syncs no more; on once more, it syncs once', async () => {
+    fake.durationMs = 10 * SECOND;
+    await start();
+
+    setSourceEnabled(ws, linearSourceId, false);
+    setSourceEnabled(ws, linearSourceId, true);
+    setSourceEnabled(ws, linearSourceId, false);
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    expect(fake.runs()).toHaveLength(1);
+
+    setSourceEnabled(ws, linearSourceId, true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fake.runs()).toHaveLength(2);
+    setSourceEnabled(ws, linearSourceId, false);
+    setSourceEnabled(ws, linearSourceId, true);
+    setSourceEnabled(ws, linearSourceId, false);
+    setSourceEnabled(ws, linearSourceId, true);
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    expect(fake.runs()).toHaveLength(3);
+    expect(fake.overlapped).toBe(false);
+  });
+
+  it('a run started again after a stop waits for the stopped one to settle', async () => {
+    fake.durationMs = 10 * SECOND;
+    await start();
+    scheduler.stop();
+    await start();
+    expect(fake.runs()).toHaveLength(1);
+
+    await vi.advanceTimersByTimeAsync(10 * SECOND);
+    expect(fake.runs()).toHaveLength(2);
+    expect(fake.overlapped).toBe(false);
+  });
+
+  it('closing drops a run waiting its turn', async () => {
+    fake.durationMs = 10 * SECOND;
+    await start();
+    setSourceEnabled(ws, linearSourceId, false);
+    setSourceEnabled(ws, linearSourceId, true);
+
+    const closing = stopAndSettle();
+    await vi.advanceTimersByTimeAsync(10 * SECOND);
+    await closing;
+
+    expect(fake.runs()).toHaveLength(1);
   });
 });
 
@@ -852,7 +970,7 @@ describe('SyncScheduler — with real runs', () => {
     await start();
     expect(provider.tasks.pulls).toHaveLength(1);
 
-    const stopping = scheduler.stop();
+    const stopping = stopAndSettle();
     // the provider answers after the stop: its page is discarded
     await vi.advanceTimersByTimeAsync(10 * SECOND);
     await stopping;
@@ -905,6 +1023,51 @@ describe('SyncScheduler — with real runs', () => {
     expect(lines.map((line) => /outcome=\w+/.exec(line)![0])).toEqual([
       'outcome=aborted',
       'outcome=completed',
+    ]);
+  });
+
+  it('a run waiting its turn whose source is off when it starts is stopped by the gate', async () => {
+    provider.tasks.script({ tasks: [issue()], delayMs: 10 * SECOND }, { tasks: [issue()] });
+    await start();
+
+    // asked for by id once its source is off, behind the run that switching it off aborted
+    setSourceEnabled(ws, linearSourceId, false);
+    const asked = scheduler.syncNow(linearSourceId);
+    await vi.advanceTimersByTimeAsync(10 * SECOND);
+    await asked;
+
+    expect(provider.tasks.pulls).toHaveLength(1);
+    expect(db.select().from(tasksTable).all()).toEqual([]);
+    const lines = logger.info.mock.calls.map(([line]) => String(line));
+    expect(lines.map((line) => /outcome=.*/.exec(line)![0])).toEqual([
+      'outcome=aborted',
+      'outcome=skipped reason=source_disabled',
+    ]);
+  });
+
+  it("refuses a run called for directly while the scheduler's is under way", async () => {
+    provider.tasks.script({ tasks: [issue()], delayMs: 10 * SECOND });
+    await start();
+
+    const skipped = { outcome: SyncRunOutcome.SKIPPED, skipReason: SyncSkipReason.ALREADY_RUNNING };
+    expect(await runSource(ws, linearSourceId)).toMatchObject(skipped);
+    expect(await reconcileSource(ws, linearSourceId)).toMatchObject(skipped);
+    expect(provider.tasks.pulls).toHaveLength(1);
+
+    // aborted, it holds its source until it has settled
+    setSourceEnabled(ws, linearSourceId, false);
+    expect(await runSource(ws, linearSourceId)).toMatchObject(skipped);
+  });
+
+  it('logs a run that throws once, by its error class', async () => {
+    await start();
+    logger.error.mockClear();
+    db.delete(externalSources).where(eq(externalSources.id, linearSourceId)).run();
+
+    await scheduler.syncNow(linearSourceId);
+
+    expect(logger.error.mock.calls).toEqual([
+      [`Job sync:${linearSourceId} failed error=NotFoundError`],
     ]);
   });
 

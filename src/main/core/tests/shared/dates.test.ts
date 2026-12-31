@@ -14,7 +14,7 @@ import { createTask, getTask, listTasks } from '../../tasks';
 import { createProject, getProject, listProjects } from '../../projects';
 import { type DateString, TaskStatus } from '@common/types';
 import { DEFAULT_CALENDAR_ID } from '../../calendars/types';
-import { createDb, testScope, noHistory } from '../utils';
+import { createDb, testScope } from '../utils';
 import { parseDateString } from '@common/dates';
 
 // The time zone policy (shared/dates.ts): dates and day ranges are days in the system zone. Each
@@ -243,12 +243,7 @@ describe.each(TRANSITIONS)('a DST change: $date in $tz', ({ tz, date, start, end
     expect(event.endAt.toISOString()).toBe(end);
 
     const { startOfDay, endOfDay } = localDayWindow(new Date(start));
-    const inDay = await listEventsForCalendar(
-      scope,
-      noHistory,
-      startOfDay,
-      new Date(endOfDay.getTime() - 1),
-    );
+    const inDay = listEventsForCalendar(scope.db, startOfDay, new Date(endOfDay.getTime() - 1));
     expect(inDay.map((found) => found.id)).toEqual([event.id]);
   });
 });
