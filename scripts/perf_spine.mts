@@ -19,14 +19,25 @@ import { rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
-import { openDevBrain } from '@main/core';
+import { listArchived } from '@main/core/archive';
 import { listFavorites } from '@main/core/favorites';
+import { listNotes } from '@main/core/notes';
+import { listProjects } from '@main/core/projects';
 import { listRecents } from '@main/core/recents';
-import { devCipher } from '@main/runtime/dev-cipher';
-import { openElectronSettingsStore } from '@main/runtime/settings-store';
-import type { Workspace } from '@main/core/workspace/workspace';
+import { search } from '@main/core/search';
+import { readCalendarRange } from '@main/core/sync';
+import {
+  countTasks,
+  getTask,
+  listSubtree,
+  listTaskTree,
+  listTasks,
+  listTasksDueBetween,
+} from '@main/core/tasks';
+import type { WorkspaceScope } from '@main/core/scope';
 import { toDateString } from '@common/dates';
 import type { Page } from '@common/types';
+import { migrateCopy, openCopy } from './lib/open-copy.mts';
 import {
   addSql,
   addViews,
@@ -179,6 +190,7 @@ async function makeLayouts(root: string) {
   const base = path.join(root, 'today');
   await fs.cp(SOURCE, base, { recursive: true });
   const baseDb = await databaseIn(base);
+  await migrateCopy(base, baseDb);
   const seeded = new Database(baseDb);
   addMissing(seeded);
   finish(seeded);
@@ -282,7 +294,11 @@ function inputsFrom(sqlite: Sqlite) {
 
 type Call = () => unknown;
 
-function readsOf(w: Workspace, ids: ReturnType<typeof inputsFrom>, now: Date): [string, Call][] {
+function readsOf(
+  ws: WorkspaceScope,
+  ids: ReturnType<typeof inputsFrom>,
+  now: Date,
+): [string, Call][] {
   const day = (offset: number) => {
     const date = new Date(now);
     date.setHours(0, 0, 0, 0);
@@ -309,15 +325,15 @@ function readsOf(w: Workspace, ids: ReturnType<typeof inputsFrom>, now: Date): [
     const at = cursors[Math.floor(cursors.length * 0.6)];
     return () => list({ cursor: at, limit });
   };
-  const byPriorityPage: Pages = (page) => w.tasks.listTasks({}, byPriority, page);
-  const openByDue: Pages = (page) => w.tasks.listTasks({ excludeClosed: true }, byDueDate, page);
-  const byUpdatePage: Pages = (page) => w.tasks.listTasks({}, byUpdate, page);
-  const tree: Pages = (page) => w.tasks.listTaskTree({}, byPriority, page);
-  const openTree: Pages = (page) => w.tasks.listTaskTree({ excludeClosed: true }, byDueDate, page);
-  const notes: Pages = (page) => w.notes.listNotes({}, byUpdate, page);
-  const trash: Pages = (page) => w.archive.listArchived({ entityType: 'all' }, page);
-  const recents: Pages = (page) => listRecents(w.scope.db, {}, page);
-  const favorites: Pages = (page) => listFavorites(w.scope.db, {}, page);
+  const byPriorityPage: Pages = (page) => listTasks(ws, {}, byPriority, page);
+  const openByDue: Pages = (page) => listTasks(ws, { excludeClosed: true }, byDueDate, page);
+  const byUpdatePage: Pages = (page) => listTasks(ws, {}, byUpdate, page);
+  const tree: Pages = (page) => listTaskTree(ws, {}, byPriority, page);
+  const openTree: Pages = (page) => listTaskTree(ws, { excludeClosed: true }, byDueDate, page);
+  const notes: Pages = (page) => listNotes(ws.db, {}, byUpdate, page);
+  const trash: Pages = (page) => listArchived(ws.db, { entityType: 'all' }, page);
+  const recents: Pages = (page) => listRecents(ws.db, {}, page);
+  const favorites: Pages = (page) => listFavorites(ws.db, {}, page);
   const first = { limit: 100 };
 
   return [
@@ -330,7 +346,8 @@ function readsOf(w: Workspace, ids: ReturnType<typeof inputsFrom>, now: Date): [
     [
       'tasks.list: open local roots, last changed (a picker)',
       () =>
-        w.tasks.listTasks(
+        listTasks(
+          ws,
           { excludeSubtasks: true, excludeClosed: true, origin: 'local' },
           byUpdate,
           first,
@@ -338,11 +355,11 @@ function readsOf(w: Workspace, ids: ReturnType<typeof inputsFrom>, now: Date): [
     ],
     [
       'tasks.list: a board column',
-      () => w.tasks.listTasks({ excludeSubtasks: true, status: 2 }, byPriority, first),
+      () => listTasks(ws, { excludeSubtasks: true, status: 2 }, byPriority, first),
     ],
     [
       'tasks.list: a project group',
-      () => w.tasks.listTasks({ projectId: ids.project as never }, byPriority, first),
+      () => listTasks(ws, { projectId: ids.project as never }, byPriority, first),
     ],
     ['tasks.tree: by priority, 100 roots', () => tree(first)],
     ['tasks.tree: by priority, a deep page', deep(tree)],
@@ -350,38 +367,38 @@ function readsOf(w: Workspace, ids: ReturnType<typeof inputsFrom>, now: Date): [
     ['tasks.tree: open, by due date, a deep page', deep(openTree)],
     ...(['todo', 'overdue'] as const).map((bucket): [string, Call] => [
       `tasks.tree: Focus, ${bucket}`,
-      () => w.tasks.listTaskTree({ focus: { ...focus, bucket } }, byPriority, first),
+      () => listTaskTree(ws, { focus: { ...focus, bucket } }, byPriority, first),
     ]),
     [
       'tasks.subtree: the parent with the most subtasks',
-      () => w.tasks.listSubtree(ids.parent as never, {}, byPriority),
+      () => listSubtree(ws, ids.parent as never, {}, byPriority),
     ],
     [
       'tasks.listDueBetween: a month grid',
-      () => w.tasks.listDueBetween(toDateString(day(-21)), toDateString(day(21))),
+      () => listTasksDueBetween(ws, toDateString(day(-21)), toDateString(day(21))),
     ],
     [
       'tasks.count: due today, open',
-      () => w.tasks.countTasks({ dueBefore: toDateString(day(1)), excludeClosed: true }),
+      () => countTasks(ws, { dueBefore: toDateString(day(1)), excludeClosed: true }),
     ],
-    ['tasks.count: Focus', () => w.tasks.countTasks({ focus })],
-    ['tasks.get', () => w.tasks.getById(ids.task as never, { includeArchived: true })],
+    ['tasks.count: Focus', () => countTasks(ws, { focus })],
+    ['tasks.get', () => getTask(ws, ids.task as never, { includeArchived: true })],
     [
       'projects.list: 200, open',
-      () => w.projects.listProjects({ excludeCompleted: true }, undefined, { limit: 200 }),
+      () => listProjects(ws, { excludeCompleted: true }, undefined, { limit: 200 }),
     ],
     ['notes.list: last edited, 100', () => notes(first)],
     ['notes.list: last edited, a deep page', deep(notes)],
-    ['events.listForCalendar: a week', () => w.events.listForCalendar(day(-7), day(0))],
-    ['events.listForCalendar: a month grid', () => w.events.listForCalendar(day(-21), day(21))],
+    ['events.listForCalendar: a week', () => readCalendarRange(ws, day(-7), day(0))],
+    ['events.listForCalendar: a month grid', () => readCalendarRange(ws, day(-21), day(21))],
     [
       'search.search: "design system"',
-      () => w.search.search({ query: 'design system', entityType: [], limit: 50 }),
+      () => search(ws, { query: 'design system', entityType: [], limit: 50 }),
     ],
-    ['search.search: "d"', () => w.search.search({ query: 'd', entityType: [], limit: 50 })],
+    ['search.search: "d"', () => search(ws, { query: 'd', entityType: [], limit: 50 })],
     [
       'search.search: "standup", ⌘K',
-      () => w.search.search({ query: 'standup', entityType: [], limit: 200, withMeetings: true }),
+      () => search(ws, { query: 'standup', entityType: [], limit: 200, withMeetings: true }),
     ],
     ['archive.listArchived, 50', () => trash({ limit: 50 })],
     ['archive.listArchived, a deep page', deep(trash, 50)],
@@ -405,25 +422,10 @@ async function measureReads(root: string, files: Record<Layout, string>) {
   for (let round = 0; round <= ROUNDS; round++) {
     const order = LAYOUTS.map((_, i) => LAYOUTS[(i + round) % LAYOUTS.length]);
     for (const layout of order) {
-      const devBrain = await openDevBrain({
-        settingsStore: openElectronSettingsStore,
-        path: path.join(root, layout),
-        createIfMissing: false,
-        workspace: {
-          migrationsPath: path.join(REPO_ROOT, 'src/main/db/migrations'),
-          cipher: devCipher,
-          fetch,
-        },
-      });
-      const info = devBrain.workspaces
-        .listAll({ limit: 100 })
-        .items.find(({ path: folder }) => path.join(folder, 'db.sqlite') === files[layout]);
-      if (!info) throw new Error(`${layout}: the copy's workspace isn't the one that would open`);
-      const workspace = await devBrain.workspaces.open(info.id);
-      const sqlite = (workspace as unknown as { sqliteClient: Sqlite }).sqliteClient;
+      const { scope, sqlite, close } = await openCopy(path.join(root, layout), files[layout]);
       intercept(sqlite, layout);
 
-      for (const [name, call] of readsOf(workspace, ids, now)) {
+      for (const [name, call] of readsOf(scope, ids, now)) {
         if (round === 0) {
           capturing = [];
           const result = createHash('sha1')
@@ -450,7 +452,7 @@ async function measureReads(root: string, files: Record<Layout, string>) {
           times.get(name)![layout].push(performance.now() - start);
         }
       }
-      await devBrain.close();
+      await close();
     }
   }
   const rows = [...times].map(([name, byLayout]) => [

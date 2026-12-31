@@ -457,8 +457,9 @@ What to mind when building it:
   `entityId` in `page-write.ts`) has to ask the id, as `entityOf` in `refs.ts` does already.
 - **Deleting an event** removes its link through its item, so an event has to be deleted by its item.
 
-Disconnect, detach and reattach weren't run. The code measured is from before the integrations area
-moved to functions (#595).
+Disconnect, detach and reattach weren't run. The figures here, and in the rest of this note,
+are of core before most of it moved to functions; the scripts have since been moved to run over it as it is
+now, and were not timed again.
 
 ## What was decided since
 
@@ -473,7 +474,7 @@ and no fifth branch in favorites and recents.
 - **Suggested timing:** after the integrations area has moved to functions, and before the GitHub integration.
 - **`external_links`** takes one `item_id` in the same migration
   ([One id on `external_links`](#one-id-on-external_links)), so a pull request needs no fourth column.
-- **Reminders** as they are being built store nothing for an item, so they don't need the spine. A saved
+- **Reminders** (#306) store nothing for an item, so they don't need the spine. A saved
   reminder would be a table pointing at `items.id`.
 
 ## Not measured

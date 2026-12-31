@@ -7,7 +7,7 @@
  *     [--rounds=6] [--runs=10] [--json=out.json]
  *
  * No seed has synced data, so most tasks, projects and events of a copy are linked first. Core's
- * reads and its SyncWriter then run over three copies, their statements rewritten for the layout:
+ * reads and sync's writes then run over three copies, their statements rewritten for the layout:
  *
  * - `today`: as it is.
  * - `items`: an `items` table of every id, kept by triggers; `external_links` as it is.
@@ -24,18 +24,24 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
-import { openDevBrain } from '@main/core';
+import { migrateCopy, openCopy } from './lib/open-copy.mts';
 import { listFavorites } from '@main/core/favorites';
 import type { ExternalEvent, ExternalProject, ExternalTask } from '@main/core/integrations/types';
-import { SearchService } from '@main/core/search/service';
+import { listProjects } from '@main/core/projects';
+import { search } from '@main/core/search';
+import { readCalendarRange } from '@main/core/sync';
 import { EVENTS_PAGE_SIZE, PAGE_SIZE } from '@main/core/sync/constants';
-import { TaskReconciler } from '@main/core/sync/task-reconciler';
-import { SyncWriter } from '@main/core/sync/writer';
-import type { Workspace } from '@main/core/workspace/workspace';
-import { devCipher } from '@main/runtime/dev-cipher';
-import { openElectronSettingsStore } from '@main/runtime/settings-store';
+import { reconcileTasks } from '@main/core/sync/reconcile';
+import {
+  applyEventPage,
+  applyReconcile,
+  applyTaskPage,
+  type SyncWrite,
+} from '@main/core/sync/write/apply';
+import { getTask, listTaskTree, listTasks, listTasksDueBetween } from '@main/core/tasks';
+import type { WorkspaceScope } from '@main/core/scope';
 import { toDateString } from '@common/dates';
-import type { CalendarId, ExternalSourceId } from '@common/ids';
+import type { ExternalSourceId } from '@common/ids';
 import { EventKind, EventStatus, ProjectStatus, TaskPriority, TaskStatus } from '@common/types';
 
 type Sqlite = Database.Database;
@@ -53,7 +59,8 @@ const LAYOUTS = ['today', 'items', 'item_id'] as const;
 type Layout = (typeof LAYOUTS)[number];
 const TASKS = 'src_tasks' as ExternalSourceId;
 const EVENTS = 'src_events' as ExternalSourceId;
-const CALENDAR = 'cal_synced' as CalendarId;
+const CALENDAR = 'cal_synced';
+const CALENDAR_AT_PROVIDER = 'ada@example.com';
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.now();
 const output: Record<string, unknown> = {};
@@ -274,7 +281,7 @@ async function databaseIn(root: string): Promise<string> {
   return files.sort((a, b) => b.size - a.size)[0].file;
 }
 
-function readsOf(w: Workspace, sqlite: Sqlite): [string, () => unknown][] {
+function readsOf(ws: WorkspaceScope, sqlite: Sqlite): [string, () => unknown][] {
   const day = (offset: number) => {
     const date = new Date(NOW);
     date.setHours(0, 0, 0, 0);
@@ -292,12 +299,13 @@ function readsOf(w: Workspace, sqlite: Sqlite): [string, () => unknown][] {
   const byPriority = { sortBy: 'priority', direction: 'desc' } as const;
   const page = { limit: 100 };
   return [
-    ['tasks.list: by priority, 100', () => w.tasks.listTasks({}, byPriority, page)],
-    ['tasks.tree: by priority, 100 roots', () => w.tasks.listTaskTree({}, byPriority, page)],
+    ['tasks.list: by priority, 100', () => listTasks(ws, {}, byPriority, page)],
+    ['tasks.tree: by priority, 100 roots', () => listTaskTree(ws, {}, byPriority, page)],
     [
       'tasks.list: open local roots, last changed (a picker)',
       () =>
-        w.tasks.listTasks(
+        listTasks(
+          ws,
           { excludeSubtasks: true, excludeClosed: true, origin: 'local' },
           { sortBy: 'updatedAt', direction: 'desc' },
           page,
@@ -305,17 +313,17 @@ function readsOf(w: Workspace, sqlite: Sqlite): [string, () => unknown][] {
     ],
     [
       'tasks.listDueBetween: a month grid',
-      () => w.tasks.listDueBetween(toDateString(day(-21)), toDateString(day(21))),
+      () => listTasksDueBetween(ws, toDateString(day(-21)), toDateString(day(21))),
     ],
-    ['tasks.get: a synced task', () => w.tasks.getById(task as never, { includeArchived: true })],
+    ['tasks.get: a synced task', () => getTask(ws, task as never, { includeArchived: true })],
     [
       'projects.list: 200, open',
-      () => w.projects.listProjects({ excludeCompleted: true }, undefined, { limit: 200 }),
+      () => listProjects(ws, { excludeCompleted: true }, undefined, { limit: 200 }),
     ],
-    ['events.listForCalendar: a week', () => w.events.listForCalendar(day(-7), day(0))],
-    ['events.listForCalendar: a month grid', () => w.events.listForCalendar(day(-21), day(21))],
-    ['search.search: "d"', () => w.search.search({ query: 'd', entityType: [], limit: 50 })],
-    ['favorites.list, 50', () => listFavorites(w.scope.db, {}, { limit: 50 })],
+    ['events.listForCalendar: a week', () => readCalendarRange(ws, day(-7), day(0))],
+    ['events.listForCalendar: a month grid', () => readCalendarRange(ws, day(-21), day(21))],
+    ['search.search: "d"', () => search(ws, { query: 'd', entityType: [], limit: 50 })],
+    ['favorites.list, 50', () => listFavorites(ws.db, {}, { limit: 50 })],
   ];
 }
 
@@ -326,24 +334,9 @@ async function measureReads(root: string, files: Record<Layout, string>) {
   // all three open at once, taking turns call by call
   const open = await Promise.all(
     LAYOUTS.map(async (layout) => {
-      const devBrain = await openDevBrain({
-        settingsStore: openElectronSettingsStore,
-        path: path.join(root, layout),
-        createIfMissing: false,
-        workspace: {
-          migrationsPath: path.join(REPO_ROOT, 'src/main/db/migrations'),
-          cipher: devCipher,
-          fetch: () => Promise.reject(new Error('No network in this script')),
-        },
-      });
-      const info = devBrain.workspaces
-        .listAll({ limit: 100 })
-        .items.find((item) => path.join(item.path, 'db.sqlite') === files[layout]);
-      if (!info) throw new Error(`${layout}: the copy's workspace isn't the one that would open`);
-      const workspace = await devBrain.workspaces.open(info.id);
-      const sqlite = (workspace as unknown as { sqliteClient: Sqlite }).sqliteClient;
-      const reads = readsOf(workspace, sqlite);
-      return { layout, devBrain, sqlite, reads, probe: intercept(sqlite, layout) };
+      const { scope, sqlite, close } = await openCopy(path.join(root, layout), files[layout]);
+      const reads = readsOf(scope, sqlite);
+      return { layout, close, sqlite, reads, probe: intercept(sqlite, layout) };
     }),
   );
   for (const [at, [name]] of open[0].reads.entries()) {
@@ -371,7 +364,7 @@ async function measureReads(root: string, files: Record<Layout, string>) {
       }
     }
   }
-  for (const { devBrain } of open) await devBrain.close();
+  for (const { close } of open) await close();
   section('Reads, ms p50 / p95, the whole call', whole);
   section('Reads, ms p50 / p95, in statements over external_links', links);
 }
@@ -467,8 +460,7 @@ interface Copy {
   layout: Layout;
   sqlite: Sqlite;
   probe: Probe;
-  writer: SyncWriter;
-  reconciler: { planReconcile(source: ExternalSourceId, assigned: string[]): unknown };
+  ws: SyncWrite;
 }
 
 async function measureSync(root: string, files: Record<Layout, string>) {
@@ -490,16 +482,11 @@ async function measureSync(root: string, files: Record<Layout, string>) {
       const probe = intercept(sqlite, layout);
       const db = drizzle({ client: sqlite, casing: 'snake_case' });
       let clock = NOW;
-      const writer = new SyncWriter(db, new SearchService(db, root), () => new Date(clock++));
-      const reconciler = new TaskReconciler({
-        db,
-        writer,
-      } as never) as unknown as Copy['reconciler'];
-      open.push({ layout, sqlite, probe, writer, reconciler });
+      open.push({ layout, sqlite, probe, ws: { db, now: () => new Date(clock++) } });
     }
     let turn = round;
     /** the same work on each copy, one after the other, a different one first each time */
-    const step = (name: string, i: number, run: (copy: Copy) => unknown) => {
+    const step = async (name: string, i: number, run: (copy: Copy) => unknown): Promise<void> => {
       turn++;
       for (const offset of LAYOUTS.keys()) {
         const copy = open[(turn + offset) % open.length];
@@ -509,7 +496,7 @@ async function measureSync(root: string, files: Record<Layout, string>) {
         if (i === 0) sqlite.pragma('wal_checkpoint(TRUNCATE)');
         probe.linkMs = 0;
         const start = performance.now();
-        const result = run(copy);
+        const result = await run(copy);
         const ms = performance.now() - start;
         const { linkMs } = probe;
         const outcome = createHash('sha1').update(JSON.stringify(result)).digest('hex');
@@ -532,27 +519,23 @@ async function measureSync(root: string, files: Record<Layout, string>) {
     };
 
     const taskPages = pagesOf(tasks, PAGE_SIZE);
-    const edited = (page: ExternalTask[]) =>
-      page.map((task) => ({ ...task, title: `${task.title} (edited)`, updatedAt: at(2) }));
-    taskPages.forEach((page, i) =>
-      step('50 new tasks', i, ({ writer }) =>
-        writer.applyTaskPage(TASKS, { tasks: page, projects, removedIds: [] }),
-      ),
-    );
-    taskPages
+    const upsert = (items: ExternalTask[]) => ({ tasks: items, projects: [], removedIds: [] });
+    const edited = taskPages
       .slice(0, 10)
-      .forEach((page, i) =>
-        step('50 changed tasks', i, ({ writer }) =>
-          writer.applyTaskPage(TASKS, { tasks: edited(page), projects: [], removedIds: [] }),
-        ),
+      .map((page) =>
+        page.map((task) => ({ ...task, title: `${task.title} (edited)`, updatedAt: at(2) })),
       );
-    taskPages
-      .slice(0, 10)
-      .forEach((page, i) =>
-        step('50 unchanged tasks', i, ({ writer }) =>
-          writer.applyTaskPage(TASKS, { tasks: edited(page), projects: [], removedIds: [] }),
-        ),
+    for (const [i, page] of taskPages.entries()) {
+      await step('50 new tasks', i, ({ ws }) =>
+        applyTaskPage(ws, TASKS, { ...upsert(page), projects }),
       );
+    }
+    for (const [i, page] of edited.entries()) {
+      await step('50 changed tasks', i, ({ ws }) => applyTaskPage(ws, TASKS, upsert(page)));
+    }
+    for (const [i, page] of edited.entries()) {
+      await step('50 unchanged tasks', i, ({ ws }) => applyTaskPage(ws, TASKS, upsert(page)));
+    }
     // the provider's open tasks: every one it has a link for
     const assignedOf = new Map(
       open.map(({ sqlite }) => [
@@ -565,53 +548,57 @@ async function measureSync(root: string, files: Record<Layout, string>) {
           .all(TASKS) as string[],
       ]),
     );
-    step('A quiet reconcile: what to look up', 0, ({ reconciler, sqlite }) => {
-      const plan = reconciler.planReconcile(TASKS, assignedOf.get(sqlite)!) as {
-        projectIds: string[];
+    await step('A quiet reconcile: what to look up', 0, async ({ sqlite, ws }) => {
+      const asked: string[] = [];
+      const found = (_: unknown, ids: string[]) => {
+        asked.push(...ids);
+        return Promise.resolve({ found: [], projects: [], gone: [], skipped: 0 });
       };
-      return { ...plan, projectIds: plan.projectIds.sort() };
+      const provider = {
+        listOpenAssignedTaskIds: () => Promise.resolve(assignedOf.get(sqlite)!),
+        resolveTasks: found,
+        resolveProjects: found,
+      };
+      // its reads alone: what it would write is the next step
+      await reconcileTasks(ws, TASKS, provider as never, {} as never);
+      return asked.sort();
     });
-    step('A quiet reconcile: what it writes', 0, ({ writer }) =>
-      writer.applyReconcile(
+    await step('A quiet reconcile: what it writes', 0, ({ ws }) =>
+      applyReconcile(
+        ws,
         TASKS,
         { tasks: [], projects: [], gone: [], goneProjects: [] },
         { settleBefore: new Date(NOW - 30 * DAY) },
       ),
     );
-    taskPages.slice(10, 14).forEach((page, i) =>
-      step('50 removed tasks', i, ({ writer }) =>
-        writer.applyTaskPage(TASKS, {
-          tasks: [],
-          projects: [],
-          removedIds: page.map((task) => task.externalId),
-        }),
-      ),
-    );
+    for (const [i, page] of taskPages.slice(10, 14).entries()) {
+      const removedIds = page.map((task) => task.externalId);
+      await step('50 removed tasks', i, ({ ws }) =>
+        applyTaskPage(ws, TASKS, { ...upsert([]), removedIds }),
+      );
+    }
+
     const eventPages = pagesOf(newEvents, EVENTS_PAGE_SIZE);
     const eventPage = (events: ExternalEvent[]) => ({
-      calendarExternalId: 'ada@example.com',
       events,
       cancelledIds: [],
       skippedIds: [],
       fullPass: null,
     });
-    eventPages.forEach((page, i) =>
-      step('250 new events', i, ({ writer }) =>
-        writer.applyEventPage(EVENTS, CALENDAR, eventPage(page)),
-      ),
-    );
-    eventPages.forEach((page, i) =>
-      step('250 changed events', i, ({ writer }) =>
-        writer.applyEventPage(
-          EVENTS,
-          CALENDAR,
-          eventPage(page.map((event) => ({ ...event, location: 'Room 1', updatedAt: at(2) }))),
-        ),
-      ),
-    );
+    for (const [i, page] of eventPages.entries()) {
+      await step('250 new events', i, ({ ws }) =>
+        applyEventPage(ws, EVENTS, CALENDAR_AT_PROVIDER, eventPage(page)),
+      );
+    }
+    for (const [i, page] of eventPages.entries()) {
+      const moved = page.map((event) => ({ ...event, location: 'Room 1', updatedAt: at(2) }));
+      await step('250 changed events', i, ({ ws }) =>
+        applyEventPage(ws, EVENTS, CALENDAR_AT_PROVIDER, eventPage(moved)),
+      );
+    }
     // the seed's upcoming events are in no page of it, so they go
-    step('A full pass that removes the events it did not list', 0, ({ writer }) =>
-      writer.applyEventPage(EVENTS, CALENDAR, {
+    await step('A full pass that removes the events it did not list', 0, ({ ws }) =>
+      applyEventPage(ws, EVENTS, CALENDAR_AT_PROVIDER, {
         ...eventPage([]),
         fullPass: { startedAt: new Date(NOW), from: new Date(NOW - 30 * DAY), last: true },
       }),
@@ -655,6 +642,7 @@ async function main() {
     const base = path.join(root, 'today');
     await fs.cp(SOURCE, base, { recursive: true });
     const baseDb = await databaseIn(base);
+    await migrateCopy(base, baseDb);
     const seeded = new Database(baseDb);
     addSyncedData(seeded);
     const counts = seeded

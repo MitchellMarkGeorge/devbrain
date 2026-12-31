@@ -22,8 +22,8 @@ The code is a sketch and was never compiled; the migrations were generated and r
   the later one deletes its own and generates them again.
 - **Pull requests as items** come after 6, as their own feature ([What a new type
   takes](#what-a-new-type-takes)).
-- **When to start:** now. What this waited for, sync and detach as functions (#596, #597), is on `main`.
-  #586 (every call names its workspace) is open and touches few of the same lines.
+- **When to start:** now. What this waited for, core as functions over the scope (steps 1 to 5 of the redesign's
+  order of work), is on `main`.
 
 ## The schema at the end
 
