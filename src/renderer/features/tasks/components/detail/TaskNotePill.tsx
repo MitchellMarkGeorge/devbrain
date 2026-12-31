@@ -4,6 +4,7 @@ import { EntityPill } from '@renderer/components';
 import { Notes } from '@renderer/components/ui/icons';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { taskNoteQuery } from '../../api/queries';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /**
  * A task's note on its page, as a pill ("Task note") opening the note in the sheet beside the
@@ -19,9 +20,10 @@ export function TaskNotePill({
   /** opens the note: the page's sheet, where it shows notes; left out, the note's own page */
   onOpen?: (target: { id: NoteId }) => void;
 }) {
+  const api = useWorkspaceApi();
   const appOpen = useOpenEntity();
   const openEntity = onOpen ?? appOpen;
-  const note = useQuery(taskNoteQuery(taskId)).data?.items[0];
+  const note = useQuery(taskNoteQuery(api, taskId)).data?.items[0];
   if (!note) return null;
   return (
     <EntityPill

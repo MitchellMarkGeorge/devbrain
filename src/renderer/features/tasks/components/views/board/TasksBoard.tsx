@@ -19,7 +19,7 @@ import {
   type ListPicker,
 } from '@renderer/keyboard';
 import { useRangeSelection } from '@renderer/components/lib/selection';
-import { trpc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { useSetSetting } from '@renderer/features/settings/hooks/use-set-setting';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import {
@@ -69,10 +69,12 @@ export interface TasksBoardProps {
 
 // one column's tasks: its own infinite query, idle while the column isn't shown
 function useColumn(status: TaskStatus, base: TaskFilter, sort: TaskSort, shown: TaskStatus[]) {
+  const api = useWorkspaceApi();
+  const { trpc } = api;
   const filter = { ...base, status };
   const enabled = shown.includes(status);
   const query = useInfiniteQuery({
-    ...taskListQuery({ filter, sort, limit: TASKS_PAGE_SIZE }),
+    ...taskListQuery(api, { filter, sort, limit: TASKS_PAGE_SIZE }),
     enabled,
   });
   // the column's count: core counts what the filter matches (`tasks.count`), so it shows before
@@ -102,6 +104,7 @@ const SORT_PHRASES: Record<ResolvedTasksSearch['sort'], string> = {
  * right-click opens the task's menu.
  */
 export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksBoardProps) {
+  const api = useWorkspaceApi();
   const { now } = useFormat();
   const { search, setSearch } = useTasksSearch();
   const actions = useTaskActions();
@@ -333,10 +336,12 @@ export function TasksBoard({ resolved, onOpen, openId, showProjectPill }: TasksB
                         showProject={showProjectPill}
                         onOpenEntity={openEntity}
                         // the sheet's task and subtasks start loading before the click
-                        onPointerEnter={() => prefetchTaskSheet(queryClient, task.id as TaskId)}
+                        onPointerEnter={() =>
+                          prefetchTaskSheet(api, queryClient, task.id as TaskId)
+                        }
                         onFocus={() => {
                           lastCard.current = { status, id: task.id };
-                          prefetchTaskSheet(queryClient, task.id as TaskId);
+                          prefetchTaskSheet(api, queryClient, task.id as TaskId);
                         }}
                       />
                     }

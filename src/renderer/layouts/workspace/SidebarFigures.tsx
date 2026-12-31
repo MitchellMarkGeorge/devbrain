@@ -19,6 +19,7 @@ import { trpc } from '@renderer/ipc';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { useSettings } from '@renderer/shared/hooks/use-settings';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 // The figures at the end of the sidebar's pages (docs/design-system/proposals/quiet/sidebar.md):
 // each page that carries one is an item of its own, which reads its figure itself, so a figure that
@@ -47,6 +48,7 @@ export function FocusItem({ searchOf, ...props }: PageItemProps & { searchOf: Se
 }
 
 function useFocusCount(searchOf: SearchOf): number | undefined {
+  const api = useWorkspaceApi();
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   // the day it counts on: it moves at midnight, and the period with it
   const { now } = useFormat('day');
@@ -65,7 +67,8 @@ function useFocusCount(searchOf: SearchOf): number | undefined {
   const period = parsed.success ? parsed.data.period : undefined;
   const resolved = resolveTasksSearch({ period }, settings, 'focus');
   // a new period's count keeps the last one shown until it arrives, so the figure never blanks
-  return useQuery({ ...focusCountQuery(resolved, now), placeholderData: keepPreviousData }).data;
+  return useQuery({ ...focusCountQuery(api, resolved, now), placeholderData: keepPreviousData })
+    .data;
 }
 
 // ---------------------------------------------------------------------------------------------

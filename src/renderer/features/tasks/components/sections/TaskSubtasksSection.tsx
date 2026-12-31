@@ -24,7 +24,7 @@ import {
   type TaskListHandle,
 } from '@renderer/components';
 import { KeyScope, useListCommands } from '@renderer/keyboard';
-import { ipc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import type { TaskId } from '@common/ids';
@@ -111,10 +111,15 @@ export function TaskSubtasksSection({
   headingLevel,
   tone,
 }: TaskSubtasksSectionProps) {
+  const api = useWorkspaceApi();
+  const { ipc } = api;
   const { subtaskSort: sort, subtaskInheritanceRules: inherits } = useSettings().tasks;
   const setSetting = useSetSetting();
   // a new order keeps the rows drawn until its own arrive: no skeleton between two orders
-  const query = useQuery({ ...subtaskTreeQuery(task.id, sort), placeholderData: keepPreviousData });
+  const query = useQuery({
+    ...subtaskTreeQuery(api, task.id, sort),
+    placeholderData: keepPreviousData,
+  });
   // every task under this one, its own subtasks at the left (core counts their depth from 1)
   const subtasks = useMemo<TaskTreeItem[]>(
     () => (query.data ?? []).map((row) => ({ ...row, depth: row.depth - 1 })),

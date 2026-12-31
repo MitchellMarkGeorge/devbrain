@@ -87,29 +87,25 @@ workspace its route names with `workspaces.open` ([routing.md](../renderer/routi
 Every call's envelope names the workspace it is for (`IpcRequest.workspaceId`), so no route lists it
 as an input, and main runs a route on a workspace's data **against that workspace or not at all**.
 
-- **The link adds it**, read as the call is made from a function it is given (`IpcLinkOptions`), so
-  `src/renderer/ipc` knows nothing of the router. `main.tsx` gives it the id in the URL
-  (`nameWorkspaceOfCalls`, `workspaceOfCalls`), never the workspace main last said is open.
-- **A save made as its page goes names its own**: by then the URL names the next page's workspace.
-  It passes the page's in the call's options (`usePageCall`, over the link's `forWorkspace`), which
-  the link uses instead ([routing.md](../renderer/routing.md)).
 - **A workspace's client names it on every call**, whatever the URL says: `workspaceApiOf(id)`
-  (`src/renderer/ipc`), the same `trpc` and `ipc` bound to one workspace. A component takes its
-  page's with `useWorkspaceApi()`, a loader has it in its route's context (`enterWorkspace`), a query
-  helper takes it as its first argument, and `useModals` gives a dialog the client of the page that
-  opened it. The renderer is moving onto it a feature at a time: notes are there, and what is left
-  uses the app's client, named by the URL, with `usePageCall` for those saves. The two share one
-  cache and the same keys.
+  (`src/renderer/ipc`), `trpc` and `ipc` bound to one workspace. A component takes its page's with
+  `useWorkspaceApi()`, a loader has it in its route's context (`enterWorkspace`), a query helper takes
+  it as its first argument, and `useModals` gives a dialog the client of the page that opened it. So
+  a page's last saves reach its own workspace, and nothing it sends once hidden or gone reaches another.
+- **The app's client is named by the URL**, read as each call is made (`nameWorkspaceOfCalls`,
+  `workspaceOfCalls`). The renderer is moving off it a feature at a time: notes, tasks and projects
+  use their workspace's client, and what is left uses this one. The two share one cache and the same
+  keys.
 - **A page outside any workspace** (onboarding, Create workspace) names none.
 - **Main looks it up** among the open ones (`WorkspaceService.getOpen`) and fails with
   `workspace_not_open` when the call names none or one that isn't open. A call never opens a
   workspace: only `workspaces.open` does.
 
-What it can't tell is a call the old page makes once the URL has moved, other than those saves. Until
-the next workspace opens it is refused. After that, while the page is still mounted under the splash
-(or when work of several calls outlives its page), it runs against the next one: a read fetches that
-workspace's rows, and a write to an item fails with `not_found`, as the id isn't there. A create
-would land in it, but nothing on a hidden page can be clicked to make one.
+What the app's client can't tell is a call the old page makes once the URL has moved. Until the next
+workspace opens it is refused. After that, while the page is still mounted under the splash (or when
+work of several calls outlives its page), it runs against the next one: a read fetches that workspace's
+rows, a write to an item fails with `not_found`, as the id isn't there, and a create would land in it.
+The workspace's client has no such gap.
 
 ### The envelope and errors
 
@@ -434,10 +430,11 @@ The renderer starts a switch by navigating to a page of the other workspace; its
    refetch only queries outside a workspace: core lets go of the old workspace before its sync
    runs settle, and their last `db.changes`, `sources.changed` and `integrations.changed` would
    otherwise refetch the hidden old page's queries and fail with `workspace_not_open`.
-4. Calls name the new workspace from the start of the switch, so they are refused until it is open;
-   the old page's last saves name the old one, and reach it before it closes. A refused read the old
-   page started is dropped with its data (step 3), so the new page, whose queries have the same
-   keys, never shares it.
+4. The app's client names the new workspace from the start of the switch, so its calls are refused
+   until it is open. The old page's own client names the old one: its last saves reach it before it
+   closes, and what it sends later is refused. A refused read the old page started is dropped with
+   its data (step 3), and again once the new one is open, before its loaders run (`openWorkspaceOf`),
+   so the new page, whose queries have the same keys, never shares it.
 5. The mutation's response carries `changed: ['workspace']`, which only refetches the workspace
    list. Creating, renaming or recolouring a workspace (`workspaces.update`), or adding one from a
    folder (`workspaces.importFolder`, see

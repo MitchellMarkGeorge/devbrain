@@ -30,6 +30,7 @@ import {
 import { EventLinkGroup } from '@renderer/features/calendar/components/link/EventLinkGroup';
 import { useEventLinkRows } from '@renderer/features/calendar/hooks/use-event-link-rows';
 import type { EventLink } from '@renderer/shared/lib/calendar/link-occurrences';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 // The pickers a task page opens from its properties and its "…" menu (Figma `7424:38759`,
 // `7424:39461`): a searchable menu of notes and events to link the task to, and of tasks to make
@@ -130,10 +131,11 @@ function LinkItems({
   enabled: boolean;
   onPick: (link: TaskLink) => void;
 }) {
+  const api = useWorkspaceApi();
   const offersEvents = kinds.includes('event');
   const offersNotes = kinds.includes('note');
   const events = useEventLinkRows({ offered: offersEvents, load: enabled });
-  const notes = useQuery({ ...linkNotesQuery(), enabled: enabled && offersNotes });
+  const notes = useQuery({ ...linkNotesQuery(api), enabled: enabled && offersNotes });
   const noteSearch = usePickerSearch(NOTE_TYPES, { enabled: offersNotes });
   const shownNotes = offersNotes ? pickerRows(noteSearch.results, notes.data?.items ?? []) : [];
 
@@ -210,7 +212,8 @@ function ParentItems({
   enabled: boolean;
   onPick: (parentId: TaskId) => void;
 }) {
-  const tasks = useQuery({ ...parentTasksQuery(), enabled });
+  const api = useWorkspaceApi();
+  const tasks = useQuery({ ...parentTasksQuery(api), enabled });
   const search = usePickerSearch(TASK_TYPES);
   const candidates = pickerRows(search.results, tasks.data?.items ?? []).filter(
     ({ entity }) => entity.id !== taskId && canBeParent(entity),

@@ -14,12 +14,12 @@ import type { NoteId, ProjectId, WorkspaceId } from '@common/ids';
 const API = workspaceApiOf('wsp_work' as WorkspaceId);
 
 const LISTS = {
-  'tasks.list': taskListQuery({ limit: 100 }),
-  'tasks.tree': taskTreeQuery({ limit: 100 }),
+  'tasks.list': taskListQuery(API, { limit: 100 }),
+  'tasks.tree': taskTreeQuery(API, { limit: 100 }),
   'notes.list': noteListQuery(API, { limit: 100 }),
   "a note's tasks": noteTasksQuery(API, 'nte_note' as NoteId),
-  'projects.list': projectListQuery({ limit: 100 }),
-  "a project's notes": projectNotesQuery('prj_project' as ProjectId),
+  'projects.list': projectListQuery(API, { limit: 100 }),
+  "a project's notes": projectNotesQuery(API, 'prj_project' as ProjectId),
   'archive.listArchived': trashListQuery('all'),
 };
 

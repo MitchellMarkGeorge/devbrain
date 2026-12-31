@@ -53,8 +53,8 @@ async function primeTaskSheet(context: RouterContext, id: TaskId) {
   const prime = primer(context);
   // alongside the task, as they don't depend on it
   const sections = Promise.allSettled([
-    primeSubtasks(queryClient, id, 'static'),
-    prime(taskNoteQuery(id)),
+    primeSubtasks(context, queryClient, id, 'static'),
+    prime(taskNoteQuery(context, id)),
     prime(mentionsQuery(id)),
   ]);
   const task = await prime(trpc.tasks.get.queryOptions({ id }));

@@ -38,13 +38,14 @@ export function loadProjects(context: RouterContext, search: ProjectsSearch) {
   return loadPage(primeProjects(context, search));
 }
 
-async function primeProjects({ queryClient }: RouterContext, search: ProjectsSearch) {
+async function primeProjects(context: RouterContext, search: ProjectsSearch) {
+  const { queryClient } = context;
   const resolved = resolveProjectsSearch(search);
   if (isGroupedProjects(resolved)) {
     await Promise.all(
       PROJECT_GROUPS.map((status) =>
         queryClient.query({
-          ...projectGroupQuery(projectGroupInput(resolved, status, today()), 1),
+          ...projectGroupQuery(context, projectGroupInput(resolved, status, today()), 1),
           staleTime: 'static',
         }),
       ),
@@ -52,7 +53,7 @@ async function primeProjects({ queryClient }: RouterContext, search: ProjectsSea
     return;
   }
   await queryClient.infiniteQuery({
-    ...projectListQuery(projectListInput(resolved, today())),
+    ...projectListQuery(context, projectListInput(resolved, today())),
     staleTime: 'static',
   });
 }
@@ -85,14 +86,14 @@ export function loadProject(context: RouterContext, id: ProjectId, search: Proje
     queryClient.query({ ...trpc.projects.stats.queryOptions({ id }), staleTime: 'static' }),
     primeMentions(context, id),
     ...(tab === 'notes'
-      ? [queryClient.infiniteQuery({ ...projectNotesQuery(id), staleTime: 'static' })]
+      ? [queryClient.infiniteQuery({ ...projectNotesQuery(context, id), staleTime: 'static' })]
       : tab === 'tasks'
         ? [primeTasks(context, projectTasksSearch(search, id))]
         : [
-            queryClient.query({ ...upNextQuery(id), staleTime: 'static' }),
-            queryClient.query({ ...upNextInProgressQuery(id), staleTime: 'static' }),
-            queryClient.query({ ...upNextCountQuery(id), staleTime: 'static' }),
-            queryClient.query({ ...overviewNotesQuery(id), staleTime: 'static' }),
+            queryClient.query({ ...upNextQuery(context, id), staleTime: 'static' }),
+            queryClient.query({ ...upNextInProgressQuery(context, id), staleTime: 'static' }),
+            queryClient.query({ ...upNextCountQuery(context, id), staleTime: 'static' }),
+            queryClient.query({ ...overviewNotesQuery(context, id), staleTime: 'static' }),
           ]),
   );
 }

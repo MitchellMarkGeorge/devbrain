@@ -309,7 +309,12 @@ describe('the workspace a call names', () => {
     await eventually(() => expect(app.text()).toContain('Work tasks.list'));
     await tick();
     expect(new Set(named(main.callsTo('tasks.tree')))).toEqual(new Set([WORK]));
-    expect(main.calls.filter(wasRefused)).toEqual([]);
+    // only a read the page left behind still starts, hidden, is refused: never one of the page shown
+    const left = { [HOME]: WORK, [WORK]: HOME } as Record<string, WorkspaceId>;
+    for (const call of main.calls.filter(wasRefused)) {
+      expect(call.open).not.toBeNull();
+      expect(call.workspaceId).toBe(left[call.open!]);
+    }
   });
 
   it('never shows the next page the error of a read the old one started as it closed', async () => {
@@ -335,6 +340,31 @@ describe('the workspace a call names', () => {
     releaseClose();
     // Home's loaders read for themselves
     await eventually(() => expect(main.callsTo('tasks.tree').length).toBeGreaterThan(read + 1));
+    release();
+    await navigation;
+    await eventually(() => expect(visibleText(app.container)).toContain('Home tasks.list'));
+    expect(visibleText(app.container)).not.toContain("couldn't be loaded");
+  });
+
+  it('nor of a read it started once the next workspace was open', async () => {
+    const main = main3();
+    const app = await onWorkTasks(main, { splashMinimumMs: 200 });
+    const { queryKey, options } = queryClient
+      .getQueryCache()
+      .getAll()
+      .find((query) => JSON.stringify(query.queryKey[0]) === '["tasks","tree"]')!;
+    const navigation = app.router.navigate({
+      to: '/app/$workspaceId/tasks',
+      params: { workspaceId: HOME },
+    });
+    await eventually(() => expect(main.open).toBe(HOME));
+    await tick();
+    // Work's client names Work, which has closed: refused, and still on its way as Home's loaders run
+    const release = main.hold('tasks.tree');
+    queryClient.query({ ...options, queryKey, staleTime: 0 } as never).catch(() => {});
+    await eventually(() => expect(main.callsTo('tasks.tree').at(-1)?.workspaceId).toBe(WORK));
+    expect(wasRefused(main.callsTo('tasks.tree').at(-1)!)).toBe(true);
+    await eventually(() => expect(main.callsTo('tasks.tree').at(-1)?.workspaceId).toBe(HOME));
     release();
     await navigation;
     await eventually(() => expect(visibleText(app.container)).toContain('Home tasks.list'));

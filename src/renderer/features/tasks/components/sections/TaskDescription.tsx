@@ -1,7 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { Task } from '@common/types';
-import { ipc, trpc } from '@renderer/ipc';
-import { usePageCall } from '@renderer/shared/hooks/use-page-call';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import { writeSaveToCache, useEditorAutosave } from '@renderer/shared/hooks/use-autosave';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
@@ -20,8 +19,8 @@ import styles from './TaskDescription.module.css';
  * description" when it has none, as none can be added.
  */
 export function TaskDescription({ task, className }: { task: Task; className?: string }) {
+  const { trpc, ipc } = useWorkspaceApi();
   const showError = useMutationErrorToast();
-  const pageCall = usePageCall();
   const createTask = useCreateTask();
   const readOnly = isSynced(task) || task.archivedAt !== null;
   const queryClient = useQueryClient();
@@ -35,7 +34,7 @@ export function TaskDescription({ task, className }: { task: Task; className?: s
         description,
       }));
       ipc.tasks.update
-        .mutate({ id: task.id, description }, pageCall)
+        .mutate({ id: task.id, description })
         .catch((error: unknown) => showError(error, "Couldn't save the description"));
     },
   );

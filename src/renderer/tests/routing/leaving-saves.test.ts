@@ -6,7 +6,8 @@ import { fakeNote, fakeProject, fakeTask, FakeTasks } from './fake-tasks';
 import { eventually, startApp, stopApps, type App } from './harness';
 
 // A save made as its page goes reaches the page's own workspace, though the URL names another (or
-// none) by then (its workspace's client, or usePageCall; docs/renderer/routing.md, "Which workspace a call is for").
+// none) by then: it is made with the workspace's client (useWorkspaceApi, docs/ipc/design.md, "The
+// workspace a call is for").
 
 const WORK = 'wsp_work' as WorkspaceId;
 const HOME = 'wsp_home' as WorkspaceId;

@@ -11,7 +11,7 @@ import {
   type TaskPriority,
 } from '@common/types';
 import { toast } from '@renderer/components';
-import { ipc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useMoveToTrash } from '@renderer/shared/hooks/use-move-to-trash';
 import { useCommandShortcut, useUndoStack, type Undoable } from '@renderer/keyboard';
@@ -96,6 +96,7 @@ const STATUS_DONE: Partial<Record<TaskStatus, string>> = {
 };
 
 export function useTaskActions(): TaskActions {
+  const { ipc } = useWorkspaceApi();
   const queryClient = useQueryClient();
   const showError = useMutationErrorToast();
   const moveToTrash = useMoveToTrash();
@@ -300,5 +301,5 @@ export function useTaskActions(): TaskActions {
         return moveToTrash(tasks.map(({ id, title }) => ({ id, title })));
       },
     };
-  }, [queryClient, showError, moveToTrash, undoStack, undoKeys, view]);
+  }, [ipc, queryClient, showError, moveToTrash, undoStack, undoKeys, view]);
 }

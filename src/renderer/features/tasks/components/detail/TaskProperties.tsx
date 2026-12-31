@@ -25,7 +25,7 @@ import {
   dueTone,
   useFormat,
 } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 import { PriorityPill, ProjectPill, StatusPill } from '../menus/pickers';
 import { TaskDatesPopover } from './TaskDatesPicker';
@@ -118,6 +118,8 @@ export function useTaskPills({
   inline = false,
   compactDates = false,
 }: TaskPropertiesProps) {
+  const api = useWorkspaceApi();
+  const { trpc } = api;
   const { now, formatDate, formatRelative } = useFormat('minute');
   const openEntity = useOpenEntity();
   const setLink = useSetTaskLink(task);
@@ -133,7 +135,7 @@ export function useTaskPills({
   const tone = dueTone(task.status, task.dueDate, now);
   const scheduleTime = useScheduleTime();
   // its task note: while it has none, "+ Add" offers one (the page shows no empty section)
-  const taskNote = useQuery(taskNoteQuery(task.id));
+  const taskNote = useQuery(taskNoteQuery(api, task.id));
   const addTaskNote = useAddTaskNote(task, onOpen);
   // whether any time is scheduled for it (the pill reads the same list): if not, "+ Add" offers it
   const scheduled =

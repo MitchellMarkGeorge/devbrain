@@ -36,7 +36,7 @@ import {
   toast,
   useFormat,
 } from '@renderer/components';
-import { ipc, trpc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { KeyScope } from '@renderer/keyboard';
 import type { ModalProps } from '@renderer/app/modals';
 import type { RichTextEditorHandle } from '@renderer/editor/RichTextEditor';
@@ -109,6 +109,7 @@ export function CreateTaskDialog({
   onOpenTask,
   ...modal
 }: CreateTaskDialogProps) {
+  const { trpc, ipc } = useWorkspaceApi();
   const settings = useQuery(trpc.settings.get.queryOptions()).data;
   const { now } = useFormat();
   // the current minute, for the hour Schedule time starts from

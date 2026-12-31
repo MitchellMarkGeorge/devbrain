@@ -10,6 +10,7 @@ import {
 } from '../../../api/search';
 import { TaskListFrame } from '../TaskListFrame';
 import { TasksEmptyState, TasksErrorState, TasksLoading } from '../TasksStates';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 export interface TasksListProps {
   resolved: ResolvedTasksSearch;
@@ -25,9 +26,10 @@ export interface TasksListProps {
  * leaves out is a row of its own, with its parent's pill.
  */
 export function TasksList({ resolved, search, onClearFilters, showProjectPill }: TasksListProps) {
+  const api = useWorkspaceApi();
   const { now } = useFormat();
   const input = useMemo(() => taskListInput(resolved, now), [resolved, now]);
-  const query = useInfiniteQuery(taskTreeQuery(input));
+  const query = useInfiniteQuery(taskTreeQuery(api, input));
   const tasks = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data]);
 
   if (query.isPending) return <TasksLoading />;

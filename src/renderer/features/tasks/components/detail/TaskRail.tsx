@@ -10,7 +10,7 @@ import {
   providerOf,
   SourcePill,
 } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { mentionsQuery } from '@renderer/shared/api/mentions';
 import { ItemMentionsPill } from '@renderer/shared/components/ItemMentions';
 import { useTaskSource } from '../../hooks/use-task-source';
@@ -47,6 +47,7 @@ import styles from './TaskRail.module.css';
  * parent is under the title (`TaskTitlePills`), not here.
  */
 export function TaskRail({ className, ...props }: TaskPropertiesProps & { className?: string }) {
+  const { trpc } = useWorkspaceApi();
   const pills = useTaskPills({ ...props, inline: true });
   const external = pills.external;
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());

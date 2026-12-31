@@ -34,7 +34,7 @@ import {
   usePageSize,
   type PropertyRowAddItem,
 } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { ItemMentionsSection } from '@renderer/shared/components/ItemMentions';
 import { TrashedStatus } from '@renderer/shared/components/Trashed';
 import { mentionsQuery } from '@renderer/shared/api/mentions';
@@ -169,6 +169,7 @@ const STATUS_PARAM: Record<ProjectProgressStatus, StatusFilter> = {
  * value: its fields are its provider's), the stats, and what "+ Add" offers.
  */
 function useProjectPills(project: Project) {
+  const { trpc } = useWorkspaceApi();
   const { now, formatDate, formatRelative } = useFormat('minute');
   const actions = useProjectActions();
   const navigate = projectRoute.useNavigate();
@@ -437,6 +438,7 @@ function dueToneOf(project: Project, now: Date): 'today' | 'overdue' | undefined
  * own: the colour on the tile, the notes in the Notes tab, the tasks in the Tasks tab.
  */
 function ProjectRail({ pills }: { pills: ProjectPills }) {
+  const { trpc } = useWorkspaceApi();
   const { external } = pills;
   const provider = external ? PROVIDER_LABELS[providerOf(external) ?? 'linear'] : '';
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
@@ -545,14 +547,15 @@ function ProjectPropertyRows({ pills }: { pills: ProjectPills }) {
 
 /** What the sections under the description draw, from the queries the page's loader primed. */
 function useProjectSections(project: Project) {
+  const api = useWorkspaceApi();
   const trashed = project.archivedAt !== null;
-  const upNext = useQuery({ ...upNextQuery(project.id), enabled: !trashed }).data?.items ?? [];
+  const upNext = useQuery({ ...upNextQuery(api, project.id), enabled: !trashed }).data?.items ?? [];
   // every open task, however many the section's query read
-  const openCount = useQuery({ ...upNextCountQuery(project.id), enabled: !trashed }).data;
-  const notes = useQuery(overviewNotesQuery(project.id)).data?.items ?? [];
+  const openCount = useQuery({ ...upNextCountQuery(api, project.id), enabled: !trashed }).data;
+  const notes = useQuery(overviewNotesQuery(api, project.id)).data?.items ?? [];
   const mentions = useQuery(mentionsQuery(project.id)).data ?? [];
   // in progress first, then the rest, each soonest due first as core sent them: three at most
-  const inProgress = useQuery({ ...upNextInProgressQuery(project.id), enabled: !trashed }).data
+  const inProgress = useQuery({ ...upNextInProgressQuery(api, project.id), enabled: !trashed }).data
     ?.items;
   const next = [
     ...(inProgress ?? upNext.filter((task) => task.status === TaskStatus.IN_PROGRESS)),

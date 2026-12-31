@@ -131,6 +131,21 @@ export function entitiesReadBy(
   return typeof read === 'function' ? read(input as never) : read;
 }
 
+const outsideWorkspaces = (query: Query) => ROUTERS_OUTSIDE_WORKSPACES.has(routePathOf(query)[0]);
+
+/**
+ * Cancels what is in flight for the old workspace and drops what was cached, refetching nothing: a
+ * page still mounted is the old workspace's (hidden under the splash during a switch, or about to
+ * be replaced), and must not fetch the new one's data. Removing a query doesn't tell the hooks
+ * holding it, so that page doesn't render again; the next page's loaders fetch its data from the
+ * workspace now open.
+ */
+export async function dropWorkspaceData(queryClient: QueryClient): Promise<void> {
+  const filters = { predicate: (query: Query) => !outsideWorkspaces(query) };
+  await queryClient.cancelQueries(filters);
+  queryClient.removeQueries(filters);
+}
+
 export interface QueryInvalidator {
   /** Invalidates the queries reading these entities; resolves once the active ones refetched. */
   onChanged(entities: readonly ChangedEntity[]): Promise<void>;
@@ -155,8 +170,6 @@ export function createQueryInvalidator(options: QueryInvalidatorOptions): QueryI
   // has opened or failed
   let openingWorkspaceId: WorkspaceId | null = null;
 
-  const outsideWorkspaces = (query: Query) => ROUTERS_OUTSIDE_WORKSPACES.has(routePathOf(query)[0]);
-
   function invalidateQueriesReading(entities: readonly ChangedEntity[]): Promise<void> {
     // While a workspace opens, the old one's data is about to go and the new one's isn't there
     // yet: main has let go of the old one before its sync runs settle, and their last events still
@@ -174,22 +187,11 @@ export function createQueryInvalidator(options: QueryInvalidatorOptions): QueryI
     });
   }
 
-  // Cancels what is in flight for the old workspace and drops what was cached, refetching
-  // nothing: a page still mounted is the old workspace's (hidden under the splash during a switch,
-  // or about to be replaced), and must not fetch the new one's data. Removing a query doesn't
-  // tell the hooks holding it, so that page doesn't render again; the next page's loaders fetch
-  // its data from the workspace now open.
-  async function dropWorkspaceData(): Promise<void> {
-    const filters = { predicate: (query: Query) => !outsideWorkspaces(query) };
-    await queryClient.cancelQueries(filters);
-    queryClient.removeQueries(filters);
-  }
-
   async function workspaceOpened(id: WorkspaceId | null): Promise<void> {
     if (id === cachedWorkspaceId) return;
     cachedWorkspaceId = id;
     // the old workspace's data goes, and the workspace queries (which one is open) refetch
-    await Promise.all([dropWorkspaceData(), invalidateQueriesReading(['workspace'])]);
+    await Promise.all([dropWorkspaceData(queryClient), invalidateQueriesReading(['workspace'])]);
   }
 
   // `workspace` here only refetches the workspace list: which workspace is open comes from

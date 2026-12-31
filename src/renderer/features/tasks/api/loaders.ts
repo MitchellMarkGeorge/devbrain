@@ -65,10 +65,11 @@ export async function primeTasks(context: RouterContext, search: TasksSearch, sc
 }
 
 /** The view's first data: the list's first page, or the group view's projects and first groups. */
-async function primeView({ queryClient }: RouterContext, resolved: ResolvedTasksSearch) {
+async function primeView(context: RouterContext, resolved: ResolvedTasksSearch) {
+  const { queryClient } = context;
   if (resolved.view === 'list') {
     await queryClient.infiniteQuery({
-      ...taskTreeQuery(taskListInput(resolved, today())),
+      ...taskTreeQuery(context, taskListInput(resolved, today())),
       staleTime: 'static',
     });
   }
@@ -78,7 +79,7 @@ async function primeView({ queryClient }: RouterContext, resolved: ResolvedTasks
       resolved.groupBy === 'project'
         ? (
             await queryClient.infiniteQuery({
-              ...projectGroupsQuery(resolved, today()),
+              ...projectGroupsQuery(context, resolved, today()),
               staleTime: 'static',
             })
           ).pages[0]
@@ -92,7 +93,7 @@ async function primeView({ queryClient }: RouterContext, resolved: ResolvedTasks
     await Promise.all(
       defs.map((def) =>
         queryClient.query({
-          ...groupTasksQuery(taskListInput(resolved, today(), def.filter), 1),
+          ...groupTasksQuery(context, taskListInput(resolved, today(), def.filter), 1),
           staleTime: 'static',
         }),
       ),
@@ -118,12 +119,12 @@ export function loadTask(context: RouterContext, id: TaskId, sheet?: SheetId) {
   const { queryClient, trpc } = context;
   return loadPage(
     primeMentions(context, id),
-    queryClient.query({ ...taskNoteQuery(id), staleTime: 'static' }),
+    queryClient.query({ ...taskNoteQuery(context, id), staleTime: 'static' }),
     primeSheet(context, { id: sheet }),
     queryClient
       .query({ ...trpc.tasks.get.queryOptions({ id }), staleTime: 'static' })
       .then((task) => {
-        primeSubtasks(queryClient, id, 'static').catch(noop);
+        primeSubtasks(context, queryClient, id, 'static').catch(noop);
         return primeLinks(context, task);
       }),
   );

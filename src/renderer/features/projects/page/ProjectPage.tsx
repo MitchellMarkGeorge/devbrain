@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { Project } from '@common/types';
 import { Inert, PageFavoriteButton, Page, PageContent } from '@renderer/components';
-import { ipc, trpc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { NotFoundPage } from '@renderer/shared/components/NotFoundPage';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useRecordView } from '@renderer/shared/hooks/use-record-view';
@@ -34,6 +34,7 @@ import { LoadError } from '@renderer/shared/components/LoadError';
  * the project before the first frame; a project deleted while it is open shows not-found.
  */
 export function ProjectPage() {
+  const { trpc } = useWorkspaceApi();
   const { projectId } = projectRoute.useParams();
   const project = useQuery(trpc.projects.get.queryOptions({ id: projectId }));
   // a visit to what is there: once it has loaded, not to an id that names nothing
@@ -63,6 +64,7 @@ export function ProjectPage() {
 }
 
 function ProjectPageContent({ project }: { project: Project }) {
+  const { ipc } = useWorkspaceApi();
   const { workspaceId } = projectRoute.useParams();
   const search = projectRoute.useSearch();
   const navigate = projectRoute.useNavigate();

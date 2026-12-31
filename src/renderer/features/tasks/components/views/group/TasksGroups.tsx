@@ -29,6 +29,7 @@ import { TasksEmptyState, TasksErrorState, TasksLoading } from '../TasksStates';
 import { useCreateTask } from '../../../hooks/use-create-task';
 import { useGroupedTasks, type GroupState } from '../../../hooks/use-grouped-tasks';
 import styles from '../TasksView.module.css';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 // a project's own groups (its page), or a list filtered to one project, file a new task in it;
 // filtered to several, in none of them
@@ -195,10 +196,11 @@ export function TasksGroups({
   onClearFilters,
   showProjectPill,
 }: TasksGroupsProps) {
+  const api = useWorkspaceApi();
   const { now } = useFormat();
   const createTask = useCreateTask();
   const projects = useInfiniteQuery({
-    ...projectGroupsQuery(resolved, now),
+    ...projectGroupsQuery(api, resolved, now),
     enabled: resolved.groupBy === 'project',
   });
   const { data: projectPages, hasNextPage: moreProjects, fetchNextPage } = projects;

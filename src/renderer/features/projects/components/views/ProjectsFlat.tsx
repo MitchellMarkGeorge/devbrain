@@ -12,6 +12,7 @@ import { ProjectListFrame } from './ProjectListFrame';
 import { ProjectMenuItems } from './ProjectMenuItems';
 import { ProjectsEmptyState, ProjectsErrorState, ProjectsLoading } from './ProjectsStates';
 import styles from './ProjectsView.module.css';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 // a row of project cards: the card's 16px padding, three rows of text and the bar, and the gap
 const CARD_ROW_HEIGHT = 148;
@@ -28,9 +29,10 @@ export interface ProjectsFlatProps {
  * card opens the project; right-click for Favorite and Move to trash; rows select, with the bar.
  */
 export function ProjectsFlat({ resolved, filtered, onClearFilters }: ProjectsFlatProps) {
+  const api = useWorkspaceApi();
   const openEntity = useOpenEntity();
   const actions = useProjectActions();
-  const query = useInfiniteQuery(projectListQuery(projectListInput(resolved, today())));
+  const query = useInfiniteQuery(projectListQuery(api, projectListInput(resolved, today())));
   const projects = useMemo(
     () => query.data?.pages.flatMap((page) => page.items) ?? [],
     [query.data],

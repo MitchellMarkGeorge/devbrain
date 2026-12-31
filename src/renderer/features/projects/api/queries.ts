@@ -1,12 +1,12 @@
 import { queryOptions } from '@tanstack/react-query';
 import { TaskStatus, type Page, type Project, type ProjectListItem } from '@common/types';
-import { ipc, trpc } from '@renderer/ipc';
+import type { WorkspaceApi } from '@renderer/ipc';
 import type { ProjectListInput } from './search';
 
 // The projects pages' reads (docs/renderer/implementation-plan.md, "How the infinite lists work").
 
 /** The projects list (`projects.list`), each with its task stats, paged by core's cursor. */
-export function projectListQuery(input: ProjectListInput) {
+export function projectListQuery({ trpc }: WorkspaceApi, input: ProjectListInput) {
   return trpc.projects.list.infiniteQueryOptions(input, {
     getNextPageParam: (page) => page.nextCursor,
   });
@@ -17,7 +17,11 @@ export function projectListQuery(input: ProjectListInput) {
  * one list, as the tasks page's groups load theirs (`useQueries` has no infinite form). "Show more"
  * asks for one more page.
  */
-export function projectGroupQuery(input: ProjectListInput, pages: number) {
+export function projectGroupQuery(
+  { trpc, ipc }: WorkspaceApi,
+  input: ProjectListInput,
+  pages: number,
+) {
   return queryOptions({
     queryKey: [...trpc.projects.list.queryKey(input), { pages }],
     queryFn: async (): Promise<Page<ProjectListItem>> => {
@@ -35,7 +39,7 @@ export function projectGroupQuery(input: ProjectListInput, pages: number) {
 }
 
 /** The notes of a project, newest edit first, for its Notes tab. */
-export function projectNotesQuery(projectId: Project['id']) {
+export function projectNotesQuery({ trpc }: WorkspaceApi, projectId: Project['id']) {
   return trpc.notes.list.infiniteQueryOptions(
     { filter: { projectId }, sort: { sortBy: 'updatedAt', direction: 'desc' }, limit: 100 },
     { getNextPageParam: (page) => page.nextCursor },
@@ -54,7 +58,7 @@ const upNextFilter = (projectId: Project['id']) => ({
  * pill), soonest due first (core puts those with no due date last). The section shows those in
  * progress first, then the rest, three at most.
  */
-export function upNextQuery(projectId: Project['id']) {
+export function upNextQuery({ trpc }: WorkspaceApi, projectId: Project['id']) {
   return trpc.tasks.list.queryOptions({
     filter: upNextFilter(projectId),
     sort: { sortBy: 'dueDate', direction: 'asc' },
@@ -67,7 +71,7 @@ export function upNextQuery(projectId: Project['id']) {
  * twenty soonest due there may be none, when twenty open tasks are due before one in progress or
  * it has no due date, and Up next then showed three not started.
  */
-export function upNextInProgressQuery(projectId: Project['id']) {
+export function upNextInProgressQuery({ trpc }: WorkspaceApi, projectId: Project['id']) {
   return trpc.tasks.list.queryOptions({
     filter: { projectId, status: [TaskStatus.IN_PROGRESS] },
     sort: { sortBy: 'dueDate', direction: 'asc' },
@@ -76,12 +80,12 @@ export function upNextInProgressQuery(projectId: Project['id']) {
 }
 
 /** How many tasks Up next is drawn from (`tasks.count`): all of them, not only the page it read. */
-export function upNextCountQuery(projectId: Project['id']) {
+export function upNextCountQuery({ trpc }: WorkspaceApi, projectId: Project['id']) {
   return trpc.tasks.count.queryOptions({ filter: upNextFilter(projectId) });
 }
 
 /** The Overview's Notes: the three edited last. */
-export function overviewNotesQuery(projectId: Project['id']) {
+export function overviewNotesQuery({ trpc }: WorkspaceApi, projectId: Project['id']) {
   return trpc.notes.list.queryOptions({
     filter: { projectId },
     sort: { sortBy: 'updatedAt', direction: 'desc' },

@@ -13,6 +13,7 @@ import { TaskMenuItems } from '../menus/TaskMenus';
 import { TasksSelectionBar } from './TasksSelectionBar';
 import { useTaskActions } from '../../hooks/use-task-actions';
 import styles from './TasksView.module.css';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /** A group of the group view: its rows as core's tree, and the input they were read with. */
 export interface TaskListFrameGroup extends Omit<TaskListGroup, 'tasks'> {
@@ -66,6 +67,7 @@ const subtreeRowsOf = (results: readonly { data?: TaskTreeItem[] }[]) =>
  * starts hidden and loads them (`tasks.subtree`) once shown.
  */
 export function TaskListFrame(props: TaskListFrameProps) {
+  const api = useWorkspaceApi();
   const { groups, rowCount, onEndReached, showProjectPill } = props;
   const listRef = useRef<TaskListHandle>(null);
   const actions = useTaskActions();
@@ -103,7 +105,7 @@ export function TaskListFrame(props: TaskListFrameProps) {
   );
   // one query per expanded big root, in `expandedBigRoots`' order
   const loadedSubtreeRows = useQueries({
-    queries: expandedBigRoots.map((root) => subtreeQuery(root.id as TaskId, root.input)),
+    queries: expandedBigRoots.map((root) => subtreeQuery(api, root.id as TaskId, root.input)),
     combine: subtreeRowsOf,
   });
   // each expanded big root's loaded rows, by its id; a root whose rows are loading has none

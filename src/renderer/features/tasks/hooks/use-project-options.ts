@@ -9,7 +9,8 @@ import {
   type PickerProject,
 } from '@renderer/components';
 import { None, Projects } from '@renderer/components/ui/icons';
-import { trpc } from '@renderer/ipc';
+import type { WorkspaceApi } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import {
   PICKER_SEARCH_LIMIT,
   usePickerSearch,
@@ -21,7 +22,7 @@ import {
  * The open projects (all but completed ones) a picker shows while nothing is typed: the first
  * page, never the whole list. What isn't on it, search finds as the user types.
  */
-export const openProjectsQuery = () =>
+export const openProjectsQuery = ({ trpc }: WorkspaceApi) =>
   trpc.projects.list.queryOptions({
     filter: { excludeCompleted: true },
     limit: PICKER_SEARCH_LIMIT,
@@ -31,7 +32,7 @@ export const openProjectsQuery = () =>
  * Every project, completed ones too, as a list's Project filter shows them while nothing is typed:
  * the first page. A completed project's tasks are still there to filter to.
  */
-export const filterProjectsQuery = () =>
+export const filterProjectsQuery = ({ trpc }: WorkspaceApi) =>
   trpc.projects.list.queryOptions({ limit: PICKER_SEARCH_LIMIT });
 
 /** What a project picker offers, and whether a search typed in it hasn't answered yet. */
@@ -62,7 +63,8 @@ function choicesOf(
  * then what search finds among them once something is typed. `enabled` false loads nothing.
  */
 export function useProjectChoices(enabled = true): ProjectChoices {
-  const loaded = useQuery({ ...openProjectsQuery(), enabled });
+  const api = useWorkspaceApi();
+  const loaded = useQuery({ ...openProjectsQuery(api), enabled });
   return choicesOf(loaded.data?.items, usePickerSearch(['project'], { enabled }), true);
 }
 
@@ -73,7 +75,9 @@ export function useProjectChoices(enabled = true): ProjectChoices {
  * included (`filterProjectsQuery`). Choosing one more reads just that one; a chosen one not read yet is left out until it is.
  */
 export function useProjectFilterChoices(query: string, chosen: readonly string[]): ProjectChoices {
-  const loaded = useQuery(filterProjectsQuery());
+  const api = useWorkspaceApi();
+  const { trpc } = api;
+  const loaded = useQuery(filterProjectsQuery(api));
   const named = useQueries({
     queries: chosen
       .filter((id) => id !== 'none')

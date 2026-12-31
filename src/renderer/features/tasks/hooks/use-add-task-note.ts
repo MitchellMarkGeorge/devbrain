@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import type { NoteId } from '@common/ids';
 import type { Task } from '@common/types';
-import { trpc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useOpenEntity } from '@renderer/shared/hooks/use-open-entity';
 
@@ -13,6 +13,7 @@ export function useAddTaskNote(
   task: Pick<Task, 'id' | 'title' | 'projectId'>,
   open?: (target: { id: NoteId }) => void,
 ) {
+  const { trpc } = useWorkspaceApi();
   const appOpen = useOpenEntity();
   const openEntity = open ?? appOpen;
   const showError = useMutationErrorToast();

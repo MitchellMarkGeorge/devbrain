@@ -15,7 +15,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@renderer/components';
-import { ipc, trpc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 
 /** A short name for a pull request's URL: "#123" for GitHub's `/pull/123`, else its host and path. */
@@ -51,6 +51,7 @@ export function PullRequestPill({
   onEditingChange: (editing: boolean) => void;
   readOnly: boolean;
 }) {
+  const { trpc, ipc } = useWorkspaceApi();
   const showError = useMutationErrorToast();
   const { mutate: openUrl } = useMutation(trpc.workspace.openUrl.mutationOptions());
   const [text, setText] = useState(task.pullRequestUrl ?? '');

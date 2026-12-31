@@ -35,6 +35,7 @@ import { useTaskActions } from '@renderer/features/tasks/hooks/use-task-actions'
 import { useScheduleTime } from '@renderer/features/tasks/hooks/use-schedule-time';
 import { listedEvent } from '../../api/queries';
 import { scheduleWeekOf } from '../../lib/schedule-time';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 
 /**
  * What a card is open on: an event's occurrence as it was clicked, or a task (from its pill or
@@ -287,11 +288,12 @@ function TaskCardContent({
   /** the time scheduled for it that was clicked: the trash unschedules it */
   block?: TimeBlockId;
 }) {
+  const api = useWorkspaceApi();
   const format = useFormat('minute');
   const queryClient = useQueryClient();
   const task = useQuery({
     ...trpc.tasks.get.queryOptions({ id }),
-    placeholderData: () => listedTask(queryClient, id),
+    placeholderData: () => listedTask(api, queryClient, id),
   }).data;
   const project = useQuery({
     ...trpc.projects.get.queryOptions({ id: task?.projectId ?? ('prj_none' as never) }),

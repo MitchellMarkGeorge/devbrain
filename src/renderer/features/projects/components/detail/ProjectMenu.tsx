@@ -9,7 +9,7 @@ import {
   PageMenuButton,
   toast,
 } from '@renderer/components';
-import { ipc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import { useCreateNote } from '@renderer/features/notes/hooks/use-create-note';
 import { useCreateTask } from '@renderer/features/tasks/hooks/use-create-task';
@@ -29,6 +29,7 @@ export interface ProjectMenuProps {
  * synced project's colour is its provider's, and it can't be trashed (it leaves with its source).
  */
 export function ProjectMenu({ project, actions, onTrash }: ProjectMenuProps) {
+  const { ipc } = useWorkspaceApi();
   const createTask = useCreateTask();
   const synced = isSynced(project);
 

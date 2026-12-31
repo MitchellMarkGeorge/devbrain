@@ -59,15 +59,13 @@ to open it when it isn't open.
 | `RootLayout`, `useSwitchingWorkspace` | `src/renderer/app/Root.tsx`, `use-switching-workspace.ts` | Toasts, dialogs and the page; dialogs dropped as a switch starts                |
 | `initialRoute`, `saveLastPageOnClose` | `src/main/runtime/last-page.ts`                           | The window's first route; the last page of each workspace, saved as it closes   |
 
-**Which workspace a call is for** is the URL's to say: the link puts the id in it on every call
-(`workspaceOfCalls`; [ipc/design.md](../ipc/design.md#the-workspace-a-call-is-for)). The URL moves
-as a navigation starts, before the old page goes, so a save made as its page goes would name the
-workspace being switched to, or none on the way to Create workspace, and be refused. Such a save
-names its page's own workspace instead, kept from when the page mounted: `usePageCall`
-(`src/renderer/shared/hooks`), passed as the call's options. The editors' autosaves and the titles
-saved on blur (the browser blurs one as the splash hides its page) use it; a new save made on blur,
-on unmount or as a switch starts must too. Notes need none of it: they use their workspace's own
-client (`useWorkspaceApi`), which names it on every call, and the other features are moving to it. `tests/routing/leaving-saves.test.ts` covers them.
+**Which workspace a call is for.** A workspace's pages, loaders and dialogs call with its own client
+(`useWorkspaceApi`, provided by `/app/$workspaceId`; the route's context in a loader), which names
+that workspace on every call ([ipc/design.md](../ipc/design.md#the-workspace-a-call-is-for)). A page
+keeps the client it mounted with, so a save it makes as it goes reaches its own workspace, though the
+URL moved as the navigation started: an editor's last autosave, a title saved on blur as the splash
+hides its page (`tests/routing/leaving-saves.test.ts`). The app's client, which the features not moved
+yet still use, takes the URL's workspace (`workspaceOfCalls`), so no such save may be made with it.
 
 There is no state of the renderer's own about which workspace is open: it is `workspaces.current`
 in React Query's cache, seeded from the initial load context, set by an open's answer, and marked

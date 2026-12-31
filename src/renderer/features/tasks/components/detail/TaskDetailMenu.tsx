@@ -25,7 +25,7 @@ import {
   PageMenuButton,
   toast,
 } from '@renderer/components';
-import { ipc, trpc } from '@renderer/ipc';
+import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
 import { KeyScope, useCommandShortcut, useCommands } from '@renderer/keyboard';
 import { useModals } from '@renderer/app/modals';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
@@ -92,6 +92,8 @@ export function TaskDetailMenu({
   pageKeys = true,
   onOpenNote,
 }: TaskDetailMenuProps) {
+  const api = useWorkspaceApi();
+  const { trpc, ipc } = api;
   const modals = useModals();
   const showError = useMutationErrorToast();
   const openEntity = useOpenEntity();
@@ -101,7 +103,7 @@ export function TaskDetailMenu({
   const { provider, synced, detached, detach, reattach } = useTaskSource(task);
   const setLink = useSetTaskLink(task);
   const linked = task.linkedEventId !== null || task.linkedNoteId !== null;
-  const taskNote = useQuery(taskNoteQuery(task.id));
+  const taskNote = useQuery(taskNoteQuery(api, task.id));
   const addTaskNote = useAddTaskNote(task, onOpenNote);
 
   const convert = () =>

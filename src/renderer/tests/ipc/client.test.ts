@@ -8,7 +8,7 @@ import type { AppEvents } from '@common/ipc/app-events';
 import type { IpcBridge, IpcErrorCode, IpcResult } from '@common/ipc/types';
 import type { AppRouter } from '@main/ipc/router';
 import { createEventClient } from '@renderer/ipc/events';
-import { forWorkspace, ipcLink } from '@renderer/ipc/link';
+import { ipcLink } from '@renderer/ipc/link';
 import type { IpcLinkOptions } from '@renderer/ipc/link';
 
 // a bridge whose invoke answers with `result`
@@ -74,19 +74,6 @@ describe('ipcLink', () => {
       'wsp_work',
       'wsp_home',
       null,
-    ]);
-  });
-
-  it('keeps the workspace a call names itself', async () => {
-    const bridge = fakeBridge();
-    const ipc = client({ bridge, workspaceId: () => 'wsp_home' as WorkspaceId });
-
-    await ipc.tasks.archive.mutate({ id: 'tsk_1' }, forWorkspace('wsp_work' as WorkspaceId));
-    await ipc.tasks.archive.mutate({ id: 'tsk_1' }, forWorkspace(null));
-
-    expect(bridge.invoke.mock.calls.map(([request]) => request.workspaceId)).toEqual([
-      'wsp_work',
-      'wsp_home',
     ]);
   });
 
