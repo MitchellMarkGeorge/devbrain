@@ -10,6 +10,8 @@ import type { MentionChange } from './mentions/types';
 import type { NoteChange } from './notes/types';
 import type { ProjectChange } from './projects/types';
 import type { RecentChange } from './recents/types';
+import type { ReminderService } from './reminders/service';
+import type { ReminderChange } from './reminders/types';
 import type { SettingsStore } from './settings/store';
 import type { SettingsChange } from './settings/types';
 import type { ChangeListeners } from './shared/changes';
@@ -70,6 +72,7 @@ export type Change =
   | ({ area: 'note' } & NoteChange)
   | ({ area: 'project' } & ProjectChange)
   | ({ area: 'recent' } & RecentChange)
+  | ({ area: 'reminder' } & ReminderChange)
   | ({ area: 'sync' } & SyncChange)
   | ({ area: 'task' } & TaskChange)
   | ({ area: 'taskLink' } & TaskLinkChange)
@@ -104,8 +107,8 @@ export interface WorkspaceScope {
 }
 
 /**
- * An open workspace: the scope core's functions work with, and the scheduler that syncs its
- * sources. Everything else is a function over the scope, and everything that outlives its call is
+ * An open workspace: the scope core's functions work with, the scheduler that syncs its sources,
+ * and its reminders, the two with state of their own. Everything else is a function over the scope, and everything that outlives its call is
  * one of the scope's jobs. Its SQLite connection is in neither: only what opened it holds that
  * (workspace/connection.ts), and `close` is over it.
  */
@@ -116,7 +119,10 @@ export interface OpenWorkspace {
   // syncNow and getStatus for the app; trigger for focus and resume. Started by openWorkspace,
   // stopped by `close`
   sync: SyncScheduler;
-  // Stops its sync, waits for its jobs and closes its database; every call shares one promise. For
+  // finds what is about to start on its calendar each minute, and sends it on the scope's changes
+  // for the app to show; started by openWorkspace, stopped by `close`
+  reminders: ReminderService;
+  // Stops its sync and its reminders, waits for its jobs and closes its database; every call shares one promise. For
   // the workspace area alone: anything else closes the open workspace with closeWorkspace, which
   // takes it off `app.open` and says so.
   close: () => Promise<void>;

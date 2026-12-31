@@ -4,6 +4,10 @@ import { isMentionsBuilt, rebuildMentions } from '../mentions';
 import { isSearchBuilt, rebuildSearch } from '../search';
 import { createIntegrationAccess } from '../integrations';
 import { SyncScheduler } from '../sync';
+import { ReminderService } from '../reminders/service';
+import { meetingReminderSource, scheduledTimeReminderSource } from '../reminders/sources';
+import { getSetting } from '../settings';
+import { reminderLeadMinutes } from '@common/types';
 import type { WorkspaceInfo } from '@common/types';
 import type { WorkspaceOptions } from './types';
 import path from 'node:path';
@@ -195,6 +199,15 @@ function buildWorkspace(
     integrations: createIntegrationAccess(options),
   };
   const sync = new SyncScheduler({ ws: scope });
+  const reminders = new ReminderService({
+    ws: scope,
+    sources: [meetingReminderSource(db), scheduledTimeReminderSource(db)],
+    // read at each check, so a change in Settings applies from the next minute
+    settings: () => {
+      const { enabled, before } = getSetting(app, 'settings.reminders');
+      return { enabled, leadMinutes: reminderLeadMinutes(before) };
+    },
+  });
   // A synced calendar chosen or dropped syncs its source at once, as a newly switched-on source
   // does: the run gives a selected calendar a full pass and removes a deselected one's events.
   scope.changes.add((change) => {
@@ -205,7 +218,7 @@ function buildWorkspace(
 
   let closing: Promise<void> | null = null;
   /**
-   * Stops the scheduler, then aborts the workspace's jobs and waits for them all, before closing
+   * Stops the reminders and the scheduler, then aborts the workspace's jobs and waits for them all, before closing
    * SQLite, so nothing writes to it after:
    *
    * - a sync run, a reattach, a fetch of older calendar history and a sign-in stop at once, their
@@ -220,6 +233,7 @@ function buildWorkspace(
    */
   const close = (): Promise<void> => {
     closing ??= (async () => {
+      reminders.stop();
       sync.stop();
       // Jobs are refused from the shutdown on, so what the current turn still asks for goes first: a
       // note restored in it is in search only once its job has read its file
@@ -229,7 +243,7 @@ function buildWorkspace(
     })();
     return closing;
   };
-  return { scope, sync, close };
+  return { scope, sync, reminders, close };
 }
 
 /**

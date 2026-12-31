@@ -53,7 +53,8 @@ never imports `db`, or `runtime` but for the update service its routes call
 - Its tests are in `core/tests/<area>/`.
 
 Core is functions over a scope (`docs/core/redesign.md`), and no area is a service class. The classes
-left are `SyncScheduler`, which holds timers and what each source's runs have done, the generic tools
+left are `SyncScheduler`, which holds timers and what each source's runs have done, `ReminderService`
+(`core/reminders`), which holds its minute timer and the reminders it has sent, the generic tools
 in `core/shared` (`ChangeListeners`, `Jobs`), and what sync and the providers are built from (a
 provider's client, a syncer, `PageWrite`). Write a new area this way:
 

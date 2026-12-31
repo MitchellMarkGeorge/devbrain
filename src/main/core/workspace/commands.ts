@@ -341,6 +341,7 @@ async function openNow(
       };
       writeRegistry(app.rootPath, workspaces);
       workspace.sync.start();
+      workspace.reminders.start();
       startIndexes(workspace.scope);
       app.open.set(workspace.scope.info.id, workspace);
     } catch (error) {
