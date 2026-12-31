@@ -96,7 +96,18 @@ function loadDevelopmentEnv() {
 // where electron-log writes: the menu's Show Log File, and app.showLogFile
 const logFilePath = () => log.transports.file.getFile().path;
 
-const desktopDeps = { dialog, shell, menu: Menu, logFilePath };
+const desktopDeps = {
+  dialog,
+  shell,
+  menu: Menu,
+  logFilePath,
+  notifications: {
+    isSupported: () => Notification.isSupported(),
+    create: (options: { title: string; body: string }) => new Notification(options),
+  },
+  platform: process.platform,
+  logger: log.scope('reminders'),
+};
 
 // --- DevBrain -------------------------------------------------------------
 const devBrainLog = log.scope('devbrain');

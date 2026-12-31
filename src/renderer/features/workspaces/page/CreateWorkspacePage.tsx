@@ -15,6 +15,8 @@ import { trpc } from '@renderer/ipc';
 import { SWATCH_HEX } from '@renderer/shared/lib/workspace/colors';
 import { ipcErrorOf } from '@renderer/shared/lib/workspace/errors';
 import { useHistoryPosition } from '@renderer/shared/hooks/use-history-position';
+import type { WorkspaceId } from '@common/ids';
+import { GetRemindersStep } from '../components/GetRemindersStep';
 import styles from './CreateWorkspacePage.module.css';
 
 /**
@@ -24,6 +26,10 @@ import styles from './CreateWorkspacePage.module.css';
  * goes to the new workspace, in place of this page in the history, which opens it under the
  * splash. Back (in the panel's corner, or Esc) returns to where it was opened from: Welcome, or
  * the workspace still open behind it.
+ *
+ * Creating a first workspace (from Welcome, with none open), when the user hasn't been through it
+ * before, shows Get reminders in place of the form first: a test notification, so the system's
+ * permission is asked for and the user sees reminders work. Continue then goes to the workspace.
  */
 export function CreateWorkspacePage() {
   const router = useRouter();
@@ -37,16 +43,24 @@ export function CreateWorkspacePage() {
   // workspace opens, and `isPending` is a render behind a second click, so a double click (or
   // Enter held down) would create the workspace twice
   const submitted = useRef(false);
+  // primed by the loader; until it arrives, the step is left out rather than waited for
+  const notificationsChecked = useQuery(trpc.notifications.checked.queryOptions()).data ?? true;
+  // the workspace created, while Get reminders is shown before it opens
+  const [created, setCreated] = useState<WorkspaceId | null>(null);
+  const goTo = (workspaceId: WorkspaceId) =>
+    navigate({ to: '/app/$workspaceId', params: { workspaceId }, replace: true });
   const create = useMutation(
     trpc.workspaces.create.mutationOptions({
-      onSuccess: (workspace) =>
-        navigate({
-          to: '/app/$workspaceId',
-          params: { workspaceId: workspace.id },
-          replace: true,
-        }),
+      onSuccess: (workspace) => {
+        if (open === null && !notificationsChecked) setCreated(workspace.id);
+        else void goTo(workspace.id);
+      },
     }),
   );
+  // the step is done once left, tested or not; the workspace opens whether or not that is saved
+  const markChecked = useMutation(trpc.notifications.markChecked.mutationOptions());
+  const continueToWorkspace = (workspaceId: WorkspaceId) =>
+    markChecked.mutate(undefined, { onSettled: () => void goTo(workspaceId) });
 
   const back = () => {
     if (canGoBack) router.history.back();
@@ -56,6 +70,8 @@ export function CreateWorkspacePage() {
   const pending = create.isPending || create.isSuccess;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // no Back once the workspace exists: Get reminders goes on to it
+      if (created !== null) return;
       if (event.key === 'Escape' && !event.defaultPrevented && !pending) back();
     };
     window.addEventListener('keydown', onKey);
@@ -79,6 +95,17 @@ export function CreateWorkspacePage() {
       },
     );
   };
+
+  if (created !== null) {
+    return (
+      <GetRemindersStep
+        name={name.trim()}
+        color={color}
+        continuing={markChecked.isPending}
+        onContinue={() => continueToWorkspace(created)}
+      />
+    );
+  }
 
   return (
     <AppShell

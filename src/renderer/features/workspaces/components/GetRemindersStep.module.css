@@ -1,0 +1,24 @@
+/* Get reminders (Create workspace's step after a first workspace; pages.md "Onboarding"): the
+   form's column, its two large buttons as wide as it */
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 360px;
+  max-width: 100%;
+}
+.column > button[data-size='lg'] {
+  width: 100%;
+}
+/* the last, a step further from the test and what it came to */
+.column > button[data-size='lg']:last-child {
+  margin-top: var(--space-2);
+}
+.result {
+  margin: 0;
+  color: var(--muted-foreground);
+  font: var(--font-weight-normal) var(--text-sm) / var(--text-sm-leading) var(--font-sans);
+}
+.settingsLink {
+  align-self: flex-start;
+}

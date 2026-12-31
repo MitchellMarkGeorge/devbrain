@@ -89,6 +89,9 @@ export function workspaceIdOfPage(page: string): WorkspaceId | null {
 
 export const appStateSchema = z.object({
   lastWorkspaceId: z.string().nullable(),
+  // whether the user has been through the notification check that follows creating a first
+  // workspace (Create workspace's "Get reminders" step), so it is shown once
+  notificationsChecked: z.boolean(),
 });
 
 export const settingsFileSchema = z.object({

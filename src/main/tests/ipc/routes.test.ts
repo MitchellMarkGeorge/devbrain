@@ -92,6 +92,35 @@ describe('app.showLogFile', () => {
   });
 });
 
+describe('notifications', () => {
+  it('sends a test, without DevBrain, and returns what the system said', async () => {
+    const desktop = { sendTestNotification: vi.fn(async () => 'failed') };
+    attachRouter(appRouter, { createContext: testContext(null, desktop as unknown as Desktop) });
+    expect(await call('notifications.sendTest', undefined, 'mutation')).toEqual({
+      ok: true,
+      data: 'failed',
+      changed: [],
+    });
+  });
+
+  it("opens the system's notification settings, taking nothing from the page", async () => {
+    const desktop = { openNotificationSettings: vi.fn(async () => {}) };
+    attachRouter(appRouter, { createContext: testContext(null, desktop as unknown as Desktop) });
+    expect(
+      await call('notifications.openSettings', { url: 'https://evil.example' }, 'mutation'),
+    ).toMatchObject({ ok: true });
+    expect(desktop.openNotificationSettings).toHaveBeenCalledWith();
+  });
+
+  it('remembers that the check was done, in the app state', async () => {
+    attachRouter(appRouter, { createContext: testContext(app) });
+    expect(await call('notifications.checked', undefined)).toMatchObject({ ok: true, data: false });
+    await call('notifications.markChecked', undefined, 'mutation');
+    expect(await call('notifications.checked', undefined)).toMatchObject({ ok: true, data: true });
+    expect(getSetting(app, 'state.notificationsChecked')).toBe(true);
+  });
+});
+
 describe('app.showFile', () => {
   it('shows the file at the path given, without DevBrain, changing nothing', async () => {
     const desktop = { showItem: vi.fn(async () => {}) };

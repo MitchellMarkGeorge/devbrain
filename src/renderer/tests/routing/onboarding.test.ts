@@ -93,6 +93,61 @@ describe('onboarding', () => {
     expect(main.callsTo('workspaces.create')).toHaveLength(1);
   });
 
+  async function createFirstWorkspace(main: FakeMain) {
+    const app = startApp(main, { url: '/onboarding' });
+    await eventually(() => expect(app.text()).toContain('Create workspace'));
+    click(byText(app.container, 'a, [role="button"]', 'Create workspace'));
+    await eventually(() => expect(app.container.querySelector('form')).not.toBeNull());
+    type(app.container.querySelector('input')!, 'Open source');
+    click(byText(app.container, 'button[type="submit"]', 'Create workspace'));
+    return app;
+  }
+
+  it('creating a first workspace asks to test notifications before it opens', async () => {
+    const main = new FakeMain([]);
+    main.notificationsChecked = false;
+    main.notificationTestResult = 'failed';
+    const app = await createFirstWorkspace(main);
+    await eventually(() => expect(app.text()).toContain('Get reminders'));
+    expect(main.callsTo('workspaces.create')).toHaveLength(1);
+    expect(main.open).toBeNull();
+    // no Back once the workspace exists
+    expect(app.container.querySelector('button')?.textContent).not.toContain('Back');
+
+    click(byText(app.container, 'button', 'Send a test notification'));
+    await eventually(() => expect(app.text()).toContain("Your computer didn't show it."));
+    expect(main.callsTo('notifications.sendTest')).toHaveLength(1);
+    click(byText(app.container, 'button', 'Open notification settings'));
+    await eventually(() => expect(main.callsTo('notifications.openSettings')).toHaveLength(1));
+
+    click(byText(app.container, 'button', 'Continue'));
+    await eventually(() => expect(app.text()).toContain('Open source recents.list'));
+    expect(main.notificationsChecked).toBe(true);
+    expect(app.path()).toBe('/app/wsp_new1/home');
+    expect(main.open).toBe('wsp_new1');
+  });
+
+  it('Get reminders can be skipped, and is done all the same', async () => {
+    const main = new FakeMain([]);
+    main.notificationsChecked = false;
+    const app = await createFirstWorkspace(main);
+    await eventually(() => expect(app.text()).toContain('Get reminders'));
+    click(byText(app.container, 'button', 'Skip for now'));
+    await eventually(() => expect(app.text()).toContain('Open source recents.list'));
+    expect(main.callsTo('notifications.sendTest')).toEqual([]);
+    expect(main.notificationsChecked).toBe(true);
+  });
+
+  it("a test that shows still says where to look if it didn't appear", async () => {
+    const main = new FakeMain([]);
+    main.notificationsChecked = false;
+    const app = await createFirstWorkspace(main);
+    await eventually(() => expect(app.text()).toContain('Get reminders'));
+    click(byText(app.container, 'button', 'Send a test notification'));
+    await eventually(() => expect(app.text()).toContain("Sent. If you didn't see it"));
+    expect(byText(app.container, 'button', 'Send another')).toBeTruthy();
+  });
+
   it("Create workspace's Back returns to Welcome", async () => {
     const main = new FakeMain([]);
     const app = startApp(main, { url: '/onboarding' });
@@ -250,6 +305,8 @@ describe('in the app', () => {
 
   it('creating switches to the new workspace, in place of Create workspace in the history', async () => {
     const main = new FakeMain([workspace(WORK, 'Work')], WORK);
+    // a workspace is open: the step after a first workspace isn't shown
+    main.notificationsChecked = false;
     const app = await onWork(main);
     await openMenuItem(app, 'New workspace…');
     await eventually(() => expect(app.text()).toContain('Create a workspace'));

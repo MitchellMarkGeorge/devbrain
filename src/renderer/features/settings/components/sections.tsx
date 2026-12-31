@@ -4,10 +4,17 @@ import {
   type AppSettings,
   type ReminderLead,
 } from '@common/types';
-import { PRIORITY_LABELS, SettingsGroup, SettingsRow, SettingsSection } from '@renderer/components';
+import {
+  Button,
+  PRIORITY_LABELS,
+  SettingsGroup,
+  SettingsRow,
+  SettingsSection,
+} from '@renderer/components';
 import { SettingSelect, SettingSwitch, SettingToggle, type Option } from './controls';
 import { useSetSetting } from '../hooks/use-set-setting';
 import { useSettings } from '@renderer/shared/hooks/use-settings';
+import { useNotificationTest } from '@renderer/shared/hooks/use-notification-test';
 
 // Settings › Tasks and › Calendar (pages.md "Settings"; the calendar's Reminders section is not
 // in it yet): each row writes its one setting through `settings.set`, optimistically.
@@ -209,6 +216,7 @@ const REMINDER_LEADS: readonly Option<ReminderLead>[] = [
 export function CalendarSettingsSection() {
   const { calendar, reminders } = useSettings();
   const set = useSetSetting();
+  const notificationTest = useNotificationTest();
   return (
     <>
       <SettingsSection>
@@ -298,6 +306,26 @@ export function CalendarSettingsSection() {
               />
             }
           />
+          <SettingsRow
+            label="Test notification"
+            description={
+              <span role="status">
+                {notificationTest.message ?? "Check that your computer shows DevBrain's reminders."}
+              </span>
+            }
+            control={
+              <Button disabled={notificationTest.sending} onClick={notificationTest.send}>
+                Send test
+              </Button>
+            }
+          />
+          {notificationTest.hasSettings && (
+            <SettingsRow
+              label="Notification settings"
+              description="Where your computer allows DevBrain's notifications."
+              control={<Button onClick={notificationTest.openSettings}>Open</Button>}
+            />
+          )}
         </SettingsGroup>
       </SettingsSection>
     </>

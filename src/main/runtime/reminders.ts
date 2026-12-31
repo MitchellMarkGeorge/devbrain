@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon';
 import type { ReminderTarget } from '@common/ipc/app-events';
 import type { WorkspaceId } from '@common/ids';
-import type { AppSettings } from '@common/types';
+import type { AppSettings, NotificationTestResult } from '@common/types';
 import type { AppScope, OpenWorkspace } from '@main/core';
 import type { Reminder } from '@main/core/reminders/types';
 import { getSetting } from '@main/core/settings';
@@ -173,4 +173,77 @@ export function checkRemindersOnResume(
   powerMonitor.on('resume', () => {
     for (const workspace of app.open.values()) workspace.reminders.checkNow();
   });
+}
+
+// how long a test waits for the system to say it showed the notification, or refused it
+export const TEST_NOTIFICATION_WAIT_MS = 8_000;
+
+export const TEST_NOTIFICATION = {
+  title: 'Reminders are on',
+  body: 'DevBrain will remind you here before events and scheduled tasks start.',
+};
+
+export interface TestNotificationDeps {
+  isSupported(): boolean;
+  createNotification(options: { title: string; body: string }): NotificationHandle;
+  logger: Pick<CoreLogger, 'info' | 'warn'>;
+  waitMs?: number;
+}
+
+// test notifications on screen, held until closed or clicked as reminders are: one that is
+// garbage-collected may leave the screen
+const testNotificationsOnScreen = new Set<NotificationHandle>();
+
+/**
+ * Shows a test notification, and resolves with what the system said of it (NotificationTestResult):
+ * on macOS the first one a signed app shows is also what makes the system ask the user to allow
+ * DevBrain's notifications. Never rejects.
+ */
+export function sendTestNotification(deps: TestNotificationDeps): Promise<NotificationTestResult> {
+  if (!deps.isSupported()) {
+    deps.logger.warn('Notifications are not supported here; test not shown');
+    return Promise.resolve('unsupported');
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const settle = (result: NotificationTestResult) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      deps.logger.info(`Test notification result=${result}`);
+      resolve(result);
+    };
+    const timer = setTimeout(() => settle('unconfirmed'), deps.waitMs ?? TEST_NOTIFICATION_WAIT_MS);
+    try {
+      const notification = deps.createNotification(TEST_NOTIFICATION);
+      testNotificationsOnScreen.add(notification);
+      const release = () => testNotificationsOnScreen.delete(notification);
+      notification.on('click', release);
+      notification.on('close', release);
+      notification.on('show', () => settle('shown'));
+      // the system's own reason, which names nothing of the user's: safe to log
+      notification.on('failed', (_event, error) => {
+        release();
+        deps.logger.warn(`Test notification failed to show error=${JSON.stringify(error)}`);
+        settle('failed');
+      });
+      notification.show();
+    } catch (error) {
+      const name = error instanceof Error ? error.name : typeof error;
+      deps.logger.warn(`Showing a test notification failed error=${name}`);
+      settle('failed');
+    }
+  });
+}
+
+// Where each system keeps its notification settings, as the URL its settings app opens on. Fixed
+// here, never from the renderer; Linux has no one place, so it has none.
+const NOTIFICATION_SETTINGS_URLS: Partial<Record<NodeJS.Platform, string>> = {
+  darwin: 'x-apple.systempreferences:com.apple.preference.notifications',
+  win32: 'ms-settings:notifications',
+};
+
+/** The URL of this system's notification settings, or null where there is none to open. */
+export function notificationSettingsUrl(platform: NodeJS.Platform): string | null {
+  return NOTIFICATION_SETTINGS_URLS[platform] ?? null;
 }

@@ -46,6 +46,7 @@ const validSettings: SettingsFile = {
   },
   state: {
     lastWorkspaceId: null,
+    notificationsChecked: false,
   },
 };
 
@@ -371,21 +372,37 @@ describe('appSettingsSchema — reminders block', () => {
 
 describe('appStateSchema', () => {
   it('accepts a null lastWorkspaceId', () => {
-    expect(appStateSchema.safeParse({ lastWorkspaceId: null }).success).toBe(true);
+    expect(
+      appStateSchema.safeParse({ lastWorkspaceId: null, notificationsChecked: false }).success,
+    ).toBe(true);
   });
 
   it('accepts a string lastWorkspaceId', () => {
-    expect(appStateSchema.safeParse({ lastWorkspaceId: 'wsp_abc' }).success).toBe(true);
+    expect(
+      appStateSchema.safeParse({ lastWorkspaceId: 'wsp_abc', notificationsChecked: true }).success,
+    ).toBe(true);
   });
 
   it('still reads a file written when the state had a lastPage', () => {
-    expect(appStateSchema.safeParse({ lastWorkspaceId: null, lastPage: '/app' }).success).toBe(
-      true,
-    );
+    expect(
+      appStateSchema.safeParse({
+        lastWorkspaceId: null,
+        notificationsChecked: false,
+        lastPage: '/app',
+      }).success,
+    ).toBe(true);
   });
 
   it('rejects a number for lastWorkspaceId', () => {
-    expect(appStateSchema.safeParse({ lastWorkspaceId: 42 }).success).toBe(false);
+    expect(
+      appStateSchema.safeParse({ lastWorkspaceId: 42, notificationsChecked: false }).success,
+    ).toBe(false);
+  });
+
+  it('rejects a notificationsChecked that is not a boolean', () => {
+    expect(
+      appStateSchema.safeParse({ lastWorkspaceId: null, notificationsChecked: 'yes' }).success,
+    ).toBe(false);
   });
 
   it('rejects an empty object', () => {

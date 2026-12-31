@@ -21,6 +21,9 @@ function fakes() {
     },
     menu: { getApplicationMenu: vi.fn() },
     logFilePath: () => '/logs/main.log',
+    notifications: { isSupported: () => false, create: vi.fn() },
+    platform: 'darwin' as NodeJS.Platform,
+    logger: { info: vi.fn(), warn: vi.fn() },
   };
 }
 
@@ -160,5 +163,27 @@ describe('createElectronDesktop', () => {
     } finally {
       await fs.rm(dir, { recursive: true, force: true });
     }
+  });
+
+  it("opens the system's notification settings at main's own URL, and none on Linux", async () => {
+    const deps = fakes();
+    await createElectronDesktop(deps as never, null).openNotificationSettings();
+    expect(deps.shell.openExternal).toHaveBeenCalledWith(
+      'x-apple.systempreferences:com.apple.preference.notifications',
+    );
+
+    const linux = { ...fakes(), platform: 'linux' as NodeJS.Platform };
+    await expect(
+      createElectronDesktop(linux as never, null).openNotificationSettings(),
+    ).rejects.toThrow();
+    expect(linux.shell.openExternal).not.toHaveBeenCalled();
+  });
+
+  it('sends a test notification through Electron', async () => {
+    const deps = fakes();
+    expect(await createElectronDesktop(deps as never, null).sendTestNotification()).toBe(
+      'unsupported',
+    );
+    expect(deps.notifications.create).not.toHaveBeenCalled();
   });
 });

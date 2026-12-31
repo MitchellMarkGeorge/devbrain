@@ -7,8 +7,11 @@ import type { ReminderItem } from '@main/core/reminders/sources';
 import { ChangeListeners } from '@main/core/shared/changes';
 import {
   checkRemindersOnResume,
+  notificationSettingsUrl,
   notificationsFor,
+  sendTestNotification,
   showRemindersAsNotifications,
+  TEST_NOTIFICATION,
   type NotificationHandle,
 } from '../../runtime/reminders';
 
@@ -248,5 +251,88 @@ describe('checkRemindersOnResume', () => {
     powerMonitor.emit('resume');
 
     expect(checkNow).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('sendTestNotification', () => {
+  function testDeps(supported = true) {
+    const notifications: FakeNotification[] = [];
+    const logger = { info: vi.fn(), warn: vi.fn() };
+    return {
+      notifications,
+      logger,
+      deps: {
+        isSupported: () => supported,
+        createNotification: (options: { title: string; body: string }) => {
+          const notification = new FakeNotification(options);
+          notifications.push(notification);
+          return notification;
+        },
+        logger,
+        waitMs: 50,
+      },
+    };
+  }
+
+  it('shows the test, and says it was shown once the system shows it', async () => {
+    const { deps, notifications, logger } = testDeps();
+    const result = sendTestNotification(deps);
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0].options).toEqual(TEST_NOTIFICATION);
+    expect(notifications[0].shown).toBe(true);
+    notifications[0].emit('show');
+    await expect(result).resolves.toBe('shown');
+    expect(logger.info).toHaveBeenCalledWith('Test notification result=shown');
+  });
+
+  it("says it failed when the system refuses it, logging the system's reason", async () => {
+    const { deps, notifications, logger } = testDeps();
+    const result = sendTestNotification(deps);
+    notifications[0].emit('failed', {}, 'Notifications are not allowed for this application');
+    await expect(result).resolves.toBe('failed');
+    expect(logger.warn).toHaveBeenCalledWith(
+      'Test notification failed to show error="Notifications are not allowed for this application"',
+    );
+  });
+
+  it('says it is unconfirmed when the system says nothing in time', async () => {
+    const { deps } = testDeps();
+    await expect(sendTestNotification(deps)).resolves.toBe('unconfirmed');
+  });
+
+  it('keeps the first answer', async () => {
+    const { deps, notifications } = testDeps();
+    const result = sendTestNotification(deps);
+    notifications[0].emit('show');
+    notifications[0].emit('failed', {}, 'later');
+    await expect(result).resolves.toBe('shown');
+  });
+
+  it('shows nothing where notifications are not supported', async () => {
+    const { deps, notifications } = testDeps(false);
+    await expect(sendTestNotification(deps)).resolves.toBe('unsupported');
+    expect(notifications).toHaveLength(0);
+  });
+
+  it('says it failed when making the notification throws, and never rejects', async () => {
+    const { deps, logger } = testDeps();
+    const result = sendTestNotification({
+      ...deps,
+      createNotification: () => {
+        throw new TypeError('no');
+      },
+    });
+    await expect(result).resolves.toBe('failed');
+    expect(logger.warn).toHaveBeenCalledWith('Showing a test notification failed error=TypeError');
+  });
+});
+
+describe('notificationSettingsUrl', () => {
+  it("opens the system's own notification settings, and none on Linux", () => {
+    expect(notificationSettingsUrl('darwin')).toBe(
+      'x-apple.systempreferences:com.apple.preference.notifications',
+    );
+    expect(notificationSettingsUrl('win32')).toBe('ms-settings:notifications');
+    expect(notificationSettingsUrl('linux')).toBeNull();
   });
 });

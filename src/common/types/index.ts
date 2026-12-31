@@ -6,6 +6,7 @@ export * from './events';
 export * from './integrations';
 export * from './mentions';
 export * from './notes';
+export * from './notifications';
 export * from './projects';
 export * from './search';
 export * from './settings';

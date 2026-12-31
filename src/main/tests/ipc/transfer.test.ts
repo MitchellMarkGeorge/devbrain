@@ -45,6 +45,8 @@ beforeEach(async () => {
     chooseSaveFile: vi.fn(async () => null),
     showAppMenu: vi.fn(async () => {}),
     showLogFile: vi.fn(async () => {}),
+    sendTestNotification: vi.fn(async () => 'shown' as const),
+    openNotificationSettings: vi.fn(async () => {}),
   };
   const tracker = new ChangeTracker(vi.fn());
   tracker.watch(app);

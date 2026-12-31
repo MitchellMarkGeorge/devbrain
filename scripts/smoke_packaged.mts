@@ -128,7 +128,12 @@ try {
   const form = window.getByRole('form', { name: 'Create workspace' });
   await form.getByRole('textbox', { name: 'Workspace name' }).fill('Smoke');
   await form.getByRole('button', { name: 'Create workspace' }).click();
-  await window.getByRole('heading', { name: 'Welcome to Smoke' }).waitFor();
+  // a first workspace shows Get reminders (a test notification) before it opens: skip it
+  const home = window.getByRole('heading', { name: 'Welcome to Smoke' });
+  const skip = window.getByRole('button', { name: 'Skip for now' });
+  await home.or(skip).waitFor();
+  if (await skip.isVisible()) await skip.click();
+  await home.waitFor();
   check(true, 'a workspace was created and opened');
 
   const workspaceId = /#\/app\/(wsp_[^/?]+)/.exec(window.url())?.[1];

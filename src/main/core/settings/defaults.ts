@@ -44,6 +44,7 @@ export function getDefaults(rootPath?: string): SettingsFile {
     },
     state: {
       lastWorkspaceId: null,
+      notificationsChecked: false,
     },
   };
 }

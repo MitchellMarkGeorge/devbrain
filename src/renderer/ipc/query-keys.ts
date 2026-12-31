@@ -7,7 +7,7 @@ import { isId, type WorkspaceId } from '@common/ids';
  * The routers whose data belongs to no workspace. A workspace's client reads them through the app's,
  * under the app's keys, so each is cached once, and stays when the open workspace changes.
  */
-export const APP_ROUTERS = ['app', 'settings', 'updates', 'workspaces'] as const;
+export const APP_ROUTERS = ['app', 'notifications', 'settings', 'updates', 'workspaces'] as const;
 
 export type AppRouterName = (typeof APP_ROUTERS)[number];
 

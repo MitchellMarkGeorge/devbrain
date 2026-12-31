@@ -161,6 +161,22 @@ describe('the settings', () => {
     await eventually(() => expect(control('Remind me')!.hasAttribute('data-checked')).toBe(false));
   });
 
+  it('sends a test notification from the Calendar page, and says what became of it', async () => {
+    const { main } = settingsPage('/settings/calendar');
+    main.notificationTestResult = 'unsupported';
+    await eventually(() => expect(byText(document.body, 'button', 'Send test')).toBeTruthy());
+    expect(document.body.textContent).toContain(
+      "Check that your computer shows DevBrain's reminders.",
+    );
+    click(byText(document.body, 'button', 'Send test'));
+    await eventually(() =>
+      expect(document.body.textContent).toContain("This computer can't show notifications"),
+    );
+    expect(main.callsTo('notifications.sendTest')).toHaveLength(1);
+    click(byText(document.body, 'button', 'Open'));
+    await eventually(() => expect(main.callsTo('notifications.openSettings')).toHaveLength(1));
+  });
+
   it('sets the confirmations and the time format in Preferences', async () => {
     const { main } = settingsPage('/settings/preferences');
     await eventually(() => expect(control('Ask before deleting forever')).toBeDefined());

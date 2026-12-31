@@ -79,7 +79,7 @@ export interface SettingsFileJson {
     general: { timeFormat: string; openToLastPage: boolean };
     calendar: { hideWeekends: boolean };
   };
-  state: { lastWorkspaceId: string | null };
+  state: { lastWorkspaceId: string | null; notificationsChecked: boolean };
 }
 
 export interface ManifestJson {

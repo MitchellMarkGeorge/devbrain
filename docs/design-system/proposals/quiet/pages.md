@@ -733,6 +733,12 @@ thing and offers one way on.
   (it follows the name and colour), "Create a workspace" and its line, the name and the colour, then
   **Create workspace (↵)** as wide as the column. Back in the corner. A missing name is said
   under its field.
+- **Get reminders follows a first workspace** (built; not in Figma): created from Welcome, with
+  none open, and only once (`state.notificationsChecked`), the form gives way to the workspace's
+  tile, "Get reminders" and its line, then **Send a test notification (↵)** as wide as the column.
+  What the test came to is said under it, with Open notification settings as a link where it may
+  not have shown; then **Continue (↵)** goes to the workspace (**Skip for now** before a test). No
+  Back: the workspace exists. The test is what makes macOS ask whether DevBrain may notify.
 
 What changes from the first draft: no card around the recent workspaces or the first run's setup
 rows, and no dialog surface around Create workspace. Linear's welcome is the mark, a title, a line
