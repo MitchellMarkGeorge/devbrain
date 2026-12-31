@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import type { WorkspaceId } from '@common/ids';
-import { workspaceApiOf, type WorkspaceApi } from '@renderer/ipc';
+import { createWorkspaceApi, type WorkspaceApi } from '@renderer/ipc';
 
 // The workspace's client, for every component of its pages (docs/ipc/design.md, "The workspace a
 // call is for"). The workspace's route provides it around the layout, and `useModals` around each
@@ -19,7 +19,7 @@ export function WorkspaceApiProvider({
   workspaceId: WorkspaceId;
   children: ReactNode;
 }) {
-  const [api] = useState(() => workspaceApiOf(workspaceId));
+  const [api] = useState(() => createWorkspaceApi(workspaceId));
   return <WorkspaceApiContext.Provider value={api}>{children}</WorkspaceApiContext.Provider>;
 }
 

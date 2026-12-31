@@ -19,6 +19,7 @@ import { useMutationErrorToast } from '../lib/mutation-errors';
 import { defaultDueDate } from '../lib/task-defaults';
 import { originalStartToDate } from '@common/original-starts';
 import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
+import { trpc as appTrpc } from '@renderer/ipc';
 
 /**
  * The open workspace's editor hosts, for WorkspaceEditorHostProvider (../components): makes each
@@ -149,7 +150,7 @@ export function useWorkspaceEditorHost(): (options: EditorHostOptions) => Editor
         createTask: ownerId
           ? async (title: string): Promise<EditorEntity | null> => {
               try {
-                const settings = await queryClient.query(trpc.settings.get.queryOptions());
+                const settings = await queryClient.query(appTrpc.settings.get.queryOptions());
                 const due = defaultDueDate(settings.tasks.defaultDueDate, new Date());
                 const task = await ipc.tasks.create.mutate({
                   title,

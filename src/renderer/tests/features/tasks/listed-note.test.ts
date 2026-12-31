@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { QueryClient } from '@tanstack/react-query';
 import type { WorkspaceId } from '@common/ids';
-import { workspaceApiOf } from '@renderer/ipc';
+import { createWorkspaceApi } from '@renderer/ipc';
 import { listedNote } from '@renderer/features/tasks/api/queries';
 import { fakeNote } from '../../routing/fake-tasks';
 
@@ -10,7 +10,7 @@ import { fakeNote } from '../../routing/fake-tasks';
 
 describe('listedNote', () => {
   it("finds a note in a picker's page and in the Notes page's pages alike", () => {
-    const api = workspaceApiOf('wsp_work' as WorkspaceId);
+    const api = createWorkspaceApi('wsp_work' as WorkspaceId);
     const { trpc } = api;
     const queryClient = new QueryClient();
     queryClient.setQueryData(trpc.notes.list.queryKey({ limit: 50 }), {

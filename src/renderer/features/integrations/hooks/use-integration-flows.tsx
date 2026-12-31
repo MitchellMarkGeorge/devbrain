@@ -12,6 +12,7 @@ import { LinearConnectDialog } from '../components/LinearConnectDialog';
 import { canSignIn, providerEntry } from '../lib/providers';
 import { useAuthMethods } from './use-auth-methods';
 import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
+import { trpc as appTrpc } from '@renderer/ipc';
 
 /**
  * Whether a connect or reconnect is running, in this window, from any page: the accounts'
@@ -68,7 +69,7 @@ export function useIntegrationFlows(): IntegrationFlows {
   const authMethods = useAuthMethods();
   const queryClient = useQueryClient();
   const showError = useMutationErrorToast();
-  const workspaceName = useQuery(trpc.workspaces.current.queryOptions()).data?.name ?? 'this';
+  const workspaceName = useQuery(appTrpc.workspaces.current.queryOptions()).data?.name ?? 'this';
   const connectOAuth = useMutation(trpc.integrations.connect.mutationOptions());
   const reconnectOAuth = useMutation(trpc.integrations.reconnect.mutationOptions());
   const disconnectMutation = useMutation(trpc.integrations.disconnect.mutationOptions());

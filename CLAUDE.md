@@ -301,7 +301,8 @@ The renderer reaches core through the typed tRPC router in `src/main/ipc`, run o
   as an input. Code for a workspace's data calls with its client, which names it on every call:
   `useWorkspaceApi()` in a component or hook, the route's context in a loader, the first argument of a
   query helper. The app's client (`@renderer/ipc`'s `trpc` and `ipc`) is only for what belongs to no
-  workspace: the settings, the workspaces, the app and its updates. A workspace's
+  workspace: the settings, the workspaces, the app and its updates, in a workspace's page too
+  (`import { trpc as appTrpc }`), as a workspace's client has no router of those. A workspace's
   query keys start with its id: read a cached query's key with `readRouteKey`
   (`src/renderer/ipc/query-keys.ts`), never by position. A page's loader takes a `WorkspaceContext`. `wsProcedure` runs the route against that
   workspace or fails with `workspace_not_open`; a call never opens one, and a route never reads

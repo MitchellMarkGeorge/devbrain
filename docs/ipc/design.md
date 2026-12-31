@@ -87,15 +87,17 @@ workspace its route names with `workspaces.open` ([routing.md](../renderer/routi
 Every call's envelope names the workspace it is for (`IpcRequest.workspaceId`), so no route lists it
 as an input, and main runs a route on a workspace's data **against that workspace or not at all**.
 
-- **A workspace's client names it on every call**, whatever the URL says: `workspaceApiOf(id)`
-  (`src/renderer/ipc`), `trpc` and `ipc` bound to one workspace. A component takes its page's with
+- **A workspace's client names it on every call**, whatever the URL says: `createWorkspaceApi(id)`
+  (`src/renderer/ipc`), `trpc` and `ipc` bound to one workspace. A client holds nothing, so any two for a workspace are
+  interchangeable, and none is kept in a module. A component takes its page's with
   `useWorkspaceApi()`, a loader has it in its route's context (`enterWorkspace`), a query helper takes
   it as its first argument, and `useModals` gives a dialog the client of the page that opened it. So
   a page's last saves reach its own workspace, and nothing it sends once hidden or gone reaches another.
 - **The app's client names none** (`trpc` and `ipc` from `@renderer/ipc`). It is for what belongs to
   no workspace: the settings, the workspaces, the app and its updates (`APP_ROUTERS`), and its types
   have no other router, so a workspace's data can't be read or written with it. A workspace's client
-  reads these through it.
+  has only the other routers: a workspace's page reads a setting with the app's client too
+  (`import { trpc as appTrpc }` beside its own).
 - **Each workspace's queries are its own in the cache.** A workspace's client puts its id at the start
   of every query and mutation key (`[['wsp_…'], ['tasks', 'list'], { input, type }]`), so no page
   shares a read, or its failure, with another workspace's. What belongs to no workspace keeps the

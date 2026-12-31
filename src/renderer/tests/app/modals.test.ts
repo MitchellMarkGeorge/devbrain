@@ -20,8 +20,8 @@ import {
 import type { WorkspaceId } from '@common/ids';
 import { EditorHostProvider, useEditorHost } from '@renderer/editor/EditorHostProvider';
 import type { EditorHost } from '@renderer/editor/types';
-import { workspaceApiOf, type WorkspaceApi } from '@renderer/ipc';
-import { useWorkspaceApi, WorkspaceApiProvider } from '@renderer/shared/hooks/use-workspace-api';
+import { createWorkspaceApi, type WorkspaceApi } from '@renderer/ipc';
+import { useWorkspaceApi, WorkspaceApiContext } from '@renderer/shared/hooks/use-workspace-api';
 
 // The modal API (src/renderer/app/modals.tsx): dialogs shown from anywhere, drawn by the provider.
 
@@ -105,6 +105,7 @@ describe('useModals', () => {
   it("gives a dialog the client and the editors' host of the workspace whose page opened it, though it's drawn outside", async () => {
     const WORK = 'wsp_work' as WorkspaceId;
     const host: EditorHost = { onOpenUrl: () => {} };
+    const api = createWorkspaceApi(WORK);
     let modals: Modals | undefined;
     const onModals = (next: Modals) => {
       modals = next;
@@ -113,8 +114,8 @@ describe('useModals', () => {
     cleanups.push(() => root.unmount());
     root.render(
       h(ModalProvider, {
-        children: h(WorkspaceApiProvider, {
-          workspaceId: WORK,
+        children: h(WorkspaceApiContext.Provider, {
+          value: api,
           children: h(EditorHostProvider, { host, children: h(Page, { onModals }) }),
         }),
       }),
@@ -122,15 +123,16 @@ describe('useModals', () => {
     await vi.waitFor(() => expect(modals).toBeDefined());
     let given: [WorkspaceApi, EditorHost] | undefined;
     function Reads() {
-      const api = useWorkspaceApi();
+      const givenApi = useWorkspaceApi();
       const editorHost = useEditorHost({});
       useEffect(() => {
-        given = [api, editorHost];
-      }, [api, editorHost]);
+        given = [givenApi, editorHost];
+      }, [givenApi, editorHost]);
       return null;
     }
     modals!.open(() => h(Reads));
-    await vi.waitFor(() => expect(given).toEqual([workspaceApiOf(WORK), host]));
+    await vi.waitFor(() => expect(given?.[0]).toBe(api));
+    expect(given?.[1]).toEqual(host);
   });
 
   it('removes a dialog that closes itself', async () => {

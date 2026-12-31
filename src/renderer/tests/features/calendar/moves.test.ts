@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { QueryClient } from '@tanstack/react-query';
 import type { CalendarId, WorkspaceId } from '@common/ids';
-import { workspaceApiOf } from '@renderer/ipc';
+import { createWorkspaceApi } from '@renderer/ipc';
 import { calendarEventsQuery, listedEvent } from '@renderer/features/calendar/api/queries';
 import { dropAllowed, type CalendarViewEvent } from '@renderer/components';
 import type { TimeBlockId } from '@common/ids';
@@ -20,7 +20,7 @@ import { parseDateString } from '@common/dates';
 
 // What an item moved or resized on the calendar's grid may do, what it saves, and what undoes it.
 
-const API = workspaceApiOf('wsp_work' as WorkspaceId);
+const API = createWorkspaceApi('wsp_work' as WorkspaceId);
 
 const at = (hour: number, minute = 0, day = 24) => new Date(2026, 5, day, hour, minute);
 const midnight = (day: number) => new Date(2026, 5, day);

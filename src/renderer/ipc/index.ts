@@ -8,7 +8,7 @@ import type { AppRouter } from '@main/ipc/router';
 import { createEventClient } from './events';
 import { createQueryInvalidator } from './query-invalidator';
 import { ipcLink } from './link';
-import { isAppRouter, type AppRouterName } from './query-keys';
+import type { AppRouterName } from './query-keys';
 
 // The clients, the cache and the events. A component reads with
 // `useQuery(trpc.app.version.queryOptions())` and writes with
@@ -60,7 +60,7 @@ export type RouteInputs = inferRouterInputs<AppRouter>;
 const workspaceOptions = (client: Client, id: WorkspaceId) =>
   createTRPCOptionsProxy<AppRouter, { keyPrefix: true }>({ client, queryClient, keyPrefix: id });
 
-type WorkspaceTrpc = Omit<ReturnType<typeof workspaceOptions>, AppRouterName> & typeof trpc;
+type WorkspaceTrpc = Omit<ReturnType<typeof workspaceOptions>, AppRouterName>;
 
 /**
  * The client of one workspace: every call it makes names that workspace, so a page's last save
@@ -68,34 +68,21 @@ type WorkspaceTrpc = Omit<ReturnType<typeof workspaceOptions>, AppRouterName> & 
  * A component takes its page's with `useWorkspaceApi` (shared/hooks), a loader has it in its
  * route's context. Its queries are its own in the cache: their keys start with the workspace's id
  * (./query-keys.ts), so no page reads what another workspace's page read, or a call it was refused.
+ * Its types have only a workspace's routers: the settings, the workspaces and the rest that
+ * belongs to none are the app's `trpc` and `ipc`, in a workspace's page too.
  */
 export interface WorkspaceApi {
-  /**
-   * for React Query: `useQuery(trpc.notes.get.queryOptions({ id }))`. The settings, the workspaces
-   * and the rest that belongs to none are the app's `trpc`'s, under the app's keys
-   */
+  /** for React Query: `useQuery(trpc.notes.get.queryOptions({ id }))` */
   trpc: WorkspaceTrpc;
   /** the plain client: `ipc.notes.update.mutate({ id, title })` */
-  ipc: Client;
+  ipc: Omit<Client, AppRouterName>;
 }
 
-const workspaceApis = new Map<WorkspaceId, WorkspaceApi>();
-
-/** A workspace's client, the same one each time. */
-export function workspaceApiOf(id: WorkspaceId): WorkspaceApi {
-  let api = workspaceApis.get(id);
-  if (!api) {
-    const client = clientFor(id);
-    const own = workspaceOptions(client, id);
-    api = {
-      ipc: client,
-      // tRPC's options are a proxy, which makes each router as it is asked for: no object to merge
-      trpc: new Proxy({} as WorkspaceTrpc, {
-        get: (_, router: string) =>
-          isAppRouter(router) ? trpc[router] : own[router as keyof typeof own],
-      }),
-    };
-    workspaceApis.set(id, api);
-  }
-  return api;
+/**
+ * A client for one workspace. It holds nothing, so two for the same workspace are
+ * interchangeable: they send the same calls and read the same cached queries.
+ */
+export function createWorkspaceApi(id: WorkspaceId): WorkspaceApi {
+  const client = clientFor(id);
+  return { ipc: client, trpc: workspaceOptions(client, id) };
 }

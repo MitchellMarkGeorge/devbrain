@@ -9,7 +9,7 @@ import type {
   TaskListItem,
   TaskTreeItem,
 } from '@common/types';
-import type { WorkspaceApi } from '@renderer/ipc';
+import { trpc as appTrpc, type WorkspaceApi } from '@renderer/ipc';
 import { readRouteKey } from '@renderer/ipc/query-keys';
 import { taskListInput, type ResolvedTasksSearch, type TaskListInput } from './search';
 
@@ -148,7 +148,7 @@ export async function primeSubtasks(
   staleTime: number | 'static',
 ) {
   const settings = await queryClient.query({
-    ...api.trpc.settings.get.queryOptions(),
+    ...appTrpc.settings.get.queryOptions(),
     staleTime: Infinity,
   });
   return queryClient.query({

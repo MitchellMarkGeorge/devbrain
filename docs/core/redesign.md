@@ -615,7 +615,7 @@ Each step leaves the app working and changes no behaviour, but the last two.
    (`sync/history.ts`) as functions, and the scheduler's runs as jobs, queued per source.
 5. **The workspace named by the call**, and `DevBrain`, `WorkspaceService` and `Workspace` as
    `openApp` and `openWorkspace`. **Done:** the first half. Each workspace has a client of its own in the
-   renderer (`workspaceApiOf`), which names it on every call, and `wsProcedure` looks it up with `WorkspaceService.getOpen`, over the one workspace
+   renderer (`createWorkspaceApi`), which names it on every call, and `wsProcedure` looks it up with `WorkspaceService.getOpen`, over the one workspace
    that service holds open, failing with `workspace_not_open`
    ([ipc/design.md](../ipc/design.md#the-workspace-a-call-is-for)). **Left:** `openApp` and
    `openWorkspace` in place of the three classes, with the lookup moving onto `app.open`, and

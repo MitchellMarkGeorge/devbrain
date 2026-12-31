@@ -44,7 +44,7 @@ const TIME_FORMATS: readonly Option<General['timeFormat']>[] = [
 
 /** The open workspace's name and colour, saved with `workspaces.update`, and its folder. */
 function WorkspaceSection({ workspace }: { workspace: WorkspaceInfo }) {
-  const { trpc, ipc } = useWorkspaceApi();
+  const workspaceApi = useWorkspaceApi();
   const showError = useMutationErrorToast("Couldn't change the workspace");
   const showFolderError = useMutationErrorToast();
   const { fileManager } = usePlatformWords();
@@ -122,7 +122,7 @@ function WorkspaceSection({ workspace }: { workspace: WorkspaceInfo }) {
             <Button
               icon={OpenFolder}
               onClick={() =>
-                ipc.workspace.showInFolder
+                workspaceApi.ipc.workspace.showInFolder
                   .mutate()
                   .catch((error: unknown) => showFolderError(error, "Couldn't show the folder"))
               }

@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { QueryClient } from '@tanstack/react-query';
 import type { TaskId, WorkspaceId } from '@common/ids';
 import { TaskStatus } from '@common/types';
-import { workspaceApiOf } from '@renderer/ipc';
+import { createWorkspaceApi } from '@renderer/ipc';
 import { patchTaskInCaches } from '@renderer/features/tasks/api/queries';
 import { fakeTask } from '../../routing/fake-tasks';
 
 // An optimistic write shows at once wherever a cached read holds the task, under the workspace's
 // keys: missed, the row would stay as it was until the refetch, with nothing failing.
 
-const { trpc } = workspaceApiOf('wsp_work' as WorkspaceId);
+const { trpc } = createWorkspaceApi('wsp_work' as WorkspaceId);
 const ID = 'tsk_1' as TaskId;
 
 describe('patchTaskInCaches', () => {

@@ -35,6 +35,7 @@ import { CalendarHeaderStart } from '../header/CalendarHeader';
 import { DayPill, TimePill } from '../pickers';
 import styles from './ScheduleTimeDialog.module.css';
 import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
+import { trpc as appTrpc } from '@renderer/ipc';
 
 export interface ScheduleTimeDialogProps extends ModalProps {
   /** the task time is scheduled for */
@@ -107,7 +108,7 @@ function ScheduleTime({
   const { trpc, ipc } = useWorkspaceApi();
   const { now } = useFormat('minute');
   const showError = useMutationErrorToast();
-  const settings = useQuery(trpc.settings.get.queryOptions()).data;
+  const settings = useQuery(appTrpc.settings.get.queryOptions()).data;
   const calendars = useQuery(trpc.calendars.list.queryOptions()).data ?? [];
   const taskQuery = useQuery(trpc.tasks.get.queryOptions({ id: taskId }));
   const blocksQuery = useQuery(trpc.timeBlocks.listForTask.queryOptions({ taskId }));

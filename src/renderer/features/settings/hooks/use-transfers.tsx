@@ -25,6 +25,7 @@ import { useModals, type ModalProps } from '@renderer/app/modals';
 import { useMutationErrorToast } from '@renderer/shared/lib/mutation-errors';
 import styles from '../components/SettingsPage.module.css';
 import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
+import { ipc as appIpc, trpc as appTrpc } from '@renderer/ipc';
 
 // Importing and exporting the open workspace's tasks and notes, as Settings › Import & export's
 // buttons and the app menu's File › Import and Export both run it (docs/import-export.md): the
@@ -168,7 +169,7 @@ export interface Transfers {
  * wrote (`app.showFile`, with the path its route returned).
  */
 export function useTransfers(): Transfers {
-  const { trpc, ipc } = useWorkspaceApi();
+  const { ipc } = useWorkspaceApi();
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -195,7 +196,7 @@ export function useTransfers(): Transfers {
   const showImport = (kind: 'tasks' | 'notes', summary: TaskImportSummary | NoteImportSummary) => {
     // read when shown, not watched: the open workspace's info is always in the cache (main
     // reports every change to it), and the layout needn't observe it
-    const workspace = queryClient.getQueryData(trpc.workspaces.current.queryKey());
+    const workspace = queryClient.getQueryData(appTrpc.workspaces.current.queryKey());
     modals.open((props) => (
       <ImportSummaryDialog
         {...props}
@@ -218,7 +219,7 @@ export function useTransfers(): Transfers {
       action: {
         label: `Show in ${fileManager}`,
         onClick: () =>
-          ipc.app.showFile
+          appIpc.app.showFile
             .mutate({ path })
             .catch((error: unknown) => showError(error, "Couldn't show the export")),
       },

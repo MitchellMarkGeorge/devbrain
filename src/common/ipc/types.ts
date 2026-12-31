@@ -40,7 +40,7 @@ export interface IpcRequest {
   path: string;
   type: 'query' | 'mutation';
   input: unknown;
-  // the workspace the call is for: the one whose client made it (workspaceApiOf,
+  // the workspace the call is for: the one whose client made it (createWorkspaceApi,
   // src/renderer/ipc/index.ts), null from the app's client. Main runs a route on a workspace's data
   // against this one or not at all
   workspaceId: WorkspaceId | null;

@@ -13,7 +13,7 @@ import {
   watchDom,
 } from './harness';
 import { SPLASH_DELAY_MS } from '@renderer/app/Splash';
-import { ipc, queryClient, trpc, workspaceApiOf } from '@renderer/ipc';
+import { ipc, queryClient, trpc, createWorkspaceApi } from '@renderer/ipc';
 import { isAppRouter, readRouteKey } from '@renderer/ipc/query-keys';
 import { ipcErrorOf } from '@renderer/shared/lib/workspace/errors';
 
@@ -322,7 +322,7 @@ describe('the workspace a call names', () => {
     const main = main3();
     const app = await onWorkTasks(main, { splashMinimumMs: 200 });
     const pageOf = (id: WorkspaceId) => {
-      const { trpc } = workspaceApiOf(id);
+      const { trpc } = createWorkspaceApi(id);
       return queryClient
         .getQueryCache()
         .find({ queryKey: trpc.tasks.tree.pathKey(), exact: false });
@@ -386,7 +386,7 @@ describe('the workspace a call names', () => {
   it("is always its client's for a call made with a workspace's client", async () => {
     const main = main3();
     const app = await onWorkTasks(main, { splashMinimumMs: 200 });
-    const work = workspaceApiOf(WORK).ipc;
+    const work = createWorkspaceApi(WORK).ipc;
     const navigation = app.router.navigate({
       to: '/app/$workspaceId/notes',
       params: { workspaceId: HOME },
@@ -403,7 +403,7 @@ describe('the workspace a call names', () => {
   it('is the page its client came from, when another workspace is opened elsewhere', async () => {
     const main = main3();
     await onWorkTasks(main);
-    const work = workspaceApiOf(WORK).ipc;
+    const work = createWorkspaceApi(WORK).ipc;
     // Side is open in main, and the window hasn't heard yet
     main.open = SIDE;
     expect(await ended(work.tasks.create.mutate({ title: "Work's" }))).toBe('workspace_not_open');

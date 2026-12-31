@@ -48,6 +48,7 @@ import { onDay } from '@renderer/features/calendar/lib/planning';
 import { DatePill, PriorityPill, ProjectPill, StatusPill } from '../menus/pickers';
 import { TaskDraftComposer, TaskDraftMeta, type TaskDraft } from './TaskDraftComposer';
 import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
+import { trpc as appTrpc } from '@renderer/ipc';
 
 /** Time scheduled for the task being made: a stretch of the calendar to work on it in. */
 export interface ScheduledDraft {
@@ -110,7 +111,7 @@ export function CreateTaskDialog({
   ...modal
 }: CreateTaskDialogProps) {
   const { trpc, ipc } = useWorkspaceApi();
-  const settings = useQuery(trpc.settings.get.queryOptions()).data;
+  const settings = useQuery(appTrpc.settings.get.queryOptions()).data;
   const { now } = useFormat();
   // the current minute, for the hour Schedule time starts from
   const { now: minute } = useFormat('minute');

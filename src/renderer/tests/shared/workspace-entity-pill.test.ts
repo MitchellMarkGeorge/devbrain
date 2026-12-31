@@ -7,7 +7,7 @@ import { WorkspaceApiProvider } from '@renderer/shared/hooks/use-workspace-api';
 import type { WorkspaceId } from '@common/ids';
 import { RichTextEditor } from '@renderer/editor/RichTextEditor';
 import { EditorHostProvider } from '@renderer/editor/EditorHostProvider';
-import { workspaceApiOf } from '@renderer/ipc';
+import { createWorkspaceApi } from '@renderer/ipc';
 import { WorkspaceEntityPill } from '@renderer/shared/components/WorkspaceEntityPill';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -23,7 +23,7 @@ let queryClient: QueryClient;
 function setTask(task: { title: string; status?: TaskStatus; archivedAt?: Date }) {
   act(() => {
     queryClient.setQueryData(
-      workspaceApiOf(WORK).trpc.tasks.get.queryKey({ id: 'tsk_1' as never }),
+      createWorkspaceApi(WORK).trpc.tasks.get.queryKey({ id: 'tsk_1' as never }),
       {
         status: TaskStatus.NOT_STARTED,
         ...task,

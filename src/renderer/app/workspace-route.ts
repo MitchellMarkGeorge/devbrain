@@ -1,7 +1,7 @@
 import { isCancelledError, noop } from '@tanstack/react-query';
 import { notFound } from '@tanstack/react-router';
 import { isId, type WorkspaceId } from '@common/ids';
-import { workspaceApiOf, type WorkspaceApi } from '@renderer/ipc';
+import { createWorkspaceApi, type WorkspaceApi } from '@renderer/ipc';
 import { SPLASH_MINIMUM_MS, type RouterContext } from './router';
 
 // What the /app/$workspaceId route does before any page in it loads (routes/app/$workspaceId/route.tsx).
@@ -86,7 +86,7 @@ export async function enterWorkspace(
   options: Parameters<typeof openWorkspaceOf>[0],
 ): Promise<WorkspaceApi> {
   await openWorkspaceOf(options);
-  return workspaceApiOf(options.params.workspaceId);
+  return createWorkspaceApi(options.params.workspaceId);
 }
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));

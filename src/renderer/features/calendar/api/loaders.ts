@@ -6,6 +6,7 @@ import { calendarEventsQuery, tasksDueBetweenQuery, timeBlocksBetweenQuery } fro
 import { rangeOptionsOf, visibleRange } from '../lib/range';
 import { resolveCalendarSearch, tasksShown, type CalendarSearch } from './search';
 import { primeSheet } from '@renderer/sheets/load-sheet';
+import { trpc as appTrpc } from '@renderer/ipc';
 
 // What the calendar route loads before its first frame (routes/app/$workspaceId/calendar.tsx): it
 // only primes React Query's cache, which the page reads.
@@ -38,10 +39,10 @@ export async function loadCalendar(
   context: WorkspaceContext,
   search: Pick<CalendarSearch, 'view' | 'date' | 'sheet' | 'originalStart'>,
 ) {
-  const { queryClient, trpc } = context;
+  const { queryClient } = context;
   const [settings, workspace] = await Promise.all([
-    queryClient.query({ ...trpc.settings.get.queryOptions(), staleTime: 'static' }),
-    queryClient.query({ ...trpc.workspaces.current.queryOptions(), staleTime: 'static' }),
+    queryClient.query({ ...appTrpc.settings.get.queryOptions(), staleTime: 'static' }),
+    queryClient.query({ ...appTrpc.workspaces.current.queryOptions(), staleTime: 'static' }),
   ]);
   const resolved = resolveCalendarSearch(search, settings, today());
   const range = visibleRange(resolved.view, resolved.date, rangeOptionsOf(settings, resolved.view));
