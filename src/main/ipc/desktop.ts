@@ -1,8 +1,10 @@
 // What a route can do on the desktop besides calling core: open a link in the browser, show a folder
-// or file in the file manager, ask the user for files with the system dialogs, and pop up the app
-// menu. Main builds one per call over Electron's shell and dialog (runtime/desktop.ts), modal to the
-// window that called; tests pass a fake. Every path a route hands it comes from main's own state or
+// or file in the file manager, ask the user for files with the system dialogs, pop up the app menu,
+// and test the system's notifications. Main builds one per call over Electron's shell and dialog
+// (runtime/desktop.ts), modal to the window that called; tests pass a fake. Every path a route hands it comes from main's own state or
 // from one of these dialogs, never from the renderer; a link does come from it, and is checked.
+
+import type { NotificationTestResult } from '@common/types';
 
 export interface FileFilter {
   name: string;
@@ -41,6 +43,12 @@ export interface Desktop {
   // shows the app's log file selected in the file manager, as the menu's Show Log File does: the
   // way to find out why DevBrain could not load its data folder
   showLogFile(): Promise<void>;
+  // Shows a test notification and resolves with what the system said of it; never rejects. The
+  // first on macOS is what makes the system ask whether DevBrain may show notifications.
+  sendTestNotification(): Promise<NotificationTestResult>;
+  // Opens the system's notification settings (System Settings on macOS, Settings on Windows), at a
+  // URL main fixes per platform; rejects on Linux, which has no one place for them.
+  openNotificationSettings(): Promise<void>;
 }
 
 // the desktop when none is configured: every call fails
@@ -53,6 +61,8 @@ export const noDesktop: Desktop = {
   chooseSaveFile: unavailable,
   showAppMenu: unavailable,
   showLogFile: unavailable,
+  sendTestNotification: unavailable,
+  openNotificationSettings: unavailable,
 };
 
 async function unavailable(): Promise<never> {

@@ -10,6 +10,7 @@ import { useTransferCommands } from '@renderer/features/settings/hooks/use-trans
 import { useUpdateNotice } from '@renderer/features/settings/hooks/use-updates';
 import { useAppCommands } from './hooks/use-app-commands';
 import { useMenuCommands } from './hooks/use-menu-commands';
+import { useReminderClicks } from './hooks/use-reminder-clicks';
 import { useHistoryPosition } from '@renderer/shared/hooks/use-history-position';
 import { useOpenWorkspace } from '@renderer/shared/hooks/use-open-workspace';
 import { useModalShown } from '@renderer/app/modals';
@@ -73,6 +74,8 @@ export function AppLayout() {
   useMenuCommands();
   // an update that is ready to install, or out, said once (Settings › General has the rest)
   useUpdateNotice();
+  // a clicked reminder's notification opens what it is about
+  useReminderClicks();
   // a dialog (search, a create dialog, a confirmation) closes the sidebar's drawer, peeking or
   // pinned: the dialog is what the user turned to, and it shouldn't open over a sheet left open.
   // Before paint, so the two never show together

@@ -11,7 +11,8 @@ import { t } from '../trpc';
 import { zPathUpdate } from '../zod';
 
 // The user's settings. The app's state beside them in the settings file is main's alone (the
-// workspaces routes write lastWorkspaceId, runtime/last-page.ts the last page).
+// workspaces routes write lastWorkspaceId, runtime/last-page.ts the last page, the notifications
+// routes notificationsChecked).
 
 // a dot path to one setting or a group of them, under `settings`: 'settings.general.timeFormat',
 // 'settings.calendar'

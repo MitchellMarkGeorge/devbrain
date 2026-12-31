@@ -39,6 +39,7 @@ const SETTINGS: AppSettings = {
     hideWeekends: false,
     onlyScheduledTasks: false,
   },
+  reminders: { enabled: true, before: '15m' },
 };
 
 describe("an older settings link's ?tab", () => {

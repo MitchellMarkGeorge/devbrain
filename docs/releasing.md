@@ -146,6 +146,9 @@ Choices, and what was weighed:
 - **One click on Windows**, for one user: no administrator prompt and no pages to click through,
   and an update installs the same way, silently. An assisted installer would let a user pick the
   folder, at the cost of those.
+- **The installer's shortcut carries `appId`** as its Windows app ID, and main sets the same one at
+  startup (`identifyAppForNotifications`, `src/main/runtime/reminders.ts`): Windows shows a
+  notification only from an app it can match to a shortcut. A test holds the two together.
 
 What the package holds, and why (the comments in `electron-builder.yml` say more):
 

@@ -5,6 +5,13 @@ import { settablePrioritySchema } from './tasks';
 // 'system' follows the operating system's light or dark appearance
 export const themeSettingSchema = z.enum(['system', 'light', 'dark']);
 
+export const reminderLeadSchema = z.enum(['5m', '10m', '15m', '30m']);
+
+/** A reminder lead (`settings.reminders.before`) in minutes: '15m' is 15. */
+export function reminderLeadMinutes(lead: z.infer<typeof reminderLeadSchema>): number {
+  return Number.parseInt(lead, 10);
+}
+
 export const appSettingsSchema = z.object({
   theme: themeSettingSchema,
   devBrainPath: z.string(),
@@ -55,6 +62,12 @@ export const appSettingsSchema = z.object({
     // all-day row holds events alone (Settings › Calendar's "Only scheduled tasks")
     onlyScheduledTasks: z.boolean(),
   }),
+  // notifications of events and scheduled time about to start, while DevBrain runs
+  reminders: z.object({
+    enabled: z.boolean(),
+    // how long before something starts its first reminder comes; a second comes as it starts
+    before: reminderLeadSchema,
+  }),
 });
 
 // A page in a workspace, as main saves it in that workspace's manifest for "Reopen last page"
@@ -76,6 +89,9 @@ export function workspaceIdOfPage(page: string): WorkspaceId | null {
 
 export const appStateSchema = z.object({
   lastWorkspaceId: z.string().nullable(),
+  // whether the user has been through the notification check that follows creating a first
+  // workspace (Create workspace's "Get reminders" step), so it is shown once
+  notificationsChecked: z.boolean(),
 });
 
 export const settingsFileSchema = z.object({
@@ -83,6 +99,7 @@ export const settingsFileSchema = z.object({
   state: appStateSchema,
 });
 
+export type ReminderLead = z.infer<typeof reminderLeadSchema>;
 export type ThemeSetting = z.infer<typeof themeSettingSchema>;
 export type AppSettings = z.infer<typeof appSettingsSchema>;
 export type AppState = z.infer<typeof appStateSchema>;

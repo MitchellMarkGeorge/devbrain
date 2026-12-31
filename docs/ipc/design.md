@@ -98,7 +98,7 @@ as an input, and main runs a route on a workspace's data **against that workspac
   it as its first argument, and `useModals` gives a dialog the client of the page that opened it. So
   a page's last saves reach its own workspace, and nothing it sends once hidden or gone reaches another.
 - **The app's client names none** (`trpc` and `ipc` from `@renderer/ipc`). It is for what belongs to
-  no workspace: the settings, the workspaces, the app and its updates (`APP_ROUTERS`), and its types
+  no workspace: the settings, the workspaces, the app and its updates, the notifications (`APP_ROUTERS`), and its types
   have no other router, so a workspace's data can't be read or written with it. A workspace's client
   has only the other routers: a workspace's page reads a setting with the app's client,
   through the helpers in `shared/api/app.ts` (`settingsQuery`, `readSettings`, `readOpenWorkspace`,

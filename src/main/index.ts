@@ -6,6 +6,7 @@ import {
   Menu,
   nativeTheme,
   net,
+  Notification,
   powerMonitor,
   protocol,
   safeStorage,
@@ -35,6 +36,7 @@ import { keepTrafficLights, repaintChrome, windowChrome } from './runtime/window
 import { followLaunchAtLogin, supportsLoginItem } from './runtime/login-item';
 import { hardenWebContents, isAppSender, restrictPermissions } from './runtime/security';
 import { APP_PAGE_URL, APP_SCHEME_PRIVILEGES, serveApp } from './runtime/app-protocol';
+import { identifyAppForNotifications, showRemindersAsNotifications } from './runtime/reminders';
 import { attachRouter } from './ipc/server';
 import { attachInitialLoadContext, initialLoadContext } from './ipc/initial-load-context';
 import { ChangeTracker } from './ipc/changes';
@@ -77,6 +79,10 @@ configureLogging(log, app, REPO_ROOT);
 // its window instead
 const isOnlyInstance = holdSingleInstance(app, () => showMainWindow());
 
+// Windows shows a notification only from an app it knows by its ID (runtime/reminders.ts): set
+// before any reminder or test notification is shown
+identifyAppForNotifications(app, process.platform, process.execPath);
+
 // The repository's .env, in development only. A packaged app ships no .env: the OAuth client values
 // are inlined at build time (vite/main.config.ts), DEVBRAIN_PATH has a default, and every other
 // variable main reads is for development.
@@ -94,7 +100,18 @@ function loadDevelopmentEnv() {
 // where electron-log writes: the menu's Show Log File, and app.showLogFile
 const logFilePath = () => log.transports.file.getFile().path;
 
-const desktopDeps = { dialog, shell, menu: Menu, logFilePath };
+const desktopDeps = {
+  dialog,
+  shell,
+  menu: Menu,
+  logFilePath,
+  notifications: {
+    isSupported: () => Notification.isSupported(),
+    create: (options: { title: string; body: string }) => new Notification(options),
+  },
+  platform: process.platform,
+  logger: log.scope('reminders'),
+};
 
 // --- DevBrain -------------------------------------------------------------
 const devBrainLog = log.scope('devbrain');
@@ -355,6 +372,24 @@ function startUpdates(appScope: AppScope | null): Promise<UpdateService> {
 // the window is made, so it applies to its first load.
 app.on('web-contents-created', (_event, contents) => hardenWebContents(contents));
 
+// --- Reminders ----------------------------------------------------------
+// The open workspace's reminders, checked each minute and on waking, as the system's notifications
+// (src/main/runtime/reminders.ts), while DevBrain runs: on macOS that is with the window closed too, until the app quits. A click
+// shows the window on what the reminder is about.
+function attachReminders(appScope: AppScope) {
+  showRemindersAsNotifications(appScope, {
+    isSupported: () => Notification.isSupported(),
+    createNotification: (options) => new Notification(options),
+    openInWindow: (workspaceId, target) => {
+      showMainWindow();
+      if (mainWindow === null || mainWindow.isDestroyed()) return;
+      mainWindow.webContents.send(`${IPC_EVENT_PREFIX}reminder.open`, { workspaceId, target });
+    },
+    powerMonitor,
+    logger: log.scope('reminders'),
+  });
+}
+
 // --- Menu ---------------------------------------------------------------
 // The menu bar (src/main/runtime/menu.ts): its commands run in main, with their dialogs modal to
 // the focused window. Set after DevBrain has loaded, so it follows the open workspace.
@@ -421,6 +456,8 @@ app.whenReady().then(async () => {
     closeBeforeQuit(app, () => closeApp(appScope), devBrainLog);
     // window focus and system resume sync the workspace open at the time, if any
     forwardSyncTriggers({ app, powerMonitor }, appScope, devBrainLog);
+    // before the last workspace opens, so its first reminders are shown
+    attachReminders(appScope);
   }
 
   attachMenu(appScope, workspaceOptions);

@@ -39,6 +39,8 @@ export const ENTITIES_READ_BY_ROUTE: {
 } = {
   app: [],
   settings: ['settings'],
+  // the app's own state, which only its own route writes
+  notifications: [],
   workspaces: ['workspace'],
   // the app's update state, which only its own service changes
   updates: ['update'],

@@ -10,14 +10,29 @@ import type {
 } from 'electron';
 import { guardOpenExternal } from '@main/core/shared/untrusted';
 import type { Desktop } from '../ipc/desktop';
+import type { Logger } from '../core/shared/logger';
+import {
+  notificationSettingsUrl,
+  sendTestNotification,
+  type NotificationHandle,
+} from './reminders';
 
 export interface ElectronDesktopDeps {
   dialog: Pick<Dialog, 'showOpenDialog' | 'showSaveDialog'>;
+  // openExternal opens a link through guardOpenExternal, or the notification settings at a URL
+  // fixed here
   shell: Pick<Shell, 'openPath' | 'showItemInFolder' | 'openExternal'>;
   // Electron's Menu: the app menu set with Menu.setApplicationMenu (runtime/menu.ts)
   menu: { getApplicationMenu(): Pick<Menu, 'popup'> | null };
   // where electron-log writes, read when asked
   logFilePath: () => string;
+  // Electron's Notification, as reminders use it (runtime/reminders.ts)
+  notifications: {
+    isSupported(): boolean;
+    create(options: { title: string; body: string }): NotificationHandle;
+  };
+  platform: NodeJS.Platform;
+  logger: Pick<Logger, 'info' | 'warn'>;
 }
 
 /**
@@ -25,7 +40,7 @@ export interface ElectronDesktopDeps {
  * window the call came from), or free-standing when it is null. The app menu pops up in `window`.
  */
 export function createElectronDesktop(
-  { dialog, shell, menu, logFilePath }: ElectronDesktopDeps,
+  { dialog, shell, menu, logFilePath, notifications, platform, logger }: ElectronDesktopDeps,
   window: BrowserWindow | null,
 ): Desktop {
   const showOpen = (options: OpenDialogOptions) =>
@@ -59,6 +74,17 @@ export function createElectronDesktop(
     openFolder,
     showItem,
     showLogFile: () => showItem(logFilePath()),
+    sendTestNotification: () =>
+      sendTestNotification({
+        isSupported: () => notifications.isSupported(),
+        createNotification: (options) => notifications.create(options),
+        logger,
+      }),
+    async openNotificationSettings() {
+      const url = notificationSettingsUrl(platform);
+      if (url === null) throw new Error('This system has no notification settings to open');
+      await shell.openExternal(url);
+    },
     async chooseFiles({ title, filters, multiple = false }) {
       const result = await showOpen({
         title,

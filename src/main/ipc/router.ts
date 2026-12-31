@@ -7,6 +7,7 @@ import { favoritesRouter as favorites } from './routers/favorites';
 import { integrationsRouter as integrations } from './routers/integrations';
 import { mentionsRouter as mentions } from './routers/mentions';
 import { notesRouter as notes } from './routers/notes';
+import { notificationsRouter as notifications } from './routers/notifications';
 import { projectsRouter as projects } from './routers/projects';
 import { recentsRouter as recents } from './routers/recents';
 import { searchRouter as search } from './routers/search';
@@ -28,6 +29,7 @@ export const appRouter = t.router({
   workspace,
   settings,
   updates,
+  notifications,
   tasks,
   timeBlocks,
   archive,

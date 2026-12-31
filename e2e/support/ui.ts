@@ -35,7 +35,10 @@ export function toasts(window: Page): Locator {
   return window.getByRole('region', { name: 'Notifications' });
 }
 
-/** From the Welcome screen (or Create workspace), creates a workspace and waits for its Home. */
+/**
+ * From the Welcome screen (or Create workspace), creates a workspace and waits for its Home. A
+ * first workspace shows Get reminders before it opens (once per DevBrain folder): that is skipped.
+ */
 export async function createWorkspace(window: Page, name: string): Promise<void> {
   const form = window.getByRole('form', { name: 'Create workspace' });
   if (!(await form.isVisible())) {
@@ -43,7 +46,16 @@ export async function createWorkspace(window: Page, name: string): Promise<void>
   }
   await form.getByRole('textbox', { name: 'Workspace name' }).fill(name);
   await form.getByRole('button', { name: 'Create workspace' }).click();
-  await expect(window.getByRole('heading', { name: `Welcome to ${name}` })).toBeVisible();
+  const home = window.getByRole('heading', { name: `Welcome to ${name}` });
+  const skip = getReminders(window).getByRole('button', { name: 'Skip for now' });
+  await expect(home.or(skip)).toBeVisible();
+  if (await skip.isVisible()) await skip.click();
+  await expect(home).toBeVisible();
+}
+
+/** Get reminders, the step after creating a first workspace, before it opens. */
+export function getReminders(window: Page): Locator {
+  return window.getByRole('group', { name: 'Get reminders' });
 }
 
 /**

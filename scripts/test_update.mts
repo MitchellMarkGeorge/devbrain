@@ -220,7 +220,12 @@ try {
       const form = window.getByRole('form', { name: 'Create workspace' });
       await form.getByRole('textbox', { name: 'Workspace name' }).fill('Updating');
       await form.getByRole('button', { name: 'Create workspace' }).click();
-      await window.getByRole('heading', { name: 'Welcome to Updating' }).waitFor();
+      // a first workspace shows Get reminders (a test notification) before it opens: skip it
+      const home = window.getByRole('heading', { name: 'Welcome to Updating' });
+      const skip = window.getByRole('button', { name: 'Skip for now' });
+      await home.or(skip).waitFor();
+      if (await skip.isVisible()) await skip.click();
+      await home.waitFor();
     }
     const workspaceId = inWorkspace.exec(window.url())?.[1];
     await window.evaluate((id) => {

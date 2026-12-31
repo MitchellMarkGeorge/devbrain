@@ -4,6 +4,7 @@ import { occurrencesBetween } from '@common/recurrence';
 import type { AppEvents } from '@common/ipc/app-events';
 import type { ChangedEntity } from '@common/ipc/changes';
 import type { WorkspaceId } from '@common/ids';
+import type { NotificationTestResult } from '@common/types';
 import type {
   InitialLoadContext,
   IpcBridge,
@@ -51,7 +52,13 @@ export interface Call {
 }
 
 // the routers that need no open workspace; every other route runs against the one its call names
-const ROUTERS_OUTSIDE_WORKSPACES = new Set(['app', 'settings', 'updates', 'workspaces']);
+const ROUTERS_OUTSIDE_WORKSPACES = new Set([
+  'app',
+  'notifications',
+  'settings',
+  'updates',
+  'workspaces',
+]);
 
 /** Whether a call was refused with `workspace_not_open`: it named a workspace not open then. */
 export function wasRefused({ path, open, workspaceId }: Call): boolean {
@@ -173,6 +180,12 @@ export class FakeMain {
     hideWeekends: false,
     onlyScheduledTasks: false,
   };
+  // the reminder settings Settings › Calendar reads
+  reminderSettings: AppSettings['reminders'] = { enabled: true, before: '15m' };
+  // whether Create workspace's Get reminders step has been done (true: it isn't shown), and what
+  // a test notification comes to
+  notificationsChecked = true;
+  notificationTestResult: NotificationTestResult = 'shown';
   // each workspace's calendars and events; a workspace without any has one calendar naming it
   readonly calendarStores = new Map<WorkspaceId, FakeCalendar>();
   // routes a test answers itself, before the fake's own (throw FakeMain.error(…) to fail one)
@@ -233,6 +246,7 @@ export class FakeMain {
       general: this.settings,
       tasks: this.taskSettings,
       calendar: this.calendarSettings,
+      reminders: this.reminderSettings,
     };
   }
 
@@ -782,6 +796,15 @@ export class FakeMain {
           [],
         ];
       case 'app.showLogFile':
+        return [undefined, []];
+      case 'notifications.checked':
+        return [this.notificationsChecked, []];
+      case 'notifications.markChecked':
+        this.notificationsChecked = true;
+        return [undefined, []];
+      case 'notifications.sendTest':
+        return [this.notificationTestResult, []];
+      case 'notifications.openSettings':
         return [undefined, []];
       case 'settings.get':
         return [this.appSettings(), []];
