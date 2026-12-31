@@ -7,14 +7,14 @@ The code is a sketch and was never compiled; the migrations were generated and r
 
 ## The plan in brief
 
-| #   | Pull request                                                              | Schema                                 | What a user sees | Needs                     |
-| --- | ------------------------------------------------------------------------- | -------------------------------------- | ---------------- | ------------------------- |
-| 1   | [`items`, kept by triggers](#1-items-kept-by-triggers)                    | New table; four tables rebuilt         | Nothing          | #596                      |
-| 2   | [Favorites and recents on `items`](#2-favorites-and-recents-on-items)     | Two columns move                       | Nothing          | 1                         |
-| 3   | [`links`, with the mentions](#3-links-with-the-mentions)                  | New table; two dropped                 | Nothing          | 1                         |
-| 4   | [One place for note and task links](#4-one-place-for-note-and-task-links) | None                                   | Nothing          | #596                      |
-| 5   | [Note and task links in `links`](#5-note-and-task-links-in-links)         | Six columns move; tasks, notes rebuilt | Nothing          | 3, 4                      |
-| 6   | [One `item_id` on `external_links`](#6-one-item_id-on-external_links)     | Three columns become one               | Nothing          | 1, and the last of step 4 |
+| #   | Pull request                                                              | Schema                                 | What a user sees | Needs   |
+| --- | ------------------------------------------------------------------------- | -------------------------------------- | ---------------- | ------- |
+| 1   | [`items`, written by core](#1-items-written-by-core)                      | New table; four tables rebuilt         | Nothing          | Nothing |
+| 2   | [Favorites and recents on `items`](#2-favorites-and-recents-on-items)     | Two columns move                       | Nothing          | 1       |
+| 3   | [`links`, with the mentions](#3-links-with-the-mentions)                  | New table; two dropped                 | Nothing          | 1       |
+| 4   | [One place for note and task links](#4-one-place-for-note-and-task-links) | None                                   | Nothing          | Nothing |
+| 5   | [Note and task links in `links`](#5-note-and-task-links-in-links)         | Six columns move; tasks, notes rebuilt | Nothing          | 3, 4    |
+| 6   | [One `item_id` on `external_links`](#6-one-item_id-on-external_links)     | Three columns become one               | Nothing          | 1       |
 
 - **Each one leaves the app working and changes no behaviour,** so any of them can be the last for a
   while. After 3, mentions are done; after 2, favorites and recents.
@@ -22,14 +22,13 @@ The code is a sketch and was never compiled; the migrations were generated and r
   the later one deletes its own and generates them again.
 - **Pull requests as items** come after 6, as their own feature ([What a new type
   takes](#what-a-new-type-takes)).
-- **When to start:** after #596 (sync as functions) merges, as 1 changes the tables it writes and 4
-  its files. 6 waits for the pull request after it (detach, the history fetch and the scheduler), as
-  it changes the same lines.
+- **When to start:** now. What this waited for, sync and detach as functions (#596, #597), is on `main`.
+  #586 (every call names its workspace) is open and touches few of the same lines.
 
 ## The schema at the end
 
 ```ts
-// db/schema/items.ts: a row for every task, project, note and event, kept by triggers
+// db/schema/items.ts: a row for every task, project, note and event
 export const items = sqliteTable('items', {
   id: text().primaryKey().$type<ItemId>(),
   type: text().notNull().$type<ItemType>(),
@@ -75,61 +74,84 @@ export const links = sqliteTable(
 The four tables lose their stamps, and tasks and notes their link columns. `title`, `archivedAt`,
 `createdAt` and `updatedAt` stay: they are what lists sort and filter by.
 
-### Items are made and removed by triggers
+### Core writes the items
 
-```sql
-CREATE TRIGGER tasks_add_item AFTER INSERT ON tasks
-  BEGIN INSERT INTO items (id, type) VALUES (new.id, 'task'); END;
-CREATE TRIGGER tasks_remove_item AFTER DELETE ON tasks
-  BEGIN DELETE FROM items WHERE id = old.id; END;
+Core inserts an item before its row and deletes a row by deleting its item, in the same transaction.
+There are no triggers: what happens to `items` is in the code that does it, and a table can be rebuilt
+without losing any.
+
+```ts
+// core/items/rows.ts: the only place that inserts into or deletes from `items`
+/** makes the items of rows about to be inserted, in the same transaction */
+export function insertItems(tx: Db, type: ItemType, ids: ItemId[]): void;
+/** deletes these items, and by the cascade their rows, links and external links */
+export function deleteItems(tx: Db, ids: ItemId[]): void;
 ```
 
-Each table's `id` is also a foreign key to `items`, `ON DELETE CASCADE`. SQLite checks it at the end of
-the statement, after the trigger, so an insert works and one with no trigger behind it fails at once
-in place of leaving a row with no item.
+An `id` is made before the insert (`generateId`), where today some inserts leave it to the column's
+default.
 
-- **Why triggers.** Rows are made in eleven places in core and removed in more, some by a cascade no
-  code sees: a subtask with its parent, an event with its calendar. Triggers cover them all, and the code
-  that makes and deletes rows doesn't change.
-- **The catch: rebuilding a table drops its triggers**, and drizzle-kit neither knows of them nor
-  says so. A migration that rebuilds one of the four adds them back in a custom migration after it. A
-  test compares the triggers in a fully migrated database with the list there should be, and
-  `CLAUDE.md`'s migration rules say it.
+**The database refuses a mistake in either:**
+
+- **A row with no item:** each table's `id` is a foreign key to `items`, `ON DELETE CASCADE`.
+- **A delete that would leave an item with no row.** Today deleting a task deletes its subtasks by
+  `parent_task_id`, and deleting a calendar its events by `calendar_id`. Those two become
+  `NO ACTION`: SQLite checks them at the end of the statement, so deleting a whole subtree's items
+  at once works, and leaving out a subtask fails. No behaviour depends on the cascades: both task
+  deletes already gather the subtree, disconnect first moves out the subtasks it keeps, and it
+  deletes a calendar only once it is empty.
+- **What it can't refuse** is `tx.delete(tasks)` for a task with no subtasks, which leaves its item
+  behind. An ESLint rule keeps inserts and deletes of the four tables' rows to code that goes through
+  the two functions, and a test helper checks that `items` and the four tables hold the same ids.
 
 ## The pull requests
 
-### 1. `items`, kept by triggers
+### 1. `items`, written by core
 
-The table with `id` and `type`, a row for everything there is, the foreign keys and the triggers. Nothing
-reads it yet.
+The table with `id` and `type`, a row for everything there is, the foreign keys, and every insert and
+delete going through `core/items/rows.ts`. Nothing reads it yet.
 
 **Migrations**
 
 1. Generated: add `items`; drop `idx_tasks_due_date_nulls_last_id` and
    `idx_projects_due_date_nulls_last_id`, which a rebuild writes wrongly.
 2. Custom: fill `items` from the four tables.
-3. Generated: the four `id`s as foreign keys. The one step that rebuilds all four tables.
+3. Generated: the four `id`s as foreign keys, and `parent_task_id` and `calendar_id` as `NO ACTION`. The
+   one step that rebuilds all four tables.
 4. Generated: the two indexes again.
-5. Custom: the eight triggers.
 
-**Code:** `db/schema/items.ts`, `ItemId` and `ItemType` in `src/common/types`, and an ItemType for an id
-from its prefix (today's `stampedEntityTypeOf`).
+**Code**
 
-**Tests:** in `migrations.test.ts`, every row, relationship, index and check kept, as for the rebuilds
-before; the triggers present; and an item made and removed for each type, with a subtree and an emptied
-calendar.
+- `db/schema/items.ts`; `ItemId` and `ItemType` in `src/common/types`, and an ItemType for an id
+  from its prefix (today's `stampedEntityTypeOf`).
+- **11 inserts** call `insertItems` first: tasks (3), events (3), projects, notes, and sync's (3).
+  Sync's go in the page's own batches.
+- **19 deletes** become `deleteItems`: tasks, projects, notes, the archive (3), events (7), disconnect
+  (3) and sync's (3). Four of the events' use what `.returning()` gives, or a condition other than an id,
+  so they read the rows first. A set of tasks goes in one statement, never in chunks, or a parent
+  could go before its subtask and be refused.
+- The ESLint rule, with tests exempt.
 
-**Risk:** the highest of the migrations and the least code, which is why it goes first and alone.
+**Tests**
+
+- In `migrations.test.ts`: every row, relationship, index and check kept, as for the rebuilds before.
+- `items` in step after each kind of create and delete: a subtree, an emptied trash, a series and its
+  overrides, a disconnect, a page of sync.
+- A row with no item refused, and a parent deleted without its subtask.
+- About 15 test files insert or delete rows of these tables themselves. They get a helper that makes
+  the item too. The seed scripts go through core's commands.
+
+**Risk:** the highest of the migrations, and code in every area that makes or deletes rows. It goes
+first and alone, and changes nothing else.
 
 ### 2. Favorites and recents on `items`
 
 **Migrations:** add the two columns and their indexes (generated); copy the stamps (custom); drop the
-columns and indexes from the four tables (generated). These are plain `DROP COLUMN`s: no rebuild, so the
-triggers stay.
+columns and indexes from the four tables (generated). These are plain `DROP COLUMN`s, with no rebuild.
 
 **Code**
 
-- `core/items/` is a new area, and takes over `favorites`, `recents` and `shared/stamped.ts`:
+- `core/items/` takes over `favorites`, `recents` and `shared/stamped.ts`:
 
   ```ts
   // core/items/commands.ts: one function for the four
@@ -211,7 +233,6 @@ export function isLinkedTo(column: SQLWrapper, target: LinkFilter): SQL;
 2. Generated: drop `idx_tasks_due_date_nulls_last_id`.
 3. Generated: drop the six columns, which rebuilds tasks and notes.
 4. Generated: the index again.
-5. Custom: the triggers of tasks and notes again.
 
 **Code**
 
@@ -220,7 +241,7 @@ export function isLinkedTo(column: SQLWrapper, target: LinkFilter): SQL;
   `Note` keep their fields.
 - `claimLink` stays: the index refuses a second note, but this names the error and takes the link
   from a note in the trash.
-- Deleting an event no longer clears its links first; the cascade does. The delete still has to
+- Deleting an event no longer clears its links first; its item's cascade does. The delete still has to
   read them before, to say which notes and tasks lost one (`unlinkedTaskIds`, `unlinkedNoteIds`).
 - Moving an occurrence's links changes `original_start`, which is in the primary key. An `UPDATE`
   that moves several at once can meet a start not moved yet. `shiftRefs` moves them one at a time, in
@@ -238,8 +259,7 @@ separates them, and each then rebuilds one table.
 ### 6. One `item_id` on `external_links`
 
 **Migrations:** add `item_id` (generated); fill it (custom); make it unique and a foreign key, drop the
-three columns, and put a CHECK of the id's prefix in place of `one_entity` (generated, rebuilds
-`external_links`, which has no triggers).
+three columns, and put a CHECK of the id's prefix in place of `one_entity` (generated, rebuilds `external_links`).
 
 **Code:** some 50 uses in 14 files. `LINK_COLUMNS` in `integrations/refs.ts` goes, and `hasLinkInState`
 and `getRefs` take any item. A test for "is a task's" becomes one of the prefix, in one helper.
@@ -273,14 +293,13 @@ All six pull requests' migrations were generated by drizzle-kit from edited copi
 
 | Pull request | Files | Tables rebuilt                 | Heavy, ms | Large, ms |
 | ------------ | ----- | ------------------------------ | --------- | --------- |
-| 1            | 5     | Tasks, projects, notes, events | 62        | 157       |
-| 2            | 3     | None                           | 22        | 59        |
-| 3            | 3     | None                           | 48        | 118       |
-| 5            | 5     | Tasks, notes                   | 46        | 143       |
-| 6            | 3     | `external_links`               | 2         | 3         |
+| 1            | 4     | Tasks, projects, notes, events | 100       | 184       |
+| 2            | 3     | None                           | 26        | 62        |
+| 3            | 3     | None                           | 62        | 136       |
+| 5            | 4     | Tasks, notes                   | 65        | 147       |
+| 6            | 3     | `external_links`               | 3         | 2         |
 
-After each: no broken reference; three nested tasks inserted in one statement; and a parent task, a
-project and a calendar deleted, with `items` matching the four tables throughout. All 67 favorites and
+After each: no broken reference; three nested tasks inserted in one statement after their items; a task with no item, a parent deleted without its subtasks and a calendar deleted with an event in it each refused; and the subtree and the event deleted by their items, with `items` matching the four tables throughout. All 67 favorites and
 36,558 links of the large seed came through, and a mention of a deleted item was left out. A last generate
 found nothing to change.
 
@@ -292,17 +311,16 @@ still generates its own.
 
 A pull request as an item, once these are in:
 
-- **Its table** (repository, number, state, branch, …), its `id` a foreign key to `items`, its two
-  triggers, an `ItemType` and an id prefix. Favorites and recents then list it, given how to read one.
+- **Its table** (repository, number, state, branch, …), its `id` a foreign key to `items`, an `ItemType` and an id prefix. Favorites and recents then list it, given how to read one.
 - **Its links:** a `kind` (say `pr_for`), so `link_kind`'s CHECK and `links` rebuilt; mentions need
   only the editor and `extractMentions` to know the prefix.
 - **Its sync:** the prefix added to the CHECK on `external_links`, so that rebuilt too.
 - **The rest is a feature like any other:** search entries, a list, a sheet, the provider's client.
 
-## For the owner
+## What was decided
 
-1. **Triggers for `items`,** as above, or inserts in core's code. The plan takes triggers: less code to
-   change and no path missed, at the price of remembering them on a rebuild.
-2. **Overrides and favorites.** An edited occurrence keeps its own favorite and view, as the code does
-   today and [occurrence-links.md](../calendar/occurrence-links.md) says it doesn't. The plan
-   leaves the code and corrects the note, in 2.
+1. **Core writes the items,** not triggers, so what happens is in the code. The foreign keys and the ESLint
+   rule guard what triggers would have.
+2. **An edited occurrence keeps its own favorite and view,** as the code does today.
+   [occurrence-links.md](../calendar/occurrence-links.md) says favorites and recents point at the series;
+   it is corrected in 2.
