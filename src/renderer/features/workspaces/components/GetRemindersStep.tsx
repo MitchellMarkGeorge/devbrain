@@ -44,7 +44,7 @@ export function GetRemindersStep({ name, color, onContinue, continuing }: GetRem
       surface="plain"
       logo={<WorkspaceTile letter={name} color={color} size={48} />}
       title="Get reminders"
-      description="While DevBrain is running, it reminds you before events and scheduled tasks start. Send a test to check that your computer shows them."
+      description="While DevBrain is running, it reminds you before your own events and scheduled tasks start. Send a test to check that your computer shows them."
     >
       <div className={styles.column} role="group" aria-label="Get reminders">
         <Button

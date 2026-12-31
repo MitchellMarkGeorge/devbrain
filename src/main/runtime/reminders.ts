@@ -224,7 +224,7 @@ export const TEST_NOTIFICATION_WAIT_MS = 8_000;
 
 export const TEST_NOTIFICATION = {
   title: 'Reminders are on',
-  body: 'DevBrain will remind you here before events and scheduled tasks start.',
+  body: 'DevBrain will remind you here before your own events and scheduled tasks start.',
 };
 
 export interface TestNotificationDeps {

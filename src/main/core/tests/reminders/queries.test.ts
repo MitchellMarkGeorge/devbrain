@@ -1,9 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { eq } from 'drizzle-orm';
 import { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
-import { EventKind, TaskStatus } from '@common/types';
+import { AuthType, EventKind, Provider, SourceType, TaskStatus } from '@common/types';
+import { calendars } from '@main/db/schema/calendars';
+import { events as eventsTable } from '@main/db/schema/events';
+import { externalSources, integrations } from '@main/db/schema/integrations';
 import { archiveTask } from '../../archive';
 import { setCalendarVisible } from '../../calendars';
-import { createEvent } from '../../events';
+import { createEvent, listEventsForCalendar } from '../../events';
 import { listStartingBetween } from '../../reminders';
 import { createTask, updateTaskStatus } from '../../tasks';
 import { createTimeBlock } from '../../time-blocks';
@@ -78,6 +82,45 @@ describe('listStartingBetween: meetings', () => {
     });
 
     expect(titlesBetween(at(1, 0), at(3, 0))).toEqual(['Meeting']);
+  });
+
+  it("leaves out a synced calendar's events, which its provider reminds of", () => {
+    createEvent(scope, { title: 'Local', startAt: at(2, 9), endAt: at(2, 10) });
+    const integrationId = db
+      .insert(integrations)
+      .values({
+        provider: Provider.GOOGLE_CALENDAR,
+        authType: AuthType.OAUTH,
+        accountId: 'subject-1',
+        accountLabel: 'ada@example.com',
+        credentials: Buffer.from('ciphertext'),
+      })
+      .returning()
+      .get().id;
+    const sourceId = db
+      .insert(externalSources)
+      .values({ integrationId, sourceType: SourceType.EVENTS })
+      .returning()
+      .get().id;
+    const synced = db
+      .insert(calendars)
+      .values({ sourceId, externalId: 'ada@example.com', name: 'Ada', isPrimary: true })
+      .returning()
+      .get();
+    // an event of the synced calendar: made as a local one, then moved to it
+    const mirrored = createEvent(scope, { title: 'Synced', startAt: at(2, 9), endAt: at(2, 10) });
+    db.update(eventsTable)
+      .set({ calendarId: synced.id })
+      .where(eq(eventsTable.id, mirrored.id))
+      .run();
+    // the calendar view shows both; reminders come for the local one only
+    expect(
+      listEventsForCalendar(db, at(2, 0), at(3, 0))
+        .map((e) => e.title)
+        .sort(),
+    ).toEqual(['Local', 'Synced']);
+
+    expect(titlesBetween(at(2, 0), at(3, 0))).toEqual(['Local']);
   });
 
   it('leaves out the events of a hidden calendar', () => {

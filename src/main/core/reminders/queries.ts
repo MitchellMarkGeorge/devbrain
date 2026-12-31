@@ -6,6 +6,7 @@ import {
   TaskStatus,
   type Event,
 } from '@common/types';
+import { listCalendars } from '../calendars';
 import { listEventsForCalendar } from '../events';
 import type { WorkspaceScope } from '../scope';
 import { getSetting } from '../settings';
@@ -40,8 +41,9 @@ export function checkReminders(ws: ReminderRead, memory: ReminderMemory): Remind
 }
 
 /**
- * What starts in [start, end) that a reminder can be for, in no order: the calendar's meetings and
- * the time scheduled for tasks.
+ * What starts in [start, end) that a reminder can be for, in no order: the meetings on DevBrain's
+ * own calendars and the time scheduled for tasks. Only what DevBrain alone knows of: a synced
+ * calendar's events have their provider's reminders.
  */
 export function listStartingBetween(db: Db, start: Date, end: Date): ReminderItem[] {
   return [
@@ -52,12 +54,17 @@ export function listStartingBetween(db: Db, start: Date, end: Date): ReminderIte
 
 const instanceKeyOf = (id: string, start: Date) => `${id}:${start.getTime()}`;
 
-// The meetings on the calendar, as Home counts them: each visible calendar's events (a series
-// expanded into its meetings, a cancelled one left out), without all-day events, out-of-office and
-// focus time, or invitations declined.
+// The meetings on DevBrain's own calendars, counted as Home counts them: each visible calendar's
+// events (a series expanded into its meetings, a cancelled one left out), without all-day events,
+// out-of-office and focus time, or invitations declined. A synced calendar's events are left out:
+// its provider (Google Calendar) reminds of them itself, and a second reminder is noise.
 function meetingsStartingBetween(db: Db, start: Date, end: Date): ReminderItem[] {
+  const localCalendarIds = listCalendars(db)
+    .filter((calendar) => calendar.sourceId === null)
+    .map((calendar) => calendar.id);
+  if (localCalendarIds.length === 0) return [];
   return (
-    listEventsForCalendar(db, start, end)
+    listEventsForCalendar(db, start, end, { calendarIds: localCalendarIds })
       .filter(isMeeting)
       // a series becomes each of its meetings; a one-off event is its own one
       .flatMap((event) => occurrencesBetween(event, start, end))

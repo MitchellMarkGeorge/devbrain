@@ -285,7 +285,7 @@ export function CalendarSettingsSection() {
         <SettingsGroup>
           <SettingsRow
             label="Remind me"
-            description="Notify me before events and scheduled tasks start, and as they start, while DevBrain is running."
+            description="Notify me before my own events and scheduled tasks start, and as they start, while DevBrain is running."
             control={
               <SettingSwitch
                 label="Remind me"
