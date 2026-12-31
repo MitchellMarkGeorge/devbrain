@@ -114,6 +114,19 @@ describe('Lifecycle — quitting', () => {
     expect(close).toHaveBeenCalledOnce();
   });
 
+  it('quits on a later turn when the close settles at once, not inside the before-quit', async () => {
+    const app = new FakeApp();
+    closeBeforeQuit(app, async () => undefined, quietLogger());
+
+    // Electron runs the microtasks a before-quit listener leaves before the event returns
+    app.requestQuit();
+    for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+    expect(app.quit).not.toHaveBeenCalled();
+
+    await vi.waitFor(() => expect(app.quitted).toBe(true));
+    expect(app.quit).toHaveBeenCalledOnce();
+  });
+
   it('still quits when closing fails, and logs it', async () => {
     const app = new FakeApp();
     const logger = quietLogger();
