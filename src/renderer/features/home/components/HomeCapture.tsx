@@ -18,7 +18,7 @@ import {
   CaptureStartPicker,
 } from './CapturePickers';
 import { useWorkspaceApi } from '@renderer/shared/hooks/use-workspace-api';
-import { trpc as appTrpc } from '@renderer/ipc';
+import { settingsQuery } from '@renderer/shared/api/app';
 
 /** What was picked in the pickers; each wins over what the text says. Cleared after each add. */
 interface Picked {
@@ -48,7 +48,7 @@ export function HomeCapture({ firstRun }: { firstRun: boolean }) {
   const { now } = useFormat();
   // the event's start moves with the clock ("Today, 10:30 AM" at the next half hour)
   const minute = useFormat('minute').now;
-  const settings = useQuery(appTrpc.settings.get.queryOptions()).data;
+  const settings = useQuery(settingsQuery()).data;
   const calendars = useQuery(trpc.calendars.list.queryOptions()).data;
   const openEntity = useOpenEntity();
   const showError = useMutationErrorToast();

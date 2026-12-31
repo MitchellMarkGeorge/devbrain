@@ -17,7 +17,7 @@ import {
 import { primeSheet } from '@renderer/sheets/load-sheet';
 import { taskNoteQuery } from './queries';
 import type { SheetId } from '@renderer/shared/lib/sheet';
-import { trpc as appTrpc } from '@renderer/ipc';
+import { readSettings } from '@renderer/shared/api/app';
 
 // What the tasks routes load before their first frame (routes/app/$workspaceId/tasks/): they only
 // prime React Query's cache, which the pages read.
@@ -58,10 +58,7 @@ export async function primeTasks(
 ) {
   const { queryClient } = context;
   // read by the workspace's route: already there
-  const settings = await queryClient.query({
-    ...appTrpc.settings.get.queryOptions(),
-    staleTime: 'static',
-  });
+  const settings = await readSettings(queryClient);
   const resolved = resolveTasksSearch(search, settings, scope);
   await Promise.allSettled([
     primeView(context, resolved),

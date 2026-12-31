@@ -7,7 +7,7 @@ import { Splash, SPLASH_DELAY_MS } from '@renderer/app/Splash';
 import { WorkspaceOpenError } from '@renderer/layouts/workspace/WorkspaceOpenError';
 import { workspacePagesOptions } from '@renderer/features/workspaces/api/queries';
 import { enterWorkspace, parseWorkspaceParams } from '@renderer/app/workspace-route';
-import { trpc as appTrpc } from '@renderer/ipc';
+import { readOpenWorkspace, readSettings } from '@renderer/shared/api/app';
 
 // Every page in a workspace: /app/<its id>/…. The route opens the workspace its URL names when
 // it isn't the open one, before any page's loader runs, with the splash as its pending component;
@@ -19,11 +19,11 @@ export const Route = createFileRoute('/app/$workspaceId')({
   // the workspaces and the settings, read here under the splash
   loader: ({ context: { queryClient } }) =>
     Promise.all([
-      queryClient.query({ ...appTrpc.workspaces.current.queryOptions(), staleTime: 'static' }),
+      readOpenWorkspace(queryClient),
       // the workspace menu's first page; Infinity, not 'static', so a list marked out of date (a
       // workspace created or deleted) is read again
       queryClient.infiniteQuery({ ...workspacePagesOptions(), staleTime: Infinity }),
-      queryClient.query({ ...appTrpc.settings.get.queryOptions(), staleTime: 'static' }),
+      readSettings(queryClient),
     ]),
   component: WorkspaceRoute,
   // shows once a load takes SPLASH_DELAY_MS, which only an open does; the open itself holds it for

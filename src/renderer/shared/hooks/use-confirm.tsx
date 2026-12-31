@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ConfirmDialog, type ConfirmDialogProps } from '@renderer/components';
-import { trpc } from '@renderer/ipc';
+import { settingsQuery } from '../api/app';
 import { KeyScope } from '@renderer/keyboard';
 import { useModals } from '@renderer/app/modals';
 
@@ -35,7 +35,7 @@ export type ConfirmOptions = Pick<
  */
 export function useConfirm(): (options: ConfirmOptions) => Promise<boolean> {
   const modals = useModals();
-  const general = useQuery(trpc.settings.get.queryOptions()).data?.general;
+  const general = useQuery(settingsQuery()).data?.general;
   // the settings' defaults, before they are read (they are seeded before the first frame)
   const askArchive = general?.confirmBeforeArchiving ?? true;
   const askDelete = general?.confirmBeforeDeleting ?? true;

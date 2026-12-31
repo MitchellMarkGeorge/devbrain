@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import type { WorkspaceInfo } from '@common/types';
-import { trpc } from '@renderer/ipc';
+import { openWorkspaceQuery } from '../api/app';
 
 /**
  * The open workspace (its name, colour and own settings), always read: startup seeds it, and the
@@ -10,5 +10,5 @@ import { trpc } from '@renderer/ipc';
  * under way), while the page is still mounted. Write its settings with `useSetWorkspaceSetting`.
  */
 export function useOpenWorkspace(): WorkspaceInfo | null {
-  return useSuspenseQuery(trpc.workspaces.current.queryOptions()).data;
+  return useSuspenseQuery(openWorkspaceQuery()).data;
 }
