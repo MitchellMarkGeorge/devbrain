@@ -4,6 +4,7 @@ import { createFormat, dueText } from '@renderer/components/lib/format';
 import { eventCountdown, eventTimeRange, repeatLabel } from '@renderer/components/event-text';
 import { dueTone, resolveColor } from '@renderer/components/types';
 import { parseDateString } from '@common/dates';
+import { formatBriefTime } from '@renderer/components/calendar/calendar-events';
 
 // Monday 22 June 2026, 9:48 AM local time, as the stories use
 const NOW = new Date(2026, 5, 22, 9, 48);
@@ -136,5 +137,15 @@ describe('event text', () => {
     expect(eventCountdown({ ...event, startAt: day(1, 9), endAt: day(1, 10) }, format).tone).toBe(
       undefined,
     );
+  });
+});
+
+describe('formatBriefTime', () => {
+  it('leaves the minutes off a whole hour, on the 12-hour clock', () => {
+    expect(formatBriefTime(day(0, 18))).toBe('6 PM');
+    expect(formatBriefTime(day(0, 18, 30))).toBe('6:30 PM');
+    expect(formatBriefTime(day(0, 0))).toBe('12 AM');
+    expect(formatBriefTime(day(0, 10))).toBe('10 AM');
+    expect(formatBriefTime(day(0, 18), '24')).toBe('18:00');
   });
 });

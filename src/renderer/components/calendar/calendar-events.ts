@@ -32,6 +32,16 @@ export function formatShortTime(date: Date, timeFormat: TimeFormat = '12'): stri
 }
 
 /**
+ * "6 PM", "6:30 PM", or "18:00" on the 24-hour clock: a start time after a title, where the whole
+ * hour needs no minutes ("DE - Boxing Day, 6 PM")
+ */
+export function formatBriefTime(date: Date, timeFormat: TimeFormat = '12'): string {
+  if (timeFormat === '24') return clock24(date);
+  const c = clock(date);
+  return `${c.text.replace(':00', '')} ${c.meridiem}`;
+}
+
+/**
  * Whether a range ends on a later day than it starts. One that ends at the midnight closing its
  * first day ("11:00 PM – 12:00 AM") does not: it is still that day's.
  */
