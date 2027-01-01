@@ -610,6 +610,9 @@ describe('the note page', () => {
 // docs/calendar/occurrence-links.md, "Mentions": a note's link to one occurrence of a series
 describe('a link to one occurrence in a note', () => {
   const START = new Date(2026, 5, 22, 9);
+  // the pill names its day without the year while that is this year: the year the series is in
+  beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 5, 22, 12) }));
+  afterEach(() => void vi.useRealTimers());
   const occurrence = new Date(2026, 5, 24, 9);
   const basic = (at: Date) =>
     at
