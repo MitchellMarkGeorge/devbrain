@@ -16,8 +16,12 @@
     --status-size: 24px;
     /* the least the title is ever given: it is never hidden */
     --name-min: 48px;
-    /* what shows of a pill under the next one in a stack: its border, padding and icon */
-    --pill-edge: 28px;
+    /* a pill down to its icon: its padding and a 12px glyph */
+    --pill-icon: 28px;
+    /* the least a shortened label keeps, about four letters and "…": any less can't be read */
+    --label-min: 36px;
+    /* between the pills of a group */
+    --pill-gap: var(--space-1-5);
     /* where the status icon starts (32px): the tree's guides are drawn from it */
     --row-strip: calc(var(--check-inset) + var(--check-slot) + var(--row-gap));
     position: relative;
@@ -161,23 +165,18 @@
   /*
    * Pointed at, focused or with a menu open (its own, or its right-click menu: `data-popup-open`,
    * which keeps the row drawn as pointed at while the menu covers it): the hover fill. Selected: the accent's tint, the one
-   * hue a row takes for "this one". --row-tint is the ground the stacked pills are painted on.
+   * hue a row takes for "this one".
    */
-  .row {
-    --row-tint: transparent;
-  }
   .row:hover,
   .row[data-state='hover'],
   .row[data-menu-open],
   .row[data-popup-open],
   .row:focus-visible,
   .row[data-state='focus'] {
-    --row-tint: var(--hover);
-    background: var(--row-tint);
+    background: var(--hover);
   }
   .row[data-selected] {
-    --row-tint: var(--accent-tint);
-    background: var(--row-tint);
+    background: var(--accent-tint);
   }
   /* neighbouring selected rows join into one block */
   .row[data-join-prev] {
@@ -253,45 +252,33 @@
     box-shadow: 0 0 0 2px var(--focus-ring);
   }
   /*
-   * The content: the title and each pill's slot, on both sides, are all items of its one flex line
-   * (their wrappers draw no box), so it shares its room out among them in one pass, which columns of
-   * the row's grid could not. Short of room, the pills give way first and the title last:
+   * The content: one flex line of the title, its pills, then the side's pills pushed to the right.
+   * Short of room, the pills give way first and the title last:
    *
-   * 1. The pills stack. A slot narrows while its pill keeps its width, so the pill slides under the
-   *    one after it, down to its --pill-edge (its icon). The last pill of a group is on top, whole.
-   * 2. The last pill of each group shortens its label, down to its icon (a key or a subtask count,
-   *    `data-keep`, stays whole).
+   * 1. Labels shorten, with "…", down to --label-min (a key or a subtask count never does).
+   * 2. A label that would be shorter than that goes, all at once: the pill is its icon alone. The
+   *    side's pills go one at a time, from the left, and the ones still named take the room back.
    * 3. The title shortens, down to --name-min and no further: it is never hidden.
    *
-   * Pointing at a group of pills spreads that group back out, and the title gives way to it instead,
-   * down to --name-min (`data-spread`, below). The slots tile the group with no gaps, and a spread
-   * group covers all of where it was stacked, so the pointer that spread it is still on it.
-   *
-   * The priority and the date never give way.
+   * Nothing overlaps, and pointing at a pill moves nothing. The priority and the date never give way.
+   * All of it is this stylesheet's: nothing is measured.
    */
   .content {
-    /*
-     * The order things give way in, as flex-shrink weights. A flex line shares the room it lacks out
-     * in proportion to them, so with a million between one rank and the next, each rank is used up
-     * (down to its min-width) before the next loses a fraction of a pixel.
-     */
-    --gives-way-first: 1e18;
-    --gives-way-second: 1e12;
-    --gives-way-third: 1e6;
-    --gives-way-last: 1;
     grid-area: content;
     display: flex;
     align-items: center;
     column-gap: var(--row-gap);
     min-width: 0;
+    /* narrower than its icons and the title's least (a sheet's column): cut, never over the date */
+    overflow: clip;
+    overflow-clip-margin: 4px;
   }
   .title,
-  .side,
-  .pills {
+  .side {
     display: contents;
   }
   .name {
-    flex: 0 var(--gives-way-last) auto;
+    flex: 0 1 auto;
     min-width: var(--name-min);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -303,46 +290,108 @@
     color: var(--muted-foreground);
   }
 
-  /* a slot is its pill and the 6px after it; the first to give way, long before the title */
+  /* a pill that never gives way: a key, a subtask count */
   .slot {
     display: flex;
-    flex: 0 var(--gives-way-second) auto;
-    min-width: var(--pill-edge);
-    /* every slot paints as one layer, in order: each pill over the one before */
-    isolation: isolate;
-    /*
-     * its pill shows 12px past the slot, enough to reach under the next pill's rounded end, and no
-     * further: a long pill never comes out the far side of a short one. (4px elsewhere, for a focus ring.)
-     */
-    clip-path: inset(-4px -12px -4px -4px);
-  }
-  .slot:not(:last-child) {
-    padding-right: var(--space-1-5);
-  }
-  /* slots touch: the gap between pills is the slot's own padding, so pointing at it is pointing at the group */
-  .slot + .slot {
-    margin-left: calc(-1 * var(--row-gap));
-  }
-  /* the parent's pill has two icons (the corner arrow and the status); an event's, a 3px colour bar */
-  .slot:has(> * > svg ~ svg) {
-    min-width: calc(var(--pill-edge) + 18px);
-  }
-  .slot:has(> [data-slot='badge'] > [data-slot='colour-bar']) {
-    min-width: calc(var(--pill-edge) - 14px);
-  }
-  /*
-   * A pill keeps its width in a narrowed slot and runs on under the next pill. The control surface
-   * is translucent, so each pill paints its own fill (`--badge-fill`, which its hover and press
-   * change) over the row's tint over the page: opaque, the ground it would show anyway, so the
-   * pill underneath is hidden.
-   */
-  .slot > * {
     flex: none;
   }
-  .slot > [data-slot='badge'] {
-    background:
-      linear-gradient(var(--badge-fill), var(--badge-fill)),
-      linear-gradient(var(--row-tint), var(--row-tint)), var(--list-ground, var(--panel));
+  /* the title's pills are 6px apart (the row's parts are 8px) */
+  :is(.slot, .fit) + :is(.slot, .fit) {
+    margin-left: calc(var(--pill-gap) - var(--row-gap));
+  }
+
+  /*
+   * Pills that give way, as a group: the side's (the time scheduled, the link, the project), and
+   * the title's parent. A flex line shares the room it lacks out by flex-shrink, so with a million
+   * between one and the next, the side's pills are down to their icons before the parent loses a
+   * fraction of a pixel, and the parent before the title: one pill gives way at a time.
+   *
+   * --floor is the least room the group's names need: each pill with its label at --label-min.
+   * Narrower than that, its pills become icons (below). The group's own width is the row's flex
+   * layout; the pills read it as a percentage, which is how a stylesheet can switch on it.
+   */
+  .fit {
+    --pill-floor: calc(var(--pill-icon) + var(--pill-gap) + var(--label-min));
+    --floor: calc(var(--pills) * var(--pill-floor) + (var(--pills) - 1) * var(--pill-gap));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    flex: 0 1e6 auto;
+    /* down to its icons and no further */
+    min-width: calc(
+      var(--pills) * var(--pill-icon) + (var(--pills) - 1) * var(--pill-gap) - var(--bar-saves, 0px)
+    );
+  }
+  .side .fit {
+    flex-shrink: 1e12;
+  }
+  /* an event's pill leads with a 3px colour bar, not a 12px icon: as an icon it is 9px narrower */
+  .fit:has([data-slot='colour-bar']) {
+    --bar-saves: 9px;
+  }
+  /*
+   * With room, the group is at least its --floor wide (this, in the pills' own cell, draws nothing):
+   * a group of short names ("API") would otherwise be narrower than its floor from the start, and
+   * never show them
+   */
+  .fit::before {
+    content: '';
+    grid-area: 1 / 1;
+    width: var(--floor);
+    max-width: 100%;
+    pointer-events: none;
+  }
+  /*
+   * the pills, against the end the group's neighbours are at (the title's parent pill ends the
+   * title's pills), so room the group has over is never a hole between two pills
+   */
+  .fitPills {
+    grid-area: 1 / 1;
+    display: flex;
+    gap: var(--pill-gap);
+    min-width: 0;
+  }
+  .side .fitPills {
+    justify-content: flex-end;
+  }
+  /* the parent's pill has two icons: the corner arrow and the status */
+  .title .fit {
+    --pill-icon: 46px;
+  }
+  /*
+   * A pill of the group. Its own floor (--floor-at) is the room the group needs with the pills
+   * before it as icons and it and the rest still named, so the pills become icons one at a time,
+   * from the left. --snap is hugely positive while the group has that room and hugely negative once
+   * it hasn't, so clamped it is one value or the other and nothing between: the pill keeps at least
+   * its floor and shortens its label, or it is its icon's width.
+   */
+  .fitPills > [data-slot='badge'] {
+    --before: 0;
+    --floor-at: calc(
+      var(--before) * (var(--pill-icon) + var(--pill-gap)) + (var(--pills) - var(--before)) *
+        var(--pill-floor) + (var(--pills) - var(--before) - 1) * var(--pill-gap)
+    );
+    --snap: calc((100% - var(--floor-at)) * 9999);
+    flex: 0 1 auto;
+    min-width: clamp(0px, var(--snap), var(--pill-floor));
+    max-width: max(var(--icon-only, var(--pill-icon)), min(240px, var(--snap)));
+  }
+  .fitPills > [data-slot='badge']:nth-child(2) {
+    --before: 1;
+  }
+  .fitPills > [data-slot='badge']:nth-child(3) {
+    --before: 2;
+  }
+  .fitPills > [data-slot='badge']:has(> [data-slot='colour-bar']) {
+    --icon-only: calc(var(--pill-icon) - var(--bar-saves));
+  }
+  /* a name too short to shorten ("API") stays whole until the group is icons */
+  .fitPills > [data-slot='badge'][data-short] {
+    flex-shrink: 0;
+    min-width: 0;
+  }
+  /* the label, gone once its pill is an icon: the same switch, on the pill's own width */
+  .fitPills > [data-slot='badge'] > [data-slot='badge-label'] {
+    max-width: max(0px, calc((100% - (var(--pill-icon) - var(--space-2))) * 9999));
   }
   /* on a filled row (pointed at, selected, a menu open) a pill steps up, so it never sinks into it */
   .row:is(
@@ -355,66 +404,9 @@
   ) {
     --control-fill: color-mix(in oklab, var(--control-fill-hover) 70%, transparent);
   }
-  /* the last pill of a group is on top: it gives way after the stack, by shortening its label */
-  .slot:last-child {
-    flex-shrink: var(--gives-way-third);
-    min-width: 34px;
-    clip-path: none;
-  }
-  .slot:last-child > * {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
-  .slot:last-child:has(> [data-keep]) {
-    flex-shrink: 0;
-  }
-
-  /*
-   * Spread (`data-spread`, set by TaskRow while a group of pills is pointed at, has focus or has its
-   * hover card open): that group takes its room back, from the title, which now gives way a
-   * million times sooner than it. The other group gives way sooner still, so the title drawing back
-   * never lets it out: a spread group only ever grows over where it was stacked.
-   *
-   * These rules are only the two layouts; the change between them is animated below.
-   */
-  .row[data-spread] .name {
-    flex-shrink: var(--gives-way-second);
-  }
-  .row[data-spread='title'] .title .slot:not(:has(> [data-keep]):last-child),
-  .row[data-spread='side'] .side .slot:not(:has(> [data-keep]):last-child) {
-    flex-shrink: var(--gives-way-last);
-  }
-  .row[data-spread='side'] .title .slot:not(:has(> [data-keep]):last-child),
-  .row[data-spread='title'] .side .slot:not(:has(> [data-keep]):last-child) {
-    flex-shrink: var(--gives-way-first);
-  }
-
-  /*
-   * Spreading, or stacking again: the title and each pill's slot go from the width they had to the
-   * one they get. TaskRow measures the two (--spread-from, --spread-to) and marks the part
-   * `data-spreading` until the animation ends. Held at a width, a part neither grows nor gives way;
-   * that is in the keyframes because an animation overrides every rule above, whatever its
-   * specificity, and so a mark left behind with no animation running changes nothing. The duration
-   * is 0 under reduced motion.
-   */
-  @keyframes spread {
-    from {
-      flex: 0 0 var(--spread-from);
-      min-width: 0;
-      max-width: none;
-    }
-    to {
-      flex: 0 0 var(--spread-to);
-      min-width: 0;
-      max-width: none;
-    }
-  }
-  :is(.name, .slot)[data-spreading] {
-    animation: spread var(--duration-slow) var(--ease-surface);
-  }
 
   /* the side's pills are pushed to the right of the content, against the meta */
-  .side > .pills:first-child > :first-child {
+  .side > :first-child {
     margin-left: auto;
   }
 

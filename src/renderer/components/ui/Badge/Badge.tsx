@@ -103,7 +103,9 @@ export const Badge = forwardRef<HTMLElement, BadgeProps>(function Badge(
             {prefix != null && <span className={styles.prefix}>{prefix}</span>}
             {barColor && <ColourBar color={barColor} />}
             {renderIcon(icon, 12)}
-            <span className={cn(styles.text, muted && styles.muted)}>{children}</span>
+            <span data-slot="badge-label" className={cn(styles.text, muted && styles.muted)}>
+              {children}
+            </span>
             {suffix != null && <span className={styles.suffix}>{suffix}</span>}
           </>
         ),

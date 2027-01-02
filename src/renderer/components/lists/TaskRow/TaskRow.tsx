@@ -1,17 +1,12 @@
 import {
   Children,
   forwardRef,
-  useCallback,
-  useEffect,
   useId,
-  useRef,
   useState,
   type ComponentProps,
   type CSSProperties,
   type MouseEvent,
   type ReactNode,
-  type Ref,
-  type RefObject,
 } from 'react';
 import { cva } from 'class-variance-authority';
 import { DateTime } from 'luxon';
@@ -189,91 +184,29 @@ function scheduledText(start: Date, now: Date, formatDate: (date: Date) => strin
   return days > 1 && days < 7 ? day.toFormat('ccc') : formatDate(start);
 }
 
+/** A pill that never gives way: a key, a subtask count. */
+function Kept({ children }: { children: ReactNode }) {
+  return <span className={styles.slot}>{children}</span>;
+}
+
 /**
- * The pills on one side of the title, each in a slot. Short of room, the slots narrow and the pills
- * keep their width, so each pill slides under the one after it: a stack, the last pill on top.
- * Stacking is the row's flex layout alone (TaskRow.module.css); nothing is measured for it.
+ * Pills that give way together when the row is short of room: their labels shorten, down to about
+ * four letters, and past that every pill of the group is its icon alone. The row's stylesheet does
+ * it from the group's width (TaskRow.module.css); nothing is measured.
  */
 function Pills({ children }: { children: ReactNode }) {
   const pills = Children.toArray(children);
   if (pills.length === 0) return null;
   return (
-    <span className={styles.pills} data-pills="">
-      {pills.map((pill, index) => (
-        <span key={index} className={styles.slot}>
-          {pill}
-        </span>
-      ))}
+    <span className={styles.fit} style={{ ['--pills' as string]: pills.length }}>
+      <span className={styles.fitPills}>{pills}</span>
     </span>
   );
 }
 
-// the group of pills that is spread: pointed at, holding keyboard focus, or with its hover card open
-const SPREAD_GROUP = '[data-pills]:is(:hover, :has(:focus-visible, [data-popup-open]))';
-
-/**
- * Spreads a group of stacked pills while it is pointed at (or a pill in it has keyboard focus, or
- * its hover card is open): marks the row `data-spread` with the group's side (`title` or `side`),
- * which TaskRow.module.css lays out, and measures the title and every pill before and after, so
- * the stylesheet can animate each from the width it had (`--spread-from`) to the one it gets
- * (`--spread-to`) while it is marked `data-spreading`. The widths in between are a mix of two
- * layouts that both fit the row, so they fit it too, and the group grows steadily over where it
- * was: the pointer stays on it.
- *
- * All of it is set on the elements, not by a render: nothing React draws changes. The motion
- * itself (keyframes, duration, easing, none under reduced motion) is the stylesheet's.
- */
-function useSpreadPills(rowRef: RefObject<HTMLDivElement | null>) {
-  useEffect(() => {
-    const row = rowRef.current;
-    if (!row) return;
-
-    const sync = () => {
-      const group = row.querySelector(SPREAD_GROUP);
-      const next = group ? (group.closest('[data-side]') ? 'side' : 'title') : undefined;
-      if (next === row.dataset.spread) return;
-
-      // the title and each pill's slot: every part of the row whose width the spread changes
-      const parts = Array.from(row.querySelectorAll<HTMLElement>('[data-name], [data-pills] > *'));
-      const widths = () => parts.map((part) => part.getBoundingClientRect().width);
-      // as drawn now, mid-animation included, so a change of mind carries on from where it is
-      const from = widths();
-      if (next) row.dataset.spread = next;
-      else delete row.dataset.spread;
-      // drop any animation still running, so the new layout is measured settled; marking a part
-      // again after this measurement starts its animation afresh
-      for (const part of parts) part.removeAttribute('data-spreading');
-      const to = widths();
-      parts.forEach((part, index) => {
-        if (Math.abs(from[index] - to[index]) < 0.5) return;
-        part.style.setProperty('--spread-from', `${from[index]}px`);
-        part.style.setProperty('--spread-to', `${to[index]}px`);
-        part.setAttribute('data-spreading', '');
-      });
-    };
-    // an animation over (or dropped): the part is the layout's again
-    const settle = (event: AnimationEvent) => {
-      if (event.target instanceof Element) event.target.removeAttribute('data-spreading');
-    };
-
-    const events = ['pointerover', 'pointerout', 'focusin', 'focusout'] as const;
-    for (const event of events) row.addEventListener(event, sync);
-    row.addEventListener('animationend', settle);
-    // a hover card closing (the pointer was on the card, outside the row) is no event on the row
-    const cards = new MutationObserver(sync);
-    cards.observe(row, { subtree: true, attributeFilter: ['data-popup-open'] });
-    return () => {
-      for (const event of events) row.removeEventListener(event, sync);
-      row.removeEventListener('animationend', settle);
-      cards.disconnect();
-    };
-  }, [rowRef]);
-}
-
-function assignRef<T>(ref: Ref<T> | undefined, value: T) {
-  if (typeof ref === 'function') ref(value);
-  else if (ref) (ref as { current: T }).current = value;
-}
+// a label this short has nothing to shorten: it stays whole until its group is icons
+const SHORT_LABEL = 5;
+const short = (label: string) => (label.length <= SHORT_LABEL ? '' : undefined);
 
 /**
  * The lines joining a nested row to its parents: one per cell of its prefix (`tree.cells`), at that
@@ -295,8 +228,8 @@ function TreeGuides({ tree }: { tree: TaskRowTree }) {
 
 /**
  * One task in a strokeless list, drawn from core's `TaskListItem`: the status button (opening the
- * `StatusMenu`), the title, its key, parent
- * and subtask pills, then the linked event or note and the project, priority and the due date
+ * `StatusMenu`), the title, its key, subtask
+ * count and parent pills, then the linked event or note and the project, priority and the due date
  * (always the date, "Jul 1" or "Dec 2025", from `useFormat()`'s `formatListDate`; colour
  * says when it is today or overdue) on the right. Use it inside `TaskList`, which handles
  * selection and focus.
@@ -351,15 +284,6 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
   const shiftClick = useShiftClick();
   const nameId = useId();
   const dateId = useId();
-  const rowRef = useRef<HTMLDivElement | null>(null);
-  const setRowRef = useCallback(
-    (node: HTMLDivElement | null) => {
-      rowRef.current = node;
-      assignRef(ref, node);
-    },
-    [ref],
-  );
-  useSpreadPills(rowRef);
   const { now, formatListDate, formatTime } = useFormat();
   const synced = isSynced(task);
   const key = showKey ? task.external?.key : undefined;
@@ -480,7 +404,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
 
   return (
     <div
-      ref={setRowRef}
+      ref={ref}
       role="row"
       tabIndex={0}
       // named by its title, not by every pill it holds; its due date describes it
@@ -519,8 +443,8 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
             <span id={nameId} className={styles.name} data-name="">
               {task.title}
             </span>
-            <Pills>
-              {key && task.external && (
+            {key && task.external && (
+              <Kept>
                 <PillHoverCard
                   target={{ type: 'source', title: task.title, external: task.external }}
                 >
@@ -528,24 +452,15 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
                     size="sm"
                     provider={providerOf(task.external)}
                     detached={isDetached(task)}
-                    data-keep=""
                   >
                     {key}
                   </SourcePill>
                 </PillHoverCard>
-              )}
-              {parent && (
-                <PillHoverCard target={{ type: 'task', ...parent }}>
-                  <EntityPill
-                    size="sm"
-                    tabIndex={-1}
-                    entity={{ type: 'parent', ...parent }}
-                    onClick={onOpenEntity && (() => onOpenEntity(parent))}
-                  />
-                </PillHoverCard>
-              )}
-              {subtasks &&
-                (subtasksShown !== undefined && onSubtasksShownChange ? (
+              </Kept>
+            )}
+            {subtasks && (
+              <Kept>
+                {subtasksShown !== undefined && onSubtasksShownChange ? (
                   // the count as the show/hide button: no hover card, since the subtasks it would list
                   // are the rows under it, a click away
                   <Badge
@@ -557,7 +472,6 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
                     aria-expanded={subtasksShown}
                     aria-label={`Subtasks, ${subtasks.completed} of ${subtasks.total} done`}
                     data-subtasks-toggle=""
-                    data-keep=""
                     onClick={() => onSubtasksShownChange(!subtasksShown)}
                   >
                     <span className={styles.toggle}>
@@ -585,7 +499,6 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
                           />
                         </span>
                       }
-                      data-keep=""
                     >
                       <span aria-hidden>
                         {subtasks.completed}/{subtasks.total}
@@ -595,8 +508,22 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
                       </VisuallyHidden>
                     </Badge>
                   </PillHoverCard>
-                ))}
-            </Pills>
+                )}
+              </Kept>
+            )}
+            {parent && (
+              <Pills>
+                <PillHoverCard target={{ type: 'task', ...parent }}>
+                  <EntityPill
+                    size="sm"
+                    tabIndex={-1}
+                    entity={{ type: 'parent', ...parent }}
+                    data-short={short(parent.title)}
+                    onClick={onOpenEntity && (() => onOpenEntity(parent))}
+                  />
+                </PillHoverCard>
+              </Pills>
+            )}
           </div>
           <div className={styles.side} data-side="">
             <Pills>
@@ -626,6 +553,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
                     size="sm"
                     tabIndex={-1}
                     entity={link}
+                    data-short={short(link.title)}
                     onClick={onOpenEntity && (() => onOpenEntity(link))}
                   />
                 </PillHoverCard>
@@ -636,6 +564,7 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
                     size="sm"
                     tabIndex={-1}
                     entity={{ type: 'project', ...project }}
+                    data-short={short(project.title)}
                     onClick={onOpenEntity && (() => onOpenEntity(project))}
                   />
                 </PillHoverCard>

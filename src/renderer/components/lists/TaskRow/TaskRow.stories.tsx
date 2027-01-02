@@ -4,7 +4,15 @@ import { Stack } from '../../layout/Flex';
 import { Text } from '../../layout/Text';
 import { LinkState, TaskPriority, TaskStatus } from '@common/types';
 import { storyDate, storyDay } from '../../lib/story-dates';
-import { BUSY_TASK, SAMPLE_SUBTASKS, SAMPLE_TASKS, sampleLinear, sampleTask } from './fixtures';
+import {
+  BUSY_TASK,
+  SAMPLE_SUBTASKS,
+  SAMPLE_TASKS,
+  sampleEventLink,
+  sampleLinear,
+  sampleProject,
+  sampleTask,
+} from './fixtures';
 import { TaskRow } from './TaskRow';
 
 const meta = {
@@ -233,10 +241,10 @@ export const PriorityMenuOpenWithoutPills: Story = {
 };
 
 /**
- * A row short of room: the pills give way first. They stack, each sliding under the one after it
- * down to its icon; then the last pill of each group shortens its label; only then does the title
- * shorten, and never below 48px. Point at a group of pills to spread that group back out: the pills
- * slide apart as the title draws back.
+ * A row short of room: the pills give way first. Their labels shorten, down to about four letters;
+ * a label that would be shorter than that goes, and the pill is its icon alone (the side's pills
+ * together, so they are all names or all icons); only then does the title shorten, and never below
+ * 48px. Nothing overlaps, and pointing at a pill moves nothing: its hover card names it.
  */
 export const NarrowRows: Story = {
   name: 'Narrow rows',
@@ -249,7 +257,7 @@ export const NarrowRows: Story = {
   ],
   render: () => (
     <Stack gap="2">
-      {[1120, 900, 760, 640, 520, 420].map((width) => (
+      {[1120, 1070, 1030, 960, 840, 640, 520, 420].map((width) => (
         <div key={width} style={{ width }}>
           <Label>{`${width}px`}</Label>
           <TaskRow task={BUSY_TASK} />
@@ -259,7 +267,33 @@ export const NarrowRows: Story = {
   ),
 };
 
-/** Drag the handle at the bottom right to resize the rows and watch the pills stack; point at a group to spread it. */
+/**
+ * A name too short to shorten ("API") stays whole beside one that does, and goes with it when the
+ * group becomes icons.
+ */
+export const ShortNames: Story = {
+  name: 'Narrow rows, short names',
+  decorators: NarrowRows.decorators,
+  render: () => (
+    <Stack gap="2">
+      {[640, 520, 470, 420].map((width) => (
+        <div key={width} style={{ width }}>
+          <Label>{`${width}px`}</Label>
+          <TaskRow
+            task={sampleTask({
+              title: 'Rotate the token signing keys',
+              project: sampleProject('API', 'green'),
+              link: sampleEventLink('Architecture review', 'blue'),
+              dueDate: storyDay(3),
+            })}
+          />
+        </div>
+      ))}
+    </Stack>
+  ),
+};
+
+/** Drag the handle at the bottom right to resize the rows and watch the pills shorten, then become icons. */
 export const Resizable: Story = {
   render: () => (
     <div

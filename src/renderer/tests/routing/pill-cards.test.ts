@@ -49,7 +49,7 @@ function tasksPage(search = '', extra: Record<string, object> = {}) {
 }
 
 const pill = (text: string) =>
-  [...document.querySelectorAll<HTMLElement>('[role="row"] [data-pills] > * > *')].find(
+  [...document.querySelectorAll<HTMLElement>('[role="row"] [data-slot="badge"]')].find(
     (el) => el.textContent === text,
   );
 // a pill anywhere on the page: a row's or a board card's
