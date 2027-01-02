@@ -341,8 +341,9 @@
     pointer-events: none;
   }
   /*
-   * the pills, against the end the group's neighbours are at (the title's parent pill ends the
-   * title's pills), so room the group has over is never a hole between two pills
+   * the pills, against the end the group's neighbours are at, so room the group has over is outside
+   * the pills: the side's against the meta, the parent against the subtask count after it. (With a
+   * key before it and a count after, the parent's spare room, 42px at most, is between the key and it.)
    */
   .fitPills {
     grid-area: 1 / 1;
@@ -350,7 +351,8 @@
     gap: var(--pill-gap);
     min-width: 0;
   }
-  .side .fitPills {
+  .side .fitPills,
+  .title .fit:not(:last-child) > .fitPills {
     justify-content: flex-end;
   }
   /* the parent's pill has two icons: the corner arrow and the status */

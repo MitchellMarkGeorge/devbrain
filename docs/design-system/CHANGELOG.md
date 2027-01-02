@@ -8,8 +8,7 @@ A task row short of room slid its pills under one another, and spread a group ba
 pointed at, moving the title. Now nothing overlaps and pointing moves nothing. Labels shorten, down
 to about four letters; a label that would be shorter can't be read, so it goes all at once and the
 pill is its icon alone, one pill at a time from the left of the side's; then the title shortens. A
-pill that is an icon is named by its hover card. The parent's pill ends the title's pills, after
-the key and the subtask count.
+pill that is an icon is named by its hover card.
 
 ## December 2026: no key in the title bar's search
 

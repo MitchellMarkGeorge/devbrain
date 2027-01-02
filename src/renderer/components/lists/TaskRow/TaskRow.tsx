@@ -228,8 +228,8 @@ function TreeGuides({ tree }: { tree: TaskRowTree }) {
 
 /**
  * One task in a strokeless list, drawn from core's `TaskListItem`: the status button (opening the
- * `StatusMenu`), the title, its key, subtask
- * count and parent pills, then the linked event or note and the project, priority and the due date
+ * `StatusMenu`), the title, its key, parent
+ * and subtask pills, then the linked event or note and the project, priority and the due date
  * (always the date, "Jul 1" or "Dec 2025", from `useFormat()`'s `formatListDate`; colour
  * says when it is today or overdue) on the right. Use it inside `TaskList`, which handles
  * selection and focus.
@@ -458,6 +458,19 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
                 </PillHoverCard>
               </Kept>
             )}
+            {parent && (
+              <Pills>
+                <PillHoverCard target={{ type: 'task', ...parent }}>
+                  <EntityPill
+                    size="sm"
+                    tabIndex={-1}
+                    entity={{ type: 'parent', ...parent }}
+                    data-short={short(parent.title)}
+                    onClick={onOpenEntity && (() => onOpenEntity(parent))}
+                  />
+                </PillHoverCard>
+              </Pills>
+            )}
             {subtasks && (
               <Kept>
                 {subtasksShown !== undefined && onSubtasksShownChange ? (
@@ -510,19 +523,6 @@ export const TaskRow = forwardRef<HTMLDivElement, TaskRowProps>(function TaskRow
                   </PillHoverCard>
                 )}
               </Kept>
-            )}
-            {parent && (
-              <Pills>
-                <PillHoverCard target={{ type: 'task', ...parent }}>
-                  <EntityPill
-                    size="sm"
-                    tabIndex={-1}
-                    entity={{ type: 'parent', ...parent }}
-                    data-short={short(parent.title)}
-                    onClick={onOpenEntity && (() => onOpenEntity(parent))}
-                  />
-                </PillHoverCard>
-              </Pills>
             )}
           </div>
           <div className={styles.side} data-side="">
