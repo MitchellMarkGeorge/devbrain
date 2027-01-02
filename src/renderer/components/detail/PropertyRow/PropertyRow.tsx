@@ -238,7 +238,7 @@ export const PropertyValue = forwardRef<HTMLSpanElement, PropertyValueProps>(fun
       ) : (
         <span className={styles.plainGlyph}>{renderIcon(glyph, 12)}</span>
       )}
-      {children}
+      <span className={styles.plainText}>{children}</span>
     </span>
   );
 });

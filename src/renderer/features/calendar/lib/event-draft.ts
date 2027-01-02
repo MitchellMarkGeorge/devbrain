@@ -3,6 +3,7 @@ import type { EventInput } from '@fullcalendar/react';
 import type { CalendarId } from '@common/ids';
 import { toDateString } from '@common/dates';
 import type { SheetItem } from '@renderer/sheets/types';
+import { timedInput } from '@renderer/shared/lib/calendar/event-input';
 import { meetingUrlOf } from './meeting-url';
 import type { EventPatch } from './occurrence';
 import { sameTiming, timingPatch, type ShownTiming } from './timing';
@@ -142,19 +143,40 @@ export function withEventDraft(
     const props = item.extendedProps as { occurrenceOf?: string } | undefined;
     if ((props?.occurrenceOf ?? item.id) !== shown.id) return item;
     if (props?.occurrenceOf && shown.start && !startsAt(item, shown.start)) return item;
-    // an all-day item's start and end are days as text (`toEventInputs`), a timed one's instants
-    const at = (date: Date) => (timing?.allDay ? toDateString(date) : date);
+    // an all-day item's start and end are days as text (`toEventInputs`), a timed one's instants,
+    // or its days when it is a day or longer (`timedInput`)
+    const rest: Record<string, unknown> = { ...props };
+    delete rest.timed;
+    const drawn = !timing
+      ? { extendedProps: props }
+      : timing.allDay
+        ? {
+            allDay: true,
+            start: toDateString(timing.start),
+            end: toDateString(timing.end),
+            extendedProps: rest,
+          }
+        : timedInput(timing.start, timing.end, rest);
+    // only a local event has a draft, so `editable` is there for its length alone, which the
+    // draft's timing decides anew
+    const kept = { ...item };
+    if (timing) delete kept.editable;
     return {
-      ...item,
+      ...kept,
       ...(title?.trim() && { title: title.trim() }),
-      ...(timing && { allDay: timing.allDay, start: at(timing.start), end: at(timing.end) }),
-      extendedProps: { ...props, draft: true },
+      ...drawn,
+      extendedProps: { ...drawn.extendedProps, draft: true },
     };
   });
 }
 
-/** Whether an item handed to the calendar starts at `date`: an all-day one, on that day. */
+/**
+ * Whether an item handed to the calendar starts at `date`: an all-day one, on that day; a timed
+ * one drawn across its days (`timedInput`), at that instant.
+ */
 export function startsAt(item: EventInput, date: Date): boolean {
+  const start = (item.extendedProps as { timed?: { start: Date } } | undefined)?.timed?.start;
+  if (start) return start.getTime() === date.getTime();
   return item.start instanceof Date
     ? item.start.getTime() === date.getTime()
     : item.start === toDateString(date);

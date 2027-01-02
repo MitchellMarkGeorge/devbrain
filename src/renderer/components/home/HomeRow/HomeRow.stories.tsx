@@ -86,6 +86,15 @@ export const Projects: Story = {
         <Progress value={60} aria-label="ML Platform: 6 of 10 tasks done" style={{ width: 96 }} />
         <HomeRowNote style={{ width: 36 }}>6/10</HomeRowNote>
       </HomeRow>
+      {/* a date in another year fits the meta's column, so the bars still line up */}
+      <HomeRow
+        icon={<Icon icon={ProjectsIcon} style={{ color: 'var(--swatch-red)' }} />}
+        title="Web Experiences – Customer-Facing Improvements"
+        meta="Due Dec 31, 2027"
+      >
+        <Progress value={0} aria-label="Web Experiences: 0 of 3 tasks done" style={{ width: 96 }} />
+        <HomeRowNote style={{ width: 36 }}>0/3</HomeRowNote>
+      </HomeRow>
     </div>
   ),
 };

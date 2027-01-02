@@ -4,7 +4,7 @@ Where a synced or detached task comes from and its key, as one pill on the contr
 
 - The key sits in `muted-foreground` like every pill label, and brightens on hover with the rest of the pill (see `EntityPill`).
 - Local tasks have no key and no pill.
-- **In a sheet** it sits under a synced item's title, the only place the sheet names the source: a task's key, or the provider's name for a Google Calendar event, which has no key. Its hover card says when it was synced and has Open in… and Copy URL.
+- **In a sheet** it sits under a synced event's title, leading the links after its properties, the only place the sheet names the source: the provider's name ("Google Calendar"), as an event has no key. A click opens the event there, and its hover card says when it was synced and has Open in… and Copy URL. An event's card on the calendar names the source in a row (the provider's 14px logo, then its name). A synced task's sheet names it with the `SyncedBadge`, as its page does.
 - **Detached** (`detached`, from `isDetached`): a detached task or project keeps its pill, since it still remembers where it came from, but loosely: its edge is dashed (an outline in `control-edge-hover`, in place of the hairline) and the provider's mark drops to half strength. It stays the size of a synced pill, so rows and cards line up the same. Its tooltip reads "ENG-124, detached" and its accessible name "ENG-124, detached". Its hover card says "Detached from Linear" and "Edits stay in DevBrain" in place of the status in Linear and the sync time, which no longer apply.
 
 **Motion:** `Badge`'s: the hover fades in 100ms and a press scales to 97% in 80ms, none under reduced motion (story `ReducedMotion`).

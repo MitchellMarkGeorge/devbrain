@@ -24,11 +24,14 @@
   }
   /*
    * PropertyValue: a value that can't be clicked, as a pill's glyph and label with no capsule,
-   * a pill's height, so it lines up with the pills around it
+   * a pill's height, so it lines up with the pills around it. It keeps its words whole among the
+   * pills, up to the row's width: a longer one (a meeting link) takes a line and ends in "…"
    */
   .plainValue {
     display: inline-flex;
     flex-shrink: 0;
+    min-width: 0;
+    max-width: 100%;
     align-items: center;
     gap: var(--space-1-5);
     height: var(--control-sm);
@@ -39,6 +42,11 @@
   }
   .plainValue > svg {
     flex: none;
+  }
+  .plainText {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   /* a plain glyph (a date's calendar) in the secondary grey; a status or priority icon keeps its
      own colour, as it says the state */

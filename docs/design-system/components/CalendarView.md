@@ -73,6 +73,15 @@ Each event's look comes from its `extendedProps` (`CalendarViewEventProps`), whi
   is due, from the adapter's `toTaskInput`, or time scheduled for it on the grid, from
   `toTimeBlockInput`, struck through once the task is completed or cancelled), `focus` (neutral bar,
   dashed), `out-of-office` (a neutral chip all-day, focus time when timed).
+- `timed`: a timed item a day or longer is drawn across its days, on the all-day row and as a chip
+  in the month, as Google Calendar draws one: its input is `allDay: true` over those days, and
+  `timed` holds the instants it starts and ends (the adapter's `timedInput`). On the hours it was a
+  full-height column on each of its days, and a calendar of them (holidays, each a day in its own
+  zone) hid the week. The view hands the item on as the timed one it is (`start`, `end`,
+  `allDay: false`) and compares `selectedStart` with its start. Its chip says when it starts, after
+  the title, where its first day is drawn ("DE – Boxing Day, 6 PM"; "6:30 PM", or "18:00" on the
+  24-hour clock): it is not the whole of that day. A part that began before the days shown names
+  no start. Story **Timed, a day or longer**.
 - `tentative`: dashed at 70%, the time line ending with "Maybe" after a gap.
 - `declined`: the whole event at 50%.
 - `suggested`: a time offered, nobody's yet: a dashed outline (`border-strong`) with nothing in it,

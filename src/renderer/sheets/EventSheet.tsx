@@ -47,6 +47,8 @@ import {
   SheetItemHead,
   SheetItemTitle,
   SheetItemTitleInput,
+  SourcePill,
+  PillHoverCard,
   Text,
   useFormat,
 } from '@renderer/components';
@@ -316,6 +318,8 @@ function EventSheetBody({
   const shown = shownTiming(event, occurrence);
   const { formatTime } = useFormat();
   const actions = useEventActions();
+  // where a synced event comes from: its pill leads the links
+  const provider = event.external ? providerOf(event.external) : undefined;
 
   // the event as it is saved, and over it the changes not saved yet: what the fields show
   const saved: EventFields = {
@@ -547,13 +551,31 @@ function EventSheetBody({
               </>
             )
           }
-          // an occurrence's: what mentions it and what mentions its series
+          // where a synced one comes from, then, an occurrence's: what mentions it and what
+          // mentions its series
           links={
-            mentioned ? (
-              <ItemMentionsPill
-                targetId={eventRef.eventId}
-                originalStart={eventRef.originalStart}
-              />
+            provider || mentioned ? (
+              <>
+                {provider && event.external && (
+                  // its card says when it was synced, with Open in… and Copy URL
+                  <PillHoverCard
+                    target={{ type: 'source', title: event.title, external: event.external }}
+                  >
+                    <SourcePill
+                      provider={provider}
+                      onClick={() => openUrl({ url: event.external!.url })}
+                    >
+                      {PROVIDER_LABELS[provider]}
+                    </SourcePill>
+                  </PillHoverCard>
+                )}
+                {mentioned && (
+                  <ItemMentionsPill
+                    targetId={eventRef.eventId}
+                    originalStart={eventRef.originalStart}
+                  />
+                )}
+              </>
             ) : undefined
           }
           addItems={addItems}

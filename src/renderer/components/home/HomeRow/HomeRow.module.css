@@ -88,8 +88,12 @@
 
     white-space: nowrap;
   }
+  /*
+   * a column wide enough for a date with its year ("Due Dec 31, 2027"), so the rows' parts line up;
+   * anything longer widens it, never running out of the row past its hover
+   */
   .meta {
-    width: 72px;
+    min-width: 104px;
     text-align: right;
   }
   .meta[data-tone='today'] {

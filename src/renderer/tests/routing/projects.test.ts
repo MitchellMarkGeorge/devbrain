@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TaskId, WorkspaceId } from '@common/ids';
 import {
   LinkState,
@@ -28,7 +28,10 @@ const WORK = 'wsp_work' as WorkspaceId;
 // a project page's tab, by its label
 const TAB = '[role="group"][aria-label="Project"] button';
 
-afterEach(() => stopApps());
+afterEach(() => {
+  stopApps();
+  vi.useRealTimers();
+});
 
 const auth = fakeProject('prj_auth', 'Auth Overhaul', { description: 'Move to PKCE.' });
 const billing = fakeProject('prj_billing', 'Billing Revamp', { status: ProjectStatus.COMPLETED });
@@ -512,6 +515,8 @@ describe("a project's page", () => {
   });
 
   it("draws a synced project's status and dates in its pill rows as pills that do nothing", async () => {
+    // its dates are named without their year while that is this year
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 5, 22, 12) });
     const tasks = store();
     tasks.projects.push(
       fakeProject('prj_rows', 'API Gateway v2', {

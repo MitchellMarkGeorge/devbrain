@@ -19,7 +19,7 @@ is drawn `selected` meanwhile (an event ringed in its colour, a task in the acce
   nothing to say is left out. A `<b>` in one is drawn in `date-today`, and one with `data-tone="overdue"` in `date-overdue` (a task's due date, as every due date takes its tone).
 - **Rows** (`CalendarCardRow`), 28px each: a 14px icon in the secondary grey (or a node: a status,
   a `SwatchDot`, a provider's logo), then what it says (13px `foreground`, one line).
-  - An event: who, the calendar, its task and its last note.
+  - An event: who, the calendar, its place, where a synced one comes from (the provider's logo and name, "Google Calendar"), its task and its last note.
   - A task: its key, project, priority and the times blocked for it.
 - **The foot,** over a `border` hairline: the `actions` at its start (Join; Mark done and
   Schedule), then "Open" (a ghost button, on ↵) at its end, when `onOpen` is given.

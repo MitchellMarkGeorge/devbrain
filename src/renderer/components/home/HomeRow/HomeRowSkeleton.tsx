@@ -10,7 +10,7 @@ export interface HomeRowSkeletonProps extends Omit<ComponentProps<'div'>, 'child
 
 /**
  * A `HomeRow` while Home loads, drawn on the row's own classes (its height, insets and gaps): the
- * 16px glyph, the title, then the meta's 72px column, so the section's rows arrive where their
+ * 16px glyph, the title, then the meta's 104px column, so the section's rows arrive where their
  * placeholders were.
  */
 export function HomeRowSkeleton({ titleWidth = 200, className, ...props }: HomeRowSkeletonProps) {

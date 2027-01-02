@@ -6,7 +6,12 @@ import { Add, Close } from '../../ui/icons';
 import { TaskStatus } from '@common/types';
 import { StatusIcon } from '../../entities/StatusIcon';
 import { AllDayEvent, EventBlock } from '../EventBlock';
-import { formatShortTime, formatTimeRange, type TimeFormat } from '../calendar-events';
+import {
+  formatBriefTime,
+  formatShortTime,
+  formatTimeRange,
+  type TimeFormat,
+} from '../calendar-events';
 import styles from './CalendarView.module.css';
 import { CalendarViewEventProps } from './types';
 
@@ -31,12 +36,20 @@ export function EventContent({
   const closed =
     task && (hints.status === TaskStatus.COMPLETED || hints.status === TaskStatus.CANCELLED);
 
+  // A timed item drawn across its days says when it starts, after its title, where its first day
+  // is drawn ("DE - Boxing Day, 6 PM"), as Google Calendar does: it is not the whole of that day.
+  // A part of it that began before the days shown has no start to name
+  const chipTitle =
+    hints.timed && arg.isStart
+      ? `${event.title}, ${formatBriefTime(hints.timed.start, timeFormat)}`
+      : event.title;
+
   // an all-day event in the month: its chip, in its colour, across the days it lasts (a week's
   // part of it each week); a task due that day stays a line
   if (arg.view.type === 'dayGridMonth' && event.allDay && !task) {
     return (
       <AllDayEvent
-        title={event.title}
+        title={chipTitle}
         color={color}
         kind={hints.kind === 'out-of-office' ? 'out-of-office' : 'event'}
         tabIndex={-1}
@@ -101,7 +114,7 @@ export function EventContent({
   if (event.allDay) {
     return (
       <AllDayEvent
-        title={event.title}
+        title={chipTitle}
         color={color}
         kind={hints.kind === 'out-of-office' ? 'out-of-office' : 'event'}
         tabIndex={-1}
