@@ -2,6 +2,14 @@
 
 How DevBrain's design system got here. The [README](README.md) describes the system as it is.
 
+## January 2027: task row pills shorten, and no longer stack
+
+A task row short of room slid its pills under one another, and spread a group back out when it was
+pointed at, moving the title. Now nothing overlaps and pointing moves nothing. Labels shorten, down
+to about four letters; a label that would be shorter can't be read, so it goes all at once and the
+pill is its icon alone, one pill at a time from the left of the side's; then the title shortens. A
+pill that is an icon is named by its hover card.
+
 ## December 2026: no key in the title bar's search
 
 The title bar's search field ended in a ⌘K key, on every page. It is gone, so the field holds only
