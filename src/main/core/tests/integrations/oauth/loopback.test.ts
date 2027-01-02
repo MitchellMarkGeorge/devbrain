@@ -164,7 +164,9 @@ describe('OAuth — loopback listener', () => {
     const token = url.searchParams.get('t')!;
     expect(token).toMatch(/^[A-Za-z0-9_-]{32}$/);
 
-    url.searchParams.set('t', `${token.slice(0, -1)}x`);
+    // one character off; a token that ends in "x" already must not get its own back, which the
+    // listener would hold as the page's request
+    url.searchParams.set('t', `${token.slice(0, -1)}${token.endsWith('x') ? 'y' : 'x'}`);
     expect((await fetch(url)).status).toBe(404);
     url.searchParams.set('t', token.slice(1));
     expect((await fetch(url)).status).toBe(404);
