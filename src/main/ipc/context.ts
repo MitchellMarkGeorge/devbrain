@@ -1,7 +1,7 @@
 import type { IpcMainInvokeEvent } from 'electron';
 import type { WorkspaceId } from '@common/ids';
 import type { AppScope, WorkspaceOptions } from '@main/core';
-import { noUpdates, type UpdateService } from '@main/runtime/updates/service';
+import { noUpdates, type UpdateScope } from '@main/core/updates';
 import { noDesktop, type Desktop } from './desktop';
 
 // where the logging middleware writes each call
@@ -25,8 +25,9 @@ export interface AppContext {
   workspaceId: WorkspaceId | null;
   // the file manager and the system dialogs, modal to the window that called
   desktop: Desktop;
-  // finds and installs newer versions of DevBrain; there whether or not DevBrain loaded
-  updates: UpdateService;
+  // what finding and installing newer versions of DevBrain works with (core/updates); there
+  // whether or not DevBrain loaded
+  updates: UpdateScope;
   log: IpcLogger;
 }
 
@@ -39,7 +40,7 @@ export interface CreateContextOptions {
   // none when not given: every call to it fails
   desktop?: Desktop;
   // one that never looks when not given
-  updates?: UpdateService;
+  updates?: UpdateScope;
   log: IpcLogger;
 }
 

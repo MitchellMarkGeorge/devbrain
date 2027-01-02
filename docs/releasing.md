@@ -237,7 +237,9 @@ By hand, before publishing a draft, on at least the platform you use:
 ## Updates
 
 Installed copies update themselves from this repository's GitHub releases, with
-[electron-updater](https://www.electron.build/auto-update) (`src/main/runtime/updates`).
+[electron-updater](https://www.electron.build/auto-update) (`src/main/core/updates`: what a check, a download and an
+install do, as functions over an `UpdateScope`; `src/main/runtime/updates`: the schedule and
+electron-updater).
 
 **Why this.** The releases are already on GitHub, it is free, and it covers every format DevBrain
 ships. The alternatives: Electron's own `autoUpdater` with update.electronjs.org covers neither
@@ -255,7 +257,7 @@ works the same way but costs hosting, and is worth it only if the releases ever 
 | development build | never looks                           |                                                      |
 
 **When it checks.** Ten seconds after startup, then every four hours while the app stays open
-(`UpdateService`), as long as **Update automatically** is on (Settings › General, under All
+(`scheduleUpdateChecks`), as long as **Update automatically** is on (Settings › General, under All
 workspaces; `general.automaticUpdates`, on by default). Off, nothing is checked until the user
 chooses **Check for updates** there, which always works.
 Without a network connection a scheduled check is skipped.

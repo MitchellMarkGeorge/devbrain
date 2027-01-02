@@ -29,7 +29,7 @@ The window's defences are in [`src/main/runtime/security.ts`](../../src/main/run
 
 ## Updates
 
-An update replaces the app's code, so it is checked before it runs (`src/main/runtime/updates`,
+An update replaces the app's code, so it is checked before it runs (`src/main/core/updates`, `src/main/runtime/updates`,
 [releasing.md](../releasing.md#updates)):
 
 - The update's index and files come over HTTPS from this repository's GitHub releases, an address

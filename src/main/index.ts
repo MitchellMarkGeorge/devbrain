@@ -22,6 +22,7 @@ import log from 'electron-log';
 import os from 'node:os';
 import { closeApp, type AppScope, type WorkspaceOptions } from '@main/core';
 import { getSetting } from '@main/core/settings';
+import type { UpdateScope } from '@main/core/updates';
 import { createSafeStorageCipher } from './runtime/safe-storage-cipher';
 import { migrationsPath } from './runtime/migrations';
 import { openElectronSettingsStore } from './runtime/settings-store';
@@ -43,7 +44,7 @@ import { ChangeTracker } from './ipc/changes';
 import { appRouter } from './ipc/router';
 import { createContext } from './ipc/context';
 import { attachContextMenu } from './runtime/context-menu';
-import { startAppUpdates, type UpdateService } from './runtime/updates';
+import { startAppUpdates } from './runtime/updates';
 import {
   loadWindowState,
   MIN_WINDOW_SIZE,
@@ -179,7 +180,7 @@ const changeTracker = new ChangeTracker((name, payload, skipWindow) => {
 function attachIpc(
   appScope: AppScope | null,
   workspaceOptions: WorkspaceOptions,
-  updates: UpdateService,
+  updates: UpdateScope,
 ) {
   attachRouter(appRouter, {
     isTrustedSender: (event) => isAppSender(event, APP_URL),
@@ -343,8 +344,9 @@ function followLaunchAtLoginSetting(appScope: AppScope | null) {
 
 // --- Updates --------------------------------------------------------------
 // Looks for a newer DevBrain on its schedule, downloads it and installs it on a restart or the
-// next quit (src/main/runtime/updates, docs/releasing.md). A development build never looks.
-function startUpdates(appScope: AppScope | null): Promise<UpdateService> {
+// next quit (core/updates, on the schedule of src/main/runtime/updates; docs/releasing.md). A development
+// build never looks.
+function startUpdates(appScope: AppScope | null): Promise<UpdateScope> {
   return startAppUpdates({
     app,
     platform: process.platform,
@@ -444,7 +446,6 @@ app.whenReady().then(async () => {
   loadedApp = appScope;
   const workspaceOptions = createWorkspaceOptions();
   const updates = await startUpdates(appScope);
-  changeTracker.watchUpdates(updates);
   attachIpc(appScope, workspaceOptions, updates);
   if (appScope !== null) {
     // before the last workspace opens, so the tracker follows it from the start
@@ -458,6 +459,9 @@ app.whenReady().then(async () => {
     forwardSyncTriggers({ app, powerMonitor }, appScope, devBrainLog);
     // before the last workspace opens, so its first reminders are shown
     attachReminders(appScope);
+  } else {
+    // DevBrain didn't load: only the updates change, on a stream of their own
+    changeTracker.watch({ open: new Map(), changes: updates.changes });
   }
 
   attachMenu(appScope, workspaceOptions);

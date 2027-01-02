@@ -74,7 +74,7 @@ electronFuses:
   enableEmbeddedAsarIntegrityValidation: true
   grantFileProtocolExtraPrivileges: false
 
-# Where installed copies look for a newer version (src/main/runtime/updates): this repository's
+# Where installed copies look for a newer version (src/main/core/updates, src/main/runtime/updates): this repository's
 # GitHub releases. electron-builder writes the address into the app (resources/app-update.yml) and
 # an index of each platform's files beside the installers (latest.yml, latest-mac.yml,
 # latest-linux.yml; beta*.yml for a pre-release), which the release workflow uploads with them.

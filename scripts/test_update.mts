@@ -28,7 +28,7 @@ import { dump, load } from 'js-yaml';
  * it, and that Restart to update replaces the AppImage and starts the new version on the same
  * DevBrain folder.
  *
- * Everything but the release host is as shipped: electron-updater, the update service, the
+ * Everything but the release host is as shipped: electron-updater, core's updates, the
  * Settings page and the quit. What it can't cover is in docs/releasing.md: the macOS and Windows
  * installers, and their signature checks.
  *

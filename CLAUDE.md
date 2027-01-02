@@ -40,8 +40,7 @@ Other points:
 `src/main` is four layers: `runtime` (Electron: the window, menus, the keychain, logging;
 `index.ts` starts them in order) → `ipc` (the typed router) → `core` (the app's logic, plain Node)
 → `db` (the schema and its migrations). Core never imports `ipc`, `runtime` or Electron, and `ipc`
-never imports `db`, or `runtime` but for the update service its routes call
-(`runtime/updates/service.ts`, which has no Electron in it). ESLint enforces both.
+never imports `db` or `runtime`. ESLint enforces both.
 
 `core` has one folder per area (`tasks`, `notes`, `events`, `sync`, …). What its files hold:
 
@@ -89,7 +88,9 @@ provider's client, a syncer, `PageWrite`). Write a new area this way:
   reads `ws.integrations`.
 - What is outside any workspace takes the app's scope instead (`AppScope`, in the same file:
   `getSetting(app, path)`, `openWorkspace(app, workspaceOptions, id)`), and announces on
-  `app.changes`. `openApp` returns it for the DevBrain folder. It is `ctx.app` in a route, `ws.app` in a workspace's function and `testAppScope()` in a test.
+  `app.changes`. The updates take a scope of their own (`UpdateScope`, `core/updates`): it reaches the
+  network, which `AppScope` never does, and is there when DevBrain could not be loaded. It shares the
+  app's changes, jobs and clock. `openApp` returns it for the DevBrain folder. It is `ctx.app` in a route, `ws.app` in a workspace's function and `testAppScope()` in a test.
 
 `core/shared` holds what several areas use (`Db`, errors, change listeners, pagination, dates);
 `core/local` reads and writes files on disk.
@@ -435,7 +436,8 @@ published and updated to; change it with anything below.
   `npm run smoke:packaged` (after `npm run compile`) checks the packaged app, as CI does.
 - `artifactName` there is a contract with `website/src/lib/releases.ts`, and the app's id and
   name (`appId`, `productName`) never change after a release.
-- Installed copies update through `UpdateService` (`src/main/runtime/updates`), over
+- Installed copies update through `core/updates` (its checks on the schedule of
+  `src/main/runtime/updates`), over
   electron-updater and the repository's GitHub releases. A change to when it checks, what it
   sends or what the user is told updates the privacy policy and the install docs too.
   `npm run test:update` tests an update end to end on Linux.

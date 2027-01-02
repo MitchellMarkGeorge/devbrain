@@ -20,6 +20,7 @@ import type { SyncScheduler } from './sync/scheduler';
 import type { SyncChange } from './sync/types';
 import type { TaskChange } from './tasks/types';
 import type { TimeBlockChange } from './time-blocks/types';
+import type { UpdateChange } from './updates/types';
 import type { WorkspaceChange } from './workspace/types';
 
 /**
@@ -28,6 +29,7 @@ import type { WorkspaceChange } from './workspace/types';
  */
 export type AppChange =
   | ({ area: 'settings' } & SettingsChange)
+  | ({ area: 'update' } & UpdateChange)
   | ({ area: 'workspace' } & WorkspaceChange);
 
 /**

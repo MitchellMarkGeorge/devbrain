@@ -1,6 +1,6 @@
 import type { AppUpdater } from 'electron-updater';
 import type { UpdateMode } from '@common/types';
-import type { UpdateCheck, Updater } from './service';
+import type { UpdateCheck, Updater } from '@main/core/updates';
 
 // The Updater the app runs with: electron-updater, reading this repository's GitHub releases
 // (the address electron-builder wrote into resources/app-update.yml, from `publish` in
@@ -41,7 +41,7 @@ export interface UpdaterLogger {
 }
 
 /**
- * electron-updater's updater for the platform, configured for UpdateService: it downloads only
+ * electron-updater's updater for the platform, configured for core's updates: it downloads only
  * when asked, installs a downloaded update when the app quits, and never goes back a version.
  *
  * What it verifies before installing: the file's SHA-512 against the release's index on every
@@ -71,7 +71,7 @@ export async function createElectronUpdater(
   return adaptUpdater(updater);
 }
 
-/** electron-updater's AppUpdater as the Updater UpdateService drives. */
+/** electron-updater's AppUpdater as the Updater core's updates drive. */
 export function adaptUpdater(
   updater: Pick<AppUpdater, 'checkForUpdates' | 'downloadUpdate' | 'quitAndInstall' | 'on' | 'off'>,
 ): Updater {

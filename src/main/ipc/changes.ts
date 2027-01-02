@@ -56,7 +56,10 @@ export class ChangeTracker {
 
   constructor(private readonly sendToWindows: SendToWindows) {}
 
-  /** Follows the app's settings and workspaces from now on. Returns the function that stops. */
+  /**
+   * Follows the app's settings, updates and workspaces from now on. Returns the function that
+   * stops.
+   */
   watch(app: Pick<AppScope, 'open' | 'changes'>): () => void {
     this.stopWatching?.();
     const current = currentWorkspace(app);
@@ -92,7 +95,7 @@ export class ChangeTracker {
       // open, and which is opening
       this.sendToWindows('workspace.changed', { id: open, opening });
     };
-    // the workspaces, and the settings, from Settings or the menu
+    // the workspaces, the settings (from Settings or the menu) and the updates
     const unsubscribe = app.changes.add((change) => {
       this.recordChange(...entitiesOfAppChange(change));
       if (change.area === 'workspace') followWorkspace(change);
@@ -103,14 +106,6 @@ export class ChangeTracker {
       this.stopWatching = null;
     };
     return this.stopWatching;
-  }
-
-  /**
-   * Follows the app's update service from now on: each change of its state refetches what reads
-   * it (`updates.state`). Returns the function that stops.
-   */
-  watchUpdates(updates: { onChange(listener: () => void): () => void }): () => void {
-    return updates.onChange(() => this.recordChange('update'));
   }
 
   /**
@@ -214,6 +209,9 @@ export function entitiesOfAppChange(change: AppChange): ChangedEntity[] {
   switch (change.area) {
     case 'settings':
       return ['settings'];
+    case 'update':
+      // where a check or a download has got to (`updates.state`)
+      return ['update'];
     case 'workspace':
       // the registry changed: the workspace list refetches; for a new, renamed or recoloured
       // workspace, nothing else did
