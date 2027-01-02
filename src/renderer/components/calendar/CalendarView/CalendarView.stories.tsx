@@ -163,16 +163,24 @@ const MANY_ALL_DAY: EventInput[] = ['JP', 'DE', 'FR', 'NL', 'GB', 'IE', 'CA'].ma
   end: at(25, 0),
 }));
 
-/** More all-day items than `maxEvents`: the week ends each day's in "+N more", which opens the day */
-export const ManyAllDay: Story = {
-  name: 'Many all-day, week',
-  args: { events: MANY_ALL_DAY, onDayClick: () => {} },
+/**
+ * More all-day items than `maxEvents`: each day's end in "+N more", and the chevron under "All
+ * day" (or a "+N more") expands the row to list them all
+ */
+export const AllDayCollapsed: Story = {
+  name: 'All-day row, collapsed',
+  args: { events: MANY_ALL_DAY, allDayOverflows: true, onAllDayExpandedChange: () => {} },
 };
 
-/** The day view lists every all-day item: it is where "+N more" leads */
-export const ManyAllDayDay: Story = {
-  name: 'Many all-day, day',
-  args: { view: 'day', events: MANY_ALL_DAY, onDayClick: () => {} },
+/** Expanded: every item, and the chevron collapses it */
+export const AllDayExpanded: Story = {
+  name: 'All-day row, expanded',
+  args: {
+    events: MANY_ALL_DAY,
+    allDayOverflows: true,
+    allDayExpanded: true,
+    onAllDayExpandedChange: () => {},
+  },
 };
 
 /** The event whose sheet is open */

@@ -25,7 +25,7 @@ describe('allDayRows', () => {
     );
   });
 
-  it('under no limit (the day view), a line for each', () => {
+  it('under no limit (the row expanded), a line for each', () => {
     const five = [allDay(15), allDay(15), allDay(15), allDay(15), allDay(15)];
     expect(allDayRows(five, WEEK, Infinity)).toBe(5);
   });

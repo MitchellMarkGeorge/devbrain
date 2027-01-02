@@ -106,6 +106,12 @@
     white-space: nowrap;
   }
 
+  /* the row's toggle, under its label at the gutter's right edge, its glyph under the label's end */
+  .allDayToggle {
+    display: flex;
+    margin: var(--space-0-5) calc(-1 * var(--space-1)) 0 auto;
+  }
+
   /* the hours: a label centred on each hour line, 8px in from the gutter's edge */
   .slotHeader {
     justify-content: flex-end;

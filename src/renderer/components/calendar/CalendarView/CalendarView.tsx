@@ -30,6 +30,8 @@ import { DURATION, EASE } from '@renderer/styles/tokens';
 import { cn } from '../../lib/cn';
 import { TaskStatus } from '@common/types';
 import { NowIndicator } from '../EventBlock';
+import { IconButton } from '../../ui/IconButton';
+import { ChevronDown, ChevronUp } from '../../ui/icons';
 import { calendarEventOrder } from './event-order';
 import { formatHour } from '../calendar-events';
 import styles from './CalendarView.module.css';
@@ -97,6 +99,9 @@ export function CalendarView({
   selectedEventId,
   selectedStart,
   allDayLabel = 'All day',
+  allDayExpanded = false,
+  allDayOverflows = false,
+  onAllDayExpandedChange,
   onEventClick,
   onSuggestionTake,
   onEventRemove,
@@ -275,13 +280,33 @@ export function CalendarView({
     [],
   );
 
+  const collapsible = onAllDayExpandedChange != null;
   const handleMoreLinkClick = useCallback(
     (arg: { date: Date; view: { type: string } }) => {
-      onDayClick?.(arg.date);
+      // the all-day row's, where it expands: the rest are shown where they are
+      if (collapsible && arg.view.type !== 'dayGridMonth') onAllDayExpandedChange(true);
+      else onDayClick?.(arg.date);
       // stay in the view shown (the date is already in it): the page moves to the day
       return arg.view.type;
     },
-    [onDayClick],
+    [onDayClick, collapsible, onAllDayExpandedChange],
+  );
+  // the gutter's label, and under it the row's toggle while it holds more than it shows collapsed
+  const allDayHeader = (
+    <>
+      {allDayLabel}
+      {collapsible && (allDayOverflows || allDayExpanded) && (
+        <IconButton
+          size="sm"
+          tone="muted"
+          className={styles.allDayToggle}
+          icon={allDayExpanded ? ChevronUp : ChevronDown}
+          label={allDayExpanded ? 'Show fewer' : 'Show all'}
+          aria-expanded={allDayExpanded}
+          onClick={() => onAllDayExpandedChange(!allDayExpanded)}
+        />
+      )}
+    </>
   );
 
   return (
@@ -331,7 +356,7 @@ export function CalendarView({
           eventInteractive={onEventClick != null}
           navLinks={onDayClick != null}
           navLinkDayClick={onDayClick ? (day: Date) => onDayClick(day) : undefined}
-          moreLinkClick={onDayClick ? handleMoreLinkClick : 'popover'}
+          moreLinkClick={onDayClick || collapsible ? handleMoreLinkClick : 'popover'}
           // the week and day views: one 48px row per hour
           slotDuration="01:00:00"
           snapDuration="00:15:00"
@@ -347,20 +372,28 @@ export function CalendarView({
           eventMinHeight={18}
           eventShortHeight={COMPACT_BELOW}
           allDayText={typeof allDayLabel === 'string' ? allDayLabel : undefined}
-          allDayHeaderContent={allDayLabel}
+          allDayHeaderContent={allDayHeader}
           slotHeaderContent={(arg: { date: Date }) => formatHour(arg.date.getHours(), timeFormat)}
           eventTimeFormat={{ hour: 'numeric', minute: '2-digit', hour12: timeFormat === '12' }}
           dayHeaderContent={(arg: DayHeaderInfo) => <DayHeader arg={arg} />}
           nowIndicatorLineContent={() => <NowIndicator className={styles.now} />}
           // the month view: five or six weeks that fill the height
           fixedWeekCount={false}
-          // `maxEvents` lines a cell where six weeks of them fit; in a shorter view, as many as fit
-          dayMaxEvents={monthFits ? maxEvents : true}
+          // The month: `maxEvents` lines a cell where six weeks of them fit; in a shorter view, as
+          // many as fit. The all-day row: `maxEvents` a day, or every item once expanded; a day
+          // view that can't be expanded lists them all, as it is where "+N more" leads
+          dayMaxEvents={
+            view === 'month'
+              ? monthFits
+                ? maxEvents
+                : true
+              : allDayExpanded || (view === 'day' && !collapsible)
+                ? false
+                : maxEvents
+          }
           dayCellTopContent={(arg: DayCellInfo) => <DayNumber arg={arg} />}
           moreLinkContent={(arg: { num: number }) => `+${arg.num} more`}
-          // the day view lists every all-day item: it is where a week's or month's "+N more" leads,
-          // so a limit there would leave the rest with nowhere to be seen
-          views={{ dayGridMonth: { expandRows: true }, timeGridDay: { dayMaxEvents: false } }}
+          views={{ dayGridMonth: { expandRows: true } }}
           eventDisplay="block"
           eventOrder={calendarEventOrder}
           eventContent={eventContent}

@@ -122,8 +122,9 @@ export interface CalendarViewProps {
   /** the hour the week and day views scroll to (8) */
   scrollToHour?: number;
   /**
-   * events listed in a month day, or a day of the week's all-day row, before "+N more" (3), which
-   * opens that day. The day view's all-day row lists them all
+   * events listed in a month day, or a day of the all-day row, before "+N more" (3). In the month
+   * it opens that day; on the all-day row it expands the row (`onAllDayExpandedChange`), or
+   * without that opens the day, whose own row then lists them all
    */
   maxEvents?: number;
   /**
@@ -143,6 +144,18 @@ export interface CalendarViewProps {
   selectedStart?: Date;
   /** the label of the all-day row's gutter */
   allDayLabel?: ReactNode;
+  /** the all-day row lists every item, not `maxEvents` a day and "+N more" */
+  allDayExpanded?: boolean;
+  /**
+   * some day has more all-day items than `maxEvents`: the gutter then has the row's toggle (it
+   * has it while expanded too, to collapse by)
+   */
+  allDayOverflows?: boolean;
+  /**
+   * given, the all-day row collapses and expands: by the chevron under its label ("Show all",
+   * "Show fewer"), and "+N more" expands it
+   */
+  onAllDayExpandedChange?: (expanded: boolean) => void;
   onEventClick?: (event: CalendarViewEvent, info: EventClickInfo) => void;
   /**
    * given, each selected timed item (`selectedEventId`) has a × in its corner, on hover or focus,
