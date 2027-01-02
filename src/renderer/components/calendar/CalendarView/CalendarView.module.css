@@ -106,6 +106,24 @@
     white-space: nowrap;
   }
 
+  /*
+   * with the row's toggle: the label at the top, and the toggle at the foot of the gutter, level
+   * with the row's last line ("+N more" collapsed, the last item expanded), as the control of that
+   * line. Its glyph sits under the label's end
+   */
+  .allDayHeader:has(.allDayToggle) {
+    align-items: stretch;
+  }
+  .allDayHeaderInner:has(.allDayToggle) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    align-self: stretch;
+  }
+  .allDayToggle {
+    margin: auto calc(-1 * var(--space-1-5)) var(--space-1) 0;
+  }
+
   /* the hours: a label centred on each hour line, 8px in from the gutter's edge */
   .slotHeader {
     justify-content: flex-end;

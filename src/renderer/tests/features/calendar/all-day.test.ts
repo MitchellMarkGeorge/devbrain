@@ -25,6 +25,11 @@ describe('allDayRows', () => {
     );
   });
 
+  it('under no limit (the row expanded), a line for each', () => {
+    const five = [allDay(15), allDay(15), allDay(15), allDay(15), allDay(15)];
+    expect(allDayRows(five, WEEK, Infinity)).toBe(5);
+  });
+
   it('reads string dates, and leaves out days outside the range', () => {
     expect(allDayRows([{ start: '2026-12-15', allDay: true }], WEEK, 3)).toBe(1);
     expect(allDayRows([allDay(22), allDay(22)], WEEK, 3)).toBe(1);

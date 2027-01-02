@@ -250,11 +250,16 @@ export function CalendarPage() {
   // so the hours don't move down when the week's all-day items arrive
   const { workspaceId } = useParams({ from: '/app/$workspaceId' });
   const firstRead = reading && events.length === 0;
+  // the all-day row shows three a day until expanded, by its chevron or a "+N more"
+  const [allDayExpanded, setAllDayExpanded] = useState(false);
   const heldRows = useMemo(() => rememberedAllDayRows(workspaceId), [workspaceId]);
   const rows =
     resolved.view === 'month' || firstRead
       ? null
-      : allDayRows(drawn, daysOf(shown), CALENDAR_MAX_EVENTS);
+      : allDayRows(drawn, daysOf(shown), allDayExpanded ? Infinity : CALENDAR_MAX_EVENTS);
+  // some day has more than the row shows collapsed: it has its toggle
+  const allDayOverflows =
+    resolved.view !== 'month' && allDayRows(drawn, daysOf(shown), Infinity) > CALENDAR_MAX_EVENTS;
   useEffect(() => {
     if (rows !== null) rememberAllDayRows(workspaceId, rows);
   }, [rows, workspaceId]);
@@ -401,6 +406,9 @@ export function CalendarPage() {
                 firstDay={options.firstDay}
                 hideWeekends={options.hideWeekends}
                 maxEvents={CALENDAR_MAX_EVENTS}
+                allDayExpanded={allDayExpanded}
+                allDayOverflows={allDayOverflows}
+                onAllDayExpandedChange={setAllDayExpanded}
                 allDayRows={firstRead ? (heldRows ?? undefined) : undefined}
                 timeFormat={settings.general.timeFormat}
                 selectedEventId={ringed.id}

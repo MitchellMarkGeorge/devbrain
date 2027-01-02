@@ -20,7 +20,13 @@ the hours.
 - **All-day row**: "All day" in the gutter (`muted-foreground`, right-aligned), the days' columns
   running through it, `AllDayEvent`s spanning the days they cover, 4px in from the column lines,
   stacked in 22px rows 4px apart (32px for one row), then each day's tasks due as pills.
-  More than `maxEvents` → "+N more". One `border` line under the row, where the hours start.
+  More than `maxEvents` on a day → "+N more". With `onAllDayExpandedChange` the row collapses
+  and expands (`allDayExpanded`): while a day holds more than it shows (`allDayOverflows`), a 24px
+  muted chevron sits at the foot of the gutter, level with the row's last line (the "+N more" it
+  expands, or the last item once expanded), its glyph under the label's end: "Show all" (down) or
+  "Show fewer" (up), with `aria-expanded`; "+N more" expands the row too, and expanded it lists every item.
+  Without it "+N more" opens that day (`onDayClick`), whose row lists them all. Stories **All-day
+  row, collapsed** and **expanded**. One `border` line under the row, where the hours start.
   While its items are still being read, `allDayRows` holds it at least that many lines tall: the
   calendar page passes the lines the row had when it was last drawn (kept per workspace), so the
   hours don't move down when the all-day items arrive.
