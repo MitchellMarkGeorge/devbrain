@@ -154,6 +154,27 @@ export const DayLongTimed: Story = {
   },
 };
 
+const MANY_ALL_DAY: EventInput[] = ['JP', 'DE', 'FR', 'NL', 'GB', 'IE', 'CA'].map((country) => ({
+  id: `pause-${country}`,
+  title: `${country} – Year end pause`,
+  color: 'purple',
+  allDay: true,
+  start: at(22, 0),
+  end: at(25, 0),
+}));
+
+/** More all-day items than `maxEvents`: the week ends each day's in "+N more", which opens the day */
+export const ManyAllDay: Story = {
+  name: 'Many all-day, week',
+  args: { events: MANY_ALL_DAY, onDayClick: () => {} },
+};
+
+/** The day view lists every all-day item: it is where "+N more" leads */
+export const ManyAllDayDay: Story = {
+  name: 'Many all-day, day',
+  args: { view: 'day', events: MANY_ALL_DAY, onDayClick: () => {} },
+};
+
 /** The event whose sheet is open */
 export const Selected: Story = {
   args: { selectedEventId: 'design', onEventClick: () => {} },

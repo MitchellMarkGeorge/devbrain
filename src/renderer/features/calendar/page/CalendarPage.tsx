@@ -254,7 +254,8 @@ export function CalendarPage() {
   const rows =
     resolved.view === 'month' || firstRead
       ? null
-      : allDayRows(drawn, daysOf(shown), CALENDAR_MAX_EVENTS);
+      : // the day view lists every all-day item, under no limit
+        allDayRows(drawn, daysOf(shown), resolved.view === 'day' ? Infinity : CALENDAR_MAX_EVENTS);
   useEffect(() => {
     if (rows !== null) rememberAllDayRows(workspaceId, rows);
   }, [rows, workspaceId]);

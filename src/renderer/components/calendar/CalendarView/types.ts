@@ -121,7 +121,10 @@ export interface CalendarViewProps {
   endHour?: number;
   /** the hour the week and day views scroll to (8) */
   scrollToHour?: number;
-  /** events listed in a month day, or the all-day row's day, before "+N more" (3) */
+  /**
+   * events listed in a month day, or a day of the week's all-day row, before "+N more" (3), which
+   * opens that day. The day view's all-day row lists them all
+   */
   maxEvents?: number;
   /**
    * the week's and day's all-day row held at least this many lines tall (each 22px chip and its

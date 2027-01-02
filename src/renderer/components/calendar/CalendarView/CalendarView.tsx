@@ -358,7 +358,9 @@ export function CalendarView({
           dayMaxEvents={monthFits ? maxEvents : true}
           dayCellTopContent={(arg: DayCellInfo) => <DayNumber arg={arg} />}
           moreLinkContent={(arg: { num: number }) => `+${arg.num} more`}
-          views={{ dayGridMonth: { expandRows: true } }}
+          // the day view lists every all-day item: it is where a week's or month's "+N more" leads,
+          // so a limit there would leave the rest with nowhere to be seen
+          views={{ dayGridMonth: { expandRows: true }, timeGridDay: { dayMaxEvents: false } }}
           eventDisplay="block"
           eventOrder={calendarEventOrder}
           eventContent={eventContent}
