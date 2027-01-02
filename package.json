@@ -1,7 +1,7 @@
 {
   "name": "devbrain",
   "productName": "DevBrain",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "description": "A local-first, personal second brain for developers",
   "homepage": "https://devbrainapp.dev",
   "main": "dist/main/index.js",
